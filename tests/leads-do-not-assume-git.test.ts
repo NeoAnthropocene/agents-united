@@ -37,7 +37,7 @@ const GIT_INIT = /\bgit\s+(?:-C\s+\S+\s+)?init\b/;
 /** The follow-up of 2026-11-28: the three places that still assumed git. */
 const WORKFLOW_GIT = path.resolve('registry/skills/workflow-git/SKILL.md');
 const WORKFLOW_GIT_GUARD =
-  '- Check that the folder is a git repository (`git rev-parse --is-inside-work-tree` prints `true`). If it is not, stop here: this workflow needs one. Run no `git init` unless the user asks for one; say that the folder has no repository and name the files that changed.';
+  '- Check that the folder is a git repository (`git rev-parse --is-inside-work-tree` prints `true`). If it is not, stop here: this workflow needs one. Run no `git init` unless the user asks for one; say that the folder has no repository and name the files you wrote.';
 const EDIT_RUN = 'its own git worktree, or outside git its own copy of the folder';
 /** Each universal form and how often it names an editing run's worktree (the Claude native lead also in its step 10). */
 const UNIVERSAL: Array<[string, number]> = [
@@ -46,8 +46,15 @@ const UNIVERSAL: Array<[string, number]> = [
   ['registry/hosts/claude/agents/orchestrator-universal.md', 2],
 ];
 const ROUTER_SKILL = path.resolve('registry/skills/host-agent-router/SKILL.md');
-const ROUTER_MAKE = 'Make it with `git worktree add <dir> -b task/<name>` (outside git, a copy); pass `--cwd`.';
+const ROUTER_MAKE = 'Make it with `git worktree add <dir> -b task/<name>` (outside git, copy the folder); pass `--cwd`.';
 const ROUTER_BRIEF = path.resolve('registry/skills/host-agent-router/references/delegation-brief.md');
+/** Where a copy goes and how its work comes back: a copy inside a repository is judged by that repository's ignore rules. */
+const BRIEF_COPY =
+  'Put the copy beside the folder, outside any repository; review it against the folder, then copy the accepted files back or delete the copy.';
+const BRIEF_STOPPED = 'or discard the worktree or the copy.';
+const ROUTER_EVALS = path.resolve('registry/skills/host-agent-router/evals/evals.json');
+const CORE = path.resolve('registry/core');
+const CANONICAL = path.resolve('registry/agents');
 const HOOK_LEADS = ['engineering', 'security', 'system-architecture'].map(lead =>
   path.resolve(`registry/agents/orchestrator-${lead}.md`),
 );
@@ -112,7 +119,7 @@ describe('a lead does not assume git', () => {
       [CLINE_LEAD, STEP],
       [WORKFLOW_GIT, WORKFLOW_GIT_GUARD],
     ]);
-    const files = [...markdownUnder(CLAUDE_HOST), ...markdownUnder(SKILLS), CLINE_LEAD];
+    const files = [...markdownUnder(CLAUDE_HOST), ...markdownUnder(SKILLS), ...markdownUnder(CORE), ...markdownUnder(CANONICAL), CLINE_LEAD];
     expect(files.length).toBeGreaterThan(LEADS.length + 1);
     const offenders = files
       .filter(file => {
@@ -162,15 +169,26 @@ describe('the other places that assumed git', () => {
   it('the router skill makes an edit run a worktree or, outside git, a copy of the folder, as its brief reference says', () => {
     expect(read(ROUTER_SKILL).split(ROUTER_MAKE)).toHaveLength(2);
     expect(read(ROUTER_SKILL)).not.toContain('Make it with `git worktree add <dir> -b task/<name>`; pass `--cwd`.');
-    expect(read(ROUTER_BRIEF)).toContain('Outside git, copy the folder.');
+    const brief = read(ROUTER_BRIEF);
+    expect(brief).toContain(`Outside git, copy the folder.\n${BRIEF_COPY}`);
+    expect(brief.split(BRIEF_STOPPED)).toHaveLength(2);
+    expect(brief).not.toContain('or discard the worktree.');
+  });
+
+  it("the router's eval expects a worktree or, outside git, a copy of the folder", () => {
+    const evals = read(ROUTER_EVALS);
+    expect(evals).toContain('Creates a git worktree for the run (outside git, a copy of the folder)');
+    expect(evals).toContain('discarding the worktree or the copy.');
+    expect(evals).not.toContain('discarding the worktree."');
   });
 
   it.each(HOOK_LEADS)('the canonical start notice says the folder is not a repository, with no "yet": %s', file => {
     const text = read(file);
     expect(text).not.toContain('repository yet');
+    expect(text).not.toContain('uninitialized');
     expect(text.split(NOTICE).length - 1).toBe(2);
     // One is the PreInvocation hook itself, one the prose line that describes it.
     expect(text.split('\n').filter(line => line === HOOK_COMMAND)).toHaveLength(1);
-    expect(text.split('\n').filter(line => line.startsWith('- **PreInvocation**:') && line.includes(NOTICE))).toHaveLength(1);
+    expect(text.split('\n').filter(line => line.startsWith('- **PreInvocation**:') && line.includes(NOTICE) && line.endsWith('(tolerates a folder that is not a git repository).'))).toHaveLength(1);
   });
 });

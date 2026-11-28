@@ -183,7 +183,7 @@ All security audits and vulnerability assessments must follow this standardized 
 
 ## 🔄 Explicit Lifecycle Hooks
 
-- **PreInvocation**: Checks git status before running the security audit via `git status --porcelain || echo "[Notice] Workspace is not a git repository."` (tolerates uninitialized/greenfield folders).
+- **PreInvocation**: Checks git status before running the security audit via `git status --porcelain || echo "[Notice] Workspace is not a git repository."` (tolerates a folder that is not a git repository).
 - **PostInvocation**: Emits security audit completion notification.
 - **PreToolUse**: Validates tool safety gates prior to executing security shell commands.
 - **PostToolUse**: Triggers test suite validation following code patch modifications.
