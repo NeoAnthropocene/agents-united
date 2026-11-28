@@ -40,6 +40,7 @@ graph TD
 - Target base branch (`main` / `dev`)
 
 ## Phase 1: Context & Reconnaissance
+- Check that the folder is a git repository (`git rev-parse --is-inside-work-tree`). If it is not, stop here: this workflow needs one. Run no `git init` unless the user asks for one; say that the folder has no repository and name the files that changed.
 - Inspect `git status` to verify current working directory state.
 - Fetch latest remote branches (`git fetch origin`) and check rebase status against base branch.
 - Review pending uncommitted changes and organize them into logical, atomic change sets.
