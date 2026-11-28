@@ -37,13 +37,14 @@ const GIT_INIT = /\bgit\s+(?:-C\s+\S+\s+)?init\b/;
 /** The follow-up of 2026-11-28: the three places that still assumed git. */
 const WORKFLOW_GIT = path.resolve('registry/skills/workflow-git/SKILL.md');
 const WORKFLOW_GIT_GUARD =
-  '- Check that the folder is a git repository (`git rev-parse --is-inside-work-tree`). If it is not, stop here: this workflow needs one. Run no `git init` unless the user asks for one; say that the folder has no repository and name the files that changed.';
+  '- Check that the folder is a git repository (`git rev-parse --is-inside-work-tree` prints `true`). If it is not, stop here: this workflow needs one. Run no `git init` unless the user asks for one; say that the folder has no repository and name the files that changed.';
 const EDIT_RUN = 'its own git worktree, or outside git its own copy of the folder';
-const UNIVERSAL = [
-  'registry/core/orchestrator-universal.core.md',
-  'registry/agents/orchestrator-universal.md',
-  'registry/hosts/claude/agents/orchestrator-universal.md',
-].map(file => path.resolve(file));
+/** Each universal form and how often it names an editing run's worktree (the Claude native lead also in its step 10). */
+const UNIVERSAL: Array<[string, number]> = [
+  ['registry/core/orchestrator-universal.core.md', 1],
+  ['registry/agents/orchestrator-universal.md', 1],
+  ['registry/hosts/claude/agents/orchestrator-universal.md', 2],
+];
 const ROUTER_SKILL = path.resolve('registry/skills/host-agent-router/SKILL.md');
 const ROUTER_MAKE = 'Make it with `git worktree add <dir> -b task/<name>` (outside git, a copy); pass `--cwd`.';
 const ROUTER_BRIEF = path.resolve('registry/skills/host-agent-router/references/delegation-brief.md');
@@ -51,6 +52,7 @@ const HOOK_LEADS = ['engineering', 'security', 'system-architecture'].map(lead =
   path.resolve(`registry/agents/orchestrator-${lead}.md`),
 );
 const NOTICE = '[Notice] Workspace is not a git repository."';
+const HOOK_COMMAND = `      command: git status --porcelain || echo "${NOTICE}`;
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
@@ -148,13 +150,13 @@ describe('the other places that assumed git', () => {
     expect(read(WORKFLOW_GIT).split(WORKFLOW_GIT_GUARD)).toHaveLength(2);
   });
 
-  it.each(UNIVERSAL)('the universal lead gives every editing run its own worktree or, outside git, its own copy of the folder: %s', file => {
-    const text = read(file);
-    const worktrees = text.split('its own git worktree').length - 1;
-    expect(worktrees).toBeGreaterThan(0);
-    expect(text.split(EDIT_RUN).length - 1).toBe(worktrees);
+  it.each(UNIVERSAL)('the universal lead gives every editing run its own worktree or, outside git, its own copy of the folder: %s', (file, count) => {
+    const text = read(path.resolve(file));
+    expect(text.split('its own git worktree').length - 1).toBe(count);
+    expect(text.split(EDIT_RUN).length - 1).toBe(count);
+    // A stopped run is continued from that tree or thrown away, worktree or copy alike.
+    expect(text.split('decide between a new brief from that tree and discarding the worktree or the copy;')).toHaveLength(2);
     expect(text).not.toContain('discarding the worktree;');
-    if (text.includes('discarding the worktree')) expect(text).toContain('discarding the worktree or the copy;');
   });
 
   it('the router skill makes an edit run a worktree or, outside git, a copy of the folder, as its brief reference says', () => {
@@ -167,5 +169,8 @@ describe('the other places that assumed git', () => {
     const text = read(file);
     expect(text).not.toContain('repository yet');
     expect(text.split(NOTICE).length - 1).toBe(2);
+    // One is the PreInvocation hook itself, one the prose line that describes it.
+    expect(text.split('\n').filter(line => line === HOOK_COMMAND)).toHaveLength(1);
+    expect(text.split('\n').filter(line => line.startsWith('- **PreInvocation**:') && line.includes(NOTICE))).toHaveLength(1);
   });
 });
