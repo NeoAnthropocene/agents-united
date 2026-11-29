@@ -70,6 +70,8 @@ Prefer the in-house neighbour when it covers the job. Use these hints to find th
 | Talking-head edit: cut silences, cut flubs, short-form vertical. | `entries/video.json` | `hyperframes-student-kit/cut-silences`, `cut-mistakes`, `short-form-edit` (local Whisper first) |
 | Explainer film, 9:16 reel or browser screen recording from the HTML route. | `entries/video.json` | `mengto/html-explainer-video`, `mengto/html-reel`, `mengto/browser-video-recording` |
 | Previs or first and last frames before a long download or a paid video run. | `entries/video.json` | `blockout/blockout`, or `seedance-camera-control/cinematic-previs` to pick a named camera move |
+| Original instrumental music composed locally (editable notes, sampled instruments, stems, MIDI, game loops, no generation model). | `entries/sound.json` | `owoevan/music-production` (hand stems to `audio-post-production`) |
+| Layered game or app sound effects (editable layers, variants, loops, audition page, engine exports, CPU only). | `entries/sound.json` | `owoevan/sound-effects` |
 
 Photoreal or painterly images are not this route: use `image-creation`. Generated people, avatars, cloud voices and the Seedance step are option B and hidden. The `bfl/` entries and the video entries with a paid service are hidden (paid hosted service) and never offered.
 
