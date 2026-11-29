@@ -40,6 +40,7 @@ interface CatalogEntry {
   hiddenReason?: unknown;
   licence?: unknown;
   licenceFile?: unknown;
+  licenceClass?: unknown;
   licenceNote?: unknown;
 }
 
@@ -67,9 +68,22 @@ function stringsDeep(value: unknown, found: string[] = []): string[] {
 
 /** True when a string names a branch ref instead of a commit: `main`, `master`, `HEAD` or a `refs/` path. */
 function namesABranchRef(text: string): boolean {
-  const tokens = text.split(/[\s/.,;:()[\]]+/);
-  return tokens.includes('main') || tokens.includes('master') || tokens.includes('HEAD') || tokens.some(t => t === 'refs');
+  const tokens = text.split(/[^A-Za-z0-9_-]/);
+  return tokens.some(token => ['main', 'master', 'HEAD', 'refs'].includes(token));
 }
+
+function isNonEmptyTrimmedString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value === value.trim();
+}
+
+it('detects branch refs next to punctuation and leaves unrelated words alone', () => {
+  for (const text of ['stripe/ai@main', '?ref=main', '#HEAD', '"main"', 'refs/heads/x']) {
+    expect(namesABranchRef(text), text).toBe(true);
+  }
+  for (const text of ['domain', 'maintain']) {
+    expect(namesABranchRef(text), text).toBe(false);
+  }
+});
 
 describe('sources.json: the pinned sources of the catalog', () => {
   it('declares the schema id and at least the thirteen sources of CAT-1', () => {
@@ -128,12 +142,32 @@ describe('entries/: one file per domain', () => {
       expect(inUse.has(id), `${id} is a source no entry uses`).toBe(true);
     }
   });
+
+  it('validates every entry’s required fields and optional text', () => {
+    for (const entry of allEntries) {
+      expect(typeof entry.visible, `${entry.id}: visible is a boolean`).toBe('boolean');
+      for (const field of ['id', 'path', 'useWhen'] as const) {
+        expect(isNonEmptyTrimmedString(entry[field]), `${entry.id}: ${field} is non-empty and trimmed`).toBe(true);
+      }
+      for (const field of ['bundles', 'fetch'] as const) {
+        const values = entry[field];
+        expect(
+          Array.isArray(values) && values.length > 0 && values.every(value => typeof value === 'string' && value.trim().length > 0),
+          `${entry.id}: ${field} is a non-empty array of non-empty strings`,
+        ).toBe(true);
+      }
+      for (const field of ['hiddenReason', 'licence', 'licenceFile', 'licenceNote'] as const) {
+        if (entry[field] !== undefined) {
+          expect(isNonEmptyTrimmedString(entry[field]), `${entry.id}: ${field} is non-empty and trimmed`).toBe(true);
+        }
+      }
+    }
+  });
 });
 
 describe('what an entry may fetch and read', () => {
-  it('lists files to fetch, and no string in an entry names a branch ref', () => {
+  it('keeps branch refs out of every entry string', () => {
     for (const entry of allEntries) {
-      expect(entry.fetch && entry.fetch.length > 0, `${entry.id}: fetch is not empty`).toBe(true);
       for (const text of stringsDeep(entry)) {
         expect(namesABranchRef(text), `${entry.id}: names a branch ref: ${text}`).toBe(false);
       }
@@ -147,12 +181,17 @@ describe('what an entry may fetch and read', () => {
     }
   });
 
-  it('covers every readBeforeRun item: fetched itself, or under a folder that is fetched', () => {
+  it('fetches every readBeforeRun item without skipping it', () => {
     for (const entry of allEntries) {
       const fetch = entry.fetch ?? [];
       for (const item of entry.scripts?.readBeforeRun ?? []) {
         const covered = fetch.includes(item) || fetch.some(folder => folder.endsWith('/') && item.startsWith(folder));
         expect(covered, `${entry.id}: readBeforeRun item ${item} is outside fetch`).toBe(true);
+        const skipped = (entry.skip ?? []).some(skippedPath => {
+          const prefix = skippedPath.replace(/\/+$/, '');
+          return item === prefix || item.startsWith(`${prefix}/`);
+        });
+        expect(skipped, `${entry.id}: readBeforeRun item ${item} is in skip`).toBe(false);
       }
     }
   });
@@ -162,7 +201,7 @@ describe('visibility, licences and the wiring around the entries', () => {
   it('gives every hidden (paid-service) entry a reason', () => {
     for (const entry of allEntries) {
       if (entry.visible === false) {
-        expect(typeof entry.hiddenReason, `${entry.id}: hidden without hiddenReason`).toBe('string');
+        expect(isNonEmptyTrimmedString(entry.hiddenReason), `${entry.id}: hidden without hiddenReason`).toBe(true);
       }
     }
   });
@@ -170,9 +209,18 @@ describe('visibility, licences and the wiring around the entries', () => {
   it('carries the entry-level licence fields of every entry from a per-skill source', () => {
     for (const entry of allEntries) {
       if (sourcesFile.sources[entry.source]?.licenceClass === 'per-skill') {
-        expect(typeof entry.licence, `${entry.id}: per-skill entry needs licence`).toBe('string');
-        expect(typeof entry.licenceFile, `${entry.id}: per-skill entry needs licenceFile`).toBe('string');
+        expect(isNonEmptyTrimmedString(entry.licence), `${entry.id}: per-skill entry needs licence`).toBe(true);
+        expect(isNonEmptyTrimmedString(entry.licenceFile), `${entry.id}: per-skill entry needs licenceFile`).toBe(true);
+        expect(['permissive', 'share-alike', 'file-level-copyleft'], `${entry.id}: per-skill entry needs licenceClass`).toContain(entry.licenceClass);
       }
+    }
+  });
+
+  it('classes entry-level CC-BY-SA-4.0 as share-alike and MPL-2.0 as file-level-copyleft', () => {
+    for (const { id, licence, licenceClass } of allEntries) {
+      if (typeof licence !== 'string') continue;
+      if (licence.includes('CC-BY-SA-4.0')) expect(licenceClass, id).toBe('share-alike');
+      if (licence.includes('MPL-2.0')) expect(licenceClass, id).toBe('file-level-copyleft');
     }
   });
 

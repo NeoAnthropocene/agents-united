@@ -56,7 +56,8 @@
       ],
       "modality": "agent-authoring",
       "licence": "Apache-2.0",
-      "licenceFile": "LICENSE.txt"
+      "licenceFile": "LICENSE.txt",
+      "licenceClass": "permissive"
     }
   ]
 }
