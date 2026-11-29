@@ -49,6 +49,7 @@ Return a SaaS Financial Model and Unit Economics report with: an executive summa
 
 | Situation | Skill |
 |---|---|
+| Building or checking the revenue build, unit economics, costs, runway and scenarios | `saas-financial-model` |
 | Writing the report, its formulas and its tables | `technical-documentation` |
 | Naming the customers, plans and revenue concepts precisely | `domain-modeling` |
 

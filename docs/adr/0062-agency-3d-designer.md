@@ -2,6 +2,7 @@
 
 - **Status**: Accepted (placement and initial contract; implementation pending)
 - **Date**: 2026-11-04
+- **Amended by**: [ADR 0089](0089-reopen-the-deferred-3d-routes-one-by-one.md) (the deferred routes reopen one by one)
 - **Context**: [Plan 045](../../plans/045-agency-3d-designer.md), [Phase A fixture](../../tests/agency-3d-placement.test.ts).
 
 ## Context
