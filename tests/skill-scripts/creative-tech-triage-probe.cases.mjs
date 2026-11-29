@@ -127,6 +127,18 @@ test('a tool that is not on the PATH is absent, and the lookup starts no process
   assert.equal(calls.run.length, 0);
 });
 
+test('Linux: no loader file in the standard folders leaves the backend out, never absent (WSL and NixOS keep it elsewhere)', async t => {
+  const cwd = useDir(t);
+  const sheet = unknownSheet(cwd, s => { s.gpuBackends.cuda = 'not determined'; s.gpuBackends.vulkan = 'not determined'; s.gpuBackends.rocm = 'not determined'; });
+  const { deps } = makeDeps(cwd, { platform: 'linux', arch: 'x64', isFile: () => false, isDir: () => false, readdir: () => [] });
+  const ran = await probe.runCli(args(sheet, 'gpuBackends.cuda,gpuBackends.vulkan,gpuBackends.rocm'), deps);
+  assert.ok([0, 1].includes(ran.code), ran.err);
+  const file = path.join(cwd, 'media', 'specs', 'specs-addendum.json');
+  const fields = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).fields : {};
+  for (const key of ['gpuBackends.cuda', 'gpuBackends.vulkan', 'gpuBackends.rocm']) assert.equal(key in fields, false, key);
+  assert.match(ran.err, /left out/);
+});
+
 test('Windows: loaders are looked up by file presence, and a browser is never started', async t => {
   const cwd = useDir(t);
   const sheet = unknownSheet(cwd, s => {

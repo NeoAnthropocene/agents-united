@@ -587,6 +587,36 @@ test('safeRunner refuses .cmd and .bat shims on win32 without calling spawn', as
   assert.equal(spawned, false);
 });
 
+test('safeRunner spawns with an argument array, no shell, and no token variables in the child environment (D24)', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { PassThrough } = await import('node:stream');
+  let seen = null;
+  const runner = lib.safeRunner({ PATH: '/bin', HF_TOKEN: 'hf_secret', HUGGING_FACE_HUB_TOKEN: 'hf_secret2', GITHUB_TOKEN: 'gh', HF_TOKEN_PATH: '/x', HF_HOME: '/h' }, 'linux', {
+    resolve: () => '/bin/uvx',
+    spawnFn: (file, args, opts) => {
+      seen = { file, args, opts };
+      const child = new EventEmitter();
+      child.stdout = new PassThrough();
+      child.stderr = new PassThrough();
+      child.unref = () => {};
+      setImmediate(() => { child.stdout.end('ok'); child.emit('close', 0); });
+      return child;
+    },
+  });
+  const res = await runner('uvx', ['--from', 'huggingface_hub==2.4.0', 'hf', 'version'], { timeoutMs: 5000 });
+  assert.equal(res.status, 'ok');
+  assert.equal(seen.file, '/bin/uvx');
+  assert.ok(Array.isArray(seen.args));
+  assert.equal(seen.opts.shell, false);
+  for (const key of ['HF_TOKEN', 'HUGGING_FACE_HUB_TOKEN', 'GITHUB_TOKEN', 'HF_TOKEN_PATH']) assert.equal(key in seen.opts.env, false, key);
+  assert.equal(seen.opts.env.HF_HOME, '/h');
+});
+
+test('on Windows tar is always System32 tar.exe (bsdtar reads zip), never a tar found first on PATH', () => {
+  const env = { SystemRoot: String.raw`C:\Windows`, PATH: String.raw`C:\Program Files\Git\usr\bin` };
+  assert.equal(lib.resolveCommand('tar', env, 'win32').toLowerCase(), String.raw`c:\windows\system32\tar.exe`);
+});
+
 test('validateStack checks companion, minDriver, safe path segments and runtime owner/repo', () => {
   const stack = readJson(stackPath('base'));
   const build = stack.runtimes[0].builds.find(b => b.backend === 'cuda');

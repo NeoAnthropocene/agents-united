@@ -384,7 +384,7 @@ test('--runtime downloads the build for this machine from the release URL, check
   assert.equal(s.calls.download.length, 1);
   const [url, dest] = s.calls.download[0];
   assert.equal(url, 'https://github.com/example/rt/releases/download/v1.0.0/rt-windows-x64-cuda.zip');
-  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0');
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
   const archive = path.join(dir, 'rt-windows-x64-cuda.zip');
   assert.equal(dest, `${archive}.part`);
   assert.equal(fs.existsSync(dest), false);
@@ -402,7 +402,7 @@ test('--runtime with a corrupt archive exits 3, deletes only the archive and nev
   const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
   assert.equal(run.code, 3);
   assert.match(run.err, /snapshot broken: rt-windows-x64-cuda\.zip/);
-  assert.ok(!fs.existsSync(path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda.zip')));
+  assert.ok(!fs.existsSync(path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda', 'rt-windows-x64-cuda.zip')));
   assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
 });
 
@@ -485,7 +485,7 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
     'audio-v0.9.6-bin-windows-x64-cuda12.4.zip',
     'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip',
   ]);
-  const rtDir = path.join(p1.cwd, 'proj', 'media', 'runtimes', 'audio-cpp', 'v0.9.6');
+  const rtDir = path.join(p1.cwd, 'proj', 'media', 'runtimes', 'audio-cpp', 'v0.9.6', 'audio-v0.9.6-bin-windows-x64-cuda12.4');
   const tarArgs1 = d1.calls.run.filter(([c]) => c === 'tar').map(([, a]) => path.basename(a[1]));
   assert.deepEqual(tarArgs1, ['audio-v0.9.6-bin-windows-x64-cuda12.4.zip', 'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip']);
   const marker1 = JSON.parse(fs.readFileSync(path.join(rtDir, '.unpacked.json'), 'utf8'));
@@ -513,6 +513,9 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
     'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip',
     'audio-v0.9.6-bin-windows-x64-cpu.zip',
   ]);
+  // Each build unpacks into its own folder, the companion beside its main archive: no build overwrites another.
+  const unpackDirs = d3.calls.run.filter(([c]) => c === 'tar').map(([, a]) => path.basename(a[a.indexOf('-C') + 1]));
+  assert.deepEqual(unpackDirs, ['audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cpu']);
 });
 
 test('links inside media/ and symlinked target files are refused before any run or download', async t => {
@@ -533,11 +536,14 @@ test('links inside media/ and symlinked target files are refused before any run 
   fs.mkdirSync(targetDir, { recursive: true });
   try {
     fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(targetDir, 'music-small-q8_0.gguf'), 'file');
-    const res = await sFile.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8')]);
-    assert.equal(res.code, 2);
-    assert.match(res.err, /link/i);
-    assert.equal(sFile.calls.run.length, 0);
-  } catch { /* symlink file unsupported here */ }
+  } catch {
+    t.skip('file links cannot be created here');
+    return;
+  }
+  const res = await sFile.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8')]);
+  assert.equal(res.code, 2);
+  assert.match(res.err, /link/i);
+  assert.equal(sFile.calls.run.length, 0);
 });
 
 test('failed tar leaves no .unpacked.json marker so a retry unpacks again, then a third run skips tar', async t => {
@@ -551,7 +557,7 @@ test('failed tar leaves no .unpacked.json marker so a retry unpacks again, then 
   };
   const first = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
   assert.equal(first.code, 3);
-  const rtDir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0');
+  const rtDir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
   assert.equal(fs.existsSync(path.join(rtDir, '.unpacked.json')), false);
 
   failTar = false;

@@ -14,7 +14,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath } from '../../system-specs/scripts/specs.mjs';
+import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
@@ -539,14 +539,23 @@ const decodeOutput = buffer => (buffer.includes(0) ? buffer.toString('utf16le').
  * Run a command with no shell string and never through a Windows batch shim (`.cmd`/`.bat` are refused).
  * Result: `{ status: 'ok'|'missing'|'refused'|'timeout'|'error', code, out, stdout, reason? }`.
  */
-export function safeRunner(env, platform, { resolve = cmd => resolveOnPath(cmd, env, platform), spawnFn = spawn } = {}) {
-  const childEnv = {
-    ...env,
+/** Environment keys never handed to a child process: Hugging Face and other access tokens (D24). */
+export const TOKEN_ENV = /(^|_)TOKEN(_PATH)?$/i;
+
+/** Resolve a command: on Windows `tar` is always System32's bsdtar, which reads zip archives; everything else from PATH. */
+export function resolveCommand(cmd, env, platform) {
+  if (platform === 'win32' && cmd === 'tar') return systemToolPath(env, 'tar.exe');
+  return resolveOnPath(cmd, env, platform);
+}
+
+export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd, env, platform), spawnFn = spawn } = {}) {
+  const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !TOKEN_ENV.test(key)));
+  Object.assign(childEnv, {
     NO_COLOR: '1',
     COREPACK_ENABLE_NETWORK: '0',
     DOTNET_NOLOGO: '1',
     DOTNET_CLI_TELEMETRY_OPTOUT: '1',
-  };
+  });
   return (cmd, args, { timeoutMs }) => new Promise(resolveRun => {
     const file = resolve(cmd);
     if (!file) { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
@@ -616,7 +625,7 @@ export function defaultDeps() {
     homedir: () => os.homedir(),
     hostname: () => os.hostname(),
     username: () => os.userInfo().username,
-    resolve: cmd => resolveOnPath(cmd, env, process.platform),
+    resolve: cmd => resolveCommand(cmd, env, process.platform),
     run: safeRunner(env, process.platform),
     fetch: (...args) => globalThis.fetch(...args),
     download: makeDownloader(),

@@ -114,14 +114,16 @@ async function measureDetailed(deps, field) {
       if (deps.isDir('/opt/rocm')) {
         return { value: undefined, note: `${field}: /opt/rocm exists, but a loader directory alone does not prove a working ROCm runtime; left out` };
       }
-      return { value: 'absent' };
+      return { value: undefined, note: `${field}: no /opt/rocm, but ROCm can live elsewhere on Linux; left out` };
     }
     if (!['win32', 'linux'].includes(platform)) return { value: undefined };
     const found = backend === 'cuda' ? libraryPresent(deps, 'nvcuda.dll', 'libcuda.so') : libraryPresent(deps, 'vulkan-1.dll', 'libvulkan.so');
     if (found) {
       return { value: undefined, note: `${field}: loader file found, but a loader alone does not prove a working ${backend.toUpperCase()} runtime; left out` };
     }
-    return { value: 'absent' };
+    // Only System32 is authoritative; Linux keeps driver libraries in places this probe cannot list (WSL, NixOS).
+    if (platform === 'win32') return { value: 'absent' };
+    return { value: undefined, note: `${field}: no loader file in the standard library folders, but Linux can keep it elsewhere; left out` };
   }
   return toolReading(deps, field.slice('tools.'.length));
 }

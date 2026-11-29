@@ -273,7 +273,7 @@ export async function runCli(argv, deps) {
     const rtRootErr = checkSafePath(deps, project.abs, rtRoot, 'runtimes');
     if (rtRootErr) return refuse(rtRootErr);
     for (const { runtime, build } of runtimePlans) {
-      const rtDir = path.join(rtRoot, runtime.id, runtime.tag);
+      const rtDir = path.join(rtRoot, runtime.id, runtime.tag, buildFolder(build));
       for (const [target, label] of [
         [rtDir, 'runtime'],
         [path.join(rtDir, '.unpacked.json'), 'runtime marker'],
@@ -361,8 +361,13 @@ async function hashIfThere(deps, file) {
 }
 
 /** Download the runtime build (and companion), verify each, unpack with `tar`, and record `.unpacked.json`. */
+/** One folder per build, named by its asset without the archive extension, so two builds never unpack over each other. */
+function buildFolder(build) {
+  return build.asset.replace(/.(zip|tar.gz|tgz|tar.xz)$/i, '');
+}
+
 async function fetchRuntime(deps, projectAbs, { runtime, build }) {
-  const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag);
+  const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag, buildFolder(build));
   const markerFile = path.join(dir, '.unpacked.json');
   let assetsState = {};
   try {
