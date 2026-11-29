@@ -17,7 +17,7 @@ Use nonnegative movement magnitudes and consistent customer-level opening and cl
 - **MRR bridge** = opening + new + expansion + reactivation - contraction - churn = closing.
 - **Net revenue retention (NRR)** = (opening MRR + expansion - contraction - churn) / opening MRR.
 - **Gross revenue retention (GRR)** = (opening MRR - contraction - churn) / opening MRR.
-- **Logo churn** = customers lost from the opening base / opening customers. **Gross MRR churn** = churn MRR / opening MRR. **Expansion rate** = expansion MRR / opening MRR.
+- **Logo churn** = customers lost from the opening base / opening customers. **Gross MRR churn** = (contraction MRR + churn MRR) / opening MRR = 1 - GRR; **cancellation MRR churn** = churn MRR / opening MRR. **Expansion rate** = expansion MRR / opening MRR.
 
 Retention tracks only the customers active at the start of the measurement window. For annual retention, follow that opening population through the year. With a zero opening denominator, mark the rate unavailable.
 

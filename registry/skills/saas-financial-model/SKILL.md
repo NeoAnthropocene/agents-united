@@ -66,7 +66,7 @@ Anti-patterns, with reasons:
 - [ ] Churn and growth sit inside the stated bounds; LTV names the churn floor and the horizon cap.
 - [ ] Monthly and annual units are labelled and never mixed.
 - [ ] Cash equals opening cash minus the month's burn; runway names its burn rate.
-- [ ] Downside <= base <= upside on revenue, unless a named driver explains otherwise.
+- [ ] Downside <= Base <= Growth on revenue, unless a named driver explains otherwise.
 - [ ] Every hard-coded number is in the register with a source or an assumption mark.
 - [ ] Formulas sit beside results. Every check has a reported result.
 - [ ] Nothing claims audited figures or gives tax, legal or accounting-treatment advice.

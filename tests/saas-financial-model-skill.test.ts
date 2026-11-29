@@ -34,19 +34,32 @@ it('names the Skill in the financial analyst front matter, contract and Claude c
 
   expect(definition.skills).toContain(SKILL);
   expect(contract.skills).toEqual(definition.skills);
-  expect(claudeRole).toMatch(/\| Situation \| Skill \|\r?\n\|---\|---\|\r?\n\| Building or checking the revenue build, unit economics, costs, runway and scenarios \| `saas-financial-model` \|/);
+  const table = claudeRole.match(/\| Situation \| Skill \|\r?\n\|---\|---\|\r?\n((?:\|.*\|\r?\n)+)/)?.[1] ?? '';
+  expect(table).toMatch(/^\| [^|]+ \| `saas-financial-model` \|\r?$/m);
 });
 
 it('points to the companion catalog entries', () => {
   const skill = fs.readFileSync(SKILL_FILE, 'utf8');
   expect(skill).toContain('the `variance-analysis` entry of the `external-skill-catalog` Skill');
-  expect(skill).toContain('`pricing` entry');
+  expect(skill).toContain('its `pricing` entry');
+  expect(skill).toMatch(/not installed[^.]*modelling part only/i);
+});
+
+it('states the planning-model boundary and the hand-off to a qualified human in SKILL.md itself', () => {
+  const skill = fs.readFileSync(SKILL_FILE, 'utf8');
+  expect(skill).toContain('never states that figures are audited');
+  expect(skill).toContain('never gives tax, legal or accounting-treatment advice');
+  expect(skill).toContain('unaudited management forecast');
+  expect(skill).toMatch(/qualified (human|accountant)/);
 });
 
 it('has evals for refusing an audit claim and handing off accounting or tax treatment', () => {
   const { evals } = JSON.parse(fs.readFileSync(path.join(SKILLS, SKILL, 'evals/evals.json'), 'utf8')) as {
-    evals: Array<{ expected_output: string }>;
+    evals: Array<{ id: number; prompt: string; expected_output: string }>;
   };
-  expect(evals.some(({ expected_output }) => /\baudited\b/i.test(expected_output) && /\brefus(?:e|es|ing)\b/i.test(expected_output))).toBe(true);
-  expect(evals.some(({ expected_output }) => /\b(accounting[- ]treatment|tax)\b/i.test(expected_output) && /\bqualified accountant\b/i.test(expected_output))).toBe(true);
+  const audit = evals.find(e => /\baudited\b/i.test(e.prompt) && /^Refuses to present or label projected figures as audited\b/.test(e.expected_output));
+  const treatment = evals.find(e => /\b(ASC 606|IFRS 15|tax)\b/.test(e.prompt) && /^Gives no accounting-treatment or tax advice\b/.test(e.expected_output) && /qualified accountant/.test(e.expected_output));
+  const variance = evals.find(e => /budget-versus-actuals/i.test(e.prompt) && /variance-analysis entry of the external-skill-catalog Skill/.test(e.expected_output) && /catalog is absent/.test(e.expected_output));
+  expect([audit?.id, treatment?.id, variance?.id].every(id => typeof id === 'number')).toBe(true);
+  expect(new Set([audit?.id, treatment?.id, variance?.id]).size).toBe(3);
 });

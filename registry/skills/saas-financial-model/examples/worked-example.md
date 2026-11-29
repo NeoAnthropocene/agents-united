@@ -13,7 +13,7 @@ Unaudited management forecast. All inputs below are illustrative assumptions own
 | Churned accounts, M1–M6 | 0, 1, 1, 2, 1, 2, all from the opening cohort. No expansion, contraction or reactivation. |
 | COGS | $20 cloud and $5 other delivery cost per active account per month |
 | Operating headcount | One product role active from M1 with $5,000 monthly loaded cost in R&D opex |
-| Acquisition spend | $100 per new account, all in sales and marketing. In Base M5, 12 of the 18 new accounts are paid-channel acquisitions and $1,440 of spend is attributable to them. |
+| Acquisition spend | $100 blended per new account, all in sales and marketing, with the channel mix held constant across scenarios. In Base M5 the $1,800 splits into $1,440 of paid-channel spend for 12 of the 18 new accounts and $360 of shared spend for the other 6. |
 | Other costs and flows | No other expenses or cash flows. Costs are paid in the month incurred. |
 | LTV and model check bounds | 1% monthly logo churn floor and 24-month horizon cap. Expect 0–5% monthly logo churn and 0–60% monthly MRR growth through M6. |
 | Runway extrapolation | After M6, hold each scenario's M6 receipts and payments constant for the runway calculation. |
