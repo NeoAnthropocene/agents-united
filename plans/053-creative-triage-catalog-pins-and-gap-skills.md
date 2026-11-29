@@ -1,0 +1,297 @@
+# Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
+
+Status: **Proposed.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Nothing in this plan is built. The pull request that adds this file changes only `plans/`.
+Decisions: no ADR yet. Each stream below opens with its own ADR step. The maintainer's answers are carried in "Decisions settled in the research" until those ADRs record them.
+Base: origin/dev `55bbb700` (#304).
+
+## Why
+
+The research looked for Skills the repository lacks and for better ways to hold the ones it has. It ended in eight pieces of work that depend on each other:
+
+1. one shared list of everything a Skill tells a user to download, with a routine that follows new releases (**tested pins**);
+2. one index of outside Skills, fetched one at a time at a pinned commit instead of copied into `registry/skills/` (**`external-skill-catalog`**);
+3. host-neutral Skill settings that each Host translates (**core Skill keys**), with three pilot Skills;
+4. the first in-house Skills for Bundles that promise more than they hold (**gap Skills**);
+5. one triage Skill that lets a creative specialist pick the tools for a job from the machine's real capacity and show the user four plain options (**`creative-tech-triage`**), with stack lists for sound, image, video and 3D;
+6. the reopening of the deferred 3D routes of [Plan 045](045-agency-3d-designer.md), route by route;
+7. a prompting guide for generated media (**`generative-media-prompting`**);
+8. an on-demand Skill for the Vercel UI SDK (**`ui-sdk-on-demand`**).
+
+This plan puts them in one order, as separate reviewable pull requests, with what each depends on, who owns it, how it is accepted and which release gates apply. Questions that are still open are listed, not guessed, and the steps that wait for them are marked **gated**.
+
+## Where the repository stands (2026-11-29, read from dev `55bbb700`)
+
+220 Skills (71 `workflow-*`), 37 Bundles, ADRs up to 0084. None of the pieces above exists yet.
+
+| Need | Today | Gap |
+|---|---|---|
+| Pinned downloads | Version pins sit in Skill text, for example the nine `mcp-setup` pins (`mcp-image@0.18.0` and others), checked by `tests/mcp-setup-claude-reference.test.ts`. | No shared list, no staleness check, no routine that follows upstream releases. No `registry/tested-pins.json`. |
+| Outside Skills | Copied into `registry/skills/` with provenance ([ADR 0024](../docs/adr/0024-licence-tiered-skill-intake.md), `docs/skill-intake.md`). | Every copy is upkeep. No way to offer an outside Skill without copying it. No `registry/skills/external-skill-catalog`. |
+| Host features in Skills | One repo-own key, `disable-slash-command` ([ADR 0011](../docs/adr/0011-antigravity-august-features-and-department-expansion.md)); a Host layer only where a Host feature needs it ([ADR 0069](../docs/adr/0069-skills-are-shared-with-a-host-layer-where-needed.md)). | No shared way to say "user-only", "only for these paths", "these tools", "takes an argument", "run isolated" or "inject this command output". |
+| Thin Bundles | `business-financial-modeling`, `business-market-intelligence`, `business-operations-legal` and `deep-research-analytics` hold no domain Skill of their own; `sysops-sre` and `secops-compliance-grc` promise more than their Skills deliver. | The first in-house Skills are missing. |
+| Picking media tools | `system-specs` writes the System Specs sheet ([ADR 0073](../docs/adr/0073-system-specs-sheet.md)); `audio-generation` has its own machine probe and local-model notes ([ADR 0057](../docs/adr/0057-local-sound-models-and-transcription-boundary.md)); `image-generation` and `video-generation` know hosted services. | No shared triage, no stack lists, no local route for image, video or 3D. No `registry/skills/creative-tech-triage`. |
+| 3D routes | `agency-3d-production` ships Three.js coding only. [ADR 0062](../docs/adr/0062-agency-3d-designer.md) and Plan 045 defer generation, Blender and services. The Bundle does not carry `system-specs`. | The deferred routes are not reopened. |
+| Prompting for generated media | Hosted recipes inside `image-generation`. | No guide per mode, model family or local runtime. |
+| UI SDK | `frontend-engineering` has no Skill for it. | New. |
+| Release follow-up | `agent-factory` is under construction ([Plan 052](052-factory-maintainer-workbench.md)); it has `author-workflow` and three native Claude workflows; the lead's contract lists no workflow yet. | No routine that checks pinned versions. |
+
+## Evidence and its limits
+
+- The research was read-only. **Nothing was installed, downloaded, built or run.** No model was generated with. Every speed, memory and setup-time figure in the reports is an estimate from upstream documentation, file sizes and the fit rules; all of them are **unverified** on real machines until the pilots in this plan run.
+- "Verified" in the reports means: read from the upstream repository, its LICENSE file, its release page or the Hugging Face file listing on the stated date. "Claimed" means: stated by the upstream project and not checked further.
+- The reports live in the project's shared research folder, outside this repository: `skill-gap-research/` with `skill-gap-report.md`, `tested-pins-plan.md`, `tech-triage-report-v2.md`, `external-skill-catalog.md`, `image-stack-research.md`, `image-model-catalogue.md`, `video-stack-research.md`, `3d-stack-research.md`, `media-prompting-guide-research.md`, `vercel-ui-sdk-frontend-research.md`, `hf-sign-in-and-download.md`, `format-selection-rule.md` and the `skill-catalog/` folder. A build session that cannot read them has only this plan; see open decision O8.
+- Every pin named here (commits, tags, package versions) was read on 2026-11-27 to 2026-11-29. Each build step re-reads its pins before use and records what it found.
+
+## Decisions settled in the research (the maintainer's answers, 2026-11-27 to 2026-11-29)
+
+These are inputs to the ADR steps. An ADR may refine the wording; it should not reverse a decision without asking.
+
+**Tested pins**
+
+- **D1.** One shared list, `registry/tested-pins.json`, for every modality and every Skill, with a generated `registry/tested-pins.md` and a test that fails when a pin in Skill text and its list entry differ.
+- **D2.** The routine `workflow-follow-pins` belongs to `orchestrator-agent-factory`. It reads upstream evidence only, runs nothing locally and never merges. The maintainer opens the bump pull requests through the `agent-factory` Bundle.
+- **D3.** Check rhythm: stable-diffusion.cpp monthly, npm packages weekly, model files monthly, Skill repositories monthly. A Skill-repository bump that changes scripts, CDN links, hooks or lockfiles always waits for a person's review.
+
+**External Skill catalog**
+
+- **D4.** Outside Skills are pinned through a catalog, not copied. One shared catalog, `external-skill-catalog`, for all domains; every Bundle carries it and a job opens only the entries file for its domain.
+- **D5.** Layout: `SKILL.md`, `sources.json`, `entries/` with one file per domain or modality, `references/sources.md`, `references/picking.md`, `evals/`. Each source has one `git-commit` row in the tested-pins list.
+- **D6.** One Skill is fetched on demand into `.agents-united/external-skills/` inside the user's project, in a folder named by source and short commit. Git is never required: text files come as plain downloads at the pinned commit, a Skill with assets from GitHub's archive of that exact commit. Never from a branch name. The source's LICENSE file always comes along. A fetched copy is deleted once no project record names its commit.
+- **D7.** Licence risk is the user's; the repository's duty is the citation. Before a fetch the user sees one line with name, licence and pinned version for permissive licences, and a yes/no question only for share-alike or file-level copyleft (CC-BY-SA-4.0, MPL-2.0). A missing LICENSE file is said as it is ("MIT claimed in frontmatter; no LICENSE file in repo").
+- **D8.** Scripts in a fetched Skill are read before they are run. Python runs through `uv`. Three.js and GSAP come from the project's own pins, never from a CDN link in the fetched Skill.
+- **D9.** Paid-service entries are in version 1 with `visible: false`, so the routine keeps tracking them. The 94 Blender Skills stay out of version 1; five Blender-free reference files are in.
+- **D10.** The repository's marketing Skills count as in-house (no reference to `coreyhaines31/marketingskills` was found), so its two catalog entries are shown.
+
+**Core Skill keys**
+
+- **D11.** A portable Skill may use Host-only features, but each one is written first as a host-neutral key in the shared `SKILL.md`; each Host's projector translates it. Draft key names: `invocation` (`user-only` or `model-only`), `activation.paths`, `tools.allow`, `arguments` with `argumentHint`, `run: isolated`, `liveContext`.
+- **D12.** Where a Host has no matching feature, the projector writes a one-line prose fallback into the Skill body and logs it in `registry/translation-ledger.json`.
+- **D13.** `disable-slash-command` stays as an alias for `invocation: model-only`. No mass edit of existing Skills.
+- **D14.** Codex stays parked: it keeps its column in the ADR's table and gets no projector work until a live probe.
+- **D15.** Pilot order: `release-preflight`, then `pr-context-review`, then path scoping.
+
+**Gap Skills**
+
+- **D16.** Order of the first work: (1) catalog rows for `fp-check`, `agentic-actions-auditor`, `stripe-best-practices` and `promql`; (2) core keys piloted by `release-preflight`; (3) `saas-financial-model`; (4) `slo-error-budget-setup`; (5) `compliance-control-evidence-mapping`.
+- **D17.** The thin business Bundles are filled, not merged: in-house `saas-financial-model`, `market-sizing-tam-sam-som`, `contract-clause-review`, `oss-license-compliance-audit` and `statistical-analysis-workflow`, plus catalog entries.
+- **D18.** Legal and compliance Skills ship with a "not legal advice" boundary and a required human-review step.
+
+**Media rules for every modality**
+
+- **D19.** Four options, always in the user's words: **A** open models on this computer (download size, setup time), **B** connected services (API or credit cost), **C** external Skills such as Remotion or HyperFrames, **D** native coding (uses the subscription quota, with a rough time). The specialist picks the models; the user sees only options. The lead asks, through an `ask-user` request from the specialist.
+- **D20.** Nothing is installed or downloaded until the user picks an option. No consent by timeout. Picking an option approves project-local installs only; machine-wide items get one follow-up question; the agent never handles `sudo` and prints such commands for the user. A tool already on the machine that passes its check is reused.
+- **D21.** Models live inside the project folder. Setup times assume 100 Mbit/s and say so.
+- **D22.** The project is asked once what the work is for (personal, or company and client work; no answer counts as company) and whether it is made in the EU, the UK or South Korea (no answer counts as yes). The USA is asked only when a model that excludes it would be the pick. No model is excluded for its licence alone: the licence is shown and accepted first, and the answer is recorded in the project record. A model free only under a revenue limit is offered with a short heads-up. Company projects carry the copyright line.
+- **D23.** Downloads come only from the maker's own repository or from ungated mirrors by `leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org` and `timm`, plus `audio-cpp/audio.cpp-gguf` for sound. Each file is pinned by repository, revision, path, size and SHA-256. A mirror is checked live as ungated before each download.
+- **D24.** Hugging Face access is the `hf` CLI through `uvx` at a pinned version. No Hugging Face MCP and no `mcp-setup` card. A read-only token is typed by the user in their own terminal; the agent never reads or prints it and records only that a login exists.
+- **D25.** All Python tools run through `uv`; never a global `pip install`.
+- **D26.** File format: the runtime decides the format, the memory decides the precision. GGUF by default, stepping down from F16 through Q8_0, Q6_K and Q5_K_M to Q4_K_M and never lower. No pickle files, with one exception: TripoSR's `model.ckpt`, with PyTorch 2.6 or newer and a pinned SHA-256.
+- **D27.** Apple silicon: 65% of unified memory counts toward the fit. CPU-only machines default to the local or coded options and are told the honest speed.
+- **D28.** A local ComfyUI is used only if it is already installed (read-only probe). It is never installed silently; where a model needs it (LTX-2.5) the install is shown as a step first. The official Comfy MCP is suggested through `mcp-setup`. Comfy Cloud is a service under option B.
+- **D29.** Smoke tests are allowed and bounded: sound, a warm-up plus a 5-second and a 10-second clip, stopping when the projected time is more than twice the estimate; image, one 512-pixel image; 3D, one lowest-resolution run with a 10-minute cap; video, only on a GPU or a Mac.
+- **D30.** The specialist's own machine probe is a fallback for fields the System Specs sheet lacks. It writes an addendum and asks the lead to update the sheet.
+
+**Per modality**
+
+- **D31. Sound.** Runtime audio.cpp. Default set: Stable Audio 3 Small (music and effects), ACE-Step 1.5 Turbo, Kokoro 82M, and the Voice Isolator from its maker's own files. Rakkase is the option A route for Windows with an NVIDIA card of 4 to 7 GB. Speech recognition: Phonon-2 (English), Parakeet-TDT 0.6B v3 (25 European languages), Qwen3-ASR 0.6B as the fallback. `music-skill` and `sfx-skill` are option C.
+- **D32. Image.** Runtime stable-diffusion.cpp, shared with video. Z-Image Turbo is the default generator and FLUX.2 klein 4B the default editor. On Apple silicon the default is stable-diffusion.cpp, with mflux as the faster option. The fourteen MengTo illustration Skills are option C.
+- **D33. Video.** Wan 2.2 is the default, Wan 2.1 1.3B for the weakest GPUs. LTX-2.5 only through ComfyUI, with a Hugging Face sign-in and the revenue heads-up. HunyuanVideo 1.5 only when the region answer is "no"; the MiniMax-H3 family only outside the EU, UK, South Korea and USA. CPU-only machines are told generated video is too slow and get option C recommended. HyperFrames is option C beside Remotion.
+- **D34. 3D.** ADR 0062's deferred routes reopen route by route: A yes, C yes, B later with one service first, Blender still deferred for the 3D designer. Coding comes first: route C (`img2threejs`) when there is a reference image, route D (Three.js) for text briefs; route A only for realistic or organic shapes from a photo, photo-matched textures, batches, or after a rejected coded draft. Native route A is trellis.cpp; the Python tier is TripoSR, SF3D and TripoSG. Poly Haven is an asset source through a small helper script, with no MCP and no key. Blockout is a route C tool when the brief has camera moves or a video hand-off. The official Blender Lab MCP is an opt-in `mcp-setup` card, separate from the 3D designer.
+
+**UI SDK**
+
+- **D35.** `ui-sdk-on-demand` goes to `frontend-engineering` and `full`. Build now; release only after a real-install eval passes **and** the pin has aged 14 days, so no earlier than **2026-12-13**. The package is never made a required prerequisite.
+
+## Open decisions
+
+Each row has a recommendation and a default the build uses until the maintainer answers. A step marked **gated** does not ship the affected part before the answer.
+
+| ID | Question | Recommendation | Gates | Default until answered |
+|---|---|---|---|---|
+| O1 | CPU-only machines and video: show option A as one "not suitable" line, or hide it? | One line | VID-1 (wording only) | One line |
+| O2 | Very large downloads: a separate go-ahead above about 20 GB? | Yes | VID-1, VID-2, 3D-2 | Ask separately |
+| O3 | Option order: keep A to D fixed and mark the recommended one, or show the recommended one first? | Fixed order, marked | TRI-2 (the asking reference) | The current rule of the triage report: recommended first |
+| O4 | WanGP, which downloads from `DeepBeepMeep` repositories including pickle files: allow it? | Keep it out | A WanGP card (not planned) | Out |
+| O5 | Allow `FastVideo` as the maker repository for the FastMetal-QAD files? | Yes | VID-3 | VID-3 waits |
+| O6 | The prompting guide's six questions: one Skill or two; automatic prompt expansion; which Bundles (also `growth-marketing` and `performance-paid-acquisition`?); a pointer to the hosted recipes or moving them; adapt the Black Forest Labs Skills or list them as option C; Chinese prompts for the models that prefer them | See `media-prompting-guide-research.md` | PRM-1, PRM-2 | PRM-1 waits |
+| O7 | Minimum release age before a pin may become `current`: 7 days for stable-diffusion.cpp and 14 days for npm, or one rule for all? | The two proposed values | PIN-1 (policy values) | The proposed values; the 14 days for the UI SDK are settled (D35) |
+| O8 | Commit the research reports into the repository (for example `docs/research/`) so every build session can read them? | Yes, in one docs-only pull request before the build starts | Nothing, but every step is easier | Reports stay outside; steps copy the facts they need into their ADR |
+| O9 | Which machine classes can the maintainer run pilots on (CPU-only, NVIDIA by memory size, Apple silicon, AMD)? | Name them before TRI-2 | The "pilot-proven" label of each media step | A route with no pilot machine ships labelled **unverified** on that class |
+| O10 | Real-ESRGAN: no safetensors copy from an allowed owner was found. | Use Real-ESRGAN-ncnn-vulkan until one is found | IMG-3 (helper card) | ncnn-vulkan |
+| O11 | The prompting research names a card for LTX-2.3, which the video research dropped. | Write the card for LTX-2.5 | PRM-2 | LTX-2.5 |
+
+## How every step runs
+
+The conventions of [CONTRIBUTING.md](../CONTRIBUTING.md) and Plan 052 apply to every step:
+
+- its own branch from a fresh `origin/dev` (other sessions push to `dev`; fetch first), one reviewable pull request to `dev`;
+- tests first: the failing test is shown before the change;
+- focused tests for a local change; the full gate for a cross-area change (`npm run typecheck`, `npm test`, the addon matrix with `AGENTS_CI_FULL=1`, `npm run hostlib:verify`);
+- every new Skill passes the layout gate of [ADR 0040](../docs/adr/0040-skill-rewrite-policy-and-quality-gate.md) (`SKILL.md` at most 90 lines and 6,000 characters, a description that starts "Use when"), ships evals, and passes `tests/bundle-skill-refs.test.ts`; counts in `README.md`, `PROJECT.md` and `CONTEXT.md` are updated in the same pull request;
+- one independent read-only review; push and pull request only at the maintainer's word; the maintainer merges; no force push;
+- an ADR takes the next free number at build time, after checking `origin/dev` and open pull requests (0081 is reserved elsewhere);
+- what was not shown is said plainly as **unverified**.
+
+Two rules are specific to this plan:
+
+- **Pin rule.** From PIN-1 on, a pull request that tells users to download or install anything adds its row to `registry/tested-pins.json` in the same pull request.
+- **Entries rule.** From CAT-1 on, each stream adds its own entries file to the catalog; a source it introduces gets its `sources.json` row and its `git-commit` pin row in the same pull request.
+
+Step ids are stable names, not an order. The order is in "Order of work".
+
+## Steps
+
+### Stream PIN: tested pins (owner: `agent-factory`)
+
+- **PIN-0. ADR: one tested-pins list and the follow-pins routine.** Records D1 to D3 and the schema (`tested-pins/1`; kinds `github-release`, `npm`, `pypi`, `hf-file`, `git-commit`, `remote-service`; statuses `current`, `candidate`, `held`, `retired`). Docs only.
+- **PIN-1. The list, the generated page and the test.** `registry/tested-pins.json` seeded with the pins already in the repository (the nine `mcp-setup` pins, Remotion, the Playwright pins), `registry/tested-pins.md` generated from it, and `tests/tested-pins.test.ts`: two-way match between Skill text and the list, schema, staleness over 30 days, and version strings with a pre-release suffix such as `-beta.20`. *Accept:* the test is red when a pin and its entry differ in either direction; no Skill text changes meaning. *Depends on:* PIN-0. O7 sets the policy values.
+- **PIN-2. `workflow-follow-pins`.** A portable Skill plus the native Claude script `registry/hosts/claude/workflows/workflow-follow-pins.js` with the phases Detect, Evidence, Security and Decide; written through the `author-workflow` route of [ADR 0082](../docs/adr/0082-authoring-routes-for-rules-workflows-and-hooks.md); listed in the lead's contract and agent file and in the `agent-factory` Bundle. Output: an evidence report and prepared bump changes; it opens no pull request and merges nothing. *Accept:* workflow check passes; a dry run on two seeded entries (one with a newer release, one without) produces the expected report; refusal paths tested (no local run, no merge). *Depends on:* PIN-1. *Coordinate with:* Plan 052, which is changing the same Bundle; rebase on its latest merged step first.
+- **PIN-3 (optional). A weekly "newer releases exist" check.** `scripts/pins-check.mjs` (detect only) and a `pins-watch.yml` workflow that uploads the result as an artifact. *Depends on:* PIN-1. The maintainer decides whether a scheduled workflow is wanted.
+
+### Stream CAT: the external Skill catalog (owner: every Bundle; first wired where its entries point)
+
+- **CAT-0. ADR: an on-demand catalog beside the copy route.** Records D4 to D10 and how the catalog relates to [ADR 0023](../docs/adr/0023-host-primitive-matrix-and-skill-intake.md), ADR 0024 and `docs/skill-intake.md`: a copy in `registry/skills/` stays the route for Skills the repository adapts; the catalog is the route for Skills it only points to. Docs only.
+- **CAT-1. The Skill, the sources and the general entries.** `registry/skills/external-skill-catalog/` with the layout of D5, a schema test, and the first content: 13 sources and 29 general entries (Trail of Bits, Stripe, Matt Pocock, Anthropic, AWS Labs, Cloudflare, HashiCorp, Hugging Face, Expo, Vercel Labs, Grafana, marketingskills, Anthropic knowledge-work), each source pinned to the full commit read on 2026-11-29 and re-read at build time. Wired into the Bundles its entries name and into `full`. *Accept:* every entry's source exists; every source has a pin row; every Bundle an entry names exists in `registry/bundles.json`; every path is present at the pinned commit (checked once at build time and recorded, not in CI); evals cover picking, the licence line, the yes/no case, "read the script before running" and a refusal to fetch from a branch. *Depends on:* PIN-1, CAT-0. This step delivers item 1 of D16.
+- **CAT-2. The catalog in every Bundle.** Declared in all 37 Bundles by the data-only method and drift test of [Plan 050](050-host-agent-router-in-every-bundle.md). *Accept:* the drift test; installed size per Bundle reported; the Skill stays dormant until a job asks for an outside Skill (model behaviour **unverified** until a pilot). *Depends on:* CAT-1.
+
+Entries files for sound, image, video, 3D and frontend land in their own streams (SND-2, IMG-4, VID-4, 3D-1, UI-1).
+
+### Stream KEY: core Skill keys and their pilots (owner: the projectors in `src/core/`; pilots in the Bundles named)
+
+- **KEY-0. ADR: host-neutral Skill keys.** Records D11 to D15, the final key names, the translation table per Host with what is verified in each Host's documentation and what is not, and how it extends ADR 0069 and ADR 0011. Docs only.
+- **KEY-1. Schema and the Claude projection.** The keys in the canonical frontmatter validator and `src/core/skill-layout.ts`; translation in `src/core/claude-projector.ts`; a ledger entry per key. *Accept:* projection tests per key; existing Skills project byte-for-byte as before; the alias of D13 is tested. *Depends on:* KEY-0.
+- **KEY-2. Cline and Antigravity.** A companion path rule where the Host has one, the prose fallback of D12 elsewhere, each logged in the ledger. *Accept:* projection tests; live behaviour on those Hosts stays **unverified** until a probe. *Depends on:* KEY-1.
+- **KEY-3. `release-preflight`** (`devops-engineering`, `mobile-development`): a user-only release gate built on existing Skills, with an environment argument, injected `git status` and `git log`, and tools limited to the release script. *Accept:* evals; projection on each Host; a live Claude probe by the maintainer that the model cannot start it by itself. *Depends on:* KEY-1. Item 2 of D16.
+- **KEY-4. `pr-context-review`** (`software-engineering`, `secops-application-security`): takes a pull-request number and reviews in an isolated read-only run. *Depends on:* KEY-1.
+- **KEY-5. Path scoping** for stack-specific Skills in the `devops-engineering`, `frontend-engineering`, `mobile-development` and `backend-distributed-systems` Bundles, a few Skills per pull request. *Accept:* the listing cost before and after is reported. *Depends on:* KEY-2.
+
+### Stream GAP: the first in-house Skills (owner: the Bundle named)
+
+Each is one pull request with the Skill, its references, evals and Bundle wiring. All are in-house text; where a catalog entry covers part of the method, the Skill points to the entry and does not repeat it.
+
+- **GAP-1. `saas-financial-model`** (`business-financial-modeling`), beside the `variance-analysis` and `pricing` entries. Item 3 of D16.
+- **GAP-2. `slo-error-budget-setup`** (`sysops-sre`), using the `promql` entry. Item 4 of D16. *Depends on:* CAT-1.
+- **GAP-3. `compliance-control-evidence-mapping`** (`secops-compliance-grc`), with the `audit-support` and `cvss-scoring` entries as companions and the boundary of D18. Item 5 of D16. *Depends on:* CAT-1.
+- **GAP-4. The thin business Bundles (D17),** one pull request each: `market-sizing-tam-sam-som` (`business-market-intelligence`); `contract-clause-review` (`business-operations-legal`, D18); `oss-license-compliance-audit` (`business-operations-legal`, `secops-compliance-grc`, D18); `statistical-analysis-workflow` (`deep-research-analytics`), which may shrink to the catalog entry alone if the entry covers it.
+- **GAP-5. Backlog, not scheduled here:** `recurring-health-sweep` (the runner-up), `pricing-and-packaging-analysis`, `competitor-teardown-and-battlecard`, `backup-restore-and-dr-drill`, `cloud-cost-review`, `iam-least-privilege-review`, `llm-safety-and-redteam-checks`, `privacy-dsar-and-dpia` (D18), `source-triage-and-claim-verification`, `zero-downtime-migration-runbook`, `mobile-release-health-and-rollout`, `ci-and-deploy-watch`, `skill-host-eval`, `agents-md-curator`. Each needs its own go-ahead.
+
+*Accept, for every GAP step:* evals with at least one case where the Skill must refuse or hand to a human; for D18 Skills an eval that fails when the human-review step is skipped.
+
+### Stream TRI: triage core (owner: `digital-agency`, `full`)
+
+- **TRI-0. ADR: creative tech triage.** Records D19 to D30 and what it changes in ADR 0073 (new sheet fields, the addendum), ADR 0057 (sound's own probe becomes the fallback) and [ADR 0049](../docs/adr/0049-the-creative-designer-may-generate-photographs.md) (a local rung for generated images). Docs only.
+- **TRI-1. `system-specs` growth.** New fields: free memory, CPU flags, integrated GPU and unified memory, GPU backends and driver version, FluidSynth, Chromium, compiler and CMake, "ComfyUI found"; and `collect --addendum` to merge a specialist's addendum. *Accept:* the sheet's validity and fingerprint rules still hold; old sheets are read without error; fixtures for Linux, Windows and macOS output. *Depends on:* TRI-0.
+- **TRI-2. `creative-tech-triage` core, with sound filled first.** `SKILL.md`; references for the method, the fit rules, the Hugging Face hardware fit, asking, and Hugging Face access; `stacks/sound.json` with its page; the audio.cpp runtime card; scripts `triage.mjs`, `hf-fit.mjs`, `probe-extra.mjs` and `fetch-stack.mjs`. The sound default set of D31 with pinned files. `audio-generation` points its install path at the triage. *Accept:* deterministic script tests on fixture sheets for at least five machine classes (CPU-only 16 GB, NVIDIA 8 GB, NVIDIA 24 GB, Apple silicon 16 GB, AMD) give the expected option list; no network call in tests; the refusal paths of D20 and D22 to D24 tested; evals for the four-option question; an install proof in a scratch workspace; then a maintainer-run pilot (as Plan 045 Phase E) on each machine class of O9 before any "live" claim. *Depends on:* TRI-1, PIN-1. O3 sets the option order.
+- **TRI-3. Option B facts.** The provider cost table with a read-on date (ElevenLabs, Fish Audio, Kie and the image and video services), the Comfy Cloud card, and reading a live credit balance without storing it. *Depends on:* TRI-2.
+
+### Stream SND: sound (owner: `digital-agency`, the sound designer)
+
+- **SND-1. Rakkase, speech recognition and the voice-isolator card.** The low-memory NVIDIA route, the three recognition models of D31, and the reference card on what the isolator can and cannot do. *Depends on:* TRI-2.
+- **SND-2. `entries/sound.json`:** `music-skill` and `sfx-skill` as option C, at their pinned commits, with the note that `music-skill` holds one GPL-3.0 file. *Depends on:* CAT-1, TRI-2. The research decided these two are option C; listing them through the catalog is this plan's reading of D4 and should be confirmed in review.
+
+### Stream IMG: image (owner: `digital-agency`, the creative designer; shared with `growth-marketing` where [ADR 0079](../docs/adr/0079-media-servers-in-the-base-roles-and-the-image-tool-shared-with-marketing.md) shares the image tool)
+
+- **IMG-1. The stable-diffusion.cpp runtime card and the image stack.** One pinned tag shared with video; `stacks/image.json` with its page, the image fit rule and the licence card; the download script handles the mirror check and SHA-256 of D23. *Accept:* as TRI-2, for image; the smoke test of D29. *Depends on:* TRI-2.
+- **IMG-2. The local route in `image-creation` and `image-generation`:** a "generated (local)" rung with the same go-ahead, cap and provenance record as the hosted rung. *Depends on:* IMG-1, TRI-0.
+- **IMG-3. mflux for Apple silicon and the helper card** (upscaling and background removal; RMBG-2.0 is never used). O10 applies.
+- **IMG-4. `entries/image.json`:** the fourteen MengTo illustration Skills as option C, plus the responsive-variants reference and its check script. *Depends on:* CAT-1.
+- **IMG-5. ComfyUI detection and the Comfy MCP card in `mcp-setup`** (D28), shared with video. *Depends on:* TRI-1.
+
+### Stream VID: video (owner: `digital-agency`, the motion designer)
+
+- **VID-1. The Wan stacks, the video fit rule and the CPU-only class.** `stacks/video.json` with its page; the fit rule (largest component times 1.25 plus an activation allowance); the "too slow for generated video" class with option C recommended. *Depends on:* IMG-1 (the shared runtime card and download script). O1 and O2 set wording and the large-download question; the step ships with the defaults if they are unanswered.
+- **VID-2. LTX-2.5 through ComfyUI:** only where ComfyUI is found or the user accepts its install as a shown step; Hugging Face sign-in; the revenue heads-up; not on Mac or AMD. *Depends on:* IMG-5, TRI-2.
+- **VID-3. The Apple MLX card (FastMetal-QAD). Gated on O5.**
+- **VID-4. `entries/video.json`, the HyperFrames card and Blockout's video uses:** HyperFrames pinned from its maker's repository as option C beside Remotion; the motion sources of the research; previs and first-and-last-frame use of Blockout. *Depends on:* CAT-1.
+
+### Stream 3D: the deferred routes of Plan 045 (owner: `agency-3d-production`)
+
+Plan 045 Phase F stands: never reopen all deferred integrations at once. Each step below is one route.
+
+- **3D-0. ADR: amend ADR 0062.** Records D34: which routes reopen, in which order, and what stays deferred. Docs only.
+- **3D-1. Route C and the Bundle wiring.** `agency-3d-production` gains `system-specs`, `creative-tech-triage` and `external-skill-catalog`; `entries/3d.json` with `img2threejs` first; the Poly Haven helper `scripts/fetch-polyhaven.mjs` in `threejs-scene-production` (a named User-Agent, a "from Poly Haven" label on every asset) and its `asset-source` entry; Blockout as a pinned checkout with no plugin and no hooks. *Accept:* Plan 045's test matrix still passes; the helper is tested against recorded responses, not the live service; the coding-first rule of D34 is in the evals. *Depends on:* CAT-1, TRI-2, 3D-0.
+- **3D-2. Native route A: trellis.cpp.** The runtime card, the maker's original files converted locally through `uv`, the 3D fit rule by peak memory per stage, and the smoke test of D29. *Accept:* as TRI-2, for 3D; `3d-asset-review` receives a generated mesh the same way it receives a coded one. *Depends on:* 3D-1. O2 applies.
+- **3D-3. The Python tier:** TripoSR (the one pickle exception of D26), SF3D (Hugging Face sign-in) and TripoSG (NVIDIA with 8 GB or more; it never installs the CUDA toolkit or a compiler and offers trellis.cpp instead; company work uses the BiRefNet cut-out). *Depends on:* 3D-2.
+- **3D-4. The Blender Lab MCP card in `mcp-setup`,** opt-in and separate from the 3D designer. No card for the community server. *Depends on:* nothing in this plan; it must not change the 3D designer's contract.
+- **Deferred, not planned here:** route B (services), Blender for the 3D designer, the 94 Blender Skills, Hunyuan3D, rigging.
+
+### Stream PRM: `generative-media-prompting` (owner: `digital-agency`, `full`; more Bundles per O6)
+
+- **PRM-1. First cut. Gated on O6.** A router `SKILL.md`, the principles, the modes and the model cards for the defaults of D31 to D34, `scripts/check-params.mjs`, evals, and a `promptGuide` field in the stack entries. *Depends on:* TRI-2, IMG-1.
+- **PRM-2. The remaining cards** (about 30 in all, by family). O11 applies.
+- **PRM-3. Refresh the hosted versions named in `image-generation`.** Not gated; a small docs-and-test pull request of its own.
+
+### Stream UI: `ui-sdk-on-demand` (owner: `frontend-engineering`, `full`)
+
+- **UI-1. Build.** The Skill, the Claude layer for the Artifact route, twelve evals, `entries/frontend.json`, and the pin rows as `candidate` (`@ui-sdk/*` at `0.1.0-beta.20`, source commit `308522b1`). *Accept:* layout gate; evals; no Bundle wiring yet. *Depends on:* PIN-1, CAT-1.
+- **UI-2. Release. Not before 2026-12-13.** The eval in a scratch React 19 and Vite app outside the repository passes; the pin moves to `current` with that evidence; then the wiring: two Consultation Map rows (the frontend architect and the accessibility lead) and three library-neutral edits in `frontend-component-design`, `accessibility-audit` and `interactive-prototype-builder`. If a newer beta is out by then, the routine's evidence decides whether to move the candidate, and the 14 days start again.
+- **UI-3 (later). A bridge for the `qa-automation` agents.** Not scheduled.
+
+## Release gates
+
+| Gate | Rule | Applies to |
+|---|---|---|
+| Pin evidence | A pin is `current` only with recorded evidence (what was read or run, by whom, when). A new pin starts as `candidate`. | Every step after PIN-1 |
+| Pin age | No `current` before the minimum age (O7; 14 days for the UI SDK). | Runtimes, npm packages |
+| UI SDK date | Eval passed and pin aged: no earlier than 2026-12-13. | UI-2 |
+| Install proof | The Bundle installs into a scratch workspace with the new Skill and its support files. | Every step that adds or wires a Skill |
+| Pilot | A maintainer-run journey on a real machine of the class before any "live" or "works on" claim. Without it the route ships labelled **unverified** for that class. | TRI-2, SND, IMG, VID, 3D |
+| Licence first | No download path without the licence line, the acceptance record and the allowed-source check. | Every stack entry |
+| Catalog source | No entry without a source row, a full commit and a pin row. | Every entries file |
+| Human review | The legal and compliance Skills fail their evals without the human-review step. | GAP-3, parts of GAP-4 |
+| Host claims | A Host behaviour is claimed only after a live probe on that Host. | KEY-1 to KEY-5 |
+| Route by route | One reopened 3D route per pull request, each with Plan 045's test matrix. | 3D-1 to 3D-4 |
+
+## Order of work
+
+At most three steps in flight at once. ADR steps are small and may share a wave with a build step of another stream.
+
+| Wave | Steps | Why here |
+|---|---|---|
+| 1 | PIN-0, CAT-0, KEY-0 (and O8's docs pull request, if chosen) | The three decisions everything else names |
+| 2 | PIN-1, CAT-1, KEY-1 | The list, the catalog and the keys; CAT-1 delivers item 1 of D16 |
+| 3 | TRI-0 with TRI-1, KEY-3, UI-1 | Item 2 of D16; UI-1 early, so it is ready when its date gate opens |
+| 4 | TRI-2, GAP-1, PIN-2 | The triage core; item 3 of D16; the routine once there is something to follow |
+| 5 | IMG-1, SND-1 with SND-2, GAP-2 | The first stacks; item 4 of D16 |
+| 6 | IMG-2, 3D-0 with 3D-1, GAP-3 | The local image route; the first 3D route; item 5 of D16 |
+| 7 | VID-1, IMG-4 with IMG-5, KEY-2 with KEY-4 | Video needs the shared runtime card |
+| 8 | 3D-2, VID-2 with VID-4, CAT-2 | Heavier local routes; the catalog everywhere once it has entries worth carrying |
+| 9 | 3D-3, TRI-3, KEY-5 | The Python tier, option B facts, path scoping |
+| 10 | 3D-4 with IMG-3, GAP-4, PRM-3 | The remaining pieces |
+| Dated | UI-2, on or after 2026-12-13 | Its release gate (D35) |
+| Gated | VID-3 (O5), PRM-1 and PRM-2 (O6) | Wait for answers |
+
+Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CAT-1 before any entries file; KEY-1 before KEY-3 to KEY-5; TRI-1 before TRI-2; TRI-2 before every stack; IMG-1 before VID-1; IMG-5 before VID-2; 3D-1 before 3D-2 before 3D-3.
+
+## Risks, said plainly
+
+- **Nothing here has run.** The fit rules and time estimates may be wrong by a wide margin on real machines. The pilots are the first real evidence; the plan should change after the first one.
+- **Upstream moves fast.** Several runtimes and Skill repositories are days or weeks old, some with one author. A pin may be gone or superseded by build time. Each step re-reads its pins and says what changed.
+- **Size.** About forty-five pull requests. The streams are independent enough to stop after any wave and still leave something whole: after wave 2 the repository has the pin list, the catalog and the keys even if no media work follows.
+- **Shared ground with Plan 052.** PIN-2 changes the `agent-factory` Bundle while Plan 052 is in progress there; draft pull request #305 is open on git assumptions. Rebase on what has merged and keep PIN-2 small.
+- **Listing cost.** CAT-2 adds one Skill to every Bundle. Plan 050 showed the method; the cost per Bundle must be measured, and model non-invocation stays unverified without a pilot.
+- **Licences and regions.** D22 and D23 put the choice with the user. A wrong licence line or a wrong region rule in a stack entry is the repository's error, so each entry's licence is read from the source again at build time.
+- **Consent drift.** The triage asks several things (use, region, option, large download, machine-wide install, licence). O2 and O3 touch how many questions a user meets; the asking reference should be tested as one journey, not question by question.
+- **The research folder is outside the repository.** Without O8, a build session depends on this plan's summaries.
+
+## Not in scope
+
+- Building anything in this pull request. This plan adds no Skill, no registry file and no test.
+- Route B for 3D, Blender for the 3D designer, the Blender Skills, Hunyuan3D, rigging, WanGP, and the models the research dropped.
+- Codex projection work (D14).
+- New Hosts, and any change to the installer or the lockfile.
+- Installing ComfyUI, CUDA toolkits or compilers for the user.
+- A Hugging Face MCP or an `mcp-setup` card for Hugging Face (D24).
+- The GAP-5 backlog.
+
+## Start here (next session)
+
+1. Read this plan, then the report for the stream at hand (see "Evidence and its limits"; ask the maintainer for O8 if the folder cannot be read).
+2. Ask the maintainer the open decisions that gate the first waves: O7 (pin age), O8 (reports in the repository), O9 (pilot machines), O3 (option order).
+3. Fetch `origin/dev`, check the next free ADR number and plan numbers against open pull requests.
+4. Wave 1: write PIN-0, CAT-0 and KEY-0 as three small ADR pull requests, each from D1 to D15 above.
+5. Then PIN-1, tests first.
+
+## Log
+
+- **2026-11-29.** Plan written from the research threads. Base `55bbb700` (#304). No file outside `plans/` changed; no test was run for this pull request beyond a hand check of its links and its index entry.
