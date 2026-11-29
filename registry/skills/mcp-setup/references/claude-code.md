@@ -73,6 +73,16 @@ Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh 
 
 **An alternative, the community server** `@executeautomation/playwright-mcp-server@1.0.12` (used in H6, which passed). It pins Playwright 1.57.0, which needs Chromium build 1200 (a newer cached build does not satisfy it), and its three `@playwright/browser-*` dependencies each run an install script that downloads a browser when the server first starts, which can make the first start time out. Install the one build it needs, once: `npx -y playwright@1.57.0 install chromium` (a 178 MB zip and a 112 MB headless shell), and keep the other two browsers out with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for the first fetch (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npx -y @executeautomation/playwright-mcp-server@1.0.12 < /dev/null`). That is about 290 MB: ask before any of it.
 
+## The local Comfy MCP (`comfy-mcp`)
+
+Offered only when the System Specs sheet has `comfyui.status` `found`; the body is `references/comfy-local.md`. Needs `uv`, Python 3.10 or newer, an existing ComfyUI workspace (`comfy set-default <path>`, run by the user) and, for execution, a running ComfyUI (`comfy launch`, started by the user). No key, token or account. Not run here: read from Comfy's docs on 2026-11-29.
+
+| Step | Command | Who runs it |
+|---|---|---|
+| 1 | `uv tool install "comfy-cli==1.26.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
+| 2 | `uv tool install "comfy-mcp==0.11.0"` (a candidate pin until 2026-11-30) | the user, same as step 1 |
+| 3 | `claude mcp add --scope project comfy-mcp -- comfy-mcp` | the lead, after the user's yes; add `-e COMFY_BIN=<absolute path to comfy>` before the name only when `comfy` is not on PATH |
+
 ## Servers that need a credential
 
 The lead never runs these and never asks for the value in the chat. It prints the command with the placeholder for the user to run in their own terminal. They use `--scope local`, so the key stays in the user's own file and not in a `.mcp.json` that is shared with the team. Not run here: github, firecrawl, stitch and figma.

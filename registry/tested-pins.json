@@ -1090,6 +1090,85 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "comfy-cli",
+      "kind": "pypi",
+      "name": "comfy-cli",
+      "source": "https://pypi.org/project/comfy-cli/",
+      "pin": {
+        "version": "1.26.0",
+        "publishedAt": "2026-11-11"
+      },
+      "licence": {
+        "spdx": "GPL-3.0-only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0, 1.28.0 (2026-11-18) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): comfy-mcp requires comfy-cli>=1.14.0 on PATH"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Newest release at least 14 days old on 2026-11-29 (18 days). The uv install form is ours; Comfy's docs use pip."
+    },
+    {
+      "id": "comfy-mcp",
+      "kind": "pypi",
+      "name": "comfy-mcp",
+      "source": "https://pypi.org/project/comfy-mcp/",
+      "pin": {
+        "version": "0.11.0",
+        "publishedAt": "2026-11-16"
+      },
+      "licence": {
+        "spdx": "AGPL-3.0-or-later",
+        "note": "or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 0.11.0 published 2026-11-16T22:31:15Z, licence AGPL-3.0-or-later OR LicenseRef-Comfy-Commercial, Python >=3.10, deps mcp<3,>=2, pydantic>=2, anyio>=4.9, latest then",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): registration is `claude mcp add comfy-mcp -- comfy-mcp`; the server does not launch ComfyUI"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-11-30",
+      "status": "candidate",
+      "notes": "Candidate: 13 days old on 2026-11-29, below the 14-day minimum age. It may become current on or after 2026-11-30 through workflow-follow-pins."
     }
   ],
   "exemptions": [
