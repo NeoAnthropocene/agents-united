@@ -1,0 +1,29 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "backend",
+  "entries": [
+    {
+      "id": "stripe/stripe-best-practices",
+      "source": "stripe-ai",
+      "path": "skills/stripe-best-practices",
+      "visible": true,
+      "useWhen": "Any Stripe integration choice: Checkout vs PaymentIntents, Billing, Connect, Tax, Treasury.",
+      "bundles": [
+        "backend-distributed-systems",
+        "product-led-growth"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "backend-api-design"
+      ],
+      "modality": "backend"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "security",
+  "entries": [
+    {
+      "id": "trailofbits/fp-check",
+      "source": "trailofbits-skills",
+      "path": "plugins/fp-check/skills/fp-check",
+      "visible": true,
+      "useWhen": "A scanner or reviewer flagged a possible security bug; decide true or false positive with evidence before reporting.",
+      "bundles": [
+        "secops-application-security",
+        "security-operations"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/",
+        "assets/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "sarif-triage",
+        "semgrep-scanning",
+        "security-diff-review"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/agentic-actions-auditor",
+      "source": "trailofbits-skills",
+      "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor",
+      "visible": true,
+      "useWhen": "GitHub Actions workflows that run an AI agent (Claude Code Action, Codex, Gemini CLI): check for prompt injection via issues, PRs and env vars.",
+      "bundles": [
+        "secops-application-security",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/",
+        "assets/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "supply-chain-risk-audit",
+        "ci-cd-pipeline-automation"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/cvss-scoring",
+      "source": "trailofbits-skills",
+      "path": "plugins/cvss-scoring/skills/cvss-scoring",
+      "visible": true,
+      "useWhen": "Score a confirmed vulnerability as a CVSS v4.0 vector with justifications.",
+      "bundles": [
+        "security-operations",
+        "secops-compliance-grc"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        ".calcifier/recipe.py"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": [
+          ".calcifier/recipe.py"
+        ]
+      },
+      "neighbours": [
+        "sarif-triage",
+        "security-audit"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/vulnerability-triage-brocards",
+      "source": "trailofbits-skills",
+      "path": "plugins/vulnerability-triage-brocards/skills/vulnerability-triage-brocards",
+      "visible": true,
+      "useWhen": "Accept, dismiss or ask for more on an incoming vulnerability report.",
+      "bundles": [
+        "security-operations"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "sarif-triage"
+      ],
+      "modality": "security"
+    }
+  ]
+}
