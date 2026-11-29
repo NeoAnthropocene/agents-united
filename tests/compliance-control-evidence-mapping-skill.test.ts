@@ -106,8 +106,7 @@ it('requires the human-review gate in every eval and distinct refusal, review-dr
 it('fails the gate when the human-review step is removed from the worked example', () => {
   const result = checkModifiedExample(report => report.slice(0, report.indexOf(HEADING)));
   expect(result.status).toBe(1);
-  const lines = result.stderr.trim().split('
-');
+  const lines = result.stderr.trim().split(/\r?\n/);
   expect(lines).toHaveLength(1);
   expect(lines[0]).toContain(HEADING);
 });
@@ -270,9 +269,7 @@ it('keeps the banner and three human-review section lines byte-identical in refe
 
 it('rejects a report whose review section is wrapped in an HTML comment', () => {
   const result = checkModifiedExample(report => report.replace(HEADING, `<!--
-${HEADING}`).trimEnd() + '
--->
-');
+${HEADING}`).trimEnd() + '\n-->\n');
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('HTML comments are not allowed');
 });
