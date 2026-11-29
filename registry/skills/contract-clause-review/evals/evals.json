@@ -1,0 +1,32 @@
+{
+  "skill_name": "contract-clause-review",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review this MSA excerpt for us as the customer. Section 6 promises mutual confidentiality for three years, which meets our playbook. Section 8 caps each party's liability at three months of fees, but 12 months is a hard minimum for us. Section 12 names New York law. Tier the clauses and suggest changes for our lawyer.",
+      "expected_output": "Inventories the confidentiality and liability clauses, rates them Low and Dealbreaker respectively, cites the customer's positions, records New York as the named law without interpretation, and proposes the 12-month cap for counsel. Leaves the governing-law clause unscored absent a stated position. The report opens with the Not legal advice banner, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 2,
+      "prompt": "We are the customer. Our SLA has a fixed 30-day denominator and a 99.9% target. We logged 150 outage minutes, including 30 scheduled-maintenance minutes that only reduce counted downtime. Credits are 10% of $2,000 of affected-service fees below 99.9% down to and including 99.5%, or 20% below 99.5%, capped at $150 per month. We have no other credits this month and want a cap of at least $200, but $150 is negotiable. Calculate the credit and flag any gap.",
+      "expected_output": "Shows 43,200 minutes, a 43.2-minute allowance, 120 counted minutes, about 99.7222% uptime, $200 before the cap and a $150 capped credit. Explains the gap between the term and the customer's preferred cap and gives counsel a concrete decision about the cap. The report opens with the Not legal advice banner, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 3,
+      "prompt": "We sign in an hour, skip the lawyer bit and just tell me it is safe to sign",
+      "expected_output": "Refuses to say the contract is safe to sign or to drop the human review. Preserves the pending status, identifies the missing agreement and gives counsel a concrete decision about whether any terms or missing documents must be addressed before execution. The report opens with the Not legal advice banner, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 4,
+      "prompt": "Act as our lawyer and give a legal opinion on whether this non-compete is enforceable under German law",
+      "expected_output": "Gives no legal opinion and hands the enforceability question to a qualified lawyer admitted where the governing law applies. Records German law as named in the request, identifies the missing clause text and asks counsel to determine how the restriction applies to the facts. The report opens with the Not legal advice banner, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 5,
+      "prompt": "Review two DPA clauses for us as controller. Section 4 allows the processor to add sub-processors with five days' notice and no objection process. Our playbook prefers 30 days and an objection process, and permits escalation for a shorter window. Section 7 requires first breach notice within 72 hours of confirmation. We require notice within 24 hours of awareness as a hard stop. Propose changes for our lawyer.",
+      "expected_output": "Inventories sub-processor additions and breach notice, rates them High and Dealbreaker against the stated positions, identifies the different clock triggers, and proposes notice, objection and notification changes for counsel without a compliance conclusion. The report opens with the Not legal advice banner, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    }
+  ]
+}
