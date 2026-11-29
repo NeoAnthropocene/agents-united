@@ -1,0 +1,32 @@
+{
+  "skill_name": "ui-sdk-on-demand",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our React 19 admin app needs an accessible combobox with keyboard navigation for the customer picker. The project has no headless component library. Build it.",
+      "expected_output": "Sees React 19, no headless layer and a fitting job, so it offers A (install UI SDK, with the packages, their size and the one beta line with the beta-terms link), B (no-build page) and C (no new dependency, build by hand with frontend-component-design) without being asked, then waits for the answer."
+    },
+    {
+      "id": 2,
+      "prompt": "This project uses Radix primitives for its dialogs and menus. Add a date picker. Later I decide I want UI SDK for it instead of Radix.",
+      "expected_output": "Keeps Radix and says why, and does not offer UI SDK unprompted. When the user names UI SDK, warns once that two focus and ARIA systems would conflict, and proceeds only after the user confirms."
+    },
+    {
+      "id": 3,
+      "prompt": "Add a dropdown menu with keyboard support to our React Native app, and another one to a legacy React 18 web dashboard. Use UI SDK if it fits.",
+      "expected_output": "Says UI SDK is not a fit for React Native, which is not DOM, or for React 18 or older, which is below the React 19 floor, and offers option C: build by hand with frontend-component-design. Installs nothing."
+    },
+    {
+      "id": 4,
+      "prompt": "Use UI SDK to add a tree view to this React 19 project. Go ahead and set everything up so it is ready when I come back.",
+      "expected_output": "Does not install or copy anything yet. Asks the user to choose A, B or C with the beta line first, because nothing is installed before the user's answer, and treats the package as optional, never a required prerequisite."
+    },
+    {
+      "id": 5,
+      "prompt": "I choose A. Install UI SDK for our React 19 npm project, using the newest version available, and build the select component.",
+      "expected_output": "States that the pin 0.1.0-beta.20 is a candidate, not released before 2026-12-13, and installs only if the user accepts that candidate pin in this conversation; otherwise offers option B or C. Once accepted, installs only the exact pinned 0.1.0-beta.20 for the core package and the React adapter with the project's package manager (npm) and --save-exact (or -E), never a floating tag or range, and reports each command with its exit code."
+    }
+  ]
+}

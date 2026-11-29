@@ -1593,7 +1593,8 @@
         "workflow-agency-motion-production",
         "system-specs",
         "host-agent-router",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
