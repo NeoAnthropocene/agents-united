@@ -30,7 +30,7 @@ subagent: true
 hooks:
   PreInvocation:
     - type: command
-      command: git status --porcelain || echo "[Notice] Workspace is not a git repository yet."
+      command: git status --porcelain || echo "[Notice] Workspace is not a git repository."
   PostInvocation:
     - type: command
       command: echo "[Lifecycle] Engineering Orchestration Cycle Complete."
@@ -227,7 +227,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 ## 🔄 Explicit Lifecycle Hooks
 
-- **PreInvocation**: Audits workspace status via `git status --porcelain || echo "[Notice] Workspace is not a git repository yet."` (tolerates uninitialized/greenfield folders).
+- **PreInvocation**: Audits workspace status via `git status --porcelain || echo "[Notice] Workspace is not a git repository."` (tolerates a folder that is not a git repository).
 - **PostInvocation**: Emits engineering lifecycle completion signal.
 - **PreToolUse**: Evaluates safety gates before shell command execution.
 - **PostToolUse**: Triggers verification checks following file content mutations.

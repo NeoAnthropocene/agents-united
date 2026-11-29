@@ -38,12 +38,13 @@ Split work so each brief has one goal and a disjoint scope; two workers never sh
 
 Give each editing run its own checkout so a half-finished or wrong run is thrown away, not repaired:
 `git worktree add <dir> -b task/<name>`, then `--cwd <dir>`. Review there, merge or delete the worktree. Outside git, copy the folder.
+Put the copy beside the folder, outside any repository; review it against the folder, then copy the accepted files back or delete the copy.
 The router also reports `changed` (created, modified, deleted, head moved) from its own look at the directory, which does not depend on the worker.
 
 ## Review before you accept
 
 1. `ok`, `failure`, `stopped` and `guard`. `stopped` means the attempt changed files and then failed; no other host was started. Decide:
-   continue from this tree with a new brief that says what exists, or discard the worktree. `guard.blocked` lists what the guard cancelled
+   continue from this tree with a new brief that says what exists, or discard the worktree or the copy. `guard.blocked` lists what the guard cancelled
    (the run is not ok even if the host exited 0). `empty` and `denied` mean a host exited 0 having done nothing. `too_long` means every candidate
    was skipped because its command line would be too long for the host (a long brief, attached skills or many long allowed lines); nothing ran, so
    shorten the brief, attach fewer skills or allow fewer lines. A `--dry-run` shows the same reason as `skip` on each attempt.
