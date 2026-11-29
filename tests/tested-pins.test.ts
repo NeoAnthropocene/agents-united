@@ -1,0 +1,469 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi } from 'vitest';
+// @ts-expect-error -- a plain ES module of the contributor tooling, without type declarations.
+import { findPinStrings, renderPage, scanSkillText, staleEntries, uncoveredHits, validateList } from '../scripts/tested-pins.mjs';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const read = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
+const list = (): { entries: { id: string; usedBy: { path: string; match: string }[] }[] } =>
+  JSON.parse(read('registry/tested-pins.json'));
+
+describe('the shared tested pins', () => {
+  it('validates the schema and every reference back into Skill text', () => {
+    expect(validateList(list(), { root: ROOT })).toEqual([]);
+  });
+
+  it('covers every pin found in canonical and host Skill text', () => {
+    const hits: { path: string; text: string }[] = uncoveredHits(list(), scanSkillText(ROOT));
+    expect(hits, hits.map(hit => `${hit.path}: ${hit.text}`).join('\n')).toEqual([]);
+  });
+
+  it('reviews pins within 30 days of the next review date', () => {
+    const stale: string[] = staleEntries(list(), new Date());
+    expect(stale, `Review these tested pins: ${stale.join(', ')}`).toEqual([]);
+  });
+
+  it('keeps the checked-in page in sync with the list', () => {
+    expect(read('registry/tested-pins.md'), 'run node scripts/tested-pins.mjs').toBe(renderPage(list()));
+  });
+
+  it('records the MCP setup, Remotion and Playwright pins', () => {
+    expect(list().entries.map(entry => entry.id)).toEqual(expect.arrayContaining([
+      'mcp-image', 'context7-mcp', 'playwright-mcp', 'chrome-devtools-mcp', 'firecrawl-mcp',
+      'ai-figma-mcp', 'executeautomation-playwright-mcp-server', 'playwright-1-57', 'markitdown-mcp',
+      'remotion-4-0-541', 'remotion-4-0-540', 'remotion-4-0-539', 'react-19-0-0', 'playwright-1-62',
+      'three-0-180-0', 'gltf-validator',
+    ]));
+  });
+
+  it.each([
+    ['react-19-0-0', 'references/runtime.md', '| `react`, `react-dom` | `19.0.0` each |'],
+    ['react-19-0-0', 'scripts/project.mjs', "react: '19.0.0', 'react-dom': '19.0.0'"],
+    ['remotion-4-0-541', 'references/preflight.md', '`4.0.541` for new setups'],
+    ['remotion-4-0-540', 'references/runtime.md', '`4.0.540`'],
+    ['remotion-4-0-540', 'references/preflight.md', '`4.0.540`'],
+    ['remotion-4-0-539', 'references/runtime.md', 'Existing `4.0.539`'],
+  ])('records the %s reference in %s', (id, file, match) => {
+    const path = 'registry/skills/remotion-production/' + file;
+    expect(list().entries.find(entry => entry.id === id)?.usedBy).toContainEqual({ path, match });
+  });
+});
+
+const SKILL = 'registry/skills/ui/SKILL.md';
+
+function fixture(version = '0.1.0-beta.20') {
+  return {
+    schema: 'tested-pins/1',
+    entries: [{
+      id: 'ui-sdk-react', kind: 'npm', name: '@ui-sdk/react', source: 'https://www.npmjs.com/package/@ui-sdk/react',
+      pin: { version, publishedAt: '2026-11-20' }, licence: { spdx: 'MIT' },
+      usedBy: [{ path: SKILL, match: `@ui-sdk/react@${version}` }],
+      checked: { on: '2026-11-29', by: 'reviewer', method: 'upstream-evidence', evidence: ['registry read'] },
+      policy: { cadence: 'weekly', minAgeDays: 14 }, nextReview: '2026-12-06', status: 'candidate',
+    }],
+    exemptions: [],
+  };
+}
+
+function withSkill(version: string, check: (root: string, text: string) => void): void {
+  const text = `Install with\nnpx -y @ui-sdk/react@${version}\n`;
+  withSkillFile(SKILL, text, root => check(root, text));
+}
+
+function withSkillFile(relative: string, text: string, check: (root: string) => void): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'au-tested-pins-'));
+  try {
+    const file = path.join(root, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text.replace(/\n/g, '\r\n'));
+    check(root);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe('tested pins enforcement', () => {
+  it.each([
+    ['0.1.0-beta.21', '0.1.0-beta.20'],
+    ['0.1.0-beta.20', '0.1.0-beta.21'],
+    ['0.1.0-beta.20', '0.1.0-beta.2'],
+    ['0.1.0-beta.20', '0.1.0'],
+  ])('detects drift in both checks when the Skill says %s and the list says %s', (skillVersion, listVersion) => {
+    withSkill(skillVersion, root => {
+      const pins = fixture(listVersion);
+      expect(uncoveredHits(pins, scanSkillText(root))).toEqual([
+        { path: SKILL, name: '@ui-sdk/react', version: skillVersion, text: `@ui-sdk/react@${skillVersion}` },
+      ]);
+      expect(validateList(pins, { root })).toEqual([
+        expect.stringContaining(`missing match ${JSON.stringify(`@ui-sdk/react@${listVersion}`)}`),
+      ]);
+    });
+  });
+
+  it('accepts the exact prerelease in both checks with a CRLF Skill file', () => {
+    withSkill('0.1.0-beta.20', (root, text) => {
+      const pins = fixture();
+      pins.entries[0].usedBy[0].match = text.trimEnd();
+      expect(uncoveredHits(pins, scanSkillText(root))).toEqual([]);
+      expect(validateList(pins, { root })).toEqual([]);
+    });
+  });
+
+  it('requires an exact version and a matching name, package alias or literal reference in the same file', () => {
+    const file = 'registry/skills/ui/install.mjs';
+    const figma = fixture('1.0.8').entries[0];
+    const react = fixture('19.0.0').entries[0];
+    const validator = fixture('2.0.0-dev.3.10').entries[0];
+    const entries = [
+      { ...figma, name: 'ai-figma-mcp', usedBy: [{ path: file, match: 'ai-figma-mcp@1.0.8' }] },
+      { ...react, name: 'react', packages: ['react-dom'], usedBy: [{ path: file, match: "react: '19.0.0'" }] },
+      { ...validator, name: 'gltf-validator', usedBy: [{ path: file, match: "const PIN = '2.0.0-dev.3.10'" }] },
+    ];
+    const text = [
+      'npx -y ai-figma-mcp@1.0.8',
+      'npx -y unlisted-pkg@1.0.8',
+      "const deps = { react: '19.0.0', 'react-dom': '19.0.0' };",
+      "const PIN = '2.0.0-dev.3.10';",
+    ].join('\n');
+    const hits = findPinStrings(text, file).map((hit: { name: string; version: string; text: string }) => ({ ...hit, path: file }));
+    expect(uncoveredHits({ entries, exemptions: [] }, hits)).toEqual([
+      expect.objectContaining({ name: 'unlisted-pkg', version: '1.0.8', text: 'unlisted-pkg@1.0.8' }),
+    ]);
+  });
+
+  it('requires the pin value to be a whole token inside the recorded match', () => {
+    const match = 'Playwright **1.62.10**';
+    const pins = fixture('1.62.1');
+    pins.entries[0].usedBy[0].match = match;
+    withSkillFile(SKILL, match, root => {
+      expect(validateList(pins, { root })).toEqual([
+        expect.stringContaining('usedBy.match must contain the pin 1.62.1'),
+      ]);
+    });
+  });
+
+  it.each(['10.1.0', 'x0.1.0', '_0.1.0', '1.0.1.0', '0.1.0_suffix', '0.1.0+build'])(
+    'rejects 0.1.0 as a file match inside %s',
+    text => {
+      const pins = fixture('0.1.0');
+      pins.entries[0].usedBy[0].match = '0.1.0';
+      withSkillFile(SKILL, text, root => {
+        expect(validateList(pins, { root })).toEqual([expect.stringContaining('missing match "0.1.0"')]);
+      });
+    },
+  );
+
+  it('requires exemptions and literal references to contain the whole hit', () => {
+    const hit = { path: SKILL, name: 'django', version: '3.2', text: 'django==v3.2' };
+    const exemptions = [{ path: SKILL, text: 'django==v3.2.0', reason: 'Illustrative example.' }];
+    const [entry] = fixture('3.2').entries;
+    const entries = [{ ...entry, usedBy: [{ path: SKILL, match: 'django==v3.2.0' }] }];
+    expect(uncoveredHits({ entries: [], exemptions }, [hit])).toEqual([hit]);
+    expect(uncoveredHits({ entries, exemptions: [] }, [hit])).toEqual([hit]);
+  });
+
+  it('allows a candidate with no Skill references and requires them for a current pin', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    entry.usedBy = [];
+    entry.checked.on = '2026-12-04';
+    expect(validateList(pins, { root: ROOT })).toEqual([]);
+    entry.status = 'current';
+    expect(validateList(pins, { root: ROOT })).toEqual([
+      expect.stringContaining('current entries must have at least one usedBy'),
+    ]);
+  });
+
+  it.each([
+    ['npx -y @ui-sdk/react@0.1.0-beta.20', 'SKILL.md', '0.1.0-beta.20'],
+    ['uvx markitdown-mcp@0.0.1a7', 'SKILL.md', '0.0.1a7'],
+    ['django==v3.2.0', 'SKILL.md', '3.2.0'],
+    ['django==1.0rc1', 'SKILL.md', '1.0rc1'],
+    ['Install mcp-image@0.18.0.', 'SKILL.md', '0.18.0'],
+    ['Install pkg@0.1.0-beta.20.', 'SKILL.md', '0.1.0-beta.20'],
+    ['Install django==v3.2.0.', 'SKILL.md', '3.2.0'],
+    ['torch==2.4.0+cu121', 'SKILL.md', '2.4.0+cu121'],
+    ["const PIN = '2.0.0-dev.3.10'", 'install.mjs', '2.0.0-dev.3.10'],
+    ['"gltfValidator": "2.0.0-dev.3.10"', 'example.json', '2.0.0-dev.3.10'],
+  ])('scans the full version in %s', (text, file, version) => {
+    expect(findPinStrings(text, file)).toEqual([expect.objectContaining({ version })]);
+  });
+
+  it.each([
+    ['https://unpkg.com/three@0.180.0', 'three', '0.180.0'],
+    ['@scope/pkg@1.0.0', '@scope/pkg', '1.0.0'],
+    ['uvx MarkItDown@0.0.1a7', 'MarkItDown', '0.0.1a7'],
+  ])('scans the package name and version once in %s', (text, name, version) => {
+    expect(findPinStrings(text, 'SKILL.md')).toEqual([expect.objectContaining({ name, version })]);
+  });
+
+  it.each([
+    ["Object.freeze(['4.0.539', '4.0.540', REMOTION_VERSION])", 'project.mjs', "'4.0.540'"],
+    [`['4.0.539', "4.0.540", REMOTION_VERSION]`, 'project.py', '"4.0.540"'],
+  ])('scans literal versions from %s in %s', (array, file, lastLiteral) => {
+    const name = 'SUPPORTED_REMOTION_VERSIONS';
+    const firstLiteral = "'4.0.539'";
+    const text = `${name} = ${array}`;
+    expect(findPinStrings(text, file)).toEqual([
+      { name, version: '4.0.539', text: firstLiteral, index: text.indexOf(firstLiteral) },
+      { name, version: '4.0.540', text: lastLiteral, index: text.indexOf(lastLiteral) },
+    ]);
+  });
+
+  it.each(['.sh', '.ps1', '.bat', '.cmd', '.jsx', '.tsx'])('scans version pins in %s Skill files', extension => {
+    const file = 'registry/skills/ui/install' + extension;
+    withSkillFile(file, 'npx -y mcp-image@0.18.0', root => {
+      expect(scanSkillText(root)).toEqual([
+        { path: file, name: 'mcp-image', version: '0.18.0', text: 'mcp-image@0.18.0' },
+      ]);
+    });
+  });
+
+  it('ignores colour opacity and package metadata', () => {
+    expect(findPinStrings('color #12324A@0.15', 'SKILL.md')).toEqual([]);
+    expect(findPinStrings('"version": "1.0.0"', 'package.json')).toEqual([]);
+  });
+
+  it('flags a pin on day 31, allows day 30 and ignores retired pins', () => {
+    const pins = fixture();
+    pins.entries[0].nextReview = '2026-01-01';
+    expect(staleEntries(pins, new Date('2026-02-01'))).toEqual(['ui-sdk-react']);
+    expect(staleEntries(pins, new Date('2026-01-31'))).toEqual([]);
+    pins.entries[0].status = 'retired';
+    expect(staleEntries(pins, new Date('2026-02-01'))).toEqual([]);
+  });
+
+  it('ignores a held pin past the review cutoff', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    entry.nextReview = '2026-01-01';
+    entry.status = 'held';
+    expect(staleEntries(pins, new Date('2026-02-01'))).toEqual([]);
+  });
+
+  it('reports an unknown kind, an unknown status, duplicate ids and a held entry in use', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    pins.entries = [
+      { ...entry, kind: 'unrecognised', status: 'unrecognised' },
+      { ...entry, status: 'held' },
+    ];
+    expect(validateList(pins, { root: ROOT })).toEqual(expect.arrayContaining([
+      expect.stringContaining('kind'), expect.stringContaining('status'),
+      expect.stringContaining('duplicate id'), expect.stringContaining('held entries must have empty usedBy'),
+    ]));
+  });
+
+  it('requires a current pin to have reached its minimum age when checked', () => {
+    withSkill('0.1.0-beta.20', root => {
+      const pins = fixture();
+      pins.entries[0].status = 'current';
+      expect(validateList(pins, { root })).toEqual([expect.stringContaining('minAgeDays')]);
+      pins.entries[0].checked.on = '2026-12-04';
+      expect(validateList(pins, { root })).toEqual([]);
+    });
+  });
+
+  it.each(['npm', 'pypi'])('requires at least 14 days of minimum age for every %s pin', kind => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const policy = { cadence: 'weekly' };
+    const base = { ...entry, kind, status: 'held', usedBy: [], notes: 'Release refused.' };
+    expect(validateList({ ...pins, entries: [{ ...base, policy: { ...policy, minAgeDays: 7 } }] },
+      { root: ROOT })).toEqual([expect.stringContaining('policy.minAgeDays')]);
+    expect(validateList({ ...pins, entries: [{ ...base, policy }] }, { root: ROOT })).toEqual([
+      expect.stringContaining('policy.minAgeDays'),
+    ]);
+  });
+
+  it.each([
+    ['npm', 'weekly', 'monthly'],
+    ['pypi', 'weekly', 'monthly'],
+    ['github-release', 'monthly', 'weekly'],
+    ['hf-file', 'monthly', 'weekly'],
+    ['git-commit', 'monthly', 'weekly'],
+    ['remote-service', 'monthly', 'weekly'],
+  ])('requires %s pins to use a %s cadence', (kind, expected, cadence) => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{
+      ...entry, kind, usedBy: [],
+      pin: { ...entry.pin, tag: 'v1.0.0', commit: 'a'.repeat(40), readOn: '2026-11-29',
+        revision: 'fixture-revision', path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) },
+      policy: { ...entry.policy, cadence },
+    }];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
+      expect.stringContaining(`policy.cadence must be ${expected}`),
+    ]);
+  });
+
+  it('requires a publication date for a candidate with a minimum age', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{
+      ...entry, kind: 'git-commit', pin: { commit: 'a'.repeat(40) }, usedBy: [],
+      policy: { ...entry.policy, cadence: 'monthly' },
+    }];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
+      expect.stringContaining('pin.publishedAt'),
+    ]);
+  });
+
+  it('requires a seven-day minimum age for stable-diffusion.cpp releases', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const release = {
+      ...entry, kind: 'github-release', name: 'leejet/stable-diffusion.cpp', usedBy: [],
+      pin: { tag: 'v1.0.0', commit: 'a'.repeat(40), publishedAt: '2026-11-20' },
+    };
+    const policy = { cadence: 'monthly' };
+    expect(validateList({ ...pins, entries: [{ ...release, policy }] }, { root: ROOT })).toEqual([
+      expect.stringContaining('policy.minAgeDays'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...release, policy: { ...policy, minAgeDays: 6 } }] },
+      { root: ROOT })).toEqual([expect.stringContaining('policy.minAgeDays')]);
+    expect(validateList({ ...pins, entries: [{ ...release, policy: { ...policy, minAgeDays: 7 } }] },
+      { root: ROOT })).toEqual([]);
+  });
+
+  it('requires the full commit SHA for a GitHub release', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const pin = { tag: 'v1.0.0', commit: 'abcdef0', publishedAt: '2026-11-20' };
+    const release = {
+      ...entry, kind: 'github-release', usedBy: [], pin, policy: { cadence: 'monthly' },
+    };
+    const entries = [release];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
+      expect.stringContaining('pin.commit'),
+    ]);
+    pin.commit = 'a'.repeat(40);
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([]);
+  });
+
+  it('reserves hf-file stackRef and requires all file pin fields', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const base = { ...entry, kind: 'hf-file', usedBy: [], policy: { cadence: 'monthly' } };
+    expect(validateList({ ...pins, entries: [{ ...base, pin: { stackRef: 'sound/model' } }] }, { root: ROOT })).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('pin.stackRef is reserved until Plan 053 TRI-2 settles its shape'),
+        expect.stringContaining('pin.revision'),
+        expect.stringContaining('pin.path'),
+        expect.stringContaining('pin.bytes'),
+        expect.stringContaining('pin.sha256'),
+      ]),
+    );
+    const pin = { revision: 'fixture-revision', path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) };
+    expect(validateList({ ...pins, entries: [{ ...base, pin }] }, { root: ROOT })).toEqual([]);
+  });
+
+  it('requires calendar dates in YYYY-MM-DD format', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{
+      ...entry,
+      kind: 'remote-service',
+      usedBy: [],
+      pin: { publishedAt: '2026-02-30', readOn: '2026-11-29T00:00:00Z' },
+      policy: { ...entry.policy, cadence: 'monthly' },
+      checked: { ...entry.checked, on: '2026-11-9' },
+      nextReview: '2026-12',
+    }];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual(expect.arrayContaining([
+      expect.stringContaining('pin.publishedAt'),
+      expect.stringContaining('pin.readOn'),
+      expect.stringContaining('checked.on'),
+      expect.stringContaining('nextReview'),
+    ]));
+  });
+
+  it('requires optional notes and licence notes to be non-empty when present', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, usedBy: [], notes: '', licence: { ...entry.licence, note: '  ' } }];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
+      expect.stringContaining('licence.note must be a non-empty string'),
+      expect.stringContaining('notes must be a non-empty string'),
+    ]);
+  });
+
+  it('renders a remote service read date in the Published column', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{
+      ...entry, kind: 'remote-service', usedBy: [], pin: { readOn: '2026-11-28' }, policy: { cadence: 'monthly' },
+    }];
+    expect(renderPage({ ...pins, entries })).toContain('| Licence | Published | Checked on |');
+    expect(renderPage({ ...pins, entries })).toContain('| MIT | 2026-11-28 | 2026-11-29 |');
+  });
+
+  it('requires recorded evidence for a current pin', () => {
+    withSkill('0.1.0-beta.20', root => {
+      const pins = fixture();
+      pins.entries[0].status = 'current';
+      pins.entries[0].checked.on = '2026-12-04';
+      pins.entries[0].checked.evidence = [];
+      expect(validateList(pins, { root })).toEqual([expect.stringContaining('checked.evidence')]);
+    });
+  });
+
+  it.each(['candidate', 'held', 'retired'])('allows empty evidence for a %s pin', status => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, status, usedBy: [], notes: 'Release refused.' }];
+    entry.checked.evidence = [];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([]);
+  });
+
+  it('requires a refusal reason in notes for a held pin', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, status: 'held', usedBy: [] }];
+    expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
+      expect.stringContaining('notes'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...entries[0], notes: '  ' }] }, { root: ROOT })).toEqual([
+      expect.stringContaining('notes'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...entries[0], notes: 'Release refused.' }] },
+      { root: ROOT })).toEqual([]);
+  });
+});
+
+describe('tested pins CLI detection', () => {
+  it.each([
+    ['Linux alias', 'linux', '/fixtures/tested-pins.mjs', '/fixtures/tested-pins.mjs', true],
+    ['Windows alias', 'win32', 'C:\\Fixtures\\tested-pins.mjs', 'c:\\fixtures\\tested-pins.mjs', true],
+    ['module import', 'linux', undefined, '/fixtures/tested-pins.mjs', false],
+  ])('detects CLI invocation for a %s', async (_scenario, platform, argvRealPath, moduleRealPath, isCli) => {
+    const write = vi.fn();
+    const argvPath = 'alias.mjs';
+    const realpathSync = vi.fn((file: string) => file === argvPath ? argvRealPath : moduleRealPath);
+    const argv = argvRealPath ? ['node', argvPath, '--unexpected'] : ['node'];
+    vi.resetModules();
+    vi.doMock('node:fs', () => ({ default: { realpathSync } }));
+    vi.doMock('node:process', () => ({
+      default: { argv, platform, stderr: { write } },
+    }));
+    try {
+      // @ts-expect-error -- the contributor script is a plain ES module without declarations.
+      await import('../scripts/tested-pins.mjs');
+      if (isCli) {
+        expect(realpathSync).toHaveBeenCalledWith(argvPath);
+        expect(realpathSync).toHaveBeenCalledWith(path.join(ROOT, 'scripts/tested-pins.mjs'));
+        expect(write).toHaveBeenCalledWith('Usage: node scripts/tested-pins.mjs [--check]\n');
+      } else {
+        expect(realpathSync).not.toHaveBeenCalled();
+        expect(write).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.doUnmock('node:process');
+      vi.doUnmock('node:fs');
+      vi.resetModules();
+    }
+  });
+});
