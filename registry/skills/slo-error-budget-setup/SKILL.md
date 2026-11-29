@@ -15,7 +15,7 @@ SLIs, targets, budget, burn-rate alerts and a budget policy for one service, wit
 
 Turn user-facing journeys into SLIs, set SLO targets the dependencies can support, compute the error budget, design multi-window multi-burn-rate alerts and draft the error-budget policy.
 
-This Skill never invents traffic, latency or incident numbers: ask for them or label them `illustrative`. It never sets a target because it sounds good: the dependency ceiling and user evidence come first. It never pages on a single-window threshold that fires on one bad minute. The policy needs a named human owner who signs it off; the Skill drafts, the owner approves.
+This Skill never invents traffic, latency or incident numbers: ask for them or label them `illustrative`. It never sets a target because it sounds good: the dependency ceiling and user evidence come first. It never pages on a single-window threshold that fires on a blip of a few seconds. The policy needs a named human owner who signs it off; the Skill drafts, the owner approves.
 
 ## Execution Triggers
 
@@ -44,7 +44,7 @@ Read [the worked example](examples/worked-example.md) for one illustrative servi
 
 Anti-patterns, with reasons:
 - Picking 99.99% because it sounds good ignores the dependency ceiling and costs more than users notice.
-- A single-window page threshold fires on one bad minute and trains people to ignore pages.
+- A single short-window page fires on seconds-long blips and trains people to ignore pages.
 - Invented traffic or incident figures make the budget unreviewable.
 - A policy no named person signed is not enforceable.
 - SLIs measured from server health, not user journeys, miss what users feel.

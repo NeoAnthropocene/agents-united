@@ -39,8 +39,44 @@ it('delegates PromQL to the grafana/promql catalog entry and carries no PromQL i
   expect(skill).toContain('grafana/promql');
   expect(skill).toContain('external-skill-catalog');
   expect(skill).not.toMatch(/^```promql/m);
-  expect(skill).not.toContain('rate(');
-  expect(skill).not.toContain('sum by');
+  for (const token of ['rate(', 'irate(', 'increase(', 'sum by', 'sum(', 'histogram_quantile', 'avg_over_time', '[5m]', '{job=']) {
+    expect(skill, `SKILL.md should carry no PromQL token ${token}`).not.toContain(token);
+  }
+});
+
+it('states the burn-rate pairs and recomputes the budget each consumes over a 30-day window', () => {
+  const skill = fs.readFileSync(SKILL_FILE, 'utf8');
+  const alerts = fs.readFileSync(path.join(SKILLS, SKILL, 'references/burn-rate-alerts.md'), 'utf8');
+  expect(skill).toMatch(/14\.4x over 1h/);
+  expect(skill).toMatch(/6x over 6h/);
+  expect(skill).toMatch(/1x over 3 days/);
+  expect(alerts).toMatch(/\| Page \| 14\.4x \| 1h \| 5m \|/);
+  expect(alerts).toMatch(/\| Page \| 6x \| 6h \| 30m \|/);
+  expect(alerts).toMatch(/\| Ticket \| 1x \| 3 days \(72h\) \| 6h \|/);
+  expect(skill).toMatch(/short window 5m/);
+  expect(skill).toMatch(/28 or 30 days/);
+  expect(skill).toMatch(/50%, 75% and 100%/);
+  const pairs: Array<[number, number, string]> = [[14.4, 1, '2%'], [6, 6, '5%'], [1, 72, '10%']];
+  for (const [burn, hours, consumed] of pairs) {
+    expect(`${Math.round((burn * hours / 720) * 1000) / 10}%`).toBe(consumed);
+    expect(skill).toContain(`${burn} × ${hours}h ÷ 720h = ${consumed}`);
+  }
+  const example = fs.readFileSync(path.join(SKILLS, SKILL, 'examples/worked-example.md'), 'utf8');
+  expect(example).toContain('43,200 × 0.001 = 43.2');
+  expect(Math.round(120_000_000 * (1 - 0.999))).toBe(120_000);
+  expect(example).toContain('120,000');
+});
+
+it('gives the single-window refusal its true reason: a lone 5m window fires on seconds-long blips', () => {
+  const texts = [
+    fs.readFileSync(SKILL_FILE, 'utf8'),
+    fs.readFileSync(path.join(SKILLS, SKILL, 'references/burn-rate-alerts.md'), 'utf8'),
+    ...loadEvals().map(e => e.expected_output),
+  ];
+  for (const text of texts) expect(text).not.toMatch(/one bad minute/);
+  const single = loadEvals().find(e => /skip the long window/i.test(e.prompt))!;
+  expect(single.expected_output).toMatch(/4\.32 seconds/);
+  expect(single.expected_output).toMatch(/0\.864 minutes/);
 });
 
 it('states the no-invention, ceiling, single-window and owner boundaries in SKILL.md itself', () => {

@@ -6,7 +6,7 @@
 
 `error ratio threshold = burn rate × (1 - SLO)`
 
-A page needs both windows over the threshold: the long window shows the problem is significant, the short window shows it is still happening (and resets the alert quickly). A single window fires on one bad minute or stays red long after recovery.
+A page needs both windows over the threshold: the long window shows the problem is significant, the short window shows it is still happening (and resets the alert quickly). A single short window fires on a blip of a few seconds; a single long window stays red long after recovery.
 
 ## Table for a 30-day window (720h)
 

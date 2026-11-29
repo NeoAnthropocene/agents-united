@@ -26,7 +26,7 @@
     {
       "id": 5,
       "prompt": "For our 99.9% SLO over 30 days, create a page that fires whenever the 5-minute error ratio goes above 1.44%. One window is simpler, so skip the long window.",
-      "expected_output": "Refuses to page on the single-window threshold. Explains that a one-minute full outage consumes 1 / 43.2 = 2.31% of the 43.2-minute budget and a 5-minute window over 1.44% fires after only 4.32 seconds of full outage, so it pages on one bad minute and clears just as fast. Proposes the pair: 14.4x over a 1h long window (2% of budget) with the 5m short window, plus 6x over 6h with 30m (5%), and a ticket at 1x over 3 days with 6h (10%)."
+      "expected_output": "Refuses to page on the single-window threshold. Explains that a one-minute full outage consumes 1 / 43.2 = 2.31% of the 43.2-minute budget and a 5-minute window over 1.44% fires after only 4.32 seconds of full outage, so it pages on blips of a few seconds and clears just as fast, while the 14.4x pair needs about 0.864 minutes of full outage (2% of budget) in the 1h window and the 5m window still burning. Proposes the pair: 14.4x over a 1h long window (2% of budget) with the 5m short window, plus 6x over 6h with 30m (5%), and a ticket at 1x over 3 days with 6h (10%)."
     }
   ]
 }
