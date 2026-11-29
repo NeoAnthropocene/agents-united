@@ -1122,6 +1122,12 @@
       "snapshot": true,
       "source": "https://github.com/supabase/agent-skills"
     },
+    "pr-context-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "pr-context-review"
+    },
     "product-launch-playbook": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",

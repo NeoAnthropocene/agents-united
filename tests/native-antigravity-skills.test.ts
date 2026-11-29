@@ -139,7 +139,8 @@ describe('the native lane serves the skills of a bundle byte for byte', () => {
     for (const skill of skills) {
       const installed = path.join(agentsDir, 'skills', skill, 'SKILL.md');
       expect(fs.existsSync(installed), skill).toBe(true);
-      expect(read(installed), skill).toBe(read(path.join(registry, 'skills', skill, 'SKILL.md')));
+      const file = `skills/${skill}/SKILL.md`;
+      expect(read(installed), skill).toBe(renderSkillFallback(read(path.join(registry, file)), file).content);
     }
     expect(fs.existsSync(path.join(agentsDir, 'agents', 'code-reviewer.md'))).toBe(true);
   });

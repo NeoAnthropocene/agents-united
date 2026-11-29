@@ -78,6 +78,7 @@
         "performance-optimization",
         "receiving-code-review",
         "requesting-code-review",
+        "pr-context-review",
         "security-audit",
         "subagent-driven-development",
         "systematic-debugging",
@@ -1197,6 +1198,7 @@
         "paid-acquisition-ppc",
         "performance-optimization",
         "playwright-best-practices",
+        "pr-context-review",
         "product-launch-playbook",
         "programmatic-seo",
         "rag-vector-pipeline",
@@ -1819,6 +1821,7 @@
         "supply-chain-risk-audit",
         "variant-analysis",
         "security-diff-review",
+        "pr-context-review",
         "host-agent-router",
         "handoff",
         "external-skill-catalog"
