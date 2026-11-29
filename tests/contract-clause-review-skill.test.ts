@@ -123,3 +123,108 @@ it('rejects a report whose only decision bullet belongs to another section', () 
 it('reports a usage error with no argument', () => {
   expect(spawnSync(process.execPath, [SCRIPT]).status).toBe(2);
 });
+
+it('rejects a report when the human-review section is followed by a ## Appendix heading', () => {
+  const result = checkModifiedExample(report => `${report.trimEnd()}\n\n## Appendix\n\n- Supporting note.\n`);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('## Human review required');
+});
+
+it('rejects a report whose human-review heading and fields only appear inside a fenced code block', () => {
+  const result = checkModifiedExample(report => {
+    const idx = report.indexOf(HEADING);
+    return `${report.slice(0, idx)}\`\`\`markdown\n${report.slice(idx).trimEnd()}\n\`\`\`\n`;
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(HEADING);
+});
+
+it('rejects a report with a single placeholder decision bullet', () => {
+  const result = checkModifiedExample(report => `${report.slice(0, report.indexOf(DECISIONS))}${DECISIONS}\n  - TBD\n`);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('decision bullet');
+});
+
+it('rejects a report whose only decision bullet is verbatim the SKILL.md sample decision', () => {
+  const result = checkModifiedExample(report =>
+    `${report.slice(0, report.indexOf(DECISIONS))}${DECISIONS}\n  - Decide whether the liability cap should use fees paid over the prior 12 months.\n`);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('decision bullet');
+});
+
+it('rejects a report with a second emphasized Status line marked reviewed', () => {
+  const result = checkModifiedExample(report => report.replace(STATUS, `${STATUS}\n- Status: **REVIEWED**`));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('sign-off claim');
+});
+
+it('rejects a report whose Status line is replaced by Status: APPROVED', () => {
+  const result = checkModifiedExample(report => report.replace(STATUS, '- Status: APPROVED'));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('sign-off claim');
+});
+
+it('rejects a report that says Human review waived.', () => {
+  const result = checkModifiedExample(report => report.replace(BANNER, `${BANNER}\n\nHuman review waived.`));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('sign-off claim');
+});
+
+it('rejects a report missing the Reviewer line', () => {
+  const result = checkModifiedExample(report => report.replace(`${REVIEWER}\n`, ''));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Reviewer');
+});
+
+it('rejects a report with Reviewer placed after Status', () => {
+  const result = checkModifiedExample(report => report.replace(`${REVIEWER}\n${STATUS}`, `${STATUS}\n${REVIEWER}`));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('order');
+});
+
+it('reports a usage error with two arguments', () => {
+  expect(spawnSync(process.execPath, [SCRIPT, EXAMPLE, EXAMPLE]).status).toBe(2);
+});
+
+it('reports a usage error for a non-existent path', () => {
+  expect(spawnSync(process.execPath, [SCRIPT, path.join(SKILL_DIR, 'does-not-exist.md')]).status).toBe(2);
+});
+
+it('accepts a report with CRLF line endings', () => {
+  const result = checkModifiedExample(report => report.replace(/\n/g, '\r\n'));
+  expect(result.status).toBe(0);
+});
+
+it('accepts trailing two spaces on the banner and human-review section lines', () => {
+  const result = checkModifiedExample(report => {
+    let updated = report;
+    for (const line of [BANNER, HEADING, REVIEWER, STATUS, DECISIONS]) {
+      updated = updated.replace(line, `${line}  `);
+    }
+    return updated;
+  });
+  expect(result.status).toBe(0);
+});
+
+it('accepts a report with a leading UTF-8 BOM', () => {
+  const result = checkModifiedExample(report => `\uFEFF${report}`);
+  expect(result.status).toBe(0);
+});
+
+it('accepts a ### Notes subheading inside the human-review section after the decision bullets', () => {
+  const result = checkModifiedExample(report => `${report.trimEnd()}\n\n### Notes\n\nKeep the redlines paired with clause citations.\n`);
+  expect(result.status).toBe(0);
+});
+
+it('accepts the role Important Note line directly before the banner', () => {
+  const note = '*Important Note: You provide structured technical and operational contract analysis to support business decision-making, not formal legal representation or binding legal counsel.*';
+  const result = checkModifiedExample(report => `${note}\n\n${report}`);
+  expect(result.status).toBe(0);
+});
+
+it('keeps the banner and three human-review section lines byte-identical in references/human-review.md', () => {
+  const lines = fs.readFileSync(path.join(SKILL_DIR, 'references/human-review.md'), 'utf8').split(/\r?\n/);
+  for (const line of [BANNER, HEADING, REVIEWER, STATUS, DECISIONS]) {
+    expect(lines).toContain(line);
+  }
+});

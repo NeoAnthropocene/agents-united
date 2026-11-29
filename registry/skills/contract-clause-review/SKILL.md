@@ -21,7 +21,7 @@ Load for review of a master services agreement (MSA), service level agreement (S
 
 Collect the contract type, draft version and scope, the user's party and role, the user's stated positions or playbook, and the governing law named by the text. Record the named law without interpreting it. Flag missing terms, schedules and positions, and route questions through the lead when acting as a subagent.
 
-Return a Markdown report with this exact first line. Place any role-specific note after it.
+Return a Markdown report with this exact first line. A role's own Important Note may stand directly before it; nothing else may.
 
 > **Not legal advice.** This is a structured review to prepare a qualified lawyer's review; it is not legal advice and creates no lawyer-client relationship.
 
