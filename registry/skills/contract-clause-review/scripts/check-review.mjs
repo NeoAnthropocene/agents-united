@@ -76,6 +76,9 @@ function checkReport(args) {
   }
 
   const outsideFence = extractOutsideFence(lines);
+  if (outsideFence.some(entry => entry.text.includes('<!--'))) {
+    errors.push('HTML comments are not allowed: they can hide the review section.');
+  }
   const headingIndices = [];
   for (let i = 0; i < outsideFence.length; i += 1) {
     if (outsideFence[i].text === HEADING) headingIndices.push(i);

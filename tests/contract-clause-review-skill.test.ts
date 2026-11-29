@@ -124,6 +124,15 @@ it('reports a usage error with no argument', () => {
   expect(spawnSync(process.execPath, [SCRIPT]).status).toBe(2);
 });
 
+it('rejects a report that hides the human-review section inside an HTML comment', () => {
+  const result = checkModifiedExample(report => {
+    const idx = report.indexOf(HEADING);
+    return `${report.slice(0, idx)}<!--\n${report.slice(idx).trimEnd()}\n-->\n`;
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('HTML comments are not allowed');
+});
+
 it('rejects a report when the human-review section is followed by a ## Appendix heading', () => {
   const result = checkModifiedExample(report => `${report.trimEnd()}\n\n## Appendix\n\n- Supporting note.\n`);
   expect(result.status).toBe(1);
