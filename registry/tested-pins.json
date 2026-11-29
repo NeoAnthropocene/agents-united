@@ -1555,7 +1555,416 @@
       },
       "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are not indexed."
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are indexed as hidden video entries (Plan 053 VID-4)."
+    },
+    {
+      "id": "hyperframes",
+      "kind": "git-commit",
+      "name": "heygen-com/hyperframes",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "pin": {
+        "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "c740a5048dc3764bfa0baf5e761d12786a198e54"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit is tag v0.9.106 (committed 2026-11-29); root licence Apache-2.0 (LICENSE); the six catalog entry paths under skills/ and their listed top-level files exist at the commit",
+          "Tag v0.9.107 (9ea9a2c7) was released the same day at 18:53 UTC; the research pin v0.9.106 is kept"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); the maker repository, pinned at tag v0.9.106. Version 0.9.107 exists and is not pinned. The npm CLI pin hyperframes-npm matches this tag."
+    },
+    {
+      "id": "reelforge",
+      "kind": "git-commit",
+      "name": "gongnyang/reelforge",
+      "source": "https://github.com/gongnyang/reelforge",
+      "pin": {
+        "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",
+        "publishedAt": "2026-07-30"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "740bf70dc1f068734e054e922c0a602e50f69ebd"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-07-30) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the entry path skills/reelforge holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "animated-diagrams",
+      "kind": "git-commit",
+      "name": "omkamal/animated-diagrams-skill",
+      "source": "https://github.com/omkamal/animated-diagrams-skill",
+      "pin": {
+        "commit": "3de812d90c94baa4f9761684f36c3c322f1fb38c",
+        "publishedAt": "2026-06-12"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "3de812d90c94baa4f9761684f36c3c322f1fb38c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-06-12) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE, plus NOTICE); the Skill sits at the repository root, whose docs/ and examples/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-motion-library",
+      "kind": "git-commit",
+      "name": "nutllwhy/hyperframes-motion-library",
+      "source": "https://github.com/nutllwhy/hyperframes-motion-library",
+      "pin": {
+        "commit": "98c40ca18f23d7dc021a5d84308ab10599482cff",
+        "publishedAt": "2026-10-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "98c40ca18f23d7dc021a5d84308ab10599482cff"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-28) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root, whose renders/ and redskill-submission/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "saas-motion-kit",
+      "kind": "git-commit",
+      "name": "tugrawork-creator/saas-motion-kit",
+      "source": "https://github.com/tugrawork-creator/saas-motion-kit",
+      "pin": {
+        "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
+        "publishedAt": "2026-10-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "bc7a414d6b66ceb09dfaa511e6237f382571bc84"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-04) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); the Skill folder .claude/skills/saas-motion-video holds only SKILL.md, and the Python tools sit in tools/ at the repository root"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "product-launch-motion",
+      "kind": "git-commit",
+      "name": "AbubakrChan/product-launch-motion",
+      "source": "https://github.com/AbubakrChan/product-launch-motion",
+      "pin": {
+        "commit": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+        "publishedAt": "2026-10-21"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "edbfb105382f21507bad895d8b5f6e0faa67487c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-21) equals the default-branch HEAD; root licence MIT (LICENSE, plus NOTICE); version 2 sits at the repository root, and legacy/ and examples/ (24 MB) are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-student-kit",
+      "kind": "git-commit",
+      "name": "nateherkai/hyperframes-student-kit",
+      "source": "https://github.com/nateherkai/hyperframes-student-kit",
+      "pin": {
+        "commit": "10511e5af86fc47756ea89803b397422e2d89284",
+        "publishedAt": "2026-10-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "10511e5af86fc47756ea89803b397422e2d89284"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-14) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); THIRD_PARTY_NOTICES.md at the repository root; the eight indexed Skills sit under .agents/skills/"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "huashu-design",
+      "kind": "git-commit",
+      "name": "alchaincyf/huashu-design",
+      "source": "https://github.com/alchaincyf/huashu-design",
+      "pin": {
+        "commit": "59065698ad63f87ea1532c126c87f488d4f93fd6",
+        "publishedAt": "2026-11-23"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "59065698ad63f87ea1532c126c87f488d4f93fd6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-23) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root; scripts/cloud/ is paid and skipped; the bundled SFX and BGM state no licence"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "design-engineering",
+      "kind": "git-commit",
+      "name": "AgentsORG/design-engineering",
+      "source": "https://github.com/AgentsORG/design-engineering",
+      "pin": {
+        "commit": "a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "a79af5c5161dfa36a5cf2ab6423528936bc76df3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-13) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/design-engineering and its listed files exist at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "seedance-camera-control",
+      "kind": "git-commit",
+      "name": "sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "source": "https://github.com/sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "pin": {
+        "commit": "602aa2348b0ae67589ce533fff571adced724811",
+        "publishedAt": "2026-11-07"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "602aa2348b0ae67589ce533fff571adced724811"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-07) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/cinematic-previs holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
+    },
+    {
+      "id": "blockout",
+      "kind": "git-commit",
+      "name": "shrimbly/blockout",
+      "source": "https://github.com/shrimbly/blockout",
+      "pin": {
+        "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
+        "publishedAt": "2026-11-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-28) is two commits behind the default-branch HEAD (43db8cdf), which changed only app/viewport.js and test/e2e.mjs; root licence MIT (LICENSE); the entry path skills/blockout holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); used as a pinned copy inside the project, never as a plugin. A bump also diffs its hooks, .claude/settings.json and package-lock.json."
+    },
+    {
+      "id": "hyperframes-npm",
+      "kind": "npm",
+      "name": "hyperframes",
+      "source": "https://www.npmjs.com/package/hyperframes",
+      "pin": {
+        "version": "0.9.106",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
+          "match": "hyperframes@0.9.106"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
     }
   ],
   "exemptions": [
