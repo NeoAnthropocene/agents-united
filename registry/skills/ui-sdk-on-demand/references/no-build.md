@@ -14,10 +14,6 @@ For a plain HTML page or a project with no bundler. Nothing is fetched when the 
 
 The folder name carries the version. Compare it with the pin. If it differs, use it for this job and offer the update as a separate step: copy the new folder, change the two tags, and remove the old folder only after the user agrees.
 
-## In a Claude Artifact
-
-An Artifact has no project folder and allows stylesheets only from Google Fonts. The Claude layer of this Skill loads the pinned `web.js` as a module from the CDN and inlines `web.css` in a style block with the Apache-2.0 notice. Other hosts use the project route above.
-
 ## Never
 
 - A remote stylesheet or script URL that is not pinned to an exact version.

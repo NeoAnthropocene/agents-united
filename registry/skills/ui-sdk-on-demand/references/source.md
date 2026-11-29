@@ -15,7 +15,7 @@ This Skill never copies upstream Skill text into the repository. It reads the Sk
 
 ## Why the Claude layer exists
 
-ADR 0069 decision 2: Claude Artifacts allow scripts from jsdelivr but stylesheets only from Google Fonts, so the Claude layer must name the pinned jsdelivr `web.js` module and inline `web.css`, which the shared text cannot say in a host-neutral way. No Bundle binding records it yet, so this line does.
+ADR 0069 decision 2: Claude's sandboxed HTML preview allows scripts from jsdelivr but stylesheets only from Google Fonts, so the Claude layer holds that host-specific no-build variant, which the shared text cannot state in a host-neutral way. No Bundle binding records it yet, so this line does.
 
 ## Release
 

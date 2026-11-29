@@ -18,6 +18,10 @@ UI SDK is a headless behaviour layer: keyboard navigation, focus, selection, dis
 
 All adapters need `@ui-sdk/core` at the same version. Never a fit: React Native, React 18 or older, static pages without interaction.
 
+## Package sizes (state in option A)
+
+Unpacked, `@ui-sdk/core` is about 6 MB and `@ui-sdk/react` is about 3.2 MB, most of it docs (`core.md` is over 300 KB). Imports are per component, so an app bundle takes only what it uses. `browser/` in `@ui-sdk/web` is 1.4 MB.
+
 ## Another headless layer
 
 Keep what the project has and say why: Radix, shadcn/ui, React Aria, Base UI, Ark or Zag, Headless UI, Melt or Bits UI, Kobalte, MUI, Chakra. When the user still names UI SDK, warn once that two focus and ARIA systems will fight, then proceed only on a clear yes.

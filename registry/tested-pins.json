@@ -1246,6 +1246,10 @@
           "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.js"
         },
         {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.css"
+        },
+        {
           "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
           "match": "npm pack @ui-sdk/web@0.1.0-beta.20"
         },

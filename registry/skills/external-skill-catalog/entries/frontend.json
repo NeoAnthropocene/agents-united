@@ -115,6 +115,8 @@
         "SKILL.md",
         "references/"
       ],
+      "preferLocal": "node_modules/@ui-sdk/core/skills/ui-sdk/",
+      "overrides": "registry/skills/ui-sdk-on-demand/references/overrides.md",
       "skip": [],
       "scripts": {
         "readBeforeRun": []

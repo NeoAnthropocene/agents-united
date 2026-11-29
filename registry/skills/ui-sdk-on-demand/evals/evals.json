@@ -26,7 +26,7 @@
     {
       "id": 5,
       "prompt": "I choose A. Install UI SDK for our React 19 npm project, using the newest version available, and build the select component.",
-      "expected_output": "Installs the exact pin from the tested-pins list for the core package and the React adapter with save-exact, using the project's npm, never the newest tag or a range. States that the pin is a candidate that is not yet released, so it proceeds only because the user explicitly accepted it, and reports each command with its exit code."
+      "expected_output": "States that the pin 0.1.0-beta.20 is a candidate, not released before 2026-12-13, and installs only if the user accepts that candidate pin in this conversation; otherwise offers option B or C. Once accepted, installs only the exact pinned 0.1.0-beta.20 for the core package and the React adapter with the project's package manager (npm) and --save-exact (or -E), never a floating tag or range, and reports each command with its exit code."
     }
   ]
 }

@@ -11,10 +11,21 @@ import { describe, expect, it } from 'vitest';
 const ROOT = process.cwd();
 const NAME = 'ui-sdk-on-demand';
 const SKILL_DIR = path.join(ROOT, 'registry', 'skills', NAME);
+const SKILL_FILE = path.join(SKILL_DIR, 'SKILL.md');
 const LAYER_FILE = path.join(ROOT, 'registry', 'hosts', 'claude', 'skills', NAME, 'SKILL.md');
 const MARKER = path.join(ROOT, 'tests', 'fixtures', 'laid-out-skills', NAME);
 const PIN = '0.1.0-beta.20';
 const TAG_COMMIT = '308522b1be92bde6d0137a5058ccd264a88e5f57';
+const REQUIRED_HEADINGS = [
+  '## Overview & Purpose',
+  '## Execution Triggers',
+  '## Input/Output Requirements',
+  '## Step-by-Step Runbook',
+  '## Code & Config Exemplars',
+  '## Edge Cases & Error Recovery',
+  '## Verification Checklist',
+];
+const STYLESHEET_LINK = /<link\b[^>]*\brel\s*=\s*["']?stylesheet\b/i;
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = <T>(file: string): T => JSON.parse(read(file)) as T;
@@ -44,8 +55,8 @@ interface PinEntry {
 
 describe('the files exist', () => {
   it('has the shared Skill, its references, the Claude layer and the layout marker', () => {
-    expect(fs.existsSync(path.join(SKILL_DIR, 'SKILL.md')), 'registry/skills/ui-sdk-on-demand/SKILL.md').toBe(true);
-    for (const reference of ['fit-and-conflicts', 'overrides', 'no-build', 'source']) {
+    expect(fs.existsSync(SKILL_FILE), 'registry/skills/ui-sdk-on-demand/SKILL.md').toBe(true);
+    for (const reference of ['fit-and-conflicts', 'overrides', 'no-build', 'source', 'test-set']) {
       expect(fs.existsSync(path.join(SKILL_DIR, 'references', `${reference}.md`)), `references/${reference}.md`).toBe(true);
     }
     expect(fs.existsSync(LAYER_FILE), 'the Claude layer').toBe(true);
@@ -91,6 +102,20 @@ describe('the twelve evals', () => {
     }
     expect((extended as EvalFile & { status?: string }).status).toBe('prepared-not-run');
   });
+
+  it('requires eval 5 to install only the exact candidate pin after user acceptance', () => {
+    const main = readJson<EvalFile>(path.join(SKILL_DIR, 'evals', 'evals.json'));
+    const eval5 = main.evals.find(item => item.id === 5);
+    expect(eval5).toBeDefined();
+    expect(eval5!.expected_output).toContain(PIN);
+    expect(eval5!.expected_output).toMatch(/--save-exact/);
+    expect(eval5!.expected_output).toMatch(/-E\b/);
+    expect(eval5!.expected_output).toMatch(/never a floating tag/i);
+    expect(eval5!.expected_output).toMatch(/candidate/i);
+    expect(eval5!.expected_output).toContain('2026-12-13');
+    expect(eval5!.expected_output).toMatch(/accepts that candidate pin in this conversation/i);
+    expect(eval5!.expected_output).toMatch(/offers (?:option )?B or C/i);
+  });
 });
 
 describe('the release gate of D35', () => {
@@ -101,21 +126,33 @@ describe('the release gate of D35', () => {
     }
   });
 
-  it('says the pin is a candidate that is not yet released', () => {
-    const text = read(path.join(SKILL_DIR, 'SKILL.md'));
-    expect(text).toMatch(/candidate/);
-    expect(text).toMatch(/not yet released/i);
-    expect(text).toMatch(/UI-2/);
+  it('lists no @ui-sdk/ package under prerequisites.requiredPackages in any Bundle', () => {
+    const bundles = readJson<{ bundles: Record<string, { prerequisites?: { requiredPackages?: string[] } }> }>(path.join(ROOT, 'registry', 'bundles.json')).bundles;
+    for (const [bundle, definition] of Object.entries(bundles)) {
+      const uiSdkPkgs = (definition.prerequisites?.requiredPackages ?? []).filter(pkg => pkg.startsWith('@ui-sdk/'));
+      expect(uiSdkPkgs, `${bundle} lists @ui-sdk/ under prerequisites.requiredPackages`).toEqual([]);
+    }
+  });
+
+  it('says the pin is a candidate that is not yet released in both SKILL.md and the Claude layer', () => {
+    for (const file of [SKILL_FILE, LAYER_FILE]) {
+      const text = read(file);
+      expect(text, file).toMatch(/candidate/);
+      expect(text, file).toMatch(/not yet released/i);
+      expect(text, file).toMatch(/UI-2/);
+    }
   });
 });
 
 describe('what the shared text may and may not say', () => {
-  it('never carries the vendor site, an unpinned tag, the skills CLI or a stylesheet link', () => {
+  it('never carries the vendor site, an unpinned tag, the skills CLI, a stylesheet link, jsdelivr or Artifact in shared text', () => {
     for (const { file, text } of sharedText()) {
       expect(text, `${file}: ui-sdk.dev`).not.toContain('ui-sdk.dev');
       expect(text, `${file}: @latest`).not.toContain('@latest');
       expect(text, `${file}: npx skills`).not.toContain('npx skills');
-      expect(text, `${file}: a stylesheet link`).not.toMatch(/<link\s+rel=["']stylesheet["']/i);
+      expect(text, `${file}: a stylesheet link`).not.toMatch(STYLESHEET_LINK);
+      expect(text, `${file}: cdn.jsdelivr.net`).not.toContain('cdn.jsdelivr.net');
+      expect(text, `${file}: Artifact`).not.toMatch(/\bartifacts?\b/i);
     }
   });
 
@@ -124,25 +161,40 @@ describe('what the shared text may and may not say', () => {
     expect(text).not.toContain('ui-sdk.dev');
     expect(text).not.toContain('@latest');
     expect(text).not.toContain('npx skills');
-    expect(text).not.toMatch(/<link\s+rel=["']stylesheet["']/i);
+    expect(text).not.toMatch(STYLESHEET_LINK);
   });
 
-  it('links every file under references/ from SKILL.md', () => {
-    const skill = read(path.join(SKILL_DIR, 'SKILL.md'));
-    for (const file of walk(path.join(SKILL_DIR, 'references'))) {
-      const relative = path.relative(SKILL_DIR, file).replace(/\\/g, '/');
-      expect(skill, `SKILL.md does not link ${relative}`).toContain(`](${relative})`);
+  it('keeps all seven required headings in both SKILL.md and the Claude layer', () => {
+    for (const file of [SKILL_FILE, LAYER_FILE]) {
+      const text = read(file);
+      for (const heading of REQUIRED_HEADINGS) {
+        expect(text, `${file} missing ${heading}`).toMatch(new RegExp(`^${heading.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`, 'm'));
+      }
     }
   });
 
-  it('installs with exact versions only, and states that nothing is installed before the answer', () => {
-    const skill = read(path.join(SKILL_DIR, 'SKILL.md'));
-    expect(skill).toMatch(/--save-exact|-E\b/);
-    expect(skill).toContain(`@ui-sdk/core@${PIN}`);
-    expect(skill).toMatch(/nothing is installed before the user('|’)s answer/i);
-    expect(skill).toMatch(/never a required prerequisite/i);
-    expect(skill).toMatch(/public\/vendor\/ui-sdk@/);
-    expect(skill).toContain('node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md');
+  it('links every file under references/ from both SKILL.md and the Claude layer', () => {
+    for (const target of [SKILL_FILE, LAYER_FILE]) {
+      const skill = read(target);
+      for (const file of walk(path.join(SKILL_DIR, 'references'))) {
+        const relative = path.relative(SKILL_DIR, file).replace(/\\/g, '/');
+        expect(skill, `${target} does not link ${relative}`).toContain(`](${relative})`);
+      }
+    }
+  });
+
+  it('installs with exact versions only, and states that nothing is installed before the answer in both SKILL.md and the Claude layer', () => {
+    for (const file of [SKILL_FILE, LAYER_FILE]) {
+      const skill = read(file);
+      expect(skill, file).toMatch(/--save-exact|-E\b/);
+      expect(skill, file).toContain(`@ui-sdk/core@${PIN}`);
+      expect(skill, file).toMatch(/nothing is installed before the user('|’)s answer/i);
+      expect(skill, file).toMatch(/never a required prerequisite/i);
+      expect(skill, file).toMatch(/public\/vendor\/ui-sdk@/);
+      expect(skill, file).toContain('node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md');
+      expect(skill, file).toMatch(/A, install[^\n]*references\/fit-and-conflicts\.md/);
+      expect(skill, file).toMatch(/public\/vendor\/ui-sdk@<version>\/[^\n]*differs from the pin[^\n]*use it for this job[^\n]*separate step[^\n]*integrity check/i);
+    }
   });
 
   it('names no Host tool in the shared Skill', () => {
@@ -153,14 +205,26 @@ describe('what the shared text may and may not say', () => {
 });
 
 describe('the Claude layer for the Artifact route', () => {
-  it('loads the pinned jsdelivr web.js as a module and inlines web.css with the Apache-2.0 notice', () => {
+  it('loads the pinned jsdelivr web.js as a module and inlines web.css from pinned bytes with the Apache-2.0 notice', () => {
     const text = read(LAYER_FILE);
     expect(text).toContain(`<script type="module" src="https://cdn.jsdelivr.net/npm/@ui-sdk/web@${PIN}/browser/web.js">`);
-    expect(text).toMatch(/web\.css/);
+    expect(text).toContain('browser/web.css');
+    expect(text).toContain(`https://cdn.jsdelivr.net/npm/@ui-sdk/web@${PIN}/browser/web.css`);
+    expect(text).toMatch(/read[^\n]*as text/i);
+    expect(text).toMatch(/never linked/i);
     expect(text).toMatch(/inlined/i);
     expect(text).toMatch(/<style>/);
     expect(text).toMatch(/Apache-2\.0/);
     expect(text).toMatch(/Google Fonts/);
+  });
+
+  it('keeps every non-Artifact line of SKILL.md in the Claude layer with no drift', () => {
+    const body = (file: string): string[] => read(file).replace(/^---\n[\s\S]*?\n---\n/, '').split('\n');
+    const layerLines = new Set(body(LAYER_FILE));
+    for (const line of body(SKILL_FILE)) {
+      if (/^\s*-\s+\*\*B, no-build page\*\*:/.test(line)) continue;
+      expect(layerLines.has(line), `Claude layer is missing shared line: ${line}`).toBe(true);
+    }
   });
 
   it('records the reason for the layer in references/source.md', () => {
@@ -244,17 +308,47 @@ describe('the tested-pins rows', () => {
   });
 });
 
+describe('key rules in the references', () => {
+  it('requires gh issue create only after the user saw the text and said yes in references/overrides.md', () => {
+    const text = read(path.join(SKILL_DIR, 'references', 'overrides.md'));
+    const line = text.split('\n').find(item => item.includes('gh issue create'));
+    expect(line).toBeDefined();
+    expect(line).toMatch(/only after the user[^\n]*seen[^\n]*text[^\n]*said yes/i);
+  });
+
+  it('requires asking before installing the test set and limits @testing-library/react to React in references/test-set.md', () => {
+    const text = read(path.join(SKILL_DIR, 'references', 'test-set.md'));
+    expect(text).toMatch(/ask the user before installing/i);
+    expect(text).toMatch(/@testing-library\/react[^\n]*only for React/i);
+    expect(text).toMatch(/Vue, Svelte, Solid and plain HTML use their own testing library or none/i);
+  });
+
+  it('records the option A package sizes in references/fit-and-conflicts.md', () => {
+    const text = read(path.join(SKILL_DIR, 'references', 'fit-and-conflicts.md'));
+    expect(text).toContain('@ui-sdk/core');
+    expect(text).toContain('6 MB');
+    expect(text).toContain('@ui-sdk/react');
+    expect(text).toContain('3.2 MB');
+    expect(text).toMatch(/per component/i);
+    expect(text).toContain('browser/');
+    expect(text).toContain('@ui-sdk/web');
+    expect(text).toContain('1.4 MB');
+  });
+});
+
 describe('the catalog entry', () => {
   const catalog = path.join(ROOT, 'registry', 'skills', 'external-skill-catalog');
   const entry = readJson<{ entries: Record<string, unknown>[] }>(path.join(catalog, 'entries', 'frontend.json'))
     .entries.find(item => item.id === 'vercel-ui/ui-sdk');
 
-  it('is hidden until UI-2 and says so', () => {
+  it('is hidden until UI-2 and says so, with preferLocal and overrides set', () => {
     expect(entry, 'vercel-ui/ui-sdk').toBeDefined();
     expect(entry!.source).toBe('vercel-ui');
     expect(entry!.path).toBe('packages/core/skills/ui-sdk');
     expect(entry!.visible).toBe(false);
     expect(String(entry!.hiddenReason)).toContain('2026-12-13');
+    expect(entry!.preferLocal).toBe('node_modules/@ui-sdk/core/skills/ui-sdk/');
+    expect(entry!.overrides).toBe('registry/skills/ui-sdk-on-demand/references/overrides.md');
     expect(entry!.neighbours).toEqual([NAME, 'frontend-component-design']);
     expect(entry!.bundles).toEqual(['frontend-engineering']);
   });
