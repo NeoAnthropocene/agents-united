@@ -4,7 +4,8 @@
   "skills": [
     "oss-license-compliance-audit",
     "technical-documentation",
-    "git-guardrails"
+    "git-guardrails",
+    "contract-clause-review"
   ],
   "hooks": []
 }

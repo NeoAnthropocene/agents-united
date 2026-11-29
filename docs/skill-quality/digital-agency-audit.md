@@ -207,3 +207,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 6 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `oss-license-compliance-audit` | Defne, for an open-source licence audit | in-house, original MIT | 27 / 6 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-4c |
+
+### Control evidence mapping, 2026-11-30 (Plan 053 GAP-3)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 25, 7 extra files, templated share 0.00, in-house). Added by Team PIN while reconciling milestone 2: the Skill is Team GAP's, new and in its own words, with static review only and evals prepared, not run. Defne loads it because the compliance GRC specialist ships in this Bundle.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `compliance-control-evidence-mapping` | Defne, for a control-to-evidence map | in-house, original MIT | 25 / 7 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-3 |

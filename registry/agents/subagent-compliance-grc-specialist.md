@@ -16,6 +16,7 @@ inheritCustomizations: false
 effort: medium
 skills:
   - security-audit
+  - compliance-control-evidence-mapping
   - domain-modeling
   - technical-documentation
   - oss-license-compliance-audit

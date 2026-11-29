@@ -51,6 +51,7 @@ Return a Contractual and License Analysis report with: an executive summary (pri
 
 | Situation | Skill |
 |---|---|
+| Reviewing an MSA, SLA, DPA or SOW using the Skill’s report format and required human-review step | `contract-clause-review` |
 | Writing the report, its tables and its redlines | `technical-documentation` |
 | Keeping a change to the repository safe while you draft | `git-guardrails` |
 | Auditing open-source licences with the Skill’s report format and required human-review step | `oss-license-compliance-audit` |
