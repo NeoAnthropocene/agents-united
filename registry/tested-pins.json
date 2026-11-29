@@ -1118,7 +1118,7 @@
         "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0, 1.28.0 (2026-11-18) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
+          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0 (2026-11-18T01:38:56Z), 1.28.0 (2026-11-18T04:09:19Z) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
           "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): comfy-mcp requires comfy-cli>=1.14.0 on PATH"
         ]
       },
@@ -1159,7 +1159,8 @@
         "method": "upstream-evidence",
         "evidence": [
           "PyPI read 2026-11-29: 0.11.0 published 2026-11-16T22:31:15Z, licence AGPL-3.0-or-later OR LicenseRef-Comfy-Commercial, Python >=3.10, deps mcp<3,>=2, pydantic>=2, anyio>=4.9, latest then",
-          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): registration is `claude mcp add comfy-mcp -- comfy-mcp`; the server does not launch ComfyUI"
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): registration is `claude mcp add comfy-mcp -- comfy-mcp`; the server does not launch ComfyUI",
+          "Comfy docs read 2026-11-29: COMFY_BIN (optional) is the absolute path of comfy when it is not on the client PATH; the docs example is claude mcp add comfy-mcp -e COMFY_BIN=/path/to/venv/bin/comfy -- comfy-mcp"
         ]
       },
       "policy": {

@@ -29,13 +29,17 @@ uv tool install "comfy-mcp==0.11.0"
 claude mcp add --scope project comfy-mcp -- comfy-mcp
 ```
 
-Only when `comfy` is not on the client's PATH, add `-e COMFY_BIN=<absolute path to comfy>` before the name.
+Before registering, the user confirms in their own terminal that `comfy` and `comfy-mcp` are found (for example `comfy --help` and `comfy-mcp --help`); the lead does not register a server the user has not installed. Only when `comfy` is not on the client's PATH, the registration sets `COMFY_BIN` after the name and before the `--`:
+
+```bash
+claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp
+```
 
 ## Pins and licences
 
 | Tool | Pin | Status | Licence |
 |---|---|---|---|
-| `comfy-cli` | 1.26.0 (2026-11-11) | current: the newest release at least 14 days old on 2026-11-29 (1.27.0 to 1.29.0 are younger) | GPL-3.0-only |
+| `comfy-cli` | 1.26.0 (2026-11-11) | current: the newest release at least 14 days old on 2026-11-29 (1.27.0 and 1.28.0 of 2026-11-18 and 1.29.0 of 2026-11-24 are younger) | GPL-3.0-only |
 | `comfy-mcp` | 0.11.0 (2026-11-16) | candidate until 2026-11-30: 13 days old on 2026-11-29, it may become current on or after that day through `workflow-follow-pins` | AGPL-3.0-or-later or the Comfy commercial licence |
 
 Both are used as separate tools, run from the user's tool folder and never vendored; ComfyUI is the user's own install. The pins are rows of `registry/tested-pins.json`.

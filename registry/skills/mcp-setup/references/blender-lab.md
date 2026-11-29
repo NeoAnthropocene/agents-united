@@ -18,7 +18,7 @@ Two parts that talk over a TCP socket: a Blender add-on (`addon/blender_mcp_addo
 
 - Claude Desktop: the "Blender" connector in the connector directory, built by the Blender developers (research record, 2026-11-29). The user adds it in the app.
 - Other hosts: the pinned release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases: the `blender-1.0.3.mcpb` bundle (5,500,672 bytes) or the add-on plus the `blender-mcp` server (`mcp-1.0.3.zip`, 17,975 bytes). The files are downloaded and installed by the user, never by the lead. No SHA-256 is published for them. The add-on is installed and enabled by the user inside Blender.
-- Registration: the lead may register a project-scope server only when the user gives the exact command line of their installed `blender-mcp` and says yes (`claude mcp add --scope project blender -- <the user's exact command line>`). No command is guessed from memory.
+- Registration: the lead may register a project-scope server only when the user gives the exact command line of their installed `blender-mcp` and says yes (`claude mcp add --scope project blender -- <the user's exact command line>`). No command is guessed from memory. A project-scope server is written into the shared `.mcp.json`, so the lead says that the whole team then gets a server that runs model-generated code; for a private setup the user runs the same command with `--scope local` themselves.
 
 ## The community Blender server is not offered
 

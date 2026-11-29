@@ -81,7 +81,7 @@ Offered only when the System Specs sheet has `comfyui.status` `found`; the body 
 |---|---|---|
 | 1 | `uv tool install "comfy-cli==1.26.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
 | 2 | `uv tool install "comfy-mcp==0.11.0"` (a candidate pin until 2026-11-30) | the user, same as step 1 |
-| 3 | `claude mcp add --scope project comfy-mcp -- comfy-mcp` | the lead, after the user's yes; add `-e COMFY_BIN=<absolute path to comfy>` before the name only when `comfy` is not on PATH |
+| 3 | `claude mcp add --scope project comfy-mcp -- comfy-mcp` | the lead, after the user's yes and once the user has confirmed `comfy` and `comfy-mcp` are found in their terminal; only when `comfy` is not on PATH: `claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp` |
 
 ## The Blender Lab MCP (opt-in)
 

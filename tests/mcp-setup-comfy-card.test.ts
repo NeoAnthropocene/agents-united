@@ -30,7 +30,8 @@ describe('mcp-setup: the local Comfy MCP card', () => {
       expect(text).toContain(CLI_LINE);
       expect(text).toContain(MCP_LINE);
       expect(text).toContain(ADD_LINE);
-      expect(text).toContain('-e COMFY_BIN=<absolute path to comfy>');
+      expect(text).toContain('claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp');
+      expect(text).not.toContain('-e COMFY_BIN');
     }
   });
 
