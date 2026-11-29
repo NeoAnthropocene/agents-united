@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+/**
+ * fetch-stack: download the files of the picked option A entries into the project, after every consent of the journey is on
+ * record, and verify each file's size and SHA-256 against the stack. Node 20+, built-ins only.
+ *
+ *   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
+ *                        [--sheet <json>] [--hub-version <version>]
+ *
+ * Files come from Hugging Face through `uvx --from huggingface_hub==<version> hf download` (the injected runner, an argument
+ * array, a timeout). The script never passes or reads a token, never runs `hf auth login`, never installs uv, and refuses a
+ * project path that is a link or outside the current folder. `--runtime` downloads the runtime build for this machine from the
+ * GitHub release (the injected downloader) and unpacks it with the system `tar`. `--dry-run` prints the plan and touches nothing.
+ * The package of an entry is `--package`, else the fit rules' pick when `--sheet` is given, else the entry's first package.
+ *
+ * Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify.
+ */
+import path from 'node:path';
+import {
+  ALLOWED_OWNERS, HEX40, LARGE_DOWNLOAD_BYTES, SOUND_MIRROR, GIB, deriveMachine, deviceOptions, isInside, loadSheet, loadStack,
+  packageBytes, parseArgv, parseJson, pickEntry, planWrite, round2, runMain, setupMinutes, splitList, writeAtomic, cleanLabel,
+} from './lib.mjs';
+
+export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
+const DOWNLOAD_TIMEOUT_MS = 4 * 60 * 60 * 1000;
+const INFO_TIMEOUT_MS = 60 * 1000;
+const UNPACK_TIMEOUT_MS = 10 * 60 * 1000;
+const VERSION = /^\d+(\.\d+){1,3}$/;
+const SIGN_IN = 'Sign in yourself in your own terminal with "hf auth login", accept the model terms on its Hugging Face page, then tell the lead so that hfLogin is recorded; this script never takes or passes a token.';
+
+const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
+const refuse = message => ({ code: 2, out: '', err: `refused: ${message}\n` });
+const failed = (code, message) => ({ code, out: '', err: `${message}\n` });
+const ownerOf = repo => repo.split('/')[0];
+const posix = file => file.replace(/\\/g, '/');
+const safeRelative = file => typeof file === 'string' && file !== '' && !/[\\:\0]/.test(file) && file.split('/').every(p => p && p !== '.' && p !== '..');
+
+const HELP = `fetch-stack: download and verify the files of the picked option A entries.
+
+  node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
+                       [--sheet <json>] [--hub-version <version>]
+
+Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify.
+`;
+
+/** Whether a repository may be fetched for an entry: the maker's own, the audio.cpp mirror (sound), or an allowed owner. */
+export function repoAllowed(repo, entry, modality) {
+  const owner = ownerOf(repo);
+  if (owner === ownerOf(entry.maker)) return true;
+  if (modality === 'sound' && repo === SOUND_MIRROR) return true;
+  return ALLOWED_OWNERS.includes(owner);
+}
+
+/** Pick the package of one entry: `--package`, else the fit rules' pick for the sheet, else the first package. */
+function choosePackage(stack, entry, packageId, machine) {
+  if (packageId) {
+    const pkg = entry.packages.find(p => p.id === packageId);
+    return pkg ? { pkg } : { error: `the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(packageId)}` };
+  }
+  if (machine) {
+    const fit = pickEntry(machine, stack.runtimes.find(r => r.id === entry.runtime), entry);
+    if (fit.verdict === 'no-fit') return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
+    if (fit.pkg) return { pkg: fit.pkg };
+  }
+  return { pkg: entry.packages[0] };
+}
+
+/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
+function readRecord(deps, projectAbs, modality) {
+  const text = deps.readText(path.join(projectAbs, 'media', 'project.json'));
+  if (text === null || text === undefined) return { error: 'D20: there is no project record yet (media/project.json); ask the A-D question first' };
+  let parsedRecord;
+  try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
+  const record = parsedRecord?.triage?.[modality];
+  if (!record || typeof record !== 'object') return { error: `D20: the project record has no triage.${modality} answer; ask the A-D question first` };
+  return { record };
+}
+
+function projectPath(deps, input) {
+  const cwd = path.resolve(deps.cwd());
+  const abs = path.resolve(cwd, input);
+  if (!isInside(cwd, abs)) return { error: 'the project folder must be inside the current folder' };
+  let cursor = abs;
+  for (;;) {
+    let st = null;
+    try { st = deps.lstat(cursor); } catch { /* not there yet */ }
+    if (st?.isSymbolicLink()) return { error: 'the project folder is, or sits below, a link; links are not followed' };
+    if (cursor === cwd) break;
+    const up = path.dirname(cursor);
+    if (up === cursor) break;
+    cursor = up;
+  }
+  try {
+    if (!isInside(deps.realpath(cwd), deps.realpath(abs))) return { error: 'the project folder must be inside the current folder' };
+  } catch { /* the folder is created by the first write; the lexical check above stands */ }
+  return { abs };
+}
+
+async function gatedState(deps, hubVersion, repo, revision) {
+  const r = await deps.run('uvx', ['--from', `huggingface_hub==${hubVersion}`, 'hf', 'models', 'info', repo, '--revision', revision, '--expand', 'gated'], { timeoutMs: INFO_TIMEOUT_MS });
+  if (r?.status === 'missing') return { error: 'uvx was not found: uv is a machine-wide item that needs its own approval and is never installed by this script' };
+  if (r?.status !== 'ok' || r.code !== 0) return { error: `the gated check of ${repo} did not complete` };
+  const out = String(r.stdout ?? r.out);
+  const start = out.indexOf('{');
+  const end = out.lastIndexOf('}');
+  try {
+    const info = JSON.parse(out.slice(start, end + 1));
+    if (!Object.hasOwn(info, 'gated')) return { error: `the gated check of ${repo} did not report a gated flag` };
+    return { gated: info.gated };
+  } catch { return { error: `the gated check of ${repo} did not return readable JSON` }; }
+}
+
+/** Run the command line against `deps`; returns `{ code, out, err }` and prints nothing itself. */
+export async function runCli(argv, deps) {
+  if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
+  const parsed = parseArgv(argv, {
+    stack: 'value', project: 'value', entry: 'value', package: 'value', runtime: 'bool', 'dry-run': 'bool', sheet: 'value', 'hub-version': 'value',
+  });
+  if (parsed.error) return usage(parsed.error);
+  const { opts } = parsed;
+  if (parsed.positionals.length) return usage('unexpected argument');
+  if (!opts.stack || !opts.project || !opts.entry) return usage('--stack, --project and --entry are required');
+  const cwd = deps.cwd();
+  const stackRead = loadStack(deps, path.resolve(cwd, opts.stack));
+  if (stackRead.error) return failed(1, stackRead.error);
+  const { stack } = stackRead;
+  const ids = [...new Set(splitList(opts.entry))];
+  const entries = ids.map(id => stack.entries.find(e => e.id === id));
+  if (!ids.length || entries.some(e => !e || e.option !== 'A')) return refuse('every --entry must be an option A entry of the stack');
+  if (opts.package && entries.length !== 1) return usage('--package needs exactly one --entry');
+
+  const project = projectPath(deps, opts.project);
+  if (project.error) return refuse(project.error);
+
+  // The consent journey (references/asking.md).
+  const read = readRecord(deps, project.abs, stack.modality);
+  if (read.error) return refuse(read.error);
+  const { record } = read;
+  if (record.pick !== 'A') return refuse('D20: the recorded pick is not option A');
+  if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
+  const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
+  for (const entry of entries) {
+    if (!accepted.some(a => a?.entry === entry.id)) return refuse(`D22: the licence of ${entry.label} has not been accepted in the project record`);
+  }
+
+  let machine = null;
+  if (opts.sheet) {
+    const sheet = loadSheet(deps, path.resolve(cwd, opts.sheet));
+    if (sheet.error) return failed(1, sheet.error);
+    machine = deriveMachine(sheet.sheet);
+  }
+
+  // The plan: one package per entry, every file checked before anything is written.
+  const plan = [];
+  for (const entry of entries) {
+    const chosen = choosePackage(stack, entry, opts.package, machine);
+    if (chosen.error) return refuse(chosen.error);
+    for (const file of chosen.pkg.files) {
+      if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
+      if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
+      if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
+      plan.push({ entry, pkg: chosen.pkg, file });
+    }
+  }
+  const totalBytes = plan.reduce((sum, p) => sum + p.file.bytes, 0);
+  if (totalBytes > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
+    return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
+  }
+
+  let runtimePlan = null;
+  if (opts.runtime) {
+    if (!machine) return refuse('--runtime needs --sheet to choose the build for this computer');
+    const runtime = stack.runtimes.find(r => r.id === entries[0].runtime);
+    const device = deviceOptions(machine, runtime)[0];
+    if (!device) return refuse('no runtime build exists for this computer');
+    runtimePlan = { runtime, build: device.build };
+  }
+  if (machine && Number.isFinite(machine.freeDiskGiB)) {
+    const need = totalBytes * 1.2 + (runtimePlan?.build.bytes ?? 0);
+    if (need / GIB > machine.freeDiskGiB) return refuse(`free disk is below the ${round2(need / GIB)} GiB these files need`);
+  }
+
+  const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
+  const minutes = setupMinutes(totalBytes + (runtimePlan?.build.bytes ?? 0), runtimePlan?.runtime.setupMinutes ?? 0);
+  const relDir = posix(path.relative(path.resolve(cwd), modelsDir));
+  const summary = [
+    `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
+    ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path} (${p.file.bytes} bytes)`),
+    runtimePlan ? `- runtime ${runtimePlan.runtime.name} ${runtimePlan.runtime.tag}: ${runtimePlan.build.asset} (${runtimePlan.build.bytes} bytes)` : null,
+  ].filter(Boolean).join('\n');
+  if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${summary}\n`, err: '' };
+
+  const hubVersion = opts['hub-version'] ?? stack.hubVersion;
+  if (!hubVersion || !VERSION.test(String(hubVersion))) return refuse('the huggingface_hub version to use is missing: pass --hub-version with the tested pin');
+
+  // The live gated check of every repository at its pinned revision (D23).
+  const checked = new Set();
+  for (const { entry, file } of plan) {
+    const key = `${file.repo}@${file.revision}`;
+    if (checked.has(key)) continue;
+    checked.add(key);
+    const state = await gatedState(deps, hubVersion, file.repo, file.revision);
+    if (state.error) return refuse(state.error);
+    if (state.gated === false) continue;
+    const isMaker = ownerOf(file.repo) === ownerOf(entry.maker);
+    if (!isMaker) return refuse(`D23: ${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
+    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${SIGN_IN}`);
+  }
+
+  // Downloads and verification.
+  const verified = [];
+  let downloaded = 0;
+  for (const { entry, file } of plan) {
+    const target = path.join(modelsDir, ...file.path.split('/'));
+    const existing = await hashIfThere(deps, target);
+    if (existing && existing.bytes === file.bytes && existing.sha256 === file.sha256.toLowerCase()) {
+      verified.push({ entry: entry.id, ...pickFile(file) });
+      continue;
+    }
+    if (existing) { try { deps.unlink(target); } catch { /* the download below reports a problem */ } }
+    const run = await deps.run('uvx', ['--from', `huggingface_hub==${hubVersion}`, 'hf', 'download', file.repo, file.path, '--revision', file.revision, '--local-dir', modelsDir], { timeoutMs: DOWNLOAD_TIMEOUT_MS });
+    if (run?.status !== 'ok' || run.code !== 0) return failed(3, `the download of ${file.path} did not complete (${run?.status ?? 'error'}); nothing else was fetched`);
+    downloaded += 1;
+    const got = await hashIfThere(deps, target);
+    if (!got || got.bytes !== file.bytes || got.sha256 !== file.sha256.toLowerCase()) {
+      try { deps.unlink(target); } catch { /* already gone */ }
+      return failed(3, `snapshot broken: ${file.path} does not match the stack (${got ? (got.bytes !== file.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`);
+    }
+    verified.push({ entry: entry.id, ...pickFile(file) });
+  }
+
+  let runtimeDone = false;
+  if (runtimePlan) {
+    const done = await fetchRuntime(deps, project.abs, runtimePlan);
+    if (done.error) return failed(3, done.error);
+    runtimeDone = done.fetched;
+  }
+
+  if (downloaded === 0 && !runtimeDone && deps.readText(path.join(modelsDir, 'manifest.json')) !== null) {
+    return { code: 1, out: 'nothing to do: every file is already present and verified\n', err: '' };
+  }
+  const manifestFile = path.join(modelsDir, 'manifest.json');
+  const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
+  if (manifestPlan.error) return failed(3, manifestPlan.error);
+  const manifest = { schema: MANIFEST_SCHEMA, modality: stack.modality, files: verified };
+  try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
+    return failed(3, `could not write the manifest (${error?.code ?? 'error'})`);
+  }
+  return { code: 0, out: `done: ${verified.length} file(s) verified (${downloaded} downloaded), manifest ${manifestPlan.rel}\n`, err: '' };
+}
+
+const pickFile = f => ({ repo: f.repo, revision: f.revision, path: f.path, bytes: f.bytes, sha256: f.sha256.toLowerCase() });
+
+async function hashIfThere(deps, file) {
+
+  try { deps.lstat(file); } catch { return null; }
+  try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return null; }
+}
+
+/** Download the runtime build, verify it and unpack it with the system `tar`; returns `{ fetched }` or `{ error }`. */
+async function fetchRuntime(deps, projectAbs, { runtime, build }) {
+  const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag);
+  const archive = path.join(dir, build.asset);
+  const have = await hashIfThere(deps, archive);
+  if (have && have.bytes === build.bytes && have.sha256 === build.sha256.toLowerCase()) return { fetched: false };
+  if (have) { try { deps.unlink(archive); } catch { /* the download reports a problem */ } }
+  deps.mkdir(dir);
+  const url = `https://github.com/${runtime.name}/releases/download/${runtime.tag}/${build.asset}`;
+  try { await deps.download(url, archive); } catch { return { error: `the runtime download did not complete (${build.asset})` }; }
+  const got = await hashIfThere(deps, archive);
+  if (!got || got.bytes !== build.bytes || got.sha256 !== build.sha256.toLowerCase()) {
+    try { deps.unlink(archive); } catch { /* already gone */ }
+    return { error: `snapshot broken: ${build.asset} does not match the stack (${got ? (got.bytes !== build.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead` };
+  }
+  const tar = await deps.run('tar', ['-xf', archive, '-C', dir], { timeoutMs: UNPACK_TIMEOUT_MS });
+  if (tar?.status !== 'ok' || tar.code !== 0) return { error: `unpacking ${build.asset} did not complete` };
+  return { fetched: true };
+}
+
+runMain(import.meta.url, runCli);

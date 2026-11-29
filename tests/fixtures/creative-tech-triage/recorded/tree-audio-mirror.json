@@ -1,0 +1,113 @@
+[
+  {
+    "type": "file",
+    "oid": "9999999999999999999999999999999999999999",
+    "size": 1200,
+    "path": "README.md"
+  },
+  {
+    "type": "directory",
+    "oid": "8888888888888888888888888888888888888888",
+    "size": 0,
+    "path": "docs"
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "music-small-f16.gguf",
+    "lfs": {
+      "oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 6442450944,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "music-small-q8_0.gguf",
+    "lfs": {
+      "oid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 3435973837,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "music-small-q5_k_m.gguf",
+    "lfs": {
+      "oid": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "size": 2362232013,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "sfx-small-f16.gguf",
+    "lfs": {
+      "oid": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "size": 3221225472,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "sfx-small-q8_0.gguf",
+    "lfs": {
+      "oid": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "size": 1717986918,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "vocals-turbo-q8_0.gguf",
+    "lfs": {
+      "oid": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "size": 4294967296,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "speech-q8_0.gguf",
+    "lfs": {
+      "oid": "7777777777777777777777777777777777777777777777777777777777777777",
+      "size": 107374182,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "speech-voices.bin",
+    "lfs": {
+      "oid": "8888888888888888888888888888888888888888888888888888888888888888",
+      "size": 10737418,
+      "pointerSize": 135
+    }
+  },
+  {
+    "type": "file",
+    "oid": "7777777777777777777777777777777777777777",
+    "size": 135,
+    "path": "speech-f16.gguf",
+    "lfs": {
+      "oid": "9999999999999999999999999999999999999999999999999999999999999999",
+      "size": 214748365,
+      "pointerSize": 135
+    }
+  }
+]

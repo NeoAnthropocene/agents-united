@@ -1,0 +1,459 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "sound",
+  "readOn": "2026-11-29",
+  "runtimes": [
+    {
+      "id": "rt",
+      "name": "example/rt",
+      "pin": "example-rt",
+      "tag": "v1.0.0",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "card": "references/runtimes/rt.md",
+      "licence": "Apache-2.0",
+      "setupMinutes": 3,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-windows-x64-cpu.zip",
+          "bytes": 50000000,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "asset": "rt-windows-x64-cuda.zip",
+          "bytes": 150000000,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-windows-x64-vulkan.zip",
+          "bytes": 60000000,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-linux-x64-cpu.tar.gz",
+          "bytes": 40000000,
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-linux-x64-vulkan.tar.gz",
+          "bytes": 45000000,
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "asset": "rt-macos-arm64-metal.tar.gz",
+          "bytes": 70000000,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "sound.a.music-small",
+      "option": "A",
+      "label": "Music Small",
+      "tasks": [
+        "music"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/music-small",
+      "makerGated": true,
+      "mode": null,
+      "packages": [
+        {
+          "id": "music_small_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "music-small-f16.gguf",
+              "bytes": 6442450944,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        {
+          "id": "music_small_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "music-small-q8_0.gguf",
+              "bytes": 3435973837,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ]
+        },
+        {
+          "id": "music_small_q5_k_m",
+          "precision": "q5_k_m",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "music-small-q5_k_m.gguf",
+              "bytes": 2362232013,
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Example Community Licence",
+        "spdx": "LicenseRef-Example",
+        "url": "https://example.invalid/licence",
+        "commercial": "conditional",
+        "condition": "free for a small business",
+        "revenueLimitUsd": 1000000,
+        "credit": "Powered by Example",
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.sfx-small",
+      "option": "A",
+      "label": "SFX Small",
+      "tasks": [
+        "sfx"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/sfx-small",
+      "makerGated": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "sfx_small_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "sfx-small-f16.gguf",
+              "bytes": 3221225472,
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          ]
+        },
+        {
+          "id": "sfx_small_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "sfx-small-q8_0.gguf",
+              "bytes": 1717986918,
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Example Open Licence",
+        "spdx": "Apache-2.0",
+        "url": "https://example.invalid/licence",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.vocals-turbo",
+      "option": "A",
+      "label": "Vocals Turbo",
+      "tasks": [
+        "music-vocals"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/vocals-turbo",
+      "makerGated": false,
+      "mode": "dit-only",
+      "packages": [
+        {
+          "id": "vocals_turbo_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "vocals-turbo-q8_0.gguf",
+              "bytes": 4294967296,
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Example Open Licence",
+        "spdx": "Apache-2.0",
+        "url": "https://example.invalid/licence",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.speech-82m",
+      "option": "A",
+      "label": "Speech 82M",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "en"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/speech-82m",
+      "makerGated": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "speech_82m_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "speech-q8_0.gguf",
+              "bytes": 107374182,
+              "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "speech-voices.bin",
+              "bytes": 10737418,
+              "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+            }
+          ]
+        },
+        {
+          "id": "speech_82m_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "speech-f16.gguf",
+              "bytes": 214748365,
+              "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://example.invalid/licence",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.isolator",
+      "option": "A",
+      "label": "Isolator",
+      "tasks": [
+        "isolation"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/isolator",
+      "makerGated": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "isolator_f32",
+          "precision": "f32",
+          "files": [
+            {
+              "repo": "makerco/isolator",
+              "revision": "2222222222222222222222222222222222222222",
+              "path": "model.safetensors",
+              "bytes": 1610612736,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://example.invalid/licence",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.b.elevenlabs",
+      "option": "B",
+      "label": "ElevenLabs",
+      "tasks": [
+        "speech",
+        "sfx",
+        "music"
+      ],
+      "server": "elevenlabs",
+      "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "price table arrives with TRI-3; see the provider's price page"
+    },
+    {
+      "id": "sound.b.fish-audio",
+      "option": "B",
+      "label": "Fish Audio",
+      "tasks": [
+        "speech"
+      ],
+      "server": "fish-audio",
+      "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "price table arrives with TRI-3; see the provider's price page"
+    },
+    {
+      "id": "sound.c.music-skill",
+      "option": "C",
+      "label": "music-skill",
+      "tasks": [
+        "music"
+      ],
+      "available": true,
+      "catalog": {
+        "domain": "sound",
+        "entry": "music-skill"
+      }
+    },
+    {
+      "id": "sound.c.sfx-skill",
+      "option": "C",
+      "label": "sfx-skill",
+      "tasks": [
+        "sfx"
+      ],
+      "available": true,
+      "catalog": {
+        "domain": "sound",
+        "entry": "sfx-skill"
+      }
+    },
+    {
+      "id": "sound.d.bundled",
+      "option": "D",
+      "label": "Bundled helpers",
+      "tasks": [
+        "music",
+        "music-vocals",
+        "sfx",
+        "speech",
+        "isolation"
+      ],
+      "helpers": [
+        "audio-generation/scripts/synthesize.mjs",
+        "audio-generation/scripts/compose-bed.mjs"
+      ],
+      "qualityNote": "basic synthesized sound, good for placeholders",
+      "minutesPerAsset": [
+        2,
+        6
+      ]
+    }
+  ],
+  "notes": [
+    "synthetic fixture, not the real sound stack"
+  ]
+}
