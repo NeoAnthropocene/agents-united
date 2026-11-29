@@ -343,7 +343,7 @@ function probeBrowserFiles(deps, entry) {
   if (!file) return { status: 'absent', version: null };
   const dir = path.win32.dirname(file);
   const siblings = safely(() => deps.readDir(dir), []);
-  const versions = safely(() => siblings.filter(name => /^\d+(?:\.\d+){3}$/.test(name) && Boolean(deps.isDir?.(path.win32.join(dir, name)))), []);
+  const versions = safely(() => siblings.filter(name => /^\d+(?:\.\d+){3}$/.test(name) && validVersion(name) && Boolean(deps.isDir?.(path.win32.join(dir, name)))), []);
   return { status: 'present', version: versions.sort(compareBrowserVersions).at(-1) ?? null };
 }
 

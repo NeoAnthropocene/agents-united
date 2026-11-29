@@ -657,7 +657,7 @@ for (const [reason, makeContents, diagnostic] of [
   ['a field name is unknown', () => fixture('addendum/unknown-field.json'), /cpu\.model/],
   ['a field value is invalid', () => fixture('addendum/bad-value.json'), /gpuBackends\.vulkan/],
   ['a list field holds an invalid entry', () => addendumJson({ fields: { 'cpu.flags': [SENTINEL] } }), /cpu\.flags/],
-  ['a tool reading carries a version although it is absent', () => addendumJson({ fields: { 'tools.cmake': { status: 'absent', version: '3.31.2' } } }), /tools\.cmake/],
+  ['a tool reading carries a version although it is absent', () => addendumJson({ fields: { 'tools.cmake': { status: 'absent', version: SENTINEL } } }), /tools\.cmake/],
   ['a value is itself unknown', () => addendumJson({ by: SENTINEL, fields: { 'cpu.flags': null } }), /invalid --addendum value for cpu\.flags/],
   ['there are more than 20 fields', () => addendumJson({ fields: tooManyFields }), /\b20\b|too many/i],
   ['the fields object is empty', () => addendumJson({ by: SENTINEL, fields: {} }), /\bfields\b/i],
@@ -875,9 +875,10 @@ test('every runner invocation uses a command, an argument array, and a bounded t
     assert.ok(calls.length > 0, label);
     for (const { cmd, args, options } of calls) {
       assert.equal(typeof cmd, 'string', label);
-      // An absolute application path (such as "/Applications/Google Chrome.app/...") may hold spaces; a bare command may not.
-      assert.doesNotMatch(cmd, /[;&|]/, `${label}: ${cmd}`);
-      if (!/^(?:\/|[A-Za-z]:\\)/.test(cmd)) assert.doesNotMatch(cmd, /\s/, `${label}: ${cmd}`);
+      // Only a macOS app-bundle binary ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") may hold spaces; any other
+      // command with whitespace or a shell character would be a shell string.
+      assert.doesNotMatch(cmd, /[;&|$`<>"']/, `${label}: ${cmd}`);
+      if (!/^\/Applications\/[^/]+\.app\/Contents\/MacOS\/[^/]+$/.test(cmd)) assert.doesNotMatch(cmd, /\s/, `${label}: ${cmd}`);
       assert.ok(Array.isArray(args) && args.every(arg => typeof arg === 'string'), `${label}: ${cmd}`);
       assert.ok(options.timeoutMs > 0 && options.timeoutMs <= 1500, `${label}: ${cmd}`);
     }
