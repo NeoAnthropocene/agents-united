@@ -1090,6 +1090,511 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "audio-cpp-0-9-6",
+      "kind": "github-release",
+      "name": "0xShug0/audio.cpp",
+      "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.6",
+      "pin": {
+        "tag": "v0.9.6",
+        "commit": "04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
+        "publishedAt": "2026-11-21",
+        "assets": [
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cpu.zip",
+            "bytes": 35341052,
+            "sha256": "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cuda13.3.zip",
+            "bytes": 282519671,
+            "sha256": "05e3f7ac7753992e57caeeb223af45669a85e4cd56a539f16453cdb3e78ef494"
+          },
+          {
+            "file": "audio-v0.9.6-cudart-windows-x64-cuda13.3.zip",
+            "bytes": 575457454,
+            "sha256": "79cb17e005b0f614b2938dc3294c98e80ee9aafd696492ccefb0247faef4aac2"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cuda12.4.zip",
+            "bytes": 471249296,
+            "sha256": "ff7783e29b02e9006fa4304b9cdeffa030cd5a184998090f769f0a1d221b2698"
+          },
+          {
+            "file": "audio-v0.9.6-cudart-windows-x64-cuda12.4.zip",
+            "bytes": 607273675,
+            "sha256": "283fbf6927021b8e73cd22e6c3c300c2d12adb66361bc1d392401e1ca2759297"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-vulkan.zip",
+            "bytes": 87148788,
+            "sha256": "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa"
+          },
+          {
+            "file": "audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz",
+            "bytes": 70024372,
+            "sha256": "18f6f745c006eaaca3bbe6955ec2de4964bf29a25fab409c46b23616c65a652a"
+          },
+          {
+            "file": "audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz",
+            "bytes": 122264103,
+            "sha256": "23cdb1b4466d65d6f03f105c9d84694c6a1616d4788592b3bf64fef1bd003d70"
+          },
+          {
+            "file": "audio-v0.9.6-bin-macos-arm64-metal.tar.gz",
+            "bytes": 40423741,
+            "sha256": "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0"
+          },
+          {
+            "file": "audio-v0.9.6-bin-macos-x64-metal.tar.gz",
+            "bytes": 43083262,
+            "sha256": "a3e082a554a0e2752aabb610dcd30971a4bd1145d5db1e6e41b9f03e26f58c82"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The GitHub licence field reads NOASSERTION; the LICENSE file at the tag is Apache License 2.0. Model weights keep their own licences."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "v0.9.6"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md",
+          "match": "v0.9.6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub releases API read 2026-11-29T22:40Z: v0.9.6 latest, published 2026-11-21T18:12:38Z, not a draft or prerelease, 36 assets; sizes and sha256 are the API digest fields (nothing downloaded)",
+          "GitHub git/ref/tags/v0.9.6 -> annotated tag object cfcdc7af62b5db6168b5bac417ef28d74164fa9c (tagger date 2026-11-21T15:56:01Z, unsigned) -> commit 04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
+          "raw.githubusercontent.com v0.9.6 LICENSE (Apache 2.0 header), README.md, docs/gguf.md, docs/model_manager.md, docs/model_licenses.md, docs/build/windows.md, model_specs/{stable_audio,ace_step,kokoro_tts,voice_isolator}.json read 2026-11-29",
+          "not run, not downloaded: no binary of this release was started on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "notes": "Candidate until a pilot runs it. The pinned assets are the builds named in the sound stack, plus the two Windows CUDA runtime archives."
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-music-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+        "bytes": 2358473088,
+        "sha256": "560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-music"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf: 2358473088 bytes, lfs.oid 560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_music_f16 of entry sound.a.stable-audio-3-small-music"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-music-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+        "bytes": 1683576608,
+        "sha256": "a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-music"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf: 1683576608 bytes, lfs.oid a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_music_q8_0 of entry sound.a.stable-audio-3-small-music"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-sfx-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+        "bytes": 2358472992,
+        "sha256": "0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-sfx"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf: 2358472992 bytes, lfs.oid 0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_sfx_f16 of entry sound.a.stable-audio-3-small-sfx"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-sfx-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+        "bytes": 1683576512,
+        "sha256": "bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-sfx"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf: 1683576512 bytes, lfs.oid bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_sfx_q8_0 of entry sound.a.stable-audio-3-small-sfx"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-ace-step-1-5-turbo-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+        "bytes": 6185468096,
+        "sha256": "1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.ace-step-1-5-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/ACE-Step1.5-GGUF?recursive=true -> ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf: 6185468096 bytes, lfs.oid 1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package ace_step_turbo_q8_0 of entry sound.a.ace-step-1-5-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-kokoro-82m-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF/kokoro-82m-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Kokoro-82M-GGUF/kokoro-82m-bf16.gguf",
+        "bytes": 211956384,
+        "sha256": "0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.kokoro-82m"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-bf16.gguf: 211956384 bytes, lfs.oid 0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package kokoro_82m_bf16 of entry sound.a.kokoro-82m"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-kokoro-82m-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+        "bytes": 189550976,
+        "sha256": "9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.kokoro-82m"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf: 189550976 bytes, lfs.oid 9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package kokoro_82m_q8_0 of entry sound.a.kokoro-82m"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-denoiser",
+      "kind": "hf-file",
+      "name": "inworld/voice-isolator",
+      "source": "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser.safetensors",
+      "pin": {
+        "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+        "path": "denoiser.safetensors",
+        "bytes": 256260128,
+        "sha256": "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voice-isolator"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser.safetensors: 256260128 bytes, lfs.oid 647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+          "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-denoiser-realtime",
+      "kind": "hf-file",
+      "name": "inworld/voice-isolator",
+      "source": "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser_realtime.safetensors",
+      "pin": {
+        "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+        "path": "denoiser_realtime.safetensors",
+        "bytes": 232780800,
+        "sha256": "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voice-isolator"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser_realtime.safetensors: 232780800 bytes, lfs.oid 76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+          "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-hub-2-4-0",
+      "kind": "pypi",
+      "name": "huggingface_hub",
+      "source": "https://pypi.org/project/huggingface-hub/",
+      "pin": {
+        "version": "2.4.0",
+        "publishedAt": "2026-10-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "huggingface_hub==2.4.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/hf-access.md",
+          "match": "huggingface_hub==2.4.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "\"hubVersion\": \"2.4.0\""
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.md",
+          "match": "huggingface_hub==2.4.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI JSON API https://pypi.org/pypi/huggingface_hub/json read 2026-11-29T22:45Z: 2.5.0 latest stable (uploaded 2026-11-26, below the 14-day minimum age); 2.4.0 uploaded 2026-10-29T15:30:10Z, licence Apache-2.0, re-read by the lead at https://pypi.org/pypi/huggingface_hub/2.4.0/json on 2026-11-29: not yanked",
+          "not installed and not run: the hf commands used by fetch-stack were not tried"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Team TRI lead picked 2.4.0 over the newer 2.5.0 because 2.4.0 already meets the 14-day minimum age; candidate until the hf commands are run on a real machine."
     }
   ],
   "exemptions": [
