@@ -32,7 +32,7 @@ All inputs below are **illustrative assumptions (Grade C)** constructed for this
 
 - **Pre-stated tolerance:** within a factor of `1.5x`.
 - **Observed ratio:** `$324,000,000 / $259,200,000 = 1.25x` (within `1.5x` tolerance).
-- **Explaining driver:** The `$64.8M` gap (`+25%` higher top-down) arises because the top-down FinOps slice includes bundled cloud-management suites and non-software tech verticals, whereas the bottom-up build isolates standalone SaaS buyers at `80%` adoption.
+- **Explaining driver (illustrative):** In this example the `$64.8M` gap (`+25%` higher top-down) is attributed to the top-down FinOps slice includes bundled cloud-management suites and non-software tech verticals, whereas the bottom-up build isolates standalone SaaS buyers at `80%` adoption.
 - **Reported TAM:** Bottom-up **`$259.2M`** and Top-down **`$324.0M`** (range **`$259.2M – $324.0M`**, never averaged). Bottom-up (`$259.2M`, `14,400` adoptable accounts) anchors SAM and SOM.
 
 ## SAM and 3-Year Capacity-Backed SOM
@@ -81,7 +81,7 @@ Capacity assumptions (all Grade C): ramped AEs are `2` in Year 1, `3` in Year 2 
 | Driver | Low | Base | High | Metric impacted (Low / Base / High) |
 |---|---|---|---|---|
 | Realised ACV | $14,000 | $18,000 | $22,000 | Bottom-up TAM `$201.6M / $259.2M / $316.8M`; SAM `$105.84M / $136.08M / $166.32M`; 3-Year SOM `$3,262,000 / $4,194,000 / $5,126,000` (at $14,000, triangulation ratio is 1.61x > 1.5x) |
-| Adoption rate | 60% | 80% | 100% | Bottom-up TAM `$194.4M / $259.2M / $324.0M`; SAM `$102.06M / $136.08M / $170.10M` (at 60%, triangulation ratio is `1.67x` > `1.5x`) |
+| Adoption rate | 60% | 80% | 100% | Bottom-up TAM `$194.4M / $259.2M / $324.0M`; SAM `$102.06M / $136.08M / $170.10M` (at 60%, triangulation ratio is `1.67x` > `1.5x`); SOM unchanged (capacity-bound) |
 | AE win rate | 20% | 25% | 30% | 3-Year SOM (`10%` annual ARR churn) `$3,355,200 / $4,194,000 / $5,032,800` |
 
 ## Sources requested before external use
@@ -90,7 +90,7 @@ Replace the Grade C placeholders above before using this model in an investor de
 
 - **Grade A (primary data directly observed):**
   - Target accounts (`18,000`): official business-registry or census count (e.g. US Census County Business Patterns, Statistics Canada) for NA 50–500 employee software companies.
-  - Realised ACV (`$18,000`), annual gross ARR churn (`10%`), opps per AE & win rate (`100` & `25%`), ramped AE headcount (`2 / 3 / 5`), and onboarding capacity (`80 / 120 / 160` accounts/yr): verified CRM/billing exports and approved hiring and delivery-capacity plans.
+  - Realised ACV (`$18,000`), annual gross ARR churn (`10%`), opps per AE & win rate (`100` & `25%`), ramped AE headcount (`2 / 3 / 5`), and onboarding capacity (`80 / 120 / 160` accounts/yr): verified CRM and billing exports (approved hiring and delivery-capacity plans are intent, not observed data: Grade B at best).
   - Product fit (`70%`) and channel & compliance fit (`75%`): internal win/loss logs, telemetry or documented buyer-qualification records.
 - **Grade B (reputable secondary data directly read):**
   - Global cloud-management software spend (`$12.0B`) and narrowing shares (NA `45%`, FinOps `20%`, mid-market `30%`): named analyst or trade-association report read in full, logging publisher, title, date, year and scope.
