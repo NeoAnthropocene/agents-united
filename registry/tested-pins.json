@@ -1516,7 +1516,8 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g"
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g",
+          "GitHub API read 2026-11-29 (Plan 053 VID-4): the 10 video catalog entry folders under agent-skills/codex/ (browser-video-recording, video-to-superprompt), agent-skills/media/ (create-ai-avatar, digital-twin, html-explainer-video, html-reel) and agent-skills/video-editing/ (landing-page-to-tutorial, long-video-to-short, making-of-film, room-short-9x16) and their listed fetch, skip and readBeforeRun files exist at the commit"
         ]
       },
       "policy": {
@@ -1525,7 +1526,7 @@
       },
       "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 14 indexed folders."
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4 and VID-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 24 indexed folders (14 illustration folders under agent-skills/illustration/ and 10 video folders under agent-skills/codex/, agent-skills/media/ and agent-skills/video-editing/)."
     },
     {
       "id": "bfl-skills",

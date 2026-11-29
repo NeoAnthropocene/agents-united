@@ -249,7 +249,8 @@
       ],
       "skip": [
         "docs/",
-        "examples/"
+        "examples/",
+        "assets/vendor/gsap/"
       ],
       "needs": [
         "node",
@@ -407,6 +408,7 @@
       "option": "C",
       "useWhen": "Cutting silences out of talking-head footage. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
       "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -438,6 +440,7 @@
       "option": "C",
       "useWhen": "Finding and cutting flubs and retakes in talking-head footage. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
       "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -470,6 +473,7 @@
       "option": "C",
       "useWhen": "The entry point of the student kit's editing Skills: choosing which cut, short-form or motion Skill a talking-head edit needs.",
       "notFor": "Work outside talking-head editing.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -495,6 +499,7 @@
       "option": "C",
       "useWhen": "A short-form vertical edit of talking-head footage, with a plan and a footage check before rendering. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
       "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -571,6 +576,7 @@
       "option": "C",
       "useWhen": "Making a whole video from a brief, step by step, in HyperFrames.",
       "notFor": "Generated footage or voices from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -601,6 +607,7 @@
       "option": "C",
       "useWhen": "Story structure and pacing for a short video, with reference patterns.",
       "notFor": "Rendering: it plans the story, and another Skill renders it.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -632,6 +639,7 @@
       "option": "C",
       "useWhen": "Picking one of the student kit's two house motion styles for a draft motion card.",
       "notFor": "A look outside its two styles.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -668,6 +676,7 @@
       "skip": [
         "scripts/cloud/",
         "scripts/tests/",
+        "scripts/design-gate-hook.sh",
         "assets/"
       ],
       "needs": [
@@ -686,7 +695,6 @@
           "scripts/build_specimens.py",
           "scripts/capabilities.py",
           "scripts/convert-formats.sh",
-          "scripts/design-gate-hook.sh",
           "scripts/design_lint.py",
           "scripts/export_deck_pdf.mjs",
           "scripts/export_deck_pptx.mjs",
@@ -1071,9 +1079,7 @@
         "references/",
         "scripts/"
       ],
-      "skip": [
-        "demo/"
-      ],
+      "skip": [],
       "needs": [
         "ffmpeg",
         "python through uv",
@@ -1117,9 +1123,7 @@
         "scripts/",
         "assets/"
       ],
-      "skip": [
-        "demo/"
-      ],
+      "skip": [],
       "needs": [
         "node",
         "playwright (the project's pinned version)",
@@ -1150,7 +1154,7 @@
       "path": "agent-skills/video-editing/making-of-film",
       "visible": false,
       "hiddenReason": "Reference only: one creator's personal workflow (Fil, HeyGen). Read it for long-form structure and run nothing. Never run its committed .pyc files.",
-      "option": "B",
+      "option": "reference",
       "useWhen": "Long-form structure for a 4 to 5 minute how-it-was-made film: its script, structure and judging references.",
       "notFor": "Running any of its scripts. Only SKILL.md and references/ are fetched.",
       "bundles": [
@@ -1161,7 +1165,6 @@
         "references/"
       ],
       "skip": [
-        "demo/",
         "scripts/",
         "assets/"
       ],
@@ -1180,7 +1183,7 @@
       "path": "agent-skills/video-editing/landing-page-to-tutorial",
       "visible": false,
       "hiddenReason": "Reference only: one creator's personal workflow for a long tutorial run. Read its setup questions as a checklist and run nothing.",
-      "option": "B",
+      "option": "reference",
       "useWhen": "A checklist of up-front setup questions for a 15 to 25 minute tutorial video.",
       "notFor": "Running any of its scripts. Only SKILL.md and references/ are fetched.",
       "bundles": [
@@ -1191,7 +1194,6 @@
         "references/"
       ],
       "skip": [
-        "demo/",
         "scripts/"
       ],
       "needs": [],
