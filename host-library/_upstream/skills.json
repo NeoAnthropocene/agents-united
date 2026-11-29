@@ -285,6 +285,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "content-calendar-strategy"
     },
+    "contract-clause-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "contract-clause-review"
+    },
     "conversion-funnel-optimization": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -840,6 +846,12 @@
       "sha": "d4c0be2c1e75735712fa01398fa43d74bcf8ccc7",
       "skill": "maestro-mobile-testing",
       "source": "https://skills.sh/tovimx/maestro-mobile-testing-skill/maestro-mobile-testing"
+    },
+    "market-sizing-tam-sam-som": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "market-sizing-tam-sam-som"
     },
     "marketing-creative-design": {
       "provenance": "in-house",
