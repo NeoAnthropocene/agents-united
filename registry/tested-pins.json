@@ -1488,6 +1488,74 @@
       "nextReview": "2026-12-29",
       "status": "candidate",
       "notes": "Source of external-skill-catalog (Plan 053 UI-1); fetched on demand at this commit, never copied. Moves with the ui-sdk npm entry; release gate D35, not before 2026-12-13."
+    },
+    {
+      "id": "mengto-skills",
+      "kind": "git-commit",
+      "name": "MengTo/Skills",
+      "source": "https://github.com/MengTo/Skills",
+      "pin": {
+        "commit": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 14 indexed folders."
+    },
+    {
+      "id": "bfl-skills",
+      "kind": "git-commit",
+      "name": "black-forest-labs/skills",
+      "source": "https://github.com/black-forest-labs/skills",
+      "pin": {
+        "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+        "publishedAt": "2026-08-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "8907d515b0ac270a988ec7a239add81ee13d6cba"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-08-26T22:07:27Z) and equals the default-branch HEAD (master); root licence MIT (LICENSE, Copyright (c) 2026 Black Forest Labs Inc.); both catalog entry paths, skills/bfl-api and skills/flux-image-best-practices, and their fetch and readBeforeRun items are present at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are not indexed."
     }
   ],
   "exemptions": [

@@ -126,6 +126,24 @@
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
       "cadence": "monthly"
+    },
+    "mengto-skills": {
+      "repo": "MengTo/Skills",
+      "commit": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "bfl-skills": {
+      "repo": "black-forest-labs/skills",
+      "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
     }
   }
 }

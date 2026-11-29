@@ -18,9 +18,13 @@ Cite the upstream repository and full commit. Keep the licence file and any appl
 | `marketingskills` | `coreyhaines31/marketingskills` | `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64` | 2026-11-26 | 2026-11-29 | MIT | `LICENSE` | Keep the copyright and licence notices with the files. |
 | `anthropic-knowledge-work` | `anthropics/knowledge-work-plugins` | `5e504ae11498f2b8daa30d86b7dab97b2ecd8092` | 2026-11-23 | 2026-11-29 | Apache-2.0 | `LICENSE` | Keep the copyright and licence notices with the files. |
 | `vercel-ui` | `vercel-labs/ui` | `308522b1be92bde6d0137a5058ccd264a88e5f57` | 2026-11-29 | 2026-11-29 | Apache-2.0 | `LICENSE` | Copyright 2026 Vercel, Inc. Keep the licence and notices with the files. The package's own Skill is read from `node_modules` or fetched at this commit, never copied. The entry is hidden until UI-2 (D35). |
+| `mengto-skills` | `MengTo/Skills` | `93b6c196a1c0511128a82be7d23ed25f0e7a1d6b` | 2026-11-29 | 2026-11-29 | MIT | `LICENSE` | Credit Meng To and keep the copyright and licence notices with the files. The fourteen illustration Skills only; the upstream files are fetched at this commit and never edited. |
+| `bfl-skills` | `black-forest-labs/skills` | `8907d515b0ac270a988ec7a239add81ee13d6cba` | 2026-08-26 | 2026-11-29 | MIT | `LICENSE` | Copyright (c) 2026 Black Forest Labs Inc. Keep the licence and notices with the files. Both entries describe the paid BFL API and stay hidden (D9, D46). |
 
 ## Build check, 2026-11-29
 
 The team lead verified the pins with the GitHub API at 20:16 UTC on 2026-11-29. All 13 pinned commits existed, and each default branch HEAD equalled its pin, unchanged since the research read earlier that day. All 29 entry paths existed at their pins, including every item in each `fetch` and `scripts.readBeforeRun` list. This was a build-time check. CI uses only local catalog files.
 
 The team lead re-read `vercel-ui` at about 22:50 UTC on 2026-11-29. The release tag of `0.1.0-beta.20` points at the pinned commit, which is not the default-branch HEAD: `main` is 12 commits ahead, none touching `packages/core/skills/`. The entry path and its `SKILL.md` and `references/` exist at the pin, and the repository `LICENSE` is Apache-2.0 (11,343 bytes).
+
+The team lead read `MengTo/Skills` and `black-forest-labs/skills` with the GitHub API between 23:30 and 23:59 UTC on 2026-11-29. Each pinned commit was the default-branch HEAD (`main` and `master`), both repositories carry an MIT `LICENSE`, the 16 image entry paths and their listed files exist at the pins, and he read all 46 MengTo scripts: the kits and `lint.mjs` import only `node:fs`, `node:path`, `node:url` and sibling kits, and `render.mjs` needs Playwright and calls only `npm root -g`.

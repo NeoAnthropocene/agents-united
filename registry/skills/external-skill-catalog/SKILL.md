@@ -34,6 +34,8 @@ In this worked example, the user asks to use the Stripe Skill to choose Checkout
 stripe/stripe-best-practices · MIT · stripe/ai@d4b19a9
 ```
 
+For illustration variants, read [references/svg-illustration-variants.md](references/svg-illustration-variants.md) and run `node ${CLAUDE_SKILL_DIR}/scripts/check-variant.mjs <file.svg> --prefix <xx->`.
+
 Anti-patterns, with reasons:
 
 - Fetching by a branch or tag such as `main` breaks repeatability because the ref can move.
