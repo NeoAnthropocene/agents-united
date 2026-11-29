@@ -17,7 +17,7 @@ The research looked for Skills the repository lacks and for better ways to hold 
 7. a prompting guide for generated media (**`generative-media-prompting`**);
 8. an on-demand Skill for the Vercel UI SDK (**`ui-sdk-on-demand`**).
 
-This plan puts them in one order, as separate reviewable pull requests, with what each depends on, who owns it, how it is accepted and which release gates apply. Questions that are still open are listed, not guessed, and the steps that wait for them are marked **gated**.
+This plan puts them in one order, as separate reviewable pull requests, with what each depends on, who owns it, how it is accepted and which release gates apply. The questions that were open when the plan was written are listed with the maintainer's answers; since the interview of 2026-11-29 no step waits for an answer.
 
 ## Where the repository stands (2026-11-29, read from dev `55bbb700`)
 
@@ -102,9 +102,28 @@ These are inputs to the ADR steps. An ADR may refine the wording; it should not 
 
 - **D35.** `ui-sdk-on-demand` goes to `frontend-engineering` and `full`. Build now; release only after a real-install eval passes **and** the pin has aged 14 days, so no earlier than **2026-12-13**. The package is never made a required prerequisite.
 
+**The Mac video card and the prompting guide (interview of 2026-11-29; the maintainer took every recommendation and confirmed the summary)**
+
+- **D36. Mac video sources.** The maker rule (D23) covers the lab that trained FastMetal-QAD: its Hugging Face repositories under `FastVideo` for the model files, and its code repository `hao-ai-lab/FastVideo` (Apache-2.0), pinned to a commit. The clone link on the model card is dead; the code repository named here is the one the makers' own post links.
+- **D37. Which model.** FastMetal 5B from 16 GB of unified memory; 14B only from 36 GB and only when the user asks for best quality; 1.3B is not offered, because 5B fits the same Macs. Under 16 GB there is no local video option.
+- **D38. Fast mode** (every second frame generated, the rest interpolated) is for the speed test and for drafts. Final clips use normal mode. The option text and the project record say which one ran.
+- **D39. Text-to-video only until checked.** The card says text-to-video only until the build confirms image-to-video in the script. For image-to-video a Mac falls back to a ComfyUI already installed, then stable-diffusion.cpp with its "slow on Mac" warning, and option C or B is the marked recommendation.
+- **D40. Until a Mac pilot passes,** the MLX route is offered with the label "not yet tested by us", and composed video (option C) stays the marked recommendation on Macs. A passed pilot, recorded as evidence, moves the recommendation to the MLX route.
+- **D41. Mac speed test:** one short fast-mode clip with the chosen model, capped at 10 minutes; the specialist stops and returns through the lead when the projected time is more than twice the estimate.
+- **D42. Phosphene** (a Mac app with its own MLX conversions) stays out of the first Mac card and goes on the later list. The image card (mflux) and the video card (FastMetal) are separate cards that share one `uv` and MLX check.
+- **D43. Prompting guide, shape.** One Skill, `generative-media-prompting`, for image and video, in `digital-agency` and `full` only. The marketing Bundles keep their hosted recipes in `image-generation` and get the guide only if they later get the local route. Sound prompt cards are a later step in the same Skill with its own go-ahead. 3D gets no prompt cards.
+- **D44. Prompt expansion.** The agent always expands the prompt for natural-language models, because the local runtime sends the prompt as typed. The user sees the expanded prompt before every video run and before image batches of more than four; single images go ahead. "Use my prompt as written" is always possible. The original and the expanded prompt are both saved in the project record.
+- **D45. Hosted recipes** stay in `image-generation`; the new Skill points to them.
+- **D46. Black Forest Labs Skills: both routes.** The repository's own short FLUX cards carry the local flags, with the MIT notice for what they adapt; a catalog entry at a pinned commit serves work on the maker's hosted service.
+- **D47. Language.** English prompts by default. A Chinese prompt is only a retry on a model whose maker recommends it, with the English translation shown; it counts as a normal run under the same go-ahead and limit.
+- **D48. First cards.** Eight model cards in the first cut: Z-Image Turbo, FLUX.2 klein 4B, Qwen-Image, Qwen-Image-Edit, SDXL, Wan 2.2, Wan 2.1 1.3B and LTX-2.5, plus all sixteen mode files. The other cards follow in the second step.
+- **D49. Parameter check.** `check-params.mjs` blocks what makes a run fail or quietly lose quality (wrong frame count, wrong size multiple, a missing required flag, swapped Wan files) and only warns on matters of taste (a negative prompt on a model that ignores it, an unusual size).
+- **D50. Sources for cards.** No card ships with numbers that were not read from the maker or the runtime. The models whose maker pages sit behind a sign-in (SD3.5, Kontext dev, Krea 2) get no card until someone with access reads them. Maker texts under Apache-2.0 or MIT are quoted with credit; proprietary documentation is put in the repository's own words; AGPL sources are never used.
+- **D51. Keeping cards current.** Each card names the runtime version it was checked against, and re-checking the cards is part of every runtime version bump.
+
 ## Open decisions
 
-On 2026-11-29 the maintainer answered the first list with "go with your recommended" and asked for an interview on two of them. The ids are kept so that steps and reviews can still name them.
+On 2026-11-29 the maintainer answered the first list with "go with your recommended" and asked for an interview on two of them; the interview ended the same day. Nothing is open now. The ids are kept so that steps and reviews can still name them.
 
 | ID | Question | Answer | Affects |
 |---|---|---|---|
@@ -112,11 +131,11 @@ On 2026-11-29 the maintainer answered the first list with "go with your recommen
 | O2 | Very large downloads: a separate go-ahead above about 20 GB? | **Settled:** yes, asked separately. | VID-1, VID-2, 3D-2 |
 | O3 | Option order: keep A to D fixed and mark the recommended one, or show the recommended one first? | **Settled:** fixed order A to D, the recommended one marked. This replaces the "recommended first" rule in the triage report. | TRI-2 (the asking reference) |
 | O4 | WanGP, which downloads from `DeepBeepMeep` repositories including pickle files: allow it? | **Settled:** kept out. | No WanGP card |
-| O5 | The Mac video card: allow `FastVideo` as the maker repository for the FastMetal-QAD files, and how the card is built? | **Open, in interview** (started 2026-11-29). | VID-3 waits |
-| O6 | The prompting guide's six questions: one Skill or two; automatic prompt expansion; which Bundles; a pointer to the hosted recipes or moving them; the Black Forest Labs Skills; Chinese prompts | **Open, in interview** (started 2026-11-29). | PRM-1 and PRM-2 wait |
+| O5 | The Mac video card: allow `FastVideo` as the maker repository for the FastMetal-QAD files, and how the card is built? | **Settled in the interview:** yes, see D36 to D42. | VID-3 |
+| O6 | The prompting guide's six questions: one Skill or two; automatic prompt expansion; which Bundles; a pointer to the hosted recipes or moving them; the Black Forest Labs Skills; Chinese prompts | **Settled in the interview:** see D43 to D51. | PRM-1, PRM-2 |
 | O7 | Minimum release age before a pin may become `current`? | **Settled:** 7 days for stable-diffusion.cpp, 14 days for npm packages (as D35 already says for the UI SDK). | PIN-1 (policy values) |
 | O8 | Commit the research reports into the repository? | **Settled and done:** `docs/research/2026-11-skill-gap/`, in the pull request that adds this plan. | Every step |
-| O9 | Which machine classes can the maintainer run pilots on (CPU-only, NVIDIA by memory size, Apple silicon, AMD)? | **Owed before TRI-2:** the maintainer names them. Until then a route with no pilot machine ships labelled **unverified** on that class. | The pilot gate of each media step |
+| O9 | Which machine classes can the maintainer run pilots on (CPU-only, NVIDIA by memory size, Apple silicon, AMD)? | **Settled by its default:** no machine is named yet, so a route that nobody has run on a real machine ships labelled **unverified** for that class. The maintainer can name machines at any time; a passed pilot removes the label. | The pilot gate of each media step |
 | O10 | Real-ESRGAN: no safetensors copy from an allowed owner was found. | **Settled:** Real-ESRGAN-ncnn-vulkan until one is found. | IMG-3 |
 | O11 | The prompting research names a card for LTX-2.3, which the video research dropped. | **Settled:** the card is written for LTX-2.5. | PRM-2 |
 
@@ -194,14 +213,14 @@ Each is one pull request with the Skill, its references, evals and Bundle wiring
 - **IMG-1. The stable-diffusion.cpp runtime card and the image stack.** One pinned tag shared with video; `stacks/image.json` with its page, the image fit rule and the licence card; the download script handles the mirror check and SHA-256 of D23. *Accept:* as TRI-2, for image; the smoke test of D29. *Depends on:* TRI-2.
 - **IMG-2. The local route in `image-creation` and `image-generation`:** a "generated (local)" rung with the same go-ahead, cap and provenance record as the hosted rung. *Depends on:* IMG-1, TRI-0.
 - **IMG-3. mflux for Apple silicon and the helper card** (upscaling and background removal; RMBG-2.0 is never used). Upscaler as O10.
-- **IMG-4. `entries/image.json`:** the fourteen MengTo illustration Skills as option C, plus the responsive-variants reference and its check script. *Depends on:* CAT-1.
+- **IMG-4. `entries/image.json`:** the fourteen MengTo illustration Skills as option C, plus the responsive-variants reference and its check script. It also lists the Black Forest Labs Skills at a pinned commit for work on the maker's hosted service (D46). *Depends on:* CAT-1.
 - **IMG-5. ComfyUI detection and the Comfy MCP card in `mcp-setup`** (D28), shared with video. *Depends on:* TRI-1.
 
 ### Stream VID: video (owner: `digital-agency`, the motion designer)
 
 - **VID-1. The Wan stacks, the video fit rule and the CPU-only class.** `stacks/video.json` with its page; the fit rule (largest component times 1.25 plus an activation allowance); the "too slow for generated video" class with option C recommended. *Depends on:* IMG-1 (the shared runtime card and download script). Wording and the large-download question as O1 and O2.
 - **VID-2. LTX-2.5 through ComfyUI:** only where ComfyUI is found or the user accepts its install as a shown step; Hugging Face sign-in; the revenue heads-up; not on Mac or AMD. *Depends on:* IMG-5, TRI-2.
-- **VID-3. The Apple MLX card (FastMetal-QAD). Gated on O5.**
+- **VID-3. The Apple MLX card (FastMetal-QAD),** as D36 to D42. A project-local Python environment through `uv` (the makers' own install line is `uv pip install -e '.[mlx]'`), the code at a pinned commit, the model files pinned by revision and SHA-256, the stack entries for 5B and 14B, the Mac order of the research (MLX, then a detected ComfyUI, then stable-diffusion.cpp with its warning), the "not yet tested by us" label and the speed test. Figures to re-read at build time, all **claimed** by the makers and none run here: 5B peaks at 9.3 GiB and makes a 5-second 720p clip in about 150 seconds on an M4 Max with 36 GB and about 200 seconds on a 24 GB MacBook Air; 14B peaks at 21.7 GiB and takes about 10 minutes at 480p; the 5B model file is 5.31 GB, with the text encoder and VAE in the same repository. *Accept:* as TRI-2, on Mac fixture sheets (8, 16, 24 and 36 GB); the build confirms or corrects D39 by reading the script's arguments; no pickle file in any pinned folder. *Depends on:* VID-1, TRI-2.
 - **VID-4. `entries/video.json`, the HyperFrames card and Blockout's video uses:** HyperFrames pinned from its maker's repository as option C beside Remotion; the motion sources of the research; previs and first-and-last-frame use of Blockout. *Depends on:* CAT-1.
 
 ### Stream 3D: the deferred routes of Plan 045 (owner: `agency-3d-production`)
@@ -215,11 +234,12 @@ Plan 045 Phase F stands: never reopen all deferred integrations at once. Each st
 - **3D-4. The Blender Lab MCP card in `mcp-setup`,** opt-in and separate from the 3D designer. No card for the community server. *Depends on:* nothing in this plan; it must not change the 3D designer's contract.
 - **Deferred, not planned here:** route B (services), Blender for the 3D designer, the 94 Blender Skills, Hunyuan3D, rigging.
 
-### Stream PRM: `generative-media-prompting` (owner: `digital-agency`, `full`; more Bundles per O6)
+### Stream PRM: `generative-media-prompting` (owner: `digital-agency`, `full`)
 
-- **PRM-1. First cut. Gated on O6.** A router `SKILL.md`, the principles, the modes and the model cards for the defaults of D31 to D34, `scripts/check-params.mjs`, evals, and a `promptGuide` field in the stack entries. *Depends on:* TRI-2, IMG-1.
-- **PRM-2. The remaining cards** (about 30 in all, by family). The LTX card as O11.
-- **PRM-3. Refresh the hosted versions named in `image-generation`.** Not gated; a small docs-and-test pull request of its own.
+- **PRM-1. First cut,** as D43 to D51. A router `SKILL.md`; the principles, prompt expansion, vocabulary, sizes and runtime-flag references; all sixteen mode files; the eight model cards of D48; `scripts/check-params.mjs` with the block and warn rules of D49; a pointer to the hosted recipes (D45); a `promptGuide` field in the image stack entries, and in the video stack entries in whichever of PRM-1 and VID-1 lands second. *Accept:* evals, one per silent failure the research names (a negative prompt sent to a model that ignores it, a wrong frame count for Wan and for LTX, Qwen-Image-Edit without its required flag, an image-to-video prompt that describes the picture again, swapped Wan files, an unsupported size); the checker's block rules tested against the pinned runtime recipes; every number on a card carries its source and read date; the showing rule of D44 is in the evals. *Depends on:* TRI-2, IMG-1.
+- **PRM-2. The remaining cards** (about 30 in all, by family), each under the source rule of D50; the LTX card as O11; the catalog entry for the Black Forest Labs Skills (D46) if IMG-4 has not added it. *Depends on:* PRM-1.
+- **PRM-3. Refresh the hosted versions named in `image-generation`.** A small docs-and-test pull request of its own.
+- **Later, not scheduled:** sound prompt cards (D43), each batch with its own go-ahead.
 
 ### Stream UI: `ui-sdk-on-demand` (owner: `frontend-engineering`, `full`)
 
@@ -235,7 +255,7 @@ Plan 045 Phase F stands: never reopen all deferred integrations at once. Each st
 | Pin age | No `current` before the minimum age (O7: 7 days for stable-diffusion.cpp, 14 days for npm packages). | Runtimes, npm packages |
 | UI SDK date | Eval passed and pin aged: no earlier than 2026-12-13. | UI-2 |
 | Install proof | The Bundle installs into a scratch workspace with the new Skill and its support files. | Every step that adds or wires a Skill |
-| Pilot | A maintainer-run journey on a real machine of the class before any "live" or "works on" claim. Without it the route ships labelled **unverified** for that class. | TRI-2, SND, IMG, VID, 3D |
+| Pilot | A maintainer-run journey on a real machine of the class before any "live" or "works on" claim. Without it the route ships labelled **unverified** for that class (O9); on Macs the MLX video route is also not the marked recommendation until its pilot passes (D40). | TRI-2, SND, IMG, VID, 3D |
 | Licence first | No download path without the licence line, the acceptance record and the allowed-source check. | Every stack entry |
 | Catalog source | No entry without a source row, a full commit and a pin row. | Every entries file |
 | Human review | The legal and compliance Skills fail their evals without the human-review step. | GAP-3, parts of GAP-4 |
@@ -254,14 +274,14 @@ At most three steps in flight at once. ADR steps are small and may share a wave 
 | 4 | TRI-2, GAP-1, PIN-2 | The triage core; item 3 of D16; the routine once there is something to follow |
 | 5 | IMG-1, SND-1 with SND-2, GAP-2 | The first stacks; item 4 of D16 |
 | 6 | IMG-2, 3D-0 with 3D-1, GAP-3 | The local image route; the first 3D route; item 5 of D16 |
-| 7 | VID-1, IMG-4 with IMG-5, KEY-2 with KEY-4 | Video needs the shared runtime card |
-| 8 | 3D-2, VID-2 with VID-4, CAT-2 | Heavier local routes; the catalog everywhere once it has entries worth carrying |
-| 9 | 3D-3, TRI-3, KEY-5 | The Python tier, option B facts, path scoping |
-| 10 | 3D-4 with IMG-3, GAP-4, PRM-3 | The remaining pieces |
+| 7 | VID-1, IMG-4 with IMG-5, PRM-1 | Video needs the shared runtime card; the prompting guide as soon as the first local routes exist |
+| 8 | 3D-2, VID-2 with VID-4, KEY-2 with KEY-4 | Heavier local routes |
+| 9 | 3D-3, VID-3, CAT-2 | The Python tier, the Mac video card, the catalog everywhere once it has entries worth carrying |
+| 10 | TRI-3, KEY-5, PRM-2 | Option B facts, path scoping, the remaining prompt cards |
+| 11 | 3D-4 with IMG-3, GAP-4, PRM-3 | The remaining pieces |
 | Dated | UI-2, on or after 2026-12-13 | Its release gate (D35) |
-| Gated | VID-3 (O5), PRM-1 and PRM-2 (O6) | Wait for the interview to end |
 
-Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CAT-1 before any entries file; KEY-1 before KEY-3 to KEY-5; TRI-1 before TRI-2; TRI-2 before every stack; IMG-1 before VID-1; IMG-5 before VID-2; 3D-1 before 3D-2 before 3D-3.
+Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CAT-1 before any entries file; KEY-1 before KEY-3 to KEY-5; TRI-1 before TRI-2; TRI-2 before every stack; IMG-1 before VID-1; IMG-5 before VID-2; VID-1 before VID-3; PRM-1 before PRM-2; 3D-1 before 3D-2 before 3D-3.
 
 ## Risks, said plainly
 
@@ -277,7 +297,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 ## Not in scope
 
 - Building anything in this pull request. It adds this plan and the research reports; no Skill, no registry file and no test.
-- Route B for 3D, Blender for the 3D designer, the Blender Skills, Hunyuan3D, rigging, WanGP, and the models the research dropped.
+- Route B for 3D, Blender for the 3D designer, the Blender Skills, Hunyuan3D, rigging, WanGP, Phosphene (D42), LTX-2.5 on Macs, and the models the research dropped.
 - Codex projection work (D14).
 - New Hosts, and any change to the installer or the lockfile.
 - Installing ComfyUI, CUDA toolkits or compilers for the user.
@@ -287,7 +307,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 ## Start here (next session)
 
 1. Read this plan, then the report for the stream at hand (see "Evidence and its limits").
-2. Ask the maintainer for O9 (the pilot machines) before TRI-2, and check whether the interview on O5 and O6 has ended; its answers belong in this plan.
+2. Nothing waits for an answer. If the maintainer has named pilot machines since (O9), note them here before TRI-2.
 3. Fetch `origin/dev`, check the next free ADR number and plan numbers against open pull requests.
 4. Wave 1: write PIN-0, CAT-0 and KEY-0 as three small ADR pull requests, each from D1 to D15 above.
 5. Then PIN-1, tests first.
@@ -296,3 +316,4 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 
 - **2026-11-29.** Plan written from the research threads. Base `55bbb700` (#304). No file outside `plans/` changed; no test was run for this pull request beyond a hand check of its links and its index entry.
 - **2026-11-29, later.** The maintainer answered the open decisions: O1 to O4, O7, O8, O10 and O11 settled as recommended; O5 and O6 go to an interview; O9 is owed before TRI-2. The research reports were added under `docs/research/2026-11-skill-gap/` in the same pull request (O8).
+- **2026-11-29, evening.** The interview on the Mac video card and the prompting guide ended after two rounds; the maintainer took every recommendation and confirmed. Recorded as D36 to D51; O5 and O6 are settled, O9 by its default. VID-3, PRM-1 and PRM-2 are no longer gated and have their place in the order of work. The facts about FastMetal in VID-3 were read from the makers' pages that day and are **claimed**, not run.
