@@ -88,6 +88,7 @@ test('the probe table is one data structure with the fixed tool names, each name
   assert.deepEqual(names, [
     'node', 'npm', 'pnpm', 'yarn', 'bun', 'deno', 'python', 'pip', 'uv', 'git', 'gh', 'docker', 'docker compose', 'podman', 'kubectl', 'helm', 'terraform',
     'az', 'aws', 'gcloud', 'vercel', 'supabase', 'java', 'dotnet', 'go', 'rustc', 'cargo', 'ruby', 'php', 'ffmpeg', 'claude', 'codex', 'cline', 'agy',
+    'fluidsynth', 'chromium', 'cmake', 'c compiler',
   ]);
   assert.equal(new Set(names).size, names.length);
   for (const p of specs.PROBES) {
@@ -101,7 +102,7 @@ test('collect builds the allowlisted sheet from a fake machine', async () => {
   const sheet = await specs.collectSpecs(deps);
   assert.equal(sheet.schemaVersion, specs.SCHEMA_VERSION);
   assert.equal(sheet.collectedAt, '2026-11-19T10:00:00Z');
-  assert.deepEqual(Object.keys(sheet).sort(), ['collectedAt', 'cpu', 'fingerprint', 'freeDiskGiB', 'gpus', 'memoryGiB', 'os', 'schemaVersion', 'shells', 'tools']);
+  assert.deepEqual(Object.keys(sheet).sort(), ['addendum', 'collectedAt', 'comfyui', 'cpu', 'fingerprint', 'freeDiskGiB', 'freeMemoryGiB', 'gpuBackends', 'gpus', 'memoryGiB', 'os', 'schemaVersion', 'shells', 'tools', 'unifiedMemory']);
   assert.equal(sheet.os.family, 'windows');
   assert.equal(sheet.os.release, '10.0.26200');
   assert.equal(sheet.os.architecture, 'x64');
@@ -176,9 +177,9 @@ test('on Windows, WSL needs a launcher that lists a distribution', async () => {
 
 test('the GPU comes from nvidia-smi when it answers, else is not determined', async () => {
   const withGpu = await specs.collectSpecs(makeDeps({ extraRun: cmd => (cmd === 'nvidia-smi' ? { status: 'ok', code: 0, out: 'NVIDIA GeForce RTX 4070, 12282\n' } : null) }).deps);
-  assert.deepEqual(withGpu.gpus, [{ name: 'NVIDIA GeForce RTX 4070', vramGiB: 12 }]);
+  assert.deepEqual(withGpu.gpus, [{ name: 'NVIDIA GeForce RTX 4070', vramGiB: 12, kind: 'dedicated', driver: null }]);
   const none = await specs.collectSpecs(makeDeps().deps);
-  assert.deepEqual(none.gpus, [{ name: 'not determined', vramGiB: null }]);
+  assert.deepEqual(none.gpus, [{ name: 'not determined', vramGiB: null, kind: 'not determined', driver: null }]);
 });
 
 // --------------------------------------------------------------------------------- tier 2: boundaries, bounds
@@ -819,9 +820,9 @@ test('Windows: the System32 bash is the WSL launcher and is never run; Git Bash 
 
 test('GPU: stderr is ignored, and zero values read as not determined', async () => {
   const warn = await specs.collectSpecs(makeDeps({ extraRun: cmd => (cmd === 'nvidia-smi' ? { status: 'ok', code: 0, out: 'WARNING: driver mismatch, 9999\nGeForce Test, 8192\n', stdout: 'GeForce Test, 8192\n' } : null) }).deps);
-  assert.deepEqual(warn.gpus, [{ name: 'GeForce Test', vramGiB: 8 }]);
+  assert.deepEqual(warn.gpus, [{ name: 'GeForce Test', vramGiB: 8, kind: 'dedicated', driver: null }]);
   const zero = await specs.collectSpecs(makeDeps({ extraRun: cmd => (cmd === 'nvidia-smi' ? { status: 'ok', code: 0, out: 'Ghost, 0\n', stdout: 'Ghost, 0\n' } : null) }).deps);
-  assert.deepEqual(zero.gpus, [{ name: 'Ghost', vramGiB: null }]);
+  assert.deepEqual(zero.gpus, [{ name: 'Ghost', vramGiB: null, kind: 'not determined', driver: null }]);
 });
 
 test('cores come from availableParallelism; zero memory, cores or disk read as null', async () => {
@@ -1333,7 +1334,10 @@ test('a sheet with a higher schema number is never overwritten (exit 2); a lower
 });
 
 test('the fingerprint key list is tied to the schema number: changing the keys needs a new schema', () => {
-  const PINNED = { 3: '15d100fbb581248db723429b564a93a49b6b5e4d2aae27ae6729fcae62155242' };
+  const PINNED = {
+    3: '15d100fbb581248db723429b564a93a49b6b5e4d2aae27ae6729fcae62155242',
+    4: '536ff81c862aadd805f977f6429cd030dc5106d7b6a4fa20b36ae9750cdfe273',
+  };
   const hash = createHash('sha256').update(JSON.stringify(specs.FINGERPRINT_KEYS)).digest('hex');
   assert.ok(PINNED[specs.SCHEMA_VERSION], `schema ${specs.SCHEMA_VERSION} has no pinned key list: bump deliberately and pin it`);
   assert.equal(hash, PINNED[specs.SCHEMA_VERSION], 'FINGERPRINT_KEYS changed without a schema bump');

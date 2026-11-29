@@ -10,9 +10,11 @@ No `.agents-united/system-specs.md` exists, so the coordinating agent runs `coll
 
 ```
 - OS: Windows 11 Pro, release 10.0.26200, x64 (windows, WSL present)
-- CPU: Example CPU, 16 logical cores
-- Memory: 32 GiB
+- CPU: Example CPU, 16 logical cores; flags not determined
+- Memory: 32 GiB (free at collection: 12 GiB; unified with the GPU: no)
 - GPU: not determined
+- GPU backends: CUDA absent, Vulkan not determined, ROCm not applicable, Metal not applicable
+- ComfyUI: not found
 - Free disk (workspace volume): 18 GiB
 ## Tools
 - node 24.1.0
