@@ -535,6 +535,12 @@
         "https://github.com/expo/skills/tree/efa52f0a9d2176db75992736281c77da1b714fa3"
       ]
     },
+    "external-skill-catalog": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "external-skill-catalog"
+    },
     "finishing-a-development-branch": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1274,6 +1280,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "runpod-gpu-orchestration"
+    },
+    "saas-financial-model": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "saas-financial-model"
     },
     "sarif-triage": {
       "audit": {
@@ -2095,6 +2107,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "workflow-explain",
       "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-follow-pins": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "workflow-follow-pins"
     },
     "workflow-frontend-audit": {
       "declaredLicence": "MIT",

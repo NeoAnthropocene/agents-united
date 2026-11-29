@@ -1,0 +1,30 @@
+{
+  "_recorded": {
+    "url": "https://registry.npmjs.org/ai-figma-mcp",
+    "readOn": "2026-11-29T21:04Z",
+    "note": "Trimmed copy of the public npm registry document: dist-tags, publish times of the pinned and latest versions, and per version the licence, dependencies, lifecycle scripts and attestation presence."
+  },
+  "name": "ai-figma-mcp",
+  "dist-tags": {
+    "latest": "1.0.8"
+  },
+  "time": {
+    "1.0.8": "2025-06-01T23:41:05.208Z"
+  },
+  "versions": {
+    "1.0.8": {
+      "license": "MIT",
+      "dependencies": {
+        "@modelcontextprotocol/sdk": "latest",
+        "uuid": "latest",
+        "ws": "latest",
+        "zod": "latest"
+      },
+      "lifecycleScripts": {},
+      "attestations": false,
+      "maintainers": [
+        "sethdouglasford"
+      ]
+    }
+  }
+}
