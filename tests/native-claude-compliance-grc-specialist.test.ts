@@ -235,15 +235,17 @@ describe('native compliance-grc-specialist: the skills and the shared pair', () 
     'security-audit': 'A security or privacy control audit: you evaluate controls against a framework',
     'domain-modeling': 'The vocabulary of the data or the policy terms is unsettled',
     'technical-documentation': 'You author a policy or a runbook',
+    'compliance-control-evidence-mapping': 'Mapping controls to a framework and to the evidence an auditor will ask for',
+    'oss-license-compliance-audit': 'Auditing the open-source licences of a codebase or dependency set for a reviewer',
   };
 
-  it('lists the three skills of the canonical agent in its contract, and the skill table gives each one its row with when to load it', () => {
+  it('lists the five skills of the canonical agent in its contract, and the skill table gives each one its row with when to load it', () => {
     const contract = JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-compliance-grc-specialist.contract.json'), 'utf8')) as { definition: string; skills: string[] };
     const frontmatter = /^skills:\n((?:  - .+\n)+)/m.exec(canonical())![1]!;
     const listed = [...frontmatter.matchAll(/^  - (.+)$/gm)].map(match => match[1]);
     expect(contract.definition).toBe('subagent-compliance-grc-specialist');
     expect(contract.skills).toEqual(listed);
-    expect(listed).toHaveLength(3);
+    expect(listed).toHaveLength(5);
     expect(Object.keys(WHEN).sort()).toEqual([...listed].sort());
     for (const skill of listed) expect(text(), skill).toContain(`| ${WHEN[skill!]} | \`${skill}\` |`);
   });

@@ -5,7 +5,8 @@
     "security-audit",
     "compliance-control-evidence-mapping",
     "domain-modeling",
-    "technical-documentation"
+    "technical-documentation",
+    "oss-license-compliance-audit"
   ],
   "hooks": []
 }

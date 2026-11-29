@@ -1,6 +1,6 @@
 # The providers: models, keys, limits, prices, where the words go
 
-Read on 2026-10-09 from each provider's own pages and from the source of `mcp-image@0.18.0` (the version `mcp-setup` pins). Image models have no free tier at any of the three: every provider bills the user's own account, and a key whose account has no billing fails with a quota or billing error. Prices change. The dated figures are what a go-ahead quotes, and `scripts/call-check.mjs` holds the same numbers.
+Read on 2026-11-29 from Google's and OpenAI's own pages and from the published source of `mcp-image@0.18.0` (the version `mcp-setup` pins; it fixes the model ids below, whatever the makers list today). The BytePlus pages are rendered by script and returned no text, so every Seedream figure is still the one read on 2026-10-09 and was not re-read. Image models have no free tier at any of the three: every provider bills the user's own account, and a key whose account has no billing fails with a quota or billing error. Prices change. The dated figures are what a go-ahead quotes, and `scripts/call-check.mjs` holds the same numbers.
 
 ## At a glance
 
@@ -23,20 +23,30 @@ All three keys can sit on one server. `IMAGE_PROVIDER` names the provider used w
 
 ## Prices
 
-Prices read on 2026-10-09, in US dollars per output image, paid tier, standard processing.
+Prices read on 2026-11-29 (Gemini and OpenAI) and on 2026-10-09 (Seedream, not re-read on 2026-11-29), in US dollars per output image, paid tier, standard processing.
 
 | Provider and model | 1K | 2K | 4K | Source |
 |---|---|---|---|---|
 | Gemini `gemini-nano-banana-2.1` (`fast`, `balanced`) | $0.0336 | $0.0504 | $0.113 | Gemini API pricing page |
 | Gemini `gemini-3-pro-image` (`quality`) | $0.134 | $0.134 | $0.24 | Gemini API pricing page |
-| Seedream `dola-seedream-5-0-pro-260628` | $0.045 | $0.09 | not offered | BytePlus ModelArk pricing page |
+| Seedream `dola-seedream-5-0-pro-260628` | $0.045 | $0.09 | not offered | BytePlus ModelArk pricing page (read 2026-10-09; not re-read) |
 | OpenAI `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` | no published price per image | | | OpenAI model page and image guide |
 
 - **Gemini.** An input image adds a small token charge on the default model ($0.0011 on the Pro model). Google Search grounding is free for the first 5,000 search requests a month, shared across the Gemini 3 models, then $14 per 1,000.
-- **Seedream.** BytePlus prices by output pixels: up to 2.61 megapixels is $0.045 and above it $0.09, so 1K falls in the first tier and 2K in the second. The first reference image is free and each further one costs $0.003.
+- **Seedream** (read on 2026-10-09; not re-read on 2026-11-29). BytePlus prices by output pixels: up to 2.61 megapixels is $0.045 and above it $0.09, so 1K falls in the first tier and 2K in the second. The first reference image is free and each further one costs $0.003.
 - **OpenAI.** OpenAI bills tokens: $30 per million image output tokens, $8 per million image input tokens (the references of an edit) and $5 per million text input tokens, the same for both models. The page has a calculator by size and quality, and says it does not yet estimate 2.5; no figure per image is published, and the figures third parties list are theirs. So the **first OpenAI image is a probe**: make one, ask the user to read its charge on the OpenAI usage page, and set the ceiling for the rest from that. Until then the go-ahead says "no published price", not a guess.
 
 The estimate for a go-ahead is the number of images times the price at the size. The worst case is three calls per asset (the first and two regenerations): `node ${CLAUDE_SKILL_DIR}/scripts/call-check.mjs <call.json> --images <n>` prints both.
+
+## What changed since 2026-10-09
+
+Checked on 2026-11-29: Gemini pricing and models pages (now at `aistudio.google.com/docs/pricing` and `/docs/models`; `ai.google.dev` redirects there), OpenAI's `gpt-image-2.5-flare` model page and image guide (now at `developers.openai.com/api/docs/...`; `platform.openai.com/docs` redirects there) and enterprise-privacy page, and the source of `mcp-image@0.18.0` on unpkg.
+
+- **No price, model id or limit in this Skill changed.** Every Gemini and OpenAI figure above matches the maker's page, and the server still calls the five model ids in the table (and takes 14, 16 and 10 input images, ratios up to 3:1 for OpenAI, 1K and 2K for Seedream).
+- **Newer Gemini image models exist that the pinned server does not call:** `gemini-3.1-flash-image` ($0.067 at 1K, $0.101 at 2K, $0.151 at 4K) and `gemini-3.1-flash-lite-image` ($0.0336 at 1K). A call cannot select them; a newer `mcp-image` is the maintainer's pull request.
+- **`gemini-2.5-flash-image` is deprecated** by Google (shutdown 2027-03-15). The pinned server does not call it, so nothing here depends on it.
+- **OpenAI:** the image guide now says the GPT Image models "may need" Organization Verification (the Skill's "may need" holds); resolutions above 2560 x 1440 are still experimental; the model page still publishes no price per image and says its calculator does not estimate 2.5. OpenAI's guide also mentions GPT-Image-2.6 variants; the pinned server does not call them.
+- **Not re-read:** all Seedream prices, sizes, limits and data-use statements (BytePlus docs returned no text to a plain fetch); the Gemini SynthID statement, the Seedream watermark statement and the per-model input-image limits on the makers' pages (the limits were confirmed in the server source only).
 
 ## Where the words go
 
