@@ -21,6 +21,7 @@ import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
+import { companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 import { isSidecarDir, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, removeOwnedSessionGuard, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -1935,10 +1936,22 @@ export class InstallEngine {
         await this.assertSkillCopyUnmodified(targetDir, dest, lockfile, options.force);
         // Plan 035 — a skill's `evals/` is for the maintainers: a copy leaves it out, and the records below skip it (a link still shows the whole folder).
         const factoryCopy = isBoundFactorySkill(skillName) || skillName === 'realize-artifact' || skillName === 'author-contract' || skillName === 'author-bundle' || skillName === 'evaluate-artifact' || skillName === 'sync-host' || skillName === 'coordinate-artifact';
-        const actualMethod = await this.deployFile(src, dest, factoryCopy ? 'copy' : skillMethod, options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
         const skillFile = path.join(src, 'SKILL.md');
-        if (await fs.pathExists(skillFile)) {
-          const hash = await this.calculateHash(skillFile);
+        const hasSkillFile = await fs.pathExists(skillFile);
+        const sourceSkillText = hasSkillFile ? await fs.readFile(skillFile, 'utf8') : undefined;
+        const fallback = sourceSkillText !== undefined
+          ? renderSkillFallback(sourceSkillText, `skills/${skillName}/SKILL.md`)
+          : undefined;
+        const rendersFallback = fallback !== undefined && fallback.features.length > 0;
+        const actualMethod = await this.deployFile(src, dest, factoryCopy || rendersFallback ? 'copy' : skillMethod, options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
+        if (hasSkillFile) {
+          let hash: string;
+          if (rendersFallback && fallback) {
+            await fs.writeFile(path.join(dest, 'SKILL.md'), fallback.content, 'utf8');
+            hash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(fallback.content, 'utf8')).digest('hex');
+          } else {
+            hash = await this.calculateHash(skillFile);
+          }
           const relPath = this.toPosix(path.relative(targetDir, path.join(subPaths.skillsDir, skillName, 'SKILL.md')));
           const existing = lockfile.files[relPath];
           const existingOwners = existing?.owners ?? [];
@@ -1953,6 +1966,38 @@ export class InstallEngine {
             installedAt: existing?.installedAt ?? now,
             ...(existing?.projectedTo ? { projectedTo: existing.projectedTo } : {}),
           };
+        }
+
+        if (rendersFallback && sourceSkillText !== undefined) {
+          const activationPaths = skillActivationPaths(sourceSkillText);
+          if (activationPaths && activationPaths.length > 0) {
+            const companion = companionPathRule(skillName, activationPaths, 'antigravity');
+            const ruleDest = path.join(targetDir, companion.relPath);
+            const ruleIsLink = (await fs.lstat(ruleDest).catch(() => null))?.isSymbolicLink() === true;
+            if (await fs.pathExists(ruleDest) && !options.force && !ruleIsLink) {
+              const existingHash = await this.calculateHash(ruleDest).catch(() => null);
+              if (existingHash && lockfile.files[companion.relPath] && lockfile.files[companion.relPath].hash !== existingHash) {
+                throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite.`);
+              }
+            }
+            await fs.ensureDir(path.dirname(ruleDest));
+            if (ruleIsLink) await fs.unlink(ruleDest);
+            await fs.writeFile(ruleDest, companion.content, 'utf8');
+            const ruleHash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(companion.content, 'utf8')).digest('hex');
+            const existingRule = lockfile.files[companion.relPath];
+            const existingRuleOwners = existingRule?.owners ?? [];
+            const ruleOwners = resolved.targetBundle
+              ? Array.from(new Set([...existingRuleOwners, resolved.targetBundle]))
+              : existingRuleOwners;
+            lockfile.files[companion.relPath] = {
+              hash: ruleHash,
+              bundle: existingRule?.bundle ?? resolved.targetBundle,
+              owners: ruleOwners,
+              method: 'copy',
+              installedAt: existingRule?.installedAt ?? now,
+              ...(existingRule?.projectedTo ? { projectedTo: existingRule.projectedTo } : {}),
+            };
+          }
         }
 
         // Gate 7 sidecar fix (2026-09-25, ADR 0017 amendment): skill folders ship sidecar

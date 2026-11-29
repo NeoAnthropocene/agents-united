@@ -1,0 +1,542 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import yaml from 'yaml';
+import { ClineProjector } from '../src/core/cline-projector.js';
+import { InstallEngine } from '../src/core/installer.js';
+import { HostProjector } from '../src/core/projector.js';
+import { RegistryResolver } from '../src/core/registry.js';
+import {
+  HOST_NEUTRAL_KEYS,
+  companionPathRule,
+  renderSkillFallback,
+  usesHostNeutralKeys,
+} from '../src/core/skill-fallback.js';
+import type { BundleDefinition, TranslationLedgerEntry } from '../src/core/types.js';
+
+const NAME = 'release-check';
+const CANONICAL_PATH = `skills/${NAME}/SKILL.md`;
+const DESCRIPTION = 'Use when preparing a release. Trigger phrases: release check. Skip it for local experiments.';
+const SCRIPT = 'scripts/release.mjs';
+const BODY = 'Check the release status.';
+
+const ALL_KEYS = {
+  invocation: 'model-only',
+  activation: { paths: ['infra/**', 'app/*.ts'] },
+  tools: { allow: [{ script: SCRIPT }, { script: 'scripts/verify.mjs' }] },
+  arguments: ['environment', 'release_id'],
+  argumentHint: '<environment> <release_id>',
+  run: 'isolated',
+  liveContext: ['git status --short', 'git log -1 --oneline'],
+};
+
+function makeSkill(meta: Record<string, unknown>, body = BODY): string {
+  return `---\n${yaml.stringify({ name: NAME, description: DESCRIPTION, ...meta })}---\n\n${body}\n`;
+}
+
+function parseFrontmatter(content: string): { keys: string[]; data: Record<string, unknown>; body: string } {
+  const match = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  expect(match, 'content must start with YAML frontmatter').not.toBeNull();
+  const data = yaml.parse(match![1]!) as Record<string, unknown>;
+  return { keys: Object.keys(data), data, body: match![2]! };
+}
+
+function sha256Hex(content: string | Buffer): string {
+  return `sha256:${crypto.createHash('sha256').update(content).digest('hex')}`;
+}
+
+describe('HOST_NEUTRAL_KEYS and usesHostNeutralKeys', () => {
+  it('lists the seven host-neutral Skill keys in canonical order', () => {
+    expect(HOST_NEUTRAL_KEYS).toEqual([
+      'invocation',
+      'activation',
+      'tools',
+      'arguments',
+      'argumentHint',
+      'run',
+      'liveContext',
+    ]);
+  });
+
+  it('returns false when only standard keys or disable-slash-command are present', () => {
+    expect(usesHostNeutralKeys({ name: NAME, description: DESCRIPTION, 'disable-slash-command': true })).toBe(false);
+    expect(usesHostNeutralKeys({ name: NAME, description: DESCRIPTION, disableSlashCommand: true })).toBe(false);
+  });
+
+  it.each(HOST_NEUTRAL_KEYS)('returns true when %s is present', (key) => {
+    expect(usesHostNeutralKeys({ name: NAME, [key]: 'x' })).toBe(true);
+  });
+});
+
+describe('renderSkillFallback', () => {
+  it('writes the exact bullet for invocation: user-only', () => {
+    const result = renderSkillFallback(makeSkill({ invocation: 'user-only' }), CANONICAL_PATH);
+    expect(result.features).toEqual(['invocation']);
+    expect(parseFrontmatter(result.content).body).toBe(
+      `## Host notes\n\n- Start this Skill only when the user asks for it by name; never start it on your own.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for invocation: model-only', () => {
+    const result = renderSkillFallback(makeSkill({ invocation: 'model-only' }), CANONICAL_PATH);
+    expect(result.features).toEqual(['invocation']);
+    expect(parseFrontmatter(result.content).body).toBe(
+      `## Host notes\n\n- This Skill is background knowledge for the agent; the user does not start it directly.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for activation.paths (single and multiple globs)', () => {
+    const single = renderSkillFallback(makeSkill({ activation: { paths: ['infra/**'] } }), CANONICAL_PATH);
+    expect(single.features).toEqual(['activation.paths']);
+    expect(parseFrontmatter(single.content).body).toBe(
+      `## Host notes\n\n- Use this Skill only when working with files that match \`infra/**\`.\n\n${BODY}\n`,
+    );
+
+    const multi = renderSkillFallback(makeSkill({ activation: { paths: ['infra/**', 'app/*.ts'] } }), CANONICAL_PATH);
+    expect(multi.features).toEqual(['activation.paths']);
+    expect(parseFrontmatter(multi.content).body).toBe(
+      `## Host notes\n\n- Use this Skill only when working with files that match \`infra/**\`, \`app/*.ts\`.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for tools.allow (single and multiple scripts)', () => {
+    const single = renderSkillFallback(makeSkill({ tools: { allow: [{ script: SCRIPT }] } }), CANONICAL_PATH);
+    expect(single.features).toEqual(['tools.allow']);
+    expect(parseFrontmatter(single.content).body).toBe(
+      `## Host notes\n\n- Run the bundled script \`scripts/release.mjs\` only with the user's ordinary approval; this Host gives no pre-approval.\n\n${BODY}\n`,
+    );
+
+    const multi = renderSkillFallback(makeSkill({ tools: ALL_KEYS.tools }), CANONICAL_PATH);
+    expect(multi.features).toEqual(['tools.allow']);
+    expect(parseFrontmatter(multi.content).body).toBe(
+      `## Host notes\n\n- Run the bundled script \`scripts/release.mjs\`, \`scripts/verify.mjs\` only with the user's ordinary approval; this Host gives no pre-approval.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for arguments with and without argumentHint', () => {
+    const withoutHint = renderSkillFallback(makeSkill({ arguments: ALL_KEYS.arguments }), CANONICAL_PATH);
+    expect(withoutHint.features).toEqual(['arguments']);
+    expect(parseFrontmatter(withoutHint.content).body).toBe(
+      `## Host notes\n\n- This Skill takes, in order: \`environment\`, \`release_id\`. Ask the user for any that were not given before starting.\n\n${BODY}\n`,
+    );
+
+    const withHint = renderSkillFallback(
+      makeSkill({ arguments: ALL_KEYS.arguments, argumentHint: ALL_KEYS.argumentHint }),
+      CANONICAL_PATH,
+    );
+    expect(withHint.features).toEqual(['arguments', 'argumentHint']);
+    expect(parseFrontmatter(withHint.content).body).toBe(
+      `## Host notes\n\n- This Skill takes, in order: \`environment\`, \`release_id\`. Ask the user for any that were not given before starting. Expected form: \`<environment> <release_id>\`.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for run: isolated', () => {
+    const result = renderSkillFallback(makeSkill({ run: 'isolated' }), CANONICAL_PATH);
+    expect(result.features).toEqual(['run']);
+    expect(parseFrontmatter(result.content).body).toBe(
+      `## Host notes\n\n- Run this Skill in a fresh context (a new task or subagent) where the Host offers one; otherwise keep its work apart from the earlier conversation.\n\n${BODY}\n`,
+    );
+  });
+
+  it('writes the exact bullet for liveContext with 1, 2, and 3 commands', () => {
+    const one = renderSkillFallback(makeSkill({ liveContext: ['git status --short'] }), CANONICAL_PATH);
+    expect(one.features).toEqual(['liveContext']);
+    expect(parseFrontmatter(one.content).body).toBe(
+      `## Host notes\n\n- Before proceeding, collect the output of \`git status --short\` in order using permitted tools, or ask the user to supply it. Stop if required output is unavailable.\n\n${BODY}\n`,
+    );
+
+    const two = renderSkillFallback(
+      makeSkill({ liveContext: ['git status --short', 'git log -1 --oneline'] }),
+      CANONICAL_PATH,
+    );
+    expect(parseFrontmatter(two.content).body).toBe(
+      `## Host notes\n\n- Before proceeding, collect the output of \`git status --short\` and \`git log -1 --oneline\` in order using permitted tools, or ask the user to supply it. Stop if required output is unavailable.\n\n${BODY}\n`,
+    );
+
+    const three = renderSkillFallback(
+      makeSkill({ liveContext: ['git status --short', 'git log -1 --oneline', 'git branch --show-current'] }),
+      CANONICAL_PATH,
+    );
+    expect(parseFrontmatter(three.content).body).toBe(
+      `## Host notes\n\n- Before proceeding, collect the output of \`git status --short\`, \`git log -1 --oneline\` and \`git branch --show-current\` in order using permitted tools, or ask the user to supply it. Stop if required output is unavailable.\n\n${BODY}\n`,
+    );
+  });
+
+  it('orders all six bullets deterministically directly after --- and strips the seven keys', () => {
+    const result = renderSkillFallback(makeSkill(ALL_KEYS), CANONICAL_PATH);
+    expect(result.features).toEqual([
+      'invocation',
+      'activation.paths',
+      'tools.allow',
+      'arguments',
+      'argumentHint',
+      'run',
+      'liveContext',
+    ]);
+    const parsed = parseFrontmatter(result.content);
+    expect(parsed.data).toEqual({ name: NAME, description: DESCRIPTION });
+    expect(parsed.body).toBe(
+      [
+        '## Host notes',
+        '',
+        '- This Skill is background knowledge for the agent; the user does not start it directly.',
+        '- Use this Skill only when working with files that match `infra/**`, `app/*.ts`.',
+        "- Run the bundled script `scripts/release.mjs`, `scripts/verify.mjs` only with the user's ordinary approval; this Host gives no pre-approval.",
+        '- This Skill takes, in order: `environment`, `release_id`. Ask the user for any that were not given before starting. Expected form: `<environment> <release_id>`.',
+        '- Run this Skill in a fresh context (a new task or subagent) where the Host offers one; otherwise keep its work apart from the earlier conversation.',
+        '- Before proceeding, collect the output of `git status --short` and `git log -1 --oneline` in order using permitted tools, or ask the user to supply it. Stop if required output is unavailable.',
+        '',
+        BODY,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('strips only the seven host-neutral keys and keeps other keys including disable-slash-command in original order', () => {
+    const raw = [
+      '---',
+      'name: release-check',
+      'license: MIT',
+      'invocation: model-only',
+      `description: ${JSON.stringify(DESCRIPTION)}`,
+      'disable-slash-command: true',
+      'run: isolated',
+      'metadata:',
+      '  author: Example',
+      '---',
+      '',
+      BODY,
+      '',
+    ].join('\n');
+
+    const result = renderSkillFallback(raw, CANONICAL_PATH);
+    const parsed = parseFrontmatter(result.content);
+    expect(parsed.keys).toEqual(['name', 'license', 'description', 'disable-slash-command', 'metadata']);
+    expect(parsed.data['disable-slash-command']).toBe(true);
+    expect(parsed.data.license).toBe('MIT');
+    expect(parsed.data.metadata).toEqual({ author: 'Example' });
+  });
+
+  it('returns content unchanged and empty features when none of the seven keys are used', () => {
+    const legacy = `---\r\nname: legacy-skill\r\ndescription:   Keep formatting untouched.\r\ndisable-slash-command: true\r\n---\r\n\r\nLegacy body.\r\n`;
+    expect(renderSkillFallback(legacy, 'skills/legacy-skill/SKILL.md')).toEqual({
+      content: legacy,
+      features: [],
+    });
+
+    const plain = '# No frontmatter\n\nJust markdown.\n';
+    expect(renderSkillFallback(plain, 'skills/plain/SKILL.md')).toEqual({
+      content: plain,
+      features: [],
+    });
+  });
+
+  it('throws validation errors from validateSkillKeys', () => {
+    expect(() => renderSkillFallback(makeSkill({ invocation: 'both' }), CANONICAL_PATH)).toThrow(/invocation/);
+    expect(() => renderSkillFallback(makeSkill({ activation: { paths: ['../escape'] } }), CANONICAL_PATH)).toThrow(
+      /activation\.paths/,
+    );
+    expect(() => renderSkillFallback(makeSkill({ argumentHint: '<env>' }), CANONICAL_PATH)).toThrow(
+      /argumentHint.*arguments/,
+    );
+    expect(() =>
+      renderSkillFallback(makeSkill({ invocation: 'user-only', 'disable-slash-command': true }), CANONICAL_PATH),
+    ).toThrow(/disable-slash-command/);
+    expect(() =>
+      renderSkillFallback(makeSkill({ invocation: 'both', run: 'inline' }), CANONICAL_PATH),
+    ).toThrow(/invocation[\s\S]*run/);
+  });
+});
+
+describe('companionPathRule', () => {
+  it('renders the Cline companion rule with paths frontmatter, managed marker, and pointer body', () => {
+    const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'cline');
+    expect(rule.relPath).toBe(`.cline/rules/skill-${NAME}-activation.md`);
+    expect(rule.content).toBe(
+      [
+        '---',
+        'paths:',
+        '  - infra/**',
+        '  - app/*.ts',
+        '---',
+        `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`,
+        '',
+        `When working with these files, use the \`${NAME}\` Skill (\`.agents/skills/${NAME}/SKILL.md\`).`,
+        '',
+      ].join('\n'),
+    );
+    expect(HostProjector.hasManagedMarker(rule.content)).toBe(true);
+  });
+
+  it('renders the Antigravity companion rule with trigger: glob and quoted comma-separated globs', () => {
+    const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'antigravity');
+    expect(rule.relPath).toBe(`rules/skill-${NAME}-activation.md`);
+    expect(rule.content).toBe(
+      [
+        '---',
+        'trigger: glob',
+        'globs: "infra/**,app/*.ts"',
+        '---',
+        '',
+        `When working with these files, use the \`${NAME}\` Skill (\`.agents/skills/${NAME}/SKILL.md\`).`,
+        '',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('ClineProjector Skill fallback and companion rules', () => {
+  let tempDir: string | undefined;
+
+  afterEach(() => {
+    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
+    tempDir = undefined;
+  });
+
+  it('renderSkillMd places the managed marker after frontmatter, strips neutral keys, and includes Host notes', () => {
+    const raw = makeSkill({ 'disable-slash-command': true, invocation: 'model-only', run: 'isolated' });
+    const rendered = ClineProjector.renderSkillMd(raw, CANONICAL_PATH);
+    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
+
+    const parsed = parseFrontmatter(rendered);
+    expect(parsed.keys).toEqual(['name', 'description', 'disable-slash-command']);
+    expect(parsed.data['disable-slash-command']).toBe(true);
+    expect(parsed.body).toBe(
+      [
+        marker,
+        '',
+        '## Host notes',
+        '',
+        '- This Skill is background knowledge for the agent; the user does not start it directly.',
+        '- Run this Skill in a fresh context (a new task or subagent) where the Host offers one; otherwise keep its work apart from the earlier conversation.',
+        '',
+        BODY,
+        '',
+      ].join('\n'),
+    );
+    expect(HostProjector.hasManagedMarker(rendered)).toBe(true);
+  });
+
+  it('renderSkillMd preserves exact legacy output for a Skill without host-neutral keys', () => {
+    const legacy = makeSkill({ 'disable-slash-command': true });
+    const rendered = ClineProjector.renderSkillMd(legacy, CANONICAL_PATH);
+    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
+    const expectedFm = yaml.stringify({ name: NAME, description: DESCRIPTION, 'disable-slash-command': true }).trim();
+    expect(rendered).toBe(`---\n${expectedFm}\n---\n${marker}\n\n${BODY}\n`);
+  });
+
+  it('planCompoundProjection emits the Cline companion rule only for Skills with activation.paths', async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cline-skill-companion-'));
+    const registryDir = path.join(tempDir, 'registry');
+    fs.mkdirSync(path.join(registryDir, 'skills', NAME), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'skills', 'plain-skill'), { recursive: true });
+    fs.writeFileSync(
+      path.join(registryDir, 'skills', NAME, 'SKILL.md'),
+      makeSkill({ activation: { paths: ['infra/**', 'app/*.ts'] } }),
+    );
+    fs.writeFileSync(
+      path.join(registryDir, 'skills', 'plain-skill', 'SKILL.md'),
+      makeSkill({ name: 'plain-skill', run: 'isolated' }),
+    );
+
+    const bundle: BundleDefinition = {
+      name: 'test-bundle',
+      description: 'Test bundle',
+      orchestrator: 'orchestrator-test.md',
+      agents: [],
+      skills: [NAME, 'plain-skill'],
+    };
+    const artifacts = await ClineProjector.planCompoundProjection(
+      bundle,
+      'project',
+      {
+        targetBundle: 'test-bundle',
+        agents: [],
+        skills: [NAME, 'plain-skill'],
+        workflows: [],
+        rules: [],
+      },
+      registryDir,
+    );
+
+    const companion = artifacts.find((a) => a.relPath === `.cline/rules/skill-${NAME}-activation.md`);
+    expect(companion).toBeDefined();
+    expect(companion!.kind).toBe('rule');
+    expect(companion!.canonical).toBe(CANONICAL_PATH);
+    expect(companion!.managedMarker).toBe(true);
+    expect(companion!.content).toBe(companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'cline').content);
+
+    expect(artifacts.find((a) => a.relPath === '.cline/rules/skill-plain-skill-activation.md')).toBeUndefined();
+  });
+});
+
+describe('InstallEngine store skill fallback and Antigravity companion rule', () => {
+  let tempRoot: string | undefined;
+
+  afterEach(() => {
+    if (tempRoot) fs.rmSync(tempRoot, { recursive: true, force: true });
+    tempRoot = undefined;
+  });
+
+  it('copies and renders Skills with host-neutral keys, writes companion rules for both Hosts, and leaves plain Skills untouched', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-cline-agy-'));
+    const registryDir = path.join(tempRoot, 'registry');
+    const workspace = path.join(tempRoot, 'workspace');
+    const agentsDir = path.join(workspace, '.agents');
+
+    fs.mkdirSync(path.join(registryDir, 'agents'), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'rules'), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'hosts', 'antigravity', 'mcp'), { recursive: true });
+    fs.writeFileSync(path.join(registryDir, 'hosts', 'antigravity', 'mcp', 'servers.json'), JSON.stringify({ servers: {} }));
+    fs.mkdirSync(path.join(registryDir, 'skills', NAME, 'scripts'), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'skills', 'plain-skill'), { recursive: true });
+    fs.mkdirSync(workspace, { recursive: true });
+
+    fs.writeFileSync(
+      path.join(registryDir, 'bundles.json'),
+      JSON.stringify(
+        {
+          version: 1,
+          bundles: {
+            'test-bundle': {
+              name: 'test-bundle',
+              description: 'Test bundle for host-neutral Skill keys',
+              orchestrator: 'orchestrator-test.md',
+              agents: [],
+              skills: [NAME, 'plain-skill'],
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    );
+    fs.writeFileSync(
+      path.join(registryDir, 'agents', 'orchestrator-test.md'),
+      '---\nname: orchestrator-test\ndescription: Test coordinator\n---\n\nCoordinate.\n',
+    );
+    fs.writeFileSync(path.join(registryDir, 'rules', 'GEMINI.md'), '# Entrypoint rule\n');
+
+    const neutralSkillRaw = makeSkill(ALL_KEYS, 'Run `node ${CLAUDE_SKILL_DIR}/scripts/release.mjs`.\n');
+    const plainSkillRaw = '---\nname: plain-skill\ndescription: Plain skill without neutral keys.\n---\n\nPlain body.\n';
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), neutralSkillRaw);
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, SCRIPT), 'process.exitCode = 0;\n');
+    fs.writeFileSync(path.join(registryDir, 'skills', 'plain-skill', 'SKILL.md'), plainSkillRaw);
+
+    const installer = new InstallEngine(new RegistryResolver(registryDir));
+    await installer.install('test-bundle', {
+      targetDir: agentsDir,
+      method: 'symlink',
+      fanout: ['cline'],
+    });
+
+    const installedSkillDir = path.join(agentsDir, 'skills', NAME);
+    const installedSkillFile = path.join(installedSkillDir, 'SKILL.md');
+    expect(fs.lstatSync(installedSkillDir).isSymbolicLink()).toBe(false);
+
+    const expectedFallback = renderSkillFallback(neutralSkillRaw, CANONICAL_PATH).content;
+    const diskSkillContent = fs.readFileSync(installedSkillFile, 'utf8');
+    expect(diskSkillContent).toBe(expectedFallback);
+    expect(diskSkillContent).toContain('## Host notes');
+    expect(parseFrontmatter(diskSkillContent).data).toEqual({ name: NAME, description: DESCRIPTION });
+
+    const agyRuleRel = `rules/skill-${NAME}-activation.md`;
+    const agyRuleFile = path.join(agentsDir, agyRuleRel);
+    const expectedAgyRule = companionPathRule(NAME, ALL_KEYS.activation.paths, 'antigravity').content;
+    expect(fs.readFileSync(agyRuleFile, 'utf8')).toBe(expectedAgyRule);
+
+    const lockfile = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as {
+      files: Record<string, { hash: string; method?: string; owners?: string[] }>;
+      projections?: Record<string, { host: string; kind?: string; canonical?: string; hash: string }>;
+    };
+    expect(lockfile.files[`skills/${NAME}/SKILL.md`].method).toBe('copy');
+    expect(lockfile.files[`skills/${NAME}/SKILL.md`].hash).toBe(sha256Hex(Buffer.from(diskSkillContent, 'utf8')));
+    expect(lockfile.files[agyRuleRel].method).toBe('copy');
+    expect(lockfile.files[agyRuleRel].hash).toBe(sha256Hex(Buffer.from(expectedAgyRule, 'utf8')));
+    expect(lockfile.files[agyRuleRel].owners).toEqual(['test-bundle']);
+
+    // Plain skill keeps original bytes unchanged.
+    expect(fs.readFileSync(path.join(agentsDir, 'skills', 'plain-skill', 'SKILL.md'), 'utf8')).toBe(plainSkillRaw);
+
+    // Cline plugin skill and companion rule projections.
+    const clineSkillFile = path.join(agentsDir, 'plugins', 'test-bundle', 'skills', NAME, 'SKILL.md');
+    expect(fs.readFileSync(clineSkillFile, 'utf8')).toBe(ClineProjector.renderSkillMd(neutralSkillRaw, CANONICAL_PATH));
+
+    const clineRuleRel = `.cline/rules/skill-${NAME}-activation.md`;
+    const clineRuleFile = path.join(workspace, clineRuleRel);
+    const expectedClineRule = companionPathRule(NAME, ALL_KEYS.activation.paths, 'cline').content;
+    expect(fs.readFileSync(clineRuleFile, 'utf8')).toBe(expectedClineRule);
+    expect(lockfile.projections?.[clineRuleRel]).toMatchObject({
+      host: 'cline',
+      kind: 'rule',
+      canonical: CANONICAL_PATH,
+      hash: sha256Hex(Buffer.from(expectedClineRule, 'utf8')),
+    });
+
+    // Re-install without --force succeeds because recorded hash matches rendered bytes on disk.
+    await expect(
+      installer.install('test-bundle', {
+        targetDir: agentsDir,
+        method: 'symlink',
+        fanout: ['cline'],
+      }),
+    ).resolves.toBeDefined();
+  });
+});
+
+describe('Catalog pass-through for existing registry Skills', () => {
+  it('passes every existing registry Skill without host-neutral keys through renderSkillFallback unchanged', () => {
+    const skillsRoot = path.resolve('registry/skills');
+    const dirs = fs.readdirSync(skillsRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    let checked = 0;
+
+    for (const dir of dirs) {
+      const skillFile = path.join(skillsRoot, dir.name, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) continue;
+      const raw = fs.readFileSync(skillFile, 'utf8');
+      const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      const meta = fmMatch ? ((yaml.parse(fmMatch[1]!) as Record<string, unknown>) ?? {}) : {};
+      if (usesHostNeutralKeys(meta)) continue;
+
+      const result = renderSkillFallback(raw, `skills/${dir.name}/SKILL.md`);
+      expect(result.features, dir.name).toEqual([]);
+      expect(result.content, dir.name).toBe(raw);
+      checked += 1;
+    }
+
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe('Translation ledger entries for ADR 0087 (Cline and Antigravity)', () => {
+  const expectedDispositions: ReadonlyArray<readonly [string, string]> = [
+    ['invocation', 'degraded'],
+    ['activation.paths', 'approximated'],
+    ['tools.allow', 'degraded'],
+    ['arguments', 'degraded'],
+    ['argumentHint', 'degraded'],
+    ['run', 'degraded'],
+    ['liveContext', 'degraded'],
+    ['disable-slash-command', 'degraded'],
+  ];
+
+  it('declares all eight ADR 0087 Skill features for both antigravity and cline', () => {
+    const ledger = JSON.parse(fs.readFileSync('registry/translation-ledger.json', 'utf8')) as {
+      entries: TranslationLedgerEntry[];
+    };
+
+    for (const host of ['antigravity', 'cline'] as const) {
+      for (const [feature, disposition] of expectedDispositions) {
+        const entry = ledger.entries.find((row) => row.host === host && row.feature === feature);
+        expect(entry, `${host}:${feature}`).toBeDefined();
+        expect(entry!.disposition, `${host}:${feature}`).toBe(disposition);
+        expect(entry!.rationale, `${host}:${feature}`).toContain('(ADR 0087)');
+        if (feature === 'activation.paths') {
+          expect(entry!.rationale).toContain(host === 'cline' ? '`paths:`' : '`trigger: glob`');
+        }
+      }
+    }
+  });
+});
