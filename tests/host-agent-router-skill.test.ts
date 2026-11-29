@@ -1509,7 +1509,7 @@ describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
     expect(firstOf(t.medium!).orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
     expect(t.medium!.models!.at(-1)).toMatchObject({ model: 'gemini-4-hydrogen-medium', effort: 'medium' });
     expect([firstOf(t.high!).model, firstOf(t.high!).effort, firstOf(t.high!).label]).toEqual(['gemini-pro-orchestrator', 'high', 'Orchestrator (Carbon)']);
-    expect(firstOf(t.high!).orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(firstOf(t.high!).orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(t.high!.models!.at(-1)).toMatchObject({ model: 'gemini-4-hydrogen-xhigh', effort: 'extra' });
   });
 
@@ -1526,6 +1526,19 @@ describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
     expect(medOrch.efforts!.extra).toMatchObject({
       model: 'gemini-pro-orchestrator-neon',
       orchestrator: { planner: 'gemini-4-neon-xhigh', executor: 'gemini-4-hydrogen-high' },
+    });
+    const highOrch = firstOf(CFGE.hosts.antigravity!.tiers.high!);
+    expect(highOrch.efforts!.low).toMatchObject({
+      model: 'gemini-pro-orchestrator',
+      orchestrator: { planner: 'gemini-4-carbon-medium', executor: 'gemini-4-neon-low' },
+    });
+    expect(highOrch.efforts!.medium).toMatchObject({
+      model: 'gemini-pro-orchestrator',
+      orchestrator: { planner: 'gemini-4-carbon-medium', executor: 'gemini-4-neon-medium' },
+    });
+    expect(highOrch.efforts!.extra).toMatchObject({
+      model: 'gemini-pro-orchestrator',
+      orchestrator: { planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-high' },
     });
   });
 
