@@ -193,7 +193,7 @@ All architectural decisions recorded in `docs/adr/` are indexed and summarized b
 
 ## 5. Ecosystem Architecture & Department Domains
 
-The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organization Orchestrators + 53 Sub-Agents), and **223 modular skills & runbooks** (152 domain skills + 71 workflow playbooks) structured into **37 bundle entries in `registry/bundles.json`** (7 department Essentials, 23 Addons, the `full` suite, the two `universal-*` bundles, 3 organization bundles and the under-construction `agent-factory` contributor authoring toolkit). The README counts **35 end-user bundles**, excluding the contributor toolkit and `mock-organization-under-construction` placeholder. The registry has **8 end-user department domains**, plus the separate `organization` and `contributor` groups, for 10 distinct `domain` values; the README's department table has nine rows including Organization. A native-only factory main and three workers have shared pairs and native bindings without legacy carriers. Counts derive from the current registry:
+The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organization Orchestrators + 53 Sub-Agents), and **224 modular skills & runbooks** (153 domain skills + 71 workflow playbooks) structured into **37 bundle entries in `registry/bundles.json`** (7 department Essentials, 23 Addons, the `full` suite, the two `universal-*` bundles, 3 organization bundles and the under-construction `agent-factory` contributor authoring toolkit). The README counts **35 end-user bundles**, excluding the contributor toolkit and `mock-organization-under-construction` placeholder. The registry has **8 end-user department domains**, plus the separate `organization` and `contributor` groups, for 10 distinct `domain` values; the README's department table has nine rows including Organization. A native-only factory main and three workers have shared pairs and native bindings without legacy carriers. Counts derive from the current registry:
 
 ```
 🌐 Agents United Registry Catalog Tree
@@ -279,7 +279,7 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 │       ├── 🤖 Lead: orchestrator-universal (Domain Atlas Dispatcher)
 │       └── ⚡ Skills: grill-me, grill-with-docs, domain-modeling, to-spec, to-tickets, handoff
 └── 🌟  Complete Suite
-    └── 📦 full (Universal Suite — 59 listed agents, 209 end-user Skills: 139 domain + 70 workflows)
+    └── 📦 full (Universal Suite — 59 listed agents, 210 end-user Skills: 140 domain + 70 workflows)
 ```
 
 ---

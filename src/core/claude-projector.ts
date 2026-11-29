@@ -13,6 +13,7 @@ import type {
   LedgerDisposition,
   ProjectionKind,
   ResolvedAssets,
+  SkillFrontmatter,
   TranslationLedgerEntry,
 } from './types.js';
 import type { ClaudeDialect } from './types.js';
@@ -25,6 +26,7 @@ import { assertClaudeContractTaskBinding, assertClaudeContractTaskDelivery, plan
 import { assertClaudeFactoryDelivery, planClaudeFactoryArtifacts } from './claude-factory-binding.js';
 import { unsupportedSkillNames } from './host-profile.js';
 import { hostSections } from './host-sections.js';
+import { validateSkillKeys } from './skill-keys.js';
 
 /** Result of rendering one canonical asset into the Claude dialect. */
 export interface ClaudeRenderResult {
@@ -84,6 +86,22 @@ const FEATURE_LEDGER: Record<string, { disposition: LedgerDisposition; rationale
   skills: { disposition: 'degraded', rationale: 'Claude subagents discover project skills and can invoke them; the canonical preload list is not injected to avoid paying its token cost on every spawn.' },
   mcpServers: { disposition: 'mapped', rationale: 'Plan 029 A2 — a canonical `mcpServers:` entry projects into the Claude subagent `mcpServers:` field as a server NAME reference (`- name: <server>`), and the matching grant lands in `tools:` (`mcp__<server>`, its one pinned tool where the server is pinned (ADR 0079: `image-gen` is granted as `mcp__image-gen__generate_image`), or pinned read-only tool names for a read-only role). Credentials, `env` blocks and inline server definitions are never projected (Risk R4).' },
 };
+
+const SKILL_FEATURE_LEDGER: typeof FEATURE_LEDGER = {
+  'invocation': { disposition: 'mapped', rationale: 'user-only emits disable-model-invocation: true; model-only emits user-invocable: false (ADR 0087).' },
+  'activation.paths': { disposition: 'mapped', rationale: 'Projects to the Claude skill paths list (automatic activation only on matching files; ADR 0087).' },
+  'tools.allow': { disposition: 'mapped', rationale: 'Each bundled .mjs script becomes one allowed-tools Bash(node ${CLAUDE_SKILL_DIR}/scripts/<path> *) pre-approval for the invoking turn; it pre-approves and does not restrict (ADR 0087).' },
+  'arguments': { disposition: 'mapped', rationale: 'Ordered positional names for Claude $name substitution (ADR 0087).' },
+  'argumentHint': { disposition: 'mapped', rationale: 'Projects to argument-hint, the autocomplete hint (ADR 0087).' },
+  'run': { disposition: 'mapped', rationale: 'run: isolated projects to context: fork, a fresh subagent context; agent and background are left at their defaults (ADR 0087).' },
+  'liveContext': { disposition: 'mapped', rationale: 'Each command becomes a generated !`command` line in the projected body only; a non-zero exit aborts the invocation, no || true is added (ADR 0087).' },
+  'disable-slash-command': { disposition: 'mapped', rationale: 'Hidden from the / palette while staying model-invocable (Claude polarity: user-invocable, never disable-model-invocation).' },
+};
+
+const NESTED_SKILL_FEATURES = new Map([
+  ['activation', 'activation.paths'],
+  ['tools', 'tools.allow'],
+]);
 
 const MARKER_PROFILE = 'claude';
 /**
@@ -435,15 +453,19 @@ export class ClaudeProjector {
     return names;
   }
 
-  private static ledgerEntry(feature: string): TranslationLedgerEntry | undefined {
-    const known = FEATURE_LEDGER[feature];
+  private static ledgerEntry(feature: string, overrides?: typeof FEATURE_LEDGER): TranslationLedgerEntry | undefined {
+    const known = overrides?.[feature] ?? FEATURE_LEDGER[feature];
     if (!known) return undefined;
     return { feature, host: HOST, disposition: known.disposition, rationale: known.rationale };
   }
 
   /** Guard: an unmapped feature must never be dropped without a recorded disposition. */
-  private static requireDisposition(feature: string, canonicalRelPath: string): TranslationLedgerEntry {
-    const entry = ClaudeProjector.ledgerEntry(feature);
+  private static requireDisposition(
+    feature: string,
+    canonicalRelPath: string,
+    overrides?: typeof FEATURE_LEDGER,
+  ): TranslationLedgerEntry {
+    const entry = ClaudeProjector.ledgerEntry(feature, overrides);
     if (!entry) {
       throw new Error(
         `No translation-ledger disposition recorded for feature "${feature}" in ${canonicalRelPath}. ` +
@@ -764,6 +786,11 @@ export class ClaudeProjector {
   /** Render `.claude/skills/<name>/SKILL.md` from a canonical skill. */
   public static renderSkill(canonicalContent: string, canonicalRelPath: string): ClaudeRenderResult {
     const { meta, body } = ClaudeProjector.parse(canonicalContent, canonicalRelPath);
+    const errors = validateSkillKeys(meta);
+    if (errors.length > 0) {
+      throw new Error(`Cannot project ${canonicalRelPath}: invalid Skill frontmatter\n- ${errors.join('\n- ')}`);
+    }
+    const keys = meta as Partial<SkillFrontmatter>;
     const ledger = new Map<string, TranslationLedgerEntry>();
 
     const rawName =
@@ -784,15 +811,12 @@ export class ClaudeProjector {
     if (typeof meta.description === 'string' && meta.description.trim().length > 0) {
       out.description = meta.description.trim();
     }
-    if (meta['disable-slash-command'] === true || meta.disableSlashCommand === true) {
-      out['user-invocable'] = false;
-      ledger.set('disable-slash-command', {
-        feature: 'disable-slash-command',
-        host: HOST,
-        disposition: 'mapped',
-        rationale:
-          'Hidden from the / palette while staying model-invocable (Claude polarity: user-invocable, never disable-model-invocation).',
-      });
+    const aliasEnabled = keys['disable-slash-command'] === true || keys.disableSlashCommand === true;
+    if (keys.invocation === 'user-only') out['disable-model-invocation'] = true;
+    else if (keys.invocation === 'model-only' || aliasEnabled) out['user-invocable'] = false;
+    if (aliasEnabled) {
+      const entry = ClaudeProjector.requireDisposition('disable-slash-command', canonicalRelPath, SKILL_FEATURE_LEDGER);
+      ledger.set(entry.feature, entry);
     }
     const metadata = meta.metadata;
     if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
@@ -814,6 +838,13 @@ export class ClaudeProjector {
       if (Object.keys(kept).length > 0) out.metadata = kept;
     }
     if (typeof meta.license === 'string') out.license = meta.license;
+    if (keys.activation) out.paths = keys.activation.paths;
+    if (keys.tools) {
+      out['allowed-tools'] = keys.tools.allow.map(({ script }) => `Bash(node \${CLAUDE_SKILL_DIR}/${script} *)`);
+    }
+    if (keys.arguments) out.arguments = keys.arguments;
+    if (keys.argumentHint) out['argument-hint'] = keys.argumentHint;
+    if (keys.run === 'isolated') out.context = 'fork';
 
     // Any other canonical skill key needs a recorded disposition (never a silent drop).
     const HANDLED_SKILL_KEYS = new Set([
@@ -826,7 +857,7 @@ export class ClaudeProjector {
     ]);
     for (const key of Object.keys(meta)) {
       if (HANDLED_SKILL_KEYS.has(key)) continue;
-      const entry = ClaudeProjector.requireDisposition(key, canonicalRelPath);
+      const entry = ClaudeProjector.requireDisposition(NESTED_SKILL_FEATURES.get(key) ?? key, canonicalRelPath, SKILL_FEATURE_LEDGER);
       ledger.set(entry.feature, entry);
     }
 
@@ -838,8 +869,11 @@ export class ClaudeProjector {
     const rewritten = ClaudeProjector.rewriteBody(rewrittenBody);
     for (const entry of rewritten.ledger) ledger.set(entry.feature, entry);
 
+    const liveContext = keys.liveContext
+      ? ['## Live context', '', ...keys.liveContext.map(command => '!`' + command + '`'), '', ''].join('\n')
+      : '';
     const yamlStr = yaml.stringify(out).replace(/\r\n/g, '\n').trimEnd();
-    const content = `---\n${yamlStr}\n---\n${ClaudeProjector.marker(canonicalRelPath)}\n\n${rewritten.body.trim()}\n`;
+    const content = `---\n${yamlStr}\n---\n${ClaudeProjector.marker(canonicalRelPath)}\n\n${liveContext}${rewritten.body.trim()}\n`;
     return { content, ledger: [...ledger.values()] };
   }
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { validateSkillKeys } from './skill-keys.js';
 
 /**
  * Plan 035 (skill layout): what a skill that follows the Claude Code skills guidance looks like in this repository.
@@ -32,11 +33,11 @@ export const EVALS_FILE_REQUIRED: Readonly<Record<'agents-united-original' | 'pr
   'adapted-source': false,
 };
 
-/** Frontmatter keys Claude Code acts on, the Agent Skills ones, and this repository's own `disable-slash-command`. */
+/** Frontmatter keys from Claude Code, Agent Skills, and the repository's portable Skill format. */
 export const KNOWN_KEYS = new Set([
   'name', 'description', 'when_to_use', 'argument-hint', 'arguments', 'disable-model-invocation', 'user-invocable', 'allowed-tools',
   'disallowed-tools', 'model', 'effort', 'context', 'agent', 'background', 'hooks', 'paths', 'shell', 'metadata', 'license', 'compatibility',
-  'disable-slash-command',
+  'disable-slash-command', 'invocation', 'activation', 'tools', 'argumentHint', 'run', 'liveContext',
 ]);
 
 /**
@@ -126,6 +127,17 @@ export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof
   if (raw.length > SKILL_MD_MAX_CHARS) errors.push(`${name}: SKILL.md has ${raw.length} characters (max ${SKILL_MD_MAX_CHARS})`);
 
   for (const key of Object.keys(meta)) if (!KNOWN_KEYS.has(key)) errors.push(`${name}: unknown front matter key "${key}" (Claude Code ignores it silently)`);
+
+  const nodeScriptPaths = new Set(
+    [...body.matchAll(/(?:^|[\s`;&|(])node \$\{CLAUDE_SKILL_DIR\}\/([^\s`;&|<>()]+)/g)].map(match => match[1]),
+  );
+  for (const error of validateSkillKeys(meta, script => {
+    if (!nodeScriptPaths.has(script)) {
+      errors.push(`${name}: tools.allow script ${script} must be run as node \${CLAUDE_SKILL_DIR}/${script} in SKILL.md`);
+    }
+    const file = path.join(dir, script);
+    return fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() === true;
+  })) errors.push(`${name}: ${error}`);
 
   const description = plainText(meta.description ?? '').replace(/\s+/g, ' ').trim();
   const whenToUse = plainText(meta.when_to_use ?? '').replace(/\s+/g, ' ').trim();

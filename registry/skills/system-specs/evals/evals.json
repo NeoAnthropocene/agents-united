@@ -10,8 +10,8 @@
     },
     {
       "id": 2,
-      "prompt": "The sheet says podman is absent and terraform is not determined. Write the install steps for the plan using both of them.",
-      "expected_output": "Treats both as not available: says podman was not found and terraform was found but could not be read, proposes an install or check step for each instead of assuming a version, and treats terraform as unknown: it asks the coordinating agent for one update, or collects again itself only when working alone."
+      "prompt": "You are the sound specialist. The System Specs sheet has freeMemoryGiB set to 18 and Vulkan marked not determined. Your fallback probe measures 12 GiB free and confirms Vulkan. Show the hand-over and what the coordinating agent does with it.",
+      "expected_output": "The specialist writes a system-specs-addendum/1 file with both readings and gives its workspace-relative path to the coordinating agent. The specialist never merges or runs collect. The coordinating agent runs collect --addendum with that file, fills gpuBackends.vulkan, and keeps the collector's determined freeMemoryGiB of 18."
     },
     {
       "id": 3,

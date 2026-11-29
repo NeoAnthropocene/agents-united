@@ -1,0 +1,122 @@
+{
+  "schema": "external-skill-sources/1",
+  "sources": {
+    "trailofbits-skills": {
+      "repo": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "readOn": "2026-11-29",
+      "licence": "CC-BY-SA-4.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "share-alike",
+      "cadence": "monthly"
+    },
+    "stripe-ai": {
+      "repo": "stripe/ai",
+      "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "mattpocock-skills": {
+      "repo": "mattpocock/skills",
+      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "anthropics-skills": {
+      "repo": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "readOn": "2026-11-29",
+      "licence": "per-skill (no top-level LICENSE)",
+      "licenceFile": null,
+      "licenceClass": "per-skill",
+      "cadence": "monthly"
+    },
+    "awslabs-agent-plugins": {
+      "repo": "awslabs/agent-plugins",
+      "commit": "75bc18083908882369791b98b2ae9a855cc5e4b0",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "cloudflare-skills": {
+      "repo": "cloudflare/skills",
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "hashicorp-agent-skills": {
+      "repo": "hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
+      "readOn": "2026-11-29",
+      "licence": "MPL-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "file-level-copyleft",
+      "cadence": "monthly"
+    },
+    "huggingface-skills": {
+      "repo": "huggingface/skills",
+      "commit": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "expo-skills": {
+      "repo": "expo/skills",
+      "commit": "8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "vercel-agent-skills": {
+      "repo": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "readOn": "2026-11-29",
+      "licence": "MIT (claimed in frontmatter; no LICENSE file in repo)",
+      "licenceFile": null,
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "grafana-skills": {
+      "repo": "grafana/skills",
+      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "marketingskills": {
+      "repo": "coreyhaines31/marketingskills",
+      "commit": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "anthropic-knowledge-work": {
+      "repo": "anthropics/knowledge-work-plugins",
+      "commit": "5e504ae11498f2b8daa30d86b7dab97b2ecd8092",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    }
+  }
+}

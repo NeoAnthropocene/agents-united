@@ -1,0 +1,10 @@
+Graphics/Displays:
+
+    AMD Radeon Pro 5500M:
+
+      Chipset Model: AMD Radeon Pro 5500M
+      Type: GPU
+      Bus: PCIe
+      VRAM (Total): 8 GB
+      Vendor: AMD (0x1002)
+      Metal Family: Supported, Metal GPUFamily macOS 2
