@@ -199,3 +199,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 4 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `system-specs` | Chris at Step 0 (collects once); specialists that hold a shell, to run `check` | in-house, original MIT | 27 / 4 | 0.00 | new skill, own words; static checks only | - | original; [ADR 0073](../adr/0073-system-specs-sheet.md) | ADR 0073 |
+
+### Open-source licence audit, 2026-11-30 (Plan 053 GAP-4c)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 6 extra files, templated share 0.00, in-house). The Skill is new and written in its own words; it has had static review only, and its evals are prepared, not run. Defne loads it because the compliance GRC specialist ships in this Bundle.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `oss-license-compliance-audit` | Defne, for an open-source licence audit | in-house, original MIT | 27 / 6 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-4c |

@@ -53,6 +53,7 @@ Return a Contractual and License Analysis report with: an executive summary (pri
 |---|---|
 | Writing the report, its tables and its redlines | `technical-documentation` |
 | Keeping a change to the repository safe while you draft | `git-guardrails` |
+| Auditing open-source licences with the Skill’s report format and required human-review step | `oss-license-compliance-audit` |
 
    The report has these parts, in this order:
 

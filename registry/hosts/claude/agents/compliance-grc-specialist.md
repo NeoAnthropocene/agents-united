@@ -68,6 +68,7 @@ Deliver a GRC audit report with these sections:
 | A security or privacy control audit: you evaluate controls against a framework | `security-audit` |
 | The vocabulary of the data or the policy terms is unsettled | `domain-modeling` |
 | You author a policy or a runbook | `technical-documentation` |
+| Auditing the open-source licences of a codebase or dependency set for a reviewer | `oss-license-compliance-audit` |
 
 3. **Map the controls.** Compare the technical implementation with each target framework (SOC 2, ISO 27001, HIPAA, GDPR) and with the campaign rules (cookie consent gating before opt-in, CAN-SPAM and CASL, FTC disclosures), and list the missing controls: immutable audit logs for authentication events, unencrypted backups, deletion that does not cascade.
 4. **Cite the evidence.** Every control status cites the evidence that supports it, a file you read, a configuration or a check you ran; a control with no evidence is a gap, not a pass.
