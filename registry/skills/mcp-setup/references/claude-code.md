@@ -83,6 +83,15 @@ Offered only when the System Specs sheet has `comfyui.status` `found`; the body 
 | 2 | `uv tool install "comfy-mcp==0.11.0"` (a candidate pin until 2026-11-30) | the user, same as step 1 |
 | 3 | `claude mcp add --scope project comfy-mcp -- comfy-mcp` | the lead, after the user's yes; add `-e COMFY_BIN=<absolute path to comfy>` before the name only when `comfy` is not on PATH |
 
+## The Blender Lab MCP (opt-in)
+
+Offered only when the user asks to connect Blender, never by default and never by the 3D designer; the body is `references/blender-lab.md`. The lead first says Blender's own warning (it "will execute LLM generated code in Blender without any guards": a machine without sensitive data, ideally a virtual machine). No key, token or account. Not run here: read 2026-11-29 from projects.blender.org.
+
+| Step | What | Who does it |
+|---|---|---|
+| 1 | The pinned release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases: the `.mcpb` bundle, or the add-on plus the `blender-mcp` server (Claude Desktop users add the "Blender" connector in the app instead) | the user downloads and installs it; the add-on is enabled inside Blender by the user |
+| 2 | `claude mcp add --scope project blender -- <the exact command line of the user's installed blender-mcp>` | the lead, only after the user gives that exact command line and says yes; no command is guessed |
+
 ## Servers that need a credential
 
 The lead never runs these and never asks for the value in the chat. It prints the command with the placeholder for the user to run in their own terminal. They use `--scope local`, so the key stays in the user's own file and not in a `.mcp.json` that is shared with the team. Not run here: github, firecrawl, stitch and figma.

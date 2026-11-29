@@ -2,6 +2,12 @@
 
 Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do not edit by hand.
 
+## github-release
+
+| Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| blender-lab-mcp | lab/blender_mcp | v1.0.3 | current | GPL-3.0 | 2026-09-11 | 2026-11-29 | 2026-12-29 | registry/skills/mcp-setup/references/blender-lab.md<br>registry/skills/mcp-setup/references/claude-code.md |
+
 ## npm
 
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |

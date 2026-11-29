@@ -231,6 +231,14 @@ It defines exact configuration patterns for:
 
 ---
 
+### 10. Blender Lab MCP (official, opt-in)
+- **Offered only** when the user asks to connect Blender: never by default, never by the 3D designer, never auto-approved. Not part of `agency-3d-production`; Blender for the 3D designer stays deferred (ADR 0089).
+- **Say first** (Blender's own warning): it "will execute LLM generated code in Blender without any guards"; use it only on a machine without sensitive data, ideally a virtual machine.
+- **Install**: the user adds the Claude Desktop "Blender" connector, or downloads the pinned release `v1.0.3` and installs the add-on and `blender-mcp` themselves; the lead installs nothing and guesses no command. No card for the community Blender server.
+- **Details, pins, licence and what is unverified**: `references/blender-lab.md`.
+
+---
+
 ## Antigravity Subagent MCP & Tool Safety Guardrails
 
 > [!WARNING]
