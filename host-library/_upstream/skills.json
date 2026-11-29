@@ -270,6 +270,12 @@
       "recoveredAt": "2026-10-16",
       "skill": "commercial-stock-sourcer"
     },
+    "compliance-control-evidence-mapping": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "compliance-control-evidence-mapping"
+    },
     "component-library-management": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1456,6 +1462,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "signup-flow-cro"
+    },
+    "slo-error-budget-setup": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "slo-error-budget-setup"
     },
     "social-media-campaign": {
       "provenance": "in-house",
