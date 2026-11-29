@@ -32,7 +32,7 @@ All inputs below are **illustrative assumptions (Grade C)** constructed for this
 
 - **Pre-stated tolerance:** within a factor of `1.5x`.
 - **Observed ratio:** `$324,000,000 / $259,200,000 = 1.25x` (within `1.5x` tolerance).
-- **Explaining driver (illustrative):** In this example the `$64.8M` gap (`+25%` higher top-down) is attributed to the top-down FinOps slice includes bundled cloud-management suites and non-software tech verticals, whereas the bottom-up build isolates standalone SaaS buyers at `80%` adoption.
+- **Explaining driver (illustrative):** In this example the `$64.8M` gap (`+25%` higher top-down) is attributed to the top-down FinOps slice including bundled cloud-management suites and non-software tech verticals, whereas the bottom-up build isolates standalone SaaS buyers at `80%` adoption.
 - **Reported TAM:** Bottom-up **`$259.2M`** and Top-down **`$324.0M`** (range **`$259.2M – $324.0M`**, never averaged). Bottom-up (`$259.2M`, `14,400` adoptable accounts) anchors SAM and SOM.
 
 ## SAM and 3-Year Capacity-Backed SOM
