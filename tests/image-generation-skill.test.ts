@@ -182,7 +182,7 @@ describe('the references', () => {
     for (const model of ['gemini-nano-banana-2.1', 'gemini-3-pro-image', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'dola-seedream-5-0-pro-260628']) expect(p, model).toContain(model);
     for (const key of ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'ARK_API_KEY']) expect(p, key).toContain(key);
     for (const source of ['aistudio.google.com/apikey', 'platform.openai.com/api-keys', 'console.byteplus.com']) expect(p, source).toContain(source);
-    expect(p).toMatch(/Prices read on 2026-10-09/);
+    expect(p).toMatch(/Prices read on 2026-11-29 \(Gemini and OpenAI\) and on 2026-10-09 \(Seedream/);
     for (const price of ['$0.0336', '$0.0504', '$0.113', '$0.134', '$0.24', '$0.045', '$0.09', '$0.003', '$30 per million']) expect(p, price).toContain(price);
     expect(p).toMatch(/no free tier/i);
     expect(p).toMatch(/organization verification|verification/i);
