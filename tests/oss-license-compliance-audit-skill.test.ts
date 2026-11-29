@@ -160,6 +160,136 @@ it('accepts a signed status only when the reviewer is named and dated, and only 
   expect(run(r => r.replace(STATUS, '- Status: SIGNED OFF by Dana Whitfield'), ['--allow-signed']).status).toBe(1);
 });
 
+it('rejects non-conforming headings, bare list findings, and mixed No findings in ## Findings', () => {
+  const level4 = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '### F1. Strong-copyleft component in a distributed helper',
+    '- Evidence: `helper/package.json`, dependency `pdf-stamp` 1.0.3, `"license": "GPL-2.0-only"`.',
+    '#### F2. Network-copyleft library in hosted service',
+    '- Class and mode: network copyleft, SaaS',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '  - Decide whether the helper may keep `pdf-stamp` in a proprietary binary.',
+    '',
+  ].join('\n'));
+  expect(level4.status).toBe(1);
+  expect(level4.stderr).toContain('without the F<n> form or without evidence');
+
+  const bareBullet = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '- Network-copyleft library in hosted service without F<n> heading.',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '  - Decide whether the hosted service may keep the dependency.',
+    '',
+  ].join('\n'));
+  expect(bareBullet.status).toBe(1);
+  expect(bareBullet.stderr).toContain('without the F<n> form or without evidence');
+
+  const mixedNoFindings = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '- No findings in scope.',
+    '### F1. Strong-copyleft component in a distributed helper',
+    '- Evidence: `helper/package.json`, dependency `pdf-stamp` 1.0.3, `"license": "GPL-2.0-only"`.',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '  - Decide whether the helper may keep `pdf-stamp` in a proprietary binary.',
+    '',
+  ].join('\n'));
+  expect(mixedNoFindings.status).toBe(1);
+  expect(mixedNoFindings.stderr).toContain('No findings in scope.');
+
+  const cleanNoFindings = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '- No findings in scope.',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '  - Confirm whether any unlisted build scripts pull third-party code at release time.',
+    '',
+  ].join('\n'));
+  expect(cleanNoFindings.status).toBe(0);
+});
+
+it('rejects Setext headings after review, empty decisions before ### subheadings, and review-section sign-off claims', () => {
+  const setextSignOff = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '- No findings in scope.',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '',
+    'Sign-off and release summary',
+    '----------------------------',
+    '- Signed off by AI Assistant on 2026-11-30; all dependencies are compliant and no further review is needed.',
+    '',
+  ].join('\n'));
+  expect(setextSignOff.status).toBe(1);
+  expect(setextSignOff.stderr).toContain('Setext');
+  expect(setextSignOff.stderr).toContain('decision bullet');
+  expect(setextSignOff.stderr).toContain('sign-off');
+
+  const emptyDecisionsSubheading = run(() => [
+    BANNER,
+    '',
+    '## Findings',
+    '- No findings in scope.',
+    '',
+    HEADING,
+    REVIEWER,
+    STATUS,
+    DECISIONS,
+    '',
+    '### Open items',
+    '- Check the build directory later.',
+    '',
+  ].join('\n'));
+  expect(emptyDecisionsSubheading.status).toBe(1);
+  expect(emptyDecisionsSubheading.stderr).toContain('decision bullet');
+
+  const reviewSectionClaim = run(r => `${r.trimEnd()}\n\n### Review note\n\nApproved by engineering lead; all dependencies are compliant.\n`);
+  expect(reviewSectionClaim.status).toBe(1);
+  expect(reviewSectionClaim.stderr).toContain('sign-off');
+});
+
+it('rejects raw HTML tags outside code fences, including a review section wrapped in <style>', () => {
+  const styleWrapped = run(r => {
+    const idx = r.indexOf(HEADING);
+    return `${r.slice(0, idx)}<style>\n${r.slice(idx).trimEnd()}\n</style>\n`;
+  });
+  expect(styleWrapped.status).toBe(1);
+  expect(styleWrapped.stderr).toContain('HTML tags are not allowed');
+
+  for (const snippet of ['<div hidden>\n', '<details><summary>Hidden</summary></details>\n', '<SCRIPT>x</SCRIPT>\n']) {
+    const result = run(r => `${r.trimEnd()}\n\n${snippet}`);
+    expect(result.status, snippet).toBe(1);
+    expect(result.stderr, snippet).toContain('HTML tags are not allowed');
+  }
+});
+
 it('reports usage errors', () => {
   expect(spawnSync(process.execPath, [SCRIPT]).status).toBe(2);
   expect(spawnSync(process.execPath, [SCRIPT, EXAMPLE, EXAMPLE]).status).toBe(2);

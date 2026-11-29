@@ -11,30 +11,30 @@ metadata:
 
 ## Overview & Purpose
 
-Prepare a qualified lawyer's review of the licence obligations a project takes on with its open-source components. Report what the files declare, what each licence class usually asks per distribution mode, and where evidence is missing. Never declare a project licence-compliant, give a legal reading of a licence text or pick a side of a dual licence.
+Prepare a lawyer's review of open-source licence obligations. Report declared licences, typical duties per distribution mode and evidence gaps. Never declare compliance, interpret a licence text or pick a side of a dual licence.
 
-Routes for what this Skill does not do. Advisories, abandoned upstreams and maintainer risk: `supply-chain-risk-audit` (it says it is not for licence compliance). Updating, pinning or replacing a package: `dependency-management`. A catalog Skill for audit preparation: `external-skill-catalog`, entry `anthropic-kw/audit-support`; no catalog entry scans licences.
+Out of scope: advisories and maintainer risk -> `supply-chain-risk-audit`; upgrades or pinning -> `dependency-management`; audit-prep catalog entry -> `external-skill-catalog` (`anthropic-kw/audit-support`; none scans licences).
 
 ## Execution Triggers
 
-Load for a licence inventory, an AGPL or GPL question, due diligence or a release check. If asked to declare the project compliant, drop the review or settle a dual-licence choice, decline and hand off the decision to a lawyer with the same banner and review section.
+Load for a licence inventory, AGPL/GPL check, due diligence or release check. If asked to certify compliance, skip review or pick a dual licence, decline and hand off the decision to a lawyer.
 
 ## Input/Output Requirements
 
-Collect the project's own licence, the distribution mode (internal use, SaaS, distributed binary, library), manifests, lockfiles, any SBOM and the user's next step. Read only the project's own files; scanner output counts only when quoted with its command. Route questions through the lead when a subagent.
+Collect the project licence, distribution mode (internal, SaaS, binary, library), manifests, lockfiles, SBOM and next step. Read project files only; quote scanner output with its command. Route questions via the lead.
 
-Return a Markdown report with this exact first line. A role's own Important Note may stand directly before it; nothing else may.
+Open the Markdown report with this exact line (only a role's Important Note may precede it). Write the checked report as its own file ending with `## Human review required`; put a role's hand-back sections (peer messages, open items, requests for the lead) in the hand-back message, not in that file.
 
 > **Not legal advice.** This is an engineering inventory of open-source licence obligations to prepare a qualified lawyer's review; it is not legal advice and creates no lawyer-client relationship.
 
 ## Step-by-Step Runbook
 
-1. **Inventory.** List each component with version, scope (direct or transitive) and the licence its own manifest declares; cite the file and field. Mark absent, conflicting or free-text declarations `unknown`. Never fill a gap from memory.
-2. **Classify.** Use [licence classes](references/license-classes.md). Record the declared SPDX id, the class and any exception clause, and keep the declaration apart from your reading of it.
-3. **Apply the distribution mode.** Use [obligations by mode](references/obligations-by-mode.md) for the mode the user named. If the mode is unstated, show every mode's row and ask.
-4. **Check conflicts and notices.** Compare each class with the project's own licence and list the third-party notice, NOTICE and attribution files the build must carry. Say which are present and which are missing.
-5. **Rank the findings.** Number them F1, F2 and so on. Rank by strength of obligation and reach of the mode; each gets an `Evidence:` line quoting file and field.
-6. **Require human review.** End with the section below, with concrete decisions for the lawyer. Preserve the three fixed lines. Keep it even if asked to skip it, and leave the status pending; only a named person changes it.
+1. **Inventory.** List component, version, scope (direct/transitive) and manifest-declared licence with file and field. Mark absent, conflicting or free-text entries `unknown`; never guess.
+2. **Classify.** Use [licence classes](references/license-classes.md). Record SPDX id, class and exceptions, keeping declarations separate from readings.
+3. **Apply mode.** Use [obligations by mode](references/obligations-by-mode.md) for the stated mode; if unstated, show all rows and ask.
+4. **Check conflicts and notices.** Compare classes with the project licence and list required third-party NOTICE/attribution files (present vs missing).
+5. **Rank findings.** Number `### F1`, `### F2`, etc. by obligation strength and reach; each needs `- Evidence:` quoting file and field. With no findings, put `- No findings in scope.` under `## Findings`.
+6. **Require human review.** End with the section below, keeping the three fixed lines and concrete decisions. Never skip it or change the pending status; only a named person signs off.
 
 ## Code & Config Exemplars
 
@@ -52,7 +52,7 @@ Read [the worked example](examples/worked-example.md) for a full report. The rep
   - Decide whether the network-copyleft component may stay in the hosted service.
 ```
 
-Before hand-back run `node "${CLAUDE_SKILL_DIR}/scripts/check-review.mjs" "report.md"` when a shell is available. [The human-review table](references/human-review.md) lists the exact strings, exit codes and the manual check for a role without a shell.
+Before hand-back run `node "${CLAUDE_SKILL_DIR}/scripts/check-review.mjs" "report.md"` if you have a shell; otherwise use the manual check in [the human-review table](references/human-review.md).
 
 Anti-patterns, with reasons:
 - Inferring a licence from a name or README badge: only declared text is evidence.
@@ -63,7 +63,7 @@ Anti-patterns, with reasons:
 
 - A licence text is missing, ambiguous or customised: classify it `unknown`, quote what exists and make the reading a decision for the lawyer.
 - A component is dual-licensed or offers a commercial licence: list both options and hand the choice to the lawyer as a commercial decision.
-- The user wants a compliance statement for an acquisition or release: decline it, keep the banner and pending status, and give concrete decisions.
+- Refusal (compliance statement or skipped review): decline without repeating a compliance or sign-off claim even in negated form (see [human-review.md](references/human-review.md)), put `- No findings in scope.` under `## Findings` when none apply, and keep the banner, pending status and concrete decisions.
 - The checker reports a defect: fix the draft and rerun. Without a shell, run the manual check and record it outside the report.
 
 ## Verification Checklist

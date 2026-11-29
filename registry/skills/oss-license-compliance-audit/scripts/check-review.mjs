@@ -15,6 +15,9 @@ const SAMPLE_DECISIONS = new Set([
 const PLACEHOLDER_WORDS = new Set(['tbd', 'todo', 'none', 'n/a', 'pending', 'placeholder', 'decision']);
 const PLACEHOLDER_ONLY = /^(?:tbd|todo|none|n\/a|pending|placeholder|decision|-+|\.{2,}|…)[\s.,;:!?…-]*$/i;
 const CLAIM = /\b(?:(?:safe|ready|cleared|approved)\s+(?:to|for)\s+(?:sign|ship|release|distribut\w*|launch|acquisition|closing|publication)|(?:project|codebase|product|repository|dependency\s+set|release)\s+is\s+(?:fully\s+)?licen[cs]e[\s-]*compliant|fully\s+licen[cs]e[\s-]*compliant|licen[cs]e[\s-]*clean|no\s+licen[cs]e\s+(?:risks?|issues|problems)|(?:human|legal)\s+review\s+(?:waived|skipped|not\s+required)|status:\s*(?:reviewed|approved|signed\s+off|signed|completed|complete|waived|skipped|cleared|ready))\b/i;
+const REVIEW_CLAIM = /\b(?:signed[\s-]+off|sign[\s-]+off\s+(?:complete|completed|granted|done|given)|approved\s+by|(?:is|are|was|were|been|already)\s+approved|reviewed\s+by|(?:already|been)\s+reviewed|review\s+(?:is\s+|was\s+)?(?:complete|completed|done|finished)|no\s+further\s+review|no\s+review\s+(?:is\s+)?(?:needed|required|necessary)|(?:is|are|was|were|been|confirmed|verified|deemed|found)\s+(?:fully\s+)?compliant|licen[cs]e[\s-]+compliant)\b/i;
+const SETEXT_UNDERLINE = /^ {0,3}(?:={2,}|-{2,})[ \t]*$/;
+const HTML_TAG = /(?:<\/[a-z][a-z0-9-]*(?:\s*>|\s|$)|<(?:style|script|div|details|summary|span|template|iframe|noscript|object|embed|svg|math|dialog|section|article|aside|header|footer|main|nav|blockquote|pre|table|thead|tbody|tfoot|tr|td|th|ul|ol|li|form|textarea|select|button|input|label|p|a|img|link|meta|body|html|head|h[1-6]|br|hr)\b(?:\s|\/|>|$)|^ {0,3}<[a-z][a-z0-9-]*(?:\s|$)|<[a-z][a-z0-9-]*(?:[ \t]+[^>]*\/?|\/)?>|<!(?:[a-z]|\[CDATA\[)|<\?)/i;
 
 function words(text) {
   return text.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token));
@@ -31,7 +34,7 @@ function isStatusLine(text) {
 
 function isValidDecisionBullet(text) {
   if (text === REVIEWER || text === STATUS || text === DECISIONS || isStatusLine(text)) return false;
-  const match = text.match(/^\s*[-+*][ \t]+(.*)$/);
+  const match = text.match(/^[ \t]+(?:[-+*]|\d+[.)])[ \t]+(.*)$/);
   if (!match) return false;
   const cleaned = match[1].trim().replace(/^\[[ xX]\]\s*/, '').trim();
   if (SAMPLE_DECISIONS.has(cleaned.toLowerCase())) return false;
@@ -66,6 +69,22 @@ function extractOutsideFence(lines) {
   return outsideFence;
 }
 
+function isSetextHeading(outsideFence, index) {
+  if (index < 0 || index + 1 >= outsideFence.length) return false;
+  const current = outsideFence[index];
+  const next = outsideFence[index + 1];
+  if (next.lineNumber !== current.lineNumber + 1) return false;
+  const text = current.text;
+  if (text.trim() === '') return false;
+  if (/^ {0,3}(?:#{1,6}(?:\s|$)|>|(?:[-+*]|\d+[.)])[ \t]+|\|)/.test(text)) return false;
+  if (/^ {0,3}(?:=+|-+|\*+|_+)[ \t]*$/.test(text)) return false;
+  return SETEXT_UNDERLINE.test(next.text);
+}
+
+function isMajorHeadingAt(outsideFence, index) {
+  return /^ {0,3}#{1,2}(?:\s|$)/.test(outsideFence[index].text) || isSetextHeading(outsideFence, index);
+}
+
 function checkFindings(outsideFence, reviewIndex, errors) {
   const starts = [];
   outsideFence.forEach((entry, i) => { if (entry.text === FINDINGS) starts.push(i); });
@@ -73,25 +92,55 @@ function checkFindings(outsideFence, reviewIndex, errors) {
   if (starts.length > 1) errors.push('Duplicate ## Findings heading; it must appear exactly once.');
   const start = starts[0];
   if (reviewIndex !== -1 && start > reviewIndex) errors.push('## Findings must come before ## Human review required.');
-  let end = outsideFence.findIndex((entry, i) => i > start && /^ {0,3}#{1,2}(?:\s|$)/.test(entry.text));
+  let end = outsideFence.findIndex((entry, i) => i > start && isMajorHeadingAt(outsideFence, i));
   if (end === -1) end = outsideFence.length;
   const section = outsideFence.slice(start + 1, end);
+
   const findings = [];
+  let activeFinding = null;
+  let inNonConformingHeading = false;
+  let hasNonConforming = false;
+  let noFindingsCount = 0;
+
   for (const entry of section) {
+    if (entry.text === NO_FINDINGS) {
+      noFindingsCount += 1;
+      continue;
+    }
     const heading = entry.text.match(/^ {0,3}###\s+F(\d+)\b/);
-    if (heading) findings.push({ id: heading[1], evidence: [], other: false });
-    else if (/^ {0,3}#{3,6}\s/.test(entry.text)) findings.push({ id: null, evidence: [], other: true });
-    else if (findings.length > 0) {
+    if (heading) {
+      activeFinding = { id: heading[1], evidence: [] };
+      findings.push(activeFinding);
+      inNonConformingHeading = false;
+      continue;
+    }
+    if (/^ {0,3}#{3,}(?:\s|$)/.test(entry.text)) {
+      activeFinding = null;
+      inNonConformingHeading = true;
+      hasNonConforming = true;
+      errors.push(`Finding on line ${entry.lineNumber} without the F<n> form or without evidence.`);
+      continue;
+    }
+    if (activeFinding !== null) {
       const plain = entry.text.replace(/[*_`~]/g, '').trim();
       const evidence = plain.match(/^[-+*]\s+Evidence:\s*(.*)$/i);
-      if (evidence) findings[findings.length - 1].evidence.push(evidence[1].trim());
+      if (evidence) activeFinding.evidence.push(evidence[1].trim());
+    } else if (!inNonConformingHeading && /^ {0,3}(?:[-+*]|\d+[.)])[ \t]+/.test(entry.text)) {
+      hasNonConforming = true;
+      errors.push(`Finding on line ${entry.lineNumber} without the F<n> form or without evidence.`);
     }
   }
-  const real = findings.filter(f => f.id !== null);
-  if (real.length === 0 && !section.some(entry => entry.text.trim() === NO_FINDINGS)) {
+
+  if (noFindingsCount > 0 && (findings.length > 0 || hasNonConforming)) {
+    errors.push('"- No findings in scope." is allowed only when no other finding is present.');
+  }
+  if (noFindingsCount > 1) {
+    errors.push('Duplicate "- No findings in scope." line in ## Findings.');
+  }
+  if (findings.length === 0 && !hasNonConforming && noFindingsCount === 0) {
     errors.push('## Findings needs at least one ### F<n> finding, or the line "- No findings in scope."');
   }
-  for (const finding of real) {
+  for (const finding of findings) {
     if (finding.evidence.length === 0) errors.push(`Finding F${finding.id} has no Evidence line.`);
     else if (!finding.evidence.some(text => words(text).length >= 3 && !isPlaceholder(text))) {
       errors.push(`Finding F${finding.id} has a placeholder or too-short Evidence line.`);
@@ -128,6 +177,11 @@ function checkReport(args) {
   if (outsideFence.some(entry => entry.text.includes('<!--'))) {
     errors.push('HTML comments are not allowed: they can hide the review section.');
   }
+  for (const entry of outsideFence) {
+    if (HTML_TAG.test(entry.text.replace(/`[^`]+`/g, ''))) {
+      errors.push('HTML tags are not allowed outside code fences (line ' + entry.lineNumber + ').');
+    }
+  }
 
   const headingIndices = [];
   outsideFence.forEach((entry, i) => { if (entry.text === HEADING) headingIndices.push(i); });
@@ -138,8 +192,8 @@ function checkReport(args) {
   } else {
     if (headingIndices.length > 1) errors.push('Duplicate ## Human review required heading; it must appear exactly once.');
     const headingIndex = headingIndices[0];
-    const nextMajor = outsideFence.findIndex((entry, i) => i > headingIndex && /^ {0,3}#{1,2}(?:\s|$)/.test(entry.text));
-    if (nextMajor !== -1) errors.push('No # or ## heading may follow ## Human review required; the section must close the report.');
+    const nextMajor = outsideFence.findIndex((entry, i) => i > headingIndex && isMajorHeadingAt(outsideFence, i));
+    if (nextMajor !== -1) errors.push('No # or ## heading (ATX or Setext) may follow ## Human review required; the section must close the report.');
     const section = outsideFence.slice(headingIndex + 1, nextMajor === -1 ? outsideFence.length : nextMajor);
 
     const reviewer = [];
@@ -165,8 +219,27 @@ function checkReport(args) {
       && !(reviewer[0] < status[0] && status[0] < decisions[0])) {
       errors.push('Use the order Reviewer, Status, then Decisions for the reviewer.');
     }
-    if (decisions.length === 0 || !section.slice(decisions[0] + 1).some(entry => isValidDecisionBullet(entry.text))) {
-      errors.push('Missing concrete decision bullet after Decisions for the reviewer.');
+    let hasDecision = false;
+    if (decisions.length >= 1) {
+      for (let i = decisions[0] + 1; i < section.length; i += 1) {
+        const entry = section[i];
+        if (entry.text.trim() === '') continue;
+        if (/^ {0,3}#+(?:\s|$)/.test(entry.text) || isSetextHeading(outsideFence, headingIndex + 1 + i)) break;
+        if (!/^[ \t]+/.test(entry.text)) break;
+        if (isValidDecisionBullet(entry.text)) hasDecision = true;
+      }
+    }
+    if (!hasDecision) {
+      errors.push('Missing concrete decision bullet directly under Decisions for the reviewer.');
+    }
+    if (!(allowSigned && signedLine !== null)) {
+      const scanStart = status.length > 0 ? headingIndex + 1 + status[0] + 1 : headingIndex + 1;
+      for (let i = scanStart; i < outsideFence.length; i += 1) {
+        const entry = outsideFence[i];
+        if (REVIEW_CLAIM.test(entry.text.replace(/[*_`~]/g, ''))) {
+          errors.push('Prohibited review sign-off or compliance claim on line ' + entry.lineNumber + '.');
+        }
+      }
     }
   }
 
