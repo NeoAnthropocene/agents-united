@@ -2072,6 +2072,12 @@
       "skill": "workflow-explain",
       "source": "https://github.com/NeoAnthropocene/agents-united"
     },
+    "workflow-follow-pins": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "workflow-follow-pins"
+    },
     "workflow-frontend-audit": {
       "declaredLicence": "MIT",
       "provenance": "in-house",
