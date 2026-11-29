@@ -22,3 +22,18 @@ Only runs for entries where Phase 1 (Detect) reported `newer: true`.
 - **Any finding means `hold`**: If `Security.findings` is non-empty, Phase 4 (Decide) **must** record `decision: 'hold'` with the findings as `reason`. Never override a security finding to `bump` or `ready`.
 - **Incomplete evidence means `hold`**: If Evidence or Security failed, timed out, or returned no record for an entry with `newer: true`, record `decision: 'hold'` with reason `"evidence incomplete"`.
 - **D3 rule for Skill-repository bumps (`git-commit` & `policy.humanReview`)**: For any `git-commit` Skill-repository bump where `Evidence.changedPaths` lists changed scripts, CDN links, hooks or lockfiles (or where `policy.humanReview` is `true`), Phase 4 **must** record `decision: 'hold for review'` listing the changed paths — **never `"ready"`**.
+
+## Checks made in code before and after the agents (Plan 053 PIN-2 review)
+
+An agent's output is data. The Decide phase checks it and never takes `newer`, an age or a pass from an agent's word.
+
+- **Version values**: `latest` and the pin must match their kind: `npm` and `pypi` digits and dots with an optional semver or PEP 440 prerelease and optional `+build`; `github-release` tag `^[A-Za-z0-9._+-]{1,64}$`; `git-commit` 40 lowercase hex; `hf-file` revision 40 hex or `^[A-Za-z0-9._-]{1,64}$`. A value that fails is not used and holds the entry.
+- **Order** (`npm`, `pypi`): numeric release parts, a release beats its prereleases. `latest` lower than or equal to the pin -> **hold** (`not newer`); a prerelease over a stable pin, or a pair the code cannot order -> **hold for review**. The agent's `newer` is ignored when the code can decide.
+- **Age floors**: `npm` and `pypi` 14 days, `github-release` `leejet/stable-diffusion.cpp` 7 days; effective age is the larger of the floor and `policy.minAgeDays`. A missing or malformed `policy` (no cadence, non-integer `minAgeDays`) holds (`policy missing`). Only `securityFix` skips the wait.
+- **Status**: the bump keeps the entry's `status`; a `candidate` stays a `candidate` (`bump (stays candidate)`) until a person promotes it.
+- **Whole-token edits**: the pinned value must occur exactly once in each `usedBy` text, bounded so that it does not sit inside `10.18.0` or run on into `0.18.01` or `0.18.0-beta.1`; zero or several occurrences hold for review (`match ambiguous`). The prepare agent is told to change nothing in a file whose `from` text does not occur exactly once.
+- **Pinned lines**: an id that embeds the pinned version (`react-19-0-0`, `remotion-4-0-541`, `three-0-180-0`, `playwright-1-62`) is a deliberate line: **hold for review** (`pinned line; a new line is a new entry`); so are two records in one run that share a `name`.
+- **Skill repositories and models**: every `git-commit` bump is **hold for review** whatever `changedPaths` says (it lists them when present); `github-release` needs a 40-hex `latestCommit` (`commit missing`); every `hf-file` bump is **hold for review** because the bytes and SHA-256 move with the stack file row.
+- **Evidence incomplete** also covers an empty Evidence `evidence` list or an empty Security `checks` list, not only a missing result.
+- **Remote services**: `newer: false` -> **keep** (`read on <readOn or today>`); `newer: true` -> **hold for review**. An unknown `kind` -> **hold**.
+- **Text**: control characters are stripped and each string capped at 300 characters, each list at 20 items, before anything reaches the prepare prompt or the report. The prepare agent's command limit is a prompt rule, not a sandbox, so the maintainer reviews the diff.
