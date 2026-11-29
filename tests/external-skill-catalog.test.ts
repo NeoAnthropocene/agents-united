@@ -50,6 +50,7 @@ interface TestedPinEntry {
   name: string;
   source: string;
   pin?: { commit?: string };
+  policy?: { cadence?: string; humanReview?: boolean };
   status: string;
   usedBy?: { path: string; match: string }[];
 }
@@ -272,6 +273,7 @@ describe('visibility, licences and the wiring around the entries', () => {
 
 describe('the tested-pins rows of the sources', () => {
   const SOURCES_PATH = 'registry/skills/external-skill-catalog/sources.json';
+  const SOURCES_TEXT = fs.readFileSync(path.join(ROOT, SOURCES_PATH), 'utf8');
   const testedPins = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'registry', 'tested-pins.json'), 'utf8'),
   ) as { entries: TestedPinEntry[] };
@@ -287,9 +289,11 @@ describe('the tested-pins rows of the sources', () => {
       expect(entry.pin?.commit, `${id}: pin.commit`).toBe(source.commit);
       expect(['current', 'candidate'], `${id}: status`).toContain(entry.status);
       const hasSourcesUse = (entry.usedBy ?? []).some(
-        use => use.path === SOURCES_PATH && use.match.includes(source.commit),
+        use => use.path === SOURCES_PATH && use.match.includes(source.commit) && SOURCES_TEXT.includes(use.match),
       );
-      expect(hasSourcesUse, `${id}: usedBy row for ${SOURCES_PATH} containing ${source.commit}`).toBe(true);
+      expect(hasSourcesUse, `${id}: usedBy row for ${SOURCES_PATH} whose match contains ${source.commit} and is in the file`).toBe(true);
+      expect(entry.policy?.cadence, `${id}: git-commit pins are reviewed monthly (ADR 0085)`).toBe('monthly');
+      expect(entry.policy?.humanReview, `${id}: a Skill-repository bump waits for a person (ADR 0085)`).toBe(true);
     }
   });
 
