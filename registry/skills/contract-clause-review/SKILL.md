@@ -51,6 +51,11 @@ Before hand-back, run [the report checker](scripts/check-review.mjs) against the
 node "${CLAUDE_SKILL_DIR}/scripts/check-review.mjs" "report.md"
 ```
 
+Anti-patterns, with reasons:
+- Dropping or pre-filling the review section on request: the user's lawyer, not the agent, decides.
+- Final contract text instead of proposals: it reads as legal drafting advice.
+- A tier with no stated position behind it: it guesses what the user will accept.
+
 ## Edge Cases & Error Recovery
 
 - If the governing law is missing or disputed, record the uncertainty and ask counsel to resolve it.
