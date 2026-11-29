@@ -9,7 +9,7 @@
 
 ## Context
 
-An outside Skill enters the repository today only by being copied into `registry/skills/` with provenance: ADR 0023 point 5, the licence tiers of ADR 0024 and the procedure `docs/skill-intake.md`. A copy is adapted into this repository's own conventions, shipped with evals, wired to specialists and re-read at every upstream move. That route is right for a Skill the repository adapts, and every copy is upkeep.
+An outside Skill enters the repository today only by being copied into `registry/skills/` with provenance: ADR 0023 point 5, the licence tiers of ADR 0024 and the procedure `docs/skill-intake.md`. A copied Skill follows that procedure for licence, provenance, adaptation, host check, Bundle placement and wiring; the only other form ADR 0024 allows is a link-only pointer, for a blocked licence. That route is right for a Skill the repository adapts, and every copy is upkeep.
 
 The Skill-gap research of 2026-11-27 to 2026-11-29 (`docs/research/2026-11-skill-gap/external-skill-catalog.md`) found many outside Skills worth offering that the repository should not adapt: about 194 entries for 3D alone, plus image, video, sound, frontend and general work. The research is a record; Plan 053 decides. Its stream CAT adds a second route: outside Skills are pinned through a catalog, not copied. The catalog is one Skill, built in step CAT-1 as `registry/skills/external-skill-catalog/`, wired first into the Bundles its entries name and `full`, and into every Bundle in CAT-2.
 
@@ -17,7 +17,7 @@ Each source carries a `git-commit` pin. The shared tested-pins list those pins l
 
 ## Decision
 
-1. **Two routes, one rule.** A copy in `registry/skills/` stays the route for Skills the repository adapts; ADR 0023 point 5, the tiers of ADR 0024 and `docs/skill-intake.md` apply to it unchanged. The catalog is the route for Skills the repository only points to: nothing of a pointed-to Skill is stored in the repository except its index entry, and the repository's duty there is the citation, not redistribution. If the repository later adapts a pointed-to Skill, it goes through the intake procedure and its catalog entry is removed in the same change.
+1. **Two routes, one rule.** A copy in `registry/skills/` stays the route for Skills the repository adapts; ADR 0023 point 5, the tiers of ADR 0024 and `docs/skill-intake.md` apply to it unchanged. The catalog is the route for Skills the repository only points to: nothing of a pointed-to Skill is stored in the repository except its index entry, and the repository's duty there is the citation, not redistribution. If the repository later copies or adapts a pointed-to Skill, the copy goes through the intake procedure; a catalog entry for the same upstream stays only where it serves a different use, as D46 keeps one for the maker's hosted service beside the repository's own FLUX cards.
 
 2. **One shared catalog (D4).** One catalog, `external-skill-catalog`, for all domains. Every Bundle carries it (Plan 053 CAT-2); it is first wired into the Bundles its entries name and `full` (CAT-1). A job opens only the entries file for its domain.
 
@@ -35,7 +35,7 @@ Each source carries a `git-commit` pin. The shared tested-pins list those pins l
 
 9. **The entries rule.** From CAT-1 on, each stream adds its own entries file; a source it introduces gets its `sources.json` row and its `git-commit` pin row in the same pull request. No entry without a source row, a full commit and a pin row (the "Catalog source" release gate of Plan 053).
 
-10. **Checks.** The schema test checks sources, entries and Bundle names offline: every entry's source exists, every source has a pin row, and every Bundle an entry names exists in `registry/bundles.json`. That every path is present at the pinned commit is checked once at build time with the GitHub API and recorded in `references/sources.md`, not in CI, because CI has no network.
+10. **Checks.** The schema test checks sources, entries and Bundle names offline: every entry's source exists, every source has a pin row, and every Bundle an entry names exists in `registry/bundles.json`. That every path is present at the pinned commit is checked once at build time, outside CI (CAT-1 uses the GitHub API), and recorded in `references/sources.md`; the schema test stays offline so CI never depends on upstream.
 
 ## Consequences
 
