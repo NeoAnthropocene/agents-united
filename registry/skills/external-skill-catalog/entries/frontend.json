@@ -100,6 +100,30 @@
         "state-driven-ui-animation"
       ],
       "modality": "frontend"
+    },
+    {
+      "id": "vercel-ui/ui-sdk",
+      "source": "vercel-ui",
+      "path": "packages/core/skills/ui-sdk",
+      "visible": false,
+      "hiddenReason": "Opened only through ui-sdk-on-demand, released in UI-2 not before 2026-12-13 (D35).",
+      "useWhen": "Interactive components (select, combobox, dialog, menu, tree, date picker, drag and drop) in React 19+, Vue 3.5+, Svelte 5.33+, Solid 2 or plain HTML, opened through the in-house Skill ui-sdk-on-demand.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "ui-sdk-on-demand",
+        "frontend-component-design"
+      ],
+      "modality": "frontend"
     }
   ]
 }

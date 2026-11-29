@@ -17,7 +17,10 @@ Cite the upstream repository and full commit. Keep the licence file and any appl
 | `grafana-skills` | `grafana/skills` | `8fb72a527961f05e708f53d2a0500709e12d7970` | 2026-10-27 | 2026-11-29 | Apache-2.0 | `LICENSE` | Keep the copyright and licence notices with the files. |
 | `marketingskills` | `coreyhaines31/marketingskills` | `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64` | 2026-11-26 | 2026-11-29 | MIT | `LICENSE` | Keep the copyright and licence notices with the files. |
 | `anthropic-knowledge-work` | `anthropics/knowledge-work-plugins` | `5e504ae11498f2b8daa30d86b7dab97b2ecd8092` | 2026-11-23 | 2026-11-29 | Apache-2.0 | `LICENSE` | Keep the copyright and licence notices with the files. |
+| `vercel-ui` | `vercel-labs/ui` | `308522b1be92bde6d0137a5058ccd264a88e5f57` | 2026-11-29 | 2026-11-29 | Apache-2.0 | `LICENSE` | Copyright 2026 Vercel, Inc. Keep the licence and notices with the files. The package's own Skill is read from `node_modules` or fetched at this commit, never copied. The entry is hidden until UI-2 (D35). |
 
 ## Build check, 2026-11-29
 
 The team lead verified the pins with the GitHub API at 20:16 UTC on 2026-11-29. All 13 pinned commits existed, and each default branch HEAD equalled its pin, unchanged since the research read earlier that day. All 29 entry paths existed at their pins, including every item in each `fetch` and `scripts.readBeforeRun` list. This was a build-time check. CI uses only local catalog files.
+
+The team lead re-read `vercel-ui` at about 22:50 UTC on 2026-11-29. The release tag of `0.1.0-beta.20` points at the pinned commit, which is not the default-branch HEAD: `main` is 12 commits ahead, none touching `packages/core/skills/`. The entry path and its `SKILL.md` and `references/` exist at the pin, and the repository `LICENSE` is Apache-2.0 (11,343 bytes).

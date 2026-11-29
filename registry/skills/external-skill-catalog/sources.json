@@ -117,6 +117,15 @@
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
       "cadence": "monthly"
+    },
+    "vercel-ui": {
+      "repo": "vercel-labs/ui",
+      "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
     }
   }
 }

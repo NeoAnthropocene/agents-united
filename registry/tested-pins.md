@@ -18,6 +18,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | executeautomation-playwright-mcp-server | @executeautomation/playwright-mcp-server | 1.0.12 | current | MIT | 2025-12-12 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
 | firecrawl-mcp | firecrawl-mcp | 3.27.3 | current | MIT | 2026-10-02 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
 | gltf-validator | gltf-validator | 2.0.0-dev.3.10 | current | Apache-2.0 | 2024-10-22 | 2026-11-29 | 2026-12-06 | registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs<br>registry/skills/3d-asset-review/scripts/inspect-glb.mjs<br>registry/skills/3d-design-direction/assets/3d.example.json |
+| jsdom | jsdom | 31.0.1 | candidate | MIT | 2026-11-13 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/references/test-set.md |
 | mcp-image | mcp-image | 0.18.0 | current | MIT | 2026-10-08 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md<br>registry/skills/mcp-setup/assets/claude-desktop-image-gen.mcp.template.json<br>registry/skills/image-generation/references/parameters.md<br>registry/skills/image-generation/references/providers.md |
 | playwright-1-57 | playwright | 1.57.0 | current | Apache-2.0 | 2025-11-25 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
 | playwright-1-62 | playwright | 1.62.1 | current | Apache-2.0 | 2026-07-30 | 2026-11-29 | 2026-12-06 | registry/skills/native-motion-production/scripts/render-native.mjs<br>registry/skills/native-motion-production/references/runtime.md<br>registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs<br>registry/skills/3d-design-direction/assets/3d.example.json |
@@ -26,7 +27,12 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | remotion-4-0-539 | remotion, @remotion/bundler, @remotion/renderer, @remotion/cli | 4.0.539 | current | LicenseRef-Remotion (Remotion licence (LICENSE.md at the tag); company use may need a paid licence) | 2026-10-26 | 2026-11-29 | 2026-12-06 | registry/skills/remotion-production/scripts/project.mjs<br>registry/skills/remotion-production/references/preflight.md<br>registry/skills/remotion-production/references/runtime.md |
 | remotion-4-0-540 | remotion, @remotion/bundler, @remotion/renderer, @remotion/cli | 4.0.540 | current | LicenseRef-Remotion (Remotion licence (LICENSE.md at the tag); company use may need a paid licence) | 2026-11-02 | 2026-11-29 | 2026-12-06 | registry/skills/remotion-production/scripts/project.mjs<br>registry/skills/remotion-production/assets/license-review.example.json<br>registry/skills/remotion-production/references/runtime.md<br>registry/skills/remotion-production/references/preflight.md |
 | remotion-4-0-541 | remotion, @remotion/bundler, @remotion/renderer, @remotion/cli | 4.0.541 | current | LicenseRef-Remotion (Remotion licence (LICENSE.md at the tag); company use may need a paid licence) | 2026-11-05 | 2026-11-29 | 2026-12-06 | registry/skills/remotion-production/scripts/project.mjs<br>registry/skills/remotion-production/references/runtime.md<br>registry/skills/remotion-production/references/preflight.md |
+| testing-library-dom | @testing-library/dom | 10.4.2 | candidate | MIT | 2026-09-13 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/references/test-set.md |
+| testing-library-react | @testing-library/react | 16.3.3 | candidate | MIT | 2026-08-27 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/references/test-set.md |
+| testing-library-user-event | @testing-library/user-event | 14.6.13 | candidate | MIT | 2026-11-18 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/references/test-set.md |
 | three-0-180-0 | three | 0.180.0 | current | MIT | 2025-09-03 | 2026-11-29 | 2026-12-06 | registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs<br>registry/skills/threejs-scene-production/references/contract.md<br>registry/skills/3d-design-direction/assets/3d.example.json |
+| ui-sdk | @ui-sdk/core, @ui-sdk/react, @ui-sdk/vue, @ui-sdk/svelte, @ui-sdk/solid, @ui-sdk/web | 0.1.0-beta.20 | candidate | Apache-2.0 (Copyright 2026 Vercel, Inc.; the beta is subject to the Vercel beta terms (upstream README)) | 2026-11-29 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/SKILL.md<br>registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md<br>registry/skills/ui-sdk-on-demand/references/no-build.md<br>registry/skills/ui-sdk-on-demand/references/source.md |
+| vitest | vitest | 5.1.2 | candidate | MIT | 2026-11-25 | 2026-11-29 | 2026-12-06 | registry/skills/ui-sdk-on-demand/references/test-set.md |
 
 ## pypi
 
@@ -53,6 +59,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | stripe-ai | stripe/ai | d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da | current | MIT | 2026-11-25 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | trailofbits-skills | trailofbits/skills | 149d7b21f4067765b82e67029730b42d228ef4b4 | current | CC-BY-SA-4.0 | 2026-11-12 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | vercel-agent-skills | vercel-labs/agent-skills | 5a37a6329fbad3666c3207392a6a7c0110e92efb | current | NOASSERTION (MIT claimed in frontmatter; no LICENSE file in repo) | 2026-11-20 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| vercel-ui | vercel-labs/ui | 308522b1be92bde6d0137a5058ccd264a88e5f57 | candidate | Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 
 ## Exemptions
 

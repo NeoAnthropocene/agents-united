@@ -1210,6 +1210,284 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "The host is projects.blender.org (Gitea), not GitHub; kind github-release is the schema's release kind. Assets v1.0.3: blender-1.0.3.mcpb (5,500,672 bytes) and mcp-1.0.3.zip (17,975 bytes); no SHA-256 is published and the assets were not downloaded, so pin.assets is left out. Opt-in card only; not part of the 3D designer or agency-3d-production (ADR 0089)."
+    },
+    {
+      "id": "ui-sdk",
+      "kind": "npm",
+      "name": "@ui-sdk/core",
+      "source": "https://www.npmjs.com/package/@ui-sdk/core",
+      "pin": {
+        "version": "0.1.0-beta.20",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Copyright 2026 Vercel, Inc.; the beta is subject to the Vercel beta terms (upstream README)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.js"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "npm pack @ui-sdk/web@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/source.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: all six packages (@ui-sdk/core, react, vue, svelte, solid, web) have latest and beta at 0.1.0-beta.20 and no newer version; beta.20 published 2026-11-29 between 12:08 and 12:10 UTC (beta.19 on 2026-11-27); licence Apache-2.0",
+          "Integrity (npm dist.integrity): core sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==; react sha512-5Wko7qSDgKwbg40ynHDCt1VgYo1nZlmHOj+VSJruTOyJqRnvJ3sHUV21Bz6epsgAh0BapCGjpIoc3qdQviJ4ig==; vue sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==; svelte sha512-yTPItvmK97+7cMV6/4epsMj/xzwbNyRgf0G8C8Rm5rmTTN7IPmBSQ/uESUZUve8RQgdQjCRWaFO8lt2WGxiChg==; solid sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==; web sha512-1v5JyC6F2NIQw4epoBu9AvxcSCz1X0CEPtITKEAB8ItxO4UyEvLHmOX4LS659PfO0L1hu4JtObSjqlNNVWDiRg==",
+          "npm provenance attestations present on all six packages; no runtime dependencies; lifecycle scripts only test, build and typecheck (no install hooks)",
+          "GitHub read 2026-11-29: vercel-labs/ui tag @ui-sdk/web@0.1.0-beta.20 points at 308522b1be92bde6d0137a5058ccd264a88e5f57 (committed 2026-11-29T11:35:04Z); main is 12 commits ahead, none touching packages/core/skills/",
+          "Peer floors read: react and react-dom 19 or later with @types/react 19.2.10 or later; vue 3.5 or later; svelte 5.33 or later; solid-js 2 with @solidjs/web 2"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "packages": [
+        "@ui-sdk/react",
+        "@ui-sdk/vue",
+        "@ui-sdk/svelte",
+        "@ui-sdk/solid",
+        "@ui-sdk/web"
+      ],
+      "notes": "Release gate D35: current no earlier than 2026-12-13, after the real-install eval of UI-2."
+    },
+    {
+      "id": "vitest",
+      "kind": "npm",
+      "name": "vitest",
+      "source": "https://www.npmjs.com/package/vitest",
+      "pin": {
+        "version": "5.1.2",
+        "publishedAt": "2026-11-25"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "vitest@5.1.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 4 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "jsdom",
+      "kind": "npm",
+      "name": "jsdom",
+      "source": "https://www.npmjs.com/package/jsdom",
+      "pin": {
+        "version": "31.0.1",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "jsdom@31.0.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 16 days old on 2026-11-29. It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-react",
+      "kind": "npm",
+      "name": "@testing-library/react",
+      "source": "https://www.npmjs.com/package/@testing-library/react",
+      "pin": {
+        "version": "16.3.3",
+        "publishedAt": "2026-08-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/react@16.3.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-dom",
+      "kind": "npm",
+      "name": "@testing-library/dom",
+      "source": "https://www.npmjs.com/package/@testing-library/dom",
+      "pin": {
+        "version": "10.4.2",
+        "publishedAt": "2026-09-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/dom@10.4.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-user-event",
+      "kind": "npm",
+      "name": "@testing-library/user-event",
+      "source": "https://www.npmjs.com/package/@testing-library/user-event",
+      "pin": {
+        "version": "14.6.13",
+        "publishedAt": "2026-11-18"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/user-event@14.6.13"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 11 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "vercel-ui",
+      "kind": "git-commit",
+      "name": "vercel-labs/ui",
+      "source": "https://github.com/vercel-labs/ui",
+      "pin": {
+        "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "308522b1be92bde6d0137a5058ccd264a88e5f57"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 at about 22:50 UTC: the release tag of 0.1.0-beta.20 points at this commit (committed 2026-11-29T11:35:04Z, 'chore: version packages (beta)'); the default branch is 12 commits ahead, none touching packages/core/skills/; root licence Apache-2.0 (LICENSE, 11,343 bytes); the catalog entry path packages/core/skills/ui-sdk holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "notes": "Source of external-skill-catalog (Plan 053 UI-1); fetched on demand at this commit, never copied. Moves with the ui-sdk npm entry; release gate D35, not before 2026-12-13."
     }
   ],
   "exemptions": [
