@@ -1,0 +1,74 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "business",
+  "entries": [
+    {
+      "id": "marketingskills/pricing",
+      "source": "marketingskills",
+      "path": "skills/pricing",
+      "visible": true,
+      "useWhen": "Pricing model, tier structure and pricing-page teardown.",
+      "bundles": [
+        "business-financial-modeling",
+        "product-led-growth"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "evals/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "conversion-funnel-optimization"
+      ],
+      "modality": "business"
+    },
+    {
+      "id": "marketingskills/competitor-profiling",
+      "source": "marketingskills",
+      "path": "skills/competitor-profiling",
+      "visible": true,
+      "useWhen": "Dated competitor profiles from public sources.",
+      "bundles": [
+        "business-market-intelligence"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "evals/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "workflow-ux-strategy-benchmark"
+      ],
+      "modality": "business"
+    },
+    {
+      "id": "anthropic-kw/variance-analysis",
+      "source": "anthropic-knowledge-work",
+      "path": "finance/skills/variance-analysis",
+      "visible": true,
+      "useWhen": "Budget versus actual variance with a narrative.",
+      "bundles": [
+        "business-financial-modeling"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [],
+      "modality": "business"
+    }
+  ]
+}

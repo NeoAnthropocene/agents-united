@@ -1,0 +1,27 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "compliance",
+  "entries": [
+    {
+      "id": "anthropic-kw/audit-support",
+      "source": "anthropic-knowledge-work",
+      "path": "finance/skills/audit-support",
+      "visible": true,
+      "useWhen": "SOX 404 control testing and sample selection.",
+      "bundles": [
+        "secops-compliance-grc"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "security-audit"
+      ],
+      "modality": "compliance"
+    }
+  ]
+}

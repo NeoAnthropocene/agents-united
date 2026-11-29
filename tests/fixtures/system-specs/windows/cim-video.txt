@@ -1,0 +1,2 @@
+Intel(R) UHD Graphics 770|31.0.101.5590
+NVIDIA GeForce RTX 4060 Laptop GPU|32.0.15.6636
