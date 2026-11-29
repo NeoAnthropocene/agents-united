@@ -28,6 +28,24 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | markitdown-mcp | markitdown-mcp | 0.0.1a7 | current | MIT | 2026-09-14 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
 
+## git-commit
+
+| Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| anthropic-knowledge-work | anthropics/knowledge-work-plugins | 5e504ae11498f2b8daa30d86b7dab97b2ecd8092 | current | Apache-2.0 | 2026-11-23 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| anthropics-skills | anthropics/skills | e4bb5d960d87126ff3b3a8af1a104b7db67560ba | current | NOASSERTION (per Skill; no top-level LICENSE (mcp-builder ships its own Apache-2.0 LICENSE.txt)) | 2026-11-16 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| awslabs-agent-plugins | awslabs/agent-plugins | 75bc18083908882369791b98b2ae9a855cc5e4b0 | current | Apache-2.0 | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| cloudflare-skills | cloudflare/skills | ff191de7d903788eceaf516a514ae7d3b56b924a | current | Apache-2.0 | 2026-11-24 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| expo-skills | expo/skills | 8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2 | current | MIT | 2026-11-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| grafana-skills | grafana/skills | 8fb72a527961f05e708f53d2a0500709e12d7970 | current | Apache-2.0 | 2026-10-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| hashicorp-agent-skills | hashicorp/agent-skills | 5e30fa5c867ba6777c37e4206babfd08049c396f | current | MPL-2.0 | 2026-11-04 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| huggingface-skills | huggingface/skills | aafb3adfb80951cc90836cc6fd17bb345aa49eef | current | Apache-2.0 | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| marketingskills | coreyhaines31/marketingskills | 2bf95edb4ebd37198ab7fd18b99ba95c2145ec64 | current | MIT | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| mattpocock-skills | mattpocock/skills | 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777 | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| stripe-ai | stripe/ai | d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da | current | MIT | 2026-11-25 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| trailofbits-skills | trailofbits/skills | 149d7b21f4067765b82e67029730b42d228ef4b4 | current | CC-BY-SA-4.0 | 2026-11-12 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| vercel-agent-skills | vercel-labs/agent-skills | 5a37a6329fbad3666c3207392a6a7c0110e92efb | current | NOASSERTION (MIT claimed in frontmatter; no LICENSE file in repo) | 2026-11-20 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+
 ## Exemptions
 
 | Path | Text | Reason |

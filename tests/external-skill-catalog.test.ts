@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
  * on demand at pinned commits. This suite is offline: it reads only repository files. The pins were
  * verified once at build time with the GitHub API and are recorded in the skill's
  * references/sources.md ("Build check, 2026-11-29"); nothing here fetches anything, and CI never
- * re-reads the upstream repositories. The `git-commit` rows of the tested-pins list are a later step
- * (PIN-1) and are deliberately not required here.
+ * re-reads the upstream repositories. Each source also has a `git-commit` row in
+ * `registry/tested-pins.json`.
  */
 
 const ROOT = process.cwd();
@@ -42,6 +42,16 @@ interface CatalogEntry {
   licenceFile?: unknown;
   licenceClass?: unknown;
   licenceNote?: unknown;
+}
+
+interface TestedPinEntry {
+  id: string;
+  kind: string;
+  name: string;
+  source: string;
+  pin?: { commit?: string };
+  status: string;
+  usedBy?: { path: string; match: string }[];
 }
 
 const sourcesFile = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, 'sources.json'), 'utf8')) as {
@@ -257,5 +267,42 @@ describe('visibility, licences and the wiring around the entries', () => {
       expect(text.includes(id), `references/sources.md does not name ${id}`).toBe(true);
       expect(text.includes(source.commit), `references/sources.md does not name the commit of ${id}`).toBe(true);
     }
+  });
+});
+
+describe('the tested-pins rows of the sources', () => {
+  const SOURCES_PATH = 'registry/skills/external-skill-catalog/sources.json';
+  const testedPins = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'registry', 'tested-pins.json'), 'utf8'),
+  ) as { entries: TestedPinEntry[] };
+
+  it('gives every catalog source a matching git-commit row in registry/tested-pins.json', () => {
+    for (const [id, source] of Object.entries(sourcesFile.sources)) {
+      const matches = testedPins.entries.filter(entry => entry.id === id);
+      expect(matches, `${id}: expected exactly one tested-pins entry`).toHaveLength(1);
+      const [entry] = matches;
+      expect(entry.kind, `${id}: kind`).toBe('git-commit');
+      expect(entry.name, `${id}: name`).toBe(source.repo);
+      expect(entry.source, `${id}: source URL`).toBe(`https://github.com/${source.repo}`);
+      expect(entry.pin?.commit, `${id}: pin.commit`).toBe(source.commit);
+      expect(['current', 'candidate'], `${id}: status`).toContain(entry.status);
+      const hasSourcesUse = (entry.usedBy ?? []).some(
+        use => use.path === SOURCES_PATH && use.match.includes(source.commit),
+      );
+      expect(hasSourcesUse, `${id}: usedBy row for ${SOURCES_PATH} containing ${source.commit}`).toBe(true);
+    }
+  });
+
+  it('ties every tested-pins row referencing sources.json back to an active catalog source', () => {
+    const sourcePins = testedPins.entries.filter(entry =>
+      (entry.usedBy ?? []).some(use => use.path === SOURCES_PATH),
+    );
+    for (const entry of sourcePins) {
+      expect(entry.kind, `${entry.id}: kind`).toBe('git-commit');
+      const source = sourcesFile.sources[entry.id];
+      expect(source, `${entry.id}: not found in ${SOURCES_PATH}`).toBeDefined();
+      expect(entry.pin?.commit, `${entry.id}: pin.commit matches ${SOURCES_PATH}`).toBe(source.commit);
+    }
+    expect(sourcePins.length).toBe(Object.keys(sourcesFile.sources).length);
   });
 });

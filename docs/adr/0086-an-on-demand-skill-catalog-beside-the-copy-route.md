@@ -6,6 +6,7 @@
   - [ADR 0024](0024-licence-tiered-skill-intake.md): the licence tiers of that intake.
   - [`docs/skill-intake.md`](../skill-intake.md): the copy procedure itself.
   - [Plan 053](../../plans/053-creative-triage-catalog-pins-and-gap-skills.md): stream CAT (CAT-0 to CAT-2) and the decisions D4 to D10.
+  - [ADR 0085](0085-one-tested-pins-list-and-the-follow-pins-routine.md): one tested-pins list and the follow-pins routine.
 
 ## Context
 
@@ -13,7 +14,7 @@ An outside Skill enters the repository today only by being copied into `registry
 
 The Skill-gap research of 2026-11-27 to 2026-11-29 (`docs/research/2026-11-skill-gap/external-skill-catalog.md`) found many outside Skills worth offering that the repository should not adapt: about 194 entries for 3D alone, plus image, video, sound, frontend and general work. The research is a record; Plan 053 decides. Its stream CAT adds a second route: outside Skills are pinned through a catalog, not copied. The catalog is one Skill, built in step CAT-1 as `registry/skills/external-skill-catalog/`, wired first into the Bundles its entries name and `full`, and into every Bundle in CAT-2.
 
-Each source carries a `git-commit` pin. The shared tested-pins list those pins live in is recorded by ADR 0085 (tested pins), written in parallel; nothing of it is built here. This record is step CAT-0 of Plan 053 and changes documents only.
+Each source carries a `git-commit` pin. The shared tested-pins list those pins live in is recorded by [ADR 0085](0085-one-tested-pins-list-and-the-follow-pins-routine.md); nothing of it is built here. This record is step CAT-0 of Plan 053 and changes documents only.
 
 ## Decision
 
@@ -21,7 +22,7 @@ Each source carries a `git-commit` pin. The shared tested-pins list those pins l
 
 2. **One shared catalog (D4).** One catalog, `external-skill-catalog`, for all domains. Every Bundle carries it (Plan 053 CAT-2); it is first wired into the Bundles its entries name and `full` (CAT-1). A job opens only the entries file for its domain.
 
-3. **Layout (D5).** `registry/skills/external-skill-catalog/` holds `SKILL.md`, `sources.json`, `entries/` with one file per domain or modality, `references/sources.md`, `references/picking.md` and `evals/`. Each source has a full 40-character commit in `sources.json` and one `git-commit` row in the tested-pins list of ADR 0085 (tested pins).
+3. **Layout (D5).** `registry/skills/external-skill-catalog/` holds `SKILL.md`, `sources.json`, `entries/` with one file per domain or modality, `references/sources.md`, `references/picking.md` and `evals/`. Each source has a full 40-character commit in `sources.json` and one `git-commit` row in the tested-pins list of [ADR 0085](0085-one-tested-pins-list-and-the-follow-pins-routine.md).
 
 4. **The fetch (D6).** One Skill is fetched on demand into `.agents-united/external-skills/` inside the user's project, in a folder named by source and short commit. Git is never required: text files come as plain downloads at the pinned commit, and a Skill with assets comes from GitHub's archive of that exact commit. Never from a branch name. The source's LICENSE file always comes along. A fetched copy is deleted once no project record names its commit.
 
