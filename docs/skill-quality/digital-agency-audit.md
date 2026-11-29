@@ -215,3 +215,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 25, 7 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `compliance-control-evidence-mapping` | Defne, for a control-to-evidence map | in-house, original MIT | 25 / 7 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-3 |
+
+### External Skill catalog, 2026-11-30 (Plan 053 IMG-4)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 24, 21 extra files, templated share 0.00, in-house). Team CAT's catalog joined this Bundle in IMG-4 because its image and video entries name `digital-agency`. The Skill is in-house and in its own words; it indexes outside Skills at pinned commits and copies none of them. It has had static and cross-host review only, and its evals are prepared, not run.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `external-skill-catalog` | the agency specialists, when a job needs an outside Skill (image, video or 3D) | in-house, original MIT | 24 / 21 | 0.00 | keep; index only, licence line and scripts read before running | - | original; [ADR 0086](../adr/0086-an-on-demand-skill-catalog-beside-the-copy-route.md) | 053 CAT-1, IMG-4 |
