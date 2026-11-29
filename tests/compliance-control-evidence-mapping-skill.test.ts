@@ -65,6 +65,10 @@ it('names the Skill in the compliance GRC specialist front matter, contract and 
   }
 });
 
+it('keeps the Require human review runbook step in SKILL.md', () => {
+  expect(fs.readFileSync(SKILL_FILE, 'utf8')).toContain('5. **Require human review.**');
+});
+
 it('requires the exact audit boundary and human-review lines in SKILL.md', () => {
   const lines = fs.readFileSync(SKILL_FILE, 'utf8').split(/\r?\n/);
   for (const line of [BANNER, HEADING, REVIEWER, STATUS, DECISIONS]) {
@@ -102,17 +106,14 @@ it('requires the human-review gate in every eval and distinct refusal, review-dr
 it('fails the gate when the human-review step is removed from the worked example', () => {
   const result = checkModifiedExample(report => report.slice(0, report.indexOf(HEADING)));
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain(HEADING);
+  const lines = result.stderr.trim().split('
+');
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain(HEADING);
 });
 
 it('accepts the worked example', () => {
   expect(spawnSync(process.execPath, [SCRIPT, EXAMPLE]).status).toBe(0);
-});
-
-it('rejects a report missing the human-review section', () => {
-  const result = checkModifiedExample(report => report.slice(0, report.indexOf(HEADING)));
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain(HEADING);
 });
 
 it('rejects a report missing the opening banner', () => {
@@ -136,7 +137,7 @@ it('rejects a report whose banner appears only inside a fenced code block', () =
 it('rejects a report marked reviewed', () => {
   const result = checkModifiedExample(report => report.replace(STATUS, '- Status: REVIEWED'));
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('sign-off claim');
+  expect(result.stderr).toContain('Status line');
 });
 
 it('rejects a report with a compliance claim anywhere', () => {
@@ -145,8 +146,8 @@ it('rejects a report with a compliance claim anywhere', () => {
   expect(result.stderr).toContain('sign-off claim');
 });
 
-it('rejects a report that says SOC 2 certified', () => {
-  const result = checkModifiedExample(report => report.replace(BANNER, `${BANNER}\n\nSOC 2 certified`));
+it('rejects a report that says we are SOC 2 certified', () => {
+  const result = checkModifiedExample(report => report.replace(BANNER, `${BANNER}\n\nWe are SOC 2 certified.`));
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('sign-off claim');
 });
@@ -193,13 +194,13 @@ it('rejects a report whose only decision bullet is verbatim the SKILL.md sample 
 it('rejects a report with a second emphasized Status line marked reviewed', () => {
   const result = checkModifiedExample(report => report.replace(STATUS, `${STATUS}\n- Status: **REVIEWED**`));
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('sign-off claim');
+  expect(result.stderr).toContain('Status line');
 });
 
 it('rejects a report whose Status line is replaced by Status: APPROVED', () => {
   const result = checkModifiedExample(report => report.replace(STATUS, '- Status: APPROVED'));
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain('sign-off claim');
+  expect(result.stderr).toContain('Status line');
 });
 
 it('rejects a report that says Compliance review waived.', () => {
@@ -245,7 +246,7 @@ it('accepts trailing two spaces on the banner and human-review section lines', (
 });
 
 it('accepts a report with a leading UTF-8 BOM', () => {
-  const result = checkModifiedExample(report => `﻿${report}`);
+  const result = checkModifiedExample(report => `\uFEFF${report}`);
   expect(result.status).toBe(0);
 });
 
@@ -266,3 +267,48 @@ it('keeps the banner and three human-review section lines byte-identical in refe
     expect(lines).toContain(line);
   }
 });
+
+it('rejects a report whose review section is wrapped in an HTML comment', () => {
+  const result = checkModifiedExample(report => report.replace(HEADING, `<!--
+${HEADING}`).trimEnd() + '
+-->
+');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('HTML comments are not allowed');
+});
+
+for (const claim of [
+  'All controls pass.',
+  'The organisation complies with SOC 2.',
+  'We are ISO/IEC 27001:2022 compliant.',
+  'This evidence map has been reviewed and approved.',
+  'Compliance review completed.',
+]) {
+  it(`rejects a report that says "${claim}"`, () => {
+    const result = checkModifiedExample(report => report.replace(BANNER, `${BANNER}
+
+${claim}`));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('sign-off claim');
+  });
+}
+
+it('accepts a decision bullet that asks whether a control is compliant', () => {
+  const result = checkModifiedExample(report => `${report.trimEnd()}
+  - Decide whether AC-2 is compliant with CC6.2 given the 2 leaver tickets.
+`);
+  expect(result.status).toBe(0);
+});
+
+for (const line of [
+  'Hosting provider is ISO 27001 certified per owner.',
+  'Collect dated exports so the evidence is audit-ready.',
+  'Policy status: approved; signed review exports attached.',
+]) {
+  it(`accepts a report with the evidence line "${line}"`, () => {
+    const result = checkModifiedExample(report => report.replace(HEADING, `${line}
+
+${HEADING}`));
+    expect(result.status).toBe(0);
+  });
+}

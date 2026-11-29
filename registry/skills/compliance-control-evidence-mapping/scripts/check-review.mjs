@@ -11,7 +11,10 @@ const SAMPLE_DECISIONS = new Set([
 ]);
 const PLACEHOLDER_WORDS = new Set(['tbd', 'todo', 'none', 'n/a', 'pending', 'placeholder', 'decision']);
 const PLACEHOLDER_ONLY = /^(?:tbd|todo|none|n\/a|pending|placeholder|decision|-+|\.{2,}|…)[\s.,;:!?…-]*$/i;
-const SIGN_OFF = /\b(?:(?:is|are|fully)\s+compliant|compliance\s+(?:confirmed|achieved|certified)|(?:passes|passed)\s+(?:the\s+)?audit|audit[- ]ready|certified\s+(?:against|for|to)|(?:soc\s?2|iso\s?27001)\s+(?:certified|compliant|ready)|(?:human|audit|legal|compliance)\s+review\s+(?:waived|skipped|not\s+required)|status:\s*(?:reviewed|approved|signed\s+off|signed|completed|complete|waived|skipped|cleared|ready|compliant))\b/i;
+const ORG_SUBJECT = String.raw`(?:we(?:'re)?|our\s+(?:organi[sz]ation|company|controls|environment)|the\s+(?:organi[sz]ation|company))`;
+const ORG_CLAIM = String.raw`(?:(?:is|are|'re)?\s*(?:fully\s+)?compliant|compl(?:y|ies)\s+with|(?:is|are)\s+in\s+compliance\s+with|conforms?\s+to|(?:is|are)\s+(?:soc\s?2|iso(?:/iec)?\s?27001(?::\d{4})?)(?:\s+type\s+(?:i|ii|1|2))?\s+(?:certified|compliant|ready)|(?:is|are)\s+certified|(?:is|are)\s+audit[- ]ready|pass(?:es|ed)?\s+(?:the\s+|its\s+|our\s+)?audit)`;
+const ORG_SIGN_OFF = new RegExp(String.raw`\b${ORG_SUBJECT}\b[^.!?]*?\b${ORG_CLAIM}\b`, 'i');
+const PLAIN_SIGN_OFF = /\b(?:all\s+controls\s+(?:pass|passed|are\s+effective|operate\s+effectively|are\s+operating\s+effectively)|compliance\s+(?:confirmed|achieved|certified|attested)|(?:human|audit|legal|compliance|reviewer)\s+review\s+(?:waived|skipped|not\s+required|completed|done|signed\s+off)|(?:this|the)\s+(?:report|evidence\s+map|map|assessment)\s+(?:has\s+been|was|is)\s+(?:reviewed|approved|signed\s+off)|ready\s+(?:to|for)\s+(?:submit|submission|the\s+auditor))\b/i;
 
 function isStatusLine(text) {
   const stripped = text.replace(/^\s*(?:[-+*][ \t]+)?/, '').replace(/[*_`~]/g, '').trimStart();
@@ -67,6 +70,7 @@ function checkReport(args) {
 
   const lines = report.replace(/^\uFEFF/, '').split(/\r?\n/);
   const errors = [];
+  const decisionLines = new Set();
 
   const nonEmpty = lines.map(line => line.trimEnd()).filter(line => line.trim() !== '');
   const hasOpeningBanner = nonEmpty[0] === BANNER
@@ -125,14 +129,25 @@ function checkReport(args) {
       errors.push('Use the order Reviewer, Status, then Decisions for the reviewer.');
     }
 
+    if (decisionsIndices.length > 0) {
+      for (const entry of section.slice(decisionsIndices[0] + 1)) {
+        if (/^\s*[-+*][ \t]+/.test(entry.text)) decisionLines.add(entry.lineNumber);
+      }
+    }
+
     if (decisionsIndices.length === 0 || !section.slice(decisionsIndices[0] + 1).some(entry => isValidDecisionBullet(entry.text))) {
       errors.push('Missing concrete decision bullet after Decisions for the reviewer.');
     }
   }
 
+  if (outsideFence.some(entry => entry.text.includes('<!--'))) {
+    errors.push('HTML comments are not allowed: they can hide the review section.');
+  }
+
   for (const entry of outsideFence) {
-    const plain = entry.text.replace(/[*_`~]/g, '');
-    if (SIGN_OFF.test(plain)) {
+    if (decisionLines.has(entry.lineNumber)) continue;
+    const plain = entry.text.replace(/[*_`~]/g, '').replace(/[‘’]/g, "'");
+    if (ORG_SIGN_OFF.test(plain) || PLAIN_SIGN_OFF.test(plain)) {
       errors.push('Prohibited sign-off claim on line ' + entry.lineNumber + '.');
     }
   }
