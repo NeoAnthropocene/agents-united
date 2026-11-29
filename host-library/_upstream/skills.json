@@ -1224,6 +1224,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "receiving-code-review"
     },
+    "release-preflight": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "release-preflight"
+    },
     "remotion-production": {
       "provenance": "in-house",
       "recoveredAt": "2026-10-25",
