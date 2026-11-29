@@ -56,25 +56,24 @@ function isInside(root, file) {
   return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
 
-function validatePin(kind, pin, check) {
+function validatePin(kind, pin, minAgeDays, check) {
   if (!check(isObject(pin), 'pin must be an object')) return;
   const valueKey = PIN_VALUES[kind];
   if (valueKey && !(kind === 'hf-file' && pin.stackRef !== undefined)) {
     check(isText(pin[valueKey]), 'pin.' + valueKey + ' must be a non-empty string');
   }
-  if (['npm', 'pypi', 'github-release'].includes(kind) || pin.publishedAt !== undefined) {
+  if (['npm', 'pypi', 'github-release'].includes(kind) || minAgeDays !== undefined || pin.publishedAt !== undefined) {
     check(isDate(pin.publishedAt), 'pin.publishedAt must be a valid YYYY-MM-DD date');
   }
+  if (kind === 'github-release' || kind === 'git-commit') {
+    check(typeof pin.commit === 'string' && /^[0-9a-f]{40}$/.test(pin.commit), 'pin.commit must be 40 lowercase hex characters');
+  }
   if (kind === 'github-release') {
-    check(isText(pin.commit), 'pin.commit must be a non-empty string');
     if (pin.assets !== undefined) {
       check(Array.isArray(pin.assets) && pin.assets.every(asset =>
         isObject(asset) && isText(asset.file) && isCount(asset.bytes) && isSha256(asset.sha256)),
       'pin.assets must contain files with byte counts and SHA-256 hashes');
     }
-  }
-  if (kind === 'git-commit') {
-    check(typeof pin.commit === 'string' && /^[0-9a-f]{40}$/.test(pin.commit), 'pin.commit must be 40 lowercase hex characters');
   }
   if (kind === 'hf-file') {
     if (pin.stackRef !== undefined) {
@@ -152,44 +151,53 @@ export function validateList(list, { root }) {
         check(!seen.has(entry.id), 'duplicate id');
         seen.add(entry.id);
       }
-      if (check(KINDS.includes(entry.kind), 'unknown kind')) validatePin(entry.kind, entry.pin, check);
+      const { checked, policy } = entry;
+      const minAgeDays = policy?.minAgeDays;
+      if (check(KINDS.includes(entry.kind), 'unknown kind')) validatePin(entry.kind, entry.pin, minAgeDays, check);
       check(STATUSES.includes(entry.status), 'unknown status');
       check(isText(entry.name), 'name must be a non-empty string');
       check(isHttps(entry.source), 'source must be an HTTPS URL');
       check(isObject(entry.licence) && isText(entry.licence.spdx), 'licence.spdx must be a non-empty string');
       if (entry.licence?.note !== undefined) check(typeof entry.licence.note === 'string', 'licence.note must be a string');
+      if (entry.licence?.spdx === 'NOASSERTION') check(isText(entry.licence.note), 'licence NOASSERTION requires a note');
       if (entry.packages !== undefined) {
         check(Array.isArray(entry.packages) && entry.packages.every(isText), 'packages must be an array of package names');
       }
-      if (entry.notes !== undefined) check(typeof entry.notes === 'string', 'notes must be a string');
+      if (entry.status === 'held') {
+        check(isText(entry.notes), 'held entries must record the refusal reason in notes');
+      } else if (entry.notes !== undefined) {
+        check(typeof entry.notes === 'string', 'notes must be a string');
+      }
       check(isDate(entry.nextReview), 'nextReview must be a valid YYYY-MM-DD date');
 
-      const { checked, policy } = entry;
       check(isObject(checked) && isDate(checked.on), 'checked.on must be a valid YYYY-MM-DD date');
       check(isText(checked?.by), 'checked.by must be a non-empty string');
       check(isText(checked?.method), 'checked.method must be a non-empty string');
-      check(Array.isArray(checked?.evidence) && checked.evidence.length > 0 && checked.evidence.every(isText),
-        'checked.evidence must be a non-empty array of evidence strings');
+      if (check(Array.isArray(checked?.evidence) && checked.evidence.every(isText),
+        'checked.evidence must be an array of non-empty evidence strings') && entry.status === 'current') {
+        check(checked.evidence.length > 0, 'checked.evidence must include evidence for a current pin');
+      }
       check(isObject(policy) && ['weekly', 'monthly'].includes(policy.cadence), 'policy.cadence must be weekly or monthly');
-      if (policy?.minAgeDays !== undefined) {
-        check(isCount(policy.minAgeDays), 'policy.minAgeDays must be a non-negative integer');
-        if (entry.status === 'current') {
-          const publishedAt = entry.pin?.publishedAt;
-          if (check(isDate(publishedAt), 'policy.minAgeDays requires a valid pin.publishedAt')
-            && isDate(checked?.on) && isCount(policy.minAgeDays)) {
-            check(Date.parse(publishedAt) + policy.minAgeDays * DAY_MS <= Date.parse(checked.on),
-              'pin did not meet policy.minAgeDays when checked');
-          }
-        }
+      if (entry.kind === 'npm' || entry.kind === 'pypi') {
+        check(isCount(minAgeDays) && minAgeDays >= 14, 'policy.minAgeDays must be an integer of at least 14 for npm and pypi');
+      } else if (entry.kind === 'github-release' && entry.name === 'leejet/stable-diffusion.cpp') {
+        check(isCount(minAgeDays) && minAgeDays >= 7, 'policy.minAgeDays must be an integer of at least 7 for leejet/stable-diffusion.cpp');
+      } else if (minAgeDays !== undefined) {
+        check(isCount(minAgeDays), 'policy.minAgeDays must be a non-negative integer');
+      }
+      if (entry.status === 'current' && isCount(minAgeDays) && isDate(entry.pin?.publishedAt) && isDate(checked?.on)) {
+        check(Date.parse(entry.pin.publishedAt) + minAgeDays * DAY_MS <= Date.parse(checked.on),
+          'pin did not meet policy.minAgeDays when checked');
       }
       if (policy?.humanReview !== undefined) check(typeof policy.humanReview === 'boolean', 'policy.humanReview must be a boolean');
 
       if (!check(Array.isArray(entry.usedBy), 'usedBy must be an array')) return;
-      if (entry.status === 'held' || entry.status === 'retired') {
+      if (entry.status === 'current') {
+        check(entry.usedBy.length > 0, 'current entries must have at least one usedBy');
+      } else if (entry.status === 'held' || entry.status === 'retired') {
         check(entry.usedBy.length === 0, entry.status + ' entries must have empty usedBy');
       }
       if (isInUse(entry)) {
-        check(entry.usedBy.length > 0, entry.status + ' entries must have at least one usedBy');
         const value = pinnedValue(entry);
         for (const use of entry.usedBy) {
           if (!check(isObject(use), 'usedBy must contain objects with path and match')) continue;
@@ -213,10 +221,10 @@ export function validateList(list, { root }) {
   return errors;
 }
 
-/** IDs with a next-review date more than the allowed number of UTC calendar days ago. */
+/** IDs of current or candidate pins past the review cutoff in UTC calendar days. */
 export function staleEntries(list, today, days = 30) {
   const cutoff = Math.floor(new Date(today).getTime() / DAY_MS) * DAY_MS - days * DAY_MS;
-  return list.entries.filter(entry => entry.status !== 'retired' && Date.parse(entry.nextReview) < cutoff)
+  return list.entries.filter(entry => isInUse(entry) && Date.parse(entry.nextReview) < cutoff)
     .map(entry => entry.id);
 }
 

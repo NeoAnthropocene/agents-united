@@ -95,6 +95,18 @@ describe('tested pins enforcement', () => {
     });
   });
 
+  it('allows a candidate with no Skill references and requires them for a current pin', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    entry.usedBy = [];
+    entry.checked.on = '2026-12-04';
+    expect(validateList(pins, { root: ROOT, today })).toEqual([]);
+    entry.status = 'current';
+    expect(validateList(pins, { root: ROOT, today })).toEqual([
+      expect.stringContaining('current entries must have at least one usedBy'),
+    ]);
+  });
+
   it.each([
     ['npx -y @ui-sdk/react@0.1.0-beta.20', 'SKILL.md', '0.1.0-beta.20'],
     ['uvx markitdown-mcp@0.0.1a7', 'SKILL.md', '0.0.1a7'],
@@ -117,6 +129,14 @@ describe('tested pins enforcement', () => {
     expect(staleEntries(pins, new Date('2026-02-01'))).toEqual(['ui-sdk-react']);
     expect(staleEntries(pins, new Date('2026-01-31'))).toEqual([]);
     pins.entries[0].status = 'retired';
+    expect(staleEntries(pins, new Date('2026-02-01'))).toEqual([]);
+  });
+
+  it('ignores a held pin past the review cutoff', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    entry.nextReview = '2026-01-01';
+    entry.status = 'held';
     expect(staleEntries(pins, new Date('2026-02-01'))).toEqual([]);
   });
 
@@ -143,6 +163,78 @@ describe('tested pins enforcement', () => {
     });
   });
 
+  it.each(['npm', 'pypi'])('requires at least 14 days of minimum age for every %s pin', kind => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const policy = { cadence: 'weekly' };
+    const base = { ...entry, kind, status: 'held', usedBy: [], notes: 'Release refused.' };
+    expect(validateList({ ...pins, entries: [{ ...base, policy: { ...policy, minAgeDays: 7 } }] },
+      { root: ROOT, today })).toEqual([expect.stringContaining('policy.minAgeDays')]);
+    expect(validateList({ ...pins, entries: [{ ...base, policy }] }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('policy.minAgeDays'),
+    ]);
+  });
+
+  it('requires a publication date for a candidate with a minimum age', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, kind: 'git-commit', pin: { commit: 'a'.repeat(40) }, usedBy: [] }];
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('pin.publishedAt'),
+    ]);
+  });
+
+  it('requires a seven-day minimum age for stable-diffusion.cpp releases', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const release = {
+      ...entry, kind: 'github-release', name: 'leejet/stable-diffusion.cpp', usedBy: [],
+      pin: { tag: 'v1.0.0', commit: 'a'.repeat(40), publishedAt: '2026-11-20' },
+    };
+    const policy = { cadence: 'monthly' };
+    expect(validateList({ ...pins, entries: [{ ...release, policy }] }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('policy.minAgeDays'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...release, policy: { ...policy, minAgeDays: 6 } }] },
+      { root: ROOT, today })).toEqual([expect.stringContaining('policy.minAgeDays')]);
+    expect(validateList({ ...pins, entries: [{ ...release, policy: { ...policy, minAgeDays: 7 } }] },
+      { root: ROOT, today })).toEqual([]);
+  });
+
+  it('requires the full commit SHA for a GitHub release', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const pin = { tag: 'v1.0.0', commit: 'abcdef0', publishedAt: '2026-11-20' };
+    const release = {
+      ...entry, kind: 'github-release', usedBy: [], pin, policy: { cadence: 'monthly' },
+    };
+    const entries = [release];
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('pin.commit'),
+    ]);
+    pin.commit = 'a'.repeat(40);
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual([]);
+  });
+
+  it('requires calendar dates in YYYY-MM-DD format', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{
+      ...entry,
+      kind: 'remote-service',
+      usedBy: [],
+      pin: { publishedAt: '2026-02-30', readOn: '2026-11-29T00:00:00Z' },
+      checked: { ...entry.checked, on: '2026-11-9' },
+      nextReview: '2026-12',
+    }];
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual(expect.arrayContaining([
+      expect.stringContaining('pin.publishedAt'),
+      expect.stringContaining('pin.readOn'),
+      expect.stringContaining('checked.on'),
+      expect.stringContaining('nextReview'),
+    ]));
+  });
+
   it('requires recorded evidence for a current pin', () => {
     withSkill('0.1.0-beta.20', root => {
       const pins = fixture();
@@ -151,5 +243,27 @@ describe('tested pins enforcement', () => {
       pins.entries[0].checked.evidence = [];
       expect(validateList(pins, { root, today })).toEqual([expect.stringContaining('checked.evidence')]);
     });
+  });
+
+  it.each(['candidate', 'held', 'retired'])('allows empty evidence for a %s pin', status => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, status, usedBy: [], notes: 'Release refused.' }];
+    entry.checked.evidence = [];
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual([]);
+  });
+
+  it('requires a refusal reason in notes for a held pin', () => {
+    const pins = fixture();
+    const [entry] = pins.entries;
+    const entries = [{ ...entry, status: 'held', usedBy: [] }];
+    expect(validateList({ ...pins, entries }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('notes'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...entries[0], notes: '  ' }] }, { root: ROOT, today })).toEqual([
+      expect.stringContaining('notes'),
+    ]);
+    expect(validateList({ ...pins, entries: [{ ...entries[0], notes: 'Release refused.' }] },
+      { root: ROOT, today })).toEqual([]);
   });
 });
