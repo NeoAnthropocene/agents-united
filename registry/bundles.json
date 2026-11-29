@@ -23,7 +23,8 @@
         "repo-doctor",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "workflow-follow-pins"
       ],
       "workflows": [],
       "rules": [

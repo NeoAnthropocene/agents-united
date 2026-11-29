@@ -1,0 +1,87 @@
+{
+  "schema": "tested-pins/1",
+  "entries": [
+    {
+      "id": "mcp-image",
+      "kind": "npm",
+      "name": "mcp-image",
+      "source": "https://www.npmjs.com/package/mcp-image",
+      "pin": {
+        "version": "0.18.0",
+        "publishedAt": "2026-10-08"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/mcp-setup/assets/claude-desktop-image-gen.mcp.template.json",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/image-generation/references/parameters.md",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/image-generation/references/providers.md",
+          "match": "mcp-image@0.18.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 0.18.0 published 2026-10-08T05:15:00.597Z, licence MIT, latest then 0.19.0",
+          "repo record: the 'Why this version' review in registry/skills/mcp-setup/references/claude-code.md (pinned 2026-10-09, latest tag that day; started and called 2026-10-13)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Adopted the day after release by the maintainer's choice (the 'Why this version' paragraph); it is past the 14-day age now."
+    },
+    {
+      "id": "ai-figma-mcp",
+      "kind": "npm",
+      "name": "ai-figma-mcp",
+      "source": "https://www.npmjs.com/package/ai-figma-mcp",
+      "pin": {
+        "version": "1.0.8",
+        "publishedAt": "2025-06-01"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "ai-figma-mcp@1.0.8"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.0.8 published 2025-06-01T23:41:05.208Z, licence MIT, latest then 1.0.8",
+          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    }
+  ],
+  "exemptions": []
+}
