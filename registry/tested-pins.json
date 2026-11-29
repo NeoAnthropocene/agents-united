@@ -1,0 +1,648 @@
+{
+  "schema": "tested-pins/1",
+  "entries": [
+    {
+      "id": "mcp-image",
+      "kind": "npm",
+      "name": "mcp-image",
+      "source": "https://www.npmjs.com/package/mcp-image",
+      "pin": {
+        "version": "0.18.0",
+        "publishedAt": "2026-10-08"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/mcp-setup/assets/claude-desktop-image-gen.mcp.template.json",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/image-generation/references/parameters.md",
+          "match": "mcp-image@0.18.0"
+        },
+        {
+          "path": "registry/skills/image-generation/references/providers.md",
+          "match": "mcp-image@0.18.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 0.18.0 published 2026-10-08T05:15:00.597Z, licence MIT, latest then 0.19.0",
+          "repo record: the 'Why this version' review in registry/skills/mcp-setup/references/claude-code.md (pinned 2026-10-09, latest tag that day; started and called 2026-10-13)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Adopted the day after release by the maintainer's choice (the 'Why this version' paragraph); it is past the 14-day age now."
+    },
+    {
+      "id": "context7-mcp",
+      "kind": "npm",
+      "name": "@upstash/context7-mcp",
+      "source": "https://www.npmjs.com/package/@upstash/context7-mcp",
+      "pin": {
+        "version": "4.1.1",
+        "publishedAt": "2026-09-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "@upstash/context7-mcp@4.1.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "playwright-mcp",
+      "kind": "npm",
+      "name": "@playwright/mcp",
+      "source": "https://www.npmjs.com/package/@playwright/mcp",
+      "pin": {
+        "version": "0.0.83",
+        "publishedAt": "2026-09-28"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "@playwright/mcp@0.0.83"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 0.0.83 published 2026-09-28T23:19:13.609Z, licence Apache-2.0, latest then 0.0.86",
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "chrome-devtools-mcp",
+      "kind": "npm",
+      "name": "chrome-devtools-mcp",
+      "source": "https://www.npmjs.com/package/chrome-devtools-mcp",
+      "pin": {
+        "version": "1.10.1",
+        "publishedAt": "2026-09-23"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "chrome-devtools-mcp@1.10.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.10.1 published 2026-09-23T10:42:53.202Z, licence Apache-2.0, latest then 1.14.0",
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "firecrawl-mcp",
+      "kind": "npm",
+      "name": "firecrawl-mcp",
+      "source": "https://www.npmjs.com/package/firecrawl-mcp",
+      "pin": {
+        "version": "3.27.3",
+        "publishedAt": "2026-10-02"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "firecrawl-mcp@3.27.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
+          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "ai-figma-mcp",
+      "kind": "npm",
+      "name": "ai-figma-mcp",
+      "source": "https://www.npmjs.com/package/ai-figma-mcp",
+      "pin": {
+        "version": "1.0.8",
+        "publishedAt": "2025-06-01"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "ai-figma-mcp@1.0.8"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.0.8 published 2025-06-01T23:41:05.208Z, licence MIT, latest then 1.0.8",
+          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "executeautomation-playwright-mcp-server",
+      "kind": "npm",
+      "name": "@executeautomation/playwright-mcp-server",
+      "source": "https://www.npmjs.com/package/@executeautomation/playwright-mcp-server",
+      "pin": {
+        "version": "1.0.12",
+        "publishedAt": "2025-12-12"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "@executeautomation/playwright-mcp-server@1.0.12"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.0.12 published 2025-12-12T08:08:12.010Z, licence MIT, latest then 1.0.12",
+          "repo record: the community alternative used in H6, which passed (registry/skills/mcp-setup/references/claude-code.md)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "playwright-1-57",
+      "kind": "npm",
+      "name": "playwright",
+      "source": "https://www.npmjs.com/package/playwright",
+      "pin": {
+        "version": "1.57.0",
+        "publishedAt": "2025-11-25"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "playwright@1.57.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.57.0 published 2025-11-25T11:17:08.230Z, licence Apache-2.0, latest then 1.65.1",
+          "repo record: the Playwright that @executeautomation/playwright-mcp-server 1.0.12 pins (Chromium build 1200), registry/skills/mcp-setup/references/claude-code.md"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Differs from playwright-1-62 on purpose: it follows the community server's own pin."
+    },
+    {
+      "id": "markitdown-mcp",
+      "kind": "pypi",
+      "name": "markitdown-mcp",
+      "source": "https://pypi.org/project/markitdown-mcp/",
+      "pin": {
+        "version": "0.0.1a7",
+        "publishedAt": "2026-09-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "markitdown-mcp@0.0.1a7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI JSON API read 2026-11-29: 0.0.1a7 published 2026-09-14T16:50:59.998219Z, licence MIT, latest then (0.0.1a7)",
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), run through uvx"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "remotion-4-0-541",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.541",
+        "publishedAt": "2026-11-05"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "REMOTION_VERSION = '4.0.541'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "`4.0.541` each"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 4.0.541 published 2026-11-05T08:00:25.694Z, licence LicenseRef-Remotion, latest then 4.0.547",
+          "repo record: current reviewed release for new setups; tagged licence compared with 4.0.540 on 2026-11-05 and identical (registry/skills/remotion-production/references/runtime.md)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ]
+    },
+    {
+      "id": "remotion-4-0-540",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.540",
+        "publishedAt": "2026-11-02"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "'4.0.540'"
+        },
+        {
+          "path": "registry/skills/remotion-production/assets/license-review.example.json",
+          "match": "\"remotionVersion\": \"4.0.540\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 4.0.540 published 2026-11-02T08:32:34.576Z, licence LicenseRef-Remotion, latest then 4.0.547",
+          "repo record: retained for existing projects with their lockfile; licence compared with 4.0.539 on 2026-11-04 and identical"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ],
+      "notes": "Supported for existing projects only; new setups use remotion-4-0-541."
+    },
+    {
+      "id": "remotion-4-0-539",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.539",
+        "publishedAt": "2026-10-26"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "'4.0.539'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "retained `4.0.539`"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 4.0.539 published 2026-10-26T11:11:59.958Z, licence LicenseRef-Remotion, latest then 4.0.547",
+          "repo record: the original reviewed scaffold; exact availability confirmed on the npm registry (registry/skills/remotion-production/references/preflight.md)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ],
+      "notes": "Supported for existing projects only; new setups use remotion-4-0-541."
+    },
+    {
+      "id": "react-19-0-0",
+      "kind": "npm",
+      "name": "react",
+      "source": "https://www.npmjs.com/package/react",
+      "pin": {
+        "version": "19.0.0",
+        "publishedAt": "2024-12-05"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "react: '19.0.0'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`19.0.0`"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 19.0.0 published 2024-12-05T18:10:21.804Z, licence MIT, latest then 19.3.1",
+          "repo record: pinned by the Remotion scaffold within the declared >=16.8.0 peer range (registry/skills/remotion-production/references/preflight.md)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "packages": [
+        "react-dom"
+      ]
+    },
+    {
+      "id": "playwright-1-62",
+      "kind": "npm",
+      "name": "playwright",
+      "source": "https://www.npmjs.com/package/playwright",
+      "pin": {
+        "version": "1.62.1",
+        "publishedAt": "2026-07-30"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/native-motion-production/scripts/render-native.mjs",
+          "match": "playwright:'1.62.1'"
+        },
+        {
+          "path": "registry/skills/native-motion-production/references/runtime.md",
+          "match": "Playwright **1.62.1**"
+        },
+        {
+          "path": "registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs",
+          "match": "playwright: \"1.62.1\""
+        },
+        {
+          "path": "registry/skills/3d-design-direction/assets/3d.example.json",
+          "match": "\"playwright\": \"1.62.1\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 1.62.1 published 2026-07-30T16:38:49.134Z, licence Apache-2.0, latest then 1.65.1",
+          "repo record: the B1 fixture reused bundled Playwright 1.62.1 (registry/skills/native-motion-production/references/runtime.md)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "three-0-180-0",
+      "kind": "npm",
+      "name": "three",
+      "source": "https://www.npmjs.com/package/three",
+      "pin": {
+        "version": "0.180.0",
+        "publishedAt": "2025-09-03"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs",
+          "match": "three: \"0.180.0\""
+        },
+        {
+          "path": "registry/skills/threejs-scene-production/references/contract.md",
+          "match": "Three.js 0.180.0"
+        },
+        {
+          "path": "registry/skills/3d-design-direction/assets/3d.example.json",
+          "match": "\"three\": \"0.180.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 0.180.0 published 2025-09-03T11:48:29.425Z, licence MIT, latest then 0.187.0",
+          "repo record: the shared 3D runtime pins (registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current"
+    },
+    {
+      "id": "gltf-validator",
+      "kind": "npm",
+      "name": "gltf-validator",
+      "source": "https://www.npmjs.com/package/gltf-validator",
+      "pin": {
+        "version": "2.0.0-dev.3.10",
+        "publishedAt": "2024-10-22"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs",
+          "match": "\"gltf-validator\": \"2.0.0-dev.3.10\""
+        },
+        {
+          "path": "registry/skills/3d-asset-review/scripts/inspect-glb.mjs",
+          "match": "const PIN = '2.0.0-dev.3.10'"
+        },
+        {
+          "path": "registry/skills/3d-design-direction/assets/3d.example.json",
+          "match": "\"gltfValidator\": \"2.0.0-dev.3.10\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29: 2.0.0-dev.3.10 published 2024-10-22T14:21:47.401Z, licence Apache-2.0, latest then 2.0.0-dev.3.10",
+          "repo record: the validator that 3d-asset-review checks by file hash (registry/skills/3d-asset-review/scripts/inspect-glb.mjs)"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "A pre-release version string, compared exactly."
+    }
+  ],
+  "exemptions": [
+    {
+      "path": "registry/skills/modal-serverless-python/SKILL.md",
+      "text": ".pip_install(\"vllm==0.6.3\", \"torch==2.4.0\", \"transformers\")",
+      "reason": "Illustrative code for the user's own Modal image; not a download this repository tested or recommends."
+    },
+    {
+      "path": "registry/skills/supply-chain-risk-audit/scripts/collect.py",
+      "text": "django==v3.2.0",
+      "reason": "A comment about how version strings are parsed; not a pin."
+    },
+    {
+      "path": "registry/skills/native-motion-production/references/runtime.md",
+      "text": "Its isolated tools were `@ffmpeg-installer/win32-x64@4.1.0` and `@ffprobe-installer/win32-x64@5.1.0`",
+      "reason": "Recorded proof dependencies of one Windows fixture, which the Skill says are not platform recommendations."
+    }
+  ]
+}
