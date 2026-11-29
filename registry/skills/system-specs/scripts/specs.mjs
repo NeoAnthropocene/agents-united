@@ -3,7 +3,7 @@
  * system-specs: collect the machine facts an agent plans against (OS, CPU, memory, GPU, free disk, shells, developer tools)
  * into a small Markdown sheet and a JSON twin. Node 20+, built-ins only.
  *
- *   node specs.mjs collect [--out <path.md>] [--refresh] [--json]
+ *   node specs.mjs collect [--out <path.md>] [--refresh] [--addendum <file.json>] [--json]
  *   node specs.mjs check [--out <path.md>]
  *   node specs.mjs help
  *
@@ -15,7 +15,7 @@
  * probed tool on PATH and compares a fingerprint (hashes only) stored in the JSON. It runs no tool and writes nothing.
  *
  * Exit codes: collect 0 written, reused or printed, 1 the sheet could not be written; check 0 unchanged, 3 changed (names of the
- * tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out.
+ * tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out or --addendum.
  * A tool that is missing, slow or broken never fails the run: it is "absent" (not found) or "not determined" (found, but it
  * timed out or failed).
  *
@@ -32,7 +32,7 @@ import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const DEFAULT_OUT = path.join('.agents-united', 'system-specs.md');
 export const SHEET_HEADER = '# System specs';
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -42,13 +42,13 @@ const OUTPUT_CAP = 65536;
 const GiB = 1024 ** 3;
 
 /**
- * The fixed table of tools, probed by one version call each (`cmd` may list candidates tried in order). Adding a tool is one line.
+ * The fixed table of tools (`cmd` may be a list of candidates or a function of deps). Adding a tool also changes the fingerprint.
  * No entry asks for an account, a login, a remote or a configuration value: only a version.
  * `parse` is a regular expression with the version in group 1 where the first line is not enough; `needVersion` makes a run that
  * prints no version count as absent (the Windows Store python stub); `macStub` marks a tool whose /usr/bin file on macOS is a stub
  * that opens an install dialog when no developer tools are installed.
  */
-export const PROBES = [
+const PROBES_V3 = [
   { name: 'node', cmd: 'node', args: ['--version'] },
   { name: 'npm', cmd: 'npm', args: ['--version'] },
   { name: 'pnpm', cmd: 'pnpm', args: ['--version'] },
@@ -85,6 +85,14 @@ export const PROBES = [
   { name: 'agy', cmd: 'agy', args: ['--version'] },
 ];
 
+export const PROBES = [
+  ...PROBES_V3,
+  { name: 'fluidsynth', cmd: 'fluidsynth', args: ['--version'] },
+  { name: 'chromium', cmd: chromiumCandidates, args: ['--version'], fileOnly: 'win32' },
+  { name: 'cmake', cmd: 'cmake', args: ['--version'] },
+  { name: 'c compiler', cmd: ['cc', 'gcc', 'clang'], args: ['--version'], macStub: true },
+];
+
 /** The shells; `only` limits an entry to one platform (Windows PowerShell and cmd exist on Windows only). */
 export const SHELLS = [
   { name: 'pwsh', cmd: 'pwsh', args: ['--version'] },
@@ -99,6 +107,38 @@ const STATUSES = new Set(['present', 'absent', 'not determined']);
 const FAMILIES = new Set(['windows', 'linux', 'macos', 'other']);
 const ENVIRONMENTS = new Set(['windows', 'wsl', 'linux', 'macos', 'other']);
 const WSL_STATES = new Set(['present', 'absent', 'installed, no distribution', 'not determined', 'not applicable']);
+const BACKENDS = ['cuda', 'rocm', 'vulkan', 'metal'];
+const BACKEND_STATES = new Set([...STATUSES, 'not applicable']);
+const GPU_KINDS = new Set(['dedicated', 'integrated', 'not determined']);
+const COMFY_SOURCES = new Set(['folder', 'desktop app', 'comfy-cli']);
+const UNKNOWN_GPU = { name: 'not determined', vramGiB: null, kind: 'not determined', driver: null };
+const UNKNOWN_COMFY = { status: 'not determined', via: null, version: null };
+const TOOL_NAMES_V3 = PROBES_V3.map(probe => probe.name);
+const TOOL_NAMES = PROBES.map(probe => probe.name);
+
+export const CPU_FLAGS = [
+  'sse4_2', 'avx', 'avx2', 'fma', 'f16c', 'avx512f', 'avx512_bf16', 'avx512_vnni', 'avx_vnni',
+  'amx_tile', 'neon', 'dotprod', 'i8mm', 'bf16', 'sve',
+];
+
+const ARM_SYSCTL_FLAGS = {
+  'hw.optional.AdvSIMD': 'neon',
+  'hw.optional.arm.FEAT_DotProd': 'dotprod',
+  'hw.optional.arm.FEAT_I8MM': 'i8mm',
+  'hw.optional.arm.FEAT_BF16': 'bf16',
+};
+const X64_SYSCTL_FLAGS = {
+  'SSE4.2': 'sse4_2', 'AVX1.0': 'avx', AVX2: 'avx2', FMA: 'fma', F16C: 'f16c', AVX512F: 'avx512f', AVX512VNNI: 'avx512_vnni',
+};
+const DOTNET_FLAGS = { Sse42: 'sse4_2', Avx: 'avx', Avx2: 'avx2', Fma: 'fma', Avx512F: 'avx512f', AvxVnni: 'avx_vnni', AdvSimd: 'neon', Dp: 'dotprod' };
+const CPU_FLAGS_PS = `foreach ($name in 'Sse42','Avx','Avx2','Fma','Avx512F','AvxVnni','AdvSimd','Dp') {
+  try {
+    $family = if ($name -in 'AdvSimd','Dp') { 'Arm' } else { 'X86' }
+    $type = "System.Runtime.Intrinsics.$family.$name" -as [type]
+    if ($type -and $type::IsSupported) { $name }
+  } catch {}
+}`;
+const PS_ARGS = ['-NoProfile', '-NonInteractive', '-Command'];
 
 // ------------------------------------------------------------------------------------------------ small helpers
 
@@ -204,6 +244,20 @@ async function pool(items, cap, fn) {
 
 const positiveInt = n => (Number.isFinite(n) && Math.round(n) > 0 ? Math.round(n) : null);
 
+/** Case-insensitive lookup for Windows environment keys. */
+function envValue(env, name) {
+  const key = Object.keys(env ?? {}).find(k => k.toLowerCase() === name);
+  return key ? env[key] : undefined;
+}
+
+/** Read an optional file, distinguishing a missing file from other read failures. */
+function optionalFile(deps, file) {
+  try { return deps.readFile(file); } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ the collector
 
 /** A command that never throws: the runner's result, or `error` when the runner itself broke. */
@@ -216,6 +270,16 @@ async function safeRun(deps, cmd, args, timeoutMs) {
   }
 }
 
+/** Start a probe only while the collection budget has time left. */
+async function gatedRun(deps, gate, cmd, args, wanted = DEFAULT_TIMEOUT_MS) {
+  const timeoutMs = gate.timeoutFor(wanted);
+  return timeoutMs ? safeRun(deps, cmd, args, timeoutMs) : { status: 'timeout', code: null, out: '' };
+}
+
+/** Reading just stdout avoids confusing tool diagnostics with machine facts. */
+const probeOutput = result => result.stdout ?? result.out;
+const answered = result => result.status === 'ok' && result.code === 0;
+
 /** absent = not found on PATH; not determined = found but timed out or failed. A `needVersion` tool that prints no version is a stub: absent. */
 function interpret(result, entry) {
   if (result.status === 'missing') return { status: 'absent', version: null };
@@ -227,6 +291,61 @@ function interpret(result, entry) {
 
 const resolveCmd = (deps, cmd) => (typeof deps.resolve === 'function' ? safely(() => deps.resolve(cmd), null) : null);
 
+/** Browser candidates in probe and fingerprint order. Windows candidates are files, never commands. */
+function chromiumCandidates(deps) {
+  if (deps.platform === 'win32') {
+    return [
+      ['programfiles', 'Google', 'Chrome', 'chrome.exe'],
+      ['programfiles(x86)', 'Google', 'Chrome', 'chrome.exe'],
+      ['localappdata', 'Google', 'Chrome', 'chrome.exe'],
+      ['programfiles(x86)', 'Microsoft', 'Edge', 'msedge.exe'],
+      ['programfiles', 'Microsoft', 'Edge', 'msedge.exe'],
+    ].flatMap(([key, vendor, product, executable]) => {
+      const root = envValue(deps.env, key);
+      return root && path.win32.isAbsolute(root) ? [path.win32.join(root, vendor, product, 'Application', executable)] : [];
+    });
+  }
+  const cmds = ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
+  if (deps.platform === 'darwin') cmds.push('/Applications/Chromium.app/Contents/MacOS/Chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  return cmds;
+}
+
+/** Resolve the candidate list for this machine. */
+function probeCandidates(deps, entry) {
+  return typeof entry.cmd === 'function' ? entry.cmd(deps) : [].concat(entry.cmd);
+}
+
+/** Find the first candidate file. Windows browser candidates are already absolute. */
+function firstProbeFile(deps, entry) {
+  for (const cmd of probeCandidates(deps, entry)) {
+    if (entry.fileOnly === deps.platform) {
+      if (deps.isFile?.(cmd)) return cmd;
+    } else {
+      const file = resolveCmd(deps, cmd);
+      if (file) return file;
+    }
+  }
+  return null;
+}
+
+/** Compare the four numeric components of version-named browser folders. */
+function compareBrowserVersions(a, b) {
+  const left = a.split('.').map(BigInt);
+  const right = b.split('.').map(BigInt);
+  const index = left.findIndex((part, i) => part !== right[i]);
+  return index === -1 ? 0 : left[index] > right[index] ? 1 : -1;
+}
+
+/** Detect the Windows browser version from its sibling directories without starting it. */
+function probeBrowserFiles(deps, entry) {
+  const file = firstProbeFile(deps, entry);
+  if (!file) return { status: 'absent', version: null };
+  const dir = path.win32.dirname(file);
+  const siblings = safely(() => deps.readDir(dir), []);
+  const versions = siblings.filter(name => /^\d+(?:\.\d+){3}$/.test(name) && deps.isDir(path.win32.join(dir, name)));
+  return { status: 'present', version: versions.sort(compareBrowserVersions).at(-1) ?? null };
+}
+
 /**
  * On macOS: 'stub' when the tool is a /usr/bin stub that would open an install dialog (it is never run), 'unknown' when the question
  * itself timed out or could not run (the tool is then "not determined"), else false.
@@ -235,25 +354,23 @@ async function macStubState(deps, gate, entry, cmd) {
   if (deps.platform !== 'darwin' || !entry.macStub) return false;
   const file = resolveCmd(deps, cmd);
   if (!file || !file.replace(/\\/g, '/').startsWith('/usr/bin/')) return false;
-  const answered = r => (r.status === 'ok' ? (r.code === 0 ? false : 'stub') : 'unknown');
-  if (entry.name === 'java') return answered(await safeRun(deps, '/usr/libexec/java_home', [], gate.timeoutFor(3000) || 500));
-  gate.devTools ??= safeRun(deps, 'xcode-select', ['-p'], gate.timeoutFor(3000) || 500).then(answered);
+  const stubState = r => (r.status === 'ok' ? (r.code === 0 ? false : 'stub') : 'unknown');
+  if (entry.name === 'java') return stubState(await gatedRun(deps, gate, '/usr/libexec/java_home', [], 3000));
+  gate.devTools ??= gatedRun(deps, gate, 'xcode-select', ['-p'], 3000).then(stubState);
   return gate.devTools;
 }
 
+/** Try each candidate until one is found, skipping macOS install stubs. */
 async function probeOne(deps, entry, gate) {
-  let last = { status: 'absent', version: null };
-  for (const cmd of [].concat(entry.cmd)) {
+  if (entry.fileOnly === deps.platform) return probeBrowserFiles(deps, entry);
+  for (const cmd of probeCandidates(deps, entry)) {
     const stub = await macStubState(deps, gate, entry, cmd);
     if (stub === 'unknown') return { status: 'not determined', version: null };
     if (stub) continue;
-    const timeoutMs = gate.timeoutFor(entry.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-    if (timeoutMs === 0) return { status: 'not determined', version: null };
-    const res = interpret(await safeRun(deps, cmd, entry.args, timeoutMs), entry);
+    const res = interpret(await gatedRun(deps, gate, cmd, entry.args, entry.timeoutMs), entry);
     if (res.status !== 'absent') return res;
-    last = res;
   }
-  return last;
+  return { status: 'absent', version: null };
 }
 
 async function probeShell(deps, entry, gate) {
@@ -270,21 +387,68 @@ async function probeShell(deps, entry, gate) {
   return { name, ...(await probeOne(deps, entry, gate)) };
 }
 
+/** Read the first Linux flags or Features line and normalize the arm aliases. */
+function linuxCpuFlags(deps) {
+  const text = safely(() => deps.readFile('/proc/cpuinfo'), '');
+  const match = /^(flags|Features)[^\S\r\n]*:[^\S\r\n]*([^\r\n]*)/m.exec(text);
+  if (!match) return null;
+  const names = match[2].trim().split(/\s+/);
+  return match[1] === 'Features' ? names.map(name => ({ asimd: 'neon', asimddp: 'dotprod' })[name] ?? name) : names;
+}
+
+/** Read allowlisted CPU features from the platform's read-only source. */
+async function readCpuFlags(deps, gate) {
+  let flags = null;
+  if (deps.platform === 'linux') flags = linuxCpuFlags(deps);
+  if (deps.platform === 'win32') {
+    const r = await gatedRun(deps, gate, 'pwsh', [...PS_ARGS, CPU_FLAGS_PS]);
+    if (answered(r)) flags = lines(probeOutput(r)).map(name => DOTNET_FLAGS[name]);
+  }
+  if (deps.platform === 'darwin' && deps.arch === 'x64') {
+    const r = await gatedRun(deps, gate, '/usr/sbin/sysctl', ['-n', 'machdep.cpu.features', 'machdep.cpu.leaf7_features']);
+    if (answered(r)) flags = String(probeOutput(r)).trim().split(/\s+/).map(name => X64_SYSCTL_FLAGS[name]);
+  }
+  if (deps.platform === 'darwin' && deps.arch === 'arm64') {
+    const r = await gatedRun(deps, gate, '/usr/sbin/sysctl', Object.keys(ARM_SYSCTL_FLAGS));
+    // Older macOS releases can return data for some options and report the others as unknown.
+    const options = lines(probeOutput(r)).map(line => /^(\S+):\s*([01])$/.exec(line)).filter(m => m && Object.hasOwn(ARM_SYSCTL_FLAGS, m[1]));
+    if (answered(r) || (r.status === 'ok' && options.length)) flags = options.filter(m => m[2] === '1').map(m => ARM_SYSCTL_FLAGS[m[1]]);
+  }
+  return flags === null ? null : CPU_FLAGS.filter(name => flags.includes(name));
+}
+
+/** Apple silicon shares memory with the GPU. Other supported families report false. */
+function unifiedMemoryOf(family, arch) {
+  return family === 'other' ? null : family === 'macos' && arch === 'arm64';
+}
+
+/** Classify familiar GPU model names without inferring a kind for unfamiliar hardware. */
+function gpuKind(name) {
+  if (/\b(?:NVIDIA|GeForce|Quadro|RTX|Tesla|Radeon (?:RX|Pro)|FirePro|Instinct|Intel(?:\(R\)| Corporation)? Arc)\b/i.test(name)) return 'dedicated';
+  if (/\b(?:Intel(?:\(R\)| Corporation)? (?:UHD|Iris|HD Graphics)|Radeon(?:\(TM\))? Graphics|Vega \d+ Graphics|Adreno|Mali|Apple M\d+)\b/i.test(name)) return 'integrated';
+  return 'not determined';
+}
+
+/** Parse NVIDIA CSV with an optional driver column, keeping only standard output. */
 function parseNvidia(out) {
   const gpus = [];
-  for (const line of String(out).split(/\r?\n/)) {
-    const m = /^(.+?),\s*(\d+)\s*$/.exec(line.trim());
-    if (m) gpus.push({ name: m[1].trim(), vramGiB: positiveInt(Number(m[2]) / 1024) });
+  const rowWithDriver = /^(.+),\s*(\d+|\[(?:N\/A|Not Supported)\])\s*,\s*([^,]*)$/i;
+  const row = /^(.+),\s*(\d+|\[(?:N\/A|Not Supported)\])$/i;
+  for (const line of lines(out)) {
+    const m = rowWithDriver.exec(line) ?? row.exec(line);
+    if (m) gpus.push({ name: m[1].trim(), vramGiB: positiveInt(Number(m[2]) / 1024), driver: m[3]?.trim() });
   }
   return gpus;
 }
 
+/** Read names from the Linux PCI display-class entries. */
 function parseLspci(out) {
   return String(out).split(/\r?\n/)
     .map(l => /(?:VGA compatible controller|3D controller|Display controller):\s*(.+)$/.exec(l))
     .filter(Boolean).map(m => ({ name: m[1].replace(/\s*\(rev [^)]*\)\s*$/, '').trim(), vramGiB: null }));
 }
 
+/** Read chipset and dedicated VRAM from the macOS graphics report. */
 function parseProfiler(out) {
   const gpus = [];
   for (const line of String(out).split(/\r?\n/)) {
@@ -298,26 +462,90 @@ function parseProfiler(out) {
 
 const lines = out => String(out).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
+/** Read the display devices along with CUDA and Metal evidence from the same calls. */
 async function readGpus(deps, gate) {
-  const attempts = [['nvidia-smi', ['--query-gpu=name,memory.total', '--format=csv,noheader,nounits'], parseNvidia]];
-  if (deps.platform === 'win32') {
-    attempts.push(['powershell', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }'],
-      out => lines(out).map(name => ({ name, vramGiB: null }))]);
-  } else if (deps.platform === 'darwin') {
-    attempts.push(['system_profiler', ['SPDisplaysDataType'], parseProfiler]);
-  } else {
-    attempts.push(['lspci', [], parseLspci]);
+  let cuda = 'not applicable';
+  let metal = 'not applicable';
+  if (deps.platform === 'darwin') {
+    const r = await gatedRun(deps, gate, 'system_profiler', ['SPDisplaysDataType'], 8000);
+    const out = answered(r) ? probeOutput(r) : '';
+    const profilerReportsMetal = deps.arch === 'x64' && /^[ \t]*Metal (?:Support|Family):/m.test(out);
+    metal = deps.arch === 'arm64' || profilerReportsMetal ? 'present' : 'not determined';
+    return { gpus: parseProfiler(out).slice(0, 4), cuda, metal };
   }
-  for (const [cmd, args, parse] of attempts) {
-    const timeoutMs = gate.timeoutFor(8000);
-    if (timeoutMs === 0) break;
-    const r = await safeRun(deps, cmd, args, timeoutMs);
-    if (r.status === 'ok' && r.code === 0) {
-      const gpus = parse(r.stdout ?? r.out).slice(0, 4);
-      if (gpus.length) return gpus;
+
+  const nvidia = await gatedRun(deps, gate, 'nvidia-smi', ['--query-gpu=name,memory.total,driver_version', '--format=csv,noheader,nounits'], 8000);
+  let gpus = answered(nvidia) ? parseNvidia(probeOutput(nvidia)) : [];
+  cuda = gpus.length ? 'present' : nvidia.status === 'missing' ? 'absent' : 'not determined';
+  if (gpus.length) return { gpus: gpus.slice(0, 4), cuda, metal };
+
+  if (deps.platform === 'win32') {
+    const script = "Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name + '|' + $_.DriverVersion }";
+    const r = await gatedRun(deps, gate, 'powershell', [...PS_ARGS, script], 8000);
+    if (answered(r)) {
+      gpus = lines(probeOutput(r)).map(line => line.split('|', 2).map(value => value.trim()))
+        .filter(([name]) => name).map(([name, driver]) => ({ name, driver, vramGiB: null }));
+    }
+  } else {
+    const r = await gatedRun(deps, gate, 'lspci', [], 8000);
+    if (answered(r)) gpus = parseLspci(probeOutput(r));
+  }
+  return { gpus: gpus.slice(0, 4), cuda, metal };
+}
+
+/** Check for a working Linux ROCm agent. */
+async function readRocm(deps, gate) {
+  if (deps.platform !== 'linux') return 'not applicable';
+  const r = await gatedRun(deps, gate, 'rocminfo', []);
+  if (r.status === 'missing') return 'absent';
+  return answered(r) && /gfx/i.test(probeOutput(r)) ? 'present' : 'not determined';
+}
+
+/** Check Vulkan support and distinguish an unverified loader from a missing installation. */
+async function readVulkan(deps, gate) {
+  if (deps.platform === 'darwin') return 'not applicable';
+  const r = await gatedRun(deps, gate, 'vulkaninfo', ['--summary']);
+  if (answered(r)) return 'present';
+  if (r.status !== 'missing') return 'not determined';
+  let loaders = [];
+  if (deps.platform === 'win32') loaders = [systemToolPath(deps.env, 'vulkan-1.dll')];
+  if (deps.platform === 'linux') {
+    loaders = ['/usr/lib/x86_64-linux-gnu', '/usr/lib/aarch64-linux-gnu', '/usr/lib64', '/usr/lib'].map(dir => `${dir}/libvulkan.so.1`);
+  }
+  return loaders.some(file => deps.isFile?.(file)) ? 'not determined' : 'absent';
+}
+
+/** The platform's ComfyUI Desktop config path, kept out of the returned facts. */
+function comfyDesktopConfig(deps, home) {
+  if (deps.platform === 'win32') {
+    const roaming = envValue(deps.env, 'appdata');
+    return roaming ? path.win32.join(roaming, 'ComfyUI', 'config.json') : null;
+  }
+  if (!home) return null;
+  if (deps.platform === 'darwin') return path.posix.join(home, 'Library', 'Application Support', 'ComfyUI', 'config.json');
+  return deps.platform === 'linux' ? path.posix.join(home, '.config', 'ComfyUI', 'config.json') : null;
+}
+
+/** Detect ComfyUI by folder, Desktop config, then CLI resolution, without starting it. */
+function readComfyUi(deps, home) {
+  const flavor = deps.platform === 'win32' ? path.win32 : path.posix;
+  const roots = [deps.cwd(), home, home && flavor.join(home, 'Documents')].filter(Boolean);
+  for (const root of new Set(roots)) {
+    const folder = flavor.join(root, 'ComfyUI');
+    if (deps.isFile?.(flavor.join(folder, 'main.py')) && deps.isDir?.(flavor.join(folder, 'comfy'))) {
+      const text = optionalFile(deps, flavor.join(folder, 'comfyui_version.py'));
+      const version = /^\s*__version__\s*=\s*(['"])(\d+(?:\.\d+)*)\1/m.exec(text ?? '')?.[2] ?? null;
+      return { status: 'found', via: 'folder', version };
     }
   }
-  return [{ name: 'not determined', vramGiB: null }];
+  const config = comfyDesktopConfig(deps, home);
+  const text = config ? optionalFile(deps, config) : null;
+  if (text !== null) {
+    const basePath = JSON.parse(text)?.basePath;
+    if (typeof basePath === 'string' && basePath && deps.isDir?.(basePath)) return { status: 'found', via: 'desktop app', version: null };
+  }
+  if (deps.resolve?.('comfy')) return { status: 'found', via: 'comfy-cli', version: null };
+  return { status: 'not found', via: null, version: null };
 }
 
 async function readWsl(deps, gate) {
@@ -357,9 +585,11 @@ async function readOs(deps, gate) {
 }
 
 const shortHash = text => crypto.createHash('sha256').update(text).digest('hex').slice(0, 8);
+const FINGERPRINT_TAIL = [...SHELLS.map(s => `shell ${s.name}`), 'PATH', 'os release', 'architecture', 'memory'];
 
 /** The parts of the fingerprint, in the order that is hashed: each probed tool, each shell, the PATH, OS release, architecture, memory. */
-export const FINGERPRINT_KEYS = [...PROBES.map(p => p.name), ...SHELLS.map(s => `shell ${s.name}`), 'PATH', 'os release', 'architecture', 'memory'];
+export const FINGERPRINT_KEYS = [...TOOL_NAMES, ...FINGERPRINT_TAIL];
+export const FINGERPRINT_KEYS_V3 = [...TOOL_NAMES_V3, ...FINGERPRINT_TAIL];
 
 /** Total memory in whole GiB, or the container limit when `constrainedMemory` is above 0 and below the total. */
 export function memoryGiBOf(deps) {
@@ -368,15 +598,12 @@ export function memoryGiBOf(deps) {
   return positiveInt((limit > 0 && limit < total ? limit : total) / GiB);
 }
 
-/** Found or not, and the size and modification time of the resolved file; no process is started. */
-function fileState(deps, cmds) {
-  for (const cmd of [].concat(cmds)) {
-    const file = resolveCmd(deps, cmd);
-    if (!file) continue;
-    const st = typeof deps.statFile === 'function' ? safely(() => deps.statFile(file), null) : null;
-    return st ? `found:${st.size}:${Math.round(st.mtimeMs)}` : 'found:?';
-  }
-  return 'absent';
+/** Found or not, and the size and modification time of the first candidate file. */
+function fileState(deps, entry) {
+  const file = firstProbeFile(deps, entry);
+  if (!file) return 'absent';
+  const st = safely(() => deps.statFile(file), null);
+  return st ? `found:${st.size}:${Math.round(st.mtimeMs)}` : 'found:?';
 }
 
 /** The ordered absolute PATH entries, hashed. */
@@ -389,7 +616,8 @@ function pathPart(deps) {
   return shortHash(`PATH|${entries.join('\n')}`);
 }
 
-export const fingerprintHash = parts => crypto.createHash('sha256').update(JSON.stringify(FINGERPRINT_KEYS.map(k => [k, parts[k]]))).digest('hex');
+/** Hash the ordered parts using the key list for the sheet's schema. */
+export const fingerprintHash = (parts, keys = FINGERPRINT_KEYS) => crypto.createHash('sha256').update(JSON.stringify(keys.map(k => [k, parts[k]]))).digest('hex');
 
 /** The names of the parts that differ between two fingerprints' `parts`. */
 export const diffParts = (now, then) => FINGERPRINT_KEYS.filter(k => now[k] !== then[k]);
@@ -401,8 +629,8 @@ export const diffParts = (now, then) => FINGERPRINT_KEYS.filter(k => now[k] !== 
  */
 export function computeFingerprint(deps) {
   const parts = {};
-  for (const entry of PROBES) parts[entry.name] = shortHash(`${entry.name}|${fileState(deps, entry.cmd)}`);
-  for (const shell of SHELLS) parts[`shell ${shell.name}`] = shortHash(`shell ${shell.name}|${fileState(deps, shell.cmd)}`);
+  for (const entry of PROBES) parts[entry.name] = shortHash(`${entry.name}|${fileState(deps, entry)}`);
+  for (const shell of SHELLS) parts[`shell ${shell.name}`] = shortHash(`shell ${shell.name}|${fileState(deps, shell)}`);
   parts.PATH = pathPart(deps);
   parts['os release'] = shortHash(`os release|${deps.release}`);
   parts.architecture = shortHash(`architecture|${deps.arch}`);
@@ -422,7 +650,7 @@ export async function collectSpecs(deps, opts = {}) {
     wsl: null,
     timeoutFor(wanted) {
       const left = budgetMs - (deps.monotonic() - t0);
-      return left <= 0 ? 0 : Math.max(500, Math.min(wanted, left));
+      return Math.max(0, Math.floor(Math.min(wanted, left)));
     },
   };
   const cap = Math.max(1, deps.concurrency ?? 6);
@@ -433,11 +661,17 @@ export async function collectSpecs(deps, opts = {}) {
     { kind: 'wsl' },
     { kind: 'gpu' },
     { kind: 'os' },
+    { kind: 'flags' },
+    { kind: 'rocm' },
+    { kind: 'vulkan' },
   ];
   const results = await pool(tasks, cap, async task => {
     if (task.kind === 'wsl') return wslState(deps, gate);
     if (task.kind === 'gpu') return readGpus(deps, gate);
     if (task.kind === 'os') return readOs(deps, gate);
+    if (task.kind === 'flags') return readCpuFlags(deps, gate);
+    if (task.kind === 'rocm') return readRocm(deps, gate);
+    if (task.kind === 'vulkan') return readVulkan(deps, gate);
     if (task.kind === 'shell') return probeShell(deps, task.entry, gate);
     return { name: task.entry.name, ...(await probeOne(deps, task.entry, gate)) };
   });
@@ -449,7 +683,9 @@ export async function collectSpecs(deps, opts = {}) {
   const cpus = safely(() => deps.cpus(), []);
   const parallel = deps.parallelism ? safely(() => deps.parallelism(), 0) : cpus.length;
   const freeBytes = safely(() => deps.freeBytes(deps.cwd()), null);
+  const freeMemoryGiB = positiveInt(safely(() => deps.freemem() / GiB, null));
   const osFacts = one('os');
+  const { gpus, cuda, metal } = one('gpu');
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -463,12 +699,19 @@ export async function collectSpecs(deps, opts = {}) {
       architecture: cleanText(osFacts.architecture) || 'not determined',
       wsl: one('wsl'),
     },
-    cpu: { model: free(cpus[0]?.model) || 'not determined', logicalCores: positiveInt(parallel) },
+    cpu: { model: free(cpus[0]?.model) || 'not determined', logicalCores: positiveInt(parallel), flags: one('flags') },
     memoryGiB: memoryGiBOf(deps),
-    gpus: one('gpu').map(g => ({ name: free(g.name) || 'not determined', vramGiB: g.vramGiB ?? null })),
+    freeMemoryGiB,
+    unifiedMemory: unifiedMemoryOf(osFacts.family, deps.arch),
+    gpus: gpus.length ? gpus.map(g => ({
+      name: free(g.name) || 'not determined', vramGiB: g.vramGiB, kind: gpuKind(g.name), driver: validVersion(g.driver) ? g.driver : null,
+    })) : [{ ...UNKNOWN_GPU }],
+    gpuBackends: { cuda, rocm: one('rocm'), vulkan: one('vulkan'), metal },
     freeDiskGiB: typeof freeBytes === 'number' ? positiveInt(freeBytes / GiB) : null,
     shells: of('shell'),
     tools: of('tool'),
+    comfyui: safely(() => readComfyUi(deps, ctx.home), { ...UNKNOWN_COMFY }),
+    addendum: null,
     fingerprint: computeFingerprint(deps),
   };
 }
@@ -480,47 +723,122 @@ const sameKeys = (v, keys) => isObject(v) && Object.keys(v).length === keys.leng
 const isClean = v => typeof v === 'string' && v !== '' && v === cleanText(v);
 const nullOrInt = (v, max) => v === null || (Number.isInteger(v) && v >= 1 && v <= max);
 const validVersion = v => v === null || (typeof v === 'string' && /^\d+(\.\d+){0,3}$/.test(v));
+const validTimestamp = v => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) && Number.isFinite(Date.parse(v));
+const validBy = v => isClean(v) && v.length <= 60;
+const validFreeMemory = v => nullOrInt(v, 1 << 20);
+const validUnifiedMemory = v => v === null || typeof v === 'boolean';
 
-function validEntry(e, names) {
-  return sameKeys(e, ['name', 'status', 'version']) && names.has(e.name) && STATUSES.has(e.status) && validVersion(e.version);
+/** Tool and shell readings share the same status and version rules. */
+function validReading(value) {
+  return STATUSES.has(value.status) && validVersion(value.version);
+}
+
+/** A known flags list is a subset of CPU_FLAGS in allowlist order. */
+function validCpuFlags(value) {
+  if (value === null) return true;
+  if (!Array.isArray(value) || value.length > CPU_FLAGS.length) return false;
+  const canonical = CPU_FLAGS.filter(flag => value.includes(flag));
+  return value.length === canonical.length && canonical.every((flag, i) => value[i] === flag);
+}
+
+/** Validate the one-to-four GPU entries using the schema's field list. */
+function validGpus(value, legacy = false) {
+  const keys = legacy ? ['name', 'vramGiB'] : ['name', 'vramGiB', 'kind', 'driver'];
+  return Array.isArray(value) && value.length >= 1 && value.length <= 4
+    && Array.from(value).every(g => sameKeys(g, keys) && isClean(g.name) && nullOrInt(g.vramGiB, 4096)
+      && (legacy || (GPU_KINDS.has(g.kind) && validVersion(g.driver))));
+}
+
+/** ComfyUI versions are known only when read from a detected folder. */
+function validComfyUi(value) {
+  if (!sameKeys(value, ['status', 'via', 'version'])) return false;
+  if (value.status !== 'found') return ['not found', 'not determined'].includes(value.status) && value.via === null && value.version === null;
+  return COMFY_SOURCES.has(value.via) && (value.version === null
+    || (value.via === 'folder' && typeof value.version === 'string' && /^\d+(?:\.\d+)*$/.test(value.version)));
+}
+
+/** Metadata records distinct allowlisted fields and the specialist's display name and measurement time. */
+function validAddendumMetadata(value) {
+  return value === null || (sameKeys(value, ['by', 'measuredAt', 'fields']) && validBy(value.by) && validTimestamp(value.measuredAt)
+    && Array.isArray(value.fields) && value.fields.length > 0 && new Set(value.fields).size === value.fields.length
+    && Array.from(value.fields).every(name => ADDENDUM_FIELDS.includes(name)));
+}
+
+const SHEET_KEYS_V3 = ['schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'gpus', 'freeDiskGiB', 'shells', 'tools', 'fingerprint'];
+const SHEET_KEYS = [
+  'schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'freeMemoryGiB', 'unifiedMemory',
+  'gpus', 'gpuBackends', 'freeDiskGiB', 'shells', 'tools', 'comfyui', 'addendum', 'fingerprint',
+];
+
+/** Check and rebuild the fingerprint with the keys used by the writer. */
+function readFingerprint(fp, keys) {
+  if (!sameKeys(fp, ['hash', 'parts']) || !sameKeys(fp.parts, keys)) return null;
+  if (!keys.every(name => typeof fp.parts[name] === 'string' && /^[0-9a-f]{8}$/.test(fp.parts[name])) || fp.hash !== fingerprintHash(fp.parts, keys)) return null;
+  return { hash: fp.hash, parts: Object.fromEntries(keys.map(name => [name, fp.parts[name]])) };
 }
 
 /**
  * A cached sheet is untrusted input. Returns a rebuilt copy when every key, enum, number and text matches what the collector
- * writes, else null. Nothing is copied from the input except validated values.
+ * writes, else null. A valid legacy sheet is rebuilt as a schema-4-shaped view with its original fingerprint.
  */
-export function validateSheet(x) {
-  if (!sameKeys(x, ['schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'gpus', 'freeDiskGiB', 'shells', 'tools', 'fingerprint'])) return null;
-  const fp = x.fingerprint;
-  if (!sameKeys(fp, ['hash', 'parts']) || !/^[0-9a-f]{64}$/.test(fp.hash) || !sameKeys(fp.parts, FINGERPRINT_KEYS) || !FINGERPRINT_KEYS.every(n => /^[0-9a-f]{8}$/.test(fp.parts[n])) || fp.hash !== fingerprintHash(fp.parts)) return null;
-  if (x.schemaVersion !== SCHEMA_VERSION) return null;
-  if (typeof x.collectedAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x.collectedAt) || !Number.isFinite(Date.parse(x.collectedAt))) return null;
+function decodeSheet(x, schema) {
+  const legacy = schema === 3;
+  if (!sameKeys(x, legacy ? SHEET_KEYS_V3 : SHEET_KEYS) || x.schemaVersion !== schema || !validTimestamp(x.collectedAt)) return null;
+  const fingerprint = readFingerprint(x.fingerprint, legacy ? FINGERPRINT_KEYS_V3 : FINGERPRINT_KEYS);
+  if (!fingerprint) return null;
   const o = x.os;
   if (!sameKeys(o, ['family', 'environment', 'name', 'distribution', 'release', 'architecture', 'wsl'])) return null;
   if (!FAMILIES.has(o.family) || !ENVIRONMENTS.has(o.environment) || !WSL_STATES.has(o.wsl)) return null;
   if (!isClean(o.name) || !isClean(o.release) || !isClean(o.architecture) || !(o.distribution === null || isClean(o.distribution))) return null;
-  if (!sameKeys(x.cpu, ['model', 'logicalCores']) || !isClean(x.cpu.model) || !nullOrInt(x.cpu.logicalCores, 4096)) return null;
+  if (!sameKeys(x.cpu, legacy ? ['model', 'logicalCores'] : ['model', 'logicalCores', 'flags'])
+    || !isClean(x.cpu.model) || !nullOrInt(x.cpu.logicalCores, 4096)) return null;
   if (!nullOrInt(x.memoryGiB, 1 << 20) || !nullOrInt(x.freeDiskGiB, 1 << 30)) return null;
-  if (!Array.isArray(x.gpus) || x.gpus.length < 1 || x.gpus.length > 4) return null;
-  if (!x.gpus.every(g => sameKeys(g, ['name', 'vramGiB']) && isClean(g.name) && nullOrInt(g.vramGiB, 4096))) return null;
-  if (!Array.isArray(x.shells) || x.shells.length > SHELL_NAMES.size || !x.shells.every(s => validEntry(s, SHELL_NAMES))) return null;
-  if (!Array.isArray(x.tools) || x.tools.length !== PROBES.length) return null;
-  if (!x.tools.every((t, i) => validEntry(t, new Set([PROBES[i].name])))) return null;
+  if (!validGpus(x.gpus, legacy)) return null;
+  if (!Array.isArray(x.shells) || x.shells.length > SHELL_NAMES.size
+    || !Array.from(x.shells).every(s => sameKeys(s, ['name', 'status', 'version']) && SHELL_NAMES.has(s.name) && validReading(s))) return null;
+  const toolNames = legacy ? TOOL_NAMES_V3 : TOOL_NAMES;
+  if (!Array.isArray(x.tools) || x.tools.length !== toolNames.length
+    || !Array.from(x.tools).every((t, i) => sameKeys(t, ['name', 'status', 'version']) && t.name === toolNames[i] && validReading(t))) return null;
+  if (!legacy && (!validCpuFlags(x.cpu.flags) || !validFreeMemory(x.freeMemoryGiB) || !validUnifiedMemory(x.unifiedMemory)
+    || !sameKeys(x.gpuBackends, BACKENDS) || !BACKENDS.every(name => BACKEND_STATES.has(x.gpuBackends[name]))
+    || !validComfyUi(x.comfyui) || !validAddendumMetadata(x.addendum))) return null;
   // The sheet fields that the fingerprint hashes must agree with it.
-  if (fp.parts.memory !== shortHash(`memory|${x.memoryGiB}`) || fp.parts.architecture !== shortHash(`architecture|${o.architecture}`)) return null;
+  if (fingerprint.parts.memory !== shortHash(`memory|${x.memoryGiB}`) || fingerprint.parts.architecture !== shortHash(`architecture|${o.architecture}`)) return null;
   const entry = e => ({ name: e.name, status: e.status, version: e.version });
+  const tools = x.tools.map(entry);
+  if (legacy) tools.push(...TOOL_NAMES.slice(TOOL_NAMES_V3.length).map(name => ({ name, status: 'not determined', version: null })));
   return {
     schemaVersion: SCHEMA_VERSION,
     collectedAt: x.collectedAt,
     os: { family: o.family, environment: o.environment, name: o.name, distribution: o.distribution, release: o.release, architecture: o.architecture, wsl: o.wsl },
-    cpu: { model: x.cpu.model, logicalCores: x.cpu.logicalCores },
+    cpu: { model: x.cpu.model, logicalCores: x.cpu.logicalCores, flags: legacy || x.cpu.flags === null ? null : [...x.cpu.flags] },
     memoryGiB: x.memoryGiB,
-    gpus: x.gpus.map(g => ({ name: g.name, vramGiB: g.vramGiB })),
+    freeMemoryGiB: legacy ? null : x.freeMemoryGiB,
+    unifiedMemory: legacy ? unifiedMemoryOf(o.family, o.architecture) : x.unifiedMemory,
+    gpus: x.gpus.map(g => ({ name: g.name, vramGiB: g.vramGiB, kind: legacy ? 'not determined' : g.kind, driver: legacy ? null : g.driver })),
+    gpuBackends: Object.fromEntries(BACKENDS.map(name => [name, legacy ? 'not determined' : x.gpuBackends[name]])),
     freeDiskGiB: x.freeDiskGiB,
     shells: x.shells.map(entry),
-    tools: x.tools.map(entry),
-    fingerprint: { hash: fp.hash, parts: Object.fromEntries(FINGERPRINT_KEYS.map(n => [n, fp.parts[n]])) },
+    tools,
+    comfyui: legacy ? { ...UNKNOWN_COMFY } : { status: x.comfyui.status, via: x.comfyui.via, version: x.comfyui.version },
+    addendum: legacy || x.addendum === null ? null : { by: x.addendum.by, measuredAt: x.addendum.measuredAt, fields: [...x.addendum.fields] },
+    fingerprint,
   };
+}
+
+/** Validate a sheet for reuse under the current schema. */
+export function validateSheet(x) {
+  return decodeSheet(x, SCHEMA_VERSION);
+}
+
+/** Read either supported schema without treating a legacy view as reusable. */
+export function readSheet(parsed) {
+  return safely(() => {
+    const schema = parsed?.schemaVersion;
+    if (schema !== 3 && schema !== SCHEMA_VERSION) return null;
+    const sheet = decodeSheet(parsed, schema);
+    return sheet ? { schema, sheet } : null;
+  }, null);
 }
 
 // ------------------------------------------------------------------------------------------------ the Markdown sheet
@@ -528,23 +846,37 @@ export function validateSheet(x) {
 const showVersion = t => (t.version ? `${t.name} ${t.version}` : `${t.name} (version not determined)`);
 const orUnknown = (v, unit) => (v === null || v === undefined ? 'not determined' : `${v}${unit}`);
 
+/** Format the known parts of each graphics device on one compact line. */
+function renderGpu(gpu) {
+  const details = [gpu.vramGiB && `${gpu.vramGiB} GiB VRAM`, gpu.kind !== 'not determined' && gpu.kind, gpu.driver && `driver ${gpu.driver}`].filter(Boolean);
+  return details.length ? `${gpu.name} (${details.join(', ')})` : gpu.name;
+}
+
+/** Render the sheet, including legacy views, as compact Markdown. */
 export function renderMarkdown(sheet) {
   const o = sheet.os;
   const wsl = o.wsl && o.wsl !== 'not applicable' ? `, WSL ${o.wsl}` : '';
   const env = o.environment === 'wsl' ? ', running inside WSL' : '';
-  const gpu = sheet.gpus.map(g => (g.vramGiB ? `${g.name} (${g.vramGiB} GiB VRAM)` : g.name)).join('; ');
+  const gpu = sheet.gpus.map(renderGpu).join('; ');
+  const flags = sheet.cpu.flags === null ? 'flags not determined' : `flags: ${sheet.cpu.flags.join(', ') || 'none'}`;
+  const unified = sheet.unifiedMemory === null ? 'not determined' : sheet.unifiedMemory ? 'yes' : 'no';
+  const { cuda, rocm, vulkan, metal } = sheet.gpuBackends;
+  const { status, via, version } = sheet.comfyui;
+  const comfy = status === 'found' ? `found (${via}${version ? `, ${version}` : ''})` : status;
   const group = (list, status) => list.filter(t => t.status === status);
   const present = list => group(list, 'present').map(showVersion);
   const names = (list, status) => group(list, status).map(t => t.name).join(', ');
   const out = [
     SHEET_HEADER,
     '',
-    `Machine facts, not project facts. Collected ${sheet.collectedAt} (schema ${sheet.schemaVersion}). Absent means not found on the path; not determined means found but unreadable. Neither is ever guessed.`,
+    `Machine facts, not project facts. Collected ${sheet.collectedAt} (schema ${sheet.schemaVersion}). Absent means not found in the probe locations; not determined means unknown. Neither is ever guessed.`,
     '',
     `- OS: ${o.name}, release ${o.release}, ${o.architecture} (${o.family}${env}${wsl})`,
-    `- CPU: ${sheet.cpu.model}, ${orUnknown(sheet.cpu.logicalCores, '')} logical cores`,
-    `- Memory: ${orUnknown(sheet.memoryGiB, ' GiB')}`,
+    `- CPU: ${sheet.cpu.model}, ${orUnknown(sheet.cpu.logicalCores, '')} logical cores; ${flags}`,
+    `- Memory: ${orUnknown(sheet.memoryGiB, ' GiB')} (free at collection: ${orUnknown(sheet.freeMemoryGiB, ' GiB')}; unified with the GPU: ${unified})`,
     `- GPU: ${gpu}`,
+    `- GPU backends: CUDA ${cuda}, Vulkan ${vulkan}, ROCm ${rocm}, Metal ${metal}`,
+    `- ComfyUI: ${comfy}`,
     `- Free disk (workspace volume): ${orUnknown(sheet.freeDiskGiB, ' GiB')}`,
     `- Shells: ${present(sheet.shells).join(', ') || 'none found'}${names(sheet.shells, 'absent') ? `; absent: ${names(sheet.shells, 'absent')}` : ''}`,
     '',
@@ -556,6 +888,10 @@ export function renderMarkdown(sheet) {
   ];
   const unknown = [...group(sheet.tools, 'not determined'), ...group(sheet.shells, 'not determined')].map(t => t.name).join(', ');
   if (unknown) out.push(`Not determined (found, but timed out or failed): ${unknown}`);
+  if (sheet.addendum) {
+    const { by, measuredAt, fields } = sheet.addendum;
+    out.push('', `Measured by ${by} at ${measuredAt} (specialist probe; replaced by the next collection): ${fields.join(', ')}`);
+  }
   return `${out.join('\n')}\n`;
 }
 
@@ -596,14 +932,12 @@ export function resolveOnPath(cmd, env, platform) {
 
 /** The command interpreter, found by a case-insensitive key (Windows spells it COMSPEC or ComSpec) with a fixed absolute fallback. */
 export function comSpec(env) {
-  const get = name => { const key = Object.keys(env ?? {}).find(k => k.toLowerCase() === name); return key ? env[key] : undefined; };
-  return get('comspec') || systemToolPath(env, 'cmd.exe');
+  return envValue(env, 'comspec') || systemToolPath(env, 'cmd.exe');
 }
 
 /** A Windows system tool by absolute path under SystemRoot, never by a bare name that the working folder could shadow. */
 export function systemToolPath(env, name) {
-  const key = Object.keys(env ?? {}).find(k => k.toLowerCase() === 'systemroot');
-  return path.win32.join((key && env[key]) || 'C:\\Windows', 'System32', name);
+  return path.win32.join(envValue(env, 'systemroot') || 'C:\\Windows', 'System32', name);
 }
 
 /** Bytes to text: UTF-16LE when the stream holds NUL bytes (wsl.exe), else UTF-8. */
@@ -689,6 +1023,38 @@ export function realRunner(env, platform) {
   });
 }
 
+/** Read a small regular input file, even when its size changes after the initial path check. */
+function readBoundedFile(file, maxBytes) {
+  const { O_RDONLY, O_NONBLOCK, O_NOFOLLOW } = fs.constants;
+  const fd = fs.openSync(file, O_RDONLY | (process.platform === 'win32' ? 0 : (O_NONBLOCK | O_NOFOLLOW)));
+  try {
+    if (!fs.fstatSync(fd).isFile()) throw new Error('not a regular file');
+    const buf = Buffer.alloc(maxBytes + 1);
+    let size = 0;
+    while (size < buf.length) {
+      const count = fs.readSync(fd, buf, size, buf.length - size, null);
+      if (!count) break;
+      size += count;
+    }
+    if (size > maxBytes) throw Object.assign(new Error('file too large'), { code: 'EFBIG' });
+    return buf.toString('utf8', 0, size);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Workspace I/O shared by the CLI and fake probe dependencies that use a temporary workspace. */
+const workspaceFs = {
+  readText: file => safely(() => fs.readFileSync(file, 'utf8'), null),
+  realpath: file => fs.realpathSync(file),
+  lstat: file => fs.lstatSync(file),
+  mkdir: dir => fs.mkdirSync(dir, { recursive: true }),
+  writeNew: (file, text) => fs.writeFileSync(file, text, { flag: 'wx' }),
+  rename: (from, to) => fs.renameSync(from, to),
+  unlink: file => fs.unlinkSync(file),
+};
+
+/** Real system, filesystem and process dependencies used by the command line. */
 export function defaultDeps() {
   const env = process.env;
   return {
@@ -699,6 +1065,7 @@ export function defaultDeps() {
     cpus: () => os.cpus(),
     parallelism: () => (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length),
     totalmem: () => os.totalmem(),
+    freemem: () => os.freemem(),
     freeBytes: dir => { const s = fs.statfsSync(dir); return s.bavail * s.bsize; },
     homedir: () => os.homedir(),
     hostname: () => os.hostname(),
@@ -707,12 +1074,16 @@ export function defaultDeps() {
     cwd: () => process.cwd(),
     now: () => Date.now(),
     monotonic: () => performance.now(),
-    readFile: file => fs.readFileSync(file, 'utf8'),
+    readFile: (file, maxBytes) => maxBytes === undefined ? fs.readFileSync(file, 'utf8') : readBoundedFile(file, maxBytes),
+    readDir: dir => fs.readdirSync(dir),
+    isFile: file => safely(() => fs.statSync(file).isFile(), false),
+    isDir: dir => safely(() => fs.statSync(dir).isDirectory(), false),
     resolve: cmd => resolveOnPath(cmd, env, process.platform),
     constrainedMemory: () => (typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0),
     statFile: file => { const st = fs.statSync(file); return { size: st.size, mtimeMs: st.mtimeMs }; },
     concurrency: 6,
     run: realRunner(env, process.platform),
+    workspaceFs,
   };
 }
 
@@ -720,51 +1091,53 @@ export function defaultDeps() {
 
 const HELP = `system-specs: collect the machine facts of this computer into a small sheet.
 
-  node specs.mjs collect [--out <path.md>] [--refresh] [--json]
+  node specs.mjs collect [--out <path.md>] [--refresh] [--addendum <file.json>] [--json]
   node specs.mjs check [--out <path.md>]
   node specs.mjs help
 
   --out <path.md>     the Markdown file (default ${DEFAULT_OUT.replace(/\\/g, '/')}); must end in .md and stay inside the working folder;
                       the JSON sheet is written beside it
   --refresh           collect again even when the sheet is reusable (collect reuses a valid sheet whose fingerprint is identical, or differs only in PATH)
+  --addendum <file>   merge a specialist's measured values into unknown fields; the input must stay inside the working folder
   --json              print the JSON to stdout and write nothing
 
 check runs no tool and writes nothing: it compares what is on the PATH now with the fingerprint stored in the sheet.
 
 Exit codes: collect 0 written, reused or printed, 1 the sheet could not be written; check 0 unchanged, 3 changed (the names of the
-tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out.
+tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out or --addendum.
 `;
 
 const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
 const refuse = message => ({ code: 2, out: '', err: `${message}\n` });
 
+/** Parse collect and check options without opening any file. */
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   if (command === undefined) return { error: 'missing command' };
   if (['help', '--help', '-h'].includes(command)) return { command: 'help' };
   if (command !== 'collect' && command !== 'check') return { error: `unknown command "${command}"` };
-  const opts = { out: DEFAULT_OUT, refresh: false, json: false };
+  const opts = { out: DEFAULT_OUT, refresh: false, json: false, addendum: null };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--refresh' && command === 'collect') opts.refresh = true;
     else if (a === '--json' && command === 'collect') opts.json = true;
-    else if (a === '--out') {
+    else if (a === '--out' || (a === '--addendum' && command === 'collect')) {
       const value = rest[++i];
       if (value === undefined) return { error: `${a} needs a value` };
-      opts.out = value;
-        } else return { error: `unknown option "${a}"` };
+      if (a === '--out') opts.out = value;
+      else opts.addendum = value;
+    } else return { error: `unknown option "${a}"` };
   }
   return { command, opts };
 }
 
-const readText = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
 const isSheetMarkdown = text => typeof text === 'string' && text.replace(/^\ufeff/, '').split(/\r?\n/, 1)[0].trim() === SHEET_HEADER;
 
 /** The nearest existing ancestor of `dir`, as the real path (symbolic links and junctions resolved). */
-function nearestRealpath(dir) {
+function nearestRealpath(io, dir) {
   let d = dir;
   for (;;) {
-    try { return fs.realpathSync(d); } catch { const up = path.dirname(d); if (up === d) return d; d = up; }
+    try { return io.realpath(d); } catch { const up = path.dirname(d); if (up === d) return d; d = up; }
   }
 }
 
@@ -774,24 +1147,31 @@ function isInside(base, target) {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
-const isLink = file => { try { return fs.lstatSync(file).isSymbolicLink(); } catch { return false; } };
+/** A workspace file may not be the work root or cross it lexically or through a linked parent. */
+function isWorkspaceFile(io, cwd, file) {
+  return file !== path.resolve(cwd) && isInside(path.resolve(cwd), file)
+    && isInside(nearestRealpath(io, cwd), nearestRealpath(io, path.dirname(file)));
+}
+
+/** Recognize links before reading or overwriting a sheet file. */
+const isLink = (io, file) => safely(() => io.lstat(file).isSymbolicLink(), false);
 
 /** Where the sheet goes, or why not: inside the working folder (also by real path), a .md file, never over a file that is not a sheet. */
-function planOutput(out, cwd, forWrite = true) {
+function planOutput(io, out, cwd, forWrite = true) {
   if (!/\.md$/i.test(out)) return { error: 'the --out file must end in .md' };
   const mdFile = path.resolve(cwd, out);
   const jsonFile = path.join(path.dirname(mdFile), `${path.basename(mdFile, path.extname(mdFile))}.json`);
-  if (mdFile === path.resolve(cwd) || !isInside(path.resolve(cwd), mdFile) || !isInside(nearestRealpath(cwd), nearestRealpath(path.dirname(mdFile)))) {
+  if (!isWorkspaceFile(io, cwd, mdFile)) {
     return { error: 'the --out file must stay inside the working folder' };
   }
-  if (isLink(mdFile) || isLink(jsonFile)) return { error: 'the --out file, or the .json beside it, is a link; links are not followed' };
-  const md = readText(mdFile);
+  if (isLink(io, mdFile) || isLink(io, jsonFile)) return { error: 'the --out file, or the .json beside it, is a link; links are not followed' };
+  const md = io.readText(mdFile);
   if (md !== null && md.trim() !== '' && !isSheetMarkdown(md)) {
     return { error: `refusing to overwrite ${path.basename(mdFile)}: its first line is not "${SHEET_HEADER}"${mdFile === path.resolve(cwd, DEFAULT_OUT) ? '. That file is not a sheet. Ask the user before removing or moving it, then run collect again.' : ''}` };
   }
-  const json = readText(jsonFile);
+  const json = io.readText(jsonFile);
+  const parsed = safely(() => JSON.parse(json ?? ''), null);
   if (json !== null && json.trim() !== '') {
-    const parsed = safely(() => JSON.parse(json), null);
     const ours = isObject(parsed) ? typeof parsed.schemaVersion === 'number' : parsed === null && isSheetMarkdown(md);
     if (forWrite && isObject(parsed) && typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > SCHEMA_VERSION) {
       return { error: `refusing to overwrite ${path.basename(jsonFile)}: it was written by a newer system-specs (schema ${parsed.schemaVersion}); this script writes schema ${SCHEMA_VERSION}` };
@@ -800,26 +1180,122 @@ function planOutput(out, cwd, forWrite = true) {
   }
   const rel = path.relative(cwd, mdFile);
   const shown = path.isAbsolute(out) ? rel.replace(/\\/g, '/') : out.replace(/\\/g, '/');
-  return { mdFile, jsonFile, shown };
+  return { mdFile, jsonFile, shown, md, parsed };
+}
+
+const ADDENDUM_MAX_BYTES = 64 * 1024;
+const ADDENDUM_FORMAT = 'system-specs-addendum/1';
+const ADDENDUM_VALIDATORS = {
+  freeMemoryGiB: validFreeMemory,
+  unifiedMemory: validUnifiedMemory,
+  'cpu.flags': validCpuFlags,
+  ...Object.fromEntries(BACKENDS.map(name => [`gpuBackends.${name}`, value => BACKEND_STATES.has(value)])),
+  comfyui: validComfyUi,
+  gpus: validGpus,
+  ...Object.fromEntries(TOOL_NAMES.map(name => [`tools.${name}`, value => sameKeys(value, ['status', 'version']) && validReading(value)])),
+};
+
+/** Field names in merge and provenance order. */
+export const ADDENDUM_FIELDS = Object.keys(ADDENDUM_VALIDATORS);
+
+/** Clean an addendum author or a diagnostic field name, with no path-like tokens. */
+function addendumLabel(text, ctx) {
+  return cleanText(scrub(text, ctx).replace(/\S*[\\/]\S*/g, '<path>'));
+}
+
+/** Scrub reported GPU names, including single-component absolute paths. */
+function addendumGpuName(text, ctx) {
+  return cleanText(scrub(text, ctx).replace(/(?<![\p{L}\p{N}_.:~<-])\/[\p{L}\p{N}_.@+\/-]+/gu, '<path>')) || 'not determined';
+}
+
+/** Refuse invalid addenda before collecting or writing, with no file contents in the error. */
+function readAddendum(io, deps, cwd, input) {
+  const file = path.resolve(cwd, input);
+  if (!isWorkspaceFile(io, cwd, file)) return { error: 'the --addendum file must stay inside the working folder' };
+  let value;
+  try {
+    const st = io.lstat(file);
+    if (st.isSymbolicLink()) return { error: 'the --addendum file is a link; links are not followed' };
+    if (!st.isFile()) return { error: 'the --addendum input must be a regular file' };
+    if (st.size > ADDENDUM_MAX_BYTES) return { error: 'the --addendum file exceeds 64 KB' };
+    const text = deps.readFile(file, ADDENDUM_MAX_BYTES);
+    if (Buffer.byteLength(text) > ADDENDUM_MAX_BYTES) return { error: 'the --addendum file exceeds 64 KB' };
+    value = JSON.parse(text);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { error: 'the --addendum file is missing' };
+    if (error?.code === 'EFBIG') return { error: 'the --addendum file exceeds 64 KB' };
+    if (error?.code === 'ELOOP') return { error: 'the --addendum file is a link; links are not followed' };
+    if (error instanceof SyntaxError) return { error: 'the --addendum file is not valid JSON' };
+    return { error: 'could not read the --addendum file' };
+  }
+  if (!sameKeys(value, ['format', 'by', 'measuredAt', 'fields']) || value.format !== ADDENDUM_FORMAT) {
+    return { error: `the --addendum format must be ${ADDENDUM_FORMAT} with by, measuredAt and fields` };
+  }
+  if (!validBy(value.by)) return { error: 'invalid --addendum by (expected 1 to 60 characters of clean text)' };
+  if (!validTimestamp(value.measuredAt)) return { error: 'invalid --addendum measuredAt (expected UTC collection time)' };
+  const entries = isObject(value.fields) ? Object.entries(value.fields) : [];
+  if (entries.length < 1 || entries.length > 20) return { error: 'the --addendum fields must be an object with 1 to 20 entries' };
+  const ctx = scrubContext(deps);
+  for (const [name, field] of entries) {
+    if (!Object.hasOwn(ADDENDUM_VALIDATORS, name)) return { error: `unknown --addendum field "${addendumLabel(name, ctx)}"` };
+    if (!ADDENDUM_VALIDATORS[name](field)) return { error: `invalid --addendum value for ${name}` };
+  }
+  const { fields, measuredAt } = value;
+  if (fields.gpus) fields.gpus = fields.gpus.map(g => ({ ...g, name: addendumGpuName(g.name, ctx) }));
+  return { fields, by: addendumLabel(value.by, ctx).slice(0, 60).trim(), measuredAt };
+}
+
+/** Tell whether an allowlisted reading has yet to be determined. */
+function isUnknown(value) {
+  if (Array.isArray(value)) {
+    return value.length === 1 && Object.entries(UNKNOWN_GPU).every(([key, unknown]) => value[0]?.[key] === unknown);
+  }
+  return value === null || value === 'not determined' || value?.status === 'not determined';
+}
+
+/** Merge only unknown readings and return a notice for the measured values the sheet already had. */
+function mergeAddendum(sheet, addendum) {
+  if (!addendum) return '';
+  const merged = [];
+  const kept = [];
+  for (const field of ADDENDUM_FIELDS) {
+    if (!Object.hasOwn(addendum.fields, field)) continue;
+    const [group, name] = field.split('.');
+    let target = sheet;
+    let key = group;
+    if (group === 'tools') {
+      target = sheet.tools;
+      key = TOOL_NAMES.indexOf(name);
+    } else if (name) {
+      target = sheet[group];
+      key = name;
+    }
+    if (isUnknown(target[key])) {
+      const value = addendum.fields[field];
+      target[key] = group === 'tools' ? { name, ...value } : value;
+      merged.push(field);
+    } else kept.push(field);
+  }
+  if (merged.length) sheet.addendum = { by: addendum.by, measuredAt: addendum.measuredAt, fields: merged };
+  return kept.length ? `kept the collector's value: ${kept.join(', ')}` : '';
 }
 
 /** Write through a temporary file in the same folder, then rename, so a reader never sees half a file. */
-function writeAtomic(file, text) {
+function writeAtomic(io, file, text) {
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomBytes(4).toString('hex')}.tmp`);
   try {
-    fs.writeFileSync(tmp, text, { flag: 'wx' });
-    fs.renameSync(tmp, file);
+    io.writeNew(tmp, text);
+    io.rename(tmp, file);
   } catch (error) {
-    try { fs.unlinkSync(tmp); } catch { /* not created */ }
+    try { io.unlink(tmp); } catch { /* not created */ }
     throw error;
   }
 }
 
 /** The cached sheet when it is valid (hash equals the hash of its parts) and from this machine, else null. */
 function usableSheet(plan, deps) {
-  const raw = readText(plan.jsonFile);
-  if (raw === null || !isSheetMarkdown(readText(plan.mdFile))) return null;
-  const sheet = validateSheet(safely(() => JSON.parse(raw), null));
+  if (!isSheetMarkdown(plan.md)) return null;
+  const sheet = validateSheet(plan.parsed);
   if (!sheet) return null;
   const here = { family: { win32: 'windows', darwin: 'macos', linux: 'linux' }[deps.platform] ?? 'other', architecture: String(deps.arch) };
   if (sheet.os.family !== here.family || sheet.os.architecture !== here.architecture) return null;
@@ -831,7 +1307,7 @@ const listNames = names => (names.length <= 8 ? names.join(', ') : `${names.slic
 
 /** Read-only: compare the PATH now with the fingerprint in the sheet. No tool is run and nothing is written. */
 function checkSheet(plan, deps) {
-  const stored = safely(() => JSON.parse(readText(plan.jsonFile) ?? ''), null);
+  const stored = plan.parsed;
   if (isObject(stored) && typeof stored.schemaVersion === 'number' && stored.schemaVersion !== SCHEMA_VERSION) {
     return { code: 1, out: '', err: 'another format, run collect (the sheet has another schema number)\n' };
   }
@@ -847,17 +1323,17 @@ function checkSheet(plan, deps) {
 const PATH_NOTE = ' (PATH differs from the collection)';
 
 /** The default folder keeps its own files out of git: a `.gitignore` with `*`. Returns a note when one exists with other content. */
-function ignoreOwnFolder(plan, cwd) {
+function ignoreOwnFolder(io, plan, cwd) {
   if (path.relative(cwd, path.dirname(plan.mdFile)) !== path.dirname(DEFAULT_OUT)) return '';
   const file = path.join(path.dirname(plan.mdFile), '.gitignore');
-  let existing = readText(file);
+  let existing = io.readText(file);
   if (existing === null) {
     try {
-      fs.writeFileSync(file, '*\n', { flag: 'wx' });
+      io.writeNew(file, '*\n');
       return '';
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error;
-      existing = readText(file) ?? '';
+      existing = io.readText(file) ?? '';
     }
   }
   return existing.trim() === '*' || existing.trim() === '' ? '' : ` Note: ${path.dirname(DEFAULT_OUT).replace(/\\/g, '/')}/.gitignore already has other content and was left alone, so check that the sheet is ignored.`;
@@ -869,43 +1345,57 @@ export async function runCli(argv, deps) {
   if (parsed.error) return usage(parsed.error);
   if (parsed.command === 'help') return { code: 0, out: HELP, err: '' };
   const { opts } = parsed;
+  const io = deps.workspaceFs ?? workspaceFs;
+  const cwd = deps.cwd();
+  const addendum = opts.addendum === null ? null : readAddendum(io, deps, cwd, opts.addendum);
+  if (addendum?.error) return refuse(addendum.error);
 
   if (opts.json) {
     const sheet = await collectSpecs(deps);
-    return { code: 0, out: `${JSON.stringify(sheet, null, 2)}\n`, err: '' };
+    const kept = mergeAddendum(sheet, addendum);
+    return { code: 0, out: `${JSON.stringify(sheet, null, 2)}\n`, err: kept ? `${kept}\n` : '' };
   }
 
-  const cwd = deps.cwd();
-  const plan = planOutput(opts.out, cwd, parsed.command === 'collect');
+  const plan = planOutput(io, opts.out, cwd, parsed.command === 'collect');
   if (plan.error) return refuse(plan.error);
   if (parsed.command === 'check') return checkSheet(plan, deps);
 
-  let changedNote = '';
+  let change = plan.parsed?.schemaVersion === 3 ? '; replaced a schema 3 sheet' : '';
+  let reusable = null;
+  let pathNote = '';
   if (!opts.refresh) {
     const previous = usableSheet(plan, deps);
     if (previous) {
       const diff = diffParts(computeFingerprint(deps).parts, previous.fingerprint.parts);
       // A PATH-only difference is a reuse, as in check: two agents with different PATHs must not overwrite each other's sheet.
       if (!diff.some(name => name !== 'PATH')) {
-        try {
-          writeAtomic(plan.mdFile, renderMarkdown(previous));
-          return { code: 0, out: `System specs reused (collected ${previous.collectedAt}): ${plan.shown}${diff.length ? PATH_NOTE : ''}\n`, err: '' };
-        } catch { /* collect again */ }
-      } else changedNote = `; changed since the last sheet: ${listNames(diff)}`;
+        reusable = previous;
+        pathNote = diff.length ? PATH_NOTE : '';
+      } else change = `; changed since the last sheet: ${listNames(diff)}`;
     }
   }
 
-  const sheet = await collectSpecs(deps);
+  const reuseMessage = reusable ? `System specs reused (collected ${reusable.collectedAt}): ${plan.shown}${pathNote}` : '';
+  if (reusable && !addendum) {
+    try {
+      writeAtomic(io, plan.mdFile, renderMarkdown(reusable));
+      return { code: 0, out: `${reuseMessage}\n`, err: '' };
+    } catch { reusable = null; }
+  }
+
+  const sheet = reusable ?? await collectSpecs(deps);
+  const kept = mergeAddendum(sheet, addendum);
   let note = '';
   try {
-    fs.mkdirSync(path.dirname(plan.mdFile), { recursive: true });
-    note = ignoreOwnFolder(plan, cwd);
-    writeAtomic(plan.mdFile, renderMarkdown(sheet));
-    writeAtomic(plan.jsonFile, `${JSON.stringify(sheet, null, 2)}\n`);
+    io.mkdir(path.dirname(plan.mdFile));
+    note = ignoreOwnFolder(io, plan, cwd);
+    writeAtomic(io, plan.mdFile, renderMarkdown(sheet));
+    writeAtomic(io, plan.jsonFile, `${JSON.stringify(sheet, null, 2)}\n`);
   } catch (error) {
     return { code: 1, out: '', err: `could not write the sheet (${error?.code ?? 'error'}); use --json to print it instead\n` };
   }
-  return { code: 0, out: `System specs written: ${plan.shown} (and the .json beside it)${changedNote}${note}\n`, err: '' };
+  const written = reusable ? reuseMessage : `System specs written: ${plan.shown} (and the .json beside it)${change}`;
+  return { code: 0, out: `${written}${kept ? `; ${kept}` : ''}${note}\n`, err: '' };
 }
 
 const isMain = (() => {
