@@ -114,7 +114,7 @@ describe('entries/sound.json', () => {
       const resolved = resolveLicence(music);
       expect(resolved.licenceClass).toBe('file-level-copyleft');
       expect(resolved.licence).toBe('MIT AND GPL-3.0-or-later');
-      expect(resolved.licenceFile).toBe('skills/music-production/LICENSE');
+      expect(resolved.licenceFile).toBe('LICENSE');
       expect(music.licenceNote).toContain('scripts/surge_host.py');
       expect(music.licenceNote).toContain('scripts/surgefx_host.py');
       expect(music.licenceNote).toContain('GPL-3.0-or-later');
