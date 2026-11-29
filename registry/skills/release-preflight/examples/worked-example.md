@@ -16,6 +16,7 @@
   "environment": "staging",
   "checks": [
     { "id": "git-work-tree", "status": "pass", "detail": "Inside a git work tree." },
+    { "id": "has-commits", "status": "pass", "detail": "The repository has at least one commit." },
     { "id": "working-tree", "status": "pass", "detail": "Working tree is clean." },
     { "id": "branch-named", "status": "pass", "detail": "Current branch is main." },
     { "id": "branch-rule", "status": "pass", "detail": "Branch main matches configured release.json branch main for staging." },
@@ -47,6 +48,7 @@ Reports the `pass` verdict, displays the discovered release command `npm run dep
   "environment": "production",
   "checks": [
     { "id": "git-work-tree", "status": "pass", "detail": "Inside a git work tree." },
+    { "id": "has-commits", "status": "pass", "detail": "The repository has at least one commit." },
     { "id": "working-tree", "status": "fail", "detail": "Working tree is dirty (1 uncommitted or untracked path)." },
     { "id": "branch-named", "status": "pass", "detail": "Current branch is feat/checkout-retry." },
     { "id": "branch-rule", "status": "fail", "detail": "Branch feat/checkout-retry is not allowed for production; expected main, master, or release/*." },

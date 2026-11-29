@@ -226,6 +226,132 @@ describe('release-preflight Skill', () => {
       expect(out.releaseCommand).toBe('npm run deploy:staging');
     });
 
+    type Report = {
+      environment: string;
+      checks: Array<{ id: string; status: string; detail: string }>;
+      releaseCommand: string | null;
+      verdict: string;
+    };
+
+    it('does not crash in a repository with no commits and reports has-commits', () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'release-preflight-'));
+      tmpDirs.push(dir);
+      execFileSync('git', ['init'], { cwd: dir });
+      execFileSync('git', ['checkout', '-b', 'main'], { cwd: dir });
+      const res = runPreflight(['--env', 'staging'], dir);
+      expect(res.status).toBe(1);
+      const out = JSON.parse(res.stdout) as Report;
+      expect(out.verdict).toBe('fail');
+      const hasCommits = out.checks.find(c => c.id === 'has-commits');
+      expect(hasCommits?.status).toBe('fail');
+      expect(hasCommits?.detail).toBe('the repository has no commits yet');
+      expect(out.checks.find(c => c.id === 'head-tag')).toBeUndefined();
+      expect(out.checks.find(c => c.id === 'upstream-sync')).toBeUndefined();
+    });
+
+    it('still prints a JSON fail report with an internal-error check on an unexpected error', () => {
+      const repo = createTempRepo('main');
+      fs.writeFileSync(path.join(repo, '.git', 'index'), 'not a real index file', 'utf8');
+      const res = runPreflight(['--env', 'staging'], repo);
+      expect(res.status).toBe(1);
+      const out = JSON.parse(res.stdout) as Report;
+      expect(out.verdict).toBe('fail');
+      expect(out.checks.find(c => c.id === 'internal-error')?.status).toBe('fail');
+    });
+
+    it('reads .agents-united/release.json from the repository root when run from a subdirectory', () => {
+      const repo = createTempRepo('main');
+      fs.mkdirSync(path.join(repo, '.agents-united'), { recursive: true });
+      fs.writeFileSync(
+        path.join(repo, '.agents-united', 'release.json'),
+        JSON.stringify({ environments: { staging: { command: 'npm run deploy:staging', branch: 'dev' } } }),
+        'utf8',
+      );
+      fs.mkdirSync(path.join(repo, 'sub'), { recursive: true });
+      fs.writeFileSync(path.join(repo, 'sub', 'file.txt'), 'x\n', 'utf8');
+      execFileSync('git', ['add', '.'], { cwd: repo });
+      execFileSync('git', ['commit', '-m', 'add config and subdir'], { cwd: repo });
+
+      const res = runPreflight(['--env', 'staging'], path.join(repo, 'sub'));
+      expect(res.status).toBe(1);
+      const out = JSON.parse(res.stdout) as Report;
+      expect(out.checks.find(c => c.id === 'working-tree')?.status).toBe('pass');
+      expect(out.checks.find(c => c.id === 'branch-rule')?.status).toBe('fail');
+      expect(out.releaseCommand).toBe('npm run deploy:staging');
+    });
+
+    it('ignores the untracked external-skills fetch folder in the working-tree check', () => {
+      const repo = createTempRepo('main');
+      fs.mkdirSync(path.join(repo, '.agents-united', 'external-skills', 'some-skill'), { recursive: true });
+      fs.writeFileSync(path.join(repo, '.agents-united', 'external-skills', 'some-skill', 'SKILL.md'), 'fetched\n', 'utf8');
+      const clean = JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as Report;
+      expect(clean.checks.find(c => c.id === 'working-tree')?.status).toBe('pass');
+
+      fs.writeFileSync(path.join(repo, 'other.txt'), 'dirty\n', 'utf8');
+      const dirty = JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as Report;
+      const wt = dirty.checks.find(c => c.id === 'working-tree');
+      expect(wt?.status).toBe('fail');
+      expect(wt?.detail).toContain('1 uncommitted or untracked path');
+    });
+
+    it.each([['stag ing'], ['x;y'], ['$(id)'], ['a&b']])('rejects invalid --env %j with exit 2 and a stderr message', value => {
+      const repo = createTempRepo('main');
+      const res = runPreflight(['--env', value], repo);
+      expect(res.status).toBe(2);
+      expect(res.stdout).toBe('');
+      expect(res.stderr).toMatch(/--env/);
+    });
+
+    it('rejects --env followed by another flag or starting with a dash with exit 2', () => {
+      const repo = createTempRepo('main');
+      for (const args of [['--env', '--foo'], ['--env=-x'], ['--env', '-x']]) {
+        const res = runPreflight(args, repo);
+        expect(res.status, args.join(' ')).toBe(2);
+        expect(res.stderr).toMatch(/--env/);
+      }
+    });
+
+    it('accepts dotted, dashed and underscored environment names', () => {
+      const repo = createTempRepo('main');
+      const res = runPreflight(['--env', 'eu-west_1.canary'], repo);
+      expect(res.status).toBe(0);
+    });
+
+    it('warns that a bare package.json release script is generic, not environment-specific', () => {
+      const repo = createTempRepo('main');
+      fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ name: 'x', scripts: { release: 'echo release' } }), 'utf8');
+      execFileSync('git', ['add', 'package.json'], { cwd: repo });
+      execFileSync('git', ['commit', '-m', 'add package.json'], { cwd: repo });
+      const res = runPreflight(['--env', 'staging'], repo);
+      expect(res.status).toBe(0);
+      const out = JSON.parse(res.stdout) as Report;
+      expect(out.releaseCommand).toBe('npm run release');
+      const rc = out.checks.find(c => c.id === 'release-command');
+      expect(rc?.status).toBe('warn');
+      expect(rc?.detail).toMatch(/generic/);
+      expect(rc?.detail).toMatch(/not specific to staging/);
+    });
+
+    it('passes release-command for an environment-specific package.json script', () => {
+      const repo = createTempRepo('main');
+      fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ name: 'x', scripts: { 'deploy:staging': 'echo d' } }), 'utf8');
+      execFileSync('git', ['add', 'package.json'], { cwd: repo });
+      execFileSync('git', ['commit', '-m', 'add package.json'], { cwd: repo });
+      const out = JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as Report;
+      expect(out.checks.find(c => c.id === 'release-command')?.status).toBe('pass');
+    });
+
+    it('SKILL.md keeps its size budget, the exact command text and the new wording', () => {
+      const raw = fs.readFileSync(SKILL_FILE, 'utf8');
+      expect(raw.split(/\r?\n/).length).toBeLessThanOrEqual(90);
+      expect(raw.length).toBeLessThanOrEqual(6000);
+      expect(raw).toContain('node ${CLAUDE_SKILL_DIR}/scripts/preflight.mjs');
+      expect(raw).toMatch(/If no environment argument was given, ask/);
+      expect(raw).toMatch(/only the exact environment name `production`/i);
+      expect(raw).toMatch(/spaces or shell metacharacters/);
+      expect(raw).toMatch(/outside a git repository/i);
+    });
+
     it('contains no git fetch, push, or commit call in script source', () => {
       const src = fs.readFileSync(SCRIPT, 'utf8');
       expect(src).not.toMatch(/['"](?:fetch|push|commit)['"]/i);

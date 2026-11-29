@@ -34,7 +34,7 @@ Gather `$environment` (`staging`, `production`, or another project environment n
 
 ## Step-by-Step Runbook
 
-1. **Validate the environment input.** If `$environment` is missing, ask the user which environment to check and stop until answered. For `production`, require the user's explicit `yes` before running any later step.
+1. **Validate the environment input.** If no environment argument was given, ask the user which environment to check and stop until answered. Only the exact environment name `production` gets the production branch rule and the explicit-`yes` gate (require the user's explicit `yes` before any later step); other names such as `prod` follow the general rule unless `.agents-united/release.json` names a branch. If the argument contains spaces or shell metacharacters, do not run the script; ask for a plain name (letters, digits, `.`, `_`, `-`).
 2. **Read live context.** Inspect the injected `git status --short --branch` and `git log --oneline -10` output. On Hosts without injection, follow the Host note to collect them first.
 3. **Run the read-only preflight check.** Execute `node ${CLAUDE_SKILL_DIR}/scripts/preflight.mjs --env <environment>`. Without a shell, perform the read-only checks manually using [references/checks.md](references/checks.md).
 4. **Stop on `fail`.** If `verdict` is `"fail"`, report every failing check with its fix and stop; run nothing else.
@@ -60,6 +60,7 @@ Anti-patterns, with reasons:
 - **No release command found (`releaseCommand: null`):** report the `warn` check, ask the user for the project's release command or `.agents-united/release.json`, and hand off without guessing.
 - **No upstream configured:** `upstream-sync` returns `warn` ("as of the last fetch"); verify with the user before shipping.
 - **Invalid `.agents-united/release.json`:** fix the JSON syntax error before re-running preflight.
+- **Outside a git repository:** the injected git commands fail, and on Claude Code a failing injected command aborts the Skill before it starts (ADR 0087); change into the repository and invoke it again.
 
 ## Verification Checklist
 
