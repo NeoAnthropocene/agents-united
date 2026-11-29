@@ -1,0 +1,50 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "ai-ml",
+  "entries": [
+    {
+      "id": "huggingface/hf-mem",
+      "source": "huggingface-skills",
+      "path": "skills/hf-mem",
+      "visible": true,
+      "useWhen": "Will this model fit on this GPU, at what context or quantisation, without downloading it.",
+      "bundles": [
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "local-llm-inference",
+        "runpod-gpu-orchestration"
+      ],
+      "modality": "ai-ml",
+      "licenceNote": "The Skill frontmatter says MIT. The repository LICENSE is Apache-2.0 and applies."
+    },
+    {
+      "id": "huggingface/trl-training",
+      "source": "huggingface-skills",
+      "path": "skills/trl-training",
+      "visible": true,
+      "useWhen": "SFT, DPO, GRPO, KTO or reward-model training with TRL.",
+      "bundles": [
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "hf-model-training"
+      ],
+      "modality": "ai-ml"
+    }
+  ]
+}
