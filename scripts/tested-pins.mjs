@@ -70,14 +70,17 @@ function containsToken(haystack, needle) {
   return false;
 }
 
-/** Whether an object anywhere inside `node` is a file row equal to the hf-file entry's repo (name), revision, path, bytes and SHA-256. */
-function hasFileRow(node, entry) {
-  if (Array.isArray(node)) return node.some(item => hasFileRow(item, entry));
-  if (!isObject(node)) return false;
+/** Whether `stackEntry.packages[].files[]` or `stackEntry.files[]` holds a file row matching `entry`. */
+function hasFileRow(stackEntry, entry) {
+  if (!isObject(stackEntry)) return false;
   const { pin } = entry;
-  if (node.repo === entry.name && node.revision === pin.revision && node.path === pin.path && node.bytes === pin.bytes
-    && typeof node.sha256 === 'string' && typeof pin.sha256 === 'string' && node.sha256.toLowerCase() === pin.sha256.toLowerCase()) return true;
-  return Object.values(node).some(item => hasFileRow(item, entry));
+  const rows = [
+    ...(Array.isArray(stackEntry.files) ? stackEntry.files : []),
+    ...(Array.isArray(stackEntry.packages) ? stackEntry.packages.flatMap(pkg => Array.isArray(pkg?.files) ? pkg.files : []) : []),
+  ];
+  return rows.some(row => isObject(row) && row.repo === entry.name && row.revision === pin.revision && row.path === pin.path
+    && row.bytes === pin.bytes && typeof row.sha256 === 'string' && typeof pin.sha256 === 'string'
+    && row.sha256.toLowerCase() === pin.sha256.toLowerCase());
 }
 
 function validatePin(kind, pin, minAgeDays, check) {
@@ -100,6 +103,7 @@ function validatePin(kind, pin, minAgeDays, check) {
     }
   }
   if (kind === 'hf-file') {
+    check(typeof pin.revision === 'string' && /^[0-9a-f]{40}$/.test(pin.revision), 'pin.revision must be 40 lowercase hex characters');
     check(isText(pin.path), 'pin.path must be a non-empty string');
     check(isCount(pin.bytes), 'pin.bytes must be a non-negative integer');
     check(isSha256(pin.sha256), 'pin.sha256 must be a SHA-256 hash');
@@ -188,8 +192,12 @@ export function validateList(list, { root }) {
       const { checked, policy } = entry;
       const minAgeDays = policy?.minAgeDays;
       if (check(KINDS.includes(entry.kind), 'unknown kind')) validatePin(entry.kind, entry.pin, minAgeDays, check);
-      if (entry.kind === 'hf-file' && isObject(entry.pin) && Object.hasOwn(entry.pin, 'stackRef')) checkStackRef(entry, check);
       check(STATUSES.includes(entry.status), 'unknown status');
+      if (isObject(entry.pin) && Object.hasOwn(entry.pin, 'stackRef')) {
+        const refOk = check(entry.kind === 'hf-file', 'pin.stackRef is only allowed on hf-file entries')
+          && check(isInUse(entry), 'pin.stackRef is not allowed on held or retired entries');
+        if (refOk) checkStackRef(entry, check);
+      }
       check(isText(entry.name), 'name must be a non-empty string');
       check(isHttps(entry.source), 'source must be an HTTPS URL');
       check(isObject(entry.licence) && isText(entry.licence.spdx), 'licence.spdx must be a non-empty string');

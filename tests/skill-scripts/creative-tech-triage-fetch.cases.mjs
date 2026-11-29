@@ -5,14 +5,14 @@ import path from 'node:path';
 import { test } from 'node:test';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import {
-  LEAK, MIRROR, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
+  LEAK, MIRROR, here, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
 } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const HUB = '1.2.3';
 const MUSIC = 'sound.a.music-small';
 const SPEECH = 'sound.a.speech-82m';
-const ACCEPTED = id => ({ entry: id, licence: 'Example Community Licence', on: '2026-11-29' });
-const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED(MUSIC), ACCEPTED(SPEECH)], ...over });
+const ACCEPTED = (id, licence = 'Example Community Licence', on = '2026-11-29') => ({ entry: id, licence, on });
+const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED(MUSIC), ACCEPTED(SPEECH, 'MIT')], ...over });
 
 /** A project folder with its record; `stack` is the stack object written beside it. */
 function project(t, { record = RECORD(), stack = readJson(stackPath('base')), withRecord = true } = {}) {
@@ -30,10 +30,10 @@ const rowsOf = stack => new Map(stack.entries.filter(e => e.option === 'A').flat
  * A fake of uvx, tar and the downloader: `hf models info` answers the gated flag; `hf download` writes a small stand-in file and
  * remembers the size and hash that a verified copy would have (or the ones in `corrupt`); nothing real is ever run.
  */
-function fakes(stack, { gated = {}, corrupt = {}, runtimeCorrupt = null } = {}) {
+function fakes(stack, { gated = {}, corrupt = {}, runtimeCorrupt = null, hubVersion = stack.hubVersion ?? HUB } = {}) {
   const store = new Map();
   const rows = rowsOf(stack);
-  const builds = new Map(stack.runtimes.flatMap(r => r.builds).map(b => [b.asset, b]));
+  const builds = new Map(stack.runtimes.flatMap(r => r.builds.flatMap(b => b.companion ? [[b.asset, b], [b.companion.asset, b.companion]] : [[b.asset, b]])));
   const log = [];
   return {
     store, log,
@@ -44,7 +44,7 @@ function fakes(stack, { gated = {}, corrupt = {}, runtimeCorrupt = null } = {}) 
       if (cmd === 'tar') return ok();
       assert.equal(cmd, 'uvx');
       const at = args.indexOf('hf');
-      assert.deepEqual(args.slice(0, at), ['--from', `huggingface_hub==${HUB}`]);
+      assert.deepEqual(args.slice(0, at), ['--from', `huggingface_hub==${hubVersion}`]);
       if (args[at + 1] === 'models') {
         assert.deepEqual(args.slice(at + 1, at + 3), ['models', 'info']);
         const repo = args[at + 3];
@@ -81,7 +81,11 @@ function fakes(stack, { gated = {}, corrupt = {}, runtimeCorrupt = null } = {}) 
 function setup(t, options = {}) {
   const p = project(t, options.project);
   const f = fakes(p.stack, options.fakes);
-  const { deps, calls } = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile });
+  const rename = (from, to) => {
+    fs.renameSync(from, to);
+    if (f.store.has(from)) { f.store.set(to, f.store.get(from)); f.store.delete(from); }
+  };
+  const { deps, calls } = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile, rename });
   const fetch = (extra = []) => fetchStack.runCli(['--stack', p.stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
   return { ...p, f, deps, calls, fetch };
 }
@@ -191,8 +195,8 @@ test('D23/D24: a gated maker repository needs the recorded sign-in; the refusal 
 });
 
 test('O2: a download above 20 GB needs its own go-ahead, and the approval lets the plan through', async t => {
-  await refused(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big')] }) } }, ['--entry', 'sound.a.music-big'], /O2.*20 GB/);
-  const ok20 = setup(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big')], largeDownloadApproved: true }) } });
+  await refused(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big', 'Example Open Licence')] }) } }, ['--entry', 'sound.a.music-big'], /O2.*20 GB/);
+  const ok20 = setup(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big', 'Example Open Licence')], largeDownloadApproved: true }) } });
   const run = await ok20.fetch(['--entry', 'sound.a.music-big', '--dry-run']);
   assert.equal(run.code, 0, run.err);
   assert.match(run.out, /25\.\d+ GB/);
@@ -381,9 +385,14 @@ test('--runtime downloads the build for this machine from the release URL, check
   const [url, dest] = s.calls.download[0];
   assert.equal(url, 'https://github.com/example/rt/releases/download/v1.0.0/rt-windows-x64-cuda.zip');
   const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0');
-  assert.equal(dest, path.join(dir, 'rt-windows-x64-cuda.zip'));
+  const archive = path.join(dir, 'rt-windows-x64-cuda.zip');
+  assert.equal(dest, `${archive}.part`);
+  assert.equal(fs.existsSync(dest), false);
+  assert.equal(fs.existsSync(archive), true);
+  const marker = JSON.parse(fs.readFileSync(path.join(dir, '.unpacked.json'), 'utf8'));
+  assert.ok(marker.assets?.['rt-windows-x64-cuda.zip']);
   const tar = s.calls.run.find(([cmd]) => cmd === 'tar');
-  assert.deepEqual(tar[1], ['-xf', dest, '-C', dir]);
+  assert.deepEqual(tar[1], ['-xf', archive, '-C', dir]);
   assert.ok(s.calls.run.findIndex(([cmd]) => cmd === 'tar') > s.calls.run.findLastIndex(([cmd, args]) => cmd === 'uvx' && args.includes('download')));
   assert.equal(s.calls.fetch.length, 0);
 });
@@ -417,4 +426,191 @@ test('the runner and downloader are the only outside calls: no fetch, no shell s
   assert.deepEqual([...new Set(s.calls.run.map(([cmd]) => cmd))].sort(), ['tar', 'uvx']);
   assert.ok(s.calls.run.every(([, args]) => Array.isArray(args) && args.every(a => typeof a === 'string')));
   assert.ok(s.calls.download.every(([url]) => url.startsWith('https://github.com/')));
+});
+
+// ------------------------------------------------------------------------------------------------ review findings regressions
+
+test('refuses .cmd/.bat shims and invalid repo, maker and file.path characters', async t => {
+  const s = setup(t);
+  s.deps.resolve = cmd => (cmd === 'uvx' ? 'C:\\bin\\uvx.cmd' : null);
+  const cmdRes = await s.fetch(['--entry', MUSIC]);
+  assert.equal(cmdRes.code, 2);
+  assert.match(cmdRes.err, /\.cmd|\.bat|batch/i);
+  assert.equal(s.calls.run.length, 0);
+
+  const tarShim = setup(t);
+  tarShim.deps.resolve = cmd => (cmd === 'tar' ? 'C:\\bin\\tar.bat' : '/usr/bin/uvx');
+  const tarRes = await tarShim.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(tarRes.code, 2);
+  assert.match(tarRes.err, /\.cmd|\.bat|batch/i);
+  assert.equal(tarShim.calls.run.length, 0);
+
+  for (const badRepo of ['bad repo/x', '-flag/repo', 'a/b/c', 'owner/name&whoami']) {
+    const stack = readJson(stackPath('base'));
+    stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.repo = badRepo; }));
+    await refused(t, { project: { stack } }, ['--entry', MUSIC], /refused:/);
+  }
+  for (const badMaker of ['bad', '-flag/m', 'a/b/c', 'owner/name;rm']) {
+    const stack = readJson(stackPath('base'));
+    stack.entries.find(e => e.id === MUSIC).maker = badMaker;
+    await refused(t, { project: { stack } }, ['--entry', MUSIC], /refused:/);
+  }
+  for (const badPath of ['-flag.gguf', 'dir/-bad.gguf', 'a&b.gguf', 'a|b.gguf', 'a%b.gguf', 'a;b.gguf', 'a\nb.gguf', 'a$b.gguf', 'a`b.gguf']) {
+    const stack = readJson(stackPath('base'));
+    stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.path = badPath; }));
+    await refused(t, { project: { stack } }, ['--entry', MUSIC], /refused:/);
+  }
+});
+
+test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cpu for ACE-Step, or both when both picked', async t => {
+  const soundFile = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const soundStack = readJson(soundFile);
+  const stableId = 'sound.a.stable-audio-3-small-music';
+  const aceId = 'sound.a.ace-step-1-5-turbo';
+  const rec = RECORD({
+    licenceAccepted: [
+      ACCEPTED(stableId, 'Stability AI Community License'),
+      ACCEPTED(aceId, 'MIT'),
+    ],
+  });
+
+  // 1) Stable Audio only -> picks cuda12.4 (driver 560.94 < 580) + cudart companion
+  const p1 = project(t, { stack: soundStack, record: rec });
+  const f1 = fakes(soundStack);
+  const rename1 = (from, to) => { fs.renameSync(from, to); if (f1.store.has(from)) { f1.store.set(to, f1.store.get(from)); f1.store.delete(from); } };
+  const d1 = makeDeps(p1.cwd, { run: f1.run, download: f1.download, hashFile: f1.hashFile, rename: rename1 });
+  const r1 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', stableId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d1.deps);
+  assert.equal(r1.code, 0, r1.err);
+  assert.deepEqual(d1.calls.download.map(([u]) => u.split('/').pop()), [
+    'audio-v0.9.6-bin-windows-x64-cuda12.4.zip',
+    'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip',
+  ]);
+  const rtDir = path.join(p1.cwd, 'proj', 'media', 'runtimes', 'audio-cpp', 'v0.9.6');
+  const tarArgs1 = d1.calls.run.filter(([c]) => c === 'tar').map(([, a]) => path.basename(a[1]));
+  assert.deepEqual(tarArgs1, ['audio-v0.9.6-bin-windows-x64-cuda12.4.zip', 'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip']);
+  const marker1 = JSON.parse(fs.readFileSync(path.join(rtDir, '.unpacked.json'), 'utf8'));
+  assert.ok(marker1.assets['audio-v0.9.6-bin-windows-x64-cuda12.4.zip']);
+  assert.ok(marker1.assets['audio-v0.9.6-cudart-windows-x64-cuda12.4.zip']);
+
+  // 2) ACE-Step only -> falls back to cpu, so only the cpu build is fetched
+  const p2 = project(t, { stack: soundStack, record: rec });
+  const f2 = fakes(soundStack);
+  const rename2 = (from, to) => { fs.renameSync(from, to); if (f2.store.has(from)) { f2.store.set(to, f2.store.get(from)); f2.store.delete(from); } };
+  const d2 = makeDeps(p2.cwd, { run: f2.run, download: f2.download, hashFile: f2.hashFile, rename: rename2 });
+  const r2 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', aceId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d2.deps);
+  assert.equal(r2.code, 0, r2.err);
+  assert.deepEqual(d2.calls.download.map(([u]) => u.split('/').pop()), ['audio-v0.9.6-bin-windows-x64-cpu.zip']);
+
+  // 3) Both entries -> downloads both cuda12.4 (+ companion) and cpu
+  const p3 = project(t, { stack: soundStack, record: rec });
+  const f3 = fakes(soundStack);
+  const rename3 = (from, to) => { fs.renameSync(from, to); if (f3.store.has(from)) { f3.store.set(to, f3.store.get(from)); f3.store.delete(from); } };
+  const d3 = makeDeps(p3.cwd, { run: f3.run, download: f3.download, hashFile: f3.hashFile, rename: rename3 });
+  const r3 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', `${stableId},${aceId}`, '--sheet', sheetPath('nvidia-8'), '--runtime'], d3.deps);
+  assert.equal(r3.code, 0, r3.err);
+  assert.deepEqual(d3.calls.download.map(([u]) => u.split('/').pop()), [
+    'audio-v0.9.6-bin-windows-x64-cuda12.4.zip',
+    'audio-v0.9.6-cudart-windows-x64-cuda12.4.zip',
+    'audio-v0.9.6-bin-windows-x64-cpu.zip',
+  ]);
+});
+
+test('links inside media/ and symlinked target files are refused before any run or download', async t => {
+  const outside = useDir(t, 'cts-link-out-');
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'x');
+  for (const sub of ['models', 'models/sound', 'runtimes']) {
+    const s = setup(t);
+    const linkPath = path.join(s.cwd, 'proj', 'media', ...sub.split('/'));
+    fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+    try { fs.symlinkSync(outside, linkPath, 'junction'); } catch { continue; }
+    const res = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+    assert.equal(res.code, 2, sub);
+    assert.match(res.err, /link/i);
+    assert.equal(s.calls.run.length + s.calls.download.length, 0);
+  }
+  const sFile = setup(t);
+  const targetDir = path.join(sFile.cwd, 'proj', 'media', 'models', 'sound');
+  fs.mkdirSync(targetDir, { recursive: true });
+  try {
+    fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(targetDir, 'music-small-q8_0.gguf'), 'file');
+    const res = await sFile.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8')]);
+    assert.equal(res.code, 2);
+    assert.match(res.err, /link/i);
+    assert.equal(sFile.calls.run.length, 0);
+  } catch { /* symlink file unsupported here */ }
+});
+
+test('failed tar leaves no .unpacked.json marker so a retry unpacks again, then a third run skips tar', async t => {
+  const s = setup(t);
+  let failTar = true;
+  const origRun = s.f.run;
+  s.deps.run = async (cmd, args, opts) => {
+    s.calls.run.push([cmd, args, opts]);
+    if (cmd === 'tar' && failTar) return { status: 'ok', code: 1, out: 'tar failed' };
+    return origRun(cmd, args, opts);
+  };
+  const first = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(first.code, 3);
+  const rtDir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0');
+  assert.equal(fs.existsSync(path.join(rtDir, '.unpacked.json')), false);
+
+  failTar = false;
+  const second = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(second.code, 0, second.err);
+  assert.equal(fs.existsSync(path.join(rtDir, '.unpacked.json')), true);
+  assert.equal(s.calls.run.filter(([c]) => c === 'tar').length, 2);
+
+  const third = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(third.code, 1);
+  assert.equal(s.calls.run.filter(([c]) => c === 'tar').length, 2, 'marker matches archive hash, tar skipped');
+});
+
+test('O2 counts runtime + companion bytes, licenceAccepted requires matching licence and date, and gated cache keeps per-entry maker check', async t => {
+  // 1) O2 with runtime + companion bytes pushing over 20 GB
+  const bigPlusRt = readJson(stackPath('base'));
+  bigPlusRt.entries[0].packages = [{
+    id: 'near20', precision: 'f16',
+    files: [{ repo: MIRROR, revision: '1'.repeat(40), path: 'near20.gguf', bytes: 19_500_000_000, sha256: 'a'.repeat(64) }],
+  }];
+  const cudaBuild = bigPlusRt.runtimes[0].builds.find(b => b.backend === 'cuda');
+  cudaBuild.bytes = 400_000_000;
+  cudaBuild.companion = { asset: 'rt-cudart.zip', bytes: 600_000_000, sha256: 'b'.repeat(64) };
+  await refused(t, { project: { stack: bigPlusRt } }, ['--entry', MUSIC, '--sheet', sheetPath('nvidia-24'), '--runtime'], /O2.*20 GB/);
+  const okO2 = setup(t, { project: { stack: bigPlusRt, record: RECORD({ largeDownloadApproved: true }) } });
+  const dry = await okO2.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-24'), '--runtime', '--dry-run']);
+  assert.equal(dry.code, 0, dry.err);
+  assert.match(dry.out, /20\.5 GB/);
+
+  // 2) licenceAccepted checks licence name and valid YYYY-MM-DD date
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Wrong Licence', on: '2026-11-29' }] }) } }, ['--entry', MUSIC], /D22/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Example Community Licence', on: '2026-02-30' }] }) } }, ['--entry', MUSIC], /D22/);
+
+  // 3) Gated cache per repo@revision runs maker check for every entry
+  const sharedStack = readJson(stackPath('base'));
+  const m = sharedStack.entries.find(e => e.id === MUSIC);
+  const sfx = sharedStack.entries.find(e => e.id === 'sound.a.sfx-small');
+  m.maker = 'leejet/shared';
+  sfx.maker = 'other/sfx';
+  m.packages.forEach(p => p.files.forEach(f => { f.repo = 'leejet/shared'; }));
+  sfx.packages.forEach(p => p.files.forEach(f => { f.repo = 'leejet/shared'; f.revision = m.packages[0].files[0].revision; }));
+  const sharedRec = RECORD({
+    hfLogin: true,
+    licenceAccepted: [ACCEPTED(MUSIC), ACCEPTED('sound.a.sfx-small', 'Example Open Licence')],
+  });
+  const sGate = await refused(t, {
+    project: { stack: sharedStack, record: sharedRec },
+    fakes: { gated: { 'leejet/shared': true } },
+  }, ['--entry', `${MUSIC},sound.a.sfx-small`], /D23.*mirror must be ungated/, { network: true });
+  assert.equal(sGate.f.log.filter(([, sub]) => sub === 'models').length, 1);
+});
+
+test('download failure cleans up .part file', async t => {
+  const s = setup(t);
+  s.deps.download = async (_url, dest) => {
+    fs.writeFileSync(dest, 'partial');
+    throw new Error('network drop');
+  };
+  const res = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(res.code, 3);
+  assert.deepEqual(listing(s.cwd).filter(p => p.endsWith('.part')), []);
 });

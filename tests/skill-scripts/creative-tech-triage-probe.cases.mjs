@@ -47,10 +47,11 @@ test('probe-extra measures the unknown fields and writes an addendum in the exac
   assert.deepEqual(addendum, {
     format: 'system-specs-addendum/1', by: 'sound-designer', measuredAt: '2026-11-29T12:00:00Z',
     fields: {
-      freeMemoryGiB: 12, unifiedMemory: false, 'cpu.flags': ['avx', 'avx2', 'fma'], 'gpuBackends.vulkan': 'present',
+      freeMemoryGiB: 12, unifiedMemory: false, 'cpu.flags': ['avx', 'avx2', 'fma'],
       'tools.fluidsynth': { status: 'present', version: '2.3.4' },
     },
   });
+  assert.match(run.err, /gpuBackends\.vulkan/);
   assert.deepEqual(Object.keys(addendum.fields), specs.ADDENDUM_FIELDS.filter(f => f in addendum.fields), 'allowlist order');
   assert.match(run.out, /addendum written: media\/specs\/specs-addendum\.json/);
   assert.match(run.out, /system-specs collect --addendum media\/specs\/specs-addendum\.json/);
@@ -83,11 +84,11 @@ test('system-specs accepts the written addendum and merges the readings the coll
   const merged = await specs.runCli(['collect', '--addendum', 'media/specs/specs-addendum.json', '--json'], specsMachine(cwd));
   assert.equal(merged.code, 0, merged.err);
   const out = JSON.parse(merged.out);
-  assert.deepEqual(out.addendum.fields, ['freeMemoryGiB', 'cpu.flags', 'gpuBackends.vulkan']);
+  assert.deepEqual(out.addendum.fields, ['freeMemoryGiB', 'cpu.flags']);
   assert.equal(out.addendum.by, 'sound-designer');
   assert.equal(out.freeMemoryGiB, 12);
   assert.deepEqual(out.cpu.flags, ['avx', 'avx2', 'fma']);
-  assert.equal(out.gpuBackends.vulkan, 'present');
+  assert.equal(out.gpuBackends.vulkan, 'not determined');
   assert.ok(specs.readSheet(out));
 });
 
@@ -140,8 +141,9 @@ test('Windows: loaders are looked up by file presence, and a browser is never st
   const ran = await probe.runCli(args(sheet, 'gpuBackends.cuda,gpuBackends.vulkan,tools.chromium'), deps);
   assert.equal(ran.code, 0, ran.err);
   const addendum = JSON.parse(fs.readFileSync(path.join(cwd, 'media', 'specs', 'specs-addendum.json'), 'utf8'));
-  assert.deepEqual(addendum.fields, { 'gpuBackends.cuda': 'present', 'gpuBackends.vulkan': 'absent' });
-  assert.match(ran.out, /still not determined: tools\.chromium/);
+  assert.deepEqual(addendum.fields, { 'gpuBackends.vulkan': 'absent' });
+  assert.match(ran.err, /gpuBackends\.cuda/);
+  assert.match(ran.out, /still not determined: .*tools\.chromium/);
   assert.equal(calls.run.length, 0);
 });
 
@@ -228,4 +230,48 @@ test('an unreadable sheet exits 1 and a CRLF sheet is read', async t => {
   const crlf = path.join(cwd, 'crlf.json');
   fs.writeFileSync(crlf, fs.readFileSync(unknownSheet(cwd), 'utf8').replace(/\n/g, '\r\n'));
   assert.equal((await probe.runCli(args(crlf), deps)).code, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ review findings regressions
+
+test('parses versions from stderr-only output (r.out), honours needVersion stubs and per-probe timeoutMs', async t => {
+  const cwd = useDir(t);
+  const sheet = unknownSheet(cwd, s => {
+    s.tools.find(x => x.name === 'java').status = 'not determined';
+    s.tools.find(x => x.name === 'python').status = 'not determined';
+    s.tools.find(x => x.name === 'aws').status = 'not determined';
+  });
+  const { deps, calls } = makeDeps(cwd, linuxOver({
+    resolve: cmd => (['java', 'python', 'aws'].includes(cmd) ? `/usr/bin/${cmd}` : null),
+    run: async cmd => {
+      if (cmd === '/usr/bin/java') return { status: 'ok', code: 0, stdout: '', out: '\nopenjdk version "21.0.2"\n' };
+      if (cmd === '/usr/bin/python') return { status: 'ok', code: 0, stdout: 'Python was not found', out: 'Python was not found' };
+      if (cmd === '/usr/bin/aws') return ok('aws-cli/2.15.0 Python/3.11.6\n');
+      return { status: 'missing', code: null, out: '' };
+    },
+  }));
+  const res = await probe.runCli(args(sheet, 'tools.java,tools.python,tools.aws'), deps);
+  assert.equal(res.code, 0, res.err);
+  const { fields } = JSON.parse(fs.readFileSync(path.join(cwd, 'media', 'specs', 'specs-addendum.json'), 'utf8'));
+  assert.deepEqual(fields['tools.java'], { status: 'present', version: '21.0.2' });
+  assert.deepEqual(fields['tools.python'], { status: 'absent', version: null });
+  assert.deepEqual(fields['tools.aws'], { status: 'present', version: '2.15.0' });
+  const awsCall = calls.run.find(([cmd]) => cmd === '/usr/bin/aws');
+  assert.equal(awsCall[2].timeoutMs, 12000);
+});
+
+test('refuses more than 20 fields with exit 2 and leaves /opt/rocm out with explanation on stderr', async t => {
+  const cwd = useDir(t);
+  const sheet = unknownSheet(cwd, s => { s.gpuBackends.rocm = 'not determined'; });
+  const { deps, calls } = makeDeps(cwd, linuxOver({ isDir: d => d === '/opt/rocm' }));
+  const twentyOne = specs.ADDENDUM_FIELDS.filter(f => f !== 'comfyui' && f !== 'gpus').slice(0, 21).join(',');
+  const tooMany = await probe.runCli(args(sheet, twentyOne), deps);
+  assert.equal(tooMany.code, 2);
+  assert.equal(calls.run.length, 0);
+
+  const rocm = await probe.runCli(args(sheet, 'freeMemoryGiB,gpuBackends.rocm'), deps);
+  assert.equal(rocm.code, 0, rocm.err);
+  const { fields } = JSON.parse(fs.readFileSync(path.join(cwd, 'media', 'specs', 'specs-addendum.json'), 'utf8'));
+  assert.equal(Object.hasOwn(fields, 'gpuBackends.rocm'), false);
+  assert.match(rocm.err, /gpuBackends\.rocm/);
 });

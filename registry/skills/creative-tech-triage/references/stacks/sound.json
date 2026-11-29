@@ -27,6 +27,7 @@
           "arch": "x64",
           "backend": "cuda",
           "variant": "cuda13.3",
+          "minDriver": "580",
           "note": "The audio.cpp Windows guide asks for an NVIDIA GPU with compute capability 7.5 or newer and driver 580 or newer for the CUDA 13 package.",
           "companion": {
             "asset": "audio-v0.9.6-cudart-windows-x64-cuda13.3.zip",
@@ -211,7 +212,7 @@
       "licence": {
         "name": "Stability AI Community License",
         "spdx": "LicenseRef-Stability-AI-Community",
-        "url": "https://huggingface.co/stabilityai/stable-audio-3-small-music/blob/main/LICENSE.md",
+        "url": "https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/main/LICENSE.md",
         "commercial": "conditional",
         "condition": "Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show \"Powered by Stability AI\". The Gemma text encoder inside the files falls under the Gemma Terms of Use.",
         "revenueLimitUsd": 1000000,
@@ -491,14 +492,13 @@
       "label": "The Bundle helpers (synthesised sound)",
       "tasks": [
         "music",
-        "sfx",
-        "speech"
+        "sfx"
       ],
       "helpers": [
         "audio-generation/scripts/synthesize.mjs",
         "audio-generation/scripts/compose-bed.mjs"
       ],
-      "qualityNote": "Synthesised tones, beds and basic speech: good for placeholders and simple beds, not for finished music or voices.",
+      "qualityNote": "Synthesised tones, effects and simple beds: good for placeholders and background beds, not for finished music.",
       "minutesPerAsset": {
         "min": 5,
         "max": 20,

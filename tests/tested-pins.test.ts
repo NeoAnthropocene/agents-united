@@ -292,7 +292,7 @@ describe('tested pins enforcement', () => {
     const entries = [{
       ...entry, kind, usedBy: [],
       pin: { ...entry.pin, tag: 'v1.0.0', commit: 'a'.repeat(40), readOn: '2026-11-29',
-        revision: 'fixture-revision', path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) },
+        revision: 'a'.repeat(40), path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) },
       policy: { ...entry.policy, cadence },
     }];
     expect(validateList({ ...pins, entries }, { root: ROOT })).toEqual([
@@ -356,8 +356,13 @@ describe('tested pins enforcement', () => {
         expect.stringContaining('pin.sha256'),
       ]),
     );
-    const pin = { revision: 'fixture-revision', path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) };
+    const pin = { revision: 'a'.repeat(40), path: 'weights.bin', bytes: 4, sha256: 'a'.repeat(64) };
     expect(validateList({ ...pins, entries: [{ ...base, pin }] }, { root: ROOT })).toEqual([]);
+    for (const badRevision of ['fixture-revision', 'A'.repeat(40), 'main', `${'a'.repeat(39)}g`]) {
+      expect(validateList({ ...pins, entries: [{ ...base, pin: { ...pin, revision: badRevision } }] }, { root: ROOT })).toEqual([
+        expect.stringContaining('pin.revision'),
+      ]);
+    }
   });
 
   describe('hf-file stackRef', () => {
@@ -458,14 +463,37 @@ describe('tested pins enforcement', () => {
       });
     });
 
-    it('finds the row anywhere inside the entry, and only inside the referenced entry', () => {
+    it('finds the row only in packages[].files[] or files[] of the referenced entry', () => {
+      const direct = { id: 'sound.a.one', option: 'A', files: [{ ...FILE }] };
+      withStack(stack([direct]), root => {
+        expect(validateList(pinsFor(ref()), { root })).toEqual([]);
+      });
       const nested = { id: 'sound.a.one', option: 'A', deep: { list: [{ unrelated: true }, { files: [{ ...FILE }] }] } };
       withStack(stack([nested]), root => {
-        expect(validateList(pinsFor(ref()), { root })).toEqual([]);
+        expect(validateList(pinsFor(ref()), { root })).toEqual([expect.stringContaining('file row')]);
+      });
+      const omitted = { id: 'sound.a.one', option: 'A', packages: [{ id: 'p', precision: 'f32', files: [], omittedFiles: [{ ...FILE }] }] };
+      withStack(stack([omitted]), root => {
+        expect(validateList(pinsFor(ref()), { root })).toEqual([expect.stringContaining('file row')]);
       });
       const other = { id: 'sound.a.other', option: 'A', files: [{ ...FILE }] };
       withStack(stack([{ id: 'sound.a.one-empty', option: 'A' }, other]), root => {
         expect(validateList(pinsFor(ref('sound.a.one-empty')), { root })).toEqual([expect.stringContaining('file row')]);
+      });
+    });
+
+    it('refuses stackRef on non-hf-file pins or on held/retired pins', () => {
+      withStack(stack([good()]), root => {
+        const npmPins = fixture();
+        (npmPins.entries[0].pin as Record<string, unknown>).stackRef = ref();
+        expect(validateList(npmPins, { root })).toEqual(expect.arrayContaining([expect.stringContaining('stackRef')]));
+
+        for (const status of ['held', 'retired'] as const) {
+          const inactive = pinsFor(ref());
+          inactive.entries[0].status = status;
+          if (status === 'held') (inactive.entries[0] as Record<string, unknown>).notes = 'Refused.';
+          expect(validateList(inactive, { root })).toEqual(expect.arrayContaining([expect.stringContaining('stackRef')]));
+        }
       });
     });
 
@@ -475,34 +503,79 @@ describe('tested pins enforcement', () => {
       expect(validateList(pins, { root: ROOT })).toEqual([]);
     });
 
-    it('has a pin pointing at every file row of every shipped stack', () => {
+    it('has an in-use pin pointing at every file row of every shipped stack and rejects incomplete rows', () => {
       const dirs = fs.readdirSync(path.join(ROOT, 'registry/skills'), { withFileTypes: true }).filter(d => d.isDirectory())
         .map(d => `registry/skills/${d.name}/references/stacks`).filter(d => fs.existsSync(path.join(ROOT, d)));
-      const pins = list().entries as unknown as { kind: string; name: string; pin: { stackRef?: { path: string; entry: string }; path?: string } }[];
-      const rows = (value: unknown, out: { repo: string; path: string }[] = []): { repo: string; path: string }[] => {
-        if (Array.isArray(value)) value.forEach(v => rows(v, out));
-        else if (value && typeof value === 'object') {
-          const o = value as Record<string, unknown>;
-          if (typeof o.repo === 'string' && typeof o.revision === 'string' && typeof o.path === 'string' && typeof o.sha256 === 'string') out.push({ repo: o.repo, path: o.path });
-          Object.values(o).forEach(v => rows(v, out));
-        }
-        return out;
+      type PinEntry = {
+        kind: string; status: string; name: string;
+        pin: {
+          tag?: string; stackRef?: { path: string; entry: string }; path?: string;
+          assets?: { file: string; bytes: number; sha256: string }[];
+        };
       };
-      const missing: string[] = [];
-      for (const dir of dirs) {
-        for (const name of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.json'))) {
-          const file = `${dir}/${name}`;
-          const stackJson = JSON.parse(read(file)) as { entries: { id: string }[] };
-          for (const entry of stackJson.entries) {
-            for (const row of rows(entry)) {
-              const hit = pins.some(p => p.kind === 'hf-file' && p.name === row.repo && p.pin.path === row.path
+      const pins = list().entries as unknown as PinEntry[];
+      const inUse = pins.filter(p => p.status === 'current' || p.status === 'candidate');
+      const fileRowsOf = (entry: { files?: unknown[]; packages?: { files?: unknown[] }[] }) => [
+        ...(Array.isArray(entry.files) ? entry.files : []),
+        ...(Array.isArray(entry.packages) ? entry.packages.flatMap(pkg => Array.isArray(pkg.files) ? pkg.files : []) : []),
+      ] as { repo?: unknown; revision?: unknown; path?: unknown; bytes?: unknown; sha256?: unknown }[];
+
+      const checkStacks = (stacks: { file: string; json: { entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[] } }[], pinList: PinEntry[]) => {
+        const active = pinList.filter(p => p.status === 'current' || p.status === 'candidate');
+        const missing: string[] = [];
+        for (const { file, json } of stacks) {
+          for (const entry of json.entries) {
+            for (const row of fileRowsOf(entry)) {
+              if (typeof row.repo !== 'string' || typeof row.revision !== 'string' || typeof row.path !== 'string'
+                || !Number.isInteger(row.bytes) || (row.bytes as number) < 0
+                || typeof row.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(row.sha256)) {
+                missing.push(`${file} ${entry.id}: file row missing repo/revision/path/bytes/sha256`);
+                continue;
+              }
+              const hit = active.some(p => p.kind === 'hf-file' && p.name === row.repo && p.pin.path === row.path
                 && p.pin.stackRef?.path === file && p.pin.stackRef?.entry === entry.id);
               if (!hit) missing.push(`${file} ${entry.id} ${row.repo} ${row.path}`);
             }
           }
         }
+        return missing;
+      };
+
+      const shippedStacks: { file: string; json: { runtimes?: { id: string; pin?: string; builds?: { asset: string; bytes: number; sha256: string; companion?: { asset: string; bytes: number; sha256: string } }[] }[]; entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[] } }[] = [];
+      for (const dir of dirs) {
+        for (const name of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.json'))) {
+          const file = `${dir}/${name}`;
+          shippedStacks.push({ file, json: JSON.parse(read(file)) });
+        }
       }
+      const missing = checkStacks(shippedStacks, inUse);
       expect(missing, `hf-file pins with a stackRef are missing for:\n${missing.join('\n')}`).toEqual([]);
+
+      // Verify the reverse check catches missing sha256/bytes and retired/held pins
+      const incompleteRow = checkStacks([{ file: STACK_PATH, json: { entries: [{ id: 'e1', packages: [{ files: [{ repo: 'o/r', revision: 'a'.repeat(40), path: 'f.bin' }] }] }] } }], inUse);
+      expect(incompleteRow).toEqual([expect.stringContaining('missing repo/revision/path/bytes/sha256')]);
+      const heldOnly = checkStacks(
+        [{ file: STACK_PATH, json: { entries: [good()] } }],
+        [{ kind: 'hf-file', status: 'held', name: FILE.repo, pin: { path: FILE.path, stackRef: ref() } }],
+      );
+      expect(heldOnly).toEqual([`${STACK_PATH} sound.a.one ${FILE.repo} ${FILE.path}`]);
+
+      // Every runtime build asset and companion in every shipped stack matches the github-release pin named by runtime.pin
+      const missingBuilds: string[] = [];
+      for (const { file, json } of shippedStacks) {
+        for (const rt of json.runtimes ?? []) {
+          const pin = inUse.find(p => p.kind === 'github-release' && (p as unknown as { id: string }).id === rt.pin);
+          if (!pin) { missingBuilds.push(`${file} runtime ${rt.id}: missing in-use github-release pin ${rt.pin}`); continue; }
+          const assets = pin.pin.assets ?? [];
+          for (const b of rt.builds ?? []) {
+            for (const item of [b, ...(b.companion ? [b.companion] : [])]) {
+              const found = assets.find(a => a.file === item.asset && a.bytes === item.bytes && a.sha256.toLowerCase() === item.sha256.toLowerCase());
+              if (!found) missingBuilds.push(`${file} runtime ${rt.id}: asset ${item.asset} missing or mismatched in pin ${rt.pin}`);
+            }
+          }
+        }
+      }
+      expect(missingBuilds, `runtime build/companion pin mismatches:\n${missingBuilds.join('\n')}`).toEqual([]);
     });
   });
 

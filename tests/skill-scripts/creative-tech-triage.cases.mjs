@@ -39,7 +39,7 @@ function derived(dir, name, change) {
 // ------------------------------------------------------------------------------------------------ fixtures
 
 test('every fixture sheet is accepted by system-specs readSheet as schema 4 and holds no private value', () => {
-  for (const name of [...CLASSES, 'unknown-memory']) {
+  for (const name of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
     const text = fs.readFileSync(sheetPath(name), 'utf8');
     const read = specs.readSheet(JSON.parse(text));
     assert.ok(read, name);
@@ -168,7 +168,8 @@ test('unknown total memory: the fit is unknown, option A is one not-suitable lin
   assert.deepEqual(a.picks, []);
   assert.match(a.description, /^Not suitable on this computer: .*memory/);
   assert.notEqual(recommended(result)[0], 'A');
-  assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['B', 'D']);
+  assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['A', 'B', 'D']);
+  assert.match(result.askUser.options[0].description, /^Not suitable on this computer: .*memory/);
   assert.ok(result.notes.some(n => /memory .*not determined/.test(n)));
 });
 
@@ -319,7 +320,8 @@ test('without a usable option A the recommendation goes to C when it is availabl
   const { result } = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile, cwd: dir });
   assert.equal(card(result, 'A').available, false);
   assert.deepEqual(recommended(result), ['C']);
-  assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['B', 'C', 'D']);
+  assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['A', 'B', 'C', 'D']);
+  assert.match(result.askUser.options[0].description, /^Not suitable on this computer:/);
 });
 
 test('option B is recommended only for a need no A entry covers that a connected service covers', async t => {
@@ -520,7 +522,8 @@ test('hf-fit --refresh asks the injected fetch for one listing with only the rep
   assert.equal(calls.fetch.length, 1);
   const [url, init] = calls.fetch[0];
   assert.equal(url, `https://huggingface.co/api/models/${MIRROR}/tree/${revision}?recursive=true`);
-  assert.deepEqual(Object.keys(init ?? {}), ['headers']);
+  assert.deepEqual(Object.keys(init ?? {}).sort(), ['headers', 'signal']);
+  assert.ok(init.signal instanceof AbortSignal);
   assert.deepEqual(init.headers, { accept: 'application/json' });
   assert.doesNotMatch(JSON.stringify(calls.fetch), /token|authorization|cookie|bearer/i);
   assert.equal(calls.run.length + calls.download.length, 0);
@@ -554,7 +557,10 @@ test('hf-fit --refresh refuses a bad repo id, an unknown repo without a revision
   const { deps, calls } = makeDeps(cwd, { fetch: async () => { throw new Error('offline'); } });
   assert.equal((await hfFit.runCli(['--refresh', 'not a repo', '--stack', stackPath('base')], deps)).code, 2);
   assert.equal((await hfFit.runCli(['--refresh', '../x/y', '--stack', stackPath('base')], deps)).code, 2);
-  assert.equal((await hfFit.runCli(['--refresh', 'someone/else', '--stack', stackPath('base')], deps)).code, 2);
+  const missingRepo = await hfFit.runCli(['--refresh', 'someone/else', '--stack', stackPath('base')], deps);
+  assert.equal(missingRepo.code, 1);
+  assert.match(missingRepo.err, /no file rows in the stack/);
+  assert.doesNotMatch(missingRepo.err, /--revision/);
   assert.equal((await hfFit.runCli(['--refresh', MIRROR, '--stack', stackPath('base'), '--revision', 'a..b'], deps)).code, 2);
   assert.equal((await hfFit.runCli(['--refresh', MIRROR, '--stack', stackPath('base'), '--sheet', sheetPath('nvidia-8')], deps)).code, 2);
   assert.equal(calls.fetch.length, 0);
@@ -562,4 +568,333 @@ test('hf-fit --refresh refuses a bad repo id, an unknown repo without a revision
   assert.equal(down.code, 1);
   assert.doesNotMatch(down.err, /offline|\bat \w/);
   assert.deepEqual(listing(cwd), []);
+});
+
+// ------------------------------------------------------------------------------------------------ review findings regressions
+
+test('safeRunner refuses .cmd and .bat shims on win32 without calling spawn', async () => {
+  assert.equal(typeof lib.safeRunner, 'function');
+  let spawned = false;
+  const runner = lib.safeRunner({ PATH: 'C:\\bin' }, 'win32', {
+    resolve: cmd => (cmd === 'uvx' ? 'C:\\bin\\uvx.cmd' : 'C:\\bin\\tar.bat'),
+    spawnFn: () => { spawned = true; throw new Error('must not spawn'); },
+  });
+  for (const cmd of ['uvx', 'tar']) {
+    const res = await runner(cmd, ['--version'], { timeoutMs: 5000 });
+    assert.equal(res.status, 'refused', cmd);
+    assert.match(res.reason, /\.cmd|\.bat|batch/i);
+  }
+  assert.equal(spawned, false);
+});
+
+test('validateStack checks companion, minDriver, safe path segments and runtime owner/repo', () => {
+  const stack = readJson(stackPath('base'));
+  const build = stack.runtimes[0].builds.find(b => b.backend === 'cuda');
+  build.minDriver = '580';
+  build.companion = { asset: 'rt-cudart-win-x64.zip', bytes: 50000000, sha256: 'a'.repeat(64) };
+  assert.deepEqual(lib.validateStack(stack), []);
+
+  const badComp = structuredClone(stack);
+  badComp.runtimes[0].builds[1].companion = { asset: '../bad.zip', bytes: -1, sha256: 'nope' };
+  assert.ok(lib.validateStack(badComp).length > 0);
+
+  const badDriver = structuredClone(stack);
+  badDriver.runtimes[0].builds[1].minDriver = '580-beta';
+  assert.ok(lib.validateStack(badDriver).length > 0);
+
+  for (const mutate of [
+    s => { s.modality = '../sound'; },
+    s => { s.runtimes[0].id = 'a/b'; },
+    s => { s.runtimes[0].tag = 'v1\\0'; },
+    s => { s.runtimes[0].builds[0].asset = 'dir:file.zip'; },
+    s => { s.runtimes[0].name = 'not-owner-repo'; },
+    s => { s.runtimes[0].name = 'a/b/c'; },
+  ]) {
+    const bad = structuredClone(stack);
+    mutate(bad);
+    assert.ok(lib.validateStack(bad).length > 0);
+  }
+});
+
+test('minDriver skips incompatible or driver-unknown builds and companion bytes enter setup, disk and page', async t => {
+  const cwd = useDir(t);
+  const compBytes = 200_000_000;
+  const stackFile = derived(cwd, 'driver-comp', stack => {
+    const cuda = stack.runtimes[0].builds.find(b => b.backend === 'cuda');
+    cuda.minDriver = '580';
+    cuda.companion = { asset: 'rt-cudart-win-x64.zip', bytes: compBytes, sha256: 'a'.repeat(64) };
+  });
+  // nvidia-8 has driver 560.94 (< 580) and vulkan present -> skips cuda, picks vulkan
+  const older = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile, cwd });
+  assert.equal(card(older.result, 'A').picks[0].device, 'vulkan');
+
+  // driver unknown -> skips build with minDriver
+  const noDriverSheet = readJson(sheetPath('nvidia-8'));
+  noDriverSheet.gpus[0].driver = null;
+  const noDriverFile = writeJson(cwd, 'nodriver.json', noDriverSheet);
+  const unknownDriver = await options(t, 'x', 'x', [], 'music', { sheetFile: noDriverFile, stackFile, cwd });
+  assert.equal(card(unknownDriver.result, 'A').picks[0].device, 'vulkan');
+
+  // driver 580.0 -> picks cuda and counts companion bytes in downloadBytes, setup minutes and disk check
+  const newDriverSheet = readJson(sheetPath('nvidia-8'));
+  newDriverSheet.gpus[0].driver = '580.0';
+  const newDriverFile = writeJson(cwd, 'newdriver.json', newDriverSheet);
+  const newer = await options(t, 'x', 'x', [], 'music', { sheetFile: newDriverFile, stackFile, cwd });
+  const a = card(newer.result, 'A');
+  assert.equal(a.picks[0].device, 'cuda');
+  const stack = readJson(stackFile);
+  const cuda = stack.runtimes[0].builds.find(b => b.backend === 'cuda');
+  const pkgBytes = stack.entries[0].packages.find(p => p.id === a.picks[0].package).files[0].bytes;
+  assert.equal(a.setup.downloadBytes, pkgBytes + cuda.bytes + compBytes);
+  assert.equal(a.setup.minutes, Math.ceil((((pkgBytes + cuda.bytes + compBytes) / 1e9) * 8 * 1000) / 100 / 60) + 3);
+
+  // low disk where model + build fits without companion, fails with companion
+  const tightSheet = readJson(sheetPath('nvidia-8'));
+  tightSheet.gpus[0].driver = '580.0';
+  // 2.36 GB * 1.2 + 0.15 GB ~= 2.78 GiB, with +0.2 GB companion ~= 2.97 GiB; set freeDiskGiB = 2 -> disk no-fit on cuda
+  tightSheet.freeDiskGiB = 2;
+  const tightFile = writeJson(cwd, 'tight.json', tightSheet);
+  const tight = await options(t, 'x', 'x', [], 'music', { sheetFile: tightFile, stackFile, cwd });
+  assert.equal(card(tight.result, 'A').available, false);
+  assert.match(card(tight.result, 'A').description, /\(disk\)/);
+
+  // stack page renders companion
+  const page = triage.renderStackPage(stack);
+  assert.match(page, /rt-cudart-win-x64\.zip/);
+  assert.match(page, /200000000/);
+});
+
+test('user-facing descriptions contain no precision tokens or .mjs file names while keeping device words', async t => {
+  const forbidden = /\b(?:f16|bf16|f32|q8_0|q6_k|q5_k_m|q4_k_m|gguf)\b|\.mjs\b/i;
+  for (const name of CLASSES) {
+    const { result } = await options(t, name);
+    for (const o of result.options) {
+      assert.doesNotMatch(o.description, forbidden, `${name} card ${o.letter}`);
+    }
+    for (const o of result.askUser.options) {
+      assert.doesNotMatch(o.description, forbidden, `${name} askUser ${o.label}`);
+    }
+    const descA = card(result, 'A').description;
+    if (name === 'cpu-only-16') assert.match(descA, /on the processor, slower/);
+    else if (name === 'apple-silicon-16') assert.match(descA, /on the Apple graphics chip/);
+    else assert.match(descA, /on the graphics card/);
+  }
+});
+
+test('O9: verified is true only when every picked entry has a valid pilot for the machine class', async t => {
+  const cwd = useDir(t);
+  const goodPilot = { machineClass: 'nvidia-8gb', on: '2026-11-29', evidence: 'smoke and 10s clip ok' };
+
+  const allPiloted = derived(cwd, 'piloted-all', stack => {
+    stack.entries.find(e => e.id === 'sound.a.music-small').pilots = [goodPilot];
+    stack.entries.find(e => e.id === 'sound.a.sfx-small').pilots = [goodPilot];
+  });
+  const okAll = await options(t, 'nvidia-8', 'x', [], 'music,sfx', { stackFile: allPiloted, cwd });
+  assert.equal(card(okAll.result, 'A').verified, true);
+  assert.doesNotMatch(card(okAll.result, 'A').description, /unverified on/);
+
+  const partial = derived(cwd, 'piloted-part', stack => {
+    stack.entries.find(e => e.id === 'sound.a.music-small').pilots = [goodPilot];
+  });
+  const resPart = await options(t, 'nvidia-8', 'x', [], 'music,sfx', { stackFile: partial, cwd });
+  assert.equal(card(resPart.result, 'A').verified, false);
+  assert.match(card(resPart.result, 'A').description, /unverified on nvidia-8gb/);
+
+  for (const badPilot of [
+    { machineClass: 'nvidia-8gb', on: '2026-02-30', evidence: 'bad date' },
+    { machineClass: 'nvidia-8gb', on: '2026-11-29', evidence: '   ' },
+    { machineClass: 'nvidia-8gb', evidence: 'missing date' },
+    { machineClass: 'nvidia-24gb', on: '2026-11-29', evidence: 'wrong class' },
+  ]) {
+    const invalidFile = derived(cwd, 'piloted-bad', stack => {
+      stack.entries.find(e => e.id === 'sound.a.music-small').pilots = [badPilot];
+    });
+    const resBad = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile: invalidFile, cwd });
+    assert.equal(card(resBad.result, 'A').verified, false);
+    assert.match(card(resBad.result, 'A').description, /unverified on nvidia-8gb/);
+  }
+});
+
+test('Intel Mac uses macos/x64/metal build (metal with dedicated GPU, else cpu) and Apple silicon never falls back to cpu', async t => {
+  const cwd = useDir(t);
+  const stackFile = derived(cwd, 'intel-mac-stack', stack => {
+    stack.runtimes[0].builds.push({
+      os: 'macos', arch: 'x64', backend: 'metal',
+      asset: 'rt-macos-x64-metal.tar.gz', bytes: 65000000, sha256: '7'.repeat(64),
+    });
+  });
+
+  // Integrated GPU Intel Mac -> cpu on macos/x64/metal build, available 16 - 4 = 12 GiB, fits-slow
+  const integrated = await options(t, 'intel-mac-16', 'x', [], 'music,sfx', { stackFile, cwd });
+  assert.equal(integrated.result.machineClass, 'cpu-only');
+  assert.equal(integrated.result.device, 'cpu');
+  const picksInt = card(integrated.result, 'A').picks;
+  assert.equal(picksInt[0].device, 'cpu');
+  assert.equal(picksInt[0].verdict, 'fits-slow');
+  assert.equal(picksInt[0].availableGiB, 12);
+
+  // Dedicated GPU Intel Mac with Metal present -> metal for fitting models, cpu fallback for larger
+  const dedSheet = readJson(sheetPath('intel-mac-16'));
+  dedSheet.gpus = [{ name: 'AMD Radeon Pro 5500M', vramGiB: 8, kind: 'dedicated', driver: null }];
+  dedSheet.gpuBackends.metal = 'present';
+  const dedFile = writeJson(cwd, 'intel-mac-ded.json', dedSheet);
+  const dedicated = await options(t, 'x', 'x', [], 'music,sfx', { sheetFile: dedFile, stackFile, cwd });
+  assert.equal(dedicated.result.machineClass, 'amd');
+  const dedPicks = card(dedicated.result, 'A').picks;
+  assert.equal(dedPicks.find(p => p.need === 'sfx').device, 'metal');
+  assert.equal(dedPicks.find(p => p.need === 'sfx').verdict, 'fits');
+  assert.equal(dedPicks.find(p => p.need === 'sfx').availableGiB, 8);
+  assert.equal(dedPicks.find(p => p.need === 'music').precision, 'q8_0');
+  assert.equal(dedPicks.find(p => p.need === 'music').device, 'metal');
+
+  // Force music f16 only (> 8 GiB VRAM) -> falls back to cpu (12 GiB RAM) on same macos/x64/metal build
+  const f16Only = derived(cwd, 'intel-mac-f16', stack => {
+    stack.runtimes[0].builds.push({
+      os: 'macos', arch: 'x64', backend: 'metal',
+      asset: 'rt-macos-x64-metal.tar.gz', bytes: 65000000, sha256: '7'.repeat(64),
+    });
+    const m = stack.entries.find(e => e.id === 'sound.a.music-small');
+    m.packages = m.packages.filter(p => p.precision === 'f16');
+  });
+  const fallbackCpu = await options(t, 'x', 'x', [], 'music', { sheetFile: dedFile, stackFile: f16Only, cwd });
+  assert.equal(card(fallbackCpu.result, 'A').picks[0].device, 'cpu');
+  assert.equal(card(fallbackCpu.result, 'A').picks[0].verdict, 'fits-slow');
+
+  // Dedicated GPU Intel Mac without Metal present -> cpu
+  const noMetalSheet = readJson(sheetPath('intel-mac-16'));
+  noMetalSheet.gpus = [{ name: 'AMD Radeon Pro 5500M', vramGiB: 8, kind: 'dedicated', driver: null }];
+  noMetalSheet.gpuBackends.metal = 'not determined';
+  const noMetalFile = writeJson(cwd, 'intel-mac-nometal.json', noMetalSheet);
+  const noMetal = await options(t, 'x', 'x', [], 'sfx', { sheetFile: noMetalFile, stackFile, cwd });
+  assert.equal(card(noMetal.result, 'A').picks[0].device, 'cpu');
+  assert.equal(card(noMetal.result, 'A').picks[0].verdict, 'fits-slow');
+
+  // Apple silicon without a Metal build (even with a macos/arm64/cpu build) -> no runtime build
+  const armCpuStack = derived(cwd, 'arm-cpu-only', stack => {
+    stack.runtimes[0].builds = [{
+      os: 'macos', arch: 'arm64', backend: 'cpu',
+      asset: 'rt-macos-arm64-cpu.tar.gz', bytes: 65000000, sha256: '8'.repeat(64),
+    }];
+  });
+  const appleNoMetal = await options(t, 'apple-silicon-16', 'x', [], 'music', { stackFile: armCpuStack, cwd });
+  assert.equal(card(appleNoMetal.result, 'A').available, false);
+  assert.match(card(appleNoMetal.result, 'A').description, /no runtime build/);
+});
+
+test('partial C is not recommended, B includes costNote, and A distinguishes D fallback from uncovered needs', async t => {
+  const cwd = useDir(t);
+  const cPartial = derived(cwd, 'c-partial', stack => {
+    stack.entries = stack.entries.filter(e => e.option !== 'A');
+    stack.entries.find(e => e.id === 'sound.c.music-skill').available = true;
+  });
+  const resC = await options(t, 'nvidia-8', 'x', [], 'music,speech', { stackFile: cPartial, cwd });
+  assert.ok(card(resC.result, 'C'));
+  assert.deepEqual(recommended(resC.result), ['D']);
+  assert.match(card(resC.result, 'B').description, /price table arrives with TRI-3; see the provider's price page/);
+
+  const dSubset = derived(cwd, 'd-subset', stack => {
+    stack.entries = stack.entries.filter(e => e.id !== 'sound.a.sfx-small' && e.id !== 'sound.a.speech-82m');
+    stack.entries.find(e => e.option === 'D').tasks = ['music', 'sfx'];
+  });
+  const resD = await options(t, 'nvidia-8', 'x', [], 'music,sfx,speech', { stackFile: dSubset, cwd });
+  const descA = card(resD.result, 'A').description;
+  assert.match(descA, /sfx falls back to option D/);
+  assert.match(descA, /speech is not covered by this option/);
+  assert.doesNotMatch(descA, /speech falls back to option D/);
+});
+
+test('hf-fit fitPackage enforces free disk and the D26 precision floor', async t => {
+  const cwd = useDir(t);
+  const lowSheet = readJson(sheetPath('nvidia-8'));
+  lowSheet.freeDiskGiB = 2;
+  const lowFile = writeJson(cwd, 'low-disk.json', lowSheet);
+  const { deps } = makeDeps(cwd);
+  const lowRun = await hfFit.runCli(['--sheet', lowFile, '--stack', stackPath('base'), '--json'], deps);
+  assert.equal(lowRun.code, 0, lowRun.err);
+  const lowTable = JSON.parse(lowRun.out);
+  const q8 = lowTable.entries.find(e => e.id === 'sound.a.music-small').packages.find(p => p.id === 'music_small_q8_0');
+  assert.equal(q8.verdict, 'no-fit');
+  assert.equal(q8.reason, 'disk');
+
+  const floorStack = derived(cwd, 'floor', stack => {
+    stack.entries[0].packages.push({
+      id: 'music_small_q3_k_m', precision: 'q3_k_m',
+      files: [{ repo: MIRROR, revision: '1'.repeat(40), path: 'music-small-q3_k_m.gguf', bytes: 100_000_000, sha256: '1'.repeat(64) }],
+    });
+  });
+  const floorRun = await hfFit.runCli(['--sheet', sheetPath('nvidia-8'), '--stack', floorStack, '--json'], deps);
+  assert.equal(floorRun.code, 0, floorRun.err);
+  const q3 = JSON.parse(floorRun.out).entries[0].packages.find(p => p.id === 'music_small_q3_k_m');
+  assert.equal(q3.verdict, 'no-fit');
+  assert.equal(q3.reason, 'precision');
+});
+
+test('isMainModule compares paths case-insensitively on win32 and case-sensitively elsewhere', () => {
+  assert.equal(typeof lib.isMainModule, 'function');
+  const modUrl = new URL('file:///C:/repo/scripts/lib.mjs').href;
+  const realpathWin = p => (String(p).includes('alias') ? 'C:\\Repo\\Scripts\\lib.mjs' : 'c:\\repo\\scripts\\lib.mjs');
+  assert.equal(lib.isMainModule(modUrl, { argv1: 'alias.mjs', platform: 'win32', realpath: realpathWin }), true);
+  assert.equal(lib.isMainModule(modUrl, { argv1: 'alias.mjs', platform: 'linux', realpath: realpathWin }), false);
+});
+
+test('makeDownloader passes an AbortSignal timeout and removes .part on error', async t => {
+  assert.equal(typeof lib.makeDownloader, 'function');
+  const cwd = useDir(t);
+  let gotInit = null;
+  const dl = lib.makeDownloader(async (_url, init) => {
+    gotInit = init;
+    return { ok: false, status: 500, body: null };
+  }, 5000);
+  const part = path.join(cwd, 'file.part');
+  await assert.rejects(() => dl('https://example.invalid/a.bin', part), /download failed/);
+  assert.equal(gotInit.redirect, 'follow');
+  assert.ok(gotInit.signal instanceof AbortSignal);
+  assert.equal(fs.existsSync(part), false);
+});
+
+test('triage options --addendum overlays only unknown sheet fields and refuses invalid addenda', async t => {
+  const cwd = useDir(t);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.gpuBackends.cuda = 'not determined';
+  sheet.gpuBackends.vulkan = 'absent'; // already known -> must not be overwritten
+  const uv = sheet.tools.find(x => x.name === 'uv');
+  uv.status = 'not determined';
+  uv.version = null;
+  const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+  const addFile = writeJson(cwd, 'addendum.json', {
+    format: 'system-specs-addendum/1',
+    by: 'sound-designer',
+    measuredAt: '2026-11-29T12:00:00Z',
+    fields: {
+      'gpuBackends.cuda': 'present',
+      'gpuBackends.vulkan': 'present',
+      'tools.uv': { status: 'present', version: '0.9.0' },
+    },
+  });
+  const { deps } = makeDeps(cwd);
+  const res = await triage.runCli(['options', '--sheet', sheetFile, '--stack', stackPath('base'), '--need', 'music', '--addendum', addFile, '--json'], deps);
+  assert.equal(res.code, 0, res.err);
+  const out = JSON.parse(res.out);
+  assert.equal(card(out, 'A').picks[0].device, 'cuda');
+  assert.deepEqual(card(out, 'A').setup.machineWide, []);
+  assert.ok(out.notes.some(n => /measured by specialist, pending sheet update.*gpuBackends\.cuda.*tools\.uv/.test(n) && !n.includes('gpuBackends.vulkan')));
+
+  const badFile = writeJson(cwd, 'bad-add.json', { format: 'wrong', by: 'x', measuredAt: '2026-11-29T12:00:00Z', fields: { freeMemoryGiB: 4 } });
+  assert.equal((await triage.runCli(['options', '--sheet', sheetFile, '--stack', stackPath('base'), '--need', 'music', '--addendum', badFile], deps)).code, 2);
+  assert.equal((await triage.runCli(['options', '--sheet', sheetFile, '--stack', stackPath('base'), '--need', 'music', '--addendum', '../outside.json'], deps)).code, 2);
+});
+
+test('multi-GPU picks the largest dedicated GPU with a present backend and matching runtime build', async t => {
+  const cwd = useDir(t);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.gpus = [
+    { name: 'AMD Radeon RX 6900 XT', vramGiB: 16, kind: 'dedicated', driver: null },
+    { name: 'NVIDIA GeForce RTX 3070', vramGiB: 8, kind: 'dedicated', driver: '560.94' },
+  ];
+  sheet.gpuBackends = { cuda: 'present', rocm: 'absent', vulkan: 'absent', metal: 'not applicable' };
+  const sheetFile = writeJson(cwd, 'multi-gpu.json', sheet);
+  const { result } = await options(t, 'x', 'base', [], 'music', { sheetFile, cwd });
+  assert.equal(result.machineClass, 'nvidia-8gb');
+  assert.equal(card(result, 'A').picks[0].device, 'cuda');
+  assert.equal(card(result, 'A').picks[0].availableGiB, 8);
 });

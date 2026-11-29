@@ -9,11 +9,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { readSheet, realRunner, resolveOnPath } from '../../system-specs/scripts/specs.mjs';
+import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
@@ -22,16 +23,27 @@ export const NEEDS = ['music', 'music-vocals', 'sfx', 'speech', 'isolation'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
+export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const GIB = 1024 ** 3;
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/i;
+const OUTPUT_CAP = 65536;
+const ADDENDUM_MAX_BYTES = 64 * 1024;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isText = v => typeof v === 'string' && v.trim() !== '';
 const isCount = v => Number.isInteger(v) && v >= 0;
 const round2 = n => Math.round(n * 100) / 100;
+const isSafeSegment = v => isText(v) && v === v.trim() && v !== '.' && !v.includes('..') && !/[/\\:\x00-\x1f\x7f]/.test(v);
+const buildBytes = build => build.bytes + (build.companion?.bytes ?? 0);
 
-export { HEX40, HEX64, GIB, isObject, isText, isCount, round2 };
+function isValidDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, isValidDate, buildBytes };
 
 // ------------------------------------------------------------------------------------------------ arguments
 
@@ -96,7 +108,7 @@ export function shown(cwd, file) {
   return rel === '' ? '.' : rel.startsWith('..') ? path.basename(file) : rel;
 }
 
-function nearestRealpath(deps, dir) {
+export function nearestRealpath(deps, dir) {
   let d = dir;
   for (;;) {
     try { return deps.realpath(d); } catch { const up = path.dirname(d); if (up === d) return d; d = up; }
@@ -151,20 +163,30 @@ export function validateStack(stack) {
   const bad = message => errors.push(message);
   if (!isObject(stack)) return ['the stack must be an object'];
   if (stack.schema !== STACK_SCHEMA) bad(`schema must be ${STACK_SCHEMA}`);
-  if (!isText(stack.modality)) bad('modality must be a non-empty string');
+  if (!isSafeSegment(stack.modality)) bad('modality must be a safe path segment');
   if (!Array.isArray(stack.runtimes)) bad('runtimes must be an array');
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
   if (errors.length) return errors;
   const runtimes = new Set();
   for (const runtime of stack.runtimes) {
-    if (!isObject(runtime) || !isText(runtime.id)) { bad('a runtime needs an id'); continue; }
+    if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
     runtimes.add(runtime.id);
-    if (!isText(runtime.name)) bad(`runtime ${runtime.id}: name is missing`);
+    if (!isText(runtime.name) || !REPO_RE.test(runtime.name)) bad(`runtime ${runtime.id}: name must be owner/repo`);
+    if (!isSafeSegment(runtime.tag)) bad(`runtime ${runtime.id}: tag must be a safe path segment`);
     if (!isCount(runtime.setupMinutes)) bad(`runtime ${runtime.id}: setupMinutes must be a whole number`);
     if (!Array.isArray(runtime.builds)) { bad(`runtime ${runtime.id}: builds must be an array`); continue; }
     for (const b of runtime.builds) {
-      if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isText(b.asset) || !isCount(b.bytes)
-        || !HEX64.test(String(b.sha256))) bad(`runtime ${runtime.id}: a build needs os, arch, backend, asset, bytes and sha256`);
+      if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
+        || !HEX64.test(String(b.sha256))) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
+      if (b.minDriver !== undefined && (typeof b.minDriver !== 'string' || !/^\d+(?:\.\d+)*$/.test(b.minDriver))) {
+        bad(`runtime ${runtime.id}: minDriver must be a numeric version`);
+      }
+      if (b.companion !== undefined) {
+        const c = b.companion;
+        if (!isObject(c) || !isSafeSegment(c.asset) || !isCount(c.bytes) || !HEX64.test(String(c.sha256))) {
+          bad(`runtime ${runtime.id}: companion needs safe asset, bytes and sha256`);
+        }
+      }
     }
   }
   const ids = new Set();
@@ -207,6 +229,18 @@ const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], inte
 
 const normArch = a => ({ x64: 'x64', amd64: 'x64', x86_64: 'x64', arm64: 'arm64', aarch64: 'arm64' })[String(a).toLowerCase()] ?? String(a).toLowerCase();
 
+const majorVersion = v => {
+  const m = /^(\d+)/.exec(String(v ?? ''));
+  return m ? Number(m[1]) : null;
+};
+
+function buildAllowedForDriver(build, driver) {
+  if (build.minDriver === undefined) return true;
+  const req = majorVersion(build.minDriver);
+  const have = majorVersion(driver);
+  return req !== null && have !== null && have >= req;
+}
+
 /** The facts of a sheet that the fit rules read, with the machine class label. */
 export function deriveMachine(sheet) {
   const family = sheet.os.family;
@@ -217,21 +251,23 @@ export function deriveMachine(sheet) {
     .filter(g => g.vendor)
     .sort((a, b) => b.vramGiB - a.vramGiB);
   const apple = family === 'macos' && arch === 'arm64' && sheet.unifiedMemory === true && ['present', 'not determined'].includes(sheet.gpuBackends.metal);
-  const gpu = apple ? null : candidates[0] ?? null;
+  const gpuList = apple ? [] : candidates;
+  const gpu = gpuList.find(g => GPU_BACKENDS[g.vendor].some(b => sheet.gpuBackends[b] === 'present'))
+    ?? gpuList[0] ?? null;
   const machineClass = apple ? 'apple-silicon'
     : gpu?.vendor === 'nvidia' ? `nvidia-${gpu.vramGiB}gb`
       : gpu?.vendor === 'amd' ? 'amd'
         : gpu?.vendor === 'intel' ? 'intel-gpu' : 'cpu-only';
   const tool = name => sheet.tools.find(t => t.name === name)?.status ?? 'not determined';
   return {
-    family, arch, apple, gpu, machineClass,
+    family, arch, apple, gpu, gpus: gpuList, machineClass,
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
   };
 }
 
-const buildFor = (runtime, machine, backend) =>
-  runtime.builds.find(b => b.os === machine.family && b.arch === machine.arch && b.backend === backend) ?? null;
+const buildFor = (runtime, machine, backend, driver = null) =>
+  runtime.builds.find(b => b.os === machine.family && b.arch === machine.arch && b.backend === backend && buildAllowedForDriver(b, driver)) ?? null;
 
 /** The devices to try for a runtime on a machine, best first: `{ device, backend, build, availableGiB }` (empty when memory is unknown). */
 export function deviceOptions(machine, runtime) {
@@ -244,17 +280,36 @@ export function deviceOptions(machine, runtime) {
   if (machine.apple) {
     const build = buildFor(runtime, machine, 'metal');
     if (build) list.push({ device: 'metal', backend: 'metal', build, availableGiB: 0.65 * machine.memoryGiB });
-    else cpu();
     return list;
   }
-  if (machine.gpu) {
-    for (const backend of GPU_BACKENDS[machine.gpu.vendor]) {
-      const build = buildFor(runtime, machine, backend);
+  if (machine.family === 'macos' && machine.arch === 'x64') {
+    const metalBuild = buildFor(runtime, machine, 'metal');
+    if (metalBuild) {
+      if (machine.backends.metal === 'present') {
+        for (const g of machine.gpus) {
+          if (buildAllowedForDriver(metalBuild, g.driver)) {
+            list.push({ device: 'metal', backend: 'metal', build: metalBuild, availableGiB: g.vramGiB });
+            break;
+          }
+        }
+      }
+      list.push({ device: 'cpu', backend: 'metal', build: metalBuild, availableGiB: Math.max(0, machine.memoryGiB - 4) });
+      return list;
+    }
+    cpu();
+    return list;
+  }
+  for (const g of machine.gpus) {
+    let picked = false;
+    for (const backend of GPU_BACKENDS[g.vendor]) {
+      const build = buildFor(runtime, machine, backend, g.driver);
       if (machine.backends[backend] === 'present' && build) {
-        list.push({ device: backend, backend, build, availableGiB: machine.gpu.vramGiB });
+        list.push({ device: backend, backend, build, availableGiB: g.vramGiB });
+        picked = true;
         break;
       }
     }
+    if (picked) break;
   }
   cpu();
   return list;
@@ -284,21 +339,39 @@ export function setupMinutes(downloadBytes, runtimeMinutes) {
   return Math.ceil(((downloadBytes / 1e9) * 8 * 1000) / 100 / 60) + runtimeMinutes;
 }
 
-/** Memory fit of one package: the first device that holds it. Returns `{ device, availableGiB, needGiB, verdict }`. */
+/** Fit of one package: the first device that holds it in memory and on disk, respecting the D26 precision floor. */
 export function fitPackage(machine, runtime, entry, pkg) {
   const needGiB = memoryNeedGiB(pkg);
-  if (!Number.isFinite(machine.memoryGiB)) return { device: null, availableGiB: null, needGiB, verdict: 'unknown', reason: 'memory unknown' };
-  const options = deviceOptions(machine, runtime);
-  if (options.length === 0) return { device: null, availableGiB: null, needGiB, verdict: 'no-fit', reason: 'no runtime build' };
-  for (const o of options) {
-    if (needGiB <= o.availableGiB) return { device: o.device, availableGiB: o.availableGiB, needGiB, verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null };
+  if (!Number.isFinite(machine.memoryGiB)) return { device: null, availableGiB: null, needGiB, verdict: 'unknown', reason: 'memory unknown', build: null };
+  const f32Only = !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision));
+  if (!Object.hasOwn(RANK, pkg.precision) || (pkg.precision === 'f32' && !f32Only)) {
+    return { device: null, availableGiB: null, needGiB, verdict: 'no-fit', reason: 'precision', build: null };
   }
-  return { device: options[0].device, availableGiB: options[0].availableGiB, needGiB, verdict: 'no-fit', reason: 'memory' };
+  const options = deviceOptions(machine, runtime);
+  if (options.length === 0) return { device: null, availableGiB: null, needGiB, verdict: 'no-fit', reason: 'no runtime build', build: null };
+  let diskBlocked = false;
+  for (const o of options) {
+    if (needGiB > o.availableGiB) continue;
+    const diskNeedBytes = packageBytes(pkg) * 1.2 + buildBytes(o.build);
+    if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes / GIB > machine.freeDiskGiB) {
+      diskBlocked = true;
+      continue;
+    }
+    return { device: o.device, availableGiB: o.availableGiB, needGiB, verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, build: o.build };
+  }
+  return {
+    device: diskBlocked ? null : options[0].device,
+    availableGiB: diskBlocked ? null : options[0].availableGiB,
+    needGiB,
+    verdict: 'no-fit',
+    reason: diskBlocked ? 'disk' : 'memory',
+    build: null,
+  };
 }
 
 /**
  * Pick the package for one entry on a machine: devices best first, rungs highest first, free disk checked on the way.
- * `usedBytes` is what earlier picks already take (`bytes` of files) and `runtimesCounted` the runtime builds already counted.
+ * `usedDiskBytes` is what earlier picks already take and `buildsCounted` the runtime builds already counted.
  */
 export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
@@ -310,19 +383,121 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
       const needGiB = memoryNeedGiB(pkg);
       if (needGiB > o.availableGiB) continue;
       const bytes = packageBytes(pkg);
-      const buildBytes = buildsCounted.has(o.build.asset) ? 0 : o.build.bytes;
-      const diskNeedBytes = bytes * 1.2 + buildBytes;
+      const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
+      const diskNeedBytes = bytes * 1.2 + addedBuildBytes;
       if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
       const notes = [];
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
       if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
       return {
         verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
-        needGiB, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes, diskNeedBytes, notes,
+        needGiB, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes: addedBuildBytes, diskNeedBytes, notes,
       };
     }
   }
   return { verdict: 'no-fit', reason: diskBlocked ? 'disk' : 'memory', notes: [] };
+}
+
+// ------------------------------------------------------------------------------------------------ addendum overlay
+
+const sameKeys = (v, keys) => isObject(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
+const validVersion = v => v === null || (typeof v === 'string' && v.length <= 32 && /^\d+(\.\d+){0,3}$/.test(v));
+const validTimestamp = v => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) && Number.isFinite(Date.parse(v));
+const isClean = v => typeof v === 'string' && v !== '' && v === cleanText(v);
+
+function validAddendumField(name, value) {
+  if (name === 'freeMemoryGiB') return Number.isInteger(value) && value >= 1 && value <= (1 << 20);
+  if (name === 'unifiedMemory') return typeof value === 'boolean';
+  if (name === 'cpu.flags') {
+    if (!Array.isArray(value) || value.length > CPU_FLAGS.length) return false;
+    const canonical = CPU_FLAGS.filter(flag => value.includes(flag));
+    return value.length === canonical.length && canonical.every((flag, i) => value[i] === flag);
+  }
+  if (name.startsWith('gpuBackends.')) return ['present', 'absent', 'not applicable'].includes(value);
+  if (name.startsWith('tools.')) {
+    return sameKeys(value, ['status', 'version']) && ['present', 'absent'].includes(value.status)
+      && (value.status === 'present' ? validVersion(value.version) : value.version === null);
+  }
+  if (name === 'comfyui') {
+    if (!sameKeys(value, ['status', 'via', 'version'])) return false;
+    if (value.status === 'not found') return value.via === null && value.version === null;
+    return value.status === 'found' && ['folder', 'desktop app', 'comfy-cli'].includes(value.via)
+      && (value.version === null || (value.via === 'folder' && validVersion(value.version)));
+  }
+  if (name === 'gpus') {
+    return Array.isArray(value) && value.length >= 1 && value.length <= 4
+      && value.every(g => sameKeys(g, ['name', 'vramGiB', 'kind', 'driver']) && isClean(g.name)
+        && (g.vramGiB === null || (Number.isInteger(g.vramGiB) && g.vramGiB >= 1 && g.vramGiB <= 4096))
+        && ['dedicated', 'integrated', 'not determined'].includes(g.kind) && validVersion(g.driver))
+      && !(value.length === 1 && value[0].name === 'not determined' && value[0].vramGiB === null && value[0].kind === 'not determined' && value[0].driver === null);
+  }
+  return false;
+}
+
+/** Read a `system-specs-addendum/1` file safely and overlay only fields the sheet holds as unknown. */
+export function loadAndOverlayAddendum(deps, sheet, input) {
+  const cwd = path.resolve(deps.cwd());
+  const file = path.resolve(cwd, input);
+  if (file === cwd || !isInside(cwd, file) || !isInside(nearestRealpath(deps, cwd), nearestRealpath(deps, path.dirname(file)))) {
+    return { error: 'the --addendum file must stay inside the current folder' };
+  }
+  let st = null;
+  try { st = deps.lstat(file); } catch { return { error: 'the --addendum file is missing' }; }
+  if (st.isSymbolicLink()) return { error: 'the --addendum file is a link; links are not followed' };
+  if (!st.isFile()) return { error: 'the --addendum input must be a regular file' };
+  if (st.size > ADDENDUM_MAX_BYTES) return { error: 'the --addendum file exceeds 64 KB' };
+  const text = deps.readText(file);
+  if (text === null || text === undefined) return { error: 'could not read the --addendum file' };
+  if (Buffer.byteLength(text, 'utf8') > ADDENDUM_MAX_BYTES) return { error: 'the --addendum file exceeds 64 KB' };
+  let value;
+  try { value = parseJson(text); } catch { return { error: 'the --addendum file is not valid JSON' }; }
+  if (!sameKeys(value, ['format', 'by', 'measuredAt', 'fields']) || value.format !== 'system-specs-addendum/1') {
+    return { error: 'the --addendum format must be system-specs-addendum/1 with by, measuredAt and fields' };
+  }
+  if (!isClean(value.by) || value.by.length > 60) return { error: 'invalid --addendum by' };
+  if (!validTimestamp(value.measuredAt)) return { error: 'invalid --addendum measuredAt' };
+  const entries = isObject(value.fields) ? Object.entries(value.fields) : [];
+  if (entries.length < 1 || entries.length > 20) return { error: 'the --addendum fields must hold 1 to 20 entries' };
+  const toolNames = new Set(PROBES.map(p => p.name));
+  for (const [name, field] of entries) {
+    if (!ADDENDUM_FIELDS.includes(name) || (name.startsWith('tools.') && !toolNames.has(name.slice('tools.'.length)))) {
+      return { error: `unknown --addendum field "${cleanLabel(name)}"` };
+    }
+    if (!validAddendumField(name, field)) return { error: `invalid --addendum value for ${cleanLabel(name)}` };
+  }
+  const merged = structuredClone(sheet);
+  const overlaid = [];
+  for (const field of ADDENDUM_FIELDS) {
+    if (!Object.hasOwn(value.fields, field)) continue;
+    const [group, name] = field.split('.');
+    if (group === 'tools') {
+      const idx = merged.tools.findIndex(t => t.name === name);
+      if (idx !== -1 && merged.tools[idx].status === 'not determined') {
+        merged.tools[idx] = { name, ...value.fields[field] };
+        overlaid.push(field);
+      }
+    } else if (name) {
+      const cur = merged[group][name];
+      if (cur === null || cur === 'not determined') {
+        merged[group][name] = value.fields[field];
+        overlaid.push(field);
+      }
+    } else if (group === 'gpus') {
+      if (merged.gpus.length === 1 && merged.gpus[0].name === 'not determined') {
+        merged.gpus = value.fields[field];
+        overlaid.push(field);
+      }
+    } else if (group === 'comfyui') {
+      if (merged.comfyui?.status === 'not determined') {
+        merged.comfyui = value.fields[field];
+        overlaid.push(field);
+      }
+    } else if (merged[group] === null || merged[group] === 'not determined') {
+      merged[group] = value.fields[field];
+      overlaid.push(field);
+    }
+  }
+  return { sheet: merged, overlaid };
 }
 
 // ------------------------------------------------------------------------------------------------ real dependencies
@@ -358,6 +533,75 @@ export function sha256File(file) {
   });
 }
 
+const decodeOutput = buffer => (buffer.includes(0) ? buffer.toString('utf16le').replace(/^\ufeff/, '') : buffer.toString('utf8'));
+
+/**
+ * Run a command with no shell string and never through a Windows batch shim (`.cmd`/`.bat` are refused).
+ * Result: `{ status: 'ok'|'missing'|'refused'|'timeout'|'error', code, out, stdout, reason? }`.
+ */
+export function safeRunner(env, platform, { resolve = cmd => resolveOnPath(cmd, env, platform), spawnFn = spawn } = {}) {
+  const childEnv = {
+    ...env,
+    NO_COLOR: '1',
+    COREPACK_ENABLE_NETWORK: '0',
+    DOTNET_NOLOGO: '1',
+    DOTNET_CLI_TELEMETRY_OPTOUT: '1',
+  };
+  return (cmd, args, { timeoutMs }) => new Promise(resolveRun => {
+    const file = resolve(cmd);
+    if (!file) { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
+    if (platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
+      resolveRun({ status: 'refused', code: null, out: '', stdout: '', reason: `${cmd} resolved to a .cmd/.bat script; batch shims are refused` });
+      return;
+    }
+    const chunks = { out: [], err: [] };
+    const sizes = { out: 0, err: 0 };
+    let settled = false;
+    let timer;
+    const text = () => {
+      const stdout = decodeOutput(Buffer.concat(chunks.out));
+      return { stdout, out: `${stdout}\n${decodeOutput(Buffer.concat(chunks.err))}`.slice(0, OUTPUT_CAP) };
+    };
+    const done = result => { if (!settled) { settled = true; clearTimeout(timer); resolveRun(result); } };
+    let child;
+    try {
+      child = spawnFn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, env: childEnv, cwd: os.tmpdir(), detached: platform !== 'win32' });
+    } catch (error) {
+      resolveRun({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' });
+      return;
+    }
+    const take = which => chunk => {
+      if (sizes[which] < OUTPUT_CAP) { chunks[which].push(chunk.subarray(0, OUTPUT_CAP - sizes[which])); sizes[which] += chunk.length; }
+    };
+    child.stdout.on('data', take('out'));
+    child.stderr.on('data', take('err'));
+    timer = setTimeout(async () => {
+      settled = true;
+      await killTree(child, platform, env, spawnFn);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      child.unref();
+      resolveRun({ status: 'timeout', code: null, out: '', stdout: '' });
+    }, timeoutMs);
+    child.on('error', error => done({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' }));
+    child.on('close', code => done({ status: 'ok', code, ...text() }));
+  });
+}
+
+/** Stream a download with a timeout signal, removing any partial destination file on failure. */
+export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30 * 60 * 1000) {
+  return async (url, dest, { timeoutMs = defaultTimeoutMs } = {}) => {
+    try {
+      const res = await fetchFn(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
+      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
+    } catch (error) {
+      try { fs.unlinkSync(dest); } catch { /* not created or already gone */ }
+      throw error;
+    }
+  };
+}
+
 /** The real dependencies of the command lines: file system, process runner, fetch and the HTTPS downloader. */
 export function defaultDeps() {
   const env = process.env;
@@ -373,21 +617,27 @@ export function defaultDeps() {
     hostname: () => os.hostname(),
     username: () => os.userInfo().username,
     resolve: cmd => resolveOnPath(cmd, env, process.platform),
-    run: realRunner(env, process.platform),
+    run: safeRunner(env, process.platform),
     fetch: (...args) => globalThis.fetch(...args),
-    download: async (url, dest) => {
-      const res = await globalThis.fetch(url, { redirect: 'follow' });
-      if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
-      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
-    },
+    download: makeDownloader(),
   };
+}
+
+/** True when `importMetaUrl` was invoked as the CLI entry point (case-insensitive on win32). */
+export function isMainModule(importMetaUrl, { argv1 = process.argv[1], platform = process.platform, realpath = fs.realpathSync } = {}) {
+  if (!argv1) return false;
+  try {
+    const invoked = realpath(argv1);
+    const self = realpath(fileURLToPath(importMetaUrl));
+    return platform === 'win32' ? invoked.toLowerCase() === self.toLowerCase() : invoked === self;
+  } catch {
+    return false;
+  }
 }
 
 /** Run a command line function as a script: print its `{ code, out, err }` and exit. */
 export function runMain(importMetaUrl, cli) {
-  let isMain = false;
-  try { isMain = !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(importMetaUrl)); } catch { isMain = false; }
-  if (!isMain) return;
+  if (!isMainModule(importMetaUrl)) return;
   Promise.resolve()
     .then(() => cli(process.argv.slice(2), defaultDeps()))
     .then(r => {

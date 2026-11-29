@@ -104,13 +104,15 @@ async function refresh(opts, stack, deps) {
   const repo = opts.refresh;
   if (!REPO.test(repo)) return usage('--refresh needs a repository id like owner/name');
   const rows = stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages.flatMap(p => p.files)).filter(f => f.repo === repo);
-  const revision = opts.revision ?? rows[0]?.revision;
-  if (!revision) return usage('that repository is not in the stack: pass --revision');
-  if (!REF.test(revision) || revision.includes('..')) return usage('--revision must be a commit id or a branch name');
   if (!rows.length) return fail('that repository has no file rows in the stack: nothing to compare');
+  const revision = opts.revision ?? rows[0].revision;
+  if (!REF.test(revision) || revision.includes('..')) return usage('--revision must be a commit id or a branch name');
   let tree;
   try {
-    const res = await deps.fetch(`https://huggingface.co/api/models/${repo}/tree/${revision}?recursive=true`, { headers: { accept: 'application/json' } });
+    const res = await deps.fetch(`https://huggingface.co/api/models/${repo}/tree/${revision}?recursive=true`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!res.ok) return fail(`the listing request failed (HTTP ${Number(res.status) || 'error'})`);
     tree = await res.json();
   } catch {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
-import { makeDeps, sheetPath, useDir } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const SOUND = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.json', import.meta.url));
 
@@ -89,4 +89,62 @@ test('shipped sound stack: a connected ElevenLabs makes option B available witho
   assert.equal(b.available, true);
   assert.equal(b.needsStep, null);
   assert.equal(b.recommended, false, 'B is not recommended while local models cover the needs');
+});
+
+test('shipped sound stack: descriptions have no precision tokens or .mjs names, SFX licence URL is its own, and D omits speech', async t => {
+  const sound = readJson(SOUND);
+  assert.equal(
+    sound.entries.find(e => e.id === 'sound.a.stable-audio-3-small-sfx').licence.url,
+    'https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/main/LICENSE.md',
+  );
+  const d = sound.entries.find(e => e.option === 'D');
+  assert.deepEqual(d.tasks, ['music', 'sfx']);
+  assert.doesNotMatch(d.qualityNote, /speech/i);
+
+  const forbidden = /\b(?:f16|bf16|f32|q8_0|q6_k|q5_k_m|q4_k_m|gguf)\b|\.mjs\b/i;
+  for (const sheet of Object.keys(EXPECTED)) {
+    for (const need of ['music,sfx', 'music-vocals,speech,isolation']) {
+      const { result } = await run(t, sheet, need);
+      for (const o of result.options) assert.doesNotMatch(o.description, forbidden, `${sheet} ${need} ${o.letter}`);
+      for (const o of result.askUser.options) assert.doesNotMatch(o.description, forbidden, `${sheet} ${need} askUser ${o.label}`);
+    }
+  }
+
+  const { result: uncoveredSpeech } = await run(t, 'nvidia-8', 'music-vocals,speech', ['--language', 'de']);
+  const descA = uncoveredSpeech.options.find(o => o.letter === 'A').description;
+  assert.match(descA, /speech is not covered by this option/);
+  assert.doesNotMatch(descA, /speech falls back to option D/);
+});
+
+test('shipped sound stack: minDriver chooses cuda12.4 for driver 560.94 and cuda13.3 for driver 580+, with companion bytes', async t => {
+  const sound = readJson(SOUND);
+  const cuda12 = sound.runtimes[0].builds.find(b => b.variant === 'cuda12.4');
+  const cuda13 = sound.runtimes[0].builds.find(b => b.variant === 'cuda13.3');
+  const musicF16 = sound.entries.find(e => e.id === 'sound.a.stable-audio-3-small-music').packages[0].files[0].bytes;
+
+  const { result: older } = await run(t, 'nvidia-8', 'music');
+  const aOld = older.options.find(o => o.letter === 'A');
+  assert.equal(aOld.setup.downloadBytes, musicF16 + cuda12.bytes + cuda12.companion.bytes);
+
+  const cwd = useDir(t);
+  const sheet580 = readJson(sheetPath('nvidia-8'));
+  sheet580.gpus[0].driver = '580.0';
+  const sheetFile = writeJson(cwd, 'nvidia-580.json', sheet580);
+  const { deps } = makeDeps(cwd);
+  const out = await triage.runCli(['options', '--sheet', sheetFile, '--stack', SOUND, '--need', 'music', '--json'], deps);
+  assert.equal(out.code, 0, out.err);
+  const aNew = JSON.parse(out.out).options.find(o => o.letter === 'A');
+  assert.equal(aNew.setup.downloadBytes, musicF16 + cuda13.bytes + cuda13.companion.bytes);
+});
+
+test('shipped sound stack: Intel Mac uses macos/x64/metal build on cpu with fits-slow', async t => {
+  const { result } = await run(t, 'intel-mac-16', 'music,sfx');
+  assert.equal(result.machineClass, 'cpu-only');
+  assert.equal(result.device, 'cpu');
+  const a = result.options.find(o => o.letter === 'A');
+  assert.equal(a.available, true);
+  assert.deepEqual(a.picks.map(p => `${p.need}:${p.precision}@${p.device}:${p.verdict}`), [
+    'music:q8_0@cpu:fits-slow',
+    'sfx:q8_0@cpu:fits-slow',
+  ]);
 });

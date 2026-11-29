@@ -17,7 +17,7 @@ The version is the `huggingface_hub` row of `registry/tested-pins.json`, never "
 Usually not. Downloads come only from the maker's own repo or an ungated allowed mirror (`leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org`, `timm`, plus `audio-cpp/audio.cpp-gguf` for sound). Right before each download, check live, without signing in:
 
 ```text
-hf models info <repo> --revision <sha> --expand gated --format json
+hf models info <repo> --revision <sha> --expand gated
 ```
 
 It must return `"gated": false` for every mirror and every ungated maker repo. A mirror that returns `"auto"` or `"manual"`, or that is gone at the pinned revision, is not used. `fetch-stack.mjs` runs this check and refuses on a gated result.

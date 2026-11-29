@@ -20,7 +20,7 @@ Input: the System Specs sheet (see the `system-specs` Skill), the stack file ([s
 
 ## Step-by-Step Runbook
 1. Run `system-specs check`. Never run `collect`; the lead owns the sheet.
-2. If a field the stack needs is unknown, run `node "${CLAUDE_SKILL_DIR}/scripts/probe-extra.mjs"` for those fields only. It writes an addendum; the specialist asks the lead to run `collect --addendum <file>` and goes on with its own value marked "measured by specialist, pending sheet update".
+2. If a field the stack needs is unknown, run `node "${CLAUDE_SKILL_DIR}/scripts/probe-extra.mjs"` for those fields only. It writes an addendum; ask the lead to run `collect --addendum <file>`, and pass `--addendum <file>` to `triage.mjs options` so overlaid values are noted "measured by specialist, pending sheet update".
 3. Run `node "${CLAUDE_SKILL_DIR}/scripts/triage.mjs" options` with the sheet, the stack, the needs and the answers. The fit rules are in [fit-rules](references/fit-rules.md); the steps are in [method](references/method.md); Hugging Face sizes are in [hf-hardware-fit](references/hf-hardware-fit.md).
 4. Hand over the printed `ask-user` request to the lead, word for word. The lead asks the user; the specialist never asks. The order stays A, B, C, D and the recommended option is marked, not moved ([asking](references/asking.md)).
 5. After the pick, and only after each consent in the journey in [asking](references/asking.md), run `node "${CLAUDE_SKILL_DIR}/scripts/fetch-stack.mjs"` for option A. It refuses without them. Hugging Face access is in [hf-access](references/hf-access.md).

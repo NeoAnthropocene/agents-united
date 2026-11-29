@@ -4,7 +4,7 @@ Every constant on this page is a **starting heuristic, unverified** on real mach
 
 ## Inputs from the sheet (schema 4)
 
-`os.platform`, `os.arch`, `memoryGiB`, `freeMemoryGiB`, `unifiedMemory`, `gpus[]` (`name`, `vramGiB`, `kind`, `driver`), `gpuBackends` (`cuda`, `rocm`, `vulkan`, `metal`), `freeDiskGiB`, `tools.uv`, `tools.python`, `tools.ffmpeg`.
+`os.family`, `os.architecture`, `memoryGiB`, `freeMemoryGiB`, `unifiedMemory`, `gpus[]` (`name`, `vramGiB`, `kind`, `driver`), `gpuBackends` (`cuda`, `rocm`, `vulkan`, `metal`), `freeDiskGiB`, `tools.uv`, `tools.python`, `tools.ffmpeg`.
 
 ## Sizes and need
 
@@ -14,8 +14,8 @@ Every constant on this page is a **starting heuristic, unverified** on real mach
 
 ## Device, the first that applies
 
-1. **Apple silicon** (macOS, arm64, unified memory, Metal true or not determined): device `metal`, available = 0.65 x `memoryGiB` (D27; a common working figure, unverified).
-2. **A dedicated GPU** with a known `vramGiB` and a backend that the runtime has a build for on this OS and that the sheet marks true. NVIDIA uses `cuda`, else `vulkan`. AMD uses `rocm`, else `vulkan`. Intel uses `vulkan`. The vendor comes from the GPU name. With several GPUs, take the largest VRAM. Available = `vramGiB`.
+1. **Apple silicon** (macOS, arm64, unified memory, Metal `present` or `not determined`): device `metal`, available = 0.65 x `memoryGiB` (D27; a common working figure, unverified).
+2. **A dedicated GPU** with a known `vramGiB` and a backend that the runtime has a build for on this OS and that the sheet marks `present`. NVIDIA uses `cuda`, else `vulkan`. AMD uses `rocm`, else `vulkan`. Intel uses `vulkan`. The vendor comes from the GPU name. With several GPUs, take the largest VRAM that has a `present` backend and a matching runtime build. Available = `vramGiB`.
 3. **Otherwise `cpu`**: available = `memoryGiB` - 4 (for the OS and the agent).
 
 If `memoryGiB` is unknown, no fit can be judged: the verdict is `unknown` and the triage asks for the probe.

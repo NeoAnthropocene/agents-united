@@ -9,16 +9,16 @@ Read on 2026-11-29. Every route is unverified until a pilot on a machine class i
 
 Tag v0.9.6, commit 04a37f2e80ff..., licence Apache-2.0, about 3 minutes of setup.
 
-| OS | Arch | Backend | Asset | Bytes |
-|---|---|---|---|---|
-| windows | x64 | cpu | audio-v0.9.6-bin-windows-x64-cpu.zip | 35341052 |
-| windows | x64 | cuda | audio-v0.9.6-bin-windows-x64-cuda13.3.zip | 282519671 |
-| windows | x64 | cuda | audio-v0.9.6-bin-windows-x64-cuda12.4.zip | 471249296 |
-| windows | x64 | vulkan | audio-v0.9.6-bin-windows-x64-vulkan.zip | 87148788 |
-| linux | x64 | cpu | audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz | 70024372 |
-| linux | x64 | vulkan | audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz | 122264103 |
-| macos | arm64 | metal | audio-v0.9.6-bin-macos-arm64-metal.tar.gz | 40423741 |
-| macos | x64 | metal | audio-v0.9.6-bin-macos-x64-metal.tar.gz | 43083262 |
+| OS | Arch | Backend | Asset | Bytes | Companion |
+|---|---|---|---|---|---|
+| windows | x64 | cpu | audio-v0.9.6-bin-windows-x64-cpu.zip | 35341052 | none |
+| windows | x64 | cuda (driver >= 580) | audio-v0.9.6-bin-windows-x64-cuda13.3.zip | 282519671 | audio-v0.9.6-cudart-windows-x64-cuda13.3.zip (575457454 bytes) |
+| windows | x64 | cuda | audio-v0.9.6-bin-windows-x64-cuda12.4.zip | 471249296 | audio-v0.9.6-cudart-windows-x64-cuda12.4.zip (607273675 bytes) |
+| windows | x64 | vulkan | audio-v0.9.6-bin-windows-x64-vulkan.zip | 87148788 | none |
+| linux | x64 | cpu | audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz | 70024372 | none |
+| linux | x64 | vulkan | audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz | 122264103 | none |
+| macos | arm64 | metal | audio-v0.9.6-bin-macos-arm64-metal.tar.gz | 40423741 | none |
+| macos | x64 | metal | audio-v0.9.6-bin-macos-x64-metal.tar.gz | 43083262 | none |
 
 ## Option A: free models on this computer
 
@@ -90,7 +90,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Option D: bundled helpers
 
-- **The Bundle helpers (synthesised sound)** (`sound.d.bundled-helpers`): music, sfx, speech; helpers audio-generation/scripts/synthesize.mjs, audio-generation/scripts/compose-bed.mjs.
+- **The Bundle helpers (synthesised sound)** (`sound.d.bundled-helpers`): music, sfx; helpers audio-generation/scripts/synthesize.mjs, audio-generation/scripts/compose-bed.mjs.
 
 ## Notes
 

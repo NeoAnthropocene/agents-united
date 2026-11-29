@@ -12,8 +12,9 @@
  */
 import path from 'node:path';
 import {
-  GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, deriveMachine, loadSheet, loadStack, parseArgv, planWrite,
-  pickEntry, round2, runMain, setupMinutes, shown, splitList, writeAtomic, cleanLabel,
+  GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
+  splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -75,7 +76,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
         need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
         verdict: fit.verdict, downloadBytes: fit.downloadBytes, needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
         mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-        runtime: entry.runtime, build: fit.build.asset, buildBytes: fit.build.bytes,
+        runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
       });
       break;
     }
@@ -83,7 +84,12 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   return { picks, skipped, askUs, unknownMemory };
 }
 
-function cardA({ stack, machine, needs, picked, use }) {
+function validPilot(p, machineClass) {
+  if (!isObject(p) || p.machineClass !== machineClass || !isValidDate(p.on)) return false;
+  return isText(p.evidence) || (Array.isArray(p.evidence) && p.evidence.length > 0 && p.evidence.every(isText));
+}
+
+function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const { picks, skipped, unknownMemory } = picked;
   const covered = unique(picks.map(p => p.need));
   const uncovered = needs.filter(n => !covered.includes(n));
@@ -97,7 +103,7 @@ function cardA({ stack, machine, needs, picked, use }) {
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
-    (entriesById.get(id).pilots ?? []).some(x => x.machineClass === machine.machineClass));
+    (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
     downloadBytes, minutes: picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
     largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
@@ -112,16 +118,19 @@ function cardA({ stack, machine, needs, picked, use }) {
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const what = picks.map(p => `${p.need} with ${p.label} (${p.precision}, ${p.device === 'cpu' ? 'on the processor, slower' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`})`);
+  const what = picks.map(p => `${p.need} with ${p.label} (${p.device === 'cpu' ? 'on the processor, slower' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`})`);
   const heads = unique(picks.map(p => p.headsUp).filter(Boolean));
+  const fallbackD = uncovered.filter(n => dTasks.includes(n));
+  const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
     `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
     machineWide.length ? `${list(machineWide)} has to be installed on this computer first (you'll be asked about that separately)` : null,
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
-    uncovered.length ? `${list(uncovered)} falls back to option D` : null,
+    fallbackD.length ? `${list(fallbackD)} falls back to option D` : null,
+    notCovered.length ? `${list(notCovered)} is not covered by this option` : null,
     heads.length ? `licence heads-up: ${heads.join('; ')}` : null,
     use === 'company' ? 'company use: the copyright line is added' : null,
-    `unverified on ${machine.machineClass}`,
+    verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
   card.description = `Open models make ${list(what)}; nothing leaves this computer and there is no per-use charge. ${second}.`;
   return { card, covered, uncovered };
@@ -137,15 +146,20 @@ function cardB({ stack, needs, connected }) {
   const ready = services.filter(s => s.connected);
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
-  const text = (available ? ready : services).map(s => `${s.label} (${list(s.covers)})`);
+  const shownServices = available ? ready : services;
+  const text = shownServices.map(s => `${s.label} (${list(s.covers)})`);
+  const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
   const card = {
     letter: 'B', label: 'Connected services', available, recommended: false,
     needsStep: available ? null : (steps[0] ?? 'connect the service first'),
     description: '', picks: [], services, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null,
     notes: services.filter(s => s.costNote).map(s => `${s.label}: ${s.costNote}`),
   };
-  card.description = `${list(text)} make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use; `
-    + (available ? 'already connected.' : `first step: ${steps[0] ?? 'connect the service'}.`);
+  card.description = `${[
+    `${list(text)} make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use`,
+    available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
+    costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
+  ].filter(Boolean).join('; ')}.`;
   return card;
 }
 
@@ -153,12 +167,16 @@ function cardC({ stack, needs }) {
   const entries = stack.entries.filter(e => e.option === 'C' && e.tasks.some(t => needs.includes(t)));
   const ready = entries.filter(e => e.available === true);
   if (!ready.length) return null;
+  const covered = unique(ready.flatMap(e => e.tasks.filter(t => needs.includes(t))));
   return {
-    letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
-    description: `Catalog Skills (${list(ready.map(e => e.label))}) cover ${list(unique(ready.flatMap(e => e.tasks.filter(t => needs.includes(t)))))}; `
-      + 'you add them to the project first, and their own pages state quality, privacy and cost.',
-    picks: [], catalog: ready.map(e => ({ entry: e.id, ...(e.catalog ?? {}) })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
-    verified: null, notes: [],
+    card: {
+      letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
+      description: `Catalog Skills (${list(ready.map(e => e.label))}) cover ${list(covered)}; `
+        + 'you add them to the project first, and their own pages state quality, privacy and cost.',
+      picks: [], catalog: ready.map(e => ({ entry: e.id, ...(e.catalog ?? {}) })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
+      verified: null, notes: [],
+    },
+    coversAll: needs.every(n => covered.includes(n)),
   };
 }
 
@@ -171,45 +189,57 @@ function minutesRange(entry, count) {
 function cardD({ stack, needs }) {
   const entries = stack.entries.filter(e => e.option === 'D');
   const first = entries[0];
-  const range = first ? minutesRange(first, needs.length) : null;
+  const tasks = unique(entries.flatMap(e => e.tasks ?? []));
+  const covered = needs.filter(n => tasks.includes(n));
+  const uncovered = needs.filter(n => !tasks.includes(n));
+  const range = first && covered.length ? minutesRange(first, covered.length) : null;
   const helpers = unique(entries.flatMap(e => e.helpers ?? []));
   const time = range ? ` about ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} minutes in all (a rough estimate)` : ' a few minutes per asset (a rough estimate)';
+  const quality = (first?.qualityNote ?? 'basic, good for placeholders and simple beds').replace(/\.$/, '');
+  const description = covered.length === 0
+    ? `The bundled helpers do not cover ${list(needs)}; they use your subscription quota with no extra charge, and everything stays on this computer. Quality: ${quality}.`
+    : `The bundled helpers${uncovered.length ? ` (covering ${list(covered)}; ${list(uncovered)} is not covered)` : ''} take${time}; they use your subscription quota with no extra charge, `
+      + `and everything stays on this computer. Quality: ${quality}.`;
   return {
-    letter: 'D', label: 'Native coding', available: true, recommended: false, needsStep: null,
-    description: `The bundled helpers${helpers.length ? ` (${list(helpers.map(h => path.posix.basename(h)))})` : ''} take${time}; they use your subscription quota with no extra charge, `
-      + `and everything stays on this computer. Quality: ${(first?.qualityNote ?? 'basic, good for placeholders and simple beds').replace(/\.$/, '')}.`,
-    picks: [], helpers, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null, notes: [],
+    card: {
+      letter: 'D', label: 'Native coding', available: true, recommended: false, needsStep: null,
+      description,
+      picks: [], helpers, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null, notes: [],
+    },
+    tasks,
   };
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [] }) {
   const machine = deriveMachine(sheet);
   const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
-  const a = cardA({ stack, machine, needs, picked, use });
+  const d = cardD({ stack, needs });
+  const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   const b = cardB({ stack, needs, connected });
   const c = cardC({ stack, needs });
-  const d = cardD({ stack, needs });
   const notes = [];
+  if (overlaid.length) notes.push(`measured by specialist, pending sheet update: ${overlaid.join(', ')}`);
   if (!c) notes.push(CATALOG_ARRIVES[stack.modality] ? `external Skills for ${stack.modality} arrive with ${CATALOG_ARRIVES[stack.modality]}` : `no external Skill for ${stack.modality} is available yet`);
   if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
   if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
   if (!a.card.available) notes.push(a.card.description);
 
-  const options = [a.card, b, c, d].filter(Boolean);
+  const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
   const aGood = allFits && picked.picks.every(p => p.verdict === 'fits' || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   let recommended = 'D';
   if (aGood) recommended = 'A';
-  else if (c) recommended = 'C';
+  else if (c && c.coversAll) recommended = 'C';
   else if (bCovers) recommended = 'B';
   else if (a.card.available) recommended = 'A';
   for (const o of options) o.recommended = o.letter === recommended;
 
-  const asked = options.filter(o => o.available || o.needsStep);
-  const askUser = asked.length < 2 ? null : {
+  const selectable = options.filter(o => o.available || o.needsStep);
+  const asked = options.filter(o => o.letter === 'A' || o.available || o.needsStep);
+  const askUser = selectable.length < 2 ? null : {
     question: `How should the ${stack.modality} for this project be made?`,
     options: asked.map(o => ({ label: `${o.letter}. ${o.label}${o.recommended ? ' (Recommended)' : ''}`, description: o.description })),
   };
@@ -254,8 +284,12 @@ export function renderStackPage(stack) {
   ];
   for (const r of stack.runtimes) {
     out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
-      '| OS | Arch | Backend | Asset | Bytes |', '|---|---|---|---|---|');
-    for (const b of r.builds) out.push(`| ${b.os} | ${b.arch} | ${b.backend} | ${b.asset} | ${b.bytes} |`);
+      '| OS | Arch | Backend | Asset | Bytes | Companion |', '|---|---|---|---|---|---|');
+    for (const b of r.builds) {
+      const backend = b.minDriver ? `${b.backend} (driver >= ${b.minDriver})` : b.backend;
+      const companion = b.companion ? `${b.companion.asset} (${b.companion.bytes} bytes)` : 'none';
+      out.push(`| ${b.os} | ${b.arch} | ${backend} | ${b.asset} | ${b.bytes} | ${companion} |`);
+    }
     out.push('');
   }
   const section = (title, option, render) => {
@@ -285,7 +319,8 @@ export function renderStackPage(stack) {
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
-                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--json] [--out <file>]
+                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
+                          [--addendum <file>] [--json] [--out <file>]
   node triage.mjs page <stack.json> [--check]
   node triage.mjs help
 
@@ -308,7 +343,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', json: 'bool', out: 'value',
+    connected: 'value', addendum: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -332,12 +367,20 @@ export async function runCli(argv, deps) {
   const cwd = deps.cwd();
   const sheet = loadSheet(deps, path.resolve(cwd, opts.sheet));
   if (sheet.error) return fail(sheet.error);
+  let activeSheet = sheet.sheet;
+  let overlaid = [];
+  if (opts.addendum !== undefined) {
+    const merged = loadAndOverlayAddendum(deps, activeSheet, opts.addendum);
+    if (merged.error) return refuse(merged.error);
+    activeSheet = merged.sheet;
+    overlaid = merged.overlaid;
+  }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
 
   const result = buildOptions({
-    sheet: sheet.sheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
-    connected: splitList(opts.connected),
+    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
+    connected: splitList(opts.connected), overlaid,
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
   if (plan) {

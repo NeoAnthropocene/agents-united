@@ -72,42 +72,63 @@ async function cpuFlags(deps) {
 
 async function toolReading(deps, name) {
   const probe = PROBES.find(p => p.name === name);
-  if (!probe) return undefined;
-  if (probe.fileOnly === deps.platform) return undefined; // never start a Windows browser
-  if (probe.macStub && deps.platform === 'darwin') return undefined; // a macOS install stub could open a dialog
+  if (!probe) return { value: undefined };
+  if (probe.fileOnly === deps.platform) return { value: undefined }; // never start a Windows browser
+  if (probe.macStub && deps.platform === 'darwin') return { value: undefined }; // a macOS install stub could open a dialog
   const candidates = typeof probe.cmd === 'function' ? probe.cmd(deps) : [].concat(probe.cmd);
   for (const cmd of candidates) {
     const file = deps.resolve(cmd);
     if (!file) continue;
-    const r = await deps.run(file, probe.args, { timeoutMs: PROBE_TIMEOUT_MS });
-    if (r?.status === 'ok' && r.code === 0) {
-      const version = parseVersion(r.stdout ?? r.out, probe.parse);
-      return { status: 'present', version: version && /^\d+(\.\d+){0,3}$/.test(version) && version.length <= 32 ? version : null };
+    const r = await deps.run(file, probe.args, { timeoutMs: probe.timeoutMs ?? PROBE_TIMEOUT_MS });
+    if (r?.status === 'missing') continue;
+    if (r?.status === 'ok') {
+      const version = parseVersion(r.out ?? r.stdout, probe.parse);
+      const valid = version && /^\d+(\.\d+){0,3}$/.test(version) && version.length <= 32 ? version : null;
+      if (r.code === 0) {
+        if (probe.needVersion && !valid) continue;
+        return { value: { status: 'present', version: valid } };
+      }
+      if (probe.needVersion) continue;
     }
-    return undefined; // found but it timed out or failed: still unknown
+    return { value: undefined }; // found but it timed out or failed: still unknown
   }
-  return { status: 'absent', version: null };
+  return { value: { status: 'absent', version: null } };
+}
+
+async function measureDetailed(deps, field) {
+  if (field === 'freeMemoryGiB') {
+    const gib = Math.round((deps.freemem?.() ?? 0) / GIB);
+    return { value: gib >= 1 ? gib : undefined };
+  }
+  if (field === 'unifiedMemory') {
+    return { value: ['win32', 'darwin', 'linux'].includes(deps.platform) ? deps.platform === 'darwin' && deps.arch === 'arm64' : undefined };
+  }
+  if (field === 'cpu.flags') return { value: await cpuFlags(deps) };
+  if (field.startsWith('gpuBackends.')) {
+    const backend = field.split('.')[1];
+    const { platform } = deps;
+    if (backend === 'metal') return { value: platform === 'darwin' ? (deps.arch === 'arm64' ? 'present' : undefined) : 'not applicable' };
+    if (platform === 'darwin') return { value: 'not applicable' };
+    if (backend === 'rocm') {
+      if (platform !== 'linux') return { value: 'not applicable' };
+      if (deps.isDir('/opt/rocm')) {
+        return { value: undefined, note: `${field}: /opt/rocm exists, but a loader directory alone does not prove a working ROCm runtime; left out` };
+      }
+      return { value: 'absent' };
+    }
+    if (!['win32', 'linux'].includes(platform)) return { value: undefined };
+    const found = backend === 'cuda' ? libraryPresent(deps, 'nvcuda.dll', 'libcuda.so') : libraryPresent(deps, 'vulkan-1.dll', 'libvulkan.so');
+    if (found) {
+      return { value: undefined, note: `${field}: loader file found, but a loader alone does not prove a working ${backend.toUpperCase()} runtime; left out` };
+    }
+    return { value: 'absent' };
+  }
+  return toolReading(deps, field.slice('tools.'.length));
 }
 
 /** Measure one field; returns the value, or `undefined` when it stays unknown. */
 export async function measureField(deps, field) {
-  if (field === 'freeMemoryGiB') {
-    const gib = Math.round((deps.freemem?.() ?? 0) / GIB);
-    return gib >= 1 ? gib : undefined;
-  }
-  if (field === 'unifiedMemory') return ['win32', 'darwin', 'linux'].includes(deps.platform) ? deps.platform === 'darwin' && deps.arch === 'arm64' : undefined;
-  if (field === 'cpu.flags') return cpuFlags(deps);
-  if (field.startsWith('gpuBackends.')) {
-    const backend = field.split('.')[1];
-    const { platform } = deps;
-    if (backend === 'metal') return platform === 'darwin' ? (deps.arch === 'arm64' ? 'present' : undefined) : 'not applicable';
-    if (platform === 'darwin') return 'not applicable';
-    if (backend === 'rocm') return platform === 'linux' ? (deps.isDir('/opt/rocm') ? 'present' : 'absent') : 'not applicable';
-    if (!['win32', 'linux'].includes(platform)) return undefined;
-    const found = backend === 'cuda' ? libraryPresent(deps, 'nvcuda.dll', 'libcuda.so') : libraryPresent(deps, 'vulkan-1.dll', 'libvulkan.so');
-    return found ? 'present' : 'absent';
-  }
-  return toolReading(deps, field.slice('tools.'.length));
+  return (await measureDetailed(deps, field)).value;
 }
 
 const HELP = `probe-extra: measure unknown sheet fields and write a system-specs addendum.
@@ -130,6 +151,7 @@ export async function runCli(argv, deps) {
   const fields = [...new Set(splitList(opts.fields))];
   const bad = fields.filter(f => !ADDENDUM_FIELDS.includes(f) || !PROBEABLE(f));
   if (!fields.length || bad.length) return usage(`cannot probe: ${bad.map(cleanLabel).join(', ') || '(no field given)'}`);
+  if (fields.length > 20) return usage('at most 20 fields may be probed at once');
   if (!/\.json$/i.test(opts.out)) return usage('--out must end in .json');
 
   const plan = planWrite(deps, opts.out, ADDENDUM_FORMAT);
@@ -144,26 +166,29 @@ export async function runCli(argv, deps) {
   const known = fields.filter(f => !isUnknownField(sheet.sheet, f));
   const values = {};
   const unresolved = [];
+  const stderrNotes = [];
   for (const field of ADDENDUM_FIELDS.filter(f => fields.includes(f) && isUnknownField(sheet.sheet, f))) {
-    const value = await measureField(deps, field);
-    if (value === undefined) unresolved.push(field); else values[field] = value;
+    const measured = await measureDetailed(deps, field);
+    if (measured.note) stderrNotes.push(measured.note);
+    if (measured.value === undefined) unresolved.push(field); else values[field] = measured.value;
   }
   const written = Object.keys(values);
   const report = [
     known.length ? `already known in the sheet, not probed: ${known.join(', ')}` : null,
     unresolved.length ? `still not determined: ${unresolved.join(', ')}` : null,
   ].filter(Boolean);
-  if (!written.length) return { code: 1, out: '', err: `nothing could be determined${report.length ? `; ${report.join('; ')}` : ''}\n` };
+  const errNotes = stderrNotes.length ? `${stderrNotes.join('\n')}\n` : '';
+  if (!written.length) return { code: 1, out: '', err: `${errNotes}nothing could be determined${report.length ? `; ${report.join('; ')}` : ''}\n` };
 
   const measuredAt = new Date(deps.now()).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const addendum = { format: ADDENDUM_FORMAT, by, measuredAt, fields: values };
   try { writeAtomic(deps, plan.file, `${JSON.stringify(addendum, null, 2)}\n`); } catch (error) {
-    return { code: 1, out: '', err: `could not write the addendum (${error?.code ?? 'error'})\n` };
+    return { code: 1, out: '', err: `${errNotes}could not write the addendum (${error?.code ?? 'error'})\n` };
   }
   return {
     code: 0,
     out: `addendum written: ${plan.rel} (${written.join(', ')}). Ask the lead to run: system-specs collect --addendum ${plan.rel}${report.length ? `\n${report.join('; ')}` : ''}\n`,
-    err: '',
+    err: errNotes,
   };
 }
 
