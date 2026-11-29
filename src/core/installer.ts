@@ -1968,36 +1968,54 @@ export class InstallEngine {
           };
         }
 
-        if (rendersFallback && sourceSkillText !== undefined) {
-          const activationPaths = skillActivationPaths(sourceSkillText);
-          if (activationPaths && activationPaths.length > 0) {
-            const companion = companionPathRule(skillName, activationPaths, 'antigravity');
-            const ruleDest = path.join(targetDir, companion.relPath);
-            const ruleIsLink = (await fs.lstat(ruleDest).catch(() => null))?.isSymbolicLink() === true;
-            if (await fs.pathExists(ruleDest) && !options.force && !ruleIsLink) {
-              const existingHash = await this.calculateHash(ruleDest).catch(() => null);
-              if (existingHash && lockfile.files[companion.relPath] && lockfile.files[companion.relPath].hash !== existingHash) {
-                throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite.`);
+        // The Antigravity companion rule belongs to the shared store; a Claude sidecar store is a private snapshot that Antigravity never reads.
+        const activationPaths = rendersFallback && sourceSkillText !== undefined && !isSidecarDir(targetDir)
+          ? skillActivationPaths(sourceSkillText)
+          : undefined;
+        if (!isSidecarDir(targetDir) && !(activationPaths && activationPaths.length > 0)) {
+          // The Skill no longer carries activation.paths (key removed, or plain): drop the rule an earlier install wrote for it.
+          const staleRel = companionPathRule(skillName, [], 'antigravity').relPath;
+          const staleRecord = lockfile.files[staleRel];
+          if (staleRecord) {
+            const staleDest = path.join(targetDir, staleRel);
+            const staleIsLink = (await fs.lstat(staleDest).catch(() => null))?.isSymbolicLink() === true;
+            if (await fs.pathExists(staleDest) && !options.force && !staleIsLink) {
+              const staleHash = await this.calculateHash(staleDest).catch(() => null);
+              if (staleHash && staleRecord.hash !== staleHash) {
+                throw new Error(`File ${staleRel} has user modifications. Use --force to overwrite.`);
               }
             }
-            await fs.ensureDir(path.dirname(ruleDest));
-            if (ruleIsLink) await fs.unlink(ruleDest);
-            await fs.writeFile(ruleDest, companion.content, 'utf8');
-            const ruleHash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(companion.content, 'utf8')).digest('hex');
-            const existingRule = lockfile.files[companion.relPath];
-            const existingRuleOwners = existingRule?.owners ?? [];
-            const ruleOwners = resolved.targetBundle
-              ? Array.from(new Set([...existingRuleOwners, resolved.targetBundle]))
-              : existingRuleOwners;
-            lockfile.files[companion.relPath] = {
-              hash: ruleHash,
-              bundle: existingRule?.bundle ?? resolved.targetBundle,
-              owners: ruleOwners,
-              method: 'copy',
-              installedAt: existingRule?.installedAt ?? now,
-              ...(existingRule?.projectedTo ? { projectedTo: existingRule.projectedTo } : {}),
-            };
+            await fs.remove(staleDest);
+            delete lockfile.files[staleRel];
           }
+        }
+        if (activationPaths && activationPaths.length > 0) {
+          const companion = companionPathRule(skillName, activationPaths, 'antigravity');
+          const ruleDest = path.join(targetDir, companion.relPath);
+          const ruleIsLink = (await fs.lstat(ruleDest).catch(() => null))?.isSymbolicLink() === true;
+          if (await fs.pathExists(ruleDest) && !options.force && !ruleIsLink) {
+            const existingHash = await this.calculateHash(ruleDest).catch(() => null);
+            if (existingHash && lockfile.files[companion.relPath] && lockfile.files[companion.relPath].hash !== existingHash) {
+              throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite.`);
+            }
+          }
+          await fs.ensureDir(path.dirname(ruleDest));
+          if (ruleIsLink) await fs.unlink(ruleDest);
+          await fs.writeFile(ruleDest, companion.content, 'utf8');
+          const ruleHash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(companion.content, 'utf8')).digest('hex');
+          const existingRule = lockfile.files[companion.relPath];
+          const existingRuleOwners = existingRule?.owners ?? [];
+          const ruleOwners = resolved.targetBundle
+            ? Array.from(new Set([...existingRuleOwners, resolved.targetBundle]))
+            : existingRuleOwners;
+          lockfile.files[companion.relPath] = {
+            hash: ruleHash,
+            bundle: existingRule?.bundle ?? resolved.targetBundle,
+            owners: ruleOwners,
+            method: 'copy',
+            installedAt: existingRule?.installedAt ?? now,
+            ...(existingRule?.projectedTo ? { projectedTo: existingRule.projectedTo } : {}),
+          };
         }
 
         // Gate 7 sidecar fix (2026-09-25, ADR 0017 amendment): skill folders ship sidecar

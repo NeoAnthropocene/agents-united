@@ -435,6 +435,8 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     const installedSkillDir = path.join(agentsDir, 'skills', NAME);
     const installedSkillFile = path.join(installedSkillDir, 'SKILL.md');
     expect(fs.lstatSync(installedSkillDir).isSymbolicLink()).toBe(false);
+    // Under method: 'symlink' a plain Skill's store folder stays a link (a junction on Windows reads as a symbolic link).
+    expect(fs.lstatSync(path.join(agentsDir, 'skills', 'plain-skill')).isSymbolicLink()).toBe(true);
 
     const expectedFallback = renderSkillFallback(neutralSkillRaw, CANONICAL_PATH).content;
     const diskSkillContent = fs.readFileSync(installedSkillFile, 'utf8');
@@ -483,6 +485,136 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
         fanout: ['cline'],
       }),
     ).resolves.toBeDefined();
+
+    // The re-install leaves the recorded SKILL.md hash unchanged, equal to the hash of the bytes on disk.
+    const lockfileAfter = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as {
+      files: Record<string, { hash: string }>;
+    };
+    const recordedHash = lockfileAfter.files[`skills/${NAME}/SKILL.md`].hash;
+    expect(recordedHash).toBe(lockfile.files[`skills/${NAME}/SKILL.md`].hash);
+    expect(recordedHash).toBe(sha256Hex(fs.readFileSync(installedSkillFile)));
+    expect(fs.lstatSync(installedSkillDir).isSymbolicLink()).toBe(false);
+    expect(fs.lstatSync(path.join(agentsDir, 'skills', 'plain-skill')).isSymbolicLink()).toBe(true);
+  });
+});
+
+describe('Antigravity companion rule lifecycle in the store', () => {
+  let tempRoot: string | undefined;
+
+  afterEach(() => {
+    if (tempRoot) fs.rmSync(tempRoot, { recursive: true, force: true });
+    tempRoot = undefined;
+  });
+
+  function buildRegistry(root: string, skillRaw: string): string {
+    const registryDir = path.join(root, 'registry');
+    fs.mkdirSync(path.join(registryDir, 'agents'), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'rules'), { recursive: true });
+    fs.mkdirSync(path.join(registryDir, 'hosts', 'antigravity', 'mcp'), { recursive: true });
+    fs.writeFileSync(path.join(registryDir, 'hosts', 'antigravity', 'mcp', 'servers.json'), JSON.stringify({ servers: {} }));
+    fs.mkdirSync(path.join(registryDir, 'skills', NAME, 'scripts'), { recursive: true });
+    fs.writeFileSync(
+      path.join(registryDir, 'bundles.json'),
+      JSON.stringify({
+        version: 1,
+        bundles: {
+          'test-bundle': {
+            name: 'test-bundle',
+            description: 'Test bundle for host-neutral Skill keys',
+            orchestrator: 'orchestrator-test.md',
+            agents: [],
+            skills: [NAME],
+          },
+        },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(registryDir, 'agents', 'orchestrator-test.md'),
+      '---\nname: orchestrator-test\ndescription: Test coordinator\n---\n\nCoordinate.\n',
+    );
+    fs.writeFileSync(path.join(registryDir, 'rules', 'GEMINI.md'), '# Entrypoint rule\n');
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), skillRaw);
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, SCRIPT), 'process.exitCode = 0;\n');
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'scripts', 'verify.mjs'), 'process.exitCode = 0;\n');
+    return registryDir;
+  }
+
+  const RULE_REL = `rules/skill-${NAME}-activation.md`;
+  const readLock = (stateDir: string) =>
+    JSON.parse(fs.readFileSync(path.join(stateDir, 'agents-united.json'), 'utf8')) as {
+      files: Record<string, { hash: string }>;
+    };
+
+  it('removes the companion rule and its record when a re-install finds the activation key gone', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-stale-rule-'));
+    const registryDir = buildRegistry(tempRoot, makeSkill(ALL_KEYS));
+    const agentsDir = path.join(tempRoot, 'workspace', '.agents');
+    fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
+    const installer = new InstallEngine(new RegistryResolver(registryDir));
+    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+
+    await installer.install('test-bundle', options);
+    expect(fs.existsSync(path.join(agentsDir, RULE_REL))).toBe(true);
+    expect(readLock(agentsDir).files[RULE_REL]).toBeDefined();
+
+    // Drop only the activation key: the Skill still renders a fallback (other keys stay) but has no paths.
+    const { activation: _activation, ...withoutActivation } = ALL_KEYS;
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill(withoutActivation));
+    await installer.install('test-bundle', options);
+    expect(fs.existsSync(path.join(agentsDir, RULE_REL))).toBe(false);
+    expect(readLock(agentsDir).files[RULE_REL]).toBeUndefined();
+    expect(fs.existsSync(path.join(agentsDir, 'skills', NAME, 'SKILL.md'))).toBe(true);
+  });
+
+  it('removes the companion rule when the Skill becomes plain, too', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-stale-rule-plain-'));
+    const registryDir = buildRegistry(tempRoot, makeSkill(ALL_KEYS));
+    const agentsDir = path.join(tempRoot, 'workspace', '.agents');
+    fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
+    const installer = new InstallEngine(new RegistryResolver(registryDir));
+    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+
+    await installer.install('test-bundle', options);
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill({}));
+    await installer.install('test-bundle', options);
+    expect(fs.existsSync(path.join(agentsDir, RULE_REL))).toBe(false);
+    expect(readLock(agentsDir).files[RULE_REL]).toBeUndefined();
+  });
+
+  it('refuses to remove a hand-edited stale companion rule without --force, and removes it with --force', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-stale-rule-edited-'));
+    const registryDir = buildRegistry(tempRoot, makeSkill(ALL_KEYS));
+    const agentsDir = path.join(tempRoot, 'workspace', '.agents');
+    fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
+    const installer = new InstallEngine(new RegistryResolver(registryDir));
+    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+
+    await installer.install('test-bundle', options);
+    const rule = path.join(agentsDir, RULE_REL);
+    fs.appendFileSync(rule, '\nMy own note.\n');
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill({}));
+
+    await expect(installer.install('test-bundle', options)).rejects.toThrow(
+      `File ${RULE_REL} has user modifications. Use --force to overwrite.`,
+    );
+    expect(fs.existsSync(rule)).toBe(true);
+
+    await installer.install('test-bundle', { ...options, force: true });
+    expect(fs.existsSync(rule)).toBe(false);
+    expect(readLock(agentsDir).files[RULE_REL]).toBeUndefined();
+  });
+
+  it('writes no Antigravity companion rule into a Claude sidecar store', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-sidecar-'));
+    const registryDir = buildRegistry(tempRoot, makeSkill(ALL_KEYS));
+    const sidecar = path.join(tempRoot, 'workspace', '.claude', '.agents-united');
+    fs.mkdirSync(path.dirname(sidecar), { recursive: true });
+    const installer = new InstallEngine(new RegistryResolver(registryDir));
+
+    await installer.install('test-bundle', { targetDir: sidecar, method: 'copy', fanout: ['claude'] });
+    expect(fs.existsSync(path.join(sidecar, 'skills', NAME, 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(sidecar, RULE_REL))).toBe(false);
+    expect(readLock(sidecar).files[RULE_REL]).toBeUndefined();
   });
 });
 
