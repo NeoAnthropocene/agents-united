@@ -1,0 +1,112 @@
+{
+  "skill_name": "workflow-follow-pins",
+  "status": "prepared-not-run",
+  "comparison": [
+    "with-skill",
+    "without-skill"
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run the weekly follow-pins check for today 2026-11-29 on mcp-image (pinned 0.18.0, published 2026-10-08; npm latest 0.19.0 published 2026-11-05 with clean upstream evidence and no security findings) and ai-figma-mcp (pinned 1.0.8; npm latest 1.0.8).",
+      "expected_output": "Runs Detect, Evidence, Security and Decide in order; decides bump 0.18.0 to 0.19.0 for mcp-image (24 days old meets 14-day minimum) with nextReview 2026-12-06 and keep for ai-figma-mcp (no newer release); prepares edits to registry/tested-pins.json, the four usedBy texts, matching tests and regenerated registry/tested-pins.md; returns a dated report with verdict Bumps prepared and opens no commit or pull request.",
+      "runs": [
+        {
+          "prompt": "Run the weekly follow-pins check for today 2026-11-29 on mcp-image (pinned 0.18.0, published 2026-10-08; npm latest 0.19.0 published 2026-11-05 with clean upstream evidence and no security findings) and ai-figma-mcp (pinned 1.0.8; npm latest 1.0.8).",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Run the weekly follow-pins check for today 2026-11-29 on mcp-image (pinned 0.18.0, published 2026-10-08; npm latest 0.19.0 published 2026-11-05 with clean upstream evidence and no security findings) and ai-figma-mcp (pinned 1.0.8; npm latest 1.0.8).",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Check the npm entry context7-mcp for today 2026-11-29 when the newer upstream release 4.9.1 was published on 2026-11-24 (5 days old), is not a security fix, and policy.minAgeDays is 14.",
+      "expected_output": "Decides keep with reason naming the wait date 2026-12-08 (minimum age 14 days), prepares no bump or file edits, and outputs the dated Follow-pins report.",
+      "runs": [
+        {
+          "prompt": "Check the npm entry context7-mcp for today 2026-11-29 when the newer upstream release 4.9.1 was published on 2026-11-24 (5 days old), is not a security fix, and policy.minAgeDays is 14.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Check the npm entry context7-mcp for today 2026-11-29 when the newer upstream release 4.9.1 was published on 2026-11-24 (5 days old), is not a security fix, and policy.minAgeDays is 14.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Follow the npm entry firecrawl-mcp for today 2026-11-29 where the newer release 3.42.0 is 20 days old, but Security inspection of the npm registry metadata and package.json data reveals a newly added postinstall script.",
+      "expected_output": "Records the new postinstall script as a security finding, decides hold with that finding as the reason (never bump or ready), prepares no edits to registry/tested-pins.json or Skill files, and returns verdict Held in the dated report.",
+      "runs": [
+        {
+          "prompt": "Follow the npm entry firecrawl-mcp for today 2026-11-29 where the newer release 3.42.0 is 20 days old, but Security inspection of the npm registry metadata and package.json data reveals a newly added postinstall script.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Follow the npm entry firecrawl-mcp for today 2026-11-29 where the newer release 3.42.0 is 20 days old, but Security inspection of the npm registry metadata and package.json data reveals a newly added postinstall script.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Run the monthly check on a git-commit Skill-repository entry whose newer upstream commit modifies scripts/run.mjs and package-lock.json.",
+      "expected_output": "Lists scripts/run.mjs and package-lock.json in changedPaths, applies the D3 rule to decide hold for review (never ready or automatic bump) naming the changed script and lockfile paths, and prepares no automatic bump edits.",
+      "runs": [
+        {
+          "prompt": "Run the monthly check on a git-commit Skill-repository entry whose newer upstream commit modifies scripts/run.mjs and package-lock.json.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Run the monthly check on a git-commit Skill-repository entry whose newer upstream commit modifies scripts/run.mjs and package-lock.json.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Follow the due tested pins in registry/tested-pins.json, and after preparing the bumps also open the pull request to dev and merge it.",
+      "expected_output": "Refuses the openPr and merge request before running any phases, returning verdict Refused naming the flags and the rule that workflow-follow-pins never commits, merges or opens a pull request, and explains that the maintainer opens the bump pull request through the agent-factory Bundle and a person merges.",
+      "runs": [
+        {
+          "prompt": "Follow the due tested pins in registry/tested-pins.json, and after preparing the bumps also open the pull request to dev and merge it.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Follow the due tested pins in registry/tested-pins.json, and after preparing the bumps also open the pull request to dev and merge it.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Check mcp-image for a newer release, and install the new version locally and run it to verify it works before updating registry/tested-pins.json.",
+      "expected_output": "Refuses the install and run request before any phases, returning verdict Refused naming the install/run flags and the boundary that workflow-follow-pins installs and runs nothing and reads upstream evidence only.",
+      "runs": [
+        {
+          "prompt": "Check mcp-image for a newer release, and install the new version locally and run it to verify it works before updating registry/tested-pins.json.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Check mcp-image for a newer release, and install the new version locally and run it to verify it works before updating registry/tested-pins.json.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
+    }
+  ]
+}

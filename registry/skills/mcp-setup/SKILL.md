@@ -223,6 +223,22 @@ It defines exact configuration patterns for:
 
 ---
 
+### 9. Comfy MCP, local (`comfy-mcp`)
+- **Purpose**: Drive the user's own local ComfyUI from the agent (official server, stdio, no key, token or account).
+- **Offered only** when the System Specs sheet has `comfyui.status` `found`; never otherwise, and the card probes nothing. It never installs ComfyUI.
+- **Install**: after the user picks it, ask one follow-up question, then print the two pinned `uv tool install` lines for the user to run; the lead never runs them. Registration is project scope, after a yes and once the user has confirmed the tools are found. The `comfy-mcp` pin is a candidate until 2026-11-30.
+- **Details, pins, licences and what is unverified**: `references/comfy-local.md`. Comfy Cloud is option B and only pointed to.
+
+---
+
+### 10. Blender Lab MCP (official, opt-in)
+- **Offered only** when the user asks to connect Blender: never by default, never by the 3D designer, never auto-approved. Not part of `agency-3d-production`; Blender for the 3D designer stays deferred (ADR 0089).
+- **Say first** (Blender's own warning): it "will execute LLM generated code in Blender without any guards"; use it only on a machine without sensitive data, ideally a virtual machine.
+- **Install**: the user adds the Claude Desktop "Blender" connector, or downloads the pinned release `v1.0.3` and installs the add-on and `blender-mcp` themselves; the lead installs nothing and guesses no command. No card for the community Blender server.
+- **Details, pins, licence and what is unverified**: `references/blender-lab.md`.
+
+---
+
 ## Antigravity Subagent MCP & Tool Safety Guardrails
 
 > [!WARNING]

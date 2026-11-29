@@ -2,6 +2,12 @@
 
 Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do not edit by hand.
 
+## github-release
+
+| Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| blender-lab-mcp | lab/blender_mcp | v1.0.3 | current | GPL-3.0 | 2026-09-11 | 2026-11-29 | 2026-12-29 | registry/skills/mcp-setup/references/blender-lab.md<br>registry/skills/mcp-setup/references/claude-code.md |
+
 ## npm
 
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
@@ -26,6 +32,8 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| comfy-cli | comfy-cli | 1.26.0 | current | GPL-3.0-only | 2026-11-11 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
+| comfy-mcp | comfy-mcp | 0.11.0 | candidate | AGPL-3.0-or-later (or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored) | 2026-11-16 | 2026-11-29 | 2026-11-30 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
 | markitdown-mcp | markitdown-mcp | 0.0.1a7 | current | MIT | 2026-09-14 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
 
 ## git-commit

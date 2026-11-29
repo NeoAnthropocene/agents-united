@@ -1,6 +1,8 @@
 {
   "definition": "orchestrator-agent-factory",
-  "workflows": [],
+  "workflows": [
+    "workflow-follow-pins"
+  ],
   "skills": [
     "coordinate-artifact"
   ],

@@ -88,7 +88,7 @@ async function planFactoryEntry(
     for (const id of contract.skills) if (!role.skills.includes(id) || !resolved.skills.includes(id)) fail(`unbound skill ${id} for ${role.name}`);
     for (const id of contract.hooks) if (!binding.hooks.some(hook => hook.id === id && hook.kind === role.guard)) fail(`unbound hook ${id} for ${role.name}`);
     if (!binding.hooks.some(hook => hook.kind === role.guard && contract.hooks.includes(hook.id))) fail(`guard ${role.guard} is not permitted by the contract for ${role.name}`);
-    if (contract.workflows.length) fail(`unavailable workflow ${contract.workflows.join(', ')} for ${role.name}`);
+    for (const id of contract.workflows) if (!resolved.skills.includes(id) || !nativeWorkflowSource(registryDir, 'claude', id)) fail(`unavailable workflow ${id} for ${role.name}`);
     const text = fs.readFileSync(requiredFile(registryDir, role.source), 'utf8');
     const facts = inspectNativeAgent(text);
     if (facts.meta.name !== role.name) fail(`native role name must be ${role.name}`);

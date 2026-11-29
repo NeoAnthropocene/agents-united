@@ -24,7 +24,8 @@
         "host-agent-router",
         "handoff",
         "git-guardrails",
-        "external-skill-catalog"
+        "external-skill-catalog",
+        "workflow-follow-pins"
       ],
       "workflows": [],
       "rules": [
