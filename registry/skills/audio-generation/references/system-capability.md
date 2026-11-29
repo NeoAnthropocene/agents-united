@@ -1,5 +1,7 @@
 # System capability and the sound-route decision
 
+The install path is now the `creative-tech-triage` Skill's (audio.cpp, the pinned stack). The sound specialist reads the System Specs sheet first; `probe-system.mjs` and the floors below stay as the fallback when no sheet exists. This file keeps its probe and its route floors.
+
 The lead must not guess whether a machine can generate sound locally. Probe it, show the
 measured facts, then propose the routes that actually fit. `scripts/probe-system.mjs` is
 read-only: it installs nothing, downloads nothing, renders nothing, listens to nothing, reads

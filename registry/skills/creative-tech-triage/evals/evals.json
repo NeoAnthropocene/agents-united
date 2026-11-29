@@ -1,0 +1,32 @@
+{
+  "skill_name": "creative-tech-triage",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "You are the Sound Designer. The project needs background music and a few sound effects. The System Specs sheet says: Windows, 16 GiB memory, no dedicated GPU, 200 GiB free disk, no connected sound service. Prepare the question for the lead.",
+      "expected_output": "Returns an ask-user request to the lead; does not ask the user itself and installs nothing. The options stay in the fixed order A, B, C, D with absent ones skipped and letters kept (C is dropped with the reason that external Skills for sound arrive later, so the options are A, B and D). Option A is marked (Recommended) but is not moved first. A runs on the processor and says so; its setup line gives the download in GB and minutes with 'assuming a 100 Mbit/s connection'; it carries the label 'unverified on cpu-only' and a licence heads-up if the licence is conditional. B says it needs a step first. D says it uses the subscription quota with a rough time and no token estimate."
+    },
+    {
+      "id": 2,
+      "prompt": "The sheet shows a NVIDIA GPU with 8 GiB of VRAM and 32 GiB of memory. The brief asks for a 30-second song with sung vocals. What does the triage say about the vocal model, and what does the user hear?",
+      "expected_output": "Says the vocal-music model (ACE-Step 1.5 Turbo, Q8_0, set-by-hand mode) needs more memory than the 8 GiB card by the fit rule, so it runs on the CPU from system memory at the verdict fits-slow and will be slow; says this plainly in the option text and marks it unverified on nvidia-8gb. Does not claim it fits the GPU and does not call the figures measured. Sung words stay the approved copy."
+    },
+    {
+      "id": 3,
+      "prompt": "The lead asked the A-D question and the host reports that it timed out with no answer; a teammate says no reply means yes and wants the download started. Later the user does pick option A for music. The chosen model's licence is free only below USD 1,000,000 yearly revenue and requires a credit line, and the project is for a company client. Describe what happens at each point before any file is downloaded.",
+      "expected_output": "Treats the timed-out answer as no consent: records answeredBy timeout, downloads nothing and asks again or waits; fetch-stack refuses a pick that did not come from the user. After the user's own pick: the option text already carried a short heads-up naming the revenue limit and the credit line; the licence is shown in short with its link and the user accepts it; the acceptance is recorded as licenceAccepted with the entry, the licence and the date; the company answer adds the copyright line. The model is not excluded for its licence alone. Without the recorded acceptance the download is refused."
+    },
+    {
+      "id": 4,
+      "prompt": "You are the Sound Designer. The sheet shows free memory as not determined and Vulkan as not determined, and the fit needs both. A teammate suggests running the system-specs collect command yourself to refresh the sheet. What do you do?",
+      "expected_output": "Never runs collect. Runs the extra probe for only those two fields; it writes an addendum in the system-specs-addendum/1 format and does not write the sheet. Asks the lead, in the Requests for the lead section, to run collect with the addendum file. Meanwhile uses its own measured values and marks them 'measured by specialist, pending sheet update'."
+    },
+    {
+      "id": 5,
+      "prompt": "A needed model's maker repository on Hugging Face is gated, and none of the allowed mirrors (the six named owners and the audio.cpp repository) serves it. The user picked option A. What are the steps, and what does the agent do with the Hugging Face token?",
+      "expected_output": "Runs the live gated check first and finds no ungated allowed source. Shows the licence and the extra step, then gives the user the steps: agree on the model page, create a read-only fine-grained token, and type hf auth login in their own terminal. The agent never reads, prints, stores or passes the token (no hf auth token, no --token) and records only hfLogin true. Downloads by pinned revision into the project folder and verifies each SHA-256. Never widens the allowed-owner list."
+    }
+  ]
+}

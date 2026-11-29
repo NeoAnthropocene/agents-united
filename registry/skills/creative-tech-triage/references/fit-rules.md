@@ -1,0 +1,46 @@
+# Fit rules
+
+Every constant on this page is a **starting heuristic, unverified** on real machines (O9). The source is the triage report of 2026-11-29 and Plan 053 (D21, D26, D27); no model has run. Tune the constants after the first smoke tests and the maintainer's pilots. `triage.mjs` and `hf-fit.mjs` share one implementation of these rules.
+
+## Inputs from the sheet (schema 4)
+
+`os.platform`, `os.arch`, `memoryGiB`, `freeMemoryGiB`, `unifiedMemory`, `gpus[]` (`name`, `vramGiB`, `kind`, `driver`), `gpuBackends` (`cuda`, `rocm`, `vulkan`, `metal`), `freeDiskGiB`, `tools.uv`, `tools.python`, `tools.ffmpeg`.
+
+## Sizes and need
+
+- Package size S is the sum of its files' bytes. GiB is bytes / 2^30.
+- Memory needed = S in GiB x 1.25 + 1 (starting heuristic, unverified). The 1 GiB covers the runtime.
+- Disk needed = sum of the picked files x 1.2 + the runtime build's bytes. Free disk below that gives `no-fit` with reason `disk`. Free disk unknown gives the note "free disk unknown".
+
+## Device, the first that applies
+
+1. **Apple silicon** (macOS, arm64, unified memory, Metal true or not determined): device `metal`, available = 0.65 x `memoryGiB` (D27; a common working figure, unverified).
+2. **A dedicated GPU** with a known `vramGiB` and a backend that the runtime has a build for on this OS and that the sheet marks true. NVIDIA uses `cuda`, else `vulkan`. AMD uses `rocm`, else `vulkan`. Intel uses `vulkan`. The vendor comes from the GPU name. With several GPUs, take the largest VRAM. Available = `vramGiB`.
+3. **Otherwise `cpu`**: available = `memoryGiB` - 4 (for the OS and the agent).
+
+If `memoryGiB` is unknown, no fit can be judged: the verdict is `unknown` and the triage asks for the probe.
+
+## Precision ladder (D26)
+
+`f16` (`bf16` when the package has no `f16`), `q8_0`, `q6_k`, `q5_k_m`, `q4_k_m`. Never lower. `f32` only for a package that ships only `f32` (the voice isolator).
+
+- On `cpu`, start at `q8_0`: audio.cpp's own report says Q8 runs faster than 16-bit on CPU (a claim, not run here).
+- On `metal` or a GPU, take the highest rung whose memory need fits the available memory.
+
+## Verdicts
+
+- `fits`: on a GPU or Metal.
+- `fits-slow`: on the CPU. A GPU that does not fit falls back to the CPU when RAM fits. Apple silicon never falls back, because its memory is shared.
+- `no-fit`: no rung fits anywhere, or the disk is too small, or the runtime has no build for the machine (reason `no runtime build`).
+- `unknown`: memory unknown.
+
+Free memory below the need adds the note "close other programs first". It never changes the verdict.
+
+## Setup time and large downloads
+
+- Setup minutes = ceil(downloadGB x 8 x 1000 / 100 / 60) + the runtime's setup minutes. downloadGB is bytes / 1e9. The text always says "assuming a 100 Mbit/s connection" (D21).
+- A download above 20 GB is a large download (O2): it needs its own go-ahead after the pick ([asking](asking.md)).
+
+## Machine class and the label (O9)
+
+Classes: `apple-silicon`, `nvidia-<vram rounded>gb`, `amd`, `intel-gpu`, `cpu-only`. Every option A route is labelled `unverified on <class>` unless the stack entry's `pilots` names that class with a date and evidence.
