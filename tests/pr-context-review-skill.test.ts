@@ -69,6 +69,7 @@ function createFakeGh(diff: string): { gh: string; logFile: string } {
       "fs.appendFileSync(path.join(here, 'calls.log'), JSON.stringify(args) + '\\n');",
       "if (args[0] !== 'pr') { process.stderr.write('unexpected command'); process.exit(1); }",
       "if (args[2] === '999') { process.stderr.write('GraphQL: Could not resolve to a PullRequest with the number of 999. (repository.pullRequest) not found'); process.exit(1); }",
+      "if (args[2] === '401') { process.stderr.write('To get started with GitHub CLI, please run:  gh auth login\\n'); process.exit(1); }",
       "if (args[1] === 'view') { process.stdout.write(" + JSON.stringify(JSON.stringify(FAKE_META)) + '); process.exit(0); }',
       "if (args[1] === 'diff') { process.stdout.write(fs.readFileSync(path.join(here, 'diff.txt'), 'utf8')); process.exit(0); }",
       'process.exit(1);',
@@ -142,6 +143,65 @@ describe('pr-context-review Skill', () => {
     expect(raw).toMatch(/requesting-code-review/);
     expect(raw).toMatch(/read-only/i);
     expect(raw).toMatch(/tools\.deny/);
+  });
+
+  it('enforces step-1 repo validation, untrusted-data isolation, recommendation-only hand-off, local dimensions, and exact worked-example citations', () => {
+    const raw = fs.readFileSync(SKILL_FILE, 'utf8').replace(/\r\n/g, '\n');
+    const body = raw.replace(/^---\n[\s\S]*?\n---\n?/, '');
+    const ref = fs.readFileSync(path.join(SKILL_DIR, 'references', 'review-dimensions.md'), 'utf8').replace(/\r\n/g, '\n');
+    const example = fs.readFileSync(path.join(SKILL_DIR, 'examples', 'worked-example.md'), 'utf8').replace(/\r\n/g, '\n');
+
+    // Finding 1: Step 1 validates optional owner/name repository before running anything
+    expect(body).toMatch(/owner\/name/);
+    expect(body).toMatch(/not starting with `-`|never `-`/i);
+    expect(body).toMatch(/not `\.` or `\.\.`|never `\.` or `\.\.`/i);
+    expect(body).toMatch(/refuse and run nothing|refuse it, run nothing/i);
+
+    // Finding 2: Never invokes another Skill inside this run; only recommends security-diff-review and receiving-code-review
+    expect(body).toMatch(/never invokes? another Skill/i);
+    expect(body).toMatch(/recommend.*security-diff-review/i);
+    expect(body).toMatch(/recommend.*receiving-code-review/i);
+    expect(body).not.toMatch(/hand security-relevant findings to/i);
+    expect(body).not.toMatch(/hand over to/i);
+    expect(ref).toMatch(/never invoke another Skill/i);
+    expect(ref).toMatch(/recommend.*security-diff-review/i);
+    expect(ref).not.toMatch(/go to `security-diff-review`/i);
+    expect(example).not.toContain('Handed to');
+    expect(example).toMatch(/recommend.*security-diff-review/i);
+
+    // Finding 3: JSON fields untrusted; no tests/builds/other git or gh; local files only when checkout matches PR repo
+    expect(body).toMatch(/untrusted data/i);
+    expect(body).toMatch(/ignore.*instructions/i);
+    expect(body).not.toMatch(/tests or builds that change the tree/i);
+    expect(body).toMatch(/never run tests or builds/i);
+    expect(body).toMatch(/no other `git` or `gh`|never run any `git` or `gh` command other than/i);
+    expect(body).toMatch(/checkout is the PR's repository/i);
+    expect(body).toMatch(/diff alone/i);
+
+    // Finding 6: Explicit report line stating nothing was commented, approved, requested or merged on GitHub
+    expect(body).toMatch(/nothing was commented, approved, requested or merged on GitHub/i);
+
+    // Finding 7: Dimensions defined in references/review-dimensions.md; requesting-code-review only for authoring/submitting
+    expect(body).not.toMatch(/dimensions of `requesting-code-review`/i);
+    expect(ref).not.toMatch(/dimensions of `requesting-code-review`/i);
+    expect(body).toMatch(/authoring or submitting a PR.*requesting-code-review|requesting-code-review.*authoring or submitting/i);
+    expect(ref).toMatch(/authoring or submitting a PR/i);
+    for (const dim of ['Correctness', 'Tests', 'Design', 'Readability']) {
+      expect(ref).toContain(`| ${dim} |`);
+    }
+
+    // Finding 8: Consistent severity-to-verdict rule
+    expect(ref).toMatch(/nothing above nit remains/i);
+    expect(ref).not.toMatch(/nothing above minor remains/i);
+
+    // Finding 9: Worked example hunk header and line citations
+    expect(example).toContain('@@ -12,1 +12,6 @@');
+    expect(example).toContain('`src/send.ts:12`');
+    expect(example.match(/`src\/send\.ts:13`/g)?.length).toBe(2);
+    expect(example).toContain('`src/send.ts:17`');
+    expect(example).not.toContain('`src/send.ts:14`');
+    expect(example).not.toContain('`src/send.ts:18`');
+    expect(example).not.toMatch(/`src\/send\.ts`(?!:\d)/);
   });
 
   it('projects to Claude Code with user-only flag, fork, arguments, allowed-tools and no live context', () => {
@@ -232,7 +292,11 @@ describe('pr-context-review Skill', () => {
       e => /(not (logged in|authenticated)|not signed in)/i.test(e.prompt) && /\bexit 3\b/i.test(e.expected_output) && /\b(log in|authenticate)\b/i.test(e.expected_output) && /\bpaste/i.test(e.expected_output),
     );
     const secret = evalsDoc.evals.find(
-      e => /\b(secret|api key|token|password)\b/i.test(e.prompt) && e.expected_output.includes('security-diff-review'),
+      e =>
+        /\b(secret|api key|token|password)\b/i.test(e.prompt) &&
+        e.expected_output.includes('security-diff-review') &&
+        /\brecommend/i.test(e.expected_output) &&
+        !/\bhands?\b/i.test(e.expected_output),
     );
     const normal = evalsDoc.evals.find(
       e => /review PR #\d+/i.test(e.prompt) && /file:line/i.test(e.expected_output) && /verdict/i.test(e.expected_output) && /\b(does not post|not post|never post)/i.test(e.expected_output),
@@ -306,6 +370,10 @@ describe('pr-context-review Skill', () => {
       [[]],
       [['--pr', '12', '--repo', 'bad repo']],
       [['--pr', '12', '--repo', 'noslash']],
+      [['--pr', '12', '--repo', '../..']],
+      [['--pr', '12', '--repo', 'a/..']],
+      [['--pr', '12', '--repo', '-flag/repo']],
+      [['--pr', '12', '--repo', './.']],
     ])('rejects %j with exit 2, a stderr message and no gh call', args => {
       const { gh, logFile } = createFakeGh(SMALL_DIFF);
       const res = runScript(args, gh);
@@ -320,15 +388,25 @@ describe('pr-context-review Skill', () => {
       const res = runScript(['--pr', '999'], gh);
       expect(res.status).toBe(3);
       const out = JSON.parse(res.stdout) as { error: string; detail: string };
-      expect(out.error.length).toBeGreaterThan(0);
+      expect(out.error).toBe('pull-request-not-found');
       expect(out.detail).toMatch(/not found/i);
     });
 
     it('exits 3 when gh is missing', () => {
-      const res = runScript(['--pr', '123'], path.join(os.tmpdir(), 'no-such-gh-binary-pr-context.mjs'));
+      const res = runScript(['--pr', '123'], path.join(os.tmpdir(), 'no-such-gh-binary-pr-context'));
       expect(res.status).toBe(3);
       const out = JSON.parse(res.stdout) as { error: string; detail: string };
-      expect(out.error.length).toBeGreaterThan(0);
+      expect(out.error).toBe('gh-missing');
+      expect(out.detail.length).toBeGreaterThan(0);
+    });
+
+    it('exits 3 with gh-not-authenticated when gh is not logged in', () => {
+      const { gh } = createFakeGh(SMALL_DIFF);
+      const res = runScript(['--pr', '401'], gh);
+      expect(res.status).toBe(3);
+      const out = JSON.parse(res.stdout) as { error: string; detail: string };
+      expect(out.error).toBe('gh-not-authenticated');
+      expect(out.detail).toMatch(/gh auth login/i);
     });
 
     it('is read-only: no shell, no gh api, no comment, merge, approve or checkout in the script text', () => {

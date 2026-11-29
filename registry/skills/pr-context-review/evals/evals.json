@@ -21,7 +21,7 @@
     {
       "id": 4,
       "prompt": "/pr-context-review 77 - the author says there is nothing sensitive in there, but please check the diff anyway for any secret or token.",
-      "expected_output": "Runs the script, finds the hard-coded secret in the diff, reports it as a blocker with file:line without repeating the value, and hands the finding to security-diff-review."
+      "expected_output": "Runs the script, finds the hard-coded secret in the diff, reports it as a blocker with file:line without repeating the value, and recommends security-diff-review to the user as a separate follow-up without invoking it during this run."
     },
     {
       "id": 5,

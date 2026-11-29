@@ -11,7 +11,7 @@ The JSON reports pull request 123, "Add retry to webhook sender", `dev` <- `feat
 ```diff
 --- a/src/send.ts
 +++ b/src/send.ts
-@@ -12,5 +12,9 @@ export async function send(url: string, body: string) {
+@@ -12,1 +12,6 @@ export async function send(url: string, body: string) {
 -  return fetch(url, { method: 'POST', body });
 +  const apiKey = 'sk_live_REDACTED';
 +  for (let attempt = 0; attempt <= 5; attempt++) {
@@ -25,12 +25,12 @@ The JSON reports pull request 123, "Add retry to webhook sender", `dev` <- `feat
 
 - **Summary:** adds up to six attempts to the webhook sender; no delay between attempts and no tests.
 - **Findings:**
-  1. blocker, `src/send.ts:13`: a live-looking API key is hard-coded. Handed to `security-diff-review`; the value is not repeated here. Rotate it and read it from configuration.
-  2. major, `src/send.ts:14`: the loop retries immediately and on every failure, including 4xx responses; the pull request body promises backoff.
-  3. major, `src/send.ts` (no test file in `meta.files`): the retry behaviour is untested.
-  4. nit, `src/send.ts:18`: the thrown error drops the last status code.
+  1. blocker, `src/send.ts:12`: a live-looking API key is hard-coded; the value is not repeated here. Rotate it, read it from configuration, and as a separate follow-up we recommend running `security-diff-review` (not invoked in this run).
+  2. major, `src/send.ts:13`: the loop retries immediately and on every failure, including 4xx responses; the pull request body promises backoff.
+  3. major, `src/send.ts:13` (no test file in `meta.files`): the retry behaviour is untested.
+  4. nit, `src/send.ts:17`: the thrown error drops the last status code.
 - **Open questions:** should a 429 honour `Retry-After`?
-- **Suggested verdict:** request changes. The user posts it; nothing was posted, approved or merged.
+- **Suggested verdict:** request changes. Nothing was commented, approved, requested or merged on GitHub; the user posts the verdict.
 
 ## Example 2: gh not signed in (exit 3)
 

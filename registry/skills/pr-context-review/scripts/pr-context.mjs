@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 
 const PR_PATTERN = /^[1-9][0-9]{0,8}$/;
-const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const REPO_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/;
 const MAX_DIFF_CHARS = 200000;
 const MAX_BUFFER = 256 * 1024 * 1024;
 const VIEW_FIELDS =

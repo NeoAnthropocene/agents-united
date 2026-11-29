@@ -4,7 +4,7 @@ Load this when ranking findings, when no shell is available, or when reading the
 
 ## Review dimensions
 
-Apply the dimensions of `requesting-code-review`:
+Evaluate every pull request directly against these four dimensions (`requesting-code-review` is a separate Skill for authoring or submitting a PR, not the source of these dimensions):
 
 | Dimension | Ask |
 |---|---|
@@ -13,7 +13,7 @@ Apply the dimensions of `requesting-code-review`:
 | Design | Does the change fit the existing structure, avoid duplication and keep public interfaces stable? |
 | Readability | Are names, comments and function size clear to a new reader? |
 
-Security-relevant findings (secrets, injection, authentication or authorization changes, unsafe deserialization, new dependencies, permission widening) go to `security-diff-review` with the file:line and the diff hunk. Quote a secret by its location only, never its value.
+Never invoke another Skill during this run. For security-relevant findings (secrets, injection, authentication or authorization changes, unsafe deserialization, new dependencies, permission widening), report the file:line and issue and only recommend `security-diff-review` to the user as a separate follow-up (quote a secret by its location only, never its value). For replies to review feedback, only recommend `receiving-code-review` as a separate follow-up.
 
 ## Severity scale
 
@@ -24,7 +24,7 @@ Security-relevant findings (secrets, injection, authentication or authorization 
 | minor | Small defect or gap with low risk | comment |
 | nit | Style or naming preference | comment or approve |
 
-Suggest `approve` only when nothing above minor remains. The user posts the verdict; the Skill never does.
+Suggest `approve` only when nothing above nit remains. The user posts the verdict; the Skill never does.
 
 ## Collecting the context by hand (no shell)
 
@@ -51,7 +51,7 @@ State in the report that the context was pasted and may be partial.
 ```
 
 - `diff` is capped at 200,000 characters; `diffTruncated: true` means the rest was cut, and `diffBytes` is the full size. Compare `meta.files` with the files visible in `diff` to list what was not seen.
-- Exit 2: invalid `--pr` (`^[1-9][0-9]{0,8}$`) or `--repo` (`owner/name`); message on stderr, nothing run.
+- Exit 2: invalid `--pr` (`^[1-9][0-9]{0,8}$`) or `--repo` (`^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$`); message on stderr, nothing run.
 - Exit 3: JSON `{"error": "...", "detail": "..."}` on stdout, where `error` is `gh-missing`, `gh-not-authenticated`, `pull-request-not-found` or `gh-failed`.
 
 The script only reads: `gh pr view` and `gh pr diff`, no shell, no `gh api`. Set `PR_CONTEXT_GH` to point tests at a fake `gh`.
