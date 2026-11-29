@@ -1145,6 +1145,7 @@
         "ci-cd-pipeline-automation",
         "clickable-prototype-spec",
         "code-refactoring",
+        "compliance-control-evidence-mapping",
         "component-library-management",
         "component-playground-setup",
         "content-calendar-strategy",
@@ -1534,6 +1535,7 @@
         "a11y-debugging",
         "accessibility-audit",
         "ad-creative-design",
+        "compliance-control-evidence-mapping",
         "content-calendar-strategy",
         "debug-optimize-lcp",
         "design-system-tokens",
@@ -1802,6 +1804,7 @@
       ],
       "skills": [
         "security-audit",
+        "compliance-control-evidence-mapping",
         "test-driven-development",
         "systematic-debugging",
         "diagnosing-bugs",
