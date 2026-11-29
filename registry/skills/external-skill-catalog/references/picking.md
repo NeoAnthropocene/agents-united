@@ -1,0 +1,155 @@
+# Pick a Skill by Bundle
+
+Prefer the in-house neighbour when it covers the job. Use these hints to find the job’s domain, then open only that domain’s entries file. In `full`, use the job’s domain and the same hints below.
+
+## `agent-factory`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Writing or reviewing a Skill, AGENTS.md or CLAUDE.md. | `entries/agent-authoring.json` | `mattpocock/writing-for-agents` |
+| Build an MCP server (Python FastMCP, TypeScript SDK v1/v2) and evaluate it. | `entries/agent-authoring.json` | `anthropics/mcp-builder` |
+
+## `ai-ml-engineering`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Build an MCP server (Python FastMCP, TypeScript SDK v1/v2) and evaluate it. | `entries/agent-authoring.json` | `anthropics/mcp-builder` |
+| Will this model fit on this GPU, at what context or quantisation, without downloading it. | `entries/ai-ml.json` | `huggingface/hf-mem` |
+| SFT, DPO, GRPO, KTO or reward-model training with TRL. | `entries/ai-ml.json` | `huggingface/trl-training` |
+
+## `backend-distributed-systems`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Any Stripe integration choice: Checkout vs PaymentIntents, Billing, Connect, Tax, Treasury. | `entries/backend.json` | `stripe/stripe-best-practices` |
+| Production Cloudflare Workers code and configuration. | `entries/cloud.json` | `cloudflare/workers-best-practices` |
+
+## `business-financial-modeling`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Pricing model, tier structure and pricing-page teardown. | `entries/business.json` | `marketingskills/pricing` |
+| Budget versus actual variance with a narrative. | `entries/business.json` | `anthropic-kw/variance-analysis` |
+
+## `business-market-intelligence`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Dated competitor profiles from public sources. | `entries/business.json` | `marketingskills/competitor-profiling` |
+
+## `deep-research-analytics`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Choose and run a statistical test; report effect sizes and intervals. | `entries/research.json` | `anthropic-kw/statistical-analysis` |
+
+## `design-systems-ops`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Theme, tokens and style-drift audit in an Expo app. | `entries/mobile.json` | `expo/expo-design-system` |
+
+## `devops-engineering`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| GitHub Actions workflows that run an AI agent (Claude Code Action, Codex, Gemini CLI): check for prompt injection via issues, PRs and env vars. | `entries/security.json` | `trailofbits/agentic-actions-auditor` |
+| Pick an AWS architecture for a codebase, estimate cost and generate IaC. | `entries/cloud.json` | `awslabs/deploy-on-aws` |
+| Production Cloudflare Workers code and configuration. | `entries/cloud.json` | `cloudflare/workers-best-practices` |
+| Split monolithic Terraform into modules. | `entries/cloud.json` | `hashicorp/refactor-module` |
+| Author Terraform Stacks. | `entries/cloud.json` | `hashicorp/terraform-stacks` |
+| EAS workflow YAML for Expo builds and deploys. | `entries/mobile.json` | `expo/eas-workflows` |
+
+## `frontend-engineering`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Core Web Vitals and render-blocking resource audit. | `entries/frontend.json` | `cloudflare/web-perf` |
+| Review UI code against the Web Interface Guidelines (fetches guideline text live). | `entries/frontend.json` | `vercel/web-design-guidelines` |
+| React composition: compound components, no boolean-prop sprawl, React 19 APIs. | `entries/frontend.json` | `vercel/composition-patterns` |
+| View Transition API in React and Next.js. | `entries/frontend.json` | `vercel/react-view-transitions` |
+
+## `mobile-development`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| EAS workflow YAML for Expo builds and deploys. | `entries/mobile.json` | `expo/eas-workflows` |
+| Theme, tokens and style-drift audit in an Expo app. | `entries/mobile.json` | `expo/expo-design-system` |
+
+## `product-design`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Review UI code against the Web Interface Guidelines (fetches guideline text live). | `entries/frontend.json` | `vercel/web-design-guidelines` |
+| View Transition API in React and Next.js. | `entries/frontend.json` | `vercel/react-view-transitions` |
+
+## `product-led-growth`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Any Stripe integration choice: Checkout vs PaymentIntents, Billing, Connect, Tax, Treasury. | `entries/backend.json` | `stripe/stripe-best-practices` |
+| Pricing model, tier structure and pricing-page teardown. | `entries/business.json` | `marketingskills/pricing` |
+
+## `secops-application-security`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| A scanner or reviewer flagged a possible security bug; decide true or false positive with evidence before reporting. | `entries/security.json` | `trailofbits/fp-check` |
+| GitHub Actions workflows that run an AI agent (Claude Code Action, Codex, Gemini CLI): check for prompt injection via issues, PRs and env vars. | `entries/security.json` | `trailofbits/agentic-actions-auditor` |
+
+## `secops-compliance-grc`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Score a confirmed vulnerability as a CVSS v4.0 vector with justifications. | `entries/security.json` | `trailofbits/cvss-scoring` |
+| SOX 404 control testing and sample selection. | `entries/compliance.json` | `anthropic-kw/audit-support` |
+
+## `security-operations`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| A scanner or reviewer flagged a possible security bug; decide true or false positive with evidence before reporting. | `entries/security.json` | `trailofbits/fp-check` |
+| Score a confirmed vulnerability as a CVSS v4.0 vector with justifications. | `entries/security.json` | `trailofbits/cvss-scoring` |
+| Accept, dismiss or ask for more on an incoming vulnerability report. | `entries/security.json` | `trailofbits/vulnerability-triage-brocards` |
+
+## `software-engineering`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Inbound issues and outside PRs need sorting and agent-ready briefs. | `entries/engineering.json` | `mattpocock/triage` |
+| Find deep-module refactors and produce an HTML report; fetch together with mattpocock/codebase-design. | `entries/engineering.json` | `mattpocock/improve-codebase-architecture` |
+| Shared design vocabulary (deepening, design it twice) used by improve-codebase-architecture. | `entries/engineering.json` | `mattpocock/codebase-design` |
+
+## `sysops-sre`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Write or speed up PromQL, including SLO burn-rate queries. | `entries/sre.json` | `grafana/promql` |
+| Loki label cardinality and cost audit. | `entries/sre.json` | `grafana/loki-label-analyzer` |
+
+## `system-architecture`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Find deep-module refactors and produce an HTML report; fetch together with mattpocock/codebase-design. | `entries/engineering.json` | `mattpocock/improve-codebase-architecture` |
+| Shared design vocabulary (deepening, design it twice) used by improve-codebase-architecture. | `entries/engineering.json` | `mattpocock/codebase-design` |
+
+## `system-architecture-cloud`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Pick an AWS architecture for a codebase, estimate cost and generate IaC. | `entries/cloud.json` | `awslabs/deploy-on-aws` |
+| Author Terraform Stacks. | `entries/cloud.json` | `hashicorp/terraform-stacks` |
+
+## `system-architecture-finops`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Pick an AWS architecture for a codebase, estimate cost and generate IaC. | `entries/cloud.json` | `awslabs/deploy-on-aws` |
+| Loki label cardinality and cost audit. | `entries/sre.json` | `grafana/loki-label-analyzer` |
+
+## `universal-skills`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Writing or reviewing a Skill, AGENTS.md or CLAUDE.md. | `entries/agent-authoring.json` | `mattpocock/writing-for-agents` |

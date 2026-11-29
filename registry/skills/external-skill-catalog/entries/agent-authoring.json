@@ -1,0 +1,62 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "agent-authoring",
+  "entries": [
+    {
+      "id": "mattpocock/writing-for-agents",
+      "source": "mattpocock-skills",
+      "path": "skills/productivity/writing-for-agents",
+      "visible": true,
+      "useWhen": "Writing or reviewing a Skill, AGENTS.md or CLAUDE.md.",
+      "bundles": [
+        "agent-factory",
+        "universal-skills"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "SKILL-MECHANICS.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "author-skill",
+        "author-rule"
+      ],
+      "modality": "agent-authoring"
+    },
+    {
+      "id": "anthropics/mcp-builder",
+      "source": "anthropics-skills",
+      "path": "skills/mcp-builder",
+      "visible": true,
+      "useWhen": "Build an MCP server (Python FastMCP, TypeScript SDK v1/v2) and evaluate it.",
+      "bundles": [
+        "agent-factory",
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "LICENSE.txt",
+        "reference/",
+        "scripts/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/connections.py",
+          "scripts/evaluation.py"
+        ]
+      },
+      "neighbours": [
+        "mcp-setup"
+      ],
+      "modality": "agent-authoring",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE.txt"
+    }
+  ]
+}
