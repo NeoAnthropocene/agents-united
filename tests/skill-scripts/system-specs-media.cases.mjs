@@ -645,17 +645,23 @@ test('validateSheet rejects invalid addendum metadata', async () => {
   ]) assert.equal(specs.validateSheet({ ...sheet, addendum }), null, JSON.stringify(addendum));
 });
 
-const tooManyFields = Object.fromEntries(TOOLS_V4.slice(0, 21).map(name => [`tools.${name}`, { status: 'absent', version: null }]));
+const SENTINEL = 'PRIVATE-ADDENDUM-VALUE';
+const addendumJson = ({ format = 'system-specs-addendum/1', by = BY, fields }) => JSON.stringify({ format, by, measuredAt: MEASURED_AT, fields });
+const tooManyFields = Object.fromEntries(TOOLS_V4.slice(0, 21).map(name => [`tools.${name}`, { status: 'absent', version: SENTINEL }]));
 
 for (const [reason, makeContents, diagnostic] of [
   ['the file is missing', null, /missing|not found|does not exist|enoent/i],
-  ['the file exceeds 64 KB', () => fixture('addendum/valid.json') + ' '.repeat(65536), /size|large|64\s*(?:kib|kb)|65536/i],
-  ['the file is malformed JSON', () => '{"fields": PRIVATE-ADDENDUM-VALUE', /\bjson\b|syntax/i],
-  ['the format is wrong', () => fixture('addendum/valid.json').replace('addendum/1', 'addendum/2'), /\bformat\b/i],
+  ['the file exceeds 64 KB', () => fixture('addendum/valid.json') + ' '.repeat(65536) + SENTINEL, /size|large|64\s*(?:kib|kb)|65536/i],
+  ['the file is malformed JSON', () => `{"fields": ${SENTINEL}`, /\bjson\b|syntax/i],
+  ['the format is wrong', () => addendumJson({ format: `system-specs-addendum/${SENTINEL}`, fields: { freeMemoryGiB: 5 } }), /\bformat\b/i],
   ['a field name is unknown', () => fixture('addendum/unknown-field.json'), /cpu\.model/],
   ['a field value is invalid', () => fixture('addendum/bad-value.json'), /gpuBackends\.vulkan/],
-  ['there are more than 20 fields', () => addendumWith(tooManyFields), /\b20\b|too many/i],
-  ['the fields object is empty', () => addendumWith({}), /\bfields\b/i],
+  ['a list field holds an invalid entry', () => addendumJson({ fields: { 'cpu.flags': [SENTINEL] } }), /cpu\.flags/],
+  ['a tool reading carries a version although it is absent', () => addendumJson({ fields: { 'tools.cmake': { status: 'absent', version: '3.31.2' } } }), /tools\.cmake/],
+  ['a value is itself unknown', () => addendumJson({ by: SENTINEL, fields: { 'cpu.flags': null } }), /invalid --addendum value for cpu\.flags/],
+  ['there are more than 20 fields', () => addendumJson({ fields: tooManyFields }), /\b20\b|too many/i],
+  ['the fields object is empty', () => addendumJson({ by: SENTINEL, fields: {} }), /\bfields\b/i],
+  ['the fields entry is not an object', () => addendumJson({ fields: SENTINEL }), /\bfields\b/i],
 ]) {
   test(`collect --addendum refuses when ${reason} and writes nothing`, async t => {
     const dir = useProject(t);
@@ -665,10 +671,150 @@ for (const [reason, makeContents, diagnostic] of [
     assert.equal(result.code, 2);
     assert.doesNotMatch(result.err, /unknown option/i);
     assert.match(result.err, diagnostic);
-    assert.doesNotMatch(result.out + result.err, /PRIVATE-ADDENDUM-VALUE/);
+    assert.doesNotMatch(result.out + result.err, new RegExp(SENTINEL));
     assert.deepEqual(listing(dir), before);
   });
 }
+
+const UNKNOWN_VALUES = [
+  ['freeMemoryGiB', null], ['unifiedMemory', null], ['cpu.flags', null], ['gpuBackends.vulkan', 'not determined'],
+  ['gpus', [UNKNOWN_GPU]], ['comfyui', UNKNOWN_COMFY], ['tools.cmake', { status: 'not determined', version: null }],
+];
+
+for (const [field, value] of UNKNOWN_VALUES) {
+  test(`collect --addendum refuses the unknown value of ${field} and keeps earlier provenance`, async t => {
+    const dir = useProject(t);
+    const { deps } = addendumMachine(dir);
+    const first = await collectAddendum(deps, placeAddendum(dir));
+    assert.equal(first.code, 0, first.err);
+    const before = writtenJson(dir);
+    const second = await collectAddendum(deps, placeAddendum(dir, addendumJson({ by: 'subagent-other', fields: { [field]: value } })));
+    assert.equal(second.code, 2);
+    assert.equal(second.err.trim(), `invalid --addendum value for ${field}`);
+    assert.deepEqual(writtenJson(dir), before);
+  });
+}
+
+test('a tool or shell reading must have a null version unless it is present', async () => {
+  const sheet = JSON.parse(JSON.stringify(await specs.collectSpecs(fakeMachine().deps)));
+  assert.ok(specs.validateSheet(sheet));
+  for (const status of ['absent', 'not determined']) {
+    const tools = sheet.tools.map((entry, i) => (i === 0 ? { ...entry, status, version: '9.9.9' } : entry));
+    assert.equal(specs.validateSheet({ ...sheet, tools }), null, `tool ${status}`);
+    const shells = sheet.shells.map((entry, i) => (i === 0 ? { ...entry, status, version: '9.9.9' } : entry));
+    assert.equal(specs.validateSheet({ ...sheet, shells }), null, `shell ${status}`);
+  }
+  const present = sheet.tools.map((entry, i) => (i === 0 ? { ...entry, status: 'present', version: '9.9.9' } : entry));
+  assert.ok(specs.validateSheet({ ...sheet, tools: present }));
+});
+
+test('addendum metadata allows at most 20 fields and only in allowlist order', async () => {
+  const sheet = await specs.collectSpecs(fakeMachine().deps);
+  const accepted = specs.ADDENDUM_FIELDS.slice(0, 20);
+  assert.ok(specs.validateSheet({ ...sheet, addendum: metadata(...accepted) }));
+  assert.equal(specs.validateSheet({ ...sheet, addendum: metadata(...specs.ADDENDUM_FIELDS.slice(0, 21)) }), null);
+  assert.equal(specs.validateSheet({ ...sheet, addendum: metadata('gpuBackends.vulkan', 'cpu.flags') }), null);
+  assert.equal(specs.validateSheet({ ...sheet, addendum: metadata(...[...accepted].reverse()) }), null);
+});
+
+test('version strings are capped at 32 characters and four parts everywhere', async t => {
+  const sheet = JSON.parse(JSON.stringify(await specs.collectSpecs(fakeMachine().deps)));
+  const long = '1'.repeat(33);
+  const edge = '1'.repeat(32);
+  const withTool = version => ({ ...sheet, tools: sheet.tools.map((entry, i) => (i === 0 ? { ...entry, status: 'present', version } : entry)) });
+  assert.ok(specs.validateSheet(withTool(edge)));
+  assert.equal(specs.validateSheet(withTool(long)), null);
+  const withDriver = driver => ({ ...sheet, gpus: [{ ...sheet.gpus[0], driver }] });
+  assert.ok(specs.validateSheet(withDriver(edge)));
+  assert.equal(specs.validateSheet(withDriver(long)), null);
+  const withComfy = version => ({ ...sheet, comfyui: { status: 'found', via: 'folder', version } });
+  assert.ok(specs.validateSheet(withComfy('0.3.40.1')));
+  assert.ok(specs.validateSheet(withComfy(edge)));
+  for (const version of [long, '1.2.3.4.5', '1.'.repeat(5000) + '1']) assert.equal(specs.validateSheet(withComfy(version)), null, version.slice(0, 20));
+  const dir = useProject(t);
+  for (const version of [long, '1.2.3.4.5']) {
+    const result = await collectAddendum(addendumMachine(dir).deps, placeAddendum(dir, addendumJson({ fields: { comfyui: { status: 'found', via: 'folder', version } } })));
+    assert.equal(result.code, 2);
+    assert.equal(result.err.trim(), 'invalid --addendum value for comfyui');
+  }
+  const folder = '/fake/project/ComfyUI';
+  for (const [text, expected] of [['0.3.40.1', '0.3.40.1'], ['1.2.3.4.5', null], [edge, edge], [long, null]]) {
+    const { deps } = fakeMachine({ files: { [`${folder}/main.py`]: '', [`${folder}/comfyui_version.py`]: `__version__ = "${text}"\n` }, dirs: { [`${folder}/comfy`]: [] } });
+    const comfyui = (await specs.collectSpecs(deps)).comfyui;
+    assert.deepEqual(comfyui, { status: 'found', via: 'folder', version: expected }, text);
+    assert.ok(specs.validateSheet(JSON.parse(JSON.stringify(await specs.collectSpecs(deps)))));
+  }
+});
+
+test('Windows Chromium detection never throws when the directory check is missing or fails', async () => {
+  const chrome = 'C:\\Fake Programs\\Google\\Chrome\\Application';
+  const env = { ProgramFiles: 'C:\\Fake Programs' };
+  const files = { [path.win32.join(chrome, 'chrome.exe')]: '' };
+  const dirs = { [chrome]: ['100.0.1.2'], [path.win32.join(chrome, '100.0.1.2')]: [] };
+  const expected = { name: 'chromium', status: 'present', version: null };
+  for (const [label, isDir] of [['missing', undefined], ['throwing', () => fileError('EIO')]]) {
+    const { deps } = fakeMachine({ platform: 'win32', env, files, dirs, overrides: { isDir } });
+    assert.deepEqual(tool(await specs.collectSpecs(deps), 'chromium'), expected, label);
+  }
+});
+
+test('Radeon names written with a trademark mark are dedicated GPUs', async () => {
+  const { deps } = fakeMachine({
+    platform: 'win32',
+    commands: [['powershell', [...PS_ARGS, CIM_SCRIPT], ok('AMD Radeon(TM) RX 6700 XT|31.0.24033.1003\nAMD Radeon(TM) Pro W6800|31.0.24033.1004\nAMD Radeon(TM) Graphics|31.0.24033.1005\n')]],
+  });
+  const sheet = await specs.collectSpecs(deps);
+  assert.deepEqual(sheet.gpus.map(entry => entry.kind), ['dedicated', 'dedicated', 'integrated']);
+});
+
+test('the schema-3 view keeps schemaVersion 3 and renders as schema 3', () => {
+  const decoded = specs.readSheet(JSON.parse(fixture('old/system-specs-v3.json')));
+  assert.equal(decoded.schema, 3);
+  assert.equal(decoded.sheet.schemaVersion, 3);
+  assert.match(specs.renderMarkdown(decoded.sheet), /\(schema 3\)/);
+  assert.equal(specs.readSheet(decoded.sheet), null);
+});
+
+test('addendum author, GPU name and field names are scrubbed and never reach the files or the refusal message', async t => {
+  const tokens = ['fakeuser', 'FAKE-HOST', LINUX_HOME];
+  const leaks = text => tokens.filter(token => text.toLowerCase().includes(token.toLowerCase()));
+  const dir = useProject(t);
+  const merged = await collectAddendum(addendumMachine(dir).deps, placeAddendum(dir, addendumJson({
+    by: `fakeuser@FAKE-HOST ${LINUX_HOME}/probe`,
+    fields: { gpus: [gpu(`NVIDIA fakeuser@FAKE-HOST ${LINUX_HOME}/RTX 9000`, 8, 'dedicated')] },
+  })));
+  assert.equal(merged.code, 0, merged.err);
+  assert.equal(writtenJson(dir).addendum.fields[0], 'gpus');
+  for (const ext of ['json', 'md']) assert.deepEqual(leaks(fs.readFileSync(sheetPath(dir, ext), 'utf8')), [], ext);
+  assert.deepEqual(leaks(merged.out + merged.err), []);
+  const refusedDir = useProject(t);
+  const refused = await collectAddendum(addendumMachine(refusedDir).deps, placeAddendum(refusedDir, addendumJson({
+    fields: { [`${LINUX_HOME}/FAKE-HOST/fakeuser@field`]: 1 },
+  })));
+  assert.equal(refused.code, 2);
+  assert.match(refused.err, /unknown --addendum field/);
+  assert.deepEqual(leaks(refused.out + refused.err), []);
+  assert.deepEqual(listing(refusedDir), ['measurement.json']);
+});
+
+test('a Windows Chromium under a LocalAppData inside the planted home leaves no path in either file', async t => {
+  const dir = useProject(t);
+  const localAppData = path.win32.join(WIN_HOME, 'AppData', 'Local');
+  const app = path.win32.join(localAppData, 'Google', 'Chrome', 'Application');
+  const { deps } = fakeMachine({
+    cwd: dir, platform: 'win32', env: { LocalAppData: localAppData },
+    files: { [path.win32.join(app, 'chrome.exe')]: '' },
+    dirs: { [app]: ['120.0.1.2'], [path.win32.join(app, '120.0.1.2')]: [] },
+    overrides: { cpus: () => [{ model: 'Fake CPU for fakeuser on FAKE-HOST' }] },
+  });
+  const result = await specs.runCli(['collect', '--refresh'], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.deepEqual(tool(writtenJson(dir), 'chromium'), { name: 'chromium', status: 'present', version: '120.0.1.2' });
+  for (const ext of ['json', 'md']) {
+    const output = fs.readFileSync(sheetPath(dir, ext), 'utf8').toLowerCase();
+    for (const token of ['fakeuser', 'FAKE-HOST', WIN_HOME, 'appdata', 'chrome.exe', 'google\\chrome']) assert.ok(!output.includes(token.toLowerCase()), `${ext}: leaked ${token}`);
+  }
+});
 
 test('collect --addendum refuses a file outside the project and writes nothing', async t => {
   const dir = useProject(t);
@@ -702,15 +848,39 @@ test('collect --addendum refuses a symlink even to an input inside the project a
   assert.deepEqual(listing(dir), before);
 });
 
-test('every runner invocation uses a command, an argument array, and a bounded timeout', async () => {
-  const { deps, calls } = linuxNvidia();
-  await specs.collectSpecs(deps, { budgetMs: 1500 });
-  assert.ok(calls.length > 0);
-  for (const { cmd, args, options } of calls) {
-    assert.equal(typeof cmd, 'string');
-    assert.doesNotMatch(cmd, /\s|[;&|]/);
-    assert.ok(Array.isArray(args) && args.every(arg => typeof arg === 'string'), cmd);
-    assert.ok(options.timeoutMs > 0 && options.timeoutMs <= 1500, cmd);
+test('every runner invocation uses a command, an argument array, and a bounded timeout on every platform', async () => {
+  const machines = {
+    'linux NVIDIA': () => linuxNvidia(),
+    'linux without NVIDIA': () => fakeMachine({
+      cpuinfo: 'linux/cpuinfo-x86.txt', files: { [VULKAN_LOADER]: '' },
+      commands: [fixtureCommand('lspci', [], 'linux/lspci.txt'), fixtureCommand('rocminfo', [], 'linux/rocminfo.txt')],
+    }),
+    'windows NVIDIA': () => fakeMachine({
+      platform: 'win32',
+      commands: [fixtureCommand('nvidia-smi', NVIDIA_ARGS, 'windows/nvidia-smi.txt'), fixtureCommand('pwsh', PS_ARGS, 'windows/pwsh-cpu-flags.txt')],
+    }),
+    'windows CIM': () => fakeMachine({ platform: 'win32', commands: [fixtureCommand('powershell', [...PS_ARGS, CIM_SCRIPT], 'windows/cim-video.txt')] }),
+    'macOS arm64': () => fakeMachine({
+      platform: 'darwin', arch: 'arm64',
+      commands: [fixtureCommand('/usr/sbin/sysctl', ARM_SYSCTL_ARGS, 'macos/sysctl-arm.txt'), fixtureCommand('system_profiler', PROFILER_ARGS, 'macos/system_profiler-arm.txt')],
+    }),
+    'macOS x64': () => fakeMachine({
+      platform: 'darwin',
+      commands: [fixtureCommand('/usr/sbin/sysctl', X64_SYSCTL_ARGS, 'macos/sysctl-x64.txt'), fixtureCommand('system_profiler', PROFILER_ARGS, 'macos/system_profiler-x64.txt')],
+    }),
+  };
+  for (const [label, make] of Object.entries(machines)) {
+    const { deps, calls } = make();
+    await specs.collectSpecs(deps, { budgetMs: 1500 });
+    assert.ok(calls.length > 0, label);
+    for (const { cmd, args, options } of calls) {
+      assert.equal(typeof cmd, 'string', label);
+      // An absolute application path (such as "/Applications/Google Chrome.app/...") may hold spaces; a bare command may not.
+      assert.doesNotMatch(cmd, /[;&|]/, `${label}: ${cmd}`);
+      if (!/^(?:\/|[A-Za-z]:\\)/.test(cmd)) assert.doesNotMatch(cmd, /\s/, `${label}: ${cmd}`);
+      assert.ok(Array.isArray(args) && args.every(arg => typeof arg === 'string'), `${label}: ${cmd}`);
+      assert.ok(options.timeoutMs > 0 && options.timeoutMs <= 1500, `${label}: ${cmd}`);
+    }
   }
 });
 

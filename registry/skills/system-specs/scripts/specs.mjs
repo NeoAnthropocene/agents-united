@@ -284,7 +284,8 @@ const answered = result => result.status === 'ok' && result.code === 0;
 function interpret(result, entry) {
   if (result.status === 'missing') return { status: 'absent', version: null };
   if (result.status !== 'ok') return { status: 'not determined', version: null };
-  const version = parseVersion(result.out, entry.parse);
+  const parsed = parseVersion(result.out, entry.parse);
+  const version = validVersion(parsed) ? parsed : null; // the sheet's own bound, so a collected sheet always validates
   if (result.code === 0) return entry.needVersion && !version ? { status: 'absent', version: null } : { status: 'present', version };
   return entry.needVersion ? { status: 'absent', version: null } : { status: 'not determined', version: null };
 }
@@ -342,7 +343,7 @@ function probeBrowserFiles(deps, entry) {
   if (!file) return { status: 'absent', version: null };
   const dir = path.win32.dirname(file);
   const siblings = safely(() => deps.readDir(dir), []);
-  const versions = siblings.filter(name => /^\d+(?:\.\d+){3}$/.test(name) && deps.isDir(path.win32.join(dir, name)));
+  const versions = safely(() => siblings.filter(name => /^\d+(?:\.\d+){3}$/.test(name) && Boolean(deps.isDir?.(path.win32.join(dir, name)))), []);
   return { status: 'present', version: versions.sort(compareBrowserVersions).at(-1) ?? null };
 }
 
@@ -424,7 +425,7 @@ function unifiedMemoryOf(family, arch) {
 
 /** Classify familiar GPU model names without inferring a kind for unfamiliar hardware. */
 function gpuKind(name) {
-  if (/\b(?:NVIDIA|GeForce|Quadro|RTX|Tesla|Radeon (?:RX|Pro)|FirePro|Instinct|Intel(?:\(R\)| Corporation)? Arc)\b/i.test(name)) return 'dedicated';
+  if (/\b(?:NVIDIA|GeForce|Quadro|RTX|Tesla|Radeon(?:\(TM\))? (?:RX|Pro)|FirePro|Instinct|Intel(?:\(R\)| Corporation)? Arc)\b/i.test(name)) return 'dedicated';
   if (/\b(?:Intel(?:\(R\)| Corporation)? (?:UHD|Iris|HD Graphics)|Radeon(?:\(TM\))? Graphics|Vega \d+ Graphics|Adreno|Mali|Apple M\d+)\b/i.test(name)) return 'integrated';
   return 'not determined';
 }
@@ -534,8 +535,8 @@ function readComfyUi(deps, home) {
     const folder = flavor.join(root, 'ComfyUI');
     if (deps.isFile?.(flavor.join(folder, 'main.py')) && deps.isDir?.(flavor.join(folder, 'comfy'))) {
       const text = optionalFile(deps, flavor.join(folder, 'comfyui_version.py'));
-      const version = /^\s*__version__\s*=\s*(['"])(\d+(?:\.\d+)*)\1/m.exec(text ?? '')?.[2] ?? null;
-      return { status: 'found', via: 'folder', version };
+      const version = /^\s*__version__\s*=\s*(['"])([\d.]+)\1/m.exec(text ?? '')?.[2] ?? null;
+      return { status: 'found', via: 'folder', version: validVersion(version) ? version : null };
     }
   }
   const config = comfyDesktopConfig(deps, home);
@@ -722,7 +723,7 @@ const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const sameKeys = (v, keys) => isObject(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 const isClean = v => typeof v === 'string' && v !== '' && v === cleanText(v);
 const nullOrInt = (v, max) => v === null || (Number.isInteger(v) && v >= 1 && v <= max);
-const validVersion = v => v === null || (typeof v === 'string' && /^\d+(\.\d+){0,3}$/.test(v));
+const validVersion = v => v === null || (typeof v === 'string' && v.length <= 32 && /^\d+(\.\d+){0,3}$/.test(v));
 const validTimestamp = v => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) && Number.isFinite(Date.parse(v));
 const validBy = v => isClean(v) && v.length <= 60;
 const validFreeMemory = v => nullOrInt(v, 1 << 20);
@@ -730,7 +731,7 @@ const validUnifiedMemory = v => v === null || typeof v === 'boolean';
 
 /** Tool and shell readings share the same status and version rules. */
 function validReading(value) {
-  return STATUSES.has(value.status) && validVersion(value.version);
+  return STATUSES.has(value.status) && (value.status === 'present' ? validVersion(value.version) : value.version === null);
 }
 
 /** A known flags list is a subset of CPU_FLAGS in allowlist order. */
@@ -753,15 +754,15 @@ function validGpus(value, legacy = false) {
 function validComfyUi(value) {
   if (!sameKeys(value, ['status', 'via', 'version'])) return false;
   if (value.status !== 'found') return ['not found', 'not determined'].includes(value.status) && value.via === null && value.version === null;
-  return COMFY_SOURCES.has(value.via) && (value.version === null
-    || (value.via === 'folder' && typeof value.version === 'string' && /^\d+(?:\.\d+)*$/.test(value.version)));
+  return COMFY_SOURCES.has(value.via) && (value.version === null || (value.via === 'folder' && validVersion(value.version)));
 }
 
 /** Metadata records distinct allowlisted fields and the specialist's display name and measurement time. */
 function validAddendumMetadata(value) {
   return value === null || (sameKeys(value, ['by', 'measuredAt', 'fields']) && validBy(value.by) && validTimestamp(value.measuredAt)
-    && Array.isArray(value.fields) && value.fields.length > 0 && new Set(value.fields).size === value.fields.length
-    && Array.from(value.fields).every(name => ADDENDUM_FIELDS.includes(name)));
+    && Array.isArray(value.fields) && value.fields.length > 0 && value.fields.length <= 20 && new Set(value.fields).size === value.fields.length
+    && Array.from(value.fields).every(name => ADDENDUM_FIELDS.includes(name))
+    && value.fields.every((name, i) => i === 0 || ADDENDUM_FIELDS.indexOf(value.fields[i - 1]) < ADDENDUM_FIELDS.indexOf(name)));
 }
 
 const SHEET_KEYS_V3 = ['schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'gpus', 'freeDiskGiB', 'shells', 'tools', 'fingerprint'];
@@ -808,7 +809,7 @@ function decodeSheet(x, schema) {
   const tools = x.tools.map(entry);
   if (legacy) tools.push(...TOOL_NAMES.slice(TOOL_NAMES_V3.length).map(name => ({ name, status: 'not determined', version: null })));
   return {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: schema,
     collectedAt: x.collectedAt,
     os: { family: o.family, environment: o.environment, name: o.name, distribution: o.distribution, release: o.release, architecture: o.architecture, wsl: o.wsl },
     cpu: { model: x.cpu.model, logicalCores: x.cpu.logicalCores, flags: legacy || x.cpu.flags === null ? null : [...x.cpu.flags] },
@@ -1238,7 +1239,8 @@ function readAddendum(io, deps, cwd, input) {
   const ctx = scrubContext(deps);
   for (const [name, field] of entries) {
     if (!Object.hasOwn(ADDENDUM_VALIDATORS, name)) return { error: `unknown --addendum field "${addendumLabel(name, ctx)}"` };
-    if (!ADDENDUM_VALIDATORS[name](field)) return { error: `invalid --addendum value for ${name}` };
+    // A specialist only reports what it measured; an unknown value would overwrite earlier provenance for nothing.
+    if (!ADDENDUM_VALIDATORS[name](field) || isUnknown(field)) return { error: `invalid --addendum value for ${name}` };
   }
   const { fields, measuredAt } = value;
   if (fields.gpus) fields.gpus = fields.gpus.map(g => ({ ...g, name: addendumGpuName(g.name, ctx) }));
