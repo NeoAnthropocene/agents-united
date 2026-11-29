@@ -89,7 +89,7 @@ The [Claude Code reference for `mcp-setup`](../../registry/skills/mcp-setup/refe
 
 3. **The test checks both directions.**
    - **List to text.** Every `usedBy.path` exists and contains its exact `match`.
-   - **Text to list.** The scanner reads `registry/skills/**` and `registry/hosts/*/skills/**`. It looks for `name@version`, `name==version`, quoted dependency map entries such as `"name": "version"` in JSON or script files, and `*_VERSION` or `PIN` constants in script files. Every hit must be covered at that path by a `usedBy` of a `current` or `candidate` entry or by an exemption.
+   - **Text to list.** The scanner reads `registry/skills/**` and `registry/hosts/*/skills/**` for `name@version`, `name==version`, quoted dependency map entries in JSON or scripts, and `VERSION` or `PIN` constants (including prefixed names) and `*_VERSIONS` arrays in scripts. A hit is covered at its path when an exemption contains the whole hit as a token, or when a `current` or `candidate` entry has the exact version, a `usedBy` at that path, and either a whole-token occurrence of the hit in `usedBy.match` or the hit's name in `name` or `packages`.
 
    Changing a pin on either side alone turns the test red. The test also checks the schema, fails when a `current` or `candidate` entry's `nextReview` is more than 30 days in the past, and checks that the generated page equals the script's output. The scanner misses bare version numbers in prose, such as "Remotion 4.0.539". Those are covered only when an entry names the text in `usedBy`.
 

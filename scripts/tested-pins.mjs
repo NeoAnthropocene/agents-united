@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const LIST = 'registry/tested-pins.json';
@@ -56,10 +57,23 @@ function isInside(root, file) {
   return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
 
+/** Require token boundaries at the alphanumeric ends of a literal match. */
+function containsToken(haystack, needle) {
+  const checkStart = /^[0-9A-Za-z]/.test(needle);
+  const checkEnd = /[0-9A-Za-z]$/.test(needle);
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
+    const end = at + needle.length;
+    if (checkStart && /(?:[0-9A-Za-z_]|\d\.)$/.test(haystack.slice(Math.max(0, at - 2), at))) continue;
+    if (checkEnd && /^(?:[0-9A-Za-z_+-]|\.[0-9A-Za-z])/.test(haystack.slice(end, end + 2))) continue;
+    return true;
+  }
+  return false;
+}
+
 function validatePin(kind, pin, minAgeDays, check) {
   if (!check(isObject(pin), 'pin must be an object')) return;
   const valueKey = PIN_VALUES[kind];
-  if (valueKey && !(kind === 'hf-file' && pin.stackRef !== undefined)) {
+  if (valueKey) {
     check(isText(pin[valueKey]), 'pin.' + valueKey + ' must be a non-empty string');
   }
   if (['npm', 'pypi', 'github-release'].includes(kind) || minAgeDays !== undefined || pin.publishedAt !== undefined) {
@@ -76,14 +90,10 @@ function validatePin(kind, pin, minAgeDays, check) {
     }
   }
   if (kind === 'hf-file') {
-    if (pin.stackRef !== undefined) {
-      check(isText(pin.stackRef) && ['revision', 'path', 'bytes', 'sha256'].every(key => !Object.hasOwn(pin, key)),
-        'pin.stackRef must be a non-empty string and replaces the file fields');
-    } else {
-      check(isText(pin.path), 'pin.path must be a non-empty string');
-      check(isCount(pin.bytes), 'pin.bytes must be a non-negative integer');
-      check(isSha256(pin.sha256), 'pin.sha256 must be a SHA-256 hash');
-    }
+    check(!Object.hasOwn(pin, 'stackRef'), 'pin.stackRef is reserved until Plan 053 TRI-2 settles its shape');
+    check(isText(pin.path), 'pin.path must be a non-empty string');
+    check(isCount(pin.bytes), 'pin.bytes must be a non-negative integer');
+    check(isSha256(pin.sha256), 'pin.sha256 must be a SHA-256 hash');
   }
   if (kind === 'remote-service') {
     check(isDate(pin.readOn), 'pin.readOn must be a valid YYYY-MM-DD date');
@@ -96,7 +106,7 @@ function validatePin(kind, pin, minAgeDays, check) {
 /**
  * Validate the list and its Skill references. Review staleness is checked separately.
  * @param {unknown} list
- * @param {{ root: string, today: Date }} options
+ * @param {{ root: string }} options
  * @returns {string[]}
  */
 export function validateList(list, { root }) {
@@ -125,16 +135,7 @@ export function validateList(list, { root }) {
       check(false, 'cannot read ' + file);
       return;
     }
-    check(containsWhole(text, match), file + ' is missing match ' + JSON.stringify(match));
-  }
-
-  // A match that ends in a version character must not run on into a longer version (`0.1.0-beta.2` inside `0.1.0-beta.20`).
-  function containsWhole(text, match) {
-    const tail = /[0-9A-Za-z]$/.test(match) ? /^(?:[0-9A-Za-z-]|\.[0-9A-Za-z])/ : null;
-    for (let at = text.indexOf(match); at !== -1; at = text.indexOf(match, at + 1)) {
-      if (!tail || !tail.test(text.slice(at + match.length, at + match.length + 2))) return true;
-    }
-    return false;
+    check(containsToken(text, match), file + ' is missing match ' + JSON.stringify(match));
   }
 
   const checkList = checkAt(LIST);
@@ -158,7 +159,7 @@ export function validateList(list, { root }) {
       check(isText(entry.name), 'name must be a non-empty string');
       check(isHttps(entry.source), 'source must be an HTTPS URL');
       check(isObject(entry.licence) && isText(entry.licence.spdx), 'licence.spdx must be a non-empty string');
-      if (entry.licence?.note !== undefined) check(typeof entry.licence.note === 'string', 'licence.note must be a string');
+      if (entry.licence?.note !== undefined) check(isText(entry.licence.note), 'licence.note must be a non-empty string');
       if (entry.licence?.spdx === 'NOASSERTION') check(isText(entry.licence.note), 'licence NOASSERTION requires a note');
       if (entry.packages !== undefined) {
         check(Array.isArray(entry.packages) && entry.packages.every(isText), 'packages must be an array of package names');
@@ -166,7 +167,7 @@ export function validateList(list, { root }) {
       if (entry.status === 'held') {
         check(isText(entry.notes), 'held entries must record the refusal reason in notes');
       } else if (entry.notes !== undefined) {
-        check(typeof entry.notes === 'string', 'notes must be a string');
+        check(isText(entry.notes), 'notes must be a non-empty string');
       }
       check(isDate(entry.nextReview), 'nextReview must be a valid YYYY-MM-DD date');
 
@@ -177,8 +178,10 @@ export function validateList(list, { root }) {
         'checked.evidence must be an array of non-empty evidence strings') && entry.status === 'current') {
         check(checked.evidence.length > 0, 'checked.evidence must include evidence for a current pin');
       }
-      check(isObject(policy) && ['weekly', 'monthly'].includes(policy.cadence), 'policy.cadence must be weekly or monthly');
-      if (entry.kind === 'npm' || entry.kind === 'pypi') {
+      const isRegistryPackage = entry.kind === 'npm' || entry.kind === 'pypi';
+      const cadence = isRegistryPackage ? 'weekly' : 'monthly';
+      check(isObject(policy) && policy.cadence === cadence, 'policy.cadence must be ' + cadence + ' for ' + entry.kind);
+      if (isRegistryPackage) {
         check(isCount(minAgeDays) && minAgeDays >= 14, 'policy.minAgeDays must be an integer of at least 14 for npm and pypi');
       } else if (entry.kind === 'github-release' && entry.name === 'leejet/stable-diffusion.cpp') {
         check(isCount(minAgeDays) && minAgeDays >= 7, 'policy.minAgeDays must be an integer of at least 7 for leejet/stable-diffusion.cpp');
@@ -202,9 +205,8 @@ export function validateList(list, { root }) {
         for (const use of entry.usedBy) {
           if (!check(isObject(use), 'usedBy must contain objects with path and match')) continue;
           checkReference(use.path, use.match, check);
-          // A remote service or stackRef-only entry has no local pinned value.
           if (isText(value) && isText(use.match)) {
-            check(use.match.includes(value), use.path + ': usedBy.match must contain the pin ' + value);
+            check(containsToken(use.match, value), use.path + ': usedBy.match must contain the pin ' + value);
           }
         }
       }
@@ -228,20 +230,26 @@ export function staleEntries(list, today, days = 30) {
     .map(entry => entry.id);
 }
 
-export const VERSION = String.raw`\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z][0-9A-Za-z.-]*|(?:a|b|rc|\.post|\.dev)\d+)?`;
-const TEXT_EXTENSIONS = new Set(['.md', '.json', '.js', '.mjs', '.cjs', '.ts', '.py', '.yaml', '.yml', '.toml', '.txt']);
+export const VERSION = String.raw`\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*|(?:a|b|rc|\.post|\.dev)\d+)?(?:\+[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?`;
 const JS_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts']);
-const AT_PIN = String.raw`(?<![#\w@/.-])(@?[a-z0-9][\w.-]*(?:/[\w.-]+)?)@(${VERSION})(?![\w.])`;
-const EQUALS_PIN = String.raw`([A-Za-z0-9][\w.-]*)==v?(${VERSION})(?![\w.])`;
+const TEXT_EXTENSIONS = new Set([
+  ...JS_EXTENSIONS, '.md', '.json', '.py', '.yaml', '.yml', '.toml', '.txt', '.sh', '.ps1', '.bat', '.cmd', '.jsx', '.tsx',
+]);
+const AT_PIN = String.raw`(?<![#\w@.-])((?:@[A-Za-z0-9][\w.-]*/)?[A-Za-z0-9][\w.-]*)@(${VERSION})(?!\w|\.[0-9A-Za-z])`;
+const EQUALS_PIN = String.raw`([A-Za-z0-9][\w.-]*)==v?(${VERSION})(?!\w|\.[0-9A-Za-z])`;
 const DEPENDENCY_PIN = String.raw`["']?(@?[A-Za-z0-9][\w./-]*)["']?\s*:\s*["'](${VERSION})["']`;
 const CONSTANT_PIN = String.raw`\b((?:[A-Z][A-Z0-9_]*_)?(?:VERSION|PIN))\s*=\s*["'](${VERSION})["']`;
+const QUOTED_STRING = String.raw`"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'`;
+const VERSION_ARRAY = new RegExp(String.raw`\b([A-Z][A-Z0-9_]*_VERSIONS)\s*=\s*(?:Object\.freeze\(\s*)?\[((?:[^"'\]]|${QUOTED_STRING})*)\]`, 'dgs');
+const EXACT_VERSION = new RegExp('^' + VERSION + '$');
 
-/** Find literal download pins, dependency map values, and version constants in one file. */
+/** Find literal download pins, dependency map values, and version constants and arrays in one file. */
 export function findPinStrings(text, file) {
   const extension = path.extname(file).toLowerCase();
+  const hasConstants = extension === '.py' || JS_EXTENSIONS.has(extension);
   const patterns = [AT_PIN, EQUALS_PIN];
   if (extension === '.json' || JS_EXTENSIONS.has(extension)) patterns.push(DEPENDENCY_PIN);
-  if (extension === '.py' || JS_EXTENSIONS.has(extension)) patterns.push(CONSTANT_PIN);
+  if (hasConstants) patterns.push(CONSTANT_PIN);
 
   const hits = [];
   for (const pattern of patterns) {
@@ -249,6 +257,17 @@ export function findPinStrings(text, file) {
       const [text, name, version] = match;
       if (pattern === DEPENDENCY_PIN && name === 'version') continue;
       hits.push({ name, version, text, index: match.index });
+    }
+  }
+  if (hasConstants) {
+    for (const array of text.matchAll(VERSION_ARRAY)) {
+      const [, name, elements] = array;
+      const [start] = array.indices[2];
+      for (const literal of elements.matchAll(new RegExp(QUOTED_STRING, 'gs'))) {
+        const [text] = literal;
+        const version = text.slice(1, -1);
+        if (EXACT_VERSION.test(version)) hits.push({ name, version, text, index: start + literal.index });
+      }
     }
   }
   return hits.sort((left, right) => left.index - right.index);
@@ -283,12 +302,14 @@ export function scanSkillText(root) {
   return hits;
 }
 
-/** A reference covers a hit in the same file only at the exact pinned version. */
+/** Require the exact version and a name, package alias or literal match in the same file. */
 export function uncoveredHits(list, hits) {
   const active = list.entries.filter(isInUse);
   return hits.filter(hit =>
-    !list.exemptions.some(exemption => exemption.path === hit.path && exemption.text.includes(hit.text))
-    && !active.some(entry => pinnedValue(entry) === hit.version && entry.usedBy.some(use => use.path === hit.path)));
+    !list.exemptions.some(exemption => exemption.path === hit.path && containsToken(exemption.text, hit.text))
+    && !active.some(entry => pinnedValue(entry) === hit.version && entry.usedBy.some(use =>
+      use.path === hit.path && (containsToken(use.match, hit.text)
+        || entry.name === hit.name || entry.packages?.includes(hit.name)))));
 }
 
 const cell = (value = '') => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -313,7 +334,7 @@ export function renderPage(list) {
       cell(pinnedValue(entry)),
       cell(entry.status),
       cell(entry.licence.note ? entry.licence.spdx + ' (' + entry.licence.note + ')' : entry.licence.spdx),
-      cell(entry.pin.publishedAt),
+      cell(entry.kind === 'remote-service' ? entry.pin.readOn : entry.pin.publishedAt),
       cell(entry.checked.on),
       cell(entry.nextReview),
       [...new Set(entry.usedBy.map(use => use.path))].map(cell).join('<br>'),
@@ -334,7 +355,7 @@ function main(argv) {
   const page = path.join(root, PAGE);
   try {
     const list = JSON.parse(readText(path.join(root, LIST)));
-    const errors = validateList(list, { root, today: new Date() });
+    const errors = validateList(list, { root });
     if (argv[0] === '--check' && errors.length === 0) {
       for (const hit of uncoveredHits(list, scanSkillText(root))) {
         errors.push(hit.path + ': uncovered pin ' + hit.text);
@@ -361,4 +382,16 @@ function main(argv) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+function isCli() {
+  if (!process.argv[1]) return false;
+  try {
+    const invokedPath = fs.realpathSync(process.argv[1]);
+    const modulePath = fs.realpathSync(fileURLToPath(import.meta.url));
+    if (process.platform === 'win32') return invokedPath.toLowerCase() === modulePath.toLowerCase();
+    return invokedPath === modulePath;
+  } catch {
+    return false;
+  }
+}
+
+if (isCli()) process.exitCode = main(process.argv.slice(2));

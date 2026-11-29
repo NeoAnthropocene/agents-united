@@ -342,6 +342,10 @@
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
           "match": "`4.0.541` each"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`4.0.541` for new setups"
         }
       ],
       "checked": {
@@ -386,6 +390,14 @@
         {
           "path": "registry/skills/remotion-production/assets/license-review.example.json",
           "match": "\"remotionVersion\": \"4.0.540\""
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "`4.0.540`"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`4.0.540`"
         }
       ],
       "checked": {
@@ -431,6 +443,10 @@
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
           "match": "retained `4.0.539`"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "Existing `4.0.539`"
         }
       ],
       "checked": {
@@ -470,11 +486,15 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/scripts/project.mjs",
-          "match": "react: '19.0.0'"
+          "match": "react: '19.0.0', 'react-dom': '19.0.0'"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
           "match": "`19.0.0`"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "| `react`, `react-dom` | `19.0.0` each |"
         }
       ],
       "checked": {
