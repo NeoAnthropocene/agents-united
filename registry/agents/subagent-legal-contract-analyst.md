@@ -35,6 +35,7 @@ hooks:
 skills:
   - technical-documentation
   - git-guardrails
+  - contract-clause-review
 mcpServers:
   - name: markitdown
 ---
