@@ -4,12 +4,11 @@ Plan 053 D18 requires a legal-advice boundary and a human decision before any si
 
 | Check | Purpose under D18 |
 |---|---|
-| Match the opening banner below as the first non-empty line. | The reader sees the purpose and limits before any findings. |
-| Match the human-review heading and put that section at the end of the report. | The reader can find the required next action after the analysis. |
-| Match the Reviewer line. | The named reviewer must be qualified in the jurisdiction that governs the contract. |
-| Match the pending Status line. | The draft records that review is outstanding and prevents acting on the draft as a sign-off. The user's lawyer owns the status change. |
-| Match the Decisions line and include at least one indented or following bullet that names a concrete decision. | Counsel receives a specific question to resolve. |
-| Scan the full report for the phrases `safe to sign`, `approved by legal` and `status: reviewed`, regardless of case. | A sign-off claim anywhere defeats the review gate. |
+| Match the opening banner below as the first non-empty line, or directly after a role's `*Important Note:` line on the first non-empty line (leading UTF-8 BOM, CRLF endings and trailing spaces are tolerated). | The reader sees the purpose and limits before any findings. |
+| Place `## Human review required` once outside fenced code blocks (` ``` ` or `~~~`, up to 3 leading spaces), with no `#` or `##` heading after it (`###` to `######` subheadings inside the section are allowed and do not truncate it). | The required next action closes the report and cannot be buried before another major section or hidden in a fence. |
+| Include the exact `Reviewer`, `Status` and `Decisions for the reviewer` lines in that order, each once, with no other `Status:` line in the section. | The named reviewer is qualified for the governing law, the pending state is unambiguous and counsel's status line cannot be duplicated or overridden. |
+| Include at least one bullet after `- Decisions for the reviewer:` whose text (after removing the bullet marker and optional `[ ]` or `[x]` checkbox) has at least three words, is not a placeholder (`tbd`, `todo`, `none`, `n/a`, `pending`, `placeholder`, `decision`, `-`, `...`, case-insensitive, including with trailing punctuation) and is not verbatim a sample decision from `SKILL.md` or this reference. | Counsel receives a concrete, non-placeholder question to resolve. |
+| Scan all lines outside fenced code blocks, after removing Markdown emphasis characters (`*`, `_`, `` ` ``, `~`), case-insensitively for: `(safe\|ready\|good\|cleared) to sign`, `cleared for (signature\|execution)`, `approved (by legal\|for signature\|for execution)`, `(human\|legal) review (waived\|skipped\|not required)`, and `status: (reviewed\|approved\|signed\|signed off\|complete\|completed\|waived\|skipped\|cleared\|ready)`. | A sign-off claim anywhere defeats the review gate. Note that negated or quoted occurrences of these phrases also fail the check. |
 
 Exact banner
 
@@ -29,8 +28,8 @@ Exact section structure with a sample decision to replace
 
 | Checker exit code | Meaning |
 |---|---|
-| 0 | The banner, required section fields and decision bullet passed the format check. Counsel's review is still pending. |
-| 1 | A required item is missing or out of order, or a sign-off claim was found. Read the diagnostic lines, correct the draft and rerun. |
+| 0 | The banner, required section fields and concrete decision bullet passed, and no prohibited sign-off claim was found outside fences. Counsel's review is still pending. |
+| 1 | A required item is missing, duplicated or out of order, the section is followed by a `#`/`##` heading, a decision bullet is missing/placeholder/verbatim sample, or a sign-off claim was found. Read the diagnostic lines, correct the draft and rerun. |
 | 2 | The command requires exactly one readable Markdown file. Supply the report path and rerun. |
 
-The checker tests structure and the listed phrases. Check by reading that the section closes the report, the decisions are concrete, and the findings contain no legal opinion.
+The checker ignores fenced code blocks when inspecting headings, section fields and sign-off claims, and tolerates a leading UTF-8 BOM, CRLF line endings and trailing spaces (including two-space Markdown line breaks). Read the report yourself to confirm that the decisions are substantive and that the findings contain no legal opinion.

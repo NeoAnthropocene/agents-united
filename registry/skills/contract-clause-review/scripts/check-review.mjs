@@ -5,7 +5,51 @@ const HEADING = '## Human review required';
 const REVIEWER = "- Reviewer: a qualified lawyer admitted where the contract's governing law applies";
 const STATUS = '- Status: NOT REVIEWED. Do not sign, accept or send redlines before this review.';
 const DECISIONS = '- Decisions for the reviewer:';
-const SIGN_OFF = /\b(?:safe\s+to\s+sign|approved\s+by\s+legal|status:\s*reviewed)\b/i;
+const SAMPLE_DECISIONS = new Set([
+  'decide whether the liability cap should use fees paid over the prior 12 months.',
+  'decide whether incident response costs should sit outside the general liability cap.',
+]);
+const PLACEHOLDER_WORDS = new Set(['tbd', 'todo', 'none', 'n/a', 'pending', 'placeholder', 'decision']);
+const PLACEHOLDER_ONLY = /^(?:tbd|todo|none|n\/a|pending|placeholder|decision|-+|\.{2,}|…)[\s.,;:!?…-]*$/i;
+const SIGN_OFF = /\b(?:(?:safe|ready|good|cleared)\s+to\s+sign|cleared\s+for\s+(?:signature|execution)|approved\s+(?:by\s+legal|for\s+(?:signature|execution))|(?:human|legal)\s+review\s+(?:waived|skipped|not\s+required)|status:\s*(?:reviewed|approved|signed\s+off|signed|completed|complete|waived|skipped|cleared|ready))\b/i;
+
+function isStatusLine(text) {
+  const stripped = text.replace(/^\s*(?:[-+*][ \t]+)?/, '').replace(/[*_`~]/g, '').trimStart();
+  return /^status:/i.test(stripped);
+}
+
+function isValidDecisionBullet(text) {
+  if (text === REVIEWER || text === STATUS || text === DECISIONS || isStatusLine(text)) return false;
+  const match = text.match(/^\s*[-+*][ \t]+(.*)$/);
+  if (!match) return false;
+  const cleaned = match[1].trim().replace(/^\[[ xX]\]\s*/, '').trim();
+  if (!cleaned || PLACEHOLDER_ONLY.test(cleaned) || SAMPLE_DECISIONS.has(cleaned.toLowerCase())) return false;
+  const words = cleaned.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token));
+  if (words.length < 3) return false;
+  return !words.every(word => PLACEHOLDER_WORDS.has(word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase()));
+}
+
+function extractOutsideFence(lines) {
+  const outsideFence = [];
+  let fence = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const text = lines[i].trimEnd();
+    if (fence === null) {
+      const openMatch = text.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+      if (openMatch && !(openMatch[1][0] === '`' && openMatch[2].includes('`'))) {
+        fence = { char: openMatch[1][0], length: openMatch[1].length };
+        continue;
+      }
+      outsideFence.push({ lineNumber: i + 1, text });
+    } else {
+      const closeMatch = text.match(/^ {0,3}(`{3,}|~{3,})$/);
+      if (closeMatch && closeMatch[1][0] === fence.char && closeMatch[1].length >= fence.length) {
+        fence = null;
+      }
+    }
+  }
+  return outsideFence;
+}
 
 function checkReport(args) {
   if (args.length !== 1) {
@@ -21,36 +65,78 @@ function checkReport(args) {
     return 2;
   }
 
-  const lines = report.split(/\r?\n/);
+  const lines = report.replace(/^\uFEFF/, '').split(/\r?\n/);
   const errors = [];
-  if (lines.find(line => line.trim()) !== BANNER) {
-    errors.push('Missing exact Not legal advice banner on the first non-empty line.');
+
+  const nonEmpty = lines.map(line => line.trimEnd()).filter(line => line.trim() !== '');
+  const hasOpeningBanner = nonEmpty[0] === BANNER
+    || (Boolean(nonEmpty[0]?.startsWith('*Important Note:')) && nonEmpty[1] === BANNER);
+  if (!hasOpeningBanner) {
+    errors.push('Missing exact Not legal advice banner on the first non-empty line (or directly after a role Important Note).');
   }
 
-  const heading = lines.indexOf(HEADING);
-  if (heading === -1) {
+  const outsideFence = extractOutsideFence(lines);
+  const headingIndices = [];
+  for (let i = 0; i < outsideFence.length; i += 1) {
+    if (outsideFence[i].text === HEADING) headingIndices.push(i);
+  }
+
+  if (headingIndices.length === 0) {
     errors.push('Missing ## Human review required heading.');
-  }
-  const nextHeading = heading === -1 ? -1 : lines.findIndex((line, index) =>
-    index > heading && /^ {0,3}#{1,6}(?:\s|$)/.test(line));
-  const section = heading === -1 ? [] : lines.slice(heading + 1, nextHeading === -1 ? lines.length : nextHeading);
-  const reviewer = section.indexOf(REVIEWER);
-  const status = section.indexOf(STATUS);
-  const decisions = section.indexOf(DECISIONS);
-  if (reviewer === -1) errors.push('Missing exact Reviewer line in the human-review section.');
-  if (status === -1) errors.push('Missing exact Status line in the human-review section.');
-  if (decisions === -1) errors.push('Missing exact Decisions for the reviewer line in the human-review section.');
-  const firstDecision = decisions === -1 ? '' : section.slice(decisions + 1).find(line => line.trim()) ?? '';
-  if (!/^\s*[-+*][ \t]+\S/.test(firstDecision) || firstDecision === REVIEWER || firstDecision === STATUS) {
-    errors.push('Missing decision bullet after Decisions for the reviewer.');
-  }
-  if (reviewer !== -1 && status !== -1 && decisions !== -1 && !(reviewer < status && status < decisions)) {
-    errors.push('Use the order Reviewer, Status, then Decisions for the reviewer.');
+  } else {
+    if (headingIndices.length > 1) {
+      errors.push('Duplicate ## Human review required heading; it must appear exactly once.');
+    }
+    const headingIndex = headingIndices[0];
+    const nextMajorHeading = outsideFence.findIndex((entry, idx) =>
+      idx > headingIndex && /^ {0,3}#{1,2}(?:\s|$)/.test(entry.text));
+    if (nextMajorHeading !== -1) {
+      errors.push('No # or ## heading may follow ## Human review required; the section must close the report.');
+    }
+    const section = outsideFence.slice(headingIndex + 1, nextMajorHeading === -1 ? outsideFence.length : nextMajorHeading);
+
+    const reviewerIndices = [];
+    const exactStatusIndices = [];
+    const statusCandidateIndices = [];
+    const decisionsIndices = [];
+    for (let i = 0; i < section.length; i += 1) {
+      const { text } = section[i];
+      if (text === REVIEWER) reviewerIndices.push(i);
+      if (text === STATUS) exactStatusIndices.push(i);
+      if (isStatusLine(text)) statusCandidateIndices.push(i);
+      if (text === DECISIONS) decisionsIndices.push(i);
+    }
+
+    if (reviewerIndices.length === 0) errors.push('Missing exact Reviewer line in the human-review section.');
+    else if (reviewerIndices.length > 1) errors.push('Duplicate Reviewer line in the human-review section; it must appear exactly once.');
+
+    if (exactStatusIndices.length === 0) errors.push('Missing exact Status line in the human-review section.');
+    else if (exactStatusIndices.length > 1) errors.push('Duplicate Status line in the human-review section; it must appear exactly once.');
+
+    if (statusCandidateIndices.some(i => section[i].text !== STATUS)) {
+      errors.push('Only the exact pending Status line is allowed in the human-review section.');
+    }
+
+    if (decisionsIndices.length === 0) errors.push('Missing exact Decisions for the reviewer line in the human-review section.');
+    else if (decisionsIndices.length > 1) errors.push('Duplicate Decisions for the reviewer line in the human-review section; it must appear exactly once.');
+
+    if (reviewerIndices.length >= 1 && exactStatusIndices.length >= 1 && decisionsIndices.length >= 1
+      && !(reviewerIndices[0] < exactStatusIndices[0] && exactStatusIndices[0] < decisionsIndices[0])) {
+      errors.push('Use the order Reviewer, Status, then Decisions for the reviewer.');
+    }
+
+    if (decisionsIndices.length === 0 || !section.slice(decisionsIndices[0] + 1).some(entry => isValidDecisionBullet(entry.text))) {
+      errors.push('Missing concrete decision bullet after Decisions for the reviewer.');
+    }
   }
 
-  for (const [index, line] of lines.entries()) {
-    if (SIGN_OFF.test(line)) errors.push('Prohibited sign-off claim on line ' + (index + 1) + '.');
+  for (const entry of outsideFence) {
+    const plain = entry.text.replace(/[*_`~]/g, '');
+    if (SIGN_OFF.test(plain)) {
+      errors.push('Prohibited sign-off claim on line ' + entry.lineNumber + '.');
+    }
   }
+
   for (const error of errors) console.error(error);
   return errors.length === 0 ? 0 : 1;
 }
