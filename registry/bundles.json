@@ -1804,7 +1804,6 @@
       ],
       "skills": [
         "security-audit",
-        "compliance-control-evidence-mapping",
         "test-driven-development",
         "systematic-debugging",
         "diagnosing-bugs",
@@ -1853,6 +1852,7 @@
       ],
       "skills": [
         "security-audit",
+        "compliance-control-evidence-mapping",
         "technical-documentation",
         "domain-modeling",
         "to-spec",

@@ -15,7 +15,7 @@ Prepare a qualified reviewer's assessment by showing which controls exist, which
 
 ## Execution Triggers
 
-Load for a control-to-requirement map, an evidence request list or a gap list for an audit or customer assurance request. If asked to confirm compliance or drop the review, decline and hand the decision to a qualified reviewer using the same banner and review section.
+Load for a control-to-requirement map, an evidence request list or a gap list for an audit or customer assurance request. If asked to confirm compliance or drop the review, decline and hand off the decision to a qualified reviewer using the same banner and review section.
 
 ## Input/Output Requirements
 
