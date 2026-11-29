@@ -1135,6 +1135,7 @@
         "component-library-management",
         "component-playground-setup",
         "content-calendar-strategy",
+        "contract-clause-review",
         "conversion-funnel-optimization",
         "copywriting-frameworks",
         "database-design",
@@ -1961,7 +1962,8 @@
         "to-tickets",
         "design-artifact-publishing",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "contract-clause-review"
       ],
       "version": "1.0.0",
       "planningLoop": {
