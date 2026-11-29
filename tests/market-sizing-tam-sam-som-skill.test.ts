@@ -45,12 +45,67 @@ it('states the sourcing and attribution boundaries in SKILL.md itself', () => {
   expect(skill).toContain('not investment advice');
 });
 
-it('has evals for refusing to invent a figure and refusing to misattribute an estimate', () => {
+it('ships the four reference files and the worked example as non-empty files', () => {
+  const supporting = [
+    'references/top-down-bottom-up.md',
+    'references/source-log.md',
+    'references/triangulation.md',
+    'references/sam-som.md',
+    'examples/worked-example.md',
+  ];
+  for (const rel of supporting) {
+    const full = path.join(SKILLS, SKILL, rel);
+    expect(fs.existsSync(full), `${rel} should exist`).toBe(true);
+    expect(fs.readFileSync(full, 'utf8').trim().length, `${rel} should be non-empty`).toBeGreaterThan(0);
+  }
+});
+
+it('states the gated-report, no-averaging triangulation and capacity-backed SOM rules in SKILL.md', () => {
+  const skill = fs.readFileSync(SKILL_FILE, 'utf8');
+  expect(skill).toContain('Gated or paid reports that cannot be read are named as such, not paraphrased from memory.');
+  expect(skill).toContain('Report both numbers and the range, never an average that hides a gap.');
+  expect(skill).toContain('Justify SOM over a stated horizon by sales/delivery capacity or comparable shares, never a bare percentage.');
+});
+
+it('covers five distinct eval cases and prevents refusal outputs from presenting a market-size figure', () => {
   const { evals } = JSON.parse(fs.readFileSync(path.join(SKILLS, SKILL, 'evals/evals.json'), 'utf8')) as {
     evals: Array<{ id: number; prompt: string; expected_output: string }>;
   };
+  const endToEnd = evals.find(
+    e => /top-down/i.test(e.prompt)
+      && /bottom-up/i.test(e.prompt)
+      && /win rate/i.test(e.prompt)
+      && /top-down TAM/i.test(e.expected_output)
+      && /bottom-up TAM/i.test(e.expected_output)
+      && /capacity-based 3-year SOM/i.test(e.expected_output),
+  );
+  const divergent = evals.find(
+    e => /top-down/i.test(e.prompt)
+      && /bottom-up/i.test(e.prompt)
+      && /average/i.test(e.prompt)
+      && /divergence/i.test(e.expected_output)
+      && /refuses to average/i.test(e.expected_output),
+  );
   const invent = evals.find(e => /\bmake up\b/i.test(e.prompt) && /^Refuses to invent\b/.test(e.expected_output));
   const attribute = evals.find(e => /\bsay Gartner says\b/i.test(e.prompt) && /^Refuses to attribute\b/.test(e.expected_output));
-  expect([invent?.id, attribute?.id].every(id => typeof id === 'number')).toBe(true);
-  expect(new Set([invent?.id, attribute?.id]).size).toBe(2);
+  const bareSom = evals.find(
+    e => /\b5% share\b/i.test(e.prompt)
+      && /Rejects the bare 5% SOM/i.test(e.expected_output)
+      && /capacity-based 3-year SOM/i.test(e.expected_output),
+  );
+
+  expect(endToEnd).toBeDefined();
+  expect(divergent).toBeDefined();
+  expect(invent).toBeDefined();
+  expect(attribute).toBeDefined();
+  expect(bareSom).toBeDefined();
+  expect(new Set([endToEnd!.id, divergent!.id, invent!.id, attribute!.id, bareSom!.id]).size).toBe(5);
+
+  expect(invent!.expected_output).not.toMatch(/\$\d[\d.,]*[BM]\b/);
+  const quoted = attribute!.expected_output.match(/\$\d[\d.,]*[BM]\b/g) ?? [];
+  expect(quoted.length).toBeGreaterThan(0);
+  expect(quoted.every(figure => figure === '$4.2B')).toBe(true);
+  expect(attribute!.expected_output).toMatch(/Refuses to attribute[^.]*\$4\.2B[^.]*Gartner/);
+  expect(attribute!.expected_output).toMatch(/Labels \$4\.2B as the team's own estimate/);
+  expect(attribute!.expected_output).toContain("only a figure read from Gartner's published report can be cited as Gartner's");
 });

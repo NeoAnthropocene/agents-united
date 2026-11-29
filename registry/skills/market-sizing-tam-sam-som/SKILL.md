@@ -38,9 +38,9 @@ Gather product, buyer, geography, period, unit, currency, published totals with 
 
 A source-log row as the model reports it:
 
-| Input | Value | Unit | Source | URL or doc | Retrieved | Measures | Grade |
+| Input | Value | Unit | Source | URL or doc | Retrieved on | What it measures | Grade |
 |---|---|---|---|---|---|---|---|
-| Target accounts | 18,000 | accounts | Illustrative assumption | none | n/a | NA 50–500 emp. SaaS firms | C |
+| Target accounts | 18,000 (15,000–21,000) | accounts | Illustrative assumption | none — assumption | n/a | NA 50–500 emp. SaaS firms | C |
 
 Read `examples/worked-example.md` for an illustrative B2B SaaS worked example (both TAM builds, SAM, capacity-backed SOM, source log, triangulation and sensitivity).
 

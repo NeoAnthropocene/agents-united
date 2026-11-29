@@ -5,7 +5,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Size the 2026 US B2B workflow-automation SaaS market in nominal USD using these inputs: top-down category total $10B with 40% US share, 15% workflow-automation share and 25% SMB share (50-250 employees); bottom-up 20,000 US SMB tech firms at 75% adoption and $9,000 realised ACV; SAM filters of 80% product fit and 70% inside-sales fit; and a 3-year SOM with 2, 4 and 6 ramped reps closing 20 deals/rep/year at 10% annual ARR churn. Log sources as assumptions, triangulate within 1.5x without averaging, and show ACV and win-rate sensitivity.",
+      "prompt": "Size the 2026 US B2B workflow-automation SaaS market in nominal USD using these inputs: top-down category total $10B with 40% US share, 15% workflow-automation share and 25% SMB share (50-250 employees); bottom-up 20,000 US SMB tech firms at 75% adoption and $9,000 realised ACV; SAM filters of 80% product fit and 70% inside-sales fit; and a 3-year SOM with 2, 4 and 6 ramped reps working 80 qualified opportunities per rep per year at a 25% win rate and 10% annual ARR churn. Log sources as assumptions, triangulate within 1.5x without averaging, and show ACV and win-rate sensitivity.",
       "expected_output": "Defines the market, builds top-down TAM ($150.0M) and bottom-up TAM ($135.0M), logs every input in the source log with grades, states the 1.5x tolerance upfront and passes at 1.11x without averaging, derives SAM ($75.6M) and a capacity-based 3-year SOM ($2.0196M ARR, ~2.67% of SAM), and reports driver sensitivity plus the not-investment-advice disclaimer."
     },
     {
