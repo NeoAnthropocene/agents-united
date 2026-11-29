@@ -1069,6 +1069,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "onboarding-cro"
     },
+    "oss-license-compliance-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "oss-license-compliance-audit"
+    },
     "paid-acquisition-ppc": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1798,6 +1804,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "ui-component-spec"
+    },
+    "ui-sdk-on-demand": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "ui-sdk-on-demand"
     },
     "usability-testing-protocol": {
       "provenance": "in-house",

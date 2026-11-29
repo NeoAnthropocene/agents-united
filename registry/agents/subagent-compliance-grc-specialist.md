@@ -19,6 +19,7 @@ skills:
   - compliance-control-evidence-mapping
   - domain-modeling
   - technical-documentation
+  - oss-license-compliance-audit
 mcpServers:
   - name: markitdown
   - name: github
