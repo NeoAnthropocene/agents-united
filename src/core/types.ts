@@ -764,6 +764,13 @@ export interface SkillFrontmatter {
   description: string;
   'disable-slash-command'?: boolean;
   disableSlashCommand?: boolean;
+  invocation?: 'user-only' | 'model-only';
+  activation?: { paths: string[] };
+  tools?: { allow: { script: string }[] };
+  arguments?: string[];
+  argumentHint?: string;
+  run?: 'isolated';
+  liveContext?: string[];
   metadata?: SkillMetadata;
 }
 
