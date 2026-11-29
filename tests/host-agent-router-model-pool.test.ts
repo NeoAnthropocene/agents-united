@@ -282,7 +282,7 @@ describe('the default tiers, as ordered lists', () => {
     const { tierEntries } = await lib();
     const [carbon, neon, opus, carbonMed, neonHigh, hydXHigh] = tierEntries(CFG.hosts.antigravity.tiers.high) as Any[];
     expect(carbon.model).toBe('gemini-pro-orchestrator');
-    expect(carbon.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(carbon.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(neon.model).toBe('gemini-pro-orchestrator-neon');
     expect(neon.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: 'gemini-4-hydrogen-high' });
     for (const e of [opus, carbonMed, neonHigh, hydXHigh]) expect(e.orchestrator).toBeUndefined();
@@ -347,7 +347,7 @@ describe('choosing the first entry that is in the pool', () => {
   it('Antigravity high auto-filters cleanly across Ultra, Pro, and Free/Student/Trial plans', async () => {
     const ultra = await plan('antigravity', 'high', await agyFull(AGY_ULTRA));
     expect(ultra.selected.model).toBe('gemini-pro-orchestrator');
-    expect(ultra.selected.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(ultra.selected.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(ultra.selected.alternates.map((a: Any) => a.model)).toEqual([
       'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh',
     ]);
@@ -413,11 +413,11 @@ describe('choosing the first entry that is in the pool', () => {
     const st = status({ pool: unknownPool('agy models failed') });
     const p = buildPlan(CFG, 'high', { antigravity: { windows: st }, codex: { windows: status({ pool: unknownPool('the app-server did not answer') }) } }, 'windows', ['antigravity', 'codex'], 'read-only');
     expect(by(p, 'antigravity').model).toBe('gemini-pro-orchestrator');
-    expect(by(p, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(by(p, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(by(p, 'antigravity').skipped_models).toBeUndefined();
     const pExtra = buildPlan(CFG, 'high', { antigravity: { windows: st } }, 'windows', ['antigravity'], 'read-only', 'extra');
     expect(by(pExtra, 'antigravity').model).toBe('gemini-pro-orchestrator');
-    expect(by(pExtra, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-xhigh' });
+    expect(by(pExtra, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-high' });
     expect(by(p, 'codex').model).toBe('gpt-6.2-astra');
     expect(by(p, 'codex').skipped_models).toBeUndefined();
     expect(p.pools['antigravity/windows']).toMatchObject({ source: 'unknown', reason: 'agy models failed' });
@@ -459,25 +459,36 @@ describe('efforts with the pool', () => {
     const ultraSt = status({ pool: agyPool(agyText(AGY_ULTRA)) });
     const proSt = status({ pool: agyPool(agyText(AGY_PRO)) });
 
-    // Ultra high: Carbon High + Hydrogen Medium/High/XHigh
-    for (const [ask, wantExec] of [[undefined, 'gemini-4-hydrogen-high'], ['medium', 'gemini-4-hydrogen-medium'], ['high', 'gemini-4-hydrogen-high'], ['extra', 'gemini-4-hydrogen-xhigh']] as const) {
+    // Carbon-capable high (Pro/Ultra): Carbon Medium/High + Neon Low/Medium/High across low/medium/high/extra
+    for (const [ask, wantPlan, wantExec] of [
+      [undefined, 'gemini-4-carbon-high', 'gemini-4-neon-medium'],
+      ['low', 'gemini-4-carbon-medium', 'gemini-4-neon-low'],
+      ['medium', 'gemini-4-carbon-medium', 'gemini-4-neon-medium'],
+      ['high', 'gemini-4-carbon-high', 'gemini-4-neon-medium'],
+      ['extra', 'gemini-4-carbon-high', 'gemini-4-neon-high'],
+    ] as const) {
       const p = await plan('antigravity', 'high', ultraSt, ask);
       expect(p.selected.model).toBe('gemini-pro-orchestrator');
-      expect(p.selected.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: wantExec });
+      expect(p.selected.orchestrator).toEqual({ planner: wantPlan, executor: wantExec });
       expect(p.selected.effort_note).toBeUndefined();
-      expect(ranOf(p.selected).orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: wantExec });
+      expect(ranOf(p.selected).orchestrator).toEqual({ planner: wantPlan, executor: wantExec });
       const args = buildSpec(CFG, 'antigravity', p.selected, 'x', 'read-only', '/w', 'high').args as string[];
       expect(args[args.indexOf('--model') + 1]).toBe('gemini-pro-orchestrator');
       expect(args).not.toContain('--effort');
       expect(args).not.toContain('--sandbox');
-      expect(JSON.parse(args[args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: 'gemini-4-carbon-high', executor: wantExec } });
+      expect(JSON.parse(args[args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: wantPlan, executor: wantExec } });
     }
 
-    // Pro high: Neon XHigh + Hydrogen Medium/High/XHigh
-    for (const [ask, wantExec] of [[undefined, 'gemini-4-hydrogen-high'], ['medium', 'gemini-4-hydrogen-medium'], ['extra', 'gemini-4-hydrogen-xhigh']] as const) {
+    // Non-Carbon Pro high fallback: Neon High/XHigh + Hydrogen Low/Medium/High/XHigh
+    for (const [ask, wantPlan, wantExec] of [
+      [undefined, 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-high'],
+      ['low', 'gemini-4-neon-high', 'gemini-4-hydrogen-low'],
+      ['medium', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-medium'],
+      ['extra', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-xhigh'],
+    ] as const) {
       const p = await plan('antigravity', 'high', proSt, ask);
       expect(p.selected.model).toBe('gemini-pro-orchestrator-neon');
-      expect(p.selected.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: wantExec });
+      expect(p.selected.orchestrator).toEqual({ planner: wantPlan, executor: wantExec });
       expect(p.selected.effort_note).toBeUndefined();
     }
 
@@ -495,7 +506,7 @@ describe('efforts with the pool', () => {
     const { knownEfforts, mergeConfig } = await lib();
     const cfg = mergeConfig(CFG, { hosts: { antigravity: { tiers: { high: { models: [{ model: 'gemini-pro-orchestrator', fixedEffort: true }] } } } } });
     expect(knownEfforts(cfg, 'high', ['antigravity'])).not.toContain('fixed');
-    expect(knownEfforts(CFG, 'high', ['antigravity'])).toEqual(expect.arrayContaining(['high', 'medium', 'extra']));
+    expect(knownEfforts(CFG, 'high', ['antigravity'])).toEqual(expect.arrayContaining(['low', 'medium', 'high', 'extra']));
   });
 
   it('Codex takes low, medium, high, extra (as xhigh), xhigh and max where the model offers it, and the router does not offer ultra', async () => {
@@ -814,11 +825,11 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     expect(r.json.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 24 }, 'codex/windows': { source: 'cli', models: 10 } });
   });
 
-  it('plan --effort high on high tier chooses Orchestrator (Carbon) with Carbon High + Hydrogen High and no effort_note', async () => {
+  it('plan --effort high on high tier chooses Orchestrator (Carbon) with Carbon High + Neon Medium and no effort_note', async () => {
     const r = run(['plan', '--tier', 'high', '--effort', 'high', '--here', 'windows', '--statuses-file', await replay(), '--host', 'antigravity']);
     expect(r.status).toBe(0);
     expect(by(r.json, 'antigravity').model).toBe('gemini-pro-orchestrator');
-    expect(by(r.json, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(by(r.json, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(by(r.json, 'antigravity').effort_note).toBeUndefined();
   });
 
@@ -836,8 +847,8 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     expect(t.args[t.args.indexOf('--model') + 1]).toBe('gemini-pro-orchestrator');
     expect(t.args).not.toContain('--sandbox');
     expect(t.allow_rules).toBeUndefined();
-    expect(t.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
-    expect(JSON.parse(t.args[t.args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' } });
+    expect(t.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
+    expect(JSON.parse(t.args[t.args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' } });
     expect(t.alternates.map((a: Any) => a.model)).toEqual([
       'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh',
     ]);
@@ -848,7 +859,7 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     const et = ed.json.would_try[0];
     expect(et.args).toContain('--sandbox');
     expect(Array.isArray(et.allow_rules)).toBe(true);
-    expect(et.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-hydrogen-high' });
+    expect(et.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(et.args[et.args.indexOf('--settings') + 1]).toContain('"permissions"');
   });
 
@@ -1581,6 +1592,10 @@ describe('the documents state the pool, the tiers and the sources', () => {
     const t = doc('SKILL.md');
     expect(t).toMatch(/version: 1\.2\.0/);
     expect(t).toMatch(/model pool|account's model list/);
+    expect(t).toContain('gpt-6.2-astra');
+    expect(t).toContain('gpt-6.2-sol');
+    expect(t).toContain('Carbon+Neon Orchestrator');
+    expect(t).toMatch(/--effort <name>[^\n]*`low`, `medium`, `high`, `extra`, `max`/);
     expect(t.length).toBeLessThanOrEqual(6000);
     expect(t.split('\n').length).toBeLessThanOrEqual(90);
   });

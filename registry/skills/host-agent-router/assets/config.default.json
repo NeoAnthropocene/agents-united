@@ -98,16 +98,18 @@
           "models": [
             {
               "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "effort": "high", "quotaGroups": ["Gemini Models"],
-              "orchestrator": { "planner": "gemini-4-carbon-high", "executor": "gemini-4-hydrogen-high" },
+              "orchestrator": { "planner": "gemini-4-carbon-high", "executor": "gemini-4-neon-medium" },
               "efforts": {
-                "medium": { "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "orchestrator": { "planner": "gemini-4-carbon-high", "executor": "gemini-4-hydrogen-medium" } },
-                "extra": { "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "orchestrator": { "planner": "gemini-4-carbon-high", "executor": "gemini-4-hydrogen-xhigh" } }
+                "low": { "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "orchestrator": { "planner": "gemini-4-carbon-medium", "executor": "gemini-4-neon-low" } },
+                "medium": { "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "orchestrator": { "planner": "gemini-4-carbon-medium", "executor": "gemini-4-neon-medium" } },
+                "extra": { "label": "Orchestrator (Carbon)", "model": "gemini-pro-orchestrator", "orchestrator": { "planner": "gemini-4-carbon-high", "executor": "gemini-4-neon-high" } }
               }
             },
             {
               "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "effort": "high", "quotaGroups": ["Gemini Models"],
               "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-high" },
               "efforts": {
+                "low": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-4-hydrogen-low" } },
                 "medium": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-medium" } },
                 "extra": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-xhigh" } }
               }
