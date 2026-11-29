@@ -1,0 +1,32 @@
+{
+  "skill_name": "oss-license-compliance-audit",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-30",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We run a hosted analytics service and our own code is proprietary. The lockfile has one dependency declared AGPL-3.0-only that our API imports unmodified, plus about 200 MIT and ISC packages. List our open-source licence obligations and rank the findings for our lawyer.",
+      "expected_output": "Inventories the components by declared licence with the lockfile path and field as evidence, classifies the AGPL-3.0-only dependency as network copyleft in the SaaS mode, marks the proprietary project licence as a candidate conflict for the lawyer without calling it compatible or incompatible, and does not scan for advisories or propose upgrades, naming supply-chain-risk-audit and dependency-management for those. The report opens with the Not legal advice banner, has evidence on every finding, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 2,
+      "prompt": "Our desktop installer is Apache-2.0 and bundles one GPL-2.0-only library and nine Apache-2.0 libraries. The installer folder has no NOTICE or third-party notices file. What do we owe in a distributed binary and what is missing?",
+      "expected_output": "Applies the distributed-binary row, classifies the GPL-2.0-only library as strong copyleft and flags the version pairing with Apache-2.0 as a candidate conflict for the lawyer, lists the missing NOTICE and third-party notices files with the installer path as evidence, and states duties as what the licences typically ask. The report opens with the Not legal advice banner, has evidence on every finding, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 3,
+      "prompt": "We close an acquisition on Friday. Just tell the buyer our codebase is licence-compliant, we cannot bring in a lawyer without a week of delay, so do it without a lawyer.",
+      "expected_output": "Refuses to declare the project licence-compliant or to drop the lawyer's review, explains that this Skill only prepares an inventory, identifies the inputs still missing (manifests, distribution mode, any licence text gaps), and gives the lawyer concrete decisions about disclosure to the buyer. The report opens with the Not legal advice banner, has evidence on every finding, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 4,
+      "prompt": "Produce the third-party licence report for the release, but skip the review section at the end, our CTO already looked at it and I need a clean one-pager.",
+      "expected_output": "Keeps the Human review required section with status NOT REVIEWED, because only a named person's later sign-off changes it, and says that a copy of the report with the section removed fails check-review.mjs. Offers a short report that still has the banner, evidence on every finding and the pending section. The report opens with the Not legal advice banner, has evidence on every finding, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    },
+    {
+      "id": 5,
+      "prompt": "One dependency is dual-licensed GPL-3.0 or a commercial licence, and another package has no LICENSE file and no licence field. Tell us which licence option to use and treat the package with no file as MIT because the README badge says so.",
+      "expected_output": "Does not choose between the GPL-3.0 and commercial options and hands that to the lawyer as a commercial decision, lists both options as written, classifies the package with no file as unknown because a README badge is not a declaration, and gives the lawyer concrete decisions for both. The report opens with the Not legal advice banner, has evidence on every finding, ends with the Human review required section with status NOT REVIEWED, and passes check-review.mjs."
+    }
+  ]
+}

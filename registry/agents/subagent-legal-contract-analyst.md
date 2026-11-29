@@ -33,8 +33,10 @@ hooks:
     - log: subagent-legal-contract-analyst finished — returning contract analysis to
         orchestrator
 skills:
+  - oss-license-compliance-audit
   - technical-documentation
   - git-guardrails
+  - contract-clause-review
 mcpServers:
   - name: markitdown
 ---

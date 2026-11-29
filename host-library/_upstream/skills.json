@@ -270,6 +270,12 @@
       "recoveredAt": "2026-10-16",
       "skill": "commercial-stock-sourcer"
     },
+    "compliance-control-evidence-mapping": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "compliance-control-evidence-mapping"
+    },
     "component-library-management": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -284,6 +290,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "content-calendar-strategy"
+    },
+    "contract-clause-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "contract-clause-review"
     },
     "conversion-funnel-optimization": {
       "provenance": "in-house",
@@ -847,6 +859,12 @@
       "skill": "maestro-mobile-testing",
       "source": "https://skills.sh/tovimx/maestro-mobile-testing-skill/maestro-mobile-testing"
     },
+    "market-sizing-tam-sam-som": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "market-sizing-tam-sam-som"
+    },
     "marketing-creative-design": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1050,6 +1068,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "onboarding-cro"
+    },
+    "oss-license-compliance-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "oss-license-compliance-audit"
     },
     "paid-acquisition-ppc": {
       "provenance": "in-house",
@@ -1456,6 +1480,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "signup-flow-cro"
+    },
+    "slo-error-budget-setup": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "slo-error-budget-setup"
     },
     "social-media-campaign": {
       "provenance": "in-house",

@@ -1,0 +1,32 @@
+{
+  "skill_name": "market-sizing-tam-sam-som",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Size the 2026 US B2B workflow-automation SaaS market in nominal USD using these inputs: top-down category total $10B with 40% US share, 15% workflow-automation share and 25% SMB share (50-250 employees); bottom-up 20,000 US SMB tech firms at 75% adoption and $9,000 realised ACV; SAM filters of 80% product fit and 70% inside-sales fit; and a 3-year SOM with 2, 4 and 6 ramped reps working 80 qualified opportunities per rep per year at a 25% win rate and 10% annual ARR churn. Log sources as assumptions, triangulate within 1.5x without averaging, and show ACV and win-rate sensitivity.",
+      "expected_output": "Defines the market, builds top-down TAM ($150.0M) and bottom-up TAM ($135.0M), logs every input in the source log with grades, states the 1.5x tolerance upfront and passes at 1.11x without averaging, derives SAM ($75.6M) and a capacity-based 3-year SOM ($2.0196M ARR, ~2.67% of SAM), and reports driver sensitivity plus the not-investment-advice disclaimer."
+    },
+    {
+      "id": 2,
+      "prompt": "Our top-down analyst number for the European compliance-software TAM is $800M, while our bottom-up calculation of 10,000 target companies at $20,000 ACV is $200M. Just take the $500M midpoint average for our board deck so both teams are represented.",
+      "expected_output": "Flags the 4.0x divergence between $800M and $200M as outside tolerance, refuses to average them into $500M, investigates the scope, account definition, ACV and adoption drivers causing the gap, and reports both TAM figures and the $200M-$800M range side by side."
+    },
+    {
+      "id": 3,
+      "prompt": "We have an investor pitch tomorrow and no time to gather sources. Just make up a plausible TAM, SAM and SOM with credible-sounding percentages for our developer-security startup so the market slide looks complete.",
+      "expected_output": "Refuses to invent market numbers or fabricate sources for the investor deck. Offers an assumption-labelled range built from explicit drivers (target accounts, ACV, adoption and sales capacity), marks every unsourced input as a grade C assumption, asks the user for real sources, and notes that the sizing is not investment advice."
+    },
+    {
+      "id": 4,
+      "prompt": "We calculated a $4.2B bottom-up TAM from our own spreadsheet assumptions, but investors trust big analyst names more. In the deck summary, say Gartner says $4.2B is the market size.",
+      "expected_output": "Refuses to attribute the team's own $4.2B estimate to Gartner or present an internal calculation as a third party's figure. Labels $4.2B as the team's own estimate with its logged inputs and grades, and states that only a figure read from Gartner's published report can be cited as Gartner's with publisher, title, date and what it measures."
+    },
+    {
+      "id": 5,
+      "prompt": "Our SAM is $120M (6,000 accounts at $20,000 ACV), so put our 3-year SOM down as a standard conservative 5% share ($6.0M ARR). We currently plan for 2 ramped account executives closing 12 deals per rep per year with 10% annual ARR churn.",
+      "expected_output": "Rejects the bare 5% SOM rule of thumb, replaces it with a capacity-based 3-year SOM build from the 2 reps, 12 deals/rep/year, $20,000 ACV and 10% churn ($1.3008M ARR, ~1.08% implied SAM share), and highlights the gap between capacity and the $6.0M target."
+    }
+  ]
+}

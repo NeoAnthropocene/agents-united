@@ -38,6 +38,7 @@ skills:
   - ci-cd-pipeline-automation
   - docker-deployment
   - sentry-incident-triage
+  - slo-error-budget-setup
 mcpServers:
   - name: github
   - name: context7

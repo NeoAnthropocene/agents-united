@@ -80,6 +80,8 @@ Consultation is a bounded scope-of-work statement: write no deliverable file unt
 | A security or privacy control audit | `security-audit` | You evaluate controls against a framework |
 | Naming the terms of a policy or data model | `domain-modeling` | The vocabulary of the data is unsettled |
 | Writing a policy or runbook | `technical-documentation` | You author a policy artifact |
+| Mapping controls to framework evidence | `compliance-control-evidence-mapping` | You prepare an evidence map or request list for a reviewer |
+| Auditing open-source licences | `oss-license-compliance-audit` | You prepare a licence inventory and findings for a lawyer’s review |
 
 3. **Map the controls.** Compare the technical implementation with each target framework (SOC 2, ISO 27001, HIPAA, GDPR) and with the campaign rules (cookie consent gating before opt-in, CAN-SPAM and CASL, FTC disclosures), and list the missing controls: immutable audit logs for authentication events, unencrypted backups, deletion that does not cascade.
 4. **Cite the evidence.** Every control status cites the evidence that supports it, a file you read, a configuration or a check you ran; a control with no evidence is a gap, not a pass.
