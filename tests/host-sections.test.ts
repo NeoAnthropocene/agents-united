@@ -284,10 +284,14 @@ describe('a rendered store copy is guarded like any copy (ADR 0079, review of ro
     expect((await fs.readFile(lead())).equals(before)).toBe(true);
   });
 
-  it('is the only rendered store asset: the other writes of the installer are projections (managed copies with their own guard) and a one-time workflow migration', () => {
+  it('is the only rendered store asset of an agent: the other writes of the installer are projections (managed copies with their own guard), a one-time workflow migration, and the two rendered store files of a key-using Skill', () => {
     const source = read('src/core/installer.ts');
     const writes = [...source.matchAll(/await fs\.writeFile\(([^,]+),/g)].map(match => match[1]!.trim());
-    expect(writes.sort()).toEqual(['dest', 'dest', 'file', 'scriptTarget', 'targetSkillFile']);
+    // destSkillFile: the rendered `.agents/skills/<name>/SKILL.md` of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2).
+    // companionPlan.dest: the Antigravity companion rule `.agents/rules/skill-<name>-activation.md` of such a Skill with `activation.paths`.
+    // Both are guarded like the agent copy: tests/skill-host-neutral-keys-cline-antigravity.test.ts, "the rendered store files of a key-using
+    // Skill are guarded like the rendered agent copy (ADR 0079)" (re-install, agents update, uninstall, doctor, link-to-copy and back).
+    expect(writes.sort()).toEqual(['companionPlan.dest', 'dest', 'dest', 'destSkillFile', 'file', 'scriptTarget', 'targetSkillFile']);
   });
 });
 
@@ -442,7 +446,7 @@ describe('the guard follows what is installed, not what the source holds now (AD
 });
 
 describe('every write helper of the installer is accounted for (ADR 0079, last fix)', () => {
-  it('lists the helpers that write or place a file, so that a new one is reviewed: only the store copy of an agent is a rendered asset of the store', () => {
+  it('lists the helpers that write or place a file, so that a new one is reviewed: the rendered assets of the store are the agent copy and the two files of a key-using Skill', () => {
     const source = read('src/core/installer.ts');
     const count = (helper: string): number => [...source.matchAll(new RegExp(`fs\\.${helper}\\(`, 'g'))].length;
     expect({
@@ -456,9 +460,15 @@ describe('every write helper of the installer is accounted for (ADR 0079, last f
       symlink: count('symlink'),
       writeJson: count('writeJson'),
       outputJson: count('outputJson'),
-    }).toEqual({ writeFile: 5, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 3, outputJson: 0 });
+    }).toEqual({ writeFile: 7, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 3, outputJson: 0 });
     // writeFile: deployProjection (managed projections and the Codex bridge), two restores, the legacy workflow migration, and the rendered store copy of an agent.
     // copy: deployFile (twice: the fallback and the plain copy of an asset) and the file of a projection artifact. move: the sidecar upgrade. ensureSymlink: deployFile.
-    // writeJson: the lockfile, three times. None of these writes a rendered asset into the store but the agent copy, which is guarded by the loop that writes it.
+    // writeJson: the lockfile, three times. None of these writes a rendered asset into the store but the agent copy, which is guarded by the loop that writes it,
+    // and the two rendered store files of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2), both written by the store skill loop:
+    // writeFile 6, the rendered `.agents/skills/<name>/SKILL.md` (destSkillFile), behind assertSkillCopyUnmodified, its record holding the hash of the rendered bytes;
+    // writeFile 7, the Antigravity companion rule `.agents/rules/skill-<name>-activation.md` (companionPlan.dest), behind planAntigravityCompanion (lockfile record,
+    // managed marker, lstat; refused without --force, a directory never removed). Their guards on re-install, agents update, uninstall, the doctor and the
+    // link-to-copy switch are tested in tests/skill-host-neutral-keys-cline-antigravity.test.ts, "the rendered store files of a key-using Skill are guarded like
+    // the rendered agent copy (ADR 0079)"; the companion rule's collisions in "Antigravity companion rule lifecycle in the store".
   });
 });
