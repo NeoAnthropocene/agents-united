@@ -230,13 +230,13 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 21, 15
 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
-| `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 22 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2, IMG-1, VID-1 |
+| `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 26 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2, IMG-1, VID-1 |
 
 ### Creative tech triage video stack, 2026-11-30 (Plan 053 VID-1)
 
 Added video to `creative-tech-triage`: the Wan stack, the video fit rule, the "too slow for generated video" class and the bounded smoke test (written, not run). Evals are prepared (not run), and video remains **unverified** on real machines (O9 of Plan 053).
 
-- `creative-tech-triage`: `21 / 22` (`measureSkill` body lines / extra files, measured 2026-11-30 after `references/video.md` was added; the stack files `stacks/video.json` and `stacks/video.md` of the code half of the slice add two more, so re-measure after they land), `SKILL.md` 46 lines / 5,995 characters (characters without the final newline; layout gate 90 lines and 6,000), templated share `0.00`, 5 evals (prepared, not run; the old eval 4 on the extra probe gave way to the video eval, and the probe scripts' own tests still cover that behaviour).
+- `creative-tech-triage`: `21 / 26` (`measureSkill` body lines / extra files, measured 2026-11-30 at the milestone 4 merge, after `references/video.md` was added; the stack files `stacks/video.json` and `stacks/video.md` of the code half of the slice add two more, so re-measure after they land), `SKILL.md` 46 lines / 5,995 characters (characters without the final newline; layout gate 90 lines and 6,000), templated share `0.00`, 5 evals (prepared, not run; the old eval 4 on the extra probe gave way to the video eval, and the probe scripts' own tests still cover that behaviour).
 - No rule sentence of `SKILL.md` was cut. The detail moved to `references/video.md`.
 
 ### Local image generation rung, 2026-11-30 (Plan 053 IMG-2)
@@ -245,3 +245,11 @@ Added the generated (local) rung through `creative-tech-triage` beside the hoste
 
 - `image-creation`: `33 / 11` (`measureSkill` body lines / extra files), `SKILL.md` 61 lines / 5,981 characters (characters without the final newline; measured 2026-11-30, re-measured after the step 5 fix), templated share `0.00`, 5 evals (prepared, not run).
 - `image-generation`: `30 / 9` (`measureSkill` body lines / extra files), `SKILL.md` 57 lines / 5,989 characters (characters without the final newline; measured 2026-11-30, re-measured after the step 5 fix), templated share `0.00`, 5 evals (prepared, not run).
+
+### Generative media prompting, 2026-11-30 (Plan 053 PRM-1)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 33 extra files, templated share 0.00, in-house). The Skill is new and written in its own words from first-party sources (makers' repositories and model cards, the pinned stable-diffusion.cpp docs and recipes); every number on a model card carries its source and read date. No model has run a prompt from it, so nothing is claimed about output quality; static checks, the checker's script tests and a review of the checker only.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `generative-media-prompting` | the creative and motion designers, after `creative-tech-triage` has picked a local image or video model | in-house, original MIT | 27 / 36 | 0.00 | new skill, own words; static checks and script tests only | - | original; research `docs/research/2026-11-skill-gap/media-prompting-guide-research.md` | 053 PRM-1 |
