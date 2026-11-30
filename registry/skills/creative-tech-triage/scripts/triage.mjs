@@ -4,13 +4,17 @@
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
- *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--json] [--out <file>]
+ *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
+ *
+ * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
+ * that catalog (default: the sibling folder ../../external-skill-catalog), never copied into the stack.
  *   node triage.mjs page <stack.json> [--check]      # writes the sibling .md page; --check exits 1 when it differs
  *
  * Exit codes: 0 done, 1 an input could not be used (or `page --check` differs), 2 a usage error or a refused --out.
  * The output holds no clock reading, no user name, home folder or absolute path: the same inputs give the same bytes.
  */
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
@@ -18,11 +22,20 @@ import {
 } from './lib.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const CATALOG_ARRIVES = { sound: 'SND-2' };
+const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
+const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
+/** The words a person reads for each need id; the ids stay in the data only. */
+export const NEED_NAMES = { music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', isolation: 'voice isolation' };
 const REGION_NAMES = { eu: 'the EU', uk: 'the UK', kr: 'South Korea', us: 'the USA' };
 
 const gb = bytes => `${round2(bytes / 1e9)} GB`;
 const list = items => items.join(', ');
+const needName = need => NEED_NAMES[need] ?? need;
+const needList = needs => list(needs.map(needName));
+/** True when the named needs take a plural verb ("sound effects are"). */
+const plural = needs => needs.length > 1 || needs[0] === 'sfx';
+/** A label without its trailing bracket, for a sentence that already says the need: "Stable Audio 3 Small (music)" -> "Stable Audio 3 Small". */
+const bare = label => String(label).replace(/\s*\([^()]*\)$/, '');
 const unique = items => [...new Set(items)];
 
 function revenueText(licence) {
@@ -54,7 +67,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   let unknownMemory = false;
   for (const need of needs) {
     for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
-      const note = reason => skipped.push(`${entry.label}: skipped for ${need}, ${reason}`);
+      const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
       const langs = entry.languages ?? ['any'];
       if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
       if (entry.licence.commercial === 'no' && use === 'company') { note('licence does not allow company use'); continue; }
@@ -114,11 +127,11 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   };
   if (!picks.length) {
     const why = unknownMemory ? 'the total memory of this computer is not determined'
-      : skipped.length ? skipped[0].replace(/^[^:]+: skipped for [^,]+, /, '') : `no free model in the stack covers ${list(needs)}`;
+      : skipped.length ? skipped[0].replace(/^[^:]+: skipped for [^,]+, /, '') : `no free model in the stack covers ${needList(needs)}`;
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const what = picks.map(p => `${p.need} with ${p.label} (${p.device === 'cpu' ? 'on the processor, slower' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`})`);
+  const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${p.device === 'cpu' ? 'running slowly on the processor' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`}`);
   const heads = unique(picks.map(p => p.headsUp).filter(Boolean));
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
@@ -126,8 +139,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
     machineWide.length ? `${list(machineWide)} has to be installed on this computer first (you'll be asked about that separately)` : null,
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
-    fallbackD.length ? `${list(fallbackD)} ${fallbackD.length > 1 ? 'fall' : 'falls'} back to option D` : null,
-    notCovered.length ? `${list(notCovered)} ${notCovered.length > 1 ? 'are' : 'is'} not covered by this option` : null,
+    fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
+    notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
     heads.length ? `licence heads-up: ${heads.join('; ')}` : null,
     use === 'company' ? 'company use: the copyright line is added' : null,
     verified ? null : `unverified on ${machine.machineClass}`,
@@ -147,7 +160,7 @@ function cardB({ stack, needs, connected }) {
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
   const shownServices = available ? ready : services;
-  const text = shownServices.map(s => `${s.label} (${list(s.covers)})`);
+  const text = shownServices.map(s => `${bare(s.label)} for ${needList(s.covers)}`);
   const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
   const card = {
     letter: 'B', label: 'Connected services', available, recommended: false,
@@ -163,18 +176,65 @@ function cardB({ stack, needs, connected }) {
   return card;
 }
 
-function cardC({ stack, needs }) {
-  const entries = stack.entries.filter(e => e.option === 'C' && e.tasks.some(t => needs.includes(t)));
-  const ready = entries.filter(e => e.available === true);
-  if (!ready.length) return null;
-  const covered = unique(ready.flatMap(e => e.tasks.filter(t => needs.includes(t))));
+/**
+ * Read the catalog's entries for a domain and its source rows; null when the catalog is not installed or unreadable.
+ * Read-only: the files are only parsed.
+ */
+export function loadCatalog(deps, dir, domain) {
+  const read = file => {
+    try {
+      const text = deps.readText(file);
+      return text === null || text === undefined ? null : JSON.parse(text.replace(/^\uFEFF/, ''));
+    } catch { return null; }
+  };
+  const entries = read(path.join(dir, 'entries', `${domain}.json`));
+  const sources = read(path.join(dir, 'sources.json'));
+  if (!isObject(entries) || !Array.isArray(entries.entries) || !isObject(sources) || !isObject(sources.sources)) return null;
+  return { entries: entries.entries, sources: sources.sources };
+}
+
+/** Resolve one pointer to the catalog's own words: the licence line (entry first, then source row), the note and its caution. */
+function resolveCatalog(catalog, pointer) {
+  if (!catalog || !isObject(pointer)) return null;
+  const entry = catalog.entries.find(e => isObject(e) && e.id === pointer.entry);
+  if (!entry || entry.visible !== true) return null;
+  const source = catalog.sources[entry.source];
+  if (!isObject(source) || !isText(source.repo) || !isText(source.commit)) return null;
+  const licence = entry.licence ?? source.licence;
+  const licenceClass = entry.licenceClass ?? source.licenceClass ?? null;
+  const note = isText(entry.licenceNote) ? entry.licenceNote : null;
+  const at = note ? note.indexOf('Caution:') : -1;
+  return {
+    catalogEntry: entry.id,
+    licenceLine: `${entry.id} · ${licence ?? 'licence not stated'} · ${source.repo}@${source.commit.slice(0, 7)}`,
+    licenceClass,
+    copyleftQuestion: COPYLEFT_CLASSES.includes(licenceClass),
+    licenceNote: note,
+    caution: at >= 0 ? note.slice(at) : null,
+  };
+}
+
+function cardC({ stack, needs, catalog }) {
+  const wanted = stack.entries.filter(e => e.option === 'C' && e.tasks.some(t => needs.includes(t)));
+  const ready = wanted.map(e => ({ e, info: resolveCatalog(catalog, e.catalog) })).filter(x => x.info);
+  if (!ready.length) {
+    const missed = unique(wanted.flatMap(e => e.tasks.filter(t => needs.includes(t))));
+    const reason = !wanted.length ? `no external Skill covers ${needList(needs)}`
+      : !catalog ? 'option C is left out: the external Skill catalog is not installed here'
+        : `option C is left out: the external Skill catalog has no entry for ${needList(missed)}`;
+    return { card: null, reason };
+  }
+  const covered = unique(ready.flatMap(x => x.e.tasks.filter(t => needs.includes(t))));
+  const parts = ready.map(({ e, info }) => `${needList(e.tasks.filter(t => needs.includes(t)))} with ${info.catalogEntry} (licence: ${info.licenceLine}`
+    + `${info.copyleftQuestion ? '; a separate yes or no is asked for its copyleft files before anything is fetched' : ''})`);
+  const cautions = ready.filter(x => x.info.caution).map(x => `${x.info.catalogEntry}: ${x.info.caution}`);
   return {
     card: {
       letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
-      description: `Catalog Skills (${list(ready.map(e => e.label))}) cover ${list(covered)}; `
-        + 'you add them to the project first, and their own pages state quality, privacy and cost.',
-      picks: [], catalog: ready.map(e => ({ entry: e.id, ...(e.catalog ?? {}) })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
-      verified: null, notes: [],
+      description: `Skills from the external Skill catalog make ${list(parts)}; you add them to the project first, `
+        + `and their own pages state quality, privacy and cost.${cautions.length ? ` ${cautions.join(' ')}` : ''}`,
+      picks: [], catalog: ready.map(({ e, info }) => ({ entry: e.id, ...info })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
+      verified: null, notes: ready.filter(x => x.info.licenceNote).map(x => `${x.info.catalogEntry}: ${x.info.licenceNote}`),
     },
     coversAll: needs.every(n => covered.includes(n)),
   };
@@ -197,8 +257,8 @@ function cardD({ stack, needs }) {
   const time = range ? ` about ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} minutes in all (a rough estimate)` : ' a few minutes per asset (a rough estimate)';
   const quality = (first?.qualityNote ?? 'basic, good for placeholders and simple beds').replace(/\.$/, '');
   const description = covered.length === 0
-    ? `The bundled helpers do not cover ${list(needs)}; they use your subscription quota with no extra charge, and everything stays on this computer. Quality: ${quality}.`
-    : `The bundled helpers${uncovered.length ? ` (covering ${list(covered)}; ${list(uncovered)} is not covered)` : ''} take${time}; they use your subscription quota with no extra charge, `
+    ? `The bundled helpers do not cover ${needList(needs)}; they use your subscription quota with no extra charge, and everything stays on this computer. Quality: ${quality}.`
+    : `The bundled helpers${uncovered.length ? ` (covering ${needList(covered)}; ${needList(uncovered)} ${plural(uncovered) ? 'are' : 'is'} not covered)` : ''} take${time}; they use your subscription quota with no extra charge, `
       + `and everything stays on this computer. Quality: ${quality}.`;
   return {
     card: {
@@ -211,16 +271,17 @@ function cardD({ stack, needs }) {
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
   const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   const b = cardB({ stack, needs, connected });
-  const c = cardC({ stack, needs });
+  const cResult = cardC({ stack, needs, catalog });
+  const c = cResult.card ? cResult : null;
   const notes = [];
   if (overlaid.length) notes.push(`measured by specialist, pending sheet update: ${overlaid.join(', ')}`);
-  if (!c) notes.push(CATALOG_ARRIVES[stack.modality] ? `external Skills for ${stack.modality} arrive with ${CATALOG_ARRIVES[stack.modality]}` : `no external Skill for ${stack.modality} is available yet`);
+  if (!c) notes.push(cResult.reason);
   if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
   if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
   if (!a.card.available) notes.push(a.card.description);
@@ -263,7 +324,7 @@ export function renderOptions(result) {
   for (const o of result.options) {
     lines.push(`${o.letter}. ${o.label}${o.recommended ? ' [recommended]' : ''}${o.available ? '' : o.needsStep ? ` [needs a step: ${o.needsStep}]` : ' [not available]'}`);
     lines.push(`   ${o.description}`);
-    for (const p of o.picks) lines.push(`   - ${p.need}: ${p.label}, ${p.precision} on ${p.device} (${p.verdict}), needs ${p.needGiB} GiB of ${p.availableGiB} GiB`);
+    for (const p of o.picks) lines.push(`   - ${needName(p.need)}: ${p.label}, ${p.precision} on ${p.device} (${p.verdict}), needs ${p.needGiB} GiB of ${p.availableGiB} GiB`);
     for (const n of o.notes) lines.push(`   * ${n}`);
   }
   if (result.notes.length) lines.push('', 'Notes:', ...result.notes.map(n => `- ${n}`));
@@ -310,7 +371,7 @@ export function renderStackPage(stack) {
     return rows;
   });
   section('Option B: online services', 'B', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; server ${e.server}; ${e.connectStep ?? 'no connect step recorded'}.`, '']);
-  section('Option C: external Skills', 'C', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; ${e.available ? 'available' : 'not available yet'}.`, '']);
+  section('Option C: external Skills', 'C', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
   if ((stack.notes ?? []).length) out.push('## Notes', '', ...stack.notes.map(n => `- ${n}`), '');
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
@@ -320,7 +381,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
-                          [--addendum <file>] [--json] [--out <file>]
+                          [--addendum <file>] [--catalog <dir>] [--json] [--out <file>]
   node triage.mjs page <stack.json> [--check]
   node triage.mjs help
 
@@ -343,7 +404,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', addendum: 'value', json: 'bool', out: 'value',
+    connected: 'value', addendum: 'value', catalog: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -381,6 +442,7 @@ export async function runCli(argv, deps) {
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
     connected: splitList(opts.connected), overlaid,
+    catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
   if (plan) {

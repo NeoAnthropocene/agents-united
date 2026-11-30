@@ -446,7 +446,7 @@
       "server": "elevenlabs",
       "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "price table arrives with TRI-3; see the provider's price page"
+      "costNote": "no price table yet; see the provider's price page"
     },
     {
       "id": "sound.b.fish-audio",
@@ -458,32 +458,30 @@
       "server": "fish-audio",
       "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "price table arrives with TRI-3; see the provider's price page"
+      "costNote": "no price table yet; see the provider's price page"
     },
     {
       "id": "sound.c.music-skill",
       "option": "C",
-      "label": "music-skill (sound banks, no AI model)",
+      "label": "music-production (sound banks, no AI model)",
       "tasks": [
         "music"
       ],
-      "available": false,
       "catalog": {
         "domain": "sound",
-        "entry": "music-skill"
+        "entry": "owoevan/music-production"
       }
     },
     {
       "id": "sound.c.sfx-skill",
       "option": "C",
-      "label": "sfx-skill (sound banks, no AI model)",
+      "label": "sound-effects (layered synthesis and samples, no AI model)",
       "tasks": [
         "sfx"
       ],
-      "available": false,
       "catalog": {
         "domain": "sound",
-        "entry": "sfx-skill"
+        "entry": "owoevan/sound-effects"
       }
     },
     {

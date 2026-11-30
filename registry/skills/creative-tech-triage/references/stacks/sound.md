@@ -84,9 +84,9 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Option C: external Skills
 
-- **music-skill (sound banks, no AI model)** (`sound.c.music-skill`): music; not available yet.
+- **music-production (sound banks, no AI model)** (`sound.c.music-skill`): music; catalog entry `owoevan/music-production` in external-skill-catalog entries/sound.json, which holds its licence line and caution.
 
-- **sfx-skill (sound banks, no AI model)** (`sound.c.sfx-skill`): sfx; not available yet.
+- **sound-effects (layered synthesis and samples, no AI model)** (`sound.c.sfx-skill`): sfx; catalog entry `owoevan/sound-effects` in external-skill-catalog entries/sound.json, which holds its licence line and caution.
 
 ## Option D: bundled helpers
 

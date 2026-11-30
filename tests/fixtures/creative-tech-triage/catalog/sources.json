@@ -1,0 +1,7 @@
+{
+  "schema": "external-skill-sources/1",
+  "sources": {
+    "banks-music": { "repo": "example-owner/banks-music", "commit": "1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "readOn": "2026-11-29", "licence": "MIT", "licenceFile": "LICENSE", "licenceClass": "permissive", "cadence": "monthly" },
+    "banks-sfx": { "repo": "example-owner/banks-sfx", "commit": "2222222bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "readOn": "2026-11-29", "licence": "MIT", "licenceFile": "LICENSE", "licenceClass": "permissive", "cadence": "monthly" }
+  }
+}
