@@ -1,0 +1,406 @@
+// Plan 053 IMG-1: the shipped image stack (stable-diffusion.cpp, Z-Image Turbo, FLUX.2 klein 4B) on the machine classes of the
+// acceptance, the image fit rule (files loaded together, the text encoder kept in system memory when the card is too small, Q4
+// first on a processor), the four options, and the D20 and D22 to D24 refusals for image entries. Fixture sheets, fake deps,
+// no network.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import { CLASSES, LEAK, listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+
+const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url));
+const CATALOG_DIR = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
+const Z = 'image.a.z-image-turbo';
+const K = 'image.a.flux2-klein-4b';
+const HUB = '2.4.0';
+
+async function run(t, sheet, need, extra = [], stackFile = IMAGE) {
+  const { deps, calls } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', stackFile, '--need', need, '--json', ...extra], deps);
+  assert.equal(out.code, 0, out.err);
+  return { result: JSON.parse(out.out), calls, out: out.out };
+}
+
+const shape = result => result.options.map(o => o.letter + (o.recommended ? '*' : '') + (o.needsStep ? '(step)' : '')
+  + (o.letter === 'A' ? '[' + o.picks.map(p => `${p.need}:${p.precision}@${p.device}:${p.verdict}`).join(' ') + ']' : ''));
+
+// Worked by hand from the rule: need = sum of the files x 1.25 + 1 GiB; with offload the card holds the diffusion model x 1.25 + 1.
+// Z-Image Turbo sets: q8_0 14.0, q6_k 10.4, q4_k 8.8 GiB; diffusion only 8.7, 7.1, 5.5. klein 4B sets: q8_0 11.4, q4_0 7.2; diffusion 6.0, 3.9.
+const EXPECTED = {
+  'cpu-only-16': { class: 'cpu-only', both: ['A*[image:q4_k@cpu:fits-slow image-edit:q4_0@cpu:fits-slow]', 'B(step)', 'C', 'D'] },
+  'nvidia-8': { class: 'nvidia-8gb', both: ['A*[image:q6_k@cuda:fits-offload image-edit:q4_0@cuda:fits]', 'B(step)', 'C', 'D'] },
+  'nvidia-24': { class: 'nvidia-24gb', both: ['A*[image:q8_0@cuda:fits image-edit:q8_0@cuda:fits]', 'B(step)', 'C', 'D'] },
+  'nvidia-4': { class: 'nvidia-4gb', both: ['A*[image:q4_k@cpu:fits-slow image-edit:q4_0@cuda:fits-offload]', 'B(step)', 'C', 'D'] },
+  'apple-silicon-16': { class: 'apple-silicon', both: ['A*[image:q4_k@metal:fits image-edit:q4_0@metal:fits]', 'B(step)', 'C', 'D'] },
+  'amd-8': { class: 'amd', both: ['A*[image:q6_k@vulkan:fits-offload image-edit:q4_0@vulkan:fits]', 'B(step)', 'C', 'D'] },
+};
+
+for (const [sheet, want] of Object.entries(EXPECTED)) {
+  test(`shipped image stack on ${sheet}: the expected option list, A to D in order, unverified, no network`, async t => {
+    const { result, calls, out } = await run(t, sheet, 'image,image-edit');
+    assert.equal(result.machineClass, want.class);
+    assert.deepEqual(shape(result), want.both);
+    assert.equal(result.options.filter(o => o.recommended).length, 1);
+    const a = result.options[0];
+    assert.equal(a.verified, false, 'no pilot has run (O9)');
+    assert.match(a.description, new RegExp(`unverified on ${want.class}`));
+    assert.match(a.description, /assuming a 100 Mbit\/s connection/);
+    assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['A', 'B', 'C', 'D']);
+    assert.equal(result.askUser.question, 'How should the images for this project be made?');
+    assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+    assert.doesNotMatch(out, /[A-Za-z]:\\\\|\/home\/|\/Users\//);
+  });
+}
+
+test('shipped image stack: an Intel Mac has no stable-diffusion.cpp build, so option A is one not-suitable line', async t => {
+  const { result } = await run(t, 'intel-mac-16', 'image');
+  const a = result.options[0];
+  assert.equal(a.available, false);
+  assert.match(a.description, /^Not suitable on this computer: .*no runtime build/);
+  assert.deepEqual(result.options.map(o => o.letter), ['A', 'B', 'C', 'D']);
+});
+
+test('shipped image stack: the offload pick says so in plain words and keeps the encoder out of the card memory', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image');
+  const a = result.options[0];
+  assert.match(a.description, /^Open models make images with Z-Image Turbo on the graphics card with the text encoder in system memory;/);
+  assert.equal(a.picks[0].needGiB, 7.13);
+  assert.equal(a.picks[0].availableGiB, 8);
+  const cpu = await run(t, 'cpu-only-16', 'image,image-edit');
+  assert.match(cpu.result.options[0].description, /images with Z-Image Turbo running slowly on the processor, image edits with FLUX\.2 klein 4B running slowly on the processor/);
+});
+
+test('shipped image stack: setup counts both sets, the runtime build and the CUDA companion, and above 20 GB asks its own go-ahead', async t => {
+  const stack = readJson(IMAGE);
+  const { result } = await run(t, 'nvidia-24', 'image,image-edit');
+  const bytes = id => stack.entries.flatMap(e => e.packages ?? []).find(p => p.id === id).files.reduce((s, f) => s + f.bytes, 0);
+  const cuda = stack.runtimes[0].builds.find(b => b.backend === 'cuda');
+  const total = bytes('z_image_turbo_q8_0') + bytes('flux2_klein_4b_q8_0') + cuda.bytes + cuda.companion.bytes;
+  assert.equal(result.options[0].setup.downloadBytes, total);
+  assert.ok(total > 20e9, 'both Q8 sets and the CUDA build pass 20 GB');
+  assert.equal(result.options[0].setup.largeDownload, true);
+  assert.match(result.options[0].description, /this is a large download and needs its own go-ahead/);
+});
+
+test('shipped image stack: option C points at the illustration entries of the catalog and shows their licence as the catalog states it', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image');
+  const c = result.options.find(o => o.letter === 'C');
+  const sources = readJson(CATALOG_DIR + 'sources.json').sources;
+  assert.equal(c.catalog.length, 14);
+  const line = `MIT · ${sources['mengto-skills'].repo}@${sources['mengto-skills'].commit.slice(0, 7)}`;
+  assert.ok(c.catalog.every(x => x.licenceLine.endsWith(line)), 'each entry line ends with the source licence and pin');
+  assert.ok(c.description.includes('images with 14 illustration styles from the catalog'), c.description);
+  assert.ok(c.description.includes(`(licence: ${line})`), c.description);
+  const stack = readJson(IMAGE);
+  const ce = stack.entries.find(e => e.option === 'C');
+  assert.deepEqual(Object.keys(ce).sort(), ['catalog', 'id', 'label', 'option', 'tasks']);
+  const catalog = readJson(CATALOG_DIR + 'entries/image.json').entries;
+  for (const id of ce.catalog.entries) assert.ok(catalog.some(x => x.id === id && x.visible === true), id);
+});
+
+test('shipped image stack: an image edit is not covered by option C or D, and that is said in plain words', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image-edit');
+  assert.deepEqual(result.options.map(o => o.letter), ['A', 'B', 'D']);
+  assert.ok(result.notes.includes('no external Skill covers image edits'), result.notes.join('\n'));
+  assert.match(result.options.find(o => o.letter === 'D').description, /^The bundled helpers do not cover image edits;/);
+});
+
+// A plan step id, a decision id or a plan or ADR number; SHA-256 and GPL-3.0 are not step ids.
+const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+const NEED_ID = /(?<![\w/.-])(?:image-edit)(?![\w/.-])/;
+
+test('shipped image stack: no printed card, note or ask-user field names a plan step or a raw need id, on every machine class', async t => {
+  for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
+    for (const need of ['image', 'image-edit', 'image,image-edit']) {
+      for (const extra of [[], ['--use', 'personal', '--connected', 'image-gen']]) {
+        const { deps } = makeDeps(useDir(t));
+        const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', IMAGE, '--need', need, ...extra], deps);
+        assert.equal(text.code, 0, text.err);
+        assert.doesNotMatch(text.out, STEP_ID, `${sheet} ${need} (text)`);
+        const { result } = await run(t, sheet, need, extra);
+        const said = [...result.notes, ...result.options.flatMap(o => [o.label, o.description, ...o.notes, o.needsStep ?? '']),
+          ...(result.askUser ? [result.askUser.question, ...result.askUser.options.flatMap(o => [o.label, o.description])] : [])].join('\n');
+        assert.doesNotMatch(said, STEP_ID, `${sheet} ${need}`);
+        assert.doesNotMatch(said, NEED_ID, `${sheet} ${need}: needs in plain words`);
+        assert.doesNotMatch(said, /\)\s*\(/, `${sheet} ${need}: no doubled bracket`);
+      }
+    }
+  }
+});
+
+// ------------------------------------------------------------------------------------------------ the stack itself
+
+test('shipped image stack: passes validation, pins every file by a 40-character revision and SHA-256, and from an allowed source', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  for (const e of stack.entries.filter(x => x.option === 'A')) {
+    for (const p of e.packages) {
+      assert.deepEqual(p.files.map(f => f.slot).sort(), ['diffusion_model', 'llm', 'vae'], p.id);
+      for (const f of p.files) {
+        assert.match(f.revision, /^[0-9a-f]{40}$/);
+        assert.match(f.sha256, /^[0-9a-f]{64}$/);
+        assert.ok(fetchStack.repoAllowed(f.repo, e, stack.modality), f.repo);
+      }
+    }
+  }
+  assert.equal(stack.runtimes[0].tag, 'master-1117-0d71f96');
+  assert.match(stack.runtimes[0].commit, /^[0-9a-f]{40}$/);
+});
+
+test('D26: no pickle file in any pinned image file, and the validation refuses one', () => {
+  const stack = readJson(IMAGE);
+  const paths = stack.entries.flatMap(e => e.packages ?? []).flatMap(p => p.files).map(f => f.path);
+  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p)), paths.join());
+  for (const bad of ['model.ckpt', 'weights.pt', 'x/RealESRGAN_x4plus.pth', 'pytorch_model.bin', 'a.pkl', 'b.pickle']) {
+    const broken = readJson(IMAGE);
+    broken.entries[0].packages[0].files[0].path = bad;
+    assert.match(lib.validateStack(broken).join(), /D26: .* is a pickle file/, bad);
+  }
+});
+
+test('the stack validation wants one diffusion model slot per package when an entry offloads', () => {
+  const broken = readJson(IMAGE);
+  broken.entries[0].packages[0].files[0].slot = 'llm';
+  assert.match(lib.validateStack(broken).join(), /offload needs exactly one diffusion_model file/);
+});
+
+test('the image stack page is generated and current', async t => {
+  const { deps } = makeDeps(path.dirname(IMAGE));
+  const check = await triage.runCli(['page', 'image.json', '--check'], deps);
+  assert.equal(check.code, 0, check.err);
+  const page = fs.readFileSync(IMAGE.replace(/\.json$/, '.md'), 'utf8');
+  assert.match(page, /stable-diffusion\.cpp/);
+  assert.match(page, /\| diffusion_model \|/);
+  assert.match(page, /catalog entries .* in external-skill-catalog entries\/image\.json/);
+});
+
+// ------------------------------------------------------------------------------------------------ licences and the refusals
+
+test('D22: an image model whose licence forbids company use is skipped for company work and offered for personal work', async t => {
+  const dir = useDir(t);
+  const stack = readJson(IMAGE);
+  Object.assign(stack.entries.find(e => e.id === K).licence, { name: 'Example Non-Commercial Licence', spdx: null, commercial: 'no' });
+  const file = writeJson(dir, 'nc.json', stack);
+  const company = await run(t, 'nvidia-8', 'image-edit', [], file);
+  assert.equal(company.result.options[0].available, false);
+  assert.match(company.result.options[0].description, /licence does not allow company use/);
+  const personal = await run(t, 'nvidia-8', 'image-edit', ['--use', 'personal'], file);
+  assert.deepEqual(personal.result.options[0].picks.map(p => p.entry), [K]);
+  assert.match(personal.result.options[0].description, /personal use only/);
+});
+
+const ACCEPT = (entry, licence = 'Apache License 2.0', on = '2026-11-30') => ({ entry, licence, on });
+const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPT(Z), ACCEPT(K)], ...over });
+
+function project(t, { record = RECORD(), stack = readJson(IMAGE), withRecord = true } = {}) {
+  const cwd = useDir(t);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  if (withRecord) writeJson(cwd, 'proj/media/project.json', { triage: { image: record } });
+  else fs.mkdirSync(path.join(cwd, 'proj'));
+  return { cwd, stackFile, stack };
+}
+
+/** Fakes of uvx, tar, unzip and the downloader for image files; nothing real runs. */
+function fakes(stack, { gated = {}, corrupt = {} } = {}) {
+  const store = new Map();
+  const rows = new Map(stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages).flatMap(p => p.files).map(f => [`${f.repo}/${f.path}`, f]));
+  const builds = new Map(stack.runtimes.flatMap(r => r.builds.flatMap(b => b.companion ? [[b.asset, b], [b.companion.asset, b.companion]] : [[b.asset, b]])));
+  const unpack = [];
+  return {
+    store, unpack,
+    run: async (cmd, args, opts) => {
+      assert.ok(Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0);
+      if (cmd === 'tar' || cmd === 'unzip') { unpack.push([cmd, ...args]); return ok(); }
+      assert.equal(cmd, 'uvx');
+      const at = args.indexOf('hf');
+      assert.deepEqual(args.slice(0, at), ['--from', `huggingface_hub==${HUB}`]);
+      if (args[at + 1] === 'models') {
+        const repo = args[at + 3];
+        return ok(JSON.stringify({ id: repo, gated: Object.hasOwn(gated, repo) ? gated[repo] : false }));
+      }
+      const [repo, file] = [args[at + 2], args[at + 3]];
+      const row = rows.get(`${repo}/${file}`);
+      const target = path.join(args[at + 7], ...file.split('/'));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, 'stand-in');
+      store.set(target, { bytes: row.bytes, sha256: row.sha256, ...(corrupt[file] ?? {}) });
+      return ok();
+    },
+    download: async (url, dest) => {
+      const asset = decodeURIComponent(url.split('/').pop());
+      fs.writeFileSync(dest, 'stand-in');
+      store.set(dest, { bytes: builds.get(asset).bytes, sha256: builds.get(asset).sha256 });
+    },
+    hashFile: async f => {
+      const found = store.get(f);
+      if (!found) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+      return found;
+    },
+  };
+}
+
+function setup(t, options = {}) {
+  const p = project(t, options.project);
+  const f = fakes(p.stack, options.fakes);
+  const rename = (from, to) => {
+    fs.renameSync(from, to);
+    if (f.store.has(from)) { f.store.set(to, f.store.get(from)); f.store.delete(from); }
+  };
+  const { deps, calls } = makeDeps(p.cwd, {
+    run: f.run, download: f.download, hashFile: f.hashFile, rename, platform: options.platform ?? 'linux',
+    resolve: cmd => `/fake/bin/${cmd}`, isFile: file => String(file).startsWith('/fake/bin/'),
+  });
+  const fetch = (extra = []) => fetchStack.runCli(['--stack', p.stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
+  return { ...p, f, deps, calls, fetch };
+}
+
+const downloads = calls => calls.run.filter(([cmd, args]) => cmd === 'uvx' && args.includes('download'));
+
+async function refused(t, options, extra, pattern) {
+  const s = setup(t, options);
+  const before = listing(s.cwd);
+  const res = await s.fetch(extra);
+  assert.equal(res.code, 2, res.out + res.err);
+  assert.match(res.err, pattern);
+  assert.deepEqual(listing(s.cwd), before, 'a refusal writes nothing');
+  assert.doesNotMatch(res.err + res.out, LEAK);
+  assert.equal(downloads(s.calls).length + s.calls.download.length, 0);
+  return s;
+}
+
+test('D20 for image: no record, a timeout answer and a pick other than A are refused before anything runs', async t => {
+  await refused(t, { project: { withRecord: false } }, ['--entry', Z], /D20/);
+  await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', Z], /D20: .*timeout is not consent/);
+  for (const pick of ['B', 'C', 'D']) await refused(t, { project: { record: RECORD({ pick }) } }, ['--entry', Z], /D20: the recorded pick is not option A/);
+});
+
+test('D22 for image: a licence not accepted by name and date is refused', async t => {
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z)] }) } }, ['--entry', K], /D22: the licence of FLUX\.2 klein 4B/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z, 'MIT')] }) } }, ['--entry', Z], /D22/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: Z, licence: 'Apache License 2.0' }] }) } }, ['--entry', Z], /D22/);
+});
+
+test('D23 for image: a repository outside the maker and the allowed owners, or not pinned to a commit, is refused', async t => {
+  const other = readJson(IMAGE);
+  other.entries.find(e => e.id === Z).packages.forEach(p => { p.files[1].repo = 'someone-else/Qwen3-4B-Instruct-2507-GGUF'; });
+  await refused(t, { project: { stack: other } }, ['--entry', Z], /D23: the repository someone-else.Qwen3-4B-Instruct-2507-GGUF is not from the maker or an allowed source/);
+  const branch = readJson(IMAGE);
+  branch.entries.find(e => e.id === Z).packages.forEach(p => { p.files[2].revision = 'main'; });
+  await refused(t, { project: { stack: branch } }, ['--entry', Z], /D23: .* not pinned to a 40-character commit/);
+});
+
+test('D23 for image: a mirror found gated in the live check stops the download before any file of it is fetched', async t => {
+  const s = setup(t, { fakes: { gated: { 'Comfy-Org/Z-Image-Turbo': 'auto' } } });
+  const res = await s.fetch(['--entry', Z]);
+  assert.notEqual(res.code, 0);
+  assert.match(res.err, /gated/);
+  assert.ok(!downloads(s.calls).some(([, args]) => args.includes('Comfy-Org/Z-Image-Turbo')), 'the gated mirror is never downloaded');
+});
+
+test('D23 for image: a file whose SHA-256 differs is not kept', async t => {
+  const s = setup(t, { fakes: { corrupt: { 'split_files/vae/ae.safetensors': { sha256: '0'.repeat(64) } } } });
+  const res = await s.fetch(['--entry', Z]);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, /ae\.safetensors/);
+  assert.ok(!fs.existsSync(path.join(s.cwd, 'proj/media/models/image/split_files/vae/ae.safetensors')));
+});
+
+test('fetch for image: every file of the picked set verifies, and a Linux runtime zip is unpacked with unzip, a Windows one with tar', async t => {
+  const s = setup(t);
+  const res = await s.fetch(['--entry', `${Z},${K}`, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 0, res.out + res.err);
+  assert.equal(downloads(s.calls).length, 6, 'diffusion model, text encoder and VAE for each of the two entries');
+  assert.deepEqual(s.f.unpack.map(u => u[0]), ['unzip']);
+  assert.deepEqual(s.f.unpack[0].slice(1, 3), ['-q', '-o']);
+  const w = setup(t, { platform: 'win32' });
+  const res2 = await w.fetch(['--entry', K, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(res2.code, 0, res2.out + res2.err);
+  assert.deepEqual(w.f.unpack.map(u => u[0]), ['tar', 'tar'], 'the CUDA build and its runtime archive');
+});
+
+test('fetch for image: the dry run lists every file with its pinned revision and the runtime with its companion, and runs nothing', async t => {
+  const s = setup(t);
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('nvidia-8'), '--runtime', '--dry-run']);
+  assert.equal(res.code, 0, res.err);
+  assert.match(res.out, /leejet\/FLUX\.2-klein-4B-GGUF@3b1f5a9dc3ab flux-2-klein-4b-Q4_0\.gguf/);
+  assert.match(res.out, /runtime companion leejet\/stable-diffusion\.cpp master-1117-0d71f96: cudart-sd-bin-win-cu12-x64\.zip/);
+  assert.equal(s.calls.run.length + s.calls.download.length, 0);
+});
+
+test('shipped image stack: option B says what goes to the provider for images, not for sound', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image');
+  const b = result.options.find(o => o.letter === 'B');
+  assert.match(b.description, /^The image-gen server for images make the images on the provider's servers, so your prompt and any input image are sent to them and you pay them per use;/);
+  assert.doesNotMatch(b.description, /sound|audio/);
+});
+
+// ------------------------------------------------------------------------------------------------ the cross-host review's findings
+
+test('review: a digest must be a 64-hex string, never an array or a number that only prints like one', () => {
+  const s = readJson(IMAGE);
+  s.entries[0].packages[0].files[0].sha256 = [s.entries[0].packages[0].files[0].sha256];
+  assert.match(lib.validateStack(s).join(), /a file needs repo, revision, path, bytes and a sha256/);
+  const r = readJson(IMAGE);
+  r.runtimes[0].builds[0].sha256 = [r.runtimes[0].builds[0].sha256];
+  assert.match(lib.validateStack(r).join(), /a build needs os, arch, backend, safe asset, bytes and sha256/);
+});
+
+test('review: a runtime asset that is not an archive, and a path segment Windows would rename, are refused by the validation', () => {
+  const s = readJson(IMAGE);
+  s.runtimes[0].builds[0].asset = 'weights.pth';
+  assert.match(lib.validateStack(s).join(), /a runtime asset must be a \.zip, \.tar\.gz, \.tgz or \.tar\.xz archive/);
+  const w = readJson(IMAGE);
+  w.entries[0].packages[0].files[0].path = 'model.pth. ';
+  const errors = lib.validateStack(w).join();
+  assert.match(errors, /a segment ending in a dot or a space/);
+  assert.match(errors, /D26: .* is a pickle file/, 'the pickle suffix is seen through the trailing dot and space');
+  assert.equal(lib.isPickle('dir/model.ckpt.'), true);
+  assert.equal(lib.isPickle('z_image_turbo-Q4_K.gguf'), false);
+});
+
+test('review: a rung below Q4 is never fetched, by name or as the first package, with or without a sheet (D26)', async t => {
+  const low = readJson(IMAGE);
+  const z = low.entries.find(e => e.id === Z);
+  z.packages[0].precision = 'q3_k';
+  await refused(t, { project: { stack: low } }, ['--entry', Z, '--dry-run'], /D26: the package z_image_turbo_q8_0 is below the Q4 floor/);
+  await refused(t, { project: { stack: low } }, ['--entry', Z, '--package', 'z_image_turbo_q8_0', '--dry-run'], /D26/);
+  assert.equal(lib.isAllowedPrecision(z, z.packages[1]), true);
+});
+
+test('review: the maker is matched by its exact repository, not by its owner', () => {
+  const stack = readJson(IMAGE);
+  const z = stack.entries.find(e => e.id === Z);
+  assert.equal(fetchStack.repoAllowed('Tongyi-MAI/Z-Image-Turbo', z, 'image'), true);
+  assert.equal(fetchStack.repoAllowed('Tongyi-MAI/Some-Other-Repo', z, 'image'), false);
+  assert.equal(fetchStack.repoAllowed('leejet/anything', z, 'image'), true, 'an allowed owner');
+});
+
+test('review: option D is not the mark for an image edit it cannot do while option B covers it after its step', async t => {
+  const { result } = await run(t, 'intel-mac-16', 'image-edit');
+  assert.equal(result.options[0].available, false);
+  assert.deepEqual(result.options.filter(o => o.recommended).map(o => o.letter), ['B']);
+});
+
+test('review: an option C pointer names exactly one of entry or entries, and a pointer to another domain is not resolved', async t => {
+  const both = readJson(IMAGE);
+  both.entries.find(e => e.option === 'C').catalog.entry = 'mengto/illustration-flat';
+  assert.match(lib.validateStack(both).join(), /option C needs a catalog pointer/);
+  const empty = readJson(IMAGE);
+  Object.assign(empty.entries.find(e => e.option === 'C').catalog, { entry: 'mengto/illustration-flat', entries: [] });
+  assert.match(lib.validateStack(empty).join(), /option C needs a catalog pointer/);
+  const dir = useDir(t);
+  const other = readJson(IMAGE);
+  other.entries.find(e => e.option === 'C').catalog.domain = 'video';
+  const { result } = await run(t, 'nvidia-8', 'image', [], writeJson(dir, 'other.json', other));
+  assert.deepEqual(result.options.map(o => o.letter), ['A', 'B', 'D']);
+});
+
+test('review: the offload recipe keeps the VAE on the processor too, as the fit counts it', () => {
+  const text = fs.readFileSync(IMAGE.replace(/stacks[\/]image\.json$/, 'image.md'), 'utf8');
+  assert.match(text, /--clip-on-cpu --vae-on-cpu --vae-tiling/);
+  assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
+});

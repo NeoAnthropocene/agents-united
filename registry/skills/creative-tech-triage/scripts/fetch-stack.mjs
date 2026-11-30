@@ -16,7 +16,7 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
+  ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, pickEntry, planWrite, round2,
   runMain, setupMinutes, splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
@@ -38,6 +38,8 @@ const posix = file => file.replace(/\\/g, '/');
 const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
+const unique = items => [...new Set(items)];
+
 const HELP = `fetch-stack: download and verify the files of the picked option A entries.
 
   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
@@ -46,10 +48,10 @@ const HELP = `fetch-stack: download and verify the files of the picked option A 
 Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify.
 `;
 
-/** Whether a repository may be fetched for an entry: the maker's own, the audio.cpp mirror (sound), or an allowed owner. */
+/** Whether a repository may be fetched for an entry: the maker's own repository (exactly), the audio.cpp mirror (sound), or an allowed owner. */
 export function repoAllowed(repo, entry, modality) {
   const owner = ownerOf(repo);
-  if (owner === ownerOf(entry.maker)) return true;
+  if (String(repo).toLowerCase() === String(entry.maker).toLowerCase()) return true;
   if (modality === 'sound' && repo === SOUND_MIRROR) return true;
   return ALLOWED_OWNERS.includes(owner);
 }
@@ -209,6 +211,7 @@ export async function runCli(argv, deps) {
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
+    if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
     if (opts.runtime) {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
       const rtKey = `${chosen.runtime.id}\0${chosen.build.asset}`;
@@ -217,6 +220,7 @@ export async function runCli(argv, deps) {
     for (const file of chosen.pkg.files) {
       if (!REPO_RE.test(String(file.repo))) return refuse(`${entry.label}: file.repo is not a valid owner/repo`);
       if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
+      if (isPickle(file.path)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
       if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file });
@@ -254,9 +258,9 @@ export async function runCli(argv, deps) {
 
   const uvxErr = checkExecutable(deps, 'uvx');
   if (uvxErr) return refuse(uvxErr);
-  if (runtimePlans.length) {
-    const tarErr = checkExecutable(deps, 'tar');
-    if (tarErr) return refuse(tarErr);
+  for (const tool of unique(runtimePlans.flatMap(rp => [rp.build, ...(rp.build.companion ? [rp.build.companion] : [])].map(item => unpackTool(rp.build.os, item.asset))))) {
+    const toolErr = checkExecutable(deps, tool);
+    if (toolErr) return refuse(toolErr);
   }
 
   // Verify every destination directory and file path is safe and unlinked before any external call.
@@ -360,7 +364,15 @@ async function hashIfThere(deps, file) {
   try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return null; }
 }
 
-/** Download the runtime build (and companion), verify each, unpack with `tar`, and record `.unpacked.json`. */
+/**
+ * The unpacker for an archive of a build: GNU tar on Linux cannot read a zip, so a Linux zip goes to `unzip`; Windows (System32
+ * bsdtar) and macOS (bsdtar) read zip with `tar`. The build was chosen for this computer, so its `os` is this computer's.
+ */
+export function unpackTool(os, asset) {
+  return /\.zip$/i.test(asset) && os === 'linux' ? 'unzip' : 'tar';
+}
+
+/** Download the runtime build (and companion), verify each, unpack with `tar` or `unzip`, and record `.unpacked.json`. */
 /** One folder per build, named by its asset without the archive extension, so two builds never unpack over each other. */
 function buildFolder(build) {
   return build.asset.replace(/.(zip|tar.gz|tgz|tar.xz)$/i, '');
@@ -416,8 +428,10 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }) {
       }
     }
 
-    const tar = await deps.run('tar', ['-xf', archive, '-C', dir], { timeoutMs: UNPACK_TIMEOUT_MS });
-    if (tar?.status === 'refused') return { refused: true, error: tar.reason || 'tar was refused' };
+    const tool = unpackTool(build.os, item.asset);
+    const args = tool === 'unzip' ? ['-q', '-o', archive, '-d', dir] : ['-xf', archive, '-C', dir];
+    const tar = await deps.run(tool, args, { timeoutMs: UNPACK_TIMEOUT_MS });
+    if (tar?.status === 'refused') return { refused: true, error: tar.reason || `${tool} was refused` };
     if (tar?.status !== 'ok' || tar.code !== 0) return { error: `unpacking ${item.asset} did not complete` };
     assetsState[item.asset] = wantSha;
     writeAtomic(deps, markerFile, `${JSON.stringify({ schema: UNPACKED_SCHEMA, assets: assetsState }, null, 2)}\n`);

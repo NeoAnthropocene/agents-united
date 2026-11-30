@@ -109,6 +109,16 @@ The existing hosted server, its pin and its providers still apply to the hosted 
 - **A licence that forbids commercial use** is skipped for company work and offered with a "personal use only" heads-up for personal work. This is the team's reading of D22 together with the research rule; the maintainer should confirm it. No model in the sound stack has such a licence.
 - **Hugging Face CLI version.** The stack names the `huggingface_hub` version (`hubVersion`), pinned in the tested-pins list; `fetch-stack.mjs` refuses to run without it.
 
+## What IMG-1 settles
+
+**Team TRI design**, open to the maintainer's review. IMG-1 adds the image stack on the same scripts.
+
+- **Runtime**: stable-diffusion.cpp `master-1117-0d71f96` (2026-11-22), one pinned tag, `candidate` until a pilot. The runtime card has nothing image-only in it, so the video stack can reuse it.
+- **Default set** (D32): Z-Image Turbo for images and FLUX.2 klein 4B for edits. Both are Apache-2.0, served by ungated `leejet`, `unsloth` and `Comfy-Org` mirrors. Each package is three files in named slots (`diffusion_model`, `llm`, `vae`).
+- **Image fit**: the files of a package are summed (× 1.25 + 1 GiB). A new verdict, `fits-offload`, applies when only the diffusion model fits a CUDA, ROCm or Vulkan card and the rest fits in system memory. It counts as a good fit for the recommendation. On a processor the Q4 rung is tried first (`cpuPrefer`). Never below Q4.
+- **Option C families**: a stack entry may point at several catalog entries (`catalog.entries`). The card names the count and one licence line per distinct licence and pin.
+- **Shared script changes**, general and opt-in per entry, so sound is unchanged: the pickle refusal (D26) in the stack validation and in `fetch-stack`; `unzip` for Linux zip archives (GNU tar cannot read them); option B and the question worded per modality.
+
 ## Consequences
 
 - TRI-0 records the decisions. TRI-1 grows the sheet and adds the merge command. TRI-2 builds `creative-tech-triage` with sound first. TRI-3 adds dated service costs, the Comfy Cloud card and live credit balances shown without storing them. IMG-2 builds the local photograph rung after the image stack in IMG-1.
