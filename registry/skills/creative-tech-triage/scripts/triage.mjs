@@ -15,13 +15,13 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOO_SLOW_LINE, TOO_SLOW_REASON, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel,
+  splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
-import { fitFor } from './fit-registry.mjs';
+import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -94,6 +94,8 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const chosen = new Map();
   let usedDiskBytes = 0;
   const buildsCounted = new Set();
+  const filesCounted = new Set();
+  let noBackend = null;
   let askUs = false;
   let unknownMemory = false;
   let tooSlow = false;
@@ -104,40 +106,57 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const passes = passesFor(stack.modality);
   for (const need of fitOrder) {
-    for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
-      const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
-      const langs = entry.languages ?? ['any'];
-      if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
-      const licences = entryLicences(entry).map(x => x.licence);
-      if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
-      const excluded = licences.flatMap(l => l.excludesRegions ?? []);
-      const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
-      if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
-      if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
-      const prior = chosen.get(entry.id);
-      const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
-      if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
-      if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
-      if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }
-      if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
-      if (!prior) {
-        chosen.set(entry.id, fit);
-        usedDiskBytes += fit.diskNeedBytes;
-        buildsCounted.add(fit.build.asset);
+    const entries = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    const reasons = new Map();
+    let done = false;
+    for (const [passAt, pass] of passes.entries()) {
+      const last = passAt === passes.length - 1;
+      for (const entry of entries) {
+        // A skip is said once, on the last pass.
+        const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
+        const langs = entry.languages ?? ['any'];
+        if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
+        const licences = entryLicences(entry).map(x => x.licence);
+        if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
+        const excluded = licences.flatMap(l => l.excludesRegions ?? []);
+        const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
+        if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
+        if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
+        const prior = chosen.get(entry.id);
+        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted, filesCounted, ...pass });
+        if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
+        if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
+        if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
+        if (fit.verdict === 'no-fit') {
+          if (reasons.get(entry.id) !== 'disk') reasons.set(entry.id, fit.reason);
+          note(`does not fit this computer (${reasons.get(entry.id)})`);
+          continue;
+        }
+        if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
+        if (!prior) {
+          chosen.set(entry.id, fit);
+          usedDiskBytes += fit.diskNeedBytes;
+          buildsCounted.add(fit.build.asset);
+          for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
+        }
+        picks.push({
+          need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
+          verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
+          needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
+          mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
+          runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
+          ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames }),
+        });
+        done = true;
+        break;
       }
-      picks.push({
-        need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
-        verdict: fit.verdict, downloadBytes: fit.downloadBytes, needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
-        mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-        runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
-        ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames }),
-      });
-      break;
+      if (done) break;
     }
   }
   picks.sort((a, b) => needs.indexOf(a.need) - needs.indexOf(b.need));
-  return { picks, skipped, askUs, unknownMemory, tooSlow };
+  return { picks, skipped, askUs, unknownMemory, tooSlow, noBackend };
 }
 
 function validPilot(p, machineClass) {
@@ -151,9 +170,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const uncovered = needs.filter(n => !covered.includes(n));
   const entriesById = new Map(stack.entries.map(e => [e.id, e]));
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
-  const packages = new Map(picks.map(p => [p.package, p.downloadBytes]));
   const builds = new Map(picks.map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
-  const downloadBytes = [...packages.values(), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
+  const downloadBytes = [...picks.map(p => p.addedBytes), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
   const notes = [...skipped];
@@ -166,8 +184,9 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   };
   const card = {
     letter: 'A', label: 'Open models on this computer', available: picks.length > 0, recommended: false, needsStep: null,
-    description: '', picks: picks.map(({ headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
+    description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
+  if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
   if (!picks.length && picked.tooSlow) { card.description = TOO_SLOW_LINE; return { card, covered, uncovered }; }
   if (!picks.length) {
     const why = unknownMemory ? 'the total memory of this computer is not determined'

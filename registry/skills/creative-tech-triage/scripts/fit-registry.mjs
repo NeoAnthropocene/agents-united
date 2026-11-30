@@ -16,6 +16,13 @@ export const FITS = {
   video: pickVideo,
 };
 
+/**
+ * The passes the stack loop makes over a modality's entries (each pass tries every entry in stack order and stops at the first fit).
+ * Video: every entry's largest clip first, then the smaller clips (fit-video.mjs `jobs`). Every other modality: one pass.
+ */
+const PASSES = { video: [{ jobs: 'first' }, { jobs: 'rest' }] };
+export const passesFor = modality => (Object.hasOwn(PASSES, modality) ? PASSES[modality] : [{}]);
+
 /** The fit function of a modality: its registered rule, else `pickEntry`. */
 export function fitFor(modality) {
   return Object.hasOwn(FITS, modality) ? FITS[modality] : pickEntry;

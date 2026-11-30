@@ -17,6 +17,14 @@
 //  nvidia-8 (8 GiB card, 32 GiB RAM): A14B: q4 8.99 x 1.25 + 3 = 14.2 > 8 in both jobs. TI2V-5B job 720p A=5: q4 3.40 x 1.25 + 5 = 9.26 > 8.
 //     job 480p A=2: f16 13.6 no, q8 9.04 no, q6 4.35 x 1.25 + 2 = 7.43 <= 8 and RAM 9.58 x 1.1 + 4 = 14.5 <= 32
 //     -> 5B q6_k @cuda fits-offload, 832x480 about 2 s (49 frames), needs 7.43 of 8. Serves both needs as ONE pick.
+//  ORDER ACROSS ENTRIES (VID-1 review 5): every entry's largest clip is tried, in stack order, before any entry's smaller clip. An entry
+//     with one clip size only (the 1.3B) counts as a smaller clip. So on 12 and 16 GiB the 5B at 720p wins over the A14B at 480p.
+//  nvidia-12 (12 GiB, 32 GiB RAM): pass 1 (720p): A14B q4 8.99 x 1.25 + 5 = 16.24 > 12; TI2V-5B f16 16.6 no, q8 5.63 x 1.25 + 5 = 12.04 > 12,
+//     q6 4.35 x 1.25 + 5 = 10.43 <= 12, RAM 14.5 <= 32 -> 5B q6_k @cuda fits-offload, 1280x704 about 5 s (121 frames), needs 10.43 of 12.
+//  nvidia-16 (16 GiB, 32 GiB RAM): pass 1: A14B 720p q4 16.24 > 16 (q5 17.56, q6 18.98, q8 22.93 no); TI2V-5B f16 16.6 no, q8 12.04 <= 16,
+//     RAM 11.97 x 1.1 + 4 = 17.2 <= 32 -> 5B q8_0 @cuda fits-offload, 1280x704 (121 frames), needs 12.04 of 16. (Before: A14B q5_k_m 480p.)
+//  Re-checked: nvidia-24 (A14B 720p q8 first, unchanged), nvidia-8 and amd-8 (pass 1 nothing: A14B 480p-only is the second job and the
+//     5B 720p q4 is 9.26 > 8; the 1.3B has one clip and waits for pass 2 where the 5B 480p q6 comes first: unchanged), apple (5B q5 720p, unchanged).
 //  amd-8 (Vulkan 8 GiB, Linux, rocm absent): the same numbers as nvidia-8, device vulkan.
 //  nvidia-4 (4 GiB card, 16 GiB RAM): the smallest is 1.3B enc q4: 3.40 x 1.25 + 2 = 6.26 > 4 -> nothing fits (reason memory); C marked.
 //  apple-silicon-16 (available 10.4, S <= 12): A14B no (q4 at 480p: 14.2). 5B job 720p A=5: f16 no, q8 12.04 no, q6 4.35 x 1.25 + 5 = 10.43 > 10.4
@@ -24,11 +32,12 @@
 //     A is offered but not marked: C is the mark on Macs until the MLX route (VID-3).
 //  cpu-only-16: no graphics card, no Apple chip -> the class "too slow": option A is the single line, C is the mark.
 //  intel-mac-16: stable-diffusion.cpp has no build for it -> "no runtime build"; C marked.
-// Both needs: nvidia-24 -> two A14B sets (text-to-video q8_0 and image-to-video q8_0, 74.2 GB, a large download); nvidia-8, amd-8 and
+// Both needs: nvidia-24 -> two A14B sets (text-to-video q8_0 and image-to-video q8_0, a large download; both hold the same text encoder
+//   and VAE, which count once: the two sets alone are 37.1 + 37.1 = 74.2 GB, minus the shared files); nvidia-8, amd-8 and
 //   apple -> the same 5B package serves both needs (downloaded once).
 // O2 across runs (fetch): run 1 fetches TI2V-5B f16 (17.45 GB, under 20 GB). Run 2 fetches 1.3B with the Q8_0 encoder (9.14 GB). WORKING
 //   CORRECTED: the brief paired TI2V-5B q8_0 (12.85 GB) with it, but both sets hold the same umt5-xxl-encoder-Q8_0.gguf (6.04 GB), which a
-//   held file is never counted twice for: 12.85 + 9.14 - 6.04 = 15.95 GB, under 20 GB. With 5B f16 first: 17.45 + 9.14 - 6.04 = 20.55 GB
+//   held file is never counted twice for: 12.85 + 9.14 - 6.04 = 15.95 GB, under 20 GB. With 5B f16 first: 17.45 + 9.14 - 6.04 = 20.54 GB
 //   > 20 GB -> refused (exit 2, nothing written) without largeDownloadApproved, allowed with it. The A14B q4_k_m set alone (23.2 GB) needs it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -71,6 +80,14 @@ const EXPECTED = {
     class: 'nvidia-8gb', [T2V]: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@cuda:fits-offload]'),
     both: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload image-to-video:q6_k@cuda:fits-offload]'),
   },
+  'nvidia-12': {
+    class: 'nvidia-12gb', [T2V]: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@cuda:fits-offload]'),
+    both: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload image-to-video:q6_k@cuda:fits-offload]'),
+  },
+  'nvidia-16': {
+    class: 'nvidia-16gb', [T2V]: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q8_0@cuda:fits-offload]'),
+    both: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'),
+  },
   'nvidia-24': {
     class: 'nvidia-24gb', [T2V]: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q8_0@cuda:fits-offload]'),
     both: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'),
@@ -108,6 +125,8 @@ test('the picks carry the clip, its frame count and the memory the rule counted 
     ['nvidia-24', T2V, { clip: '1280×720, about 5 s', frames: 81, entry: A14B_T, needGiB: 22.93, availableGiB: 24 }],
     ['nvidia-24', I2V, { clip: '1280×720, about 5 s', frames: 81, entry: A14B_I, needGiB: 22.94, availableGiB: 24 }],
     ['nvidia-8', T2V, { clip: '832×480, about 2 s', frames: 49, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
+    ['nvidia-12', T2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 10.43, availableGiB: 12 }],
+    ['nvidia-16', I2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 12.04, availableGiB: 16 }],
     ['amd-8', I2V, { clip: '832×480, about 2 s', frames: 49, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
     ['apple-silicon-16', T2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 9.83, availableGiB: 10.4 }],
   ];
@@ -137,7 +156,12 @@ test('O2: the A14B sets are above 20 GB and ask their own go-ahead; both needs o
   assert.equal(one.result.options[0].setup.largeDownload, true);
   assert.match(one.result.options[0].description, /this is a large download and needs its own go-ahead/);
   const both = await run(t, 'nvidia-24', `${T2V},${I2V}`);
-  assert.equal(both.result.options[0].setup.downloadBytes, bytes('wan22_t2v_a14b_q8_0') + bytes('wan22_i2v_a14b_q8_0') + cuda.bytes + cuda.companion.bytes);
+  // The two A14B sets hold the same text encoder and VAE (same repo, revision and path): those files count once (VID-1 review 3).
+  const files = id => stack.entries.flatMap(e => e.packages ?? []).find(p => p.id === id).files;
+  const key = f => `${f.repo}@${f.revision}/${f.path}`;
+  const shared = files('wan22_t2v_a14b_q8_0').filter(f => files('wan22_i2v_a14b_q8_0').some(g => key(g) === key(f))).reduce((s, f) => s + f.bytes, 0);
+  assert.ok(shared > 6e9, 'the encoder and the VAE are shared');
+  assert.equal(both.result.options[0].setup.downloadBytes, bytes('wan22_t2v_a14b_q8_0') + bytes('wan22_i2v_a14b_q8_0') - shared + cuda.bytes + cuda.companion.bytes);
   const small = await run(t, 'nvidia-8', `${T2V},${I2V}`);
   assert.equal(small.result.options[0].setup.downloadBytes, bytes('wan22_ti2v_5b_q6_k') + cuda.bytes + cuda.companion.bytes, 'one 5B package serves both needs, downloaded once');
   assert.equal(small.result.options[0].setup.largeDownload, false);
@@ -183,6 +207,46 @@ test('without the catalog option C is left out and the mark falls to the existin
   assert.ok(cpu.result.notes.some(n => /external Skill catalog is not installed here/.test(n)), cpu.result.notes.join('\n'));
   const small = await run(t, 'nvidia-4', T2V, none);
   assert.equal(small.result.options.find(o => o.recommended).letter, 'D');
+});
+
+test('VID-1 review 3: a file two picked sets share counts once on disk too: the room left decides, not the doubled sum', async t => {
+  const stack = readJson(VIDEO);
+  const pkgs = id => stack.entries.flatMap(e => e.packages ?? []).find(p => p.id === id);
+  const key = f => `${f.repo}@${f.revision}/${f.path}`;
+  const a = pkgs('wan22_t2v_a14b_q8_0').files;
+  const b = pkgs('wan22_i2v_a14b_q8_0').files;
+  const sum = fs_ => fs_.reduce((s, f) => s + f.bytes, 0);
+  const shared = sum(a.filter(f => b.some(g => key(g) === key(f))));
+  const cuda = stack.runtimes[0].builds.find(x => x.backend === 'cuda');
+  const build = cuda.bytes + cuda.companion.bytes;
+  const once = (sum(a) + sum(b) - shared) * 1.2 + build;
+  const twice = (sum(a) + sum(b)) * 1.2 + build;
+  const GIB = 2 ** 30;
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.freeDiskGiB = Math.floor((once / GIB + twice / GIB) / 2);
+  assert.ok(sheet.freeDiskGiB * GIB > once && sheet.freeDiskGiB * GIB < twice);
+  const file = writeJson(useDir(t), 'tight-disk.json', sheet);
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', `${T2V},${I2V}`, '--json'], deps);
+  assert.equal(out.code, 0, out.err);
+  assert.deepEqual(shape(JSON.parse(out.out)), LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'));
+});
+
+test('VID-1 review 4: a graphics card with no usable backend gets its own one-line reason, not the too-slow-without-a-card line', async t => {
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.gpuBackends.cuda = 'absent';
+  sheet.gpuBackends.vulkan = 'absent';
+  const file = writeJson(useDir(t), 'no-backend.json', sheet);
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', `${T2V},${I2V}`, '--json'], deps);
+  assert.equal(out.code, 0, out.err);
+  const a = JSON.parse(out.out).options[0];
+  const LINE = 'Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion.cpp (cuda, vulkan); generated video is too slow on the processor alone.';
+  assert.equal(a.available, false);
+  assert.equal(a.description, LINE);
+  assert.deepEqual(a.picks, []);
+  assert.deepEqual(a.notes, []);
+  assert.notEqual(a.description, TOO_SLOW);
 });
 
 // ------------------------------------------------------------------------------------------------ the other options

@@ -302,7 +302,7 @@ function validateEntryA(entry, runtimes, bad) {
 const LADDER = ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m'];
 const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q5_0: 3, q4_k_m: 4, q4_k: 4, q4_0: 4 };
 const VENDORS = [['nvidia', /nvidia|geforce|rtx|quadro|tesla/i], ['amd', /amd|radeon/i], ['intel', /intel|arc/i]];
-const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
+export const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
 
 const normArch = a => ({ x64: 'x64', amd64: 'x64', x86_64: 'x64', arm64: 'arm64', aarch64: 'arm64' })[String(a).toLowerCase()] ?? String(a).toLowerCase();
 
@@ -433,6 +433,18 @@ export function offloadNeedGiB(machine, entry, pkg, device, availableGiB) {
 
 /** Total bytes of a package. */
 export const packageBytes = pkg => pkg.files.reduce((sum, f) => sum + f.bytes, 0);
+/** The identity of a model file: two packages that name the same repo, revision and path hold one file. */
+export const fileKey = f => `${f.repo}@${f.revision}/${f.path}`;
+/** Bytes of a package's files that `filesCounted` (a set of `fileKey`s of earlier picks) does not hold yet; a shared file counts once. */
+export const newFileBytes = (pkg, filesCounted) => {
+  const seen = new Set();
+  return pkg.files.reduce((sum, f) => {
+    const k = fileKey(f);
+    if (filesCounted.has(k) || seen.has(k)) return sum;
+    seen.add(k);
+    return sum + f.bytes;
+  }, 0);
+};
 /** Memory needed in GiB for a package: size x 1.25 + 1. */
 export const memoryNeedGiB = pkg => (packageBytes(pkg) / GIB) * 1.25 + 1;
 
@@ -475,9 +487,10 @@ export function fitPackage(machine, runtime, entry, pkg) {
 
 /**
  * Pick the package for one entry on a machine: devices best first, rungs highest first, free disk checked on the way.
- * `usedDiskBytes` is what earlier picks already take and `buildsCounted` the runtime builds already counted.
+ * `usedDiskBytes` is what earlier picks already take, `buildsCounted` the runtime builds already counted and `filesCounted` the
+ * `fileKey`s of the model files already counted (a file two picks share counts once).
  */
-export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
+export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set() } = {}) {
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   const options = deviceOptions(machine, runtime);
   if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
@@ -490,13 +503,14 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
       if (needGiB === null || needGiB > o.availableGiB) continue;
       const bytes = packageBytes(pkg);
       const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
-      const diskNeedBytes = bytes * 1.2 + addedBuildBytes;
+      const addedFileBytes = newFileBytes(pkg, filesCounted);
+      const diskNeedBytes = addedFileBytes * 1.2 + addedBuildBytes;
       if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
       const notes = [];
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
       if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
       return {
-        verdict: split ? 'fits-offload' : o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
+        addedFileBytes, verdict: split ? 'fits-offload' : o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
         needGiB, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes: addedBuildBytes, diskNeedBytes, notes,
       };
     }

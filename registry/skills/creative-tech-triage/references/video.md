@@ -18,8 +18,8 @@ The video rule differs from the sound and image rules, because a clip's working 
 
 - **Dedicated graphics card** (CUDA, ROCm or Vulkan): the **largest single file** × 1.25 + the activation allowance A (below) must fit the card's memory. For A14B that is one expert. System memory must hold the parked parts: the sum of all files × 1.1 + 4 GiB. Offload is always on (`--offload-to-cpu`), and `--vae-tiling` is added below 16 GB of card memory. The verdict is `fits-offload`.
 - **Apple silicon** (Metal): the largest file × 1.25 + A must fit 65% of unified memory, and the sum of the files must fit memory − 4 GiB. Offload gains nothing in shared memory. The verdict is `fits-slow`, because stable-diffusion.cpp on Metal is slow for video. Until the MLX card of VID-3 exists, option C is the recommendation on a Mac.
-- **Order.** The largest clip is tried first, each with the highest rung that fits, never below Q4 (D26). The pick says which clip size it fits.
-- **Disk** and **setup** are as for image: files × 1.2 plus the build, and the download at 100 Mbit/s plus about 2 minutes.
+- **Order.** Each entry's largest clip is tried first across all entries in stack order (A14B, then the 5B), and only then any entry's smaller clip, each with the highest rung that fits, never below Q4 (D26); the 1.3B has one clip size and counts as a smaller clip. So a 16 GB card gets the 5B at 720p rather than the A14B at 480p. The pick says which clip size it fits.
+- **Disk** and **setup** are as for image: files × 1.2 plus the build, and the download at 100 Mbit/s plus about 2 minutes. A file two picked sets share (same repository, revision and path, such as the A14B text encoder and VAE) is counted once.
 
 ### The activation allowance
 
@@ -38,12 +38,13 @@ Worked figures (GiB). A14B Q8_0: largest file 14.35, so 14.35 × 1.25 + 5 = 22.9
 A computer with no graphics card, or with only integrated graphics, is classed **too slow for generated video** by its type. No fit is worked out and nothing is tried. A processor with shared memory is one to two orders of magnitude slower, and one user log shows a 19 GB VAE buffer for 33 frames without tiling. The estimate for the record is 1 to 3 hours for one 2-second 480p clip, and no CPU timing exists.
 
 - Option A is **one line** (O1): "Not suitable on this computer: generated video is too slow without a graphics card or Apple silicon." It is kept, not hidden, and not repeated for each entry.
+- A machine that has a dedicated graphics card but no usable driver or backend for the runtime gets its own one line instead: "Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion.cpp (<backends checked>); generated video is too slow on the processor alone." Installing the driver is the fix.
 - Option C is recommended: HyperFrames and the other video entries of the catalog. They run on any processor and are fully editable. Their limit, said plainly: **composed motion** (HTML, titles, motion graphics), not photoreal footage. Option D is the same kind of composed motion.
 - On a Mac, stable-diffusion.cpp on Metal is slow for video, so C is recommended there until the MLX card of VID-3.
 
 ## The large-download go-ahead (O2)
 
-A download above 20 GB needs its own go-ahead after the pick. For video the count is across runs: what the project already holds for video plus this run. The Wan 2.2 A14B sets (23 to 37 GB) need it alone. A 5B set (12.9 GB) and then the 1.3B set (9.1 GB) pass it together, because the project then holds 22 GB. `fetch-stack.mjs` refuses before writing anything until `largeDownloadApproved` is recorded ([asking](asking.md)).
+A download above 20 GB needs its own go-ahead after the pick. For video the count is across runs: what the project already holds for video plus this run. The Wan 2.2 A14B sets (23 to 37 GB) need it alone. A 5B q8_0 set (12.9 GB) and then the 1.3B set with the Q8_0 encoder (9.1 GB) pass it together, because both hold the same Q8_0 text encoder (6.0 GB), which counts once: the project then holds about 15.95 GB. The 5B f16 set (17.45 GB) and then that 1.3B set make 20.54 GB, and are refused without the go-ahead. `fetch-stack.mjs` refuses before writing anything until `largeDownloadApproved` is recorded ([asking](asking.md)).
 
 ## The licence card
 

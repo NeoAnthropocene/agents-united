@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 4,
+  "collectedAt": "2026-11-29T11:00:00Z",
+  "os": {
+    "family": "windows",
+    "environment": "windows",
+    "name": "Windows 11 Pro",
+    "distribution": null,
+    "release": "10.0.26100",
+    "architecture": "x64",
+    "wsl": "absent"
+  },
+  "cpu": {
+    "model": "Fake CPU 9000",
+    "logicalCores": 8,
+    "flags": null
+  },
+  "memoryGiB": 32,
+  "freeMemoryGiB": 20,
+  "unifiedMemory": false,
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 3060",
+      "vramGiB": 12,
+      "kind": "dedicated",
+      "driver": "560.94"
+    }
+  ],
+  "gpuBackends": {
+    "cuda": "present",
+    "rocm": "not applicable",
+    "vulkan": "present",
+    "metal": "not applicable"
+  },
+  "freeDiskGiB": 300,
+  "shells": [
+    {
+      "name": "pwsh",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "powershell",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "bash",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "zsh",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cmd",
+      "status": "absent",
+      "version": null
+    }
+  ],
+  "tools": [
+    {
+      "name": "node",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "npm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "pnpm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "yarn",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "bun",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "deno",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "python",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "pip",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "uv",
+      "status": "present",
+      "version": "0.9.0"
+    },
+    {
+      "name": "git",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "gh",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "docker",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "docker compose",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "podman",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "kubectl",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "helm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "terraform",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "az",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "aws",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "gcloud",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "vercel",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "supabase",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "java",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "dotnet",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "go",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "rustc",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cargo",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "ruby",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "php",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "ffmpeg",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "claude",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "codex",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cline",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "agy",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "fluidsynth",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "chromium",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cmake",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "c compiler",
+      "status": "absent",
+      "version": null
+    }
+  ],
+  "comfyui": {
+    "status": "not found",
+    "via": null,
+    "version": null
+  },
+  "addendum": null,
+  "fingerprint": {
+    "hash": "957b6eb00a4daf49dc2925f0fc8ead3d14e7d901af89a9030dec949ece34981c",
+    "parts": {
+      "node": "aa743758",
+      "npm": "ac1f481e",
+      "pnpm": "99bb4551",
+      "yarn": "377cbe40",
+      "bun": "b387ba35",
+      "deno": "126914d3",
+      "python": "a5530530",
+      "pip": "8c73ac66",
+      "uv": "b749f482",
+      "git": "7520d5df",
+      "gh": "b27e7bd2",
+      "docker": "b32b6af1",
+      "docker compose": "c8d2b29e",
+      "podman": "c7b28019",
+      "kubectl": "87cf84de",
+      "helm": "ef981430",
+      "terraform": "f338c055",
+      "az": "5d174e28",
+      "aws": "abd5c3ea",
+      "gcloud": "eaa23515",
+      "vercel": "439e6596",
+      "supabase": "042d4a8f",
+      "java": "df7e181b",
+      "dotnet": "af590f62",
+      "go": "e38c991c",
+      "rustc": "cda0a912",
+      "cargo": "5d4fd5b8",
+      "ruby": "389ace64",
+      "php": "9a67be05",
+      "ffmpeg": "0cfeec6b",
+      "claude": "1a7ed72c",
+      "codex": "9fd70a4a",
+      "cline": "8345b470",
+      "agy": "b8f0b13a",
+      "fluidsynth": "9ff653af",
+      "chromium": "cedd6387",
+      "cmake": "4e009e73",
+      "c compiler": "bb55092f",
+      "shell pwsh": "bb1e17f7",
+      "shell powershell": "316ba7c2",
+      "shell bash": "48d91e60",
+      "shell zsh": "c99cd07e",
+      "shell cmd": "3e6905fc",
+      "PATH": "d7525e6f",
+      "os release": "7d905698",
+      "architecture": "3e24d62b",
+      "memory": "c5c496a4"
+    }
+  }
+}
