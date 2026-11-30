@@ -20,11 +20,18 @@
  * The converted files are not pinned by hash: the first conversion records size and SHA-256 in media/models/3d/converted.json,
  * a later one is compared with the record (and with `convert.expected` once a maintainer pilot has added it).
  *
- * Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file is unreadable or not valid), 2 refused (nothing
- * was written), 3 a converted or fetched file did not verify and everything this run wrote was removed (nothing published
- * changes), 4 stopped after the run folder was made: a command failed, the publish did not complete, or anything this run wrote
- * is still on disk (even after a verification failure; a run folder that could not be removed counts); the message lists what was
- * kept and what was removed.
+ * One conversion at a time: an exclusive lock file `media/models/3d/.convert/lock` is made before anything else is written and is
+ * removed on every exit; converted.json and manifest.json are read again before the publish and before the manifest update, and a
+ * change since the start stops the run. The run folder is private (mode 0700 off Windows), each verified converter script is made
+ * read-only and hashed again before every Python call, and the links to the originals are removed as soon as the converter has
+ * finished, before any quantization (the quantizer is given no TRELLIS_MODELS).
+ *
+ * Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file is unreadable or not valid), or something failed
+ * unexpectedly with nothing of this run left on disk, 2 refused (nothing was written), 3 a converted or fetched file did not verify
+ * and everything this run wrote was removed (nothing published changes), 4 stopped after the first write: a command failed, the
+ * publish did not complete, an original changed while the converter ran, an unexpected failure left something of this run on disk,
+ * or anything this run wrote is still on disk (even after a verification failure; a run folder that could not be removed counts);
+ * the message lists what was kept and what was removed.
  */
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -93,9 +100,10 @@ const HELP = `convert-stack: convert the verified original files of a 3D option 
                          [--delete-originals]
 
 The maker's converter runs on this computer in a project-local Python environment made by uv; uv is never installed by this script.
-Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file), 2 refused (nothing was written),
-3 a converted or fetched file did not verify and everything this run wrote was removed (nothing published changes),
-4 stopped after the run folder was made, or anything this run wrote is still on disk: the message lists what was kept and what was removed.
+Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file), or something failed unexpectedly with nothing of this run left on disk,
+2 refused (nothing was written), 3 a converted or fetched file did not verify and everything this run wrote was removed (nothing published changes),
+4 stopped after the first write (a command failed, the publish did not complete, an original changed while the converter ran, an unexpected
+failure left something behind), or anything this run wrote is still on disk: the message lists what was kept and what was removed.
 `;
 
 /**
@@ -119,6 +127,13 @@ export function allowedEnv(env, platform) {
     if (platform === 'win32' && Object.hasOwn(out, name.toUpperCase())) continue;
     const key = platform === 'win32' ? Object.keys(env ?? {}).find(k => k.toUpperCase() === name.toUpperCase()) : name;
     if (key !== undefined && typeof env?.[key] === 'string') out[platform === 'win32' ? name.toUpperCase() : name] = env[key];
+  }
+  // PATH keeps only absolute directories (split on ; for win32, : elsewhere): a relative entry would resolve against the run folder.
+  if (typeof out.PATH === 'string') {
+    const isAbs = platform === 'win32' ? path.win32.isAbsolute : path.posix.isAbsolute;
+    const delimiter = platform === 'win32' ? ';' : ':';
+    const dirs = out.PATH.split(delimiter).filter(dir => dir !== '' && isAbs(dir));
+    if (dirs.length) out.PATH = dirs.join(delimiter); else delete out.PATH;
   }
   return out;
 }
@@ -296,9 +311,14 @@ async function hashIfThere(deps, file) {
 
 const canonical = v => (Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
   : isObject(v) ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v));
-/** The digest the go-ahead is bound to: the runtime pin, the convert block and the layout block of the entry. */
+/**
+ * The digest the go-ahead is bound to: the runtime pin, the convert block and the layout block of the entry, the entry id and every
+ * package (its files with repo, revision, path, bytes and sha256, its precision, its stages and loads).
+ */
 export function convertDigest(entry, runtime) {
-  return crypto.createHash('sha256').update(canonical({ runtime: { name: runtime.name, commit: runtime.commit }, convert: entry.convert, layout: entry.layout })).digest('hex');
+  return crypto.createHash('sha256').update(canonical({
+    runtime: { name: runtime.name, commit: runtime.commit }, convert: entry.convert, layout: entry.layout, id: entry.id, packages: entry.packages,
+  })).digest('hex');
 }
 const sha256Bytes = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const ranOk = r => r?.status === 'ok' && r.code === 0;
@@ -314,13 +334,13 @@ function readManifest(deps, modelsDir, modality) {
   let parsed;
   try { parsed = parseJson(text); } catch { return { error: 'the manifest media/models/3d/manifest.json is not valid JSON; run fetch-stack first' }; }
   if (parsed?.schema !== MANIFEST_SCHEMA || parsed.modality !== modality || !Array.isArray(parsed.files)) return { error: 'the manifest is not one of fetch-stack; run fetch-stack first' };
-  return { rows: parsed.files.filter(f => isObject(f) && typeof f.repo === 'string' && typeof f.path === 'string'), manifest: parsed };
+  return { rows: parsed.files.filter(f => isObject(f) && typeof f.repo === 'string' && typeof f.path === 'string'), manifest: parsed, text };
 }
 
 /** Read the record of converted files; `{ record }` (an empty one when there is none yet) or `{ error }`. */
 function readConverted(deps, file, entry, commit) {
   const text = deps.readText(file);
-  if (text === null || text === undefined) return { record: null };
+  if (text === null || text === undefined) return { record: null, text: null };
   if (text.trim() === '') return { error: 'converted.json is empty; move it aside and run again' };
   let parsed;
   try { parsed = parseJson(text); } catch { return { error: 'converted.json is not valid JSON; move it aside and run again' }; }
@@ -332,18 +352,21 @@ function readConverted(deps, file, entry, commit) {
       && GGUF_NAME.test(f.name) && !f.name.includes('..') && !names.has(f.name) && names.add(f.name) && isCount(f.bytes) && HEX64.test(String(f.sha256)));
     if (!sound) return { error: 'converted.json lists a precision or file that is not valid; move it aside and run again' };
   }
-  return { record: parsed };
+  return { record: parsed, text };
 }
 
 /** Run the command line against `deps`; returns `{ code, out, err }` and prints nothing itself. */
 export async function runCli(argv, deps) {
-  const state = { durable: false, kept: [], removed: [], planText: '', cleanup: () => {} };
+  const state = { durable: false, kept: [], removed: [], planText: '', cleanup: () => {}, left: () => false };
   try {
     return await runInner(argv, deps, state);
   } catch (error) {
     try { state.cleanup(); } catch { /* reported below by what is left */ }
-    const exit = state.durable ? 4 : 3;
-    const lines = [`${exit === 4 ? 'stopped after writing: ' : ''}failed unexpectedly (${typeof error?.code === 'string' ? error.code : 'error'})${exit === 4 ? '' : '; nothing was written'}`];
+    // 4 when anything this run wrote is still on disk, else 1; 3 is only for a verification mismatch.
+    let left;
+    try { left = state.left(); } catch { left = state.durable; }
+    const exit = left ? 4 : 1;
+    const lines = [`${exit === 4 ? 'stopped after writing: ' : ''}failed unexpectedly (${typeof error?.code === 'string' ? error.code : 'error'})${exit === 4 ? '' : '; nothing of this run is left on disk'}`];
     if (exit === 4) lines.push(`kept: ${state.kept.length ? state.kept.join(', ') : 'none'}`, `removed: ${state.removed.length ? state.removed.join(', ') : 'none'}`);
     return { code: exit, out: state.planText ? `${state.planText}\n` : '', err: `${lines.join('\n')}\n` };
   }
@@ -358,7 +381,8 @@ async function runInner(argv, deps, state) {
   if (!opts.stack || !opts.project || !opts.entry) return usage('--stack, --project and --entry are required');
   const given = deps;
   deps = {
-    link: (from, to) => fs.linkSync(from, to), mkdirNew: dir => fs.mkdirSync(dir), rmdir: dir => fs.rmdirSync(dir),
+    link: (from, to) => fs.linkSync(from, to), mkdirNew: (dir, mode) => fs.mkdirSync(dir, mode === undefined ? undefined : { mode }), rmdir: dir => fs.rmdirSync(dir),
+    chmod: (file, mode) => fs.chmodSync(file, mode),
     removeTree: dir => fs.rmSync(dir, { recursive: true, force: true }),
     runEnv: makeEnvRunner(given.env, given.platform),
     runId: () => `${Number(given.now()).toString(36)}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`,
@@ -464,7 +488,9 @@ async function runInner(argv, deps, state) {
     if (pathErr) return refuse(pathErr);
     originals.push({ file, abs, key: wanted });
   }
-  for (const { file, abs } of originals) {
+  // One entry per target: two rows of the package that name one file are hashed and deleted once.
+  const distinct = originals.filter((o, i) => originals.findIndex(p => p.key === o.key) === i);
+  for (const { file, abs } of distinct) {
     const got = await hashIfThere(deps, abs);
     if (!got) return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} is missing; run fetch-stack first`);
     if (got.link || got.nonFile || got.unreadable || got.bytes !== file.bytes || got.sha256 !== file.sha256.toLowerCase()) {
@@ -474,6 +500,7 @@ async function runInner(argv, deps, state) {
 
   // 6. The names this run publishes, then the disk figures.
   const convertDir = path.join(modelsDir, '.convert');
+  const lockFile = path.join(convertDir, 'lock');
   const ggufDir = path.join(modelsDir, 'gguf');
   const names = unique(pkg.stages.flatMap(s => s.loads.map(l => l.name)));
   if (names.some(n => !GGUF_NAME.test(n))) return refuse('a converted file name in the stack is not a plain .gguf name');
@@ -481,6 +508,8 @@ async function runInner(argv, deps, state) {
   const convertedFile = path.join(modelsDir, 'converted.json');
   const existing = readConverted(deps, convertedFile, entry, runtime.commit);
   if (existing.error) return refuse(existing.error);
+  const manifestFile = path.join(modelsDir, 'manifest.json');
+  const startedWith = { converted: existing.text ?? null, manifest: manifest.text ?? null };
   const convertedPlan = planWrite(deps, convertedFile, CONVERTED_SCHEMA, 'converted record');
   if (convertedPlan.error) return refuse(convertedPlan.error);
 
@@ -537,7 +566,7 @@ async function runInner(argv, deps, state) {
 
   // The places this run writes, checked before anything is written.
   const targets = [
-    [modelsDir, 'models'], [convertDir, 'conversion'], [convertedFile, 'converted record'], [path.join(modelsDir, 'manifest.json'), 'manifest'],
+    [modelsDir, 'models'], [convertDir, 'conversion'], [lockFile, 'lock'], [convertedFile, 'converted record'], [manifestFile, 'manifest'],
     ...precisions.flatMap(p => names.map(n => [path.join(ggufDir, p, n), n])),
   ];
   for (const [target, label] of targets) {
@@ -560,8 +589,8 @@ async function runInner(argv, deps, state) {
     `    - PyPI wheels, the installed environment and the uv cache: ${round2(environmentBytes / 1e9)} GB (heuristic: 3 x the PyPI download)`,
     `    - previous converted files kept while publishing: ${round2(previousBytes / 1e9)} GB (its size in converted.json, else what is on disk)`,
     '    - the originals are already on disk and are linked, not counted again',
-    `- the originals are linked, not copied, and ${keep ? 'stay in the project after the conversion (--delete-originals removes them)' : 'are removed after a successful conversion (your recorded yes)'}`,
-    `- approval digest: ${digest}`,
+    `- the originals are linked, not copied (the links are removed as soon as the converter has finished), and ${keep ? 'stay in the project after the conversion (--delete-originals removes them)' : 'are removed after a successful conversion (your recorded yes)'}`,
+    `- approval digest: ${digest} (binds the runtime pin, the convert block, the layout, the entry id and every package: files, precision, stages and loads)`,
     `- the converted files are recorded in ${rel(convertedFile)} (${STATUS}: a local conversion is not pinned by hash)`,
   ].join('\n');
   if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${planText}\n`, err: '' };
@@ -578,6 +607,8 @@ async function runInner(argv, deps, state) {
   if (!isInside(convertDir, runDir)) return refuse('the run folder must stay inside the conversion folder');
   const exists = file => { try { deps.lstat(file); return true; } catch (error) { return !(error?.code === 'ENOENT' || error?.code === 'ENOTDIR'); } };
   if (exists(runDir)) return refuse(`the run folder ${rel(runDir)} already exists; a run never reuses one, so remove it yourself or run again`);
+  const lockMessage = `another conversion is running, or one stopped without cleaning up; if none is running, remove ${rel(lockFile)} yourself`;
+  if (exists(lockFile)) return refuse(lockMessage);
   const toolsDir = path.join(runDir, 'tools');
   const inputDir = path.join(runDir, 'input');
   const envDir = path.join(runDir, 'venv');
@@ -588,10 +619,11 @@ async function runInner(argv, deps, state) {
   const tmpDir = path.join(runDir, 'tmp');
   const homeDir = path.join(runDir, 'home');
   const baseEnv = allowedEnv(deps.env, deps.platform);
-  const envFor = outDir => ({
+  // The quantizer is given no TRELLIS_MODELS: the originals are out of its reach (the input links are removed before it runs).
+  const envFor = (outDir, withModels = true) => ({
     ...baseEnv, UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(runDir, 'uv-cache'),
     TMP: tmpDir, TEMP: tmpDir, TMPDIR: tmpDir, HOME: homeDir, USERPROFILE: homeDir, NO_COLOR: '1', PYTHONUNBUFFERED: '1',
-    TRELLIS_FAMILY: 'trellis', TRELLIS_MODELS: inputDir, TRELLIS_GGUF_OUT: outDir,
+    TRELLIS_FAMILY: 'trellis', ...(withModels ? { TRELLIS_MODELS: inputDir } : {}), TRELLIS_GGUF_OUT: outDir,
   });
   for (const [target, label] of [[runDir, 'run folder'], [toolsDir, 'tools'], [inputDir, 'input'], [envDir, 'environment'], [reqFile, 'requirements'], [outRoot, 'output'],
     ...convert.scripts.map(s => [path.join(toolsDir, base(s.path)), s.path]), ...entry.layout.files.map(f => [path.join(inputDir, ...f.as.split('/')), f.as])]) {
@@ -604,8 +636,23 @@ async function runInner(argv, deps, state) {
   state.planText = planText;
   const unlinkQuiet = file => { try { deps.unlink(file); return true; } catch { return false; } };
   const convertDirExisted = exists(convertDir);
+  const lockText = `${JSON.stringify({ runId, at: new Date(deps.now()).toISOString() })}\n`;
   let ownsRun = false;
-  state.cleanup = () => {
+  let lockHeld = false;
+  let convertMade = false;
+  // Anything this run wrote that is still on disk: the run folder, published files, a lock that could not be removed, a .convert this run made.
+  state.left = () => exists(runDir) || state.published === true || state.lockLeft === true || (convertMade && exists(convertDir));
+  const releaseLock = () => {
+    if (!lockHeld) return;
+    lockHeld = false;
+    if (deps.readText(lockFile) !== lockText) return; // not this run's lock any more: left alone
+    unlinkQuiet(lockFile);
+    if (exists(lockFile)) {
+      state.lockLeft = true;
+      kept.push(`${rel(lockFile)} (the lock could not be removed; remove it yourself before the next run)`);
+    }
+  };
+  const cleanRun = () => {
     if (ownsRun && state.keepRun) {
       // A previous file could not be put back: its only copy is in this run folder, so the folder stays.
       kept.push(`${rel(runDir)} (holds the previous files that could not be put back; move them back by hand)`);
@@ -613,29 +660,41 @@ async function runInner(argv, deps, state) {
     }
     if (ownsRun) {
       try { deps.removeTree(runDir); } catch { /* checked below */ }
-      if (exists(runDir)) kept.push(`${rel(runDir)} (could not be removed)`); else removed.push(rel(runDir));
+      if (exists(runDir)) { kept.push(`${rel(runDir)} (could not be removed)`); state.runStuck = true; } else removed.push(rel(runDir));
       ownsRun = false;
     }
-    if (!convertDirExisted && !ownsRun && !exists(runDir)) { try { deps.rmdir(convertDir); } catch { /* not empty or not there */ } }
+  };
+  state.cleanup = () => {
+    cleanRun();
+    releaseLock();
+    if (convertMade && !convertDirExisted && !ownsRun && !exists(runDir)) { try { deps.rmdir(convertDir); } catch { /* not empty or not there */ } }
   };
   const stop = (reason, code) => {
     state.cleanup();
     // The code follows what is left on disk: an explicit 3 (a verification mismatch) stays 3 only when everything this run wrote
     // was removed; the run folder (when it could not be removed or holds the only copy of a file) and published files count.
-    const left = exists(runDir) || state.published === true;
+    const left = state.left();
     const exit = code === 3 && !left ? 3 : 4;
     const lines = [`${exit === 4 ? 'stopped after writing: ' : ''}${reason}`];
     if (exit === 4 || kept.length || removed.length) lines.push(`kept: ${kept.length ? kept.join(', ') : 'none'}`, `removed: ${removed.length ? removed.join(', ') : 'none'}`);
     return { code: exit, out: `${planText}\n`, err: `${lines.join('\n')}\n` };
   };
 
-  deps.mkdir(convertDir);
-  deps.mkdirNew(runDir);
-  ownsRun = true;
+  // The first write: .convert (tracked, so an unexpected stop can say it is still there), then the lock, then the private run folder.
   state.durable = true;
+  convertMade = !convertDirExisted;
+  deps.mkdir(convertDir);
+  try { deps.writeNew(lockFile, lockText); } catch (error) {
+    state.cleanup();
+    if (error?.code === 'EEXIST') return refuse(lockMessage);
+    throw error;
+  }
+  lockHeld = true;
+  deps.mkdirNew(runDir, deps.platform === 'win32' ? undefined : 0o700);
+  ownsRun = true;
   for (const dir of [toolsDir, inputDir, tmpDir, homeDir, path.join(runDir, 'uv-cache'), outRoot]) deps.mkdir(dir);
 
-  // 7. The two converter scripts, from the runtime's commit only, with no redirect: verified in memory, then written once.
+  // 7. The two converter scripts, from the runtime's commit only, with no redirect: verified in memory, written once, made read-only.
   const rawPrefix = `https://raw.githubusercontent.com/${runtime.name}/${runtime.commit}/`;
   for (const script of convert.scripts) {
     const dest = path.join(toolsDir, base(script.path));
@@ -653,6 +712,10 @@ async function runInner(argv, deps, state) {
       return stop(`snapshot broken: the converter script ${script.path} does not match the stack (${bytes.length !== script.bytes ? 'size' : 'sha256'}); nothing was written or run`, 3);
     }
     try { deps.writeNew(dest, bytes); } catch (error) { return stop(`the converter script ${script.path} could not be saved (${error?.code ?? 'error'}); nothing was run`); }
+    // Read-only for the owner. The hash is still checked again before every Python call. On Windows chmod only toggles the read-only flag, and EPERM is ignored.
+    try { deps.chmod(dest, 0o400); } catch (error) {
+      if (!(deps.platform === 'win32' && error?.code === 'EPERM')) return stop(`the converter script ${script.path} could not be locked read-only (${error?.code ?? 'error'}); nothing was run`);
+    }
   }
   /** The script files are checked again right before each Python call; null when they are still the verified bytes. */
   const scriptProblem = async () => {
@@ -688,7 +751,7 @@ async function runInner(argv, deps, state) {
   // 10. The environment: a venv of this run from the Python already on this computer, wheels only, one allowlisted environment.
   const f16Out = path.join(outRoot, 'f16');
   deps.mkdir(f16Out);
-  const made = await deps.runEnv(uvPath, ['venv', '--no-python-downloads', envDir], { timeoutMs: VENV_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
+  const made = await deps.runEnv(uvPath, ['venv', '--no-config', '--no-python-downloads', envDir], { timeoutMs: VENV_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
   if (!ranOk(made)) return stop(`uv could not create the environment (${why(made)}); install a Python 3 yourself if none is on this computer, this script never installs one`);
   const pip = await deps.runEnv(uvPath, ['pip', 'install', '--no-config', '--python', python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqFile], { timeoutMs: PIP_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
   if (!ranOk(pip)) return stop(`installing the pinned packages did not complete (${why(pip)}); nothing was converted`);
@@ -704,19 +767,32 @@ async function runInner(argv, deps, state) {
   // quantize_gguf.py runs only as its own command below.
   const converted = await deps.runEnv(python, ['-I', convertScript, ...convert.command.convert.slice(1)], { timeoutMs: CONVERT_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
   // The originals are hashed again through their links: the converter reads them and must not have changed them.
-  const originalsProblem = async () => {
+  const originalsChanged = async () => {
+    const changed = [];
     for (const item of entry.layout.files) {
       const source = originals.find(o => o.file.repo === item.repo && o.file.path === item.path);
       const got = await hashIfThere(deps, path.join(inputDir, ...item.as.split('/')));
-      if (!got || got.link || got.nonFile || got.unreadable || got.bytes !== source.file.bytes || got.sha256 !== source.file.sha256.toLowerCase()) {
-        return `the original ${cleanLabel(item.path)} of ${cleanLabel(item.repo)} changed while the converter ran; nothing was published`;
-      }
+      if (!got || got.link || got.nonFile || got.unreadable || got.bytes !== source.file.bytes || got.sha256 !== source.file.sha256.toLowerCase()) changed.push({ item, source });
     }
-    return null;
+    return changed;
   };
-  const changed = await originalsProblem();
-  if (!ranOk(converted)) return stop(`the conversion did not complete (${why(converted)}); ${changed ?? 'the linked originals were checked again and are unchanged'}`, changed ? 3 : undefined);
-  if (changed) return stop(changed, 3);
+  const changedOnes = await originalsChanged();
+  // The links go as soon as the converter is done and the originals are checked, before any quantizer runs.
+  try { deps.removeTree(inputDir); } catch { /* checked below */ }
+  const inputLeft = exists(inputDir);
+  let changed = null;
+  if (changedOnes.length) {
+    const names = changedOnes.map(({ item }) => `${cleanLabel(item.path)} of ${cleanLabel(item.repo)}`);
+    changed = `the original${names.length === 1 ? '' : 's'} ${names.join(', ')} changed while the converter ran; nothing was published`;
+    for (const { source } of changedOnes) {
+      const text = `${rel(source.abs)} (changed during the run; check it)`;
+      if (!kept.includes(text)) kept.push(text);
+    }
+  }
+  // A changed original is damage that stays on disk: the exit is 4, never 3.
+  if (!ranOk(converted)) return stop(`the conversion did not complete (${why(converted)}); ${changed ?? 'the linked originals were checked again and are unchanged'}`);
+  if (changed) return stop(changed);
+  if (inputLeft) return stop('the input links could not be removed (they stay in the run folder); nothing more was run');
   if (pkg.precision !== 'f16') {
     const outDir = path.join(outRoot, pkg.precision);
     deps.mkdir(outDir);
@@ -724,7 +800,7 @@ async function runInner(argv, deps, state) {
     for (const name of names) {
       const problem = await scriptProblem();
       if (problem) return stop(problem, 3);
-      const ran = await deps.runEnv(python, ['-I', quantizeScript, path.join(f16Out, name), path.join(outDir, name), QUANT_ARGS[pkg.precision]], { timeoutMs: QUANTIZE_TIMEOUT_MS, env: envFor(outDir), cwd: runDir });
+      const ran = await deps.runEnv(python, ['-I', quantizeScript, path.join(f16Out, name), path.join(outDir, name), QUANT_ARGS[pkg.precision]], { timeoutMs: QUANTIZE_TIMEOUT_MS, env: envFor(outDir, false), cwd: runDir });
       if (!ranOk(ran)) return stop(`quantizing ${name} to ${cleanLabel(pkg.precision)} did not complete (${why(ran)}); the published files and the record were kept`);
     }
   }
@@ -764,24 +840,54 @@ async function runInner(argv, deps, state) {
     recordText.packages[precision] = recordText.packages[precision] ?? { files: results[precision], recordedOn: new Date(deps.now()).toISOString().slice(0, 10), status: STATUS };
   }
 
+  // Another run, or fetch-stack, may have written converted.json or manifest.json during the long conversion: stop, publish nothing.
+  const unchangedSinceStart = which => (which === 'manifest'
+    ? (deps.readText(manifestFile) ?? null) === startedWith.manifest
+    : (deps.readText(convertedFile) ?? null) === startedWith.converted);
+  if (!unchangedSinceStart('converted') || !unchangedSinceStart('manifest')) {
+    return stop('converted.json or manifest.json changed while the conversion ran (another conversion or fetch-stack?); nothing was published and the new output was removed');
+  }
+  // Every destination that already exists must be a regular file: a directory or a link is never moved aside (and later deleted).
+  const unsafe = (target, what) => {
+    const err = checkSafePath(deps, project.abs, target, what);
+    if (err) throw Object.assign(new Error(err), { code: 'UNSAFE', detail: err });
+  };
+  for (const precision of precisions) {
+    for (const name of names) {
+      const dest = path.join(ggufDir, precision, name);
+      const err = checkSafePath(deps, project.abs, dest, name);
+      if (err) return stop(`${err}; nothing was moved or published`);
+      if (!exists(dest)) continue;
+      let st = null;
+      try { st = deps.lstat(dest); } catch { st = null; }
+      if (!st?.isFile?.() || st.isSymbolicLink?.()) return stop(`${rel(dest)} is not a regular file, so it is not moved aside; nothing was moved or published`);
+    }
+  }
+
   // Publish by rename: the previous set is moved aside first and removed only with the run folder, after the new set is in place.
   const moved = [];
   const placed = [];
   const madeDirs = [];
+  let notRemoved = false;
   const restore = () => {
-    for (const dest of placed.reverse()) unlinkQuiet(dest);
+    for (const dest of placed.reverse()) {
+      // A new file that cannot be removed stays on disk: it is said, never hidden.
+      if (!unlinkQuiet(dest) && exists(dest)) { notRemoved = true; kept.push(`${rel(dest)} (the new file could not be removed)`); }
+    }
     for (const [from, to] of moved.reverse()) {
       try { deps.rename(to, from); } catch { state.keepRun = true; kept.push(`${rel(to)} (the previous file could not be put back)`); }
     }
     for (const dir of madeDirs.reverse()) { try { deps.rmdir(dir); } catch { /* not empty */ } }
   };
+  const restoreSaid = () => (state.keepRun ? 'not every previous file could be put back' : notRemoved ? 'a new file could not be removed' : 'the previous files and the record were put back');
   try {
     for (const dir of [ggufDir, ...precisions.map(p => path.join(ggufDir, p))]) {
-      if (!exists(dir)) { deps.mkdir(dir); madeDirs.push(dir); }
+      if (!exists(dir)) { unsafe(dir, 'converted files'); deps.mkdir(dir); madeDirs.push(dir); }
     }
     for (const precision of precisions) {
       for (const name of names) {
         const dest = path.join(ggufDir, precision, name);
+        unsafe(dest, name);
         if (!exists(dest)) continue;
         const aside = path.join(prevRoot, precision, name);
         deps.mkdir(path.dirname(aside));
@@ -792,52 +898,66 @@ async function runInner(argv, deps, state) {
     for (const precision of precisions) {
       for (const name of names) {
         const dest = path.join(ggufDir, precision, name);
+        unsafe(dest, name);
         deps.rename(path.join(outRoot, precision, name), dest);
         placed.push(dest);
       }
     }
   } catch (error) {
     restore();
-    return stop(`could not publish the converted files (${error?.code ?? 'error'}); ${state.keepRun ? 'not every previous file could be put back' : 'the previous files and the record were put back'}`);
+    return stop(`could not publish the converted files (${error?.detail ?? error?.code ?? 'error'}); ${restoreSaid()}`);
   }
-  try { writeAtomic(deps, convertedPlan.file, `${JSON.stringify(recordText, null, 2)}\n`); } catch (error) {
+  try {
+    unsafe(convertedFile, 'converted record');
+    writeAtomic(deps, convertedPlan.file, `${JSON.stringify(recordText, null, 2)}\n`);
+  } catch (error) {
     restore();
-    return stop(`could not write the record (${error?.code ?? 'error'}); ${state.keepRun ? 'not every previous file could be put back' : 'the previous files and the record were put back'}`);
+    return stop(`could not write the record (${error?.detail ?? error?.code ?? 'error'}); ${restoreSaid()}`);
   }
   state.published = true;
   for (const precision of precisions) kept.push(`${rel(path.join(ggufDir, precision))} (${names.length} file(s), recorded)`);
   kept.push(rel(convertedFile));
 
-  // The run folder goes first (its links and the previous set), then the originals, when the user said yes.
-  state.cleanup();
-  if (kept.some(k => k.includes('could not be removed'))) return stop('the run folder could not be removed', 4);
+  // The run folder goes first (its links and the previous set), then the originals, when the user said yes. The lock is held until the end.
+  cleanRun();
+  if (state.runStuck) return stop('the run folder could not be removed', 4);
 
   // 13. The originals: kept unless the user said yes to removing them.
   const sharedKept = [];
   if (opts['delete-originals']) {
+    if (!unchangedSinceStart('manifest')) return stop('manifest.json changed while the conversion ran (another conversion or fetch-stack?); the originals were not removed');
     const deleted = new Set();
     const stuck = [];
-    const rows = manifest.manifest.files;
-    const keyed = f => isObject(f) && typeof (f.target ?? f.path) === 'string';
-    for (const { file, abs, key } of originals) {
+    // Only rows with a text target are keyed; the others are left as they are and stay in the manifest.
+    const keyed = f => isObject(f) && typeof rowTarget(f) === 'string';
+    const allRows = manifest.manifest.files;
+    const rows = allRows.filter(keyed);
+    for (const { file, abs, key } of distinct) {
       // A file that a row of another entry still lists (the same target key) stays, with its rows.
-      if (rows.some(f => keyed(f) && !mine(f) && targetKey(rowTarget(f)) === key)) { sharedKept.push(rel(abs)); continue; }
-      if (unlinkQuiet(abs)) { deleted.add(key); removed.push(`${file.repo}/${file.path}`); } else stuck.push(rel(abs));
+      if (rows.some(f => !mine(f) && targetKey(rowTarget(f)) === key)) { sharedKept.push(rel(abs)); continue; }
+      // Checked again right before the unlink: a link that appeared meanwhile is not followed.
+      if (checkSafePath(deps, project.abs, abs, 'original')) { stuck.push(rel(abs)); continue; }
+      if (unlinkQuiet(abs)) { deleted.add(key); removed.push(rel(abs)); } else stuck.push(rel(abs));
     }
     kept.push(...sharedKept.map(f => `${f} (another entry still lists it)`));
+    kept.push(...stuck.map(f => `${f} (could not be removed)`));
     if (deleted.size) {
-      const manifestPlan = planWrite(deps, path.join(modelsDir, 'manifest.json'), MANIFEST_SCHEMA, 'manifest');
-      if (manifestPlan.error) return stop(`${manifestPlan.error}; the originals were removed but the manifest still lists them`, 4);
+      const still = stuck.length ? 'the originals that were removed are still listed in the manifest' : 'the originals were removed but the manifest still lists them';
+      if (!unchangedSinceStart('manifest')) return stop(`manifest.json changed while the originals were removed (another conversion or fetch-stack?); ${still}`);
+      const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
+      if (manifestPlan.error) return stop(`${manifestPlan.error}; ${still}`, 4);
       try {
-        const left = rows.filter(f => !(keyed(f) && mine(f) && deleted.has(targetKey(rowTarget(f)))));
+        const left = allRows.filter(f => !(keyed(f) && mine(f) && deleted.has(targetKey(rowTarget(f)))));
         writeAtomic(deps, manifestPlan.file, `${JSON.stringify({ ...manifest.manifest, files: left }, null, 2)}\n`);
-      } catch (error) { return stop(`could not update the manifest (${error?.code ?? 'error'}); the originals were removed`, 4); }
+      } catch (error) { return stop(`could not update the manifest (${error?.code ?? 'error'}); ${still}`, 4); }
     }
-    if (stuck.length) { kept.push(...stuck); return stop(`could not remove ${stuck.join(', ')}`, 4); }
+    if (stuck.length) return stop(`could not remove ${stuck.join(', ')}`, 4);
   }
 
+  state.cleanup();
+  if (state.lockLeft) return stop('the lock could not be removed', 4);
   const tail = opts['delete-originals']
-    ? 'the originals were removed as you asked; converting another precision needs them fetched again with fetch-stack'
+    ? `the originals were removed as you asked${sharedKept.length ? ', except the ones listed in kept' : ''}; converting another precision needs them fetched again with fetch-stack`
     : `the originals stay in ${rel(modelsDir)} (run again with --delete-originals, after its recorded yes, to remove them)`;
   return {
     code: 0,

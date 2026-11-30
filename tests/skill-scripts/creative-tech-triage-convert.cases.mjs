@@ -21,9 +21,9 @@ const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 const entryOf = stack => stack.entries.find(e => e.id === T);
 const scriptBytes = file => Buffer.from(`fixture bytes for ${file}`);
 function approvalDigest(stack) {
-  const { convert, layout, runtime } = entryOf(stack);
+  const { convert, layout, runtime, id, packages } = entryOf(stack);
   const { name, commit } = stack.runtimes.find(r => r.id === runtime);
-  const approval = { runtime: { name, commit }, convert, layout };
+  const approval = { runtime: { name, commit }, convert, layout, id, packages };
   const keys = new Set();
   JSON.stringify(approval, (key, value) => { keys.add(key); return value; });
   return sha(JSON.stringify(approval, [...keys].sort()));
@@ -38,7 +38,7 @@ const recordFor = (over = {}) => ({
  * A project with the originals fetched (stand-in files, a manifest with one folder per repository) and the fakes of uv, the
  * downloader and the converter. `go(extra, over)` runs the command line; the project and the store of hashes persist across runs.
  */
-function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '' } = {}) {
+function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '', projectName = 'proj' } = {}) {
   const cwd = useDir(t);
   const stack = readJson(STACK);
   for (const script of entryOf(stack).convert.scripts) {
@@ -51,9 +51,9 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
   }
   const entry = entryOf(stack);
   const stackFile = writeJson(cwd, 'stack.json', stack);
-  const project = path.join(cwd, 'proj');
+  const project = path.join(cwd, projectName);
   const models = path.join(project, 'media', 'models', '3d');
-  if (withRecord) writeJson(cwd, 'proj/media/project.json', { triage: { '3d': record } });
+  if (withRecord) writeJson(cwd, `${projectName}/media/project.json`, { triage: { '3d': record } });
   else fs.mkdirSync(project, { recursive: true });
   const store = new Map();
   const rows = [];
@@ -64,7 +64,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
     store.set(abs, { bytes: file.bytes, sha256: file.sha256 });
     rows.push({ entry: T, repo: file.repo, revision: file.revision, path: file.path, target: `${file.repo}/${file.path}`, bytes: file.bytes, sha256: file.sha256 });
   }
-  if (withManifest) writeJson(cwd, 'proj/media/models/3d/manifest.json', { schema: 'creative-tech-triage-manifest/1', modality: '3d', files: rows });
+  if (withManifest) writeJson(cwd, `${projectName}/media/models/3d/manifest.json`, { schema: 'creative-tech-triage-manifest/1', modality: '3d', files: rows });
   const names = [...new Set(entry.packages[0].stages.flatMap(s => s.loads.map(l => l.name)))];
   const runDir = path.join(models, '.convert', 'run-fixture');
   const env = path.join(runDir, 'venv');
@@ -128,7 +128,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
   }
   const go = async (extra = [], over = {}, { sheet = true } = {}) => {
     const { deps, calls } = build(over);
-    const argv = ['--stack', stackFile, '--project', 'proj', '--entry', T, ...(sheet ? ['--package', F16] : []), ...extra];
+    const argv = ['--stack', stackFile, '--project', projectName, '--entry', T, ...(sheet ? ['--package', F16] : []), ...extra];
     const run = await convertStack.runCli(argv, deps);
     return { run, calls };
   };
@@ -339,7 +339,7 @@ test('a full fake run for f16: commit-pinned scripts, hashed requirements, the v
   assert.equal(req.split('\n').filter(l => /^\S/.test(l)).length, 10);
   const reqPath = path.join(s.runDir, 'requirements.txt');
   assert.deepEqual(s.log.uv.map(([cmd, args, opts]) => [cmd, args, opts.timeoutMs]), [
-    ['/fake/bin/uv', ['venv', '--no-python-downloads', s.env], 10 * 60 * 1000],
+    ['/fake/bin/uv', ['venv', '--no-config', '--no-python-downloads', s.env], 10 * 60 * 1000],
     ['/fake/bin/uv', ['pip', 'install', '--no-config', '--python', s.python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqPath], 20 * 60 * 1000],
   ]);
   const layout = s.entry.layout.files;
@@ -546,6 +546,9 @@ test('dry-run prints the canonical approval digest and a real run enforces it', 
     stack => { entryOf(stack).layout.files[0].as += '.changed'; },
     stack => { stack.runtimes[0].commit = 'b'.repeat(40); },
     stack => { stack.runtimes[0].name = 'different/runtime'; },
+    // review 1.1: the packages are bound too (a package that is not the one run, so the originals still verify)
+    stack => { entryOf(stack).packages[1].stages[0].workGiB += 1; },
+    stack => { const loads = entryOf(stack).packages[1].stages[0].loads; loads[0].name = `renamed-${loads[0].name}`; },
   ]) {
     const changed = structuredClone(s.stack);
     mutate(changed);
@@ -559,6 +562,8 @@ test('dry-run prints the canonical approval digest and a real run enforces it', 
   }
   await refused(t, { record: recordFor({ conversionApproved: { ...APPROVED } }) }, [], /stack changed since the go-ahead/);
 });
+
+const tamper = file => { fs.chmodSync(file, 0o600); fs.writeFileSync(file, 'changed'); };
 
 test('script bytes are verified on receipt and before every Python call', async t => {
   for (const corrupt of [bytes => bytes.subarray(1), bytes => Buffer.alloc(bytes.length)]) {
@@ -574,8 +579,8 @@ test('script bytes are verified on receipt and before every Python call', async 
     const delegate = s.build().deps.runEnv;
     const result = await s.go(['--package', Q8], { runEnv: async (cmd, args, opts) => {
       const ran = await delegate(cmd, args, opts);
-      if (after === 'pip' && args[0] === 'pip') fs.writeFileSync(path.join(s.runDir, 'tools', 'convert.py'), 'changed');
-      if (after === 'first quantization' && args.at(-1) === 'Q8_0') fs.writeFileSync(args[1], 'changed');
+      if (after === 'pip' && args[0] === 'pip') tamper(path.join(s.runDir, 'tools', 'convert.py'));
+      if (after === 'first quantization' && args.at(-1) === 'Q8_0') tamper(args[1]);
       return ran;
     } }, { sheet: false });
     assert.equal(result.run.code, 3, result.run.err);
@@ -611,7 +616,7 @@ test('uv and Python receive exactly the private allowlisted environment', async 
     assert.deepEqual(opts.env, {
       ...allowed, UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(s.runDir, 'uv-cache'),
       TMP: tmp, TEMP: tmp, TMPDIR: tmp, HOME: home, USERPROFILE: home, NO_COLOR: '1', PYTHONUNBUFFERED: '1',
-      TRELLIS_FAMILY: 'trellis', TRELLIS_MODELS: path.join(s.runDir, 'input'),
+      TRELLIS_FAMILY: 'trellis', ...(args.at(-1) === 'Q8_0' ? {} : { TRELLIS_MODELS: path.join(s.runDir, 'input') }),
       TRELLIS_GGUF_OUT: path.join(s.runDir, 'out', args.at(-1) === 'Q8_0' ? 'q8_0' : 'f16'),
     });
     assert.equal(opts.cwd, s.runDir);
@@ -645,7 +650,8 @@ test('failed verification or publication restores the entire prior set and recor
         fs.renameSync(from, to);
       },
     });
-    assert.equal(run.code, ['missing', 'mismatch'].includes(fault) ? 3 : 4, fault + ' ' + run.err);
+    // An unexpected throw (the 'quantize' fault) with nothing of this run left on disk is exit 1 now (review 3.2); a verification mismatch stays 3.
+    assert.equal(run.code, ['missing', 'mismatch'].includes(fault) ? 3 : fault === 'quantize' ? 1 : 4, fault + ' ' + run.err);
     assert.deepEqual(listing(s.cwd), before, fault);
     assert.deepEqual(fs.readFileSync(s.abs('converted.json')), record);
     for (const file of files) assert.equal(fs.readFileSync(file, 'utf8'), 'previous ' + path.basename(file));
@@ -758,7 +764,7 @@ test('unexpected preflight, hard-link and converter failures have bounded exits'
   const before = listing(s.cwd);
   const delegate = s.build().deps.runEnv;
   for (const [code, overrides] of [
-    [3, { resolve: () => { throw new Error('fault'); } }],
+    [1, { resolve: () => { throw new Error('fault'); } }],
     [4, { link: () => { throw Object.assign(new Error('cross device'), { code: 'EXDEV' }); } }],
     [4, { runEnv: (cmd, args, opts) => {
       if (cmd !== s.python) return delegate(cmd, args, opts);
@@ -953,7 +959,7 @@ test('item 6: proxy and certificate variables pass, nothing else does', async t 
   const extra = { ALL_PROXY: 'x', CURL_CA_BUNDLE: 'x', PIP_CERT: 'x', SSL_CERT_PATH: 'x', HTTPS_PROXY_X: 'x', HF_TOKEN: 'x' };
   const env = { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])), ...extra };
   assert.deepEqual(convertStack.allowedEnv(env, 'linux'), { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])) });
-  assert.deepEqual(convertStack.allowedEnv({ Https_Proxy: 'p', Path: 'q', ALL_PROXY: 'x' }, 'win32'), { PATH: 'q', HTTPS_PROXY: 'p' });
+  assert.deepEqual(convertStack.allowedEnv({ Https_Proxy: 'p', Path: 'C:\\q', ALL_PROXY: 'x' }, 'win32'), { PATH: 'C:\\q', HTTPS_PROXY: 'p' });
   const s = setup(t);
   const { run } = await s.go([], { env });
   assert.equal(run.code, 0, run.err);
@@ -972,8 +978,11 @@ test('item 7: the originals are hashed again through their links after the conve
     if (cmd === s.python) s.store.set(link, { ...s.store.get(link), sha256: 'f'.repeat(64) });
     return ran;
   } });
-  assert.equal(run.code, 3, run.err);
+  // Review 3.1: a changed original is damage that stays on disk, so the exit is 4 (not 3) and kept: names it.
+  assert.equal(run.code, 4, run.err);
   assert.match(run.err, /original[^\n]*changed/);
+  const keptLine = run.err.split('\n').find(line => line.startsWith('kept:'));
+  assert.ok(keptLine.includes(`${s.entry.layout.files[0].path} (changed during the run; check it)`), keptLine);
   assert.ok(!fs.existsSync(s.abs('gguf')) && !fs.existsSync(s.abs('converted.json')) && !fs.existsSync(s.runDir));
   // A failed conversion no longer claims the originals are untouched without having looked.
   const failed = setup(t);
@@ -1017,4 +1026,359 @@ test('item 8: the default fetcher streams the converter and stops once more than
   const passed = setup(t);
   await passed.go();
   assert.deepEqual(passed.log.fetch.map(([, o]) => o.maxBytes), passed.entry.convert.scripts.map(x => x.bytes));
+});
+
+// ------------------------------------------------------------------------------------------------ Antigravity (Gemini) review of the script
+
+const lockOf = s => s.abs('.convert', 'lock');
+const present = file => { try { fs.lstatSync(file); return true; } catch { return false; } };
+const keptLineOf = text => text.split('\n').find(line => line.startsWith('kept:')) ?? '';
+const removedLineOf = text => text.split('\n').find(line => line.startsWith('removed:')) ?? '';
+const unlinkFault = () => { throw Object.assign(new Error('busy'), { code: 'EBUSY' }); };
+
+test('review 1.1: the approval digest binds the entry id and every package (files, precision, stages, loads)', () => {
+  const stack = readJson(STACK);
+  const entry = entryOf(stack);
+  const runtime = stack.runtimes.find(r => r.id === entry.runtime);
+  const base = convertStack.convertDigest(entry, runtime);
+  assert.equal(base, approvalDigest(stack));
+  for (const mutate of [
+    e => { e.id += 'x'; },
+    e => { e.packages[1].files[0].sha256 = 'e'.repeat(64); },
+    e => { e.packages[1].files[0].revision = 'other'; },
+    e => { e.packages[1].files[0].bytes += 1; },
+    e => { e.packages[1].precision = e.packages[1].precision === 'f16' ? 'q4_0' : 'f16'; },
+    e => { e.packages[1].stages[0].loads[0].name = 'other.gguf'; },
+    e => { e.packages[1].stages.pop(); },
+  ]) {
+    const copy = structuredClone(entry);
+    mutate(copy);
+    assert.notEqual(convertStack.convertDigest(copy, runtime), base, mutate.toString());
+  }
+});
+
+test('review 1.1: the plan tells what the approval digest binds', async t => {
+  const { run } = await setup(t).go(['--dry-run']);
+  assert.match(run.out, /approval digest: [0-9a-f]{64} \(binds the runtime pin, the convert block, the layout, the entry id and every package/);
+});
+
+test('review 1.2: the run folder is private on POSIX, each verified script is made read-only (0o400) after it is written', async t => {
+  const s = setup(t);
+  const made = [];
+  const locked = [];
+  const { run } = await s.go([], {
+    mkdirNew: (dir, mode) => { made.push([dir, mode]); fs.mkdirSync(dir); },
+    chmod: (file, mode) => { locked.push([file, mode, fs.readFileSync(file, 'utf8')]); fs.chmodSync(file, mode); },
+  });
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(made, [[s.runDir, 0o700]]);
+  assert.deepEqual(locked.map(([file, mode]) => [file, mode]), s.entry.convert.scripts.map(x => [path.join(s.runDir, 'tools', path.basename(x.path)), 0o400]));
+  assert.ok(locked.every(([, , text]) => text.startsWith('fixture bytes for')), 'chmod comes after the write');
+  // A chmod that fails off Windows stops the run before any Python call.
+  const failing = setup(t);
+  const before = listing(failing.cwd);
+  const r = await failing.go([], { chmod: () => { throw Object.assign(new Error('x'), { code: 'EPERM' }); } });
+  assert.equal(r.run.code, 4, r.run.err);
+  assert.match(r.run.err, /could not be locked read-only/);
+  assert.equal(failing.log.runEnv.length + failing.log.uv.length, 0);
+  assert.deepEqual(listing(failing.cwd), before);
+});
+
+test('review 1.3: PATH keeps only absolute directories, split on ; for win32 and : elsewhere', () => {
+  assert.equal(convertStack.allowedEnv({ PATH: '/usr/bin:rel:../x::/opt/bin:./y' }, 'linux').PATH, '/usr/bin:/opt/bin');
+  assert.equal(convertStack.allowedEnv({ Path: 'C:\\Windows;rel;..\\x;;D:\\tools' }, 'win32').PATH, 'C:\\Windows;D:\\tools');
+  assert.ok(!('PATH' in convertStack.allowedEnv({ PATH: 'rel:../x' }, 'linux')));
+  assert.ok(!('PATH' in convertStack.allowedEnv({ PATH: '' }, 'linux')));
+});
+
+test('review 1.3 and the Windows layout: uv venv gets --no-config, python is venv/Scripts/python.exe, no mode on the folder, an EPERM from chmod is ignored', async t => {
+  const s = setup(t);
+  const delegate = s.build().deps.runEnv;
+  const python = path.join(s.env, 'Scripts', 'python.exe');
+  const modes = [];
+  const seen = [];
+  const { run } = await s.go([], {
+    platform: 'win32',
+    env: { PATH: 'C:\\fake\\bin;rel;..\\x' },
+    mkdirNew: (dir, mode) => { modes.push(mode); fs.mkdirSync(dir); },
+    chmod: () => { throw Object.assign(new Error('x'), { code: 'EPERM' }); },
+    runEnv: async (cmd, args, opts) => {
+      seen.push([cmd, args, opts]);
+      if (cmd === '/fake/bin/uv' && args[0] === 'venv') {
+        fs.mkdirSync(path.dirname(python), { recursive: true });
+        fs.writeFileSync(python, 'stand-in python');
+        return ok();
+      }
+      return delegate(cmd, args, opts);
+    },
+  });
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(modes, [undefined]);
+  assert.deepEqual(seen[0][1], ['venv', '--no-config', '--no-python-downloads', s.env]);
+  assert.equal(seen[1][1][seen[1][1].indexOf('--python') + 1], python);
+  assert.equal(seen[2][0], python);
+  assert.ok(seen.every(([, , opts]) => opts.env.PATH === 'C:\\fake\\bin'));
+});
+
+test('review 2.1: the input links are removed before the first quantization, and the quantizer gets no TRELLIS_MODELS', async t => {
+  const s = setup(t);
+  const delegate = s.build().deps.runEnv;
+  const seen = [];
+  const { run } = await s.go(['--package', Q8], { runEnv: async (cmd, args, opts) => {
+    if (cmd === s.python) seen.push([path.basename(args[1]), present(path.join(s.runDir, 'input')), 'TRELLIS_MODELS' in opts.env]);
+    return delegate(cmd, args, opts);
+  } }, { sheet: false });
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(seen[0], ['convert.py', true, true]);
+  assert.equal(seen.length, 1 + s.names.length);
+  for (const quantize of seen.slice(1)) assert.deepEqual(quantize, ['quantize_gguf.py', false, false]);
+  // When the links cannot be removed, nothing more runs.
+  const stuck = setup(t);
+  const r = await stuck.go(['--package', Q8], { removeTree: dir => { if (dir.endsWith('input')) throw new Error('busy'); fs.rmSync(dir, { recursive: true, force: true }); } }, { sheet: false });
+  assert.equal(r.run.code, 4, r.run.err);
+  assert.match(r.run.err, /input links could not be removed/);
+  assert.equal(stuck.log.runEnv.length, 1);
+});
+
+test('review 2.2: an exclusive lock in .convert holds the run id and the time, refuses a second run, and is released on every exit', async t => {
+  const s = setup(t);
+  const delegate = s.build().deps.runEnv;
+  let lockText = null;
+  let nested = null;
+  let lockBeforeRunDir = null;
+  const { run } = await s.go([], {
+    mkdirNew: dir => { lockBeforeRunDir = present(lockOf(s)); fs.mkdirSync(dir); },
+    runEnv: async (cmd, args, opts) => {
+      if (args[0] === 'venv') {
+        lockText = fs.readFileSync(lockOf(s), 'utf8');
+        nested = await s.go([], { runId: () => 'second' });
+      }
+      return delegate(cmd, args, opts);
+    },
+  });
+  assert.equal(run.code, 0, run.err);
+  assert.equal(lockBeforeRunDir, true, 'the lock is written before the run folder');
+  assert.deepEqual(JSON.parse(lockText), { runId: 'fixture', at: '2026-11-29T12:00:00.000Z' });
+  assert.equal(nested.run.code, 2, nested.run.err);
+  assert.match(nested.run.err, /^refused: another conversion is running, or one stopped without cleaning up; if none is running, remove proj\/media\/models\/3d\/\.convert\/lock yourself/);
+  assert.ok(!present(s.abs('.convert')), 'the lock and .convert are gone after a success');
+  // A stale lock refuses with exit 2 and is left alone.
+  const stale = setup(t);
+  fs.mkdirSync(stale.abs('.convert'));
+  fs.writeFileSync(lockOf(stale), 'someone else');
+  const before = listing(stale.cwd);
+  const r = await stale.go();
+  assert.equal(r.run.code, 2, r.run.err);
+  assert.match(r.run.err, /another conversion is running/);
+  assert.equal(fs.readFileSync(lockOf(stale), 'utf8'), 'someone else');
+  assert.deepEqual(listing(stale.cwd), before);
+  assert.equal(stale.log.fetch.length + stale.log.runEnv.length + stale.log.uv.length, 0);
+  // Released after a failure and after a stop at an early write.
+  for (const over of [{ fetchBytes: async () => { throw new Error('redirect'); } }, { writeNew: (file, text) => { if (file.endsWith('requirements.txt')) throw new Error('disk'); fs.writeFileSync(file, text, { flag: 'wx' }); } }]) {
+    const f = setup(t);
+    const b = listing(f.cwd);
+    const out = await f.go([], over);
+    assert.equal(out.run.code, 4, out.run.err);
+    assert.deepEqual(listing(f.cwd), b);
+  }
+});
+
+test('review 2.2: converted.json or manifest.json changed while the converter ran: exit 4, nothing is published', async t => {
+  for (const which of ['manifest', 'converted']) {
+    const s = setup(t);
+    const delegate = s.build().deps.runEnv;
+    const { run } = await s.go([], { runEnv: async (cmd, args, opts) => {
+      const ran = await delegate(cmd, args, opts);
+      if (cmd === s.python) {
+        if (which === 'manifest') { const m = readJson(s.abs('manifest.json')); m.files.push(foreignRow({ bytes: 5 })); writeJson(s.models, 'manifest.json', m); }
+        else writeJson(s.models, 'converted.json', { schema: convertStack.CONVERTED_SCHEMA, entry: T, runtimeCommit: s.stack.runtimes[0].commit, packages: {} });
+      }
+      return ran;
+    } });
+    assert.equal(run.code, 4, which + run.err);
+    assert.match(run.err, /changed while the conversion ran/);
+    assert.ok(!present(s.abs('gguf')) && !present(s.runDir) && !present(lockOf(s)), which);
+  }
+});
+
+test('review 2.2: a manifest that changed after the publish keeps the originals and the converted files', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const { run } = await s.go(['--delete-originals'], { rename: (from, to) => {
+    fs.renameSync(from, to);
+    if (to === s.abs('converted.json')) { const m = readJson(s.abs('manifest.json')); m.files.push(foreignRow({ bytes: 5 })); writeJson(s.models, 'manifest.json', m); }
+  } });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /manifest\.json changed/);
+  for (const f of s.entry.packages[0].files) assert.ok(present(s.abs(f.repo, ...f.path.split('/'))), `${f.path} stays`);
+  assert.ok(readJson(s.abs('manifest.json')).files.some(r => r.entry === 'other.entry'));
+  assert.equal(fs.readdirSync(s.abs('gguf', 'f16')).length, 8);
+  assert.ok(!present(lockOf(s)));
+});
+
+test('review 2.2: the safe-path check runs again just before each publish and each delete', async t => {
+  const link = { isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false };
+  const s = setup(t);
+  const delegate = s.build().deps.runEnv;
+  let armed = false;
+  const renames = [];
+  const { run } = await s.go([], {
+    lstat: file => { if (armed && file === s.abs('gguf')) return link; return fs.lstatSync(file); },
+    rename: (from, to) => { renames.push(to); fs.renameSync(from, to); },
+    runEnv: async (cmd, args, opts) => { const ran = await delegate(cmd, args, opts); if (cmd === s.python) armed = true; return ran; },
+  });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /link/);
+  assert.ok(!renames.some(to => to.startsWith(s.abs('gguf'))), 'nothing was placed');
+  assert.ok(!present(s.abs('gguf')) && !present(s.runDir));
+  // A link that appears at an original after the publish: it is not unlinked, and kept: names it.
+  const d = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const first = d.entry.packages[0].files[0];
+  const firstAbs = d.abs(first.repo, ...first.path.split('/'));
+  let late = false;
+  const r = await d.go(['--delete-originals'], {
+    lstat: file => { if (late && file === firstAbs) return link; return fs.lstatSync(file); },
+    rename: (from, to) => { fs.renameSync(from, to); if (to === d.abs('converted.json')) late = true; },
+  });
+  assert.equal(r.run.code, 4, r.run.err);
+  assert.ok(present(firstAbs), 'the file behind the link is not deleted');
+  assert.ok(keptLineOf(r.run.err).includes(`proj/media/models/3d/${first.repo}/${first.path}`), keptLineOf(r.run.err));
+});
+
+test('review 2.3: a pre-existing directory at a publish destination stops before any rename, exit 4, nothing moved', async t => {
+  const s = setup(t);
+  const dest = s.abs('gguf', 'f16', s.names[0]);
+  fs.mkdirSync(dest, { recursive: true });
+  fs.writeFileSync(path.join(dest, 'inner'), 'keep me');
+  const before = listing(s.cwd);
+  const renames = [];
+  const { run } = await s.go([], { rename: (from, to) => { renames.push([from, to]); fs.renameSync(from, to); } });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /is not a regular file/);
+  assert.equal(renames.length, 0);
+  assert.equal(fs.readFileSync(path.join(dest, 'inner'), 'utf8'), 'keep me');
+  assert.deepEqual(listing(s.cwd), before);
+});
+
+test('review 2.4: malformed manifest rows do not stop --delete-originals mid-way, and they stay in the manifest', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const manifest = readJson(s.abs('manifest.json'));
+  const odd = [{ target: '' }, { entry: T, target: '' }, null, 7];
+  manifest.files.push(...odd);
+  writeJson(s.models, 'manifest.json', manifest);
+  const { run } = await s.go(['--delete-originals']);
+  assert.equal(run.code, 0, run.err);
+  for (const f of s.entry.packages[0].files) assert.ok(!present(s.abs(f.repo, ...f.path.split('/'))), `${f.path} is gone`);
+  assert.deepEqual(readJson(s.abs('manifest.json')).files, odd);
+});
+
+test('review 3.2: an unexpected throw exits 1 when nothing of this run is left, 4 when something is, and the docs say so', async t => {
+  const s = setup(t);
+  const before = listing(s.cwd);
+  const a = await s.go([], { mkdirNew: () => { throw Object.assign(new Error('x'), { code: 'EACCES' }); } });
+  assert.equal(a.run.code, 1, a.run.err);
+  assert.match(a.run.err, /failed unexpectedly \(EACCES\)/);
+  assert.deepEqual(listing(s.cwd), before, '.convert and the lock were removed again');
+  const failMkdir = dir => { if (dir.endsWith('uv-cache')) throw new Error('x'); fs.mkdirSync(dir, { recursive: true }); };
+  const b = await s.go([], { mkdir: failMkdir });
+  assert.equal(b.run.code, 1, b.run.err);
+  assert.deepEqual(listing(s.cwd), before);
+  const left = await s.go([], { mkdir: failMkdir, removeTree: () => { throw new Error('busy'); } });
+  assert.equal(left.run.code, 4, left.run.err);
+  assert.match(keptLineOf(left.run.err), /run-fixture/);
+  const help = (await convertStack.runCli(['help'], s.build().deps)).out;
+  for (const text of [help, fs.readFileSync(SCRIPT_SRC, 'utf8').split('*/')[0]]) {
+    assert.match(text, /\b1 an input could not be loaded[^]*unexpected/);
+    assert.match(text, /changed while the converter ran/);
+  }
+});
+
+test('review 3.3: a new file that cannot be removed while restoring goes into kept:, and nothing says it was put back', async t => {
+  const s = setup(t);
+  const { run } = await s.go([], {
+    rename: (from, to) => { if (to === s.abs('converted.json')) throw new Error('fault'); fs.renameSync(from, to); },
+    unlink: file => { if (file.startsWith(s.abs('gguf'))) unlinkFault(); fs.unlinkSync(file); },
+  });
+  assert.equal(run.code, 4, run.err);
+  const kept = keptLineOf(run.err);
+  for (const name of s.names) assert.ok(kept.includes(`proj/media/models/3d/gguf/f16/${name}`), kept);
+  assert.doesNotMatch(run.err, /were put back/);
+});
+
+test('review 3.3 and 3.4: stuck originals go into kept: before the manifest is written, removed: uses project paths, no "originals were removed" while some stayed', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const row = readJson(s.abs('manifest.json')).files[1];
+  const { run } = await s.go(['--delete-originals'], {
+    unlink: file => { if (file === s.abs(row.target)) unlinkFault(); fs.unlinkSync(file); },
+    rename: (from, to) => { if (to === s.abs('manifest.json')) throw new Error('fault'); fs.renameSync(from, to); },
+  });
+  assert.equal(run.code, 4, run.err);
+  assert.ok(keptLineOf(run.err).includes(`proj/media/models/3d/${row.target}`), keptLineOf(run.err));
+  assert.ok(removedLineOf(run.err).includes('proj/media/models/3d/'), removedLineOf(run.err));
+  assert.doesNotMatch(run.err, /the originals were removed/);
+  assert.match(run.err, /manifest/);
+  assert.ok(!present(lockOf(s)));
+  // The plain partial case never claims they were all removed.
+  const p = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const r2 = readJson(p.abs('manifest.json')).files[1];
+  const part = await p.go(['--delete-originals'], { unlink: file => { if (file === p.abs(r2.target)) unlinkFault(); fs.unlinkSync(file); } });
+  assert.equal(part.run.code, 4, part.run.err);
+  assert.doesNotMatch(part.run.err, /originals were removed/);
+});
+
+test('review 3.3: duplicate originals of one target are deleted once, with no false failure', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }), editStack: stack => {
+    const files = entryOf(stack).packages[0].files;
+    files.push({ ...files[0] });
+  } });
+  const { run } = await s.go(['--delete-originals']);
+  assert.equal(run.code, 0, run.err);
+  for (const f of s.entry.packages[0].files) assert.ok(!present(s.abs(f.repo, ...f.path.split('/'))));
+});
+
+test('review 3.4: a project folder whose name reads "could not be removed" does not fake a stuck run folder', async t => {
+  const s = setup(t, { projectName: 'could not be removed' });
+  const { run } = await s.go();
+  assert.equal(run.code, 0, run.err);
+});
+
+test('untested behaviour named by the review: uv as a .cmd/.bat, links at .convert, gguf and converted.json, a failing uv venv, the run folder that stays after a publish, a matching re-run', async t => {
+  await refused(t, {}, [], /uv resolved to a \.cmd\/\.bat script; batch shims are refused/, { over: { resolve: () => 'C:\\tools\\uv.cmd' } });
+  await refused(t, {}, [], /batch shims/, { over: { resolve: () => '/x/uv.BAT' } });
+  for (const [name, kind] of [['.convert', 'dir'], ['gguf', 'dir'], ['converted.json', 'file']]) {
+    const s = setup(t);
+    const elsewhere = path.join(s.cwd, 'elsewhere');
+    fs.mkdirSync(elsewhere);
+    fs.writeFileSync(path.join(elsewhere, 'f'), '');
+    try { fs.symlinkSync(kind === 'dir' ? elsewhere : path.join(elsewhere, 'f'), s.abs(name), kind === 'dir' ? 'junction' : 'file'); } catch { t.diagnostic(`links cannot be made here (${name})`); continue; }
+    const before = listing(s.cwd);
+    const { run } = await s.go();
+    assert.equal(run.code, 2, `${name} ${run.err}`);
+    if (kind === 'dir') assert.match(run.err, /link/);
+    assert.deepEqual(listing(s.cwd), before);
+    assert.equal(s.log.runEnv.length + s.log.fetch.length, 0);
+  }
+  // uv venv fails
+  const v = setup(t);
+  const before = listing(v.cwd);
+  const delegate = v.build().deps.runEnv;
+  const bad = await v.go([], { runEnv: (cmd, args, opts) => (args[0] === 'venv' ? { status: 'error', code: null, out: '' } : delegate(cmd, args, opts)) });
+  assert.equal(bad.run.code, 4, bad.run.err);
+  assert.match(bad.run.err, /uv could not create the environment \(error\)/);
+  assert.deepEqual(listing(v.cwd), before);
+  // removeTree(runDir) fails after the publish: the files and the record stay, the folder is named, exit 4
+  const r = setup(t);
+  const done = await r.go([], { removeTree: dir => { if (dir === r.runDir) throw new Error('busy'); fs.rmSync(dir, { recursive: true, force: true }); } });
+  assert.equal(done.run.code, 4, done.run.err);
+  assert.match(done.run.err, /the run folder could not be removed/);
+  assert.match(keptLineOf(done.run.err), /run-fixture \(could not be removed\)/);
+  assert.match(keptLineOf(done.run.err), /gguf\/f16 \(8 file\(s\), recorded\)/);
+  assert.ok(present(r.abs('converted.json')) && present(r.runDir) && !present(lockOf(r)));
+  // a matching re-run against converted.json
+  const m = setup(t);
+  assert.equal((await m.go()).run.code, 0);
+  const record = fs.readFileSync(m.abs('converted.json'), 'utf8');
+  const again = await m.go();
+  assert.equal(again.run.code, 0, again.run.err);
+  assert.equal(fs.readFileSync(m.abs('converted.json'), 'utf8'), record);
+  assert.ok(!present(m.runDir) && !present(m.abs('.convert')));
 });
