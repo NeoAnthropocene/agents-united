@@ -451,7 +451,18 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       const now = buildPlan(CFG, tier, { ...statuses, copilot: { windows: { ...ST } } }, 'windows', undefined, undefined, effort);
       const strip = (p: Any): Any => JSON.parse(JSON.stringify({ ...p, candidates: p.candidates.filter((c: Any) => c.host !== 'copilot'), skipped: p.skipped.filter((s: Any) => s.host !== 'copilot') }));
       // the exact serialization, key order included: `selected` is whatever buildPlan said (a null there would show), not rebuilt here
-      expect(JSON.stringify(strip(now)), key).toBe(JSON.stringify(was));
+      // The ONE difference from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`), so
+      // the Cline candidate of a `simple` plan (and `selected`, which is that candidate) has one more alternate, after GLM-5.3-Flash and with the
+      // same effort mapping. Every other plan, host, key and byte is the 1.3.0 one.
+      const expected = JSON.parse(JSON.stringify(was)) as Any;
+      if (tier === 'simple') {
+        let patched = 0;
+        for (const c of [expected.selected, ...expected.candidates]) {
+          if (c?.host === 'cline' && c.alternates) { c.alternates.push({ ...c.alternates.at(-1), model: 'nvidia/nemotron-3.5-lightning-free', label: 'Nemotron 3.5 Lightning Free' }); patched++; }
+        }
+        expect(patched, key).toBe(2); // the candidate and `selected`
+      }
+      expect(JSON.stringify(strip(now)), key).toBe(JSON.stringify(expected));
       expect(strip(now).selected, key).not.toBeNull();
     }
   });

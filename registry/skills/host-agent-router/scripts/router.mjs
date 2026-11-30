@@ -1439,6 +1439,9 @@ export function checkClineModel(model, ids) {
   return `unknown model ${model}: not in the installed Cline's ClinePass catalog (${ids.length} models, for example ${ids.slice(0, 6).join(', ')})`;
 }
 
+/** True for an id the ClinePass catalog check covers (`cline-pass/...`, as checkClineModel does). */
+export const isClineCatalogId = model => typeof model === 'string' && model.startsWith('cline-pass/');
+
 /** ClinePass ids from the Cline package that `cmd` starts, or [] when its catalog file cannot be found or read. */
 function clineCatalogIds(cmd) {
   try {
@@ -2107,7 +2110,9 @@ export async function modelsLocal(payload) {
       ? 'unverified (Copilot has no offline model list; the account\'s Fusion tiers and models are learned only from a refusal, which costs nothing)'
       : 'unverified (host has no offline model list)';
     const note = known ? null : resolveCmd(host) ? unverified : 'not checked (host not installed on this side)';
-    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : 'NOT LISTED') : note]));
+    // Cline's catalog lists `cline-pass/` ids; another id (Nemotron 3.5 Lightning Free) is not in it, which says nothing about the account.
+    const outside = 'unverified (not a cline-pass id: the catalog check covers cline-pass ids only)';
+    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : host === 'cline' && !isClineCatalogId(m) ? outside : 'NOT LISTED') : note]));
   }
   return out;
 }

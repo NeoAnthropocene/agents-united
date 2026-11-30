@@ -21,7 +21,8 @@
           "models": [
             { "label": "DeepSeek V4.1 Flash 1017", "model": "cline-pass/deepseek-v4.1-flash-1017", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
             { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "GLM-5.3-Flash", "model": "cline-pass/glm-5.3-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
+            { "label": "GLM-5.3-Flash", "model": "cline-pass/glm-5.3-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
+            { "label": "Nemotron 3.5 Lightning Free", "model": "nvidia/nemotron-3.5-lightning-free", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
           ]
         },
         "medium": {
