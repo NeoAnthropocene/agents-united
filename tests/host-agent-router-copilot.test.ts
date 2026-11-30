@@ -451,14 +451,19 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       const now = buildPlan(CFG, tier, { ...statuses, copilot: { windows: { ...ST } } }, 'windows', undefined, undefined, effort);
       const strip = (p: Any): Any => JSON.parse(JSON.stringify({ ...p, candidates: p.candidates.filter((c: Any) => c.host !== 'copilot'), skipped: p.skipped.filter((s: Any) => s.host !== 'copilot') }));
       // the exact serialization, key order included: `selected` is whatever buildPlan said (a null there would show), not rebuilt here
-      // The ONE difference from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`), so
-      // the Cline candidate of a `simple` plan (and `selected`, which is that candidate) has one more alternate, after GLM-5.3-Flash and with the
-      // same effort mapping. Every other plan, host, key and byte is the 1.3.0 one.
+      // The ONLY differences from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`)
+      // and Cline `medium` a fifth (Nemotron 3.5 Super VL (free), `nvidia/nemotron-3.5-super-vl:free`), so the Cline candidate of a `simple` or a `medium`
+      // plan (and `selected`, which is that candidate) has one more alternate, last in the tier and with the same effort mapping as the one before it.
+      // `high` plans, every other host, key and byte are the 1.3.0 ones.
       const expected = JSON.parse(JSON.stringify(was)) as Any;
-      if (tier === 'simple') {
+      const added: Record<string, [string, string]> = {
+        simple: ['nvidia/nemotron-3.5-lightning-free', 'Nemotron 3.5 Lightning Free'],
+        medium: ['nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (free)'],
+      };
+      if (added[tier]) {
         let patched = 0;
         for (const c of [expected.selected, ...expected.candidates]) {
-          if (c?.host === 'cline' && c.alternates) { c.alternates.push({ ...c.alternates.at(-1), model: 'nvidia/nemotron-3.5-lightning-free', label: 'Nemotron 3.5 Lightning Free' }); patched++; }
+          if (c?.host === 'cline' && c.alternates) { c.alternates.push({ ...c.alternates.at(-1), model: added[tier][0], label: added[tier][1] }); patched++; }
         }
         expect(patched, key).toBe(2); // the candidate and `selected`
       }
