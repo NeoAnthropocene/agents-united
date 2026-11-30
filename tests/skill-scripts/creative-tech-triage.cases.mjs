@@ -995,3 +995,41 @@ test('printed options say needs in plain words and carry no doubled bracket', as
   assert.ok(run.out.includes('"need": "sfx"'), 'the need key keeps its id in the data');
   assert.doesNotMatch(said, /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/, 'no need id in a card, note or ask-user field');
 });
+
+// ------------------------------------------------------------------------------------------------ needs per modality
+
+test('needs are listed per modality: sound has transcription (speech to text) beside speech (text to speech)', () => {
+  assert.deepEqual(lib.NEEDS_BY_MODALITY.sound, ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation']);
+  assert.ok(lib.NEEDS.includes('transcription'));
+  assert.equal(triage.NEED_NAMES.transcription, 'speech to text');
+  assert.equal(triage.NEED_NAMES.speech, 'speech');
+});
+
+test('a transcription need with no stack entry is said in plain words and falls to no option', async t => {
+  const { result } = await options(t, 'nvidia-8', 'base', [], 'transcription');
+  const a = card(result, 'A');
+  assert.equal(a.available, false);
+  assert.match(a.description, /^Not suitable on this computer: no free model in the stack covers speech to text\.$/);
+  assert.match(card(result, 'D').description, /^The bundled helpers do not cover speech to text;/);
+  const said = [...result.notes, ...result.options.map(o => o.description)].join('\n');
+  assert.doesNotMatch(said, /\btranscription\b/, 'the need id is never printed');
+});
+
+test('a need of another modality, or no known need, is a usage error that lists the needs of the stack', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const other = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', stackPath('base'), '--need', 'music,video'], deps);
+  assert.equal(other.code, 2);
+  assert.match(other.err, /unknown need: video/);
+  const help = await triage.runCli(['help'], deps);
+  assert.match(help.out, /Needs, per modality: sound: music, music-vocals, sfx, speech, transcription, isolation/);
+});
+
+test('the stack validation refuses an entry task that is not a need of its modality', () => {
+  const broken = readJson(stackPath('base'));
+  broken.entries[0].tasks = ['music', 'video'];
+  assert.match(lib.validateStack(broken).join(), /a task is not a sound need/);
+  const free = readJson(stackPath('base'));
+  free.modality = 'other';
+  free.entries[0].tasks = ['anything'];
+  assert.doesNotMatch(lib.validateStack(free).join(), /is not a/, 'a modality without a need list is not checked');
+});

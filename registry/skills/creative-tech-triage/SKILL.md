@@ -16,7 +16,7 @@ Read the machine's System Specs sheet, fit each stack entry to it, and give the 
 Use it during planning, before any tool for a media job is installed, downloaded or proposed. Skip it when the user already named the route.
 
 ## Input/Output Requirements
-Input: the System Specs sheet (see the `system-specs` Skill), the stack file ([sound.json](references/stacks/sound.json), readable as [sound.md](references/stacks/sound.md), generated from it), the needs (`music`, `music-vocals`, `sfx`, `speech`, `isolation`), the answers on use and region, and the connected servers. Output: option cards and one `ask-user` request for the lead. **Evidence to attach**: the sheet's collected-at time, the machine class, and the label "unverified on <class>" for every option A route.
+Input: the System Specs sheet (see the `system-specs` Skill), the stack file ([sound.json](references/stacks/sound.json), readable as [sound.md](references/stacks/sound.md), generated from it), the needs (`music`, `music-vocals`, `sfx`, `speech` (text to speech), `transcription` (speech to text), `isolation`), the answers on use and region, and the connected servers. Output: option cards and one `ask-user` request for the lead. **Evidence to attach**: the sheet's collected-at time, the machine class, and the label "unverified on <class>" for every option A route.
 
 ## Step-by-Step Runbook
 1. Run `system-specs check`. Never run `collect`; the lead owns the sheet.
