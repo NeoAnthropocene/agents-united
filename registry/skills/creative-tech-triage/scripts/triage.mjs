@@ -138,7 +138,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           note(`does not fit this computer (${reasons.get(entry.id)})`);
           continue;
         }
-        if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note(`it is offered only where it fits well, and here the fit is ${fit.verdict}`); continue; }
+        if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note('it is offered only where it fits well, and here it would run slowly'); continue; }
         if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
         if (!prior) {
           chosen.set(entry.id, fit);

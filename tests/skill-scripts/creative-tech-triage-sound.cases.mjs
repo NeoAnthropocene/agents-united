@@ -128,7 +128,7 @@ for (const [sheet, [entry, pkg, device, verdict]] of Object.entries(QWEN_ONLY_PI
       const a = result.options[0];
       assert.deepEqual(a.picks.map(p => [p.entry, p.package, p.device, p.verdict]), [[entry, pkg, device, verdict]], `${sheet} ${language}`);
       if (device === 'cpu') {
-        assert.ok(a.notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, it is offered only where it fits well, and here the fit is fits-slow'), a.notes.join('\n'));
+        assert.ok(a.notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, it is offered only where it fits well, and here it would run slowly'), a.notes.join('\n'));
       }
       assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
     }

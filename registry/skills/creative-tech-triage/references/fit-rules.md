@@ -38,7 +38,7 @@ Free memory below the need adds the note "close other programs first". It never 
 
 ## Entry flags and licence notes
 
-- `goodFitOnly: true` on a stack entry: the entry is tried only where its fit verdict is a good fit, meaning `fits` or `fits-offload` (a graphics card or the Apple chip). On a machine that would run it only on the processor it is skipped, and the next entry is used. The larger Qwen3-ASR model uses this, so a machine without a good graphics card keeps the smaller one.
+- `goodFitOnly: true` on a stack entry: the entry is tried only where its fit verdict is a good fit, meaning `fits` or `fits-offload` (a graphics card or the Apple chip). On a machine that would run it only on the processor it is skipped with the note "it is offered only where it fits well, and here it would run slowly", and the next entry is used. The larger Qwen3-ASR model uses this, so a machine without a good graphics card keeps the smaller one.
 - The optional `licence.note` is non-empty text printed after the licence terms on the option card and stack page for both company and personal use.
 
 ## Setup time and large downloads
