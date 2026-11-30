@@ -1,6 +1,6 @@
 # Method
 
-The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound and image are the filled stacks; the same steps will serve video and 3D.
+The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound, image and video are the filled stacks; the same steps will serve 3D.
 
 ## Steps
 
@@ -10,6 +10,7 @@ The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 008
 4. **Hand the question to the lead (D19).** The specialist returns the `ask-user` request in its report. The lead asks the user word for word. The specialist does not ask the user. See [asking](asking.md).
 5. **Consents, then download (D20).** After the pick and each consent of the journey in [asking](asking.md), run `fetch-stack.mjs` for option A. Nothing is installed or downloaded before that. It checks every file's SHA-256 against the stack, lists each runtime archive before unpacking it, and stops (exit 3) on a file already in the project that does not match, unless the user asks for `--replace-mismatched`. Exit 2 means nothing was written; exit 4 lists what a part-way stop kept and removed ([hf-access](hf-access.md)).
 6. **Smoke test (D29, sound).** In one audio.cpp session: a 5-second warm-up, then a timed 5-second clip, then a timed 10-second clip. Project the time for the whole job from the two timed clips. Stop when the projected time is more than twice the estimate the triage showed, and report the real figures to the lead. This slice ships no script that runs audio.cpp; the specialist runs the runtime's own command. A route not yet run on a real machine of its class stays **unverified** (O9), and a passed smoke test is not a pilot.
+7. **Smoke test (D29, video).** Only on a graphics card or a Mac, never on a processor: one 832 × 480 clip of 33 frames with the smallest fitting set, a 20-minute cap, stopped when the projected time passes twice the estimate. It is written in [video](video.md) and has not been run.
 
 ## What the sheet and the stack hold
 

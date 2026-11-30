@@ -1,6 +1,6 @@
 # Runtime card: stable-diffusion.cpp
 
-The runtime behind option A for image, to be reused unchanged by video. The pinned build list is in each stack's `runtimes` block (id `stable-diffusion-cpp`). Nothing here is specific to one modality.
+The runtime behind option A for image and video. The pinned build list is in each stack's `runtimes` block (id `stable-diffusion-cpp`). Nothing here is specific to one modality.
 
 | Field | Value |
 |---|---|
@@ -14,7 +14,7 @@ The runtime behind option A for image, to be reused unchanged by video. The pinn
 
 ## Why one pinned tag
 
-stable-diffusion.cpp cuts a release for every merged commit, and its README warns that the command-line options may change often. The Skill pins one tag, and every flag in the stacks and the smoke test is read from that tag's docs (`docs/models/z_image.md`, `docs/models/flux2.md`). Moving to a newer tag is a pin change. It goes through `tested-pins` with new evidence: the flags are read again and the SHA-256 of every asset is taken from the GitHub API.
+stable-diffusion.cpp cuts a release for every merged commit, and its README warns that the command-line options may change often. The Skill pins one tag, and every flag in the stacks and the smoke test is read from that tag's docs (`docs/models/z_image.md`, `docs/models/flux2.md` and, for video, `docs/models/wan.md`). Moving to a newer tag is a pin change. It goes through `tested-pins` with new evidence: the flags are read again and the SHA-256 of every asset is taken from the GitHub API.
 
 ## Builds of the pinned tag
 
@@ -44,3 +44,7 @@ Sizes and SHA-256 values are in the stack and in `registry/tested-pins.json`. Th
 
 - No build of this tag was started on any machine. Metal on macOS versions older than 26.7.2, glibc on Linux distributions older than Ubuntu 26.04, and the driver floor of the CUDA 12 build are all unverified.
 - Whether the Windows CUDA build needs the companion archive, or already carries the DLLs, is unverified. The companion is pinned so either reading works.
+
+## Video
+
+Video uses this same pinned tag and build list (stack entries in [video.json](../stacks/video.json)); there is no second runtime pin. The video command is `sd-cli -M vid_gen`, which the Wan page of the pinned tag requires even for one frame. The fit rule, the CPU-only class, the Mac note and the bounded smoke test are in [video](../video.md). On Apple silicon this runtime's Metal build is slow for video, so option C is recommended there until the MLX card of VID-3.
