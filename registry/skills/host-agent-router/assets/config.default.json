@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "priority": ["cline", "antigravity", "codex", "claude"],
+  "priority": ["cline", "antigravity", "codex", "copilot", "claude"],
   "wslDistro": null,
   "wslNode": null,
   "maxBudgetUsd": null,
@@ -21,7 +21,8 @@
           "models": [
             { "label": "DeepSeek V4.1 Flash 1017", "model": "cline-pass/deepseek-v4.1-flash-1017", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
             { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "GLM-5.3-Flash", "model": "cline-pass/glm-5.3-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
+            { "label": "GLM-5.3-Flash", "model": "cline-pass/glm-5.3-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
+            { "label": "Nemotron 3.5 Lightning Free", "model": "nvidia/nemotron-3.5-lightning-free", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
           ]
         },
         "medium": {
@@ -29,7 +30,8 @@
             { "label": "GLM-5.3", "model": "cline-pass/glm-5.3", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
             { "label": "Qwen 3.8 Max", "model": "cline-pass/qwen3.8-max", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
             { "label": "DeepSeek V4 Pro", "model": "cline-pass/deepseek-v4-pro", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
+            { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
+            { "label": "Nemotron 3.5 Super VL (free)", "model": "nvidia/nemotron-3.5-super-vl:free", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
           ]
         },
         "high": {
@@ -185,6 +187,28 @@
             { "label": "GPT-6.2 Astra", "model": "gpt-6.2-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6.2 Sol", "model": "gpt-6.2-sol", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6 Astra", "model": "gpt-6-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        }
+      }
+    },
+    "copilot": {
+      "requireSandboxForEdit": true,
+      "tiers": {
+        "simple": {
+          "models": [
+            { "label": "Copilot Fusion Standard", "model": "fusion-standard", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        },
+        "medium": {
+          "models": [
+            { "label": "Copilot Fusion High", "model": "fusion-high", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
+            { "label": "Copilot Fusion Standard", "model": "fusion-standard", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        },
+        "high": {
+          "models": [
+            { "label": "Copilot Fusion Max", "model": "fusion-max", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
+            { "label": "Copilot Fusion High", "model": "fusion-high", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
           ]
         }
       }

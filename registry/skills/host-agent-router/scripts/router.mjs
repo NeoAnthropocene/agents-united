@@ -2,7 +2,7 @@
 /**
  * host-agent-router: pick the best (host, side) for a task and dispatch it headlessly on that host's CLI.
  *
- * Hosts: cline, antigravity, codex, claude.  Sides: windows and wsl on Windows (and from WSL), otherwise one `local` side.
+ * Hosts: cline, antigravity, codex, copilot, claude.  Sides: windows and wsl on Windows (and from WSL), otherwise one `local` side.
  * Single file, Node built-ins only, written for Node >= 20 (WSL images often ship Node 20). Run with --help.
  *
  * Selection: hosts are tried in priority order. For one host the side with the most headroom wins (headroom = the smaller of
@@ -24,7 +24,7 @@ export class UsageError extends Error {}
 export const EXIT_USAGE = 64;
 
 const SELF = fileURLToPath(import.meta.url);
-export const HOSTS = ['cline', 'antigravity', 'codex', 'claude'];
+export const HOSTS = ['cline', 'antigravity', 'codex', 'copilot', 'claude'];
 export const TIERS = ['simple', 'medium', 'high'];
 export const ACCESS = ['read-only', 'edit'];
 const MAX_OUTPUT = 200_000;
@@ -42,6 +42,13 @@ export function looksLikeVersion(line) {
   return VERSION_LINE.test(String(line).trim());
 }
 
+// Copilot CLI prints `GitHub Copilot CLI 1.0.117.` (seen live, 1.0.117): a three-word prefix and a full stop that VERSION_LINE does not take.
+const COPILOT_VERSION_LINE = /^GitHub Copilot CLI\s+v?\d+\.\d+\.\d+\.?$/;
+/** The first line of a `--version` answer that names a version, for `host`; undefined when none does. */
+export function versionLineOf(host, text) {
+  return String(text ?? '').split(/\r?\n/).map(s => s.trim()).find(l => looksLikeVersion(l) || (host === 'copilot' && COPILOT_VERSION_LINE.test(l)));
+}
+
 // The ClinePass phrases are Cline's own wording (3.0.74, @cline/llms): it has no usage readout, so a refusal is the only signal.
 const FAIL_PATTERNS = [
   ['limit', /rate.?limit|usage limit|limit (?:reached|exceeded|hit)|reached your[\s\S]{0,160}?clinepass limit|quota (?:exceeded|exhausted|reached|used up)|exceeded (?:your |the )?(?:usage )?quota|resource.?exhausted|too many requests|\b429\b|credits? balance|insufficient (?:credits|quota|balance)|out of credits|over capacity/i],
@@ -49,16 +56,35 @@ const FAIL_PATTERNS = [
   ['model', /unknown model|invalid model|model .{0,60}(?:not found|not available|not supported|does not exist)|no such model/i],
 ];
 
+// Copilot CLI wording (1.0.117). Captured live: auth ("Error: No authentication information found.", signed out, exit 1; the shared auth
+// pattern already matches it) and the refused model (below). limit and denied come from the CLI's docs and help, NOT captured. The sandbox pattern is for the
+// startup warning of `--sandbox` on a host that cannot run it. THE PATTERN IS A GUESS AT THE WORDING, never seen live: the docs do not give the text.
+export const COPILOT_SANDBOX_UNAVAILABLE = /sandbox[^\n]{0,120}(?:unavailable|not supported|unsupported|can(?:'|’)?t be (?:started|established|run)|cannot (?:be )?(?:started|established|run)|E_NOTIMPL)|(?:unsupported|unavailable)[^\n]{0,40}sandbox|host can(?:'|’)?t run (?:the )?sandbox/i;
+const COPILOT_FAIL_PATTERNS = [
+  ['limit', /you(?:'|’)ve (?:hit|reached)[^\n]{0,60}rate limit|plan:\s*100% used/i],
+  ['auth', /no authentication information found|not logged in/i],
+  // Captured 2026-11-30 (stdout, JSONL; exit 1, nothing on stderr): {"type":"session.error","data":{"errorType":"query","message":"Execution failed: Model \"claude-haiku-5.5\" is not available."}}
+  // And a Fusion tier the plan lacks (captured 2026-11-30, STDERR, exit 1, no stdout, before any model, zero cost):
+  // `Failed to initialize session: Error: session construction failed: model resolution leaf failed: Auto preference "hydrafusion" is disabled: This tier is not available for the user's Copilot plan.; choose an enabled Auto preference or another model`
+  // (and, for --auto-tier max, `Auto preference "max" is unavailable for this account`).
+  ['model', /is disabled: This tier is not available|Auto preference \\?"[^"\\]+\\?" is (?:disabled|unavailable)|Model \\?"[^"\\]+\\?" is not available|(?:unknown|invalid|unsupported|not available)[^\n]{0,40}model|model[^\n]{0,40}(?:not found|not available|unknown)/i],
+  ['denied', new RegExp(`permission denied|disabled by policy|bypass permissions mode has been disabled|${COPILOT_SANDBOX_UNAVAILABLE.source}`, 'i')],
+];
+
 /**
  * 'limit' | 'auth' | 'model' | 'missing' | 'timeout' when the attempt looks like it did no work and another candidate may run;
  * null for success or a real task failure. For an edit run `runAttempts` still checks the tree before it believes that.
  */
-export function classifyFailure(rc, out, err) {
+export function classifyFailure(rc, out, err, host) {
   if (rc === 0) return null;
   if (rc === 126 || rc === 127) return 'missing';
   if (rc === 124) return 'timeout'; // runCmd's exit code for "killed by the router's own timeout"
-  const text = `${out}\n${err}`;
+  // Copilot echoes the brief and the instructions into its JSONL stdout (`user.message`, `instruction.update`): a word like "rate limit" in a
+  // brief is not a refusal. Only stderr and the message of a `session.error` line count.
+  const text = host === 'copilot' ? copilotFailureText(out, err) : `${out}\n${err}`;
   for (const [kind, re] of FAIL_PATTERNS) if (re.test(text)) return kind;
+  // A host's own wording, checked only for that host and after the shared patterns, so no other host classifies differently.
+  if (host === 'copilot') for (const [kind, re] of COPILOT_FAIL_PATTERNS) if (re.test(text)) return kind;
   return null;
 }
 
@@ -482,6 +508,23 @@ export function validateConfig(cfg, { home = os.homedir(), platform = process.pl
     if (!HOSTS.includes(host) || !cfg.hosts?.[host]) continue;
     const h = cfg.hosts[host];
     for (const tier of TIERS) errs.push(...validateTier(`${host}/${tier}`, h.tiers?.[tier], Boolean(h.effortInModel)));
+    // Per-host settings that only Copilot reads: a key another host would silently ignore is refused.
+    if (h.workerCommands !== undefined) {
+      if (host !== 'copilot') errs.push(`${host}: workerCommands per host is read for copilot only; the top-level workerCommands is the list for every other host`);
+      else if (!isPlain(h.workerCommands)) errs.push('copilot: workerCommands must be an object with allow and/or deny lists');
+      else {
+        for (const k of Object.keys(h.workerCommands)) if (!['allow', 'deny'].includes(k)) errs.push(`copilot: workerCommands.${k} is not read (expected allow and/or deny)`);
+        for (const k of ['allow', 'deny']) {
+          const list = h.workerCommands[k];
+          if (list !== undefined && !Array.isArray(list)) errs.push(`copilot: workerCommands.${k} must be a list`);
+          else for (const e of validateAllowCmd(list ?? [])) errs.push(e.replace('--allow-cmd', `hosts.copilot.workerCommands.${k}`));
+        }
+      }
+    }
+    if (h.requireSandboxForEdit !== undefined) {
+      if (host !== 'copilot') errs.push(`${host}: requireSandboxForEdit is read for copilot only`);
+      else if (typeof h.requireSandboxForEdit !== 'boolean') errs.push('copilot: requireSandboxForEdit must be true or false');
+    }
     if (h.pool !== undefined && h.pool !== null && !(Array.isArray(h.pool) && h.pool.length > 0 && h.pool.every(nonEmpty))) {
       errs.push(`${host}: pool must be a non-empty list of model names (or null to read the list from the host)`);
     }
@@ -934,6 +977,7 @@ function pickModels({ host, tier, pairs, pool, st, min, flagEffort, asked }) {
       // No effort list for the model (the pool is unknown): a word the router does not offer never reaches the CLI.
       r = { ...r, effort: defaultEffort, note: `${host}: effort "${r.effort}" is not one the router offers for codex (${CODEX_EFFORTS.join(', ')}); kept ${defaultEffort}` };
     }
+    if (host === 'copilot' && copilotFusionTier(model)) r = { ...r, note: [r.note, FUSION_EFFORT_NOTE].filter(Boolean).join('; ') }; // the plan says what --effort does here: nothing
     const usage = st.usage_by_model ? (st.usage_by_model[model] ?? null) : (st.usage ?? null);
     const b = usage?.binding_pct ?? null;
     if (b !== null && b < min) {
@@ -967,7 +1011,7 @@ function pickModels({ host, tier, pairs, pool, st, min, flagEffort, asked }) {
  * A candidate is the first model of the tier that the account has and has headroom (`alternates`: the models after it, `skipped_models`: the
  * ones before it that were passed over, with the reason); `pools` says where each side's model list came from.
  */
-export function buildPlan(cfg, tier, statuses, here, onlyHosts, access, effort) {
+export function buildPlan(cfg, tier, statuses, here, onlyHosts, access, effort, allow) {
   const min = Number(cfg.minHeadroomPct ?? 10);
   const tie = Number(cfg.tiePct ?? 2);
   const candidates = [];
@@ -980,9 +1024,14 @@ export function buildPlan(cfg, tier, statuses, here, onlyHosts, access, effort) 
     const pairs = resolveTier(hostCfg.tiers[tier], host, tier, effort, hostCfg);
     const usable = [];
     const picks = new Map();
+    // Copilot grants a shell command by program (and first subcommand) only: for an edit run, the lines the caller passed decide whether it can run at all.
+    const copilotAllow = host === 'copilot' && access === 'edit' && allow
+      ? copilotAllowPlan({ defaults: copilotCommandLists(cfg).allow, caller: allow.caller ?? [], prefixOk: Boolean(allow.prefixOk) })
+      : null;
     for (const [side, st] of Object.entries(sides)) {
       if (!st.installed) skipped.push({ host, side, reason: `not installed or not runnable${st.error ? ` (${skipNote(st.error)})` : ''}` });
       else if (st.logged_in === false) skipped.push({ host, side, reason: 'not logged in' });
+      else if (copilotAllow?.problem) skipped.push({ host, side, reason: copilotAllow.problem });
       else {
         const pool = hostCfg.pool ? configPool(hostCfg.pool) : trustedPool(st.pool ?? null, cfg, host);
         const info = poolInfo(pool, pairs.length, host === 'antigravity' || host === 'codex');
@@ -1004,6 +1053,7 @@ export function buildPlan(cfg, tier, statuses, here, onlyHosts, access, effort) 
         host, side, model: c.model, effort: c.effort, label: c.label, ...(c.orchestrator ? { orchestrator: c.orchestrator } : {}), ...(c.effort_note ? { effort_note: c.effort_note } : {}),
         ...(c.quota_note ? { quota_note: c.quota_note } : {}),
         ...(c.pool_note ? { pool_note: c.pool_note } : {}),
+        ...(copilotAllow?.notes.length ? { allow_notes: copilotAllow.notes } : {}),
         binding_pct: u.binding_pct ?? null, five_hour_pct: u.five_hour_pct ?? null, weekly_pct: u.weekly_pct ?? null,
         ...(pick.alternates.length ? { alternates: pick.alternates } : {}),
         ...(pick.skipped.length ? { skipped_models: pick.skipped } : {}),
@@ -1110,6 +1160,100 @@ export function antigravityAllowRules(allow, { platform = process.platform, reso
   return { rules: all, full: [...new Set(full)], fullFor, notes };
 }
 
+// ----------------------------------------------------------------------------- Copilot CLI shell rules
+
+/** The CLIs whose shell rule Copilot matches by program and FIRST subcommand (`shell(git push)`, `shell(gh pr)`), then any arguments after it. */
+const COPILOT_SUBCOMMAND_TOOLS = ['git', 'gh', 'npm', 'pnpm', 'yarn', 'cargo', 'go', 'pip', 'mvn', 'gradle', 'dotnet'];
+/** Placeholder in the args for the `--usage-output-file` path: the side that starts Copilot (execLocal) puts a fresh temp file there. */
+export const COPILOT_USAGE_FILE = '<usage-file>';
+/**
+ * Environment variables of the Copilot CLI that grant permissions, trust the folder, load repository-controlled code or start autopilot, each
+ * pinned to its off value on every run (names and values from `copilot help environment` and the CLI reference, 1.0.117, read 2026-11-30).
+ * `COPILOT_ALLOW_ALL=true` would also trust the working directory (its skills, plugins, MCP servers and hooks). The spec env wins over the
+ * ambient one (execLocal puts it last, case-insensitively on Windows).
+ */
+export const COPILOT_ENV_PINS = Object.freeze({
+  COPILOT_ALLOW_ALL: 'false',
+  COPILOT_ASSISTED_APPROVAL: 'false',
+  COPILOT_PLAN_THEN_AUTOPILOT: 'false',
+  GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS: 'false',
+  GITHUB_COPILOT_PROMPT_MODE_EXTENSIONS: 'false',
+  GITHUB_COPILOT_PROMPT_MODE_WORKSPACE_MCP: 'false',
+});
+/**
+ * The Copilot Fusion tier an entry names: `fusion-standard`, `fusion-high` or `fusion-max` (the router's own ids; the CLI gets
+ * `--model fusion --fusion-tier <tier>`; two entries called `fusion` would be one model to the pool and the config check), else null.
+ * `--fusion-tier` is in the docs and valid on 1.0.117 but not in its `--help`, which shows only `--auto-tier`.
+ */
+export function copilotFusionTier(model) {
+  const m = /^fusion-(standard|high|max)$/.exec(String(model ?? ''));
+  return m ? m[1] : null;
+}
+const FUSION_EFFORT_NOTE = 'copilot: Fusion picks the model and its effort; --effort has no effect on a fusion entry (the effort shown is not used)';
+
+/**
+ * How Copilot can grant one allowed line. Its shell rules are not exact lines: a rule names a program, or for COPILOT_SUBCOMMAND_TOOLS a program and
+ * its first subcommand, and then matches any arguments after that. 'narrow': the rule is exactly the line (one word, or a listed tool and one
+ * subcommand). 'broad': the line has more words than a rule can hold, so the closest rule (`shell(npm test)` for `npm test -- x`) allows more than was
+ * written. 'none': no rule short of the whole program grants it (`node --test`), and `shell(node)` would allow `node -e <code>`, so none is made.
+ */
+export function copilotAllowClass(line) {
+  const w = String(line ?? '').trim().split(/\s+/).filter(Boolean);
+  if (w.length === 0) return { kind: 'none', rule: null };
+  if (w.length === 1) return { kind: 'narrow', rule: w[0] };
+  if (!COPILOT_SUBCOMMAND_TOOLS.includes(w[0])) return { kind: 'none', rule: null };
+  // `git -C x push` or `git --no-pager log`: the word after the tool is an option, not the subcommand, so no rule names what runs.
+  if (w[1].startsWith('-')) return { kind: 'none', rule: null };
+  return { kind: w.length === 2 ? 'narrow' : 'broad', rule: `${w[0]} ${w[1]}` };
+}
+
+/** The deny rule for a command line: its program, or program and first subcommand for the listed tools. A broader deny is safe. */
+export function copilotDenyRule(line) {
+  const w = String(line ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return null;
+  // An option after a listed tool (`git -C x push`) means the subcommand is not the second word: deny the whole program, which is broader and safe.
+  return COPILOT_SUBCOMMAND_TOOLS.includes(w[0]) && w.length > 1 && !w[1].startsWith('-') ? `${w[0]} ${w[1]}` : w[0];
+}
+
+/**
+ * What Copilot gets for the allowed lines of an edit run. `defaults` come from the config (a default the host cannot grant narrowly is LEFT OUT, with
+ * a note, and the host still runs); `caller` lines came with this run (`--allow-cmd`) and are a requirement: one that cannot be granted narrowly makes
+ * `problem` (the host is skipped), unless it can only be granted more broadly than written and `prefixOk` (--allow-prefix-ok) accepts that.
+ * Returns { grant: [rule], notes: [text], problem: text|null }.
+ */
+export function copilotAllowPlan({ defaults = [], caller = [], prefixOk = false } = {}) {
+  const grant = [];
+  const notes = [];
+  const problems = [];
+  const callerSet = new Set(caller.map(l => l.trim()));
+  for (const raw of defaults) {
+    const line = raw.trim();
+    if (callerSet.has(line)) continue; // the caller asked for it by name: judged below, as a requirement
+    const c = copilotAllowClass(line);
+    if (c.kind === 'narrow') grant.push(c.rule);
+    else notes.push(`default allow line not available on copilot: ${line}`);
+  }
+  for (const raw of caller) {
+    const line = raw.trim();
+    const c = copilotAllowClass(line);
+    if (c.kind === 'narrow') grant.push(c.rule);
+    else if (c.kind === 'broad' && prefixOk) {
+      grant.push(c.rule);
+      notes.push(`allow line granted more broadly than written on copilot: ${line} is granted as shell(${c.rule}), which also allows other arguments (--allow-prefix-ok was given)`);
+    } else if (c.kind === 'broad') problems.push(`allow line not grantable on copilot: ${line} (copilot can only grant shell(${c.rule}), which allows more than the line; --allow-prefix-ok accepts that)`);
+    else problems.push(`allow line not grantable on copilot: ${line}`);
+  }
+  return { grant: [...new Set(grant)], notes, problem: problems.length ? problems.join('; ') : null };
+}
+
+/** The lists of allowed and denied command lines Copilot gets: `allow` from its own `hosts.copilot.workerCommands` when the config has one, else the shared list; `deny` is the shared list plus its own. */
+export function copilotCommandLists(cfg) {
+  const own = cfg.hosts?.copilot?.workerCommands;
+  const shared = cfg.workerCommands?.deny ?? [];
+  // `allow` of its own replaces the shared allow list; `deny` of its own only ADDS to the shared one, so no per-host list can lift a denied command.
+  return { allow: own?.allow ?? cfg.workerCommands?.allow ?? [], deny: [...new Set([...shared, ...(own?.deny ?? [])])] };
+}
+
 /** Arguments (without the binary) for one headless run. `cwd` must already be valid on the target side. Never a full-access flag. `t` is { model, effort } or a tier entry. */
 export function buildSpec(cfg, host, t0, prompt, access, cwd, tier, extra = {}) {
   const t = Array.isArray(t0?.models) ? t0.models[0] : t0;
@@ -1170,6 +1314,37 @@ export function buildSpec(cfg, host, t0, prompt, access, cwd, tier, extra = {}) 
       }
       return built.spec;
     }
+    case 'copilot': {
+      // The prompt travels on stdin (no -p argument), so the Windows command line limit does not apply. Every run: no auto-update, no built-in
+      // MCP server (it could act on GitHub), no client telemetry, no history sync. Never an allow-all, yolo, autopilot, trust-folder, share,
+      // assisted-approval or add-dir flag: a shell command runs only through a rule below, and in -p mode a request that would prompt is denied.
+      const args = [];
+      if (cwd) args.push('-C', cwd);
+      // A Fusion entry (`fusion-standard|high|max`) runs as `--model fusion --fusion-tier <tier>`: Copilot picks the model(s) from the plan, and the
+      // effort too, so no --effort is passed. Any other entry is a model name with its effort.
+      const fusion = copilotFusionTier(t.model);
+      // Every option and its value is one token (`--model=<m>`). `--disable-mcp-server=computer-use` because `--disable-builtin-mcps` does not cover that built-in server.
+      args.push(...(fusion ? ['--model=fusion', `--fusion-tier=${fusion}`] : [`--model=${t.model}`, `--effort=${t.effort}`]), '--output-format', 'json', '--no-ask-user', '--no-auto-update', '--disable-builtin-mcps', '--disable-mcp-server=computer-use', '--disable-client-telemetry', '--sync-session=off', '--no-color', '--usage-output-file', COPILOT_USAGE_FILE);
+      const notes = [];
+      if (fusion) notes.push(`Copilot Fusion ${fusion}: Copilot picks the model and its effort from the plan; --effort is not passed, and \`ran.model\` is the model that answered`);
+      if (fusion && fusion !== 'standard' && !ro) notes.push(`Fusion ${fusion} may use several models per task: the file edits of a draft it discards are not undone, so read \`changed\``);
+      if (ro) {
+        // The model is offered the three read tools only (not shell, edit, create, memory, task, web_fetch or skill); the denies are a second lock.
+        args.push('--available-tools=view,glob,grep', '--deny-tool=write', '--deny-tool=shell', '--deny-tool=memory', '--disallow-temp-dir');
+      } else {
+        const lists = copilotCommandLists(cfg);
+        const ap = copilotAllowPlan({ defaults: lists.allow, caller: extra.allowCmd ?? [], prefixOk: Boolean(extra.allowPrefixOk) });
+        const denies = [...new Set(lists.deny.map(copilotDenyRule).filter(Boolean))];
+        // `write` is granted, but not into `.git` (write() takes globs and a deny wins over an allow): the router's own rule is that a worker never commits.
+        // NOT RUN LIVE: that the glob really keeps the file tools out of `.git`.
+        args.push('--excluded-tools=task,web_fetch,skill,ask_user', '--allow-tool=write', '--deny-tool=write(.git/**)', '--deny-tool=write(.git)', '--deny-tool=memory', ...ap.grant.map(r => `--allow-tool=shell(${r})`), ...denies.map(r => `--deny-tool=shell(${r})`));
+        // The OS sandbox for shell commands; a host that cannot run it refuses at run time and the run falls through (judgeRun, classifyFailure).
+        if (cfg.hosts.copilot?.requireSandboxForEdit !== false) args.push('--sandbox');
+        notes.push(...ap.notes);
+        if (ap.problem) notes.push(`${ap.problem} (not granted)`);
+      }
+      return { args, stdin: full, env: { ...env, ...COPILOT_ENV_PINS }, chars: full.length, ...(notes.length ? { notes } : {}) };
+    }
     case 'cline': {
       // --json: plain text mode prints the whole activity log before the answer; JSON ends in one run_result line (see parseClineJson).
       const args = ['-P', cfg.hosts.cline.provider, '-m', t.model, '--thinking', t.effort, '--json'];
@@ -1192,8 +1367,13 @@ const argvSize = (args, win) => (win ? args.reduce((n, a) => n + a.length + 1, 0
  * `spec.stdin` set means the prompt travels on stdin and the length does not matter. Returns a reason, or null.
  */
 export function argvTooLong(spec, side) {
-  if (spec.stdin != null) return null;
   const win = side === 'windows';
+  if (spec.stdin != null) {
+    // The prompt is not on the command line, but the arguments still are (a long model name or a long allow list): check them alone.
+    const own = argvSize(spec.args, win);
+    const cap = win ? ARGV_LIMIT_WINDOWS : 120_000;
+    return own > cap ? `the arguments (without the prompt, which travels on stdin) would be ${own} characters, too long for this host on ${side} (limit about ${cap}): name fewer or shorter allowed command lines, or a shorter model name` : null;
+  }
   const size = argvSize(spec.args, win);
   const limit = win ? ARGV_LIMIT_WINDOWS : 120_000;
   return size > limit ? `the command line would be ${size} characters, too long for this host on ${side} (limit about ${limit}): attach fewer or smaller skills, or shorten the brief` : null;
@@ -1259,6 +1439,9 @@ export function checkClineModel(model, ids) {
   return `unknown model ${model}: not in the installed Cline's ClinePass catalog (${ids.length} models, for example ${ids.slice(0, 6).join(', ')})`;
 }
 
+/** True for an id the ClinePass catalog check covers (`cline-pass/...`, as checkClineModel does). */
+export const isClineCatalogId = model => typeof model === 'string' && model.startsWith('cline-pass/');
+
 /** ClinePass ids from the Cline package that `cmd` starts, or [] when its catalog file cannot be found or read. */
 function clineCatalogIds(cmd) {
   try {
@@ -1297,9 +1480,18 @@ export function parseClineJson(stdout) {
  * Did this run really finish? An exit code is not enough: when Cline's guard cancelled a tool call the CLI exited 0 with
  * finishReason "aborted". `problem` is 'guard' (a tool call was blocked), 'unfinished' (Cline stopped without completing), or null.
  */
-export function judgeRun(host, res) {
+export function judgeRun(host, res, access) {
   if (res.rc !== 0) return { ok: false, problem: null };
   if (res.blocked?.length) return { ok: false, problem: 'guard' };
+  if (host === 'copilot') {
+    // An edit run passes --sandbox. On a host that cannot run it Copilot warns on stderr and every sandboxed shell command then fails, with exit 0:
+    // that is a refusal that did no work (like a denied Antigravity command), so the run falls through. Wording: see COPILOT_SANDBOX_UNAVAILABLE.
+    if (access === 'edit' && COPILOT_SANDBOX_UNAVAILABLE.test(stripAnsi(res.stderr))) return { ok: false, problem: 'denied', sandbox: true };
+    const cp = parseCopilotJson(res.stdout);
+    if (cp) return cp.text.trim() ? { ok: true, problem: null } : { ok: false, problem: 'empty' };
+    // A recognized event stream with no assistant text (only the echoed brief, say) is not an answer: its raw events must not become one.
+    if (copilotHasEvents(res.stdout)) return { ok: false, problem: 'empty' };
+  }
   if (host === 'cline') {
     const cl = parseClineJson(res.stdout);
     if (cl?.finish_reason && cl.finish_reason !== 'completed') return { ok: false, problem: 'unfinished', finish_reason: cl.finish_reason };
@@ -1316,6 +1508,100 @@ export function judgeRun(host, res) {
   }
   if (!stripAnsi(res.stdout).trim()) return { ok: false, problem: 'empty' }; // exit 0 and nothing said: no report to review
   return { ok: true, problem: null };
+}
+
+/** True when stdout holds at least one parseable JSONL event of the Copilot CLI (an object with a string `type`). Plain text, or a truncated line, is not. */
+export function copilotHasEvents(stdout) {
+  for (const raw of String(stdout ?? '').split(/\r?\n/)) {
+    const s = raw.trim();
+    if (!s.startsWith('{')) continue;
+    try { const o = JSON.parse(s); if (isPlain(o) && typeof o.type === 'string') return true; } catch { /* not an event */ }
+  }
+  return false;
+}
+
+/** The text a Copilot failure is judged on: stderr, the `data.message` of each `session.error` line of stdout, and any stdout line that is not JSON. Never the echoed brief. */
+export function copilotFailureText(stdout, stderr) {
+  const parts = [String(stderr ?? '')];
+  for (const raw of String(stdout ?? '').split(/\r?\n/)) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (!s.startsWith('{')) { parts.push(s); continue; }
+    try {
+      const o = JSON.parse(s);
+      if (o?.type === 'session.error' && typeof o.data?.message === 'string') parts.push(o.data.message);
+    } catch { /* a truncated JSONL line (it starts with { but does not parse) may be a cut-off echo of the brief: it is dropped, never classified */ }
+  }
+  return parts.join('\n');
+}
+
+/**
+ * The answer in a `copilot --output-format json` stream (JSONL, one object per line; shape captured from 1.0.117 on 2026-11-30). The final
+ * answer is the last `{"type":"assistant.message","data":{"model":..,"content":..,"phase":"final_answer",..}}` (else the last assistant.message
+ * that has text); lines with `"ephemeral":true` (deltas, call starts) are noise. Returns { text, model } (model: the one that really answered,
+ * which matters for `auto`), or null when there is no such line. Only then a tolerant fallback applies: the last line whose `type` mentions
+ * assistant, message or result (never user, delta or tool events) with a string in `content`, `text`, `message` or `result`, so a changed shape
+ * still gives an answer; with none, the caller keeps the raw stdout.
+ */
+export function parseCopilotJson(stdout) {
+  const rows = [];
+  for (const line of String(stdout ?? '').split(/\r?\n/)) {
+    const s = line.trim();
+    if (!s.startsWith('{')) continue;
+    let o;
+    try { o = JSON.parse(s); } catch { continue; }
+    if (isPlain(o) && o.ephemeral !== true) rows.push(o);
+  }
+  const hasText = o => typeof o.data?.content === 'string' && o.data.content.trim() !== '';
+  const answers = rows.filter(o => o.type === 'assistant.message' && hasText(o));
+  const final = [...answers].reverse().find(o => o.data.phase === 'final_answer') ?? answers[answers.length - 1];
+  // What Copilot's router (Fusion or Auto) resolved to: `session.auto_mode_resolved` carries the chosen model, the candidates and the tier.
+  const res = [...rows].reverse().find(o => o.type === 'session.auto_mode_resolved' && isPlain(o.data));
+  const resolved = res ? { chosen_model: typeof res.data.chosenModel === 'string' ? res.data.chosenModel : null, candidate_models: Array.isArray(res.data.candidateModels) ? res.data.candidateModels : [], ...(typeof res.data.autoTier === 'string' ? { auto_tier: res.data.autoTier } : {}) } : null;
+  if (final) {
+    return {
+      text: final.data.content, model: typeof final.data.model === 'string' ? final.data.model : null, ...(resolved ? { resolved } : {}),
+      // No `final_answer` phase: this is the last assistant text of a stream that never said it was the answer. The caller says so.
+      ...(final.data.phase === 'final_answer' ? {} : { no_final_answer: true }),
+    };
+  }
+  const str = v => (typeof v === 'string' && v.trim() ? v : isPlain(v) ? str(v.content) ?? str(v.text) : null);
+  let text = null;
+  for (const o of rows) {
+    const type = String(o.type ?? o.event ?? '');
+    if (!/assistant|message|result/i.test(type) || /user|delta|tool/i.test(type)) continue;
+    const d = isPlain(o.data) ? o.data : {};
+    const t = [o.content, o.text, o.message, o.result, d.content, d.text, d.message, d.result].map(str).find(x => x != null);
+    if (t != null) text = t;
+  }
+  return text === null ? null : { text, model: null, no_final_answer: true, ...(resolved ? { resolved } : {}) };
+}
+
+/**
+ * Why Copilot refused a model or a Fusion tier, in one short line, from the text the router classified: the CLI's message with its
+ * `Failed to initialize session: ... leaf failed:` lead-in removed; for a JSONL `session.error` line, its `data.message`. Never a path.
+ */
+export function copilotRefusalReason(out) {
+  const re = COPILOT_FAIL_PATTERNS.find(([k]) => k === 'model')[1];
+  // The stderr lines, then the message of each session.error line: never a raw JSONL line, and never the echoed brief.
+  for (const raw of copilotFailureText(out?.stdout, out?.stderr).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('{') || !re.test(line)) continue;
+    return line.replace(/^.*?leaf failed:\s*/, '').replace(/^Execution failed:\s*/, '').replace(/;\s*choose an enabled Auto preference or another model\s*$/, '').slice(0, 200);
+  }
+  return 'copilot refused the model';
+}
+
+/** The usage file `--usage-output-file` wrote: AI credits (totalNanoAiu is 10^-9 credit) and premium requests. null when it is not that JSON. */
+export function parseCopilotUsage(text) {
+  let o;
+  try { o = JSON.parse(String(text ?? '')); } catch { return null; }
+  if (!isPlain(o)) return null;
+  const out = {};
+  if (Number.isFinite(Number(o.totalNanoAiu)) && o.totalNanoAiu !== null) out.ai_credits = Number(o.totalNanoAiu) / 1e9;
+  if (Number.isFinite(Number(o.totalPremiumRequestCost)) && o.totalPremiumRequestCost !== null) out.premium_requests = Number(o.totalPremiumRequestCost);
+  if (isPlain(o.modelMetrics)) out.models = Object.keys(o.modelMetrics);
+  return Object.keys(out).length ? out : null;
 }
 
 /** The JSON result of `agy -p ... --output-format json`: {status, response, usage, denied_actions?}. null when stdout is not that. */
@@ -1444,6 +1730,21 @@ function resolveCline() {
   return shim ? npmShimCommand(shim, 'cline', 'cline') : null;
 }
 
+/** An npm install of `@github/copilot` starts through its package entry (npm-loader.js) on Windows, never through the .cmd shim; elsewhere the shim. */
+function resolveCopilot() {
+  const shim = which('copilot', { dirs: copilotSearchDirs(searchDirs()) });
+  return shim ? npmShimCommand(shim, '@github/copilot', 'copilot') : null;
+}
+
+/**
+ * Inside WSL the Windows PATH is mounted, so `copilot` can resolve to the Windows npm shim under /mnt/<drive>/..., which cannot start there
+ * (seen 2026-11-30: `--version` exit 126). Folders on a mounted Windows drive are not searched off Windows, so that side reports the host missing
+ * until it is installed inside WSL.
+ */
+export function copilotSearchDirs(dirs, platform = process.platform) {
+  return platform === 'win32' ? dirs : dirs.filter(d => !/^\/mnt\/[a-z](?:\/|$)/i.test(d));
+}
+
 /** argv prefix that starts `host` on this machine, or null. */
 export function resolveCmd(host) {
   const home = os.homedir();
@@ -1464,6 +1765,7 @@ export function resolveCmd(host) {
     }
     p = firstFile(cands);
   } else if (host === 'cline') return resolveCline();
+  else if (host === 'copilot') return resolveCopilot();
   return p ? [p] : null;
 }
 
@@ -1593,7 +1895,12 @@ async function probeCline(_cmd, _model, cfgHost, st) {
   st.notes.push('Cline Pass has no local 5-hour/weekly readout; headroom unknown (a refused request falls through)');
 }
 
-const PROBES = { claude: probeClaude, antigravity: probeAntigravity, codex: probeCodex, cline: probeCline };
+/** Copilot has no non-interactive usage readout (`/usage` is interactive). It reads no keychain and no token, so the login is unknown too. */
+async function probeCopilot(_cmd, _model, _cfgHost, st) {
+  st.notes.push('Copilot CLI has no non-interactive usage readout (/usage is interactive); headroom unknown (a refused request falls through). Which Fusion tiers and models this account has is learned only from a refusal, which costs nothing');
+}
+
+const PROBES = { claude: probeClaude, antigravity: probeAntigravity, codex: probeCodex, copilot: probeCopilot, cline: probeCline };
 
 export async function probeLocal(payload) {
   const { host, model = '', side = '' } = payload;
@@ -1601,7 +1908,7 @@ export async function probeLocal(payload) {
   const cmd = resolveCmd(host);
   if (!cmd) { st.error = 'binary not found'; return st; }
   const v = await runCmd([...cmd, '--version'], { timeout: 40_000, cwd: os.homedir() });
-  const ver = `${v.stdout}\n${v.stderr}`.split(/\r?\n/).map(s => s.trim()).find(looksLikeVersion);
+  const ver = versionLineOf(host, `${v.stdout}\n${v.stderr}`);
   if (v.rc !== 0 || !ver) { st.error = `--version failed (rc=${v.rc})`; return st; }
   st.installed = true;
   st.version = ver;
@@ -1728,8 +2035,15 @@ export async function execLocal(payload) {
     return { rc: 126, stdout: '', stderr: 'refusing to pass unsafe characters through a .cmd shim', seconds: 0 };
   }
   let args = payload.args;
-  let env = { ...process.env, ...(payload.env ?? {}) };
+  // The spec's own variables win over the ambient ones, also where the name differs only in letter case (Windows): the Copilot pins rely on it.
+  let env = applyTempEnv({ ...process.env }, payload.env ?? {});
   let guard = null;
+  // Copilot writes the run's own usage (AI credits, premium requests) to a file we name; the file lives and dies on this side.
+  let usageFile = null;
+  if (payload.host === 'copilot' && args.includes(COPILOT_USAGE_FILE)) {
+    usageFile = path.join(os.tmpdir(), `har-copilot-usage-${crypto.randomBytes(4).toString('hex')}.json`);
+    args = args.map(a => (a === COPILOT_USAGE_FILE ? usageFile : a));
+  }
   if (payload.host === 'cline') {
     // Before anything is started: a ClinePass id the installed Cline does not list would leave it silent until the timeout.
     const bad = checkClineModel(payload.args[payload.args.indexOf('-m') + 1], clineCatalogIds(cmd));
@@ -1749,9 +2063,13 @@ export async function execLocal(payload) {
     const out = { rc: r.rc, stdout: r.stdout, stderr: r.stderr, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     if (note) out.tempNote = note;
     if (guard) { out.guarded = true; out.blocked = guard.readBlocked(); }
+    if (usageFile) {
+      try { out.copilotUsage = parseCopilotUsage(fs.readFileSync(usageFile, 'utf8')); } catch { /* no file: the run ended before it was written */ }
+    }
     return out;
   } finally {
     guard?.cleanup();
+    if (usageFile) { try { fs.rmSync(usageFile, { force: true }); } catch { /* best effort */ } }
   }
 }
 
@@ -1788,8 +2106,13 @@ export async function modelsLocal(payload) {
         if (ids.length) known = new Set(ids);
       }
     }
-    const note = known ? null : resolveCmd(host) ? 'unverified (host has no offline model list)' : 'not checked (host not installed on this side)';
-    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : 'NOT LISTED') : note]));
+    const unverified = host === 'copilot'
+      ? 'unverified (Copilot has no offline model list; the account\'s Fusion tiers and models are learned only from a refusal, which costs nothing)'
+      : 'unverified (host has no offline model list)';
+    const note = known ? null : resolveCmd(host) ? unverified : 'not checked (host not installed on this side)';
+    // Cline's catalog lists `cline-pass/` ids; another id (Nemotron 3.5 Lightning Free) is not in it, which says nothing about the account.
+    const outside = 'unverified (not a cline-pass id: the catalog check covers cline-pass ids only)';
+    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : host === 'cline' && !isClineCatalogId(m) ? outside : 'NOT LISTED') : note]));
   }
   return out;
 }
@@ -1860,7 +2183,7 @@ export async function machineLocal() {
     const cmd = resolveCmd(host);
     if (!cmd) { found[host] = { installed: false, version: null, kind: 'missing' }; return; }
     const v = await runCmd([...cmd, '--version'], { timeout: 40_000, cwd: os.homedir() });
-    const ver = `${v.stdout}\n${v.stderr}`.split(/\r?\n/).map(s => s.trim()).find(looksLikeVersion);
+    const ver = versionLineOf(host, `${v.stdout}\n${v.stderr}`);
     found[host] = v.rc === 0 && ver ? { installed: true, version: ver, kind: startKind(cmd) } : { installed: false, version: null, kind: 'missing', note: `found, but --version failed (rc=${v.rc})` };
   }));
   return { hosts: Object.fromEntries(HOSTS.map(h => [h, found[h]])) };
@@ -2160,9 +2483,13 @@ export async function runAttempts({ cands, access, cwd, tryOne, snap = snapshotT
     if (out.skipped) { attempts.push({ host: c.host, side: c.side, skipped: out.skipped }); continue; }
     // A run that exited 0 but did nothing (empty, or a command denied) is a failure that did no work, like a limit; a guard block or an
     // unfinished Cline run is a real failure and stops the route.
-    const verdict = judgeRun(c.host, out);
-    const failure = out.rc !== 0 ? classifyFailure(out.rc, out.stdout, out.stderr) : (verdict.problem === 'denied' || verdict.problem === 'empty' ? verdict.problem : null);
+    const verdict = judgeRun(c.host, out, access);
+    let failure = out.rc !== 0 ? classifyFailure(out.rc, out.stdout, out.stderr, c.host) : (verdict.problem === 'denied' || verdict.problem === 'empty' ? verdict.problem : null);
+    // A Copilot run that failed without a final answer and without a known refusal did no work we can trust: `empty`, so the tree check decides the fall-through.
+    if (failure === null && c.host === 'copilot' && out.rc !== 0 && (!parseCopilotJson(out.stdout) || parseCopilotJson(out.stdout).no_final_answer)) failure = 'empty';
     const att = { host: c.host, side: c.side, model: c.model, rc: out.rc, seconds: out.seconds, failure };
+    if (c.host === 'copilot' && failure === 'denied' && COPILOT_SANDBOX_UNAVAILABLE.test(stripAnsi(out.stderr))) att.reason = `copilot sandbox unavailable on ${c.side}`;
+    if (c.host === 'copilot' && failure === 'model') att.reason = copilotRefusalReason(out);
     last = [c, out];
     if (out.blocked?.length) att.blocked = out.blocked;
     if (c.skipped_models?.length) att.skipped_models = c.skipped_models; // the models passed over before this one, as the plan shows them
@@ -2511,7 +2838,7 @@ async function cmdRun(opts, cfg) {
   if (badCmd.length) throw new UsageError(badCmd.join('\n'));
   const allowCmd = [...new Set([...(opts['allow-cmd'] ?? []), ...readAllowCmdFile(opts['allow-cmd-file'])])];
   const { here, statuses } = await gather(cfg, opts, tier, only, opts.effort);
-  let plan = buildPlan(cfg, tier, statuses, here, only, access, opts.effort);
+  let plan = buildPlan(cfg, tier, statuses, here, only, access, opts.effort, { caller: allowCmd, prefixOk: Boolean(opts['allow-prefix-ok']) });
   if (requireBudget) {
     const kept = plan.candidates.filter(c => BUDGET_FLAG[c.host]);
     const dropped = plan.candidates.filter(c => !BUDGET_FLAG[c.host]).map(c => ({ host: c.host, side: c.side, reason: 'no budget flag (--require-budget)' }));
@@ -2519,7 +2846,7 @@ async function cmdRun(opts, cfg) {
   }
   const cands = plan.candidates.filter(c => !opts['pin-side'] || c.side === opts['pin-side']);
   const attached = skills.map(({ name, chars }) => ({ name, chars }));
-  const specFor = (c, text, tcwd) => buildSpec(cfg, c.host, c, text, access, tcwd, tier, { allowCmd, skills, maxBudgetUsd: budgetUsd });
+  const specFor = (c, text, tcwd) => buildSpec(cfg, c.host, c, text, access, tcwd, tier, { allowCmd, skills, maxBudgetUsd: budgetUsd, allowPrefixOk: Boolean(opts['allow-prefix-ok']) });
   // The temp folder decision, shown by a dry run without creating anything; only for a side this process runs on (the other side decides it
   // with its own home folder and environment when the run starts).
   const tempNoteFor = (c, tcwd) => {
@@ -2594,7 +2921,7 @@ async function cmdRun(opts, cfg) {
   };
   const { attempts, last, stopped, changed } = await runAttempts({ cands, access, cwd, tryOne });
   if (budgetUsd !== null) for (const a of attempts) a.budget = budgetOf(a.host, budgetUsd);
-  const verdict = last ? judgeRun(last[0].host, last[1]) : { ok: false, problem: null };
+  const verdict = last ? judgeRun(last[0].host, last[1], access) : { ok: false, problem: null };
   const ok = verdict.ok;
   const env = { ok, tier, access, ...(opts.effort ? { effort_requested: opts.effort } : {}), skills: attached, attempts, skipped: plan.skipped, ...(plan.pools ? { pools: plan.pools } : {}) };
   // A run the guard stopped, or that Cline did not complete, exited 0 but is not a success; say why, and never hand it to another host.
@@ -2619,7 +2946,29 @@ async function cmdRun(opts, cfg) {
     if (editNote) env.notes = [...(env.notes ?? []), editNote];
     const cl = c.host === 'cline' ? parseClineJson(res.stdout) : null;
     const ag = c.host === 'antigravity' ? parseAgyRun(res.stdout) : null;
-    if (ag) {
+    const cp = c.host === 'copilot' ? parseCopilotJson(res.stdout) : null;
+    if (c.host === 'copilot' && res.copilotUsage) {
+      env.usage = res.copilotUsage; // the run's own AI credits and premium requests
+      // Fusion High and Max can use several models for one task, so one run can cost more than Standard; the router prints it and cannot cap it.
+      if ((res.copilotUsage.models?.length ?? 0) > 1) env.notes = [...(env.notes ?? []), `Copilot used ${res.copilotUsage.models.length} models (${res.copilotUsage.models.join(', ')}): ${res.copilotUsage.ai_credits ?? '?'} AI credits for this run; the router cannot cap Copilot's spend`];
+    }
+    if (cp && !ok && cp.no_final_answer) {
+      // A failed run whose stream never gave a final answer: its last assistant text may be a discarded draft, so it is not shown as the output.
+      env.output = '';
+    } else if (cp) {
+      env.output = cp.text.trim().slice(0, MAX_OUTPUT);
+      if (cp.no_final_answer) env.notes = [...(env.notes ?? []), 'no final_answer event in the Copilot stream: the output is the last assistant text'];
+      // The model that really answered (for a Fusion entry, the one Copilot picked), not the entry's name.
+      if (cp.model && cp.model !== c.model) env.ran = { ...env.ran, model: cp.model, requested_model: c.model };
+      const fusion = copilotFusionTier(c.model);
+      if (fusion) {
+        const chose = cp.resolved?.chosen_model ?? cp.model;
+        env.ran = { ...env.ran, fusion_tier: fusion, ...(cp.resolved ? { chosen_model: cp.resolved.chosen_model, candidate_models: cp.resolved.candidate_models } : {}) };
+        env.notes = [...(env.notes ?? []), `Copilot Fusion ${fusion} chose ${chose ?? 'a model it did not report'}`];
+      }
+    } else if (c.host === 'copilot' && copilotHasEvents(res.stdout)) {
+      env.output = ''; // events but no assistant text: the raw events are not the answer
+    } else if (ag) {
       env.output = ag.text.trim().slice(0, MAX_OUTPUT);
       env.usage = ag.usage;
       if (ag.denied.length) env.denied_actions = ag.denied;
@@ -2706,7 +3055,7 @@ Commands:
   machine [--save]                           what this machine has per host and side and how each is started (starts no model);
                                              --save writes it to ~/.agents/host-agent-router/machines/<hostname>.json
 
-Tiers: simple, medium, high.   Hosts: cline, antigravity, codex, claude.   Access defaults to read-only.
+Tiers: simple, medium, high.   Hosts: cline, antigravity, codex, copilot, claude.   Access defaults to read-only.
 Replay aids: --here windows|wsl|local, --statuses-file FILE (use captured statuses instead of probing).
 Config: assets/config.default.json, overridden by ~/.agents/host-agent-router/config.json or $HOST_AGENT_ROUTER_CONFIG.
 Exit codes: 0 ok, 1 the run failed, 2 no usable host/side, 3 refused (inside a routed worker), 64 usage error or invalid config (nothing ran).
