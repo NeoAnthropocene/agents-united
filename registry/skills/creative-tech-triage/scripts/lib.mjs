@@ -750,7 +750,7 @@ export function memberProblem(member) {
   const name = String(member?.name ?? '');
   if (!['file', 'dir', 'symbolic link', 'hard link'].includes(member?.type)) return `${cleanLabel(name)} is a ${member?.type ?? 'member of unknown type'}`;
   if (name === '' || /[\x00-\x1f]/.test(name)) return 'a member has an empty or unreadable name';
-  if (name.includes('\\')) return `${cleanLabel(name)} contains a backslash`;
+  if (name.includes('\\')) return `${cleanLabel(name)} contains a backslash, which some Windows zip tools write; tell the lead so the stack can pin a build without it, and pick another option meanwhile`;
   const p = name;
   if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) return `${cleanLabel(name)} is an absolute path`;
   const segs = p.split('/').filter((s, i, all) => !(s === '' && i === all.length - 1));
