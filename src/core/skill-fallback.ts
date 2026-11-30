@@ -140,6 +140,11 @@ export function renderSkillFallback(
   };
 }
 
+/** Managed marker line embedded in Antigravity companion path rules directly after frontmatter. */
+export function antigravityCompanionMarker(skillName: string): string {
+  return `<!-- managed-by: agents-united | profile: antigravity | companion: skills/${skillName}/SKILL.md | do not edit -->`;
+}
+
 /**
  * Emits a host-native companion path rule pointing to a Skill when `activation.paths` is set.
  */
@@ -159,8 +164,9 @@ export function companionPathRule(
     };
   }
 
+  const marker = antigravityCompanionMarker(skillName);
   return {
     relPath: `rules/skill-${skillName}-activation.md`,
-    content: `---\ntrigger: glob\nglobs: ${JSON.stringify(paths.join(','))}\n---\n\n${body}\n`,
+    content: `---\ntrigger: glob\nglobs: ${JSON.stringify(paths.join(','))}\n---\n${marker}\n\n${body}\n`,
   };
 }
