@@ -377,7 +377,12 @@ export async function fetchAsset({
 
   const activeFetch = resolveFetch(fetchImpl, env);
   const listing = await fetchJson(activeFetch, `${POLYHAVEN_API_BASE}/files/${id}`);
-  const selection = selectFiles(listing, { resolution, explicitResolution });
+  let selection;
+  try {
+    selection = selectFiles(listing, { resolution, explicitResolution });
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
   const totalMB = formatMegabytes(selection.totalBytes);
 
   if (selection.totalBytes > LARGE_DOWNLOAD_BYTES && !yes) {
