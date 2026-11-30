@@ -79,10 +79,12 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | hyperframes | heygen-com/hyperframes | c740a5048dc3764bfa0baf5e761d12786a198e54 | current | Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes-motion-library | nutllwhy/hyperframes-motion-library | 98c40ca18f23d7dc021a5d84308ab10599482cff | current | MIT | 2026-10-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes-student-kit | nateherkai/hyperframes-student-kit | 10511e5af86fc47756ea89803b397422e2d89284 | current | MIT | 2026-10-14 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| img2threejs | img2threejs/img2threejs | 0c0c49bc168e648dbaf9c8c080474de0b3a941b6 | candidate | Apache-2.0 | 2026-11-05 | 2026-11-30 | 2026-12-30 | registry/skills/external-skill-catalog/sources.json |
 | marketingskills | coreyhaines31/marketingskills | 2bf95edb4ebd37198ab7fd18b99ba95c2145ec64 | current | MIT | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mattpocock-skills | mattpocock/skills | 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777 | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mengto-skills | MengTo/Skills | 93b6c196a1c0511128a82be7d23ed25f0e7a1d6b | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | music-skill | owoevan-dev/music-skill | 431c836883dabd5201dc1c0a7d1a9d3e291db629 | current | MIT AND GPL-3.0-or-later AND Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| polyhaven-public-api | Poly-Haven/Public-API | cd62b89dcc8a5e2d854a8670e36629259b437ac7 | candidate | AGPL-3.0-only | 2026-11-20 | 2026-11-30 | 2026-12-30 | registry/skills/external-skill-catalog/sources.json |
 | product-launch-motion | AbubakrChan/product-launch-motion | edbfb105382f21507bad895d8b5f6e0faa67487c | current | MIT | 2026-10-21 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | reelforge | gongnyang/reelforge | 740bf70dc1f068734e054e922c0a602e50f69ebd | current | Apache-2.0 | 2026-07-30 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | saas-motion-kit | tugrawork-creator/saas-motion-kit | bc7a414d6b66ceb09dfaa511e6237f382571bc84 | current | MIT | 2026-10-04 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
