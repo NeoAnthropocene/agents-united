@@ -295,7 +295,8 @@ function main() {
       'Usage: node preflight.mjs --env <environment>\n' +
         '--env must match ^[A-Za-z0-9][A-Za-z0-9._-]*$ (letters, digits, ".", "_", "-"; no spaces, no leading "-").\n',
     );
-    process.exit(2);
+    process.exitCode = 2;
+    return;
   }
 
   const checks = [];
@@ -312,7 +313,7 @@ function main() {
 
   const verdict = checks.some(check => check.status === 'fail') ? 'fail' : 'pass';
   process.stdout.write(`${JSON.stringify({ environment, checks, releaseCommand, verdict }, null, 2)}\n`);
-  process.exit(verdict === 'pass' ? 0 : 1);
+  process.exitCode = verdict === 'pass' ? 0 : 1;
 }
 
 try {
@@ -326,5 +327,5 @@ try {
       verdict: 'fail',
     })}\n`,
   );
-  process.exit(1);
+  process.exitCode = 1;
 }
