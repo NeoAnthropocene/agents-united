@@ -233,10 +233,47 @@ export function validateStack(stack) {
   return errors;
 }
 
+/**
+ * Several makers in one entry: `makers` lists every maker repository (the entry's `maker` included), and `licences` holds the
+ * licence of each repository other than `maker` (whose licence is `licence`). Both are optional; without them nothing changes.
+ */
+function validateMakers(entry, bad) {
+  const has = key => Object.hasOwn(entry, key);
+  if (!has('makers') && !has('licences')) return;
+  const makers = Array.isArray(entry.makers) ? entry.makers : null;
+  if (!makers || makers.length === 0) bad(`entry ${entry.id}: makers must be a non-empty list of owner/repo`);
+  else {
+    const seen = new Set();
+    for (const repo of makers) {
+      if (typeof repo !== 'string' || !REPO_RE.test(repo)) { bad(`entry ${entry.id}: a makers item is not owner/repo`); continue; }
+      if (seen.has(repo)) bad(`entry ${entry.id}: makers lists ${repo} twice`);
+      seen.add(repo);
+    }
+    if (!makers.includes(entry.maker)) bad(`entry ${entry.id}: maker must be one of makers`);
+  }
+  const licences = has('licences') ? entry.licences : {};
+  if (!isObject(licences)) { bad(`entry ${entry.id}: licences must be an object keyed by owner/repo`); return; }
+  const listed = new Set(makers ?? []);
+  for (const [repo, licence] of Object.entries(licences)) {
+    if (!listed.has(repo) || repo === entry.maker) bad(`entry ${entry.id}: licences has ${repo}, which is not a maker other than maker`);
+    if (!isObject(licence) || !isText(licence.name)) bad(`entry ${entry.id}: the licence of ${repo} needs a name`);
+  }
+  for (const repo of listed) {
+    if (repo !== entry.maker && !Object.hasOwn(licences, repo)) bad(`entry ${entry.id}: ${repo} is in makers and has no licence in licences`);
+  }
+}
+
+/** Every licence of an entry as { repo, licence }: the maker's own first, then one per other maker repository. */
+export function entryLicences(entry) {
+  const others = isObject(entry.licences) ? Object.entries(entry.licences).map(([repo, licence]) => ({ repo, licence })) : [];
+  return [{ repo: entry.maker, licence: entry.licence }, ...others];
+}
+
 function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
   if (!isObject(entry.licence) || !isText(entry.licence.name)) bad(`entry ${entry.id}: licence needs a name`);
+  validateMakers(entry, bad);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   validateVideoEntry(entry, bad);

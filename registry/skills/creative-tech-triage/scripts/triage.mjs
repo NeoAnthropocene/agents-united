@@ -18,9 +18,10 @@ import { fileURLToPath } from 'node:url';
 import { TOO_SLOW_LINE, TOO_SLOW_REASON, pickVideo, videoWhere } from './fit-video.mjs';
 import {
   GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
-  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
+  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
+import { fitFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -69,7 +70,12 @@ function revenueText(licence) {
 
 /** The short licence heads-up of an entry, or null when its licence needs none. */
 function headsUp(entry) {
-  const l = entry.licence;
+  if (!entry.licences) return licenceHeadsUp(entry.licence);
+  // Several makers: every licence is named, the clean ones too, each with its repository.
+  return entryLicences(entry).map(({ repo, licence }) => `${repo}: ${licenceHeadsUp(licence) ?? `${licence.name}, no conditions`}`).join('; ');
+}
+
+function licenceHeadsUp(l) {
   if (l.commercial === 'yes' && !l.credit) return null;
   const parts = [];
   if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
@@ -103,8 +109,9 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
       const langs = entry.languages ?? ['any'];
       if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
-      if (entry.licence.commercial === 'no' && use === 'company') { note('licence does not allow company use'); continue; }
-      const excluded = entry.licence.excludesRegions ?? [];
+      const licences = entryLicences(entry).map(x => x.licence);
+      if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
+      const excluded = licences.flatMap(l => l.excludesRegions ?? []);
       const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
       if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
       if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
@@ -416,10 +423,11 @@ export function renderStackPage(stack) {
     for (const e of entries) out.push(...render(e));
   };
   section('Option A: free models on this computer', 'A', e => {
-    const l = e.licence;
+    const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`;
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
-      `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. Maker: ${e.maker}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
-      `Licence: ${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`,
+      `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
+      `Licence: ${licenceText(e.licence)}`,
+      ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
