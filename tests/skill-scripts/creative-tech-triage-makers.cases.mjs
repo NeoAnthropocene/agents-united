@@ -151,6 +151,14 @@ test('D22: two repositories under one licence name need that acceptance once', a
   assert.deepEqual(lib.validateStack(keyOrder), [], 'the same fields in another order are identical');
 });
 
+test('two makers may have the same licence terms with different notes', () => {
+  const sameTerms = withEntry(e => {
+    e.licence.note = 'Maker-specific context.';
+    e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), note: 'Other-maker-specific context.' };
+  });
+  assert.deepEqual(lib.validateStack(sameTerms), []);
+});
+
 test('the validator refuses two licences of one entry that share a name but differ in any field, naming both repositories', () => {
   const differs = errorsOf(e => { e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), commercial: 'no' }; });
   assert.equal(differs.length, 1);

@@ -273,12 +273,17 @@ function validateMakers(entry, bad) {
     if (repo !== entry.maker && !Object.hasOwn(licences, repo)) bad(`entry ${entry.id}: ${repo} is in makers and has no licence in licences`);
   }
   // One acceptance covers one licence name, so two licences of an entry with one name must be the same licence.
+  const terms = licence => {
+    const copy = { ...licence };
+    delete copy.note;
+    return copy;
+  };
   const all = [[entry.maker, entry.licence], ...Object.entries(licences)].filter(([, l]) => isObject(l) && isText(l.name));
   const firstByName = new Map();
   for (const [repo, licence] of all) {
     const first = firstByName.get(licence.name);
     if (!first) { firstByName.set(licence.name, [repo, licence]); continue; }
-    if (canonical(first[1]) !== canonical(licence)) bad(`entry ${entry.id}: ${first[0]} and ${repo} share the licence name ${licence.name} but their terms differ; give each its own name`);
+    if (canonical(terms(first[1])) !== canonical(terms(licence))) bad(`entry ${entry.id}: ${first[0]} and ${repo} share the licence name ${licence.name} but their terms differ; give each its own name`);
   }
 }
 

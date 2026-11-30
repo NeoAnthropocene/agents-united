@@ -128,12 +128,34 @@ for (const [sheet, [entry, pkg, device, verdict]] of Object.entries(QWEN_ONLY_PI
       const a = result.options[0];
       assert.deepEqual(a.picks.map(p => [p.entry, p.package, p.device, p.verdict]), [[entry, pkg, device, verdict]], `${sheet} ${language}`);
       if (device === 'cpu') {
-        assert.ok(a.notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, it would run only on the processor here'), a.notes.join('\n'));
+        assert.ok(a.notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, it is offered only where it fits well, and here the fit is fits-slow'), a.notes.join('\n'));
       }
       assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
     }
   });
 }
+
+test('goodFitOnly keeps an entry whose fit verdict is fits-offload', async t => {
+  const stack = readJson(SOUND);
+  const entry = stack.entries.find(e => e.id === 'sound.a.qwen3-asr-1-7b');
+  entry.offload = true;
+  entry.packages = entry.packages.filter(p => p.id === 'qwen3_asr_1_7b_q8_0');
+  const file = entry.packages[0].files[0];
+  file.slot = 'diffusion_model';
+  const offloadFile = {
+    ...file,
+    path: file.path.replace('.gguf', '-offload.gguf'),
+    bytes: 1_000_000_000,
+    sha256: '4bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936',
+  };
+  delete offloadFile.slot;
+  entry.packages[0].files.push(offloadFile);
+  const stackFile = writeJson(useDir(t), 'sound-good-fit-offload.json', stack);
+  const { result } = await run(t, 'nvidia-4', 'transcription', ['--language', 'zh'], stackFile);
+  assert.deepEqual(result.options[0].picks.map(p => [p.entry, p.package, p.verdict]), [
+    ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_q8_0', 'fits-offload'],
+  ]);
+});
 
 test('shipped sound stack on NVIDIA 4 GB: English and German picks do not change when the 1.7B model is added', async t => {
   const en = await run(t, 'nvidia-4', 'transcription', ['--language', 'en']);
