@@ -39,6 +39,12 @@ const isDigest = v => typeof v === 'string' && HEX64.test(v);
 /** Whether a stack path is pickle once Windows has normalised each segment. */
 export const isPickle = p => PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
 /** The file slots a runtime loads together; with `offload` the diffusion model stays on the card and the rest in system memory. */
+/** Characters no stack path may hold (they would mean something to a shell or a Windows path). */
+export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
+/** A plain relative path: forward slashes only, no empty, `.` or `..` segment, no segment that starts with a dash. */
+export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
+  && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
+
 export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
@@ -316,6 +322,7 @@ function validateEntryA(entry, runtimes, bad) {
       if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !isDigest(f.sha256)) {
         bad(`entry ${entry.id}: a file needs repo, revision, path, bytes and a sha256`);
       }
+      if (isObject(f) && isText(f.path) && !safeRelative(f.path)) bad(`entry ${entry.id}: ${cleanLabel(f.path)} is not a plain relative path (forward slashes, no empty, . or .. segment, no leading dash)`);
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
@@ -347,6 +354,8 @@ export const targetKey = rel => rel.split('/').map(seg => seg.normalize('NFC').r
 
 /** Top folders no model file may use: the downloader's metadata and convert-stack's output and work folders. */
 const RESERVED_ROOTS = new Set(['.cache', 'gguf', '.convert']);
+/** Top names that are the manifest and convert-stack's record: no model file or folder may take them. */
+const RESERVED_FILES = new Set(['manifest.json', 'converted.json']);
 
 /** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
 const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
@@ -369,7 +378,9 @@ function validateTargets(stack, bad) {
         // The manifest sits at the modality root, `hf download` keeps its metadata in <local-dir>/.cache, and convert-stack writes
         // converted.json, gguf/ and .convert/ (at the modality root or inside a repository folder): no model file may land there.
         const own = targetKey(f.path);
-        if (key === 'manifest.json' || RESERVED_ROOTS.has(key.split('/')[0]) || RESERVED_ROOTS.has(own.split('/')[0]) || own === 'converted.json') {
+        // The first segment decides, not the whole path: manifest.json/x or converted.json/x would make a folder where the file goes.
+        const firsts = [key.split('/')[0], own.split('/')[0]];
+        if (firsts.some(first => RESERVED_ROOTS.has(first) || RESERVED_FILES.has(first))) {
           bad(`entry ${entry.id}: ${f.path} lands on a reserved path (the manifest, converted.json, or the .cache, gguf or .convert folders)`);
           continue;
         }
@@ -721,6 +732,7 @@ export function fsDeps() {
     unlink: file => fs.unlinkSync(file),
     hashFile: file => sha256File(file),
     readDir: dir => fs.readdirSync(dir),
+    readLink: file => safely(() => fs.readlinkSync(file)),
     listArchive: file => listArchive(file),
     isFile: file => safely(() => fs.statSync(file).isFile()) === true,
     isDir: dir => safely(() => fs.statSync(dir).isDirectory()) === true,
@@ -761,8 +773,8 @@ const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
  * - a hard link names a regular file listed before it, spelled exactly (case included);
  * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
- * `existingLinks` are the links already on disk in the build folder (`{ name }`, relative to it); an incoming link may not chain
- * through one of them either.
+ * `existingLinks` are the links already on disk in the build folder (`{ name, target }`, relative to it); an incoming link may not chain
+ * through one of them, and none of them may pass through an incoming link.
  */
 export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
@@ -809,6 +821,17 @@ export function archiveProblem(members, existingLinks = []) {
       if (walk.length && linkKeys.has(foldKey(walk))) return `${cleanLabel(l.name)} is a link whose target passes through another link`;
     }
   }
+  // An existing link whose target passes where an incoming link goes would change meaning once that link is written
+  // (a -> d1/d2/.. is d1 until d1/d2 becomes a link to ..).
+  const incoming = new Map(symlinks.map(l => [l.key, l.name]));
+  for (const l of existingLinks) {
+    if (typeof l.target !== 'string' || l.target === '') continue;
+    const walk = memberSegments(l.name).slice(0, -1);
+    for (const part of l.target.replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.')) {
+      if (part === '..') walk.pop(); else walk.push(part);
+      if (walk.length && incoming.has(foldKey(walk))) return `${cleanLabel(incoming.get(foldKey(walk)))} is a link that an existing link of the folder passes through`;
+    }
+  }
   for (const m of members) {
     const key = foldKey(memberSegments(m.name));
     const through = symlinks.find(l => key !== l.key && key.startsWith(`${l.key}/`));
@@ -833,22 +856,62 @@ function zipNameReadable(bytes, flags) {
 
 const ZIP_TYPES = { 0o040000: 'dir', 0o100000: 'file', 0o120000: 'symbolic link' };
 
-/** The extra fields of a zip entry, by id. */
-function zipExtras(extra) {
-  const out = new Map();
-  for (let e = 0; e + 4 <= extra.length;) {
-    const id = extra.readUInt16LE(e);
+/**
+ * The extra fields of a zip entry as a list of `{ id, data }`, or null when they do not fill the bytes exactly (a field longer than
+ * the rest, or bytes left over), so that no reader can see a field this listing did not.
+ */
+function zipExtraList(extra) {
+  const list = [];
+  let e = 0;
+  while (e < extra.length) {
+    if (e + 4 > extra.length) return null;
     const len = extra.readUInt16LE(e + 2);
-    out.set(id, extra.subarray(e + 4, e + 4 + len));
+    if (e + 4 + len > extra.length) return null;
+    list.push({ id: extra.readUInt16LE(e), data: extra.subarray(e + 4, e + 4 + len) });
     e += 4 + len;
+  }
+  return list;
+}
+
+/** The fields by id, or null when the list is damaged or repeats the Unicode path (0x7075) or the Zip64 field (0x0001): readers pick different ones. */
+function zipExtras(extra) {
+  const list = zipExtraList(extra);
+  if (!list) return null;
+  const out = new Map();
+  for (const { id, data } of list) {
+    if (out.has(id) && (id === 0x7075 || id === 0x0001)) return null;
+    if (!out.has(id)) out.set(id, data);
   }
   return out;
 }
 
+/** The Zip64 end record and its locator, read at the 20 bytes before the end record. null: none there. A string: why it is refused. */
+function zipZip64(fd, eocdAbs, legacy) {
+  if (eocdAbs < 20) return null;
+  const loc = readAt(fd, eocdAbs - 20, 20);
+  if (loc.length < 20 || loc.readUInt32LE(0) !== 0x07064b50) return null;
+  const where = Number(loc.readBigUInt64LE(8));
+  if (loc.readUInt32LE(4) !== 0 || loc.readUInt32LE(16) !== 1) return 'a zip64 locator for more than one disk';
+  // The record sits directly before its locator and holds nothing but the fixed fields.
+  if (!Number.isSafeInteger(where) || where + 56 !== eocdAbs - 20) return 'a zip64 record that is not where its locator says';
+  const z = readAt(fd, where, 56);
+  if (z.length < 56 || z.readUInt32LE(0) !== 0x06064b50 || z.readBigUInt64LE(4) !== 44n) return 'a zip64 record that is not the plain fixed one';
+  const count = Number(z.readBigUInt64LE(32));
+  const cdSize = Number(z.readBigUInt64LE(40));
+  const cdOffset = Number(z.readBigUInt64LE(48));
+  if (z.readUInt32LE(16) !== 0 || z.readUInt32LE(20) !== 0 || z.readBigUInt64LE(24) !== z.readBigUInt64LE(32)) return 'a zip64 record with a disk number or a count per disk';
+  // A 32-bit field that is not a sentinel must say the same as the Zip64 record.
+  if ((legacy.count !== 0xffff && legacy.count !== count) || (legacy.cdSize !== 0xffffffff && legacy.cdSize !== cdSize)
+    || (legacy.cdOffset !== 0xffffffff && legacy.cdOffset !== cdOffset)) return 'a 32-bit end record that disagrees with the zip64 record';
+  return { start: where, count, cdSize, cdOffset };
+}
+
 /**
- * List a zip from its central directory. The end record must close the file (its comment reaches the end), the directory must be
- * read to its last byte, each local header must carry the same name and method, and an Info-ZIP Unicode path (0x7075) must not
- * name a different path. The type comes from the Unix mode whenever one is set, whatever the "made by" system says.
+ * List a zip from its central directory. The end record must close the file (its comment reaches the end), a Zip64 end record
+ * right before it is always honoured and must agree with it, the directory must end where the end record begins and be read to its
+ * last byte, each local header must carry the same name, method, sizes and CRC (unless a data descriptor follows), no entry is
+ * encrypted, and an Info-ZIP Unicode path (0x7075) must be the name's own bytes. The type comes from the Unix mode whenever one is
+ * set, whatever the "made by" system says.
  */
 function listZip(file) {
   const fd = fs.openSync(file, 'r');
@@ -861,21 +924,22 @@ function listZip(file) {
       if (tail.readUInt32LE(i) === 0x06054b50 && i + 22 + tail.readUInt16LE(i + 20) === tail.length) { eocd = i; break; }
     }
     if (eocd < 0) return { error: 'it is not a readable zip (no end record that closes the file)' };
-    let count = tail.readUInt16LE(eocd + 10);
-    let cdSize = tail.readUInt32LE(eocd + 12);
-    let cdOffset = tail.readUInt32LE(eocd + 16);
-    if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
-      const loc = eocd - 20;
-      if (loc < 0 || tail.readUInt32LE(loc) !== 0x07064b50) return { error: 'it is not a readable zip (no zip64 locator)' };
-      const z64 = readAt(fd, Number(tail.readBigUInt64LE(loc + 8)), 56);
-      if (z64.length < 56 || z64.readUInt32LE(0) !== 0x06064b50) return { error: 'it is not a readable zip (no zip64 record)' };
-      count = Number(z64.readBigUInt64LE(32));
-      cdSize = Number(z64.readBigUInt64LE(40));
-      cdOffset = Number(z64.readBigUInt64LE(48));
-    }
-    if (!Number.isSafeInteger(cdOffset + cdSize) || cdOffset + cdSize > size) return { error: 'it is not a readable zip (the directory lies past the end)' };
+    const eocdAbs = size - tailLen + eocd;
+    if (tail.readUInt16LE(eocd + 4) !== 0 || tail.readUInt16LE(eocd + 6) !== 0) return { error: 'it is not a readable zip (it spans more than one disk)' };
+    const legacy = { count: tail.readUInt16LE(eocd + 10), cdSize: tail.readUInt32LE(eocd + 12), cdOffset: tail.readUInt32LE(eocd + 16) };
+    if (tail.readUInt16LE(eocd + 8) !== legacy.count) return { error: 'it is not a readable zip (the entries on this disk differ from the total)' };
+    let { count, cdSize, cdOffset } = legacy;
+    let endStart = eocdAbs;
+    const z64 = zipZip64(fd, eocdAbs, legacy);
+    if (typeof z64 === 'string') return { error: `it is not a readable zip (${z64})` };
+    if (z64) {
+      ({ count, cdSize, cdOffset } = z64);
+      endStart = z64.start;
+    } else if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) return { error: 'it is not a readable zip (no zip64 locator)' };
+    if (!Number.isSafeInteger(cdOffset + cdSize) || cdOffset + cdSize !== endStart) return { error: 'it is not a readable zip (the directory does not end where the end record begins)' };
     const cd = readAt(fd, cdOffset, cdSize);
     const members = [];
+    const refuse = (name, type) => ({ members: [...members, { name, type }] });
     let at = 0;
     for (let n = 0; n < count; n += 1) {
       if (at + 46 > cd.length || cd.readUInt32LE(at) !== 0x02014b50) return { error: 'it is not a readable zip (a broken directory entry)' };
@@ -890,6 +954,8 @@ function listZip(file) {
       const flags = cd.readUInt16LE(at + 8);
       const name = nameBytes.toString('utf8');
       const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
+      if (!extras) return refuse(name, 'member with damaged or repeated extra fields');
+      if (flags & 0x41) return refuse(name, 'encrypted member');
       if (localOffset === 0xffffffff && extras.has(0x0001)) {
         const z = extras.get(0x0001);
         let p = 0;
@@ -897,10 +963,9 @@ function listZip(file) {
         if (cd.readUInt32LE(at + 20) === 0xffffffff) p += 8;
         localOffset = Number(z.readBigUInt64LE(p));
       }
+      // The Unicode path is compared as bytes with the name; one that is too short to hold a path is refused.
       const unicodePath = extras.get(0x7075);
-      if (unicodePath && unicodePath.length > 5 && unicodePath.subarray(5).toString('utf8') !== name) {
-        return { members: [...members, { name: unicodePath.subarray(5).toString('utf8'), type: 'member whose two names differ' }] };
-      }
+      if (unicodePath && (unicodePath.length < 5 || !unicodePath.subarray(5).equals(nameBytes))) return refuse(unicodePath.subarray(5).toString('utf8'), 'member whose two names differ');
       const mode = (external >>> 16) & 0o170000;
       const type = mode !== 0 ? (ZIP_TYPES[mode] ?? 'special file') : name.endsWith('/') ? 'dir' : 'file';
       const lh = readAt(fd, localOffset, 30);
@@ -909,20 +974,26 @@ function listZip(file) {
       const localExtraLen = lh.readUInt16LE(28);
       const localNameBytes = readAt(fd, localOffset + 30, localNameLen);
       // Names are compared as raw bytes: two different invalid byte strings would decode to the same text.
-      if (!localNameBytes.equals(nameBytes) || (lh.readUInt16LE(6) & 0x800) !== (flags & 0x800)) return { members: [...members, { name: localNameBytes.toString('utf8'), type: 'member whose two names differ' }] };
-      if (!zipNameReadable(nameBytes, flags)) return { members: [...members, { name, type: 'member whose name is not valid text' }] };
-      if (lh.readUInt16LE(8) !== method) return { members: [...members, { name, type: 'member whose two methods differ' }] };
-      const localUnicode = zipExtras(readAt(fd, localOffset + 30 + localNameLen, localExtraLen)).get(0x7075);
-      if (localUnicode && localUnicode.length > 5 && localUnicode.subarray(5).toString('utf8') !== name) {
-        return { members: [...members, { name: localUnicode.subarray(5).toString('utf8'), type: 'member whose two names differ' }] };
+      if (!localNameBytes.equals(nameBytes) || (lh.readUInt16LE(6) & 0x800) !== (flags & 0x800)) return refuse(localNameBytes.toString('utf8'), 'member whose two names differ');
+      if (!zipNameReadable(nameBytes, flags)) return refuse(name, 'member whose name is not valid text');
+      if (lh.readUInt16LE(8) !== method) return refuse(name, 'member whose two methods differ');
+      if (lh.readUInt16LE(6) & 0x41) return refuse(name, 'encrypted member');
+      const localExtras = zipExtras(readAt(fd, localOffset + 30 + localNameLen, localExtraLen));
+      if (!localExtras) return refuse(name, 'member with damaged or repeated extra fields');
+      const localUnicode = localExtras.get(0x7075);
+      if (localUnicode && (localUnicode.length < 5 || !localUnicode.subarray(5).equals(nameBytes))) return refuse(localUnicode.subarray(5).toString('utf8'), 'member whose two names differ');
+      // Without a data descriptor the local header carries the sizes and the CRC, and they must be the directory's.
+      if (!(flags & 0x8) && (lh.readUInt32LE(14) !== cd.readUInt32LE(at + 16) || lh.readUInt32LE(18) !== cd.readUInt32LE(at + 20) || lh.readUInt32LE(22) !== cd.readUInt32LE(at + 24))) {
+        return refuse(name, 'member whose local header and directory entry differ in size or CRC');
       }
       if (type === 'symbolic link') {
+        if (flags & 0x8) return refuse(name, 'link with a data descriptor');
         const compressed = cd.readUInt32LE(at + 20);
-        if (compressed > 4096) return { members: [...members, { name, type: 'link with an oversized target' }] };
+        if (compressed > 4096) return refuse(name, 'link with an oversized target');
         const raw = readAt(fd, localOffset + 30 + localNameLen + localExtraLen, compressed);
         let data = null;
         try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
-        if (!data) return { members: [...members, { name, type: 'link stored in an unknown way' }] };
+        if (!data) return refuse(name, 'link stored in an unknown way');
         members.push({ name, type, linkname: data.toString('utf8') });
       } else members.push({ name, type });
       at += 46 + nameLen + extraLen + commentLen;
@@ -946,9 +1017,11 @@ function tarString(buf, start, len) {
 function tarSize(buf) {
   const field = buf.subarray(124, 136);
   if (field[0] & 0x80) {
+    // Base-256: the first byte is exactly 0x80 (any other bit is a sign or a length no reader agrees on) and the number must be a safe integer.
+    if (field[0] !== 0x80) return NaN;
     let n = 0n;
     for (let i = 1; i < field.length; i += 1) n = (n << 8n) | BigInt(field[i]);
-    return Number(n);
+    return n <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : NaN;
   }
   const s = tarString(buf, 124, 12).trim();
   if (s === '') return 0;
@@ -991,6 +1064,7 @@ async function listTarGz(file) {
   let skip = 0;
   let collect = null;
   let next = {};
+  const seen = new Set();
   let zeros = 0;
   let broken = null;
   const handle = header => {
@@ -1005,8 +1079,16 @@ async function listTarGz(file) {
     const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
     if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
     const blocks = Math.ceil(size / 512) * 512;
+    // Only a regular file has a payload that follows its header; for any other type readers ignore the size, so the bytes would be read as headers.
+    if (!meta && type !== '0' && type !== '7' && size !== 0) { broken = 'it is not a readable tar (a member that is not a regular file has a size)'; return; }
     if (meta) {
       if (size > 1024 * 1024) { broken = 'it is not a readable tar (an oversized metadata header)'; return; }
+      if (type !== 'g') {
+        // One pax header, one GNU long name and one GNU long link at most per member, and a pax header never together with a GNU one: readers disagree on which wins.
+        const mixed = type === 'x' ? seen.has('L') || seen.has('K') : seen.has('x');
+        if (seen.has(type) || mixed) { broken = 'it is not a readable tar (a member has more than one name header, or mixes pax with GNU long names)'; return; }
+        seen.add(type);
+      }
       collect = { type, size, blocks };
       return;
     }
@@ -1018,6 +1100,7 @@ async function listTarGz(file) {
     if (type === '1' || type === '2') member.linkname = next.linkname ?? tarString(header, 157, 100);
     members.push(member);
     next = {};
+    seen.clear();
     skip = blocks;
   };
   const feed = chunk => {
@@ -1072,6 +1155,7 @@ async function listTarGz(file) {
     return { error: 'it is not a readable tar.gz' };
   }
   if (broken) return { error: broken };
+  if (skip > 0 || collect || seen.size > 0 || Object.keys(next).length > 0) return { error: 'it is not a readable tar (it ends inside a member)' };
   if (zeros === 0 && members.length === 0) return { error: 'it is not a readable tar (no members)' };
   return { members };
 }
@@ -1109,9 +1193,9 @@ const decodeOutput = buffer => (buffer.includes(0) ? buffer.toString('utf16le').
 export const TOKEN_ENV = /(^|_)TOKEN$/i;
 
 /**
- * The only variables uvx, tar and unzip inherit (matched without case on Windows). Nothing that can change which program, index,
- * config, endpoint or library they load is passed: no HF_ENDPOINT, HF_HUB_*, HF_TOKEN, UV_*, PIP_*, PYTHON*, TAR_OPTIONS, UNZIP*,
- * LD_PRELOAD, DYLD_* or NODE_OPTIONS. HF_HOME and HF_TOKEN_PATH stay so a login stored in a custom folder is still found.
+ * The only variables uvx inherits (matched without case on Windows). Nothing that can change which program, index, config,
+ * endpoint or library it loads is passed: no HF_ENDPOINT, HF_HUB_*, HF_TOKEN, UV_*, PIP_*, PYTHON*, LD_PRELOAD, DYLD_* or
+ * NODE_OPTIONS. HF_HOME and HF_TOKEN_PATH stay so a login stored in a custom folder is still found.
  */
 export const CHILD_ENV_ALLOW = [
   'PATH', 'PATHEXT', 'SystemRoot', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
@@ -1119,12 +1203,30 @@ export const CHILD_ENV_ALLOW = [
   'HF_HOME', 'HF_TOKEN_PATH', 'LANG', 'LC_ALL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy',
 ];
 
-/** The child environment: the allow-listed variables of `env`, then the fixed quiet and offline settings. */
-export function buildChildEnv(env, platform) {
+/** What tar and unzip inherit: enough to be found and to write a temporary file, and no profile, Hugging Face, XDG or proxy variable. */
+export const UNPACK_ENV_ALLOW = ['PATH', 'PATHEXT', 'SystemRoot', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL'];
+
+/**
+ * The child environment: the allow-listed variables of `env` (one per name, whatever the letter case on Windows), then the fixed
+ * quiet and offline settings. `uvx` also gets UV_NO_CONFIG=1, so no uv.toml or pyproject.toml steers it; `unpack` is the smaller set.
+ */
+export function buildChildEnv(env, platform, kind = 'uvx') {
   const win = platform === 'win32';
-  const allowed = new Set(CHILD_ENV_ALLOW.map(k => (win ? k.toLowerCase() : k)));
-  const out = Object.fromEntries(Object.entries(env).filter(([key, value]) => typeof value === 'string' && allowed.has(win ? key.toLowerCase() : key)));
-  return Object.assign(out, { NO_COLOR: '1', COREPACK_ENABLE_NETWORK: '0', DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1' });
+  const list = kind === 'unpack' ? UNPACK_ENV_ALLOW : CHILD_ENV_ALLOW;
+  const out = {};
+  const taken = new Set();
+  for (const key of list) {
+    const name = win ? key.toLowerCase() : key;
+    if (taken.has(name)) continue;
+    // On Windows two spellings of one name could both be present in a plain object; the allow-list's own spelling wins, else the first.
+    const found = typeof env[key] === 'string' ? key : win ? Object.keys(env).find(k => k.toLowerCase() === name && typeof env[k] === 'string') : undefined;
+    if (found === undefined) continue;
+    taken.add(name);
+    out[key] = env[found];
+  }
+  Object.assign(out, { NO_COLOR: '1', COREPACK_ENABLE_NETWORK: '0', DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1' });
+  if (kind === 'uvx') out.UV_NO_CONFIG = '1';
+  return out;
 }
 
 /** Resolve a command: on Windows `tar` is always System32's bsdtar, which reads zip archives; everything else from PATH. */
@@ -1134,7 +1236,7 @@ export function resolveCommand(cmd, env, platform) {
 }
 
 export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd, env, platform), spawnFn = spawn } = {}) {
-  const childEnv = buildChildEnv(env, platform);
+  const envs = { uvx: buildChildEnv(env, platform, 'uvx'), unpack: buildChildEnv(env, platform, 'unpack') };
   return (cmd, args, { timeoutMs }) => new Promise(resolveRun => {
     const file = resolve(cmd);
     if (!file) { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
@@ -1142,6 +1244,14 @@ export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd,
       resolveRun({ status: 'refused', code: null, out: '', stdout: '', reason: `${cmd} resolved to a .cmd/.bat script; batch shims are refused` });
       return;
     }
+    // uvx is told to ignore every uv.toml (the option and UV_NO_CONFIG), and every program runs in a fresh empty folder of its own, so
+    // a stray uv.toml or pyproject.toml in the shared temp folder (or the project) is never its current folder's. uv also looks in the
+    // folders above, which only --no-config covers.
+    const isUvx = cmd === 'uvx';
+    const argv = isUvx && !args.includes('--no-config') ? ['--no-config', ...args] : args;
+    let cwd;
+    try { cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'ctt-run-')); } catch { resolveRun({ status: 'error', code: null, out: '', stdout: '' }); return; }
+    const cleanup = () => { try { fs.rmSync(cwd, { recursive: true, force: true }); } catch { /* a busy folder is left for the temp cleaner */ } };
     const chunks = { out: [], err: [] };
     const sizes = { out: 0, err: 0 };
     let settled = false;
@@ -1150,11 +1260,12 @@ export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd,
       const stdout = decodeOutput(Buffer.concat(chunks.out));
       return { stdout, out: `${stdout}\n${decodeOutput(Buffer.concat(chunks.err))}`.slice(0, OUTPUT_CAP) };
     };
-    const done = result => { if (!settled) { settled = true; clearTimeout(timer); resolveRun(result); } };
+    const done = result => { if (!settled) { settled = true; clearTimeout(timer); cleanup(); resolveRun(result); } };
     let child;
     try {
-      child = spawnFn(file, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, env: childEnv, cwd: os.tmpdir(), detached: platform !== 'win32' });
+      child = spawnFn(file, argv, { stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, env: isUvx ? envs.uvx : envs.unpack, cwd, detached: platform !== 'win32' });
     } catch (error) {
+      cleanup();
       resolveRun({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' });
       return;
     }
@@ -1169,6 +1280,7 @@ export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd,
       child.stdout.destroy();
       child.stderr.destroy();
       child.unref();
+      cleanup();
       resolveRun({ status: 'timeout', code: null, out: '', stdout: '' });
     }, timeoutMs);
     child.on('error', error => done({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' }));
