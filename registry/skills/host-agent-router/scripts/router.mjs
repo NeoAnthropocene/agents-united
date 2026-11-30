@@ -1246,10 +1246,12 @@ export function copilotAllowPlan({ defaults = [], caller = [], prefixOk = false 
   return { grant: [...new Set(grant)], notes, problem: problems.length ? problems.join('; ') : null };
 }
 
-/** The lists of allowed and denied command lines Copilot gets: its own `hosts.copilot.workerCommands` when the config has one, else the shared list. */
+/** The lists of allowed and denied command lines Copilot gets: `allow` from its own `hosts.copilot.workerCommands` when the config has one, else the shared list; `deny` is the shared list plus its own. */
 export function copilotCommandLists(cfg) {
   const own = cfg.hosts?.copilot?.workerCommands;
-  return { allow: own?.allow ?? cfg.workerCommands?.allow ?? [], deny: own?.deny ?? cfg.workerCommands?.deny ?? [] };
+  const shared = cfg.workerCommands?.deny ?? [];
+  // `allow` of its own replaces the shared allow list; `deny` of its own only ADDS to the shared one, so no per-host list can lift a denied command.
+  return { allow: own?.allow ?? cfg.workerCommands?.allow ?? [], deny: [...new Set([...shared, ...(own?.deny ?? [])])] };
 }
 
 /** Arguments (without the binary) for one headless run. `cwd` must already be valid on the target side. Never a full-access flag. `t` is { model, effort } or a tier entry. */
@@ -1365,8 +1367,13 @@ const argvSize = (args, win) => (win ? args.reduce((n, a) => n + a.length + 1, 0
  * `spec.stdin` set means the prompt travels on stdin and the length does not matter. Returns a reason, or null.
  */
 export function argvTooLong(spec, side) {
-  if (spec.stdin != null) return null;
   const win = side === 'windows';
+  if (spec.stdin != null) {
+    // The prompt is not on the command line, but the arguments still are (a long model name or a long allow list): check them alone.
+    const own = argvSize(spec.args, win);
+    const cap = win ? ARGV_LIMIT_WINDOWS : 120_000;
+    return own > cap ? `the arguments (without the prompt, which travels on stdin) would be ${own} characters, too long for this host on ${side} (limit about ${cap}): name fewer or shorter allowed command lines, or a shorter model name` : null;
+  }
   const size = argvSize(spec.args, win);
   const limit = win ? ARGV_LIMIT_WINDOWS : 120_000;
   return size > limit ? `the command line would be ${size} characters, too long for this host on ${side} (limit about ${limit}): attach fewer or smaller skills, or shorten the brief` : null;
@@ -1479,6 +1486,8 @@ export function judgeRun(host, res, access) {
     if (access === 'edit' && COPILOT_SANDBOX_UNAVAILABLE.test(stripAnsi(res.stderr))) return { ok: false, problem: 'denied', sandbox: true };
     const cp = parseCopilotJson(res.stdout);
     if (cp) return cp.text.trim() ? { ok: true, problem: null } : { ok: false, problem: 'empty' };
+    // A recognized event stream with no assistant text (only the echoed brief, say) is not an answer: its raw events must not become one.
+    if (copilotHasEvents(res.stdout)) return { ok: false, problem: 'empty' };
   }
   if (host === 'cline') {
     const cl = parseClineJson(res.stdout);
@@ -1498,6 +1507,16 @@ export function judgeRun(host, res, access) {
   return { ok: true, problem: null };
 }
 
+/** True when stdout holds at least one parseable JSONL event of the Copilot CLI (an object with a string `type`). Plain text, or a truncated line, is not. */
+export function copilotHasEvents(stdout) {
+  for (const raw of String(stdout ?? '').split(/\r?\n/)) {
+    const s = raw.trim();
+    if (!s.startsWith('{')) continue;
+    try { const o = JSON.parse(s); if (isPlain(o) && typeof o.type === 'string') return true; } catch { /* not an event */ }
+  }
+  return false;
+}
+
 /** The text a Copilot failure is judged on: stderr, the `data.message` of each `session.error` line of stdout, and any stdout line that is not JSON. Never the echoed brief. */
 export function copilotFailureText(stdout, stderr) {
   const parts = [String(stderr ?? '')];
@@ -1508,7 +1527,7 @@ export function copilotFailureText(stdout, stderr) {
     try {
       const o = JSON.parse(s);
       if (o?.type === 'session.error' && typeof o.data?.message === 'string') parts.push(o.data.message);
-    } catch { parts.push(s.slice(0, 300)); }
+    } catch { /* a truncated JSONL line (it starts with { but does not parse) may be a cut-off echo of the brief: it is dropped, never classified */ }
   }
   return parts.join('\n');
 }
@@ -2942,6 +2961,8 @@ async function cmdRun(opts, cfg) {
         env.ran = { ...env.ran, fusion_tier: fusion, ...(cp.resolved ? { chosen_model: cp.resolved.chosen_model, candidate_models: cp.resolved.candidate_models } : {}) };
         env.notes = [...(env.notes ?? []), `Copilot Fusion ${fusion} chose ${chose ?? 'a model it did not report'}`];
       }
+    } else if (c.host === 'copilot' && copilotHasEvents(res.stdout)) {
+      env.output = ''; // events but no assistant text: the raw events are not the answer
     } else if (ag) {
       env.output = ag.text.trim().slice(0, MAX_OUTPUT);
       env.usage = ag.usage;

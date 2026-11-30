@@ -275,16 +275,21 @@ describe('shell rules: what Copilot can grant', () => {
     expect(r.grant).toEqual(['npm test']);
   });
 
-  it('case 3, a per-host list in the user config replaces the shared one for copilot only', async () => {
+  it('case 3, a per-host list in the user config: allow replaces the shared allow list for copilot; deny only ADDS to the shared deny list', async () => {
     const { mergeConfig, buildSpec, validateConfig, copilotCommandLists } = await lib();
     const cfg = mergeConfig(CFG, { hosts: { copilot: { workerCommands: { allow: ['git status', 'cargo test'], deny: ['git push', 'docker'] } } } });
     expect(validateConfig(cfg)).toEqual([]);
-    expect(copilotCommandLists(cfg)).toEqual({ allow: ['git status', 'cargo test'], deny: ['git push', 'docker'] });
+    // a host-specific deny never replaces the shared one: a user cannot lift `git commit` or `sudo` for copilot by listing one more line
+    expect(copilotCommandLists(cfg)).toEqual({ allow: ['git status', 'cargo test'], deny: [...CFG.workerCommands.deny, 'docker'] });
     const s = buildSpec(cfg, 'copilot', entry(), BRIEF, 'edit', 'C:/work', 'medium', {});
     expect(s.args.filter((a: string) => a.startsWith('--allow-tool=shell'))).toEqual(['--allow-tool=shell(git status)', '--allow-tool=shell(cargo test)']);
-    expect(s.args.filter((a: string) => a.startsWith('--deny-tool=shell'))).toEqual(['--deny-tool=shell(git push)', '--deny-tool=shell(docker)']);
+    expect(s.args.filter((a: string) => a.startsWith('--deny-tool=shell'))).toEqual([
+      '--deny-tool=shell(git push)', '--deny-tool=shell(git commit)', '--deny-tool=shell(git reset)', '--deny-tool=shell(git clean)', '--deny-tool=shell(git rebase)', '--deny-tool=shell(git merge)', '--deny-tool=shell(git cherry-pick)', '--deny-tool=shell(sudo)', '--deny-tool=shell(npm publish)', '--deny-tool=shell(docker)',
+    ]);
     expect(s.notes).toBeUndefined(); // no node --test in this list: nothing to leave out
-    // an allow-only override keeps the shared deny list; the other hosts never read it
+    // an allow-only override keeps the shared deny list; the other hosts never read it; a deny-only override leaves allow alone
+    const denyOnly = mergeConfig(CFG, { hosts: { copilot: { workerCommands: { deny: ['git push', 'git commit'] } } } });
+    expect(copilotCommandLists(denyOnly)).toEqual({ allow: CFG.workerCommands.allow, deny: CFG.workerCommands.deny });
     const half = mergeConfig(CFG, { hosts: { copilot: { workerCommands: { allow: ['git status'] } } } });
     expect(copilotCommandLists(half).deny).toEqual(CFG.workerCommands.deny);
     const claude = buildSpec(cfg, 'claude', { model: 'claude-sonnet-5-5', effort: 'medium' }, BRIEF, 'edit', 'C:/work', 'medium', {});
@@ -445,9 +450,9 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       const [tier, effort] = key.split('+');
       const now = buildPlan(CFG, tier, { ...statuses, copilot: { windows: { ...ST } } }, 'windows', undefined, undefined, effort);
       const strip = (p: Any): Any => JSON.parse(JSON.stringify({ ...p, candidates: p.candidates.filter((c: Any) => c.host !== 'copilot'), skipped: p.skipped.filter((s: Any) => s.host !== 'copilot') }));
-      const stripped = strip(now);
-      stripped.selected = stripped.candidates[0] ?? null;
-      expect(stripped, key).toEqual(was);
+      // the exact serialization, key order included: `selected` is whatever buildPlan said (a null there would show), not rebuilt here
+      expect(JSON.stringify(strip(now)), key).toBe(JSON.stringify(was));
+      expect(strip(now).selected, key).not.toBeNull();
     }
   });
 
@@ -517,6 +522,37 @@ describe('the copilot fixtures hold no real identifier, token, address or home p
   });
 });
 
+describe('the argument length is checked also when the prompt travels on stdin', () => {
+  it('a stdin spec whose own arguments are too long is skipped with a reason that is about the arguments, not the brief', async () => {
+    const { argvTooLong, buildSpec } = await lib();
+    const huge = buildSpec(CFG, 'copilot', { model: 'm'.repeat(40_000), effort: 'medium' }, 'short brief', 'read-only', 'C:/work', 'simple', {});
+    const win = argvTooLong(huge, 'windows');
+    expect(win).toMatch(/^the arguments \(without the prompt, which travels on stdin\) would be \d+ characters, too long for this host on windows \(limit about 30000\)/);
+    expect(win).not.toMatch(/skills|brief/);
+    expect(argvTooLong(huge, 'wsl')).toBeNull(); // 40,000 characters in one argument is under the Linux limit of one argument
+    const linux = buildSpec(CFG, 'copilot', { model: 'm'.repeat(130_000), effort: 'medium' }, 'short brief', 'read-only', '/work', 'simple', {});
+    expect(argvTooLong(linux, 'wsl')).toMatch(/limit about 120000/);
+    // a long allow list does the same on Windows
+    const manyLines = Array.from({ length: 2000 }, (_, i) => `git sub${i}x`);
+    const long = buildSpec(CFG, 'copilot', entry(), 'short brief', 'edit', 'C:/work', 'medium', { allowCmd: manyLines });
+    expect(argvTooLong(long, 'windows')).toMatch(/^the arguments/);
+  });
+
+  it('the other hosts are not affected for any realistic input; a prompt on argv is still judged as before', async () => {
+    const { argvTooLong, buildSpec } = await lib();
+    const allow = ['npm test', 'node --test', 'git status', 'git diff', 'git log', 'node node_modules/vitest/vitest.mjs run tests/x.test.ts --configLoader runner'];
+    for (const [host, t] of [['claude', { model: 'claude-sonnet-5-5', effort: 'medium' }], ['codex', { model: 'gpt-6.2-sol', effort: 'medium' }], ['copilot', entry()]] as Array<[string, Any]>) {
+      for (const access of ['read-only', 'edit']) {
+        const s = buildSpec(CFG, host, t, 'x'.repeat(200_000), access, 'C:/work/some/where', 'medium', { allowCmd: allow });
+        for (const side of ['windows', 'wsl', 'local']) expect(argvTooLong(s, side), `${host} ${access} ${side}`).toBeNull();
+      }
+    }
+    const cline = buildSpec(CFG, 'cline', { model: 'cline-pass/glm-5.3', effort: 'medium' }, 'x'.repeat(31_000), 'read-only', 'C:/work', 'medium', {});
+    expect(argvTooLong(cline, 'windows')).toMatch(/^the command line would be \d+ characters, too long for this host on windows \(limit about 30000\): attach fewer or smaller skills, or shorten the brief$/);
+    expect(argvTooLong(cline, 'wsl')).toBeNull();
+  });
+});
+
 describe('copilot failure classes', () => {
   const classify = async (rc: number, text: string, err = ''): Promise<string | null> => (await lib()).classifyFailure(rc, text, err, 'copilot');
 
@@ -570,7 +606,33 @@ describe('copilot failure classes', () => {
     expect(classifyFailure(1, `${echo(brief)}\n${JSON.stringify({ type: 'session.error', data: { message: "You've hit your rate limit." } })}`, '', 'copilot')).toBe('limit');
     // another host's stdout is still read whole, as it always was
     expect(classifyFailure(1, echo(brief), '', 'cline')).toBe('limit');
-    expect(copilotFailureText(`${echo('secret words')}\nplain line\n{broken`, 'ERR')).toBe('ERR\nplain line\n{broken');
+    expect(copilotFailureText(`${echo('secret words')}\nplain line\n{broken`, 'ERR')).toBe('ERR\nplain line'); // a line that starts with { and does not parse is dropped
+  });
+
+  it('a truncated JSONL line (one that starts with { but does not parse) is discarded: never classified, never a reason', async () => {
+    const { classifyFailure, copilotFailureText, copilotRefusalReason } = await lib();
+    const truncated = '{"type":"user.message","data":{"content":"review rate limit handling"}'; // the closing brace is missing
+    expect(copilotFailureText(truncated, '')).toBe('');
+    expect(copilotFailureText(`${truncated}\nplain line`, 'ERR')).toBe('ERR\nplain line');
+    expect(classifyFailure(1, truncated, '', 'copilot')).toBeNull(); // not limit
+    expect(classifyFailure(1, `{"type":"user.message","data":{"content":"Model \\"x\\" is not available. No authentication information found. Permission denied`, '', 'copilot')).toBeNull();
+    expect(copilotRefusalReason({ stdout: truncated, stderr: '' })).toBe('copilot refused the model');
+    // the other hosts keep reading their stdout whole
+    expect(classifyFailure(1, truncated, '', 'cline')).toBe('limit');
+  });
+
+  it('an exit-0 stream of recognized events with no assistant text is empty; plain text and a real answer are not', async () => {
+    const { judgeRun, copilotHasEvents } = await lib();
+    const ev = JSON.stringify({ type: 'user.message', data: { content: 'review rate limit handling' } });
+    expect(copilotHasEvents(ev)).toBe(true);
+    expect(copilotHasEvents('RAW PLAIN ANSWER\n{broken')).toBe(false);
+    expect(copilotHasEvents('{"nottype":1}')).toBe(false);
+    expect(judgeRun('copilot', { rc: 0, stdout: ev, stderr: '' }, 'read-only')).toEqual({ ok: false, problem: 'empty' });
+    expect(judgeRun('copilot', { rc: 0, stdout: `${ev}\n${JSON.stringify({ type: 'result', exitCode: 0 })}`, stderr: '' }, 'read-only')).toEqual({ ok: false, problem: 'empty' });
+    expect(judgeRun('copilot', { rc: 0, stdout: 'RAW PLAIN ANSWER', stderr: '' }, 'read-only')).toEqual({ ok: true, problem: null });
+    expect(judgeRun('copilot', { rc: 0, stdout: fixture('copilot-run-ok.jsonl'), stderr: '' }, 'read-only')).toEqual({ ok: true, problem: null });
+    // another host's stdout is still judged as before
+    expect(judgeRun('codex', { rc: 0, stdout: ev, stderr: '' }, 'read-only')).toEqual({ ok: true, problem: null });
   });
 
   it('copilotRefusalReason prints only the stderr line or the session.error message, capped, never a raw JSONL line', async () => {
@@ -720,6 +782,7 @@ if (mode === 'free-plan' && tier && tier !== 'standard') {
 }
 if (mode === 'sandbox-warn') { console.error('Warning: the sandbox is unavailable on this host (E_NOTIMPL); sandboxed shell commands will fail'); }
 if (mode === 'raw') { console.log('RAW PLAIN ANSWER'); process.exit(0); }
+if (mode === 'echo-only') { line({ type: 'user.message', data: { content: 'review rate limit handling' } }); process.exit(0); }
 if (mode === 'draft-fail') { line({ type: 'assistant.message', data: { model: 'm', content: 'a discarded draft', phase: 'commentary' } }); process.exit(3); }
 if (mode === 'no-phase') { line({ type: 'assistant.message', data: { model: 'm', content: 'LAST TEXT' } }); process.exit(0); }
 if (mode === 'edit' && args.includes('--allow-tool=write')) fs.writeFileSync('made-by-fake.txt', 'x');
@@ -882,6 +945,16 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
   });
 
   const tiersCalled = (fake: ReturnType<typeof fakeCopilot>): string[] => fake.calls().map(c => String(c.args.find((a: string) => a.startsWith('--fusion-tier=')).slice('--fusion-tier='.length)));
+
+  it('an exit-0 run that echoed only the brief is `empty`, falls through, and shows no output', () => {
+    const fake = fakeCopilot();
+    const r = cli(runArgs(tmp()), fake.env('echo-only'));
+    expect(r.status).toBe(1);
+    expect(r.json.ok).toBe(false);
+    expect(r.json.failure).toBe('empty');
+    expect(r.json.attempts[0]).toMatchObject({ host: 'copilot', rc: 0, failure: 'empty' });
+    expect(r.json.output).toBe('');
+  });
 
   it('the environment is pinned: an ambient COPILOT_ALLOW_ALL=true (and the other permission, trust and autopilot variables) cannot reach the CLI', () => {
     const fake = fakeCopilot();
@@ -1110,6 +1183,10 @@ describe('the documents', () => {
       '0.026536 AI credits',
       'a real run through the router',
       'never seen live',
+      'only ADDS to the shared deny list',
+      'is granted without `--allow-prefix-ok`',
+      'a stream of recognized events with no assistant text',
+      'with a reason that names the arguments',
       'every identifier replaced by a fake constant',
       'constructed, not captured',
       'No authentication information found',
