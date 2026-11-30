@@ -613,6 +613,14 @@
           }
         ],
         "quantizeFrom": "f16",
+        "pypiDownloadBytes": 13613411,
+        "pypiNote": "About 13.6 MB from PyPI for Python 3.12 on Windows x64 (the wheel sizes of the pinned versions); other platforms and Python versions differ slightly.",
+        "minutes": {
+          "environment": 3,
+          "convertF16": 15,
+          "quantizeEach": 10,
+          "note": "heuristic, unverified: no conversion was run"
+        },
         "command": {
           "convert": [
             "tools/convert.py",
