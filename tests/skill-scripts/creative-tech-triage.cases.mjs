@@ -11,6 +11,10 @@ import {
 } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const NEEDS = 'music,sfx,speech';
+const FIXTURES = path.dirname(sheetPath('base'));
+/** The fixture catalog (two visible sound entries and a hidden one) and a folder with no catalog in it. */
+const CATALOG = path.join(FIXTURES, '..', 'catalog');
+const NO_CATALOG = path.join(FIXTURES, '..', 'no-catalog-here');
 
 /** Run `triage options --json` on a fixture sheet and stack; returns the parsed result and the raw run. */
 async function options(t, sheet, stack = 'base', extra = [], need = NEEDS, over = {}) {
@@ -18,7 +22,8 @@ async function options(t, sheet, stack = 'base', extra = [], need = NEEDS, over 
   const { deps, calls } = makeDeps(cwd);
   const sheetFile = over.sheetFile ?? sheetPath(sheet);
   const stackFile = over.stackFile ?? stackPath(stack);
-  const run = await triage.runCli(['options', '--sheet', sheetFile, '--stack', stackFile, '--need', need, '--json', ...extra], deps);
+  const catalog = extra.includes('--catalog') ? [] : ['--catalog', NO_CATALOG];
+  const run = await triage.runCli(['options', '--sheet', sheetFile, '--stack', stackFile, '--need', need, '--json', ...catalog, ...extra], deps);
   assert.equal(run.code, 0, run.err);
   return { run, result: JSON.parse(run.out), calls, cwd, deps };
 }
@@ -49,7 +54,7 @@ test('every fixture sheet is accepted by system-specs readSheet as schema 4 and 
 });
 
 test('every synthetic stack passes the stack validation and carries pinned-looking revisions', () => {
-  for (const name of ['base', 'c-available', 'region-excluded', 'ask-us', 'noncommercial', 'big', 'no-build']) {
+  for (const name of ['base', 'region-excluded', 'ask-us', 'noncommercial', 'big', 'no-build']) {
     assert.deepEqual(lib.validateStack(readJson(stackPath(name))), [], name);
   }
 });
@@ -100,7 +105,7 @@ for (const name of CLASSES) {
     assert.equal(result.schema, 'creative-tech-triage-options/1');
     assert.equal(result.machineClass, want.cls);
     assert.equal(result.device, want.device);
-    assert.deepEqual(letters(result), ['A', 'B', 'D']); // C is dropped: no catalog entry is available yet
+    assert.deepEqual(letters(result), ['A', 'B', 'D']); // C is dropped: this run has no catalog
     assert.deepEqual(recommended(result), ['A']);
     assert.deepEqual(summary(result), want.picks);
     const a = card(result, 'A');
@@ -303,8 +308,8 @@ test('a language the entry does not cover leaves that need to option D', async t
 test('option C appears only when a catalog entry covering a need is available, and the reason is a note otherwise', async t => {
   const without = await options(t, 'nvidia-24', 'base', [], 'music');
   assert.deepEqual(letters(without.result), ['A', 'B', 'D']);
-  assert.ok(without.result.notes.includes('external Skills for sound arrive with SND-2'));
-  const withC = await options(t, 'nvidia-24', 'c-available', [], 'music');
+  assert.ok(without.result.notes.includes('option C is left out: the external Skill catalog is not installed here'));
+  const withC = await options(t, 'nvidia-24', 'base', ['--catalog', CATALOG], 'music');
   assert.deepEqual(letters(withC.result), ['A', 'B', 'C', 'D']);
   assert.equal(card(withC.result, 'C').available, true);
   assert.deepEqual(recommended(withC.result), ['A']);
@@ -315,9 +320,8 @@ test('without a usable option A the recommendation goes to C when it is availabl
   const dir = useDir(t);
   const stackFile = derived(dir, 'c-only', stack => {
     stack.entries = stack.entries.filter(e => e.option !== 'A');
-    stack.entries.filter(e => e.option === 'C').forEach(e => { e.available = true; });
   });
-  const { result } = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile, cwd: dir });
+  const { result } = await options(t, 'nvidia-8', 'x', ['--catalog', CATALOG], 'music', { stackFile, cwd: dir });
   assert.equal(card(result, 'A').available, false);
   assert.deepEqual(recommended(result), ['C']);
   assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['A', 'B', 'C', 'D']);
@@ -705,7 +709,7 @@ test('user-facing descriptions contain no precision tokens or .mjs file names wh
       assert.doesNotMatch(o.description, forbidden, `${name} askUser ${o.label}`);
     }
     const descA = card(result, 'A').description;
-    if (name === 'cpu-only-16') assert.match(descA, /on the processor, slower/);
+    if (name === 'cpu-only-16') assert.match(descA, /running slowly on the processor/);
     else if (name === 'apple-silicon-16') assert.match(descA, /on the Apple graphics chip/);
     else assert.match(descA, /on the graphics card/);
   }
@@ -815,12 +819,11 @@ test('partial C is not recommended, B includes costNote, and A distinguishes D f
   const cwd = useDir(t);
   const cPartial = derived(cwd, 'c-partial', stack => {
     stack.entries = stack.entries.filter(e => e.option !== 'A');
-    stack.entries.find(e => e.id === 'sound.c.music-skill').available = true;
   });
-  const resC = await options(t, 'nvidia-8', 'x', [], 'music,speech', { stackFile: cPartial, cwd });
+  const resC = await options(t, 'nvidia-8', 'x', ['--catalog', CATALOG], 'music,speech', { stackFile: cPartial, cwd });
   assert.ok(card(resC.result, 'C'));
   assert.deepEqual(recommended(resC.result), ['D']);
-  assert.match(card(resC.result, 'B').description, /price table arrives with TRI-3; see the provider's price page/);
+  assert.match(card(resC.result, 'B').description, /no price table yet; see the provider's price page/);
 
   const dSubset = derived(cwd, 'd-subset', stack => {
     stack.entries = stack.entries.filter(e => e.id !== 'sound.a.sfx-small' && e.id !== 'sound.a.speech-82m');
@@ -828,7 +831,7 @@ test('partial C is not recommended, B includes costNote, and A distinguishes D f
   });
   const resD = await options(t, 'nvidia-8', 'x', [], 'music,sfx,speech', { stackFile: dSubset, cwd });
   const descA = card(resD.result, 'A').description;
-  assert.match(descA, /sfx falls back to option D/);
+  assert.match(descA, /sound effects fall back to option D/);
   assert.match(descA, /speech is not covered by this option/);
   assert.doesNotMatch(descA, /speech falls back to option D/);
 });
@@ -927,4 +930,68 @@ test('multi-GPU picks the largest dedicated GPU with a present backend and match
   assert.equal(result.machineClass, 'nvidia-8gb');
   assert.equal(card(result, 'A').picks[0].device, 'cuda');
   assert.equal(card(result, 'A').picks[0].availableGiB, 8);
+});
+
+// ------------------------------------------------------------------------------------------------ option C points at the catalog
+
+test('option C shows each catalog entry with the licence line and the caution as the catalog states them, copied from nowhere else', async t => {
+  const { result, run } = await options(t, 'nvidia-8', 'base', ['--catalog', CATALOG], 'music,sfx');
+  const c = card(result, 'C');
+  assert.deepEqual(c.catalog.map(x => x.catalogEntry), ['example/music-banks', 'example/sfx-banks']);
+  // The licence is resolved field by field: the entry first, then its source row.
+  assert.equal(c.catalog[0].licenceLine, 'example/music-banks · MIT AND GPL-3.0-or-later · example-owner/banks-music@1111111');
+  assert.equal(c.catalog[1].licenceLine, 'example/sfx-banks · MIT · example-owner/banks-sfx@2222222');
+  assert.deepEqual(c.catalog.map(x => x.licenceClass), ['file-level-copyleft', 'permissive']);
+  assert.deepEqual(c.catalog.map(x => x.copyleftQuestion), [true, false]);
+  assert.ok(c.description.includes('music with example/music-banks (licence: example/music-banks · MIT AND GPL-3.0-or-later · example-owner/banks-music@1111111; a separate yes or no is asked for its copyleft files before anything is fetched)'), c.description);
+  assert.ok(c.description.includes('sound effects with example/sfx-banks (licence: example/sfx-banks · MIT · example-owner/banks-sfx@2222222)'), c.description);
+  assert.ok(c.description.includes('example/music-banks: Caution: the repository is days old and moves fast.'), c.description);
+  assert.ok(c.description.includes('example/sfx-banks: Caution: this pin was taken when the repository was 7 days old.'), c.description);
+  assert.deepEqual(c.notes, [
+    'example/music-banks: MIT except scripts/host.py, which is GPL-3.0-or-later. Caution: the repository is days old and moves fast.',
+    'example/sfx-banks: MIT. Caution: this pin was taken when the repository was 7 days old.',
+  ]);
+  const ask = result.askUser.options.find(o => o.label.startsWith('C.'));
+  assert.equal(ask.description, c.description);
+  assert.equal(JSON.parse(run.out).options.find(o => o.letter === 'C').available, true);
+  // The stack holds only the pointer: no licence or caution text is copied into it.
+  for (const e of readJson(stackPath('base')).entries.filter(x => x.option === 'C')) {
+    assert.deepEqual(Object.keys(e).sort(), ['catalog', 'id', 'label', 'option', 'tasks']);
+  }
+});
+
+test('option C leaves out a pointer the catalog cannot resolve or hides, with a plain note when none is left', async t => {
+  const dir = useDir(t);
+  const hidden = derived(dir, 'hidden', stack => {
+    stack.entries = stack.entries.filter(e => e.option !== 'C' || e.tasks.includes('sfx'));
+    stack.entries.find(e => e.option === 'C').catalog.entry = 'example/hidden-banks';
+  });
+  const res = await options(t, 'nvidia-8', 'x', ['--catalog', CATALOG], 'sfx', { stackFile: hidden, cwd: dir });
+  assert.deepEqual(letters(res.result), ['A', 'B', 'D']);
+  assert.ok(res.result.notes.includes('option C is left out: the external Skill catalog has no entry for sound effects'), res.result.notes.join('\n'));
+  const missing = derived(dir, 'missing', stack => { stack.entries.find(e => e.option === 'C').catalog.entry = 'example/not-there'; });
+  const res2 = await options(t, 'nvidia-8', 'x', ['--catalog', CATALOG], 'music,sfx', { stackFile: missing, cwd: dir });
+  assert.deepEqual(card(res2.result, 'C').catalog.map(x => x.catalogEntry), ['example/sfx-banks']);
+  const none = await options(t, 'nvidia-8', 'base', ['--catalog', CATALOG], 'speech');
+  assert.ok(none.result.notes.includes('no external Skill covers speech'), none.result.notes.join('\n'));
+});
+
+test('the stack validation wants a catalog pointer on every option C entry', () => {
+  const broken = readJson(stackPath('base'));
+  delete broken.entries.find(e => e.option === 'C').catalog;
+  assert.match(lib.validateStack(broken).join(), /option C needs a catalog pointer/);
+});
+
+test('printed options say needs in plain words and carry no doubled bracket', async t => {
+  const { result, run } = await options(t, 'nvidia-8', 'base', ['--catalog', CATALOG], 'music,sfx,isolation');
+  const a = card(result, 'A');
+  assert.match(a.description, /^Open models make music with Music Small on the graphics card, sound effects with SFX Small on the graphics card/);
+  assert.doesNotMatch(a.description, /\)\s*\(/);
+  const text = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', stackPath('base'), '--need', 'music-vocals,isolation', '--catalog', CATALOG], makeDeps(useDir(t)).deps);
+  assert.equal(text.code, 0, text.err);
+  assert.doesNotMatch(text.out, /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/, 'no need id in the printed text');
+  const said = [...result.notes, ...result.options.flatMap(o => [o.description, ...o.notes]),
+    ...result.askUser.options.flatMap(o => [o.label, o.description]), result.askUser.question].join('\n');
+  assert.ok(run.out.includes('"need": "sfx"'), 'the need key keeps its id in the data');
+  assert.doesNotMatch(said, /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/, 'no need id in a card, note or ask-user field');
 });

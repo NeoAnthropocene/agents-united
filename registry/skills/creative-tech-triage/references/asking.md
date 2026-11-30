@@ -14,7 +14,7 @@ One question, 2 to 4 options:
 |---|---|---|
 | A | Open models on this computer | The runtime and the models the stack fits to this machine |
 | B | Connected services | A connected server (for sound: ElevenLabs, Fish Audio), or the step to connect one |
-| C | External Skills | Skills from the catalog; shown only when at least one covers a need and is available |
+| C | External Skills | Entries of the `external-skill-catalog` Skill, pointed at by id from the stack; shown only when at least one covers a need and the catalog is installed. The card carries each entry's licence line (`<entry id> · <licence> · <repo>@<7-char commit>`) and its caution as the catalog states them, and says when the catalog will ask a separate yes or no for copyleft files |
 | D | Native coding | The bundled helpers; always available |
 
 The user never sees format names (GGUF, Q8_0) or model file names.
@@ -32,7 +32,7 @@ Every description is one or two plain sentences and carries:
 ## Option texts
 
 - **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden.
-- **B**: "Connected services". The description names each service, says what is sent to it, and, when it is not connected, gives "first step: <connect step>" with its time. The cost line says "price table arrives with TRI-3; see the provider's price page" until then.
+- **B**: "Connected services". The description names each service, says what is sent to it, and, when it is not connected, gives "first step: <connect step>" with its time. Until a dated price table exists, the cost line says "no price table yet; see the provider's price page".
 - **C**: only when available; names the Skills, what they install, setup minutes, licence.
 - **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").
 
@@ -65,9 +65,10 @@ What `triage.mjs options` prints for the shipped sound stack on the test sheet `
 
 ```text
 Question: How should the sound for this project be made?
-A. Open models on this computer (Recommended) - Open models make music with Stable Audio 3 Small (music) (on the processor, slower), sfx with Stable Audio 3 Small (sound effects) (on the processor, slower); nothing leaves this computer and there is no per-use charge. Setup: about 3.44 GB to download, roughly 8 minutes assuming a 100 Mbit/s connection; uv has to be installed on this computer first (you'll be asked about that separately); licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"; company use: the copyright line is added; unverified on cpu-only.
-B. Connected services - ElevenLabs (online service) (sfx, music) make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use; first step: connect ElevenLabs with your own key, about 5 minutes and a restart of the session; cost: price table arrives with TRI-3; see the provider's price page.
+A. Open models on this computer (Recommended) - Open models make music with Stable Audio 3 Small running slowly on the processor, sound effects with Stable Audio 3 Small running slowly on the processor; nothing leaves this computer and there is no per-use charge. Setup: about 3.44 GB to download, roughly 8 minutes assuming a 100 Mbit/s connection; uv has to be installed on this computer first (you'll be asked about that separately); licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"; company use: the copyright line is added; unverified on cpu-only.
+B. Connected services - ElevenLabs for sound effects, music make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use; first step: connect ElevenLabs with your own key, about 5 minutes and a restart of the session; cost: no price table yet; see the provider's price page.
+C. External Skills - Skills from the external Skill catalog make music with owoevan/music-production (licence: owoevan/music-production · MIT AND GPL-3.0-or-later AND Apache-2.0 · owoevan-dev/music-skill@431c836; a separate yes or no is asked for its copyleft files before anything is fetched), sound effects with owoevan/sound-effects (licence: owoevan/sound-effects · MIT · owoevan-dev/sfx-skill@56d2136); you add them to the project first, and their own pages state quality, privacy and cost. owoevan/music-production: Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29. owoevan/sound-effects: Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.
 D. Native coding - The bundled helpers take about 10 to 40 minutes in all (a rough estimate); they use your subscription quota with no extra charge, and everything stays on this computer. Quality: Synthesised tones, effects and simple beds: good for placeholders and background beds, not for finished music.
 ```
 
-The script prints this as an `ask-user` block of JSON (question, options with label and description) that the specialist hands over to the lead word for word. Option C is absent here (external Skills for sound arrive with SND-2), so B and D keep their letters; the reason is in the printed notes.
+The script prints this as an `ask-user` block of JSON (question, options with label and description) that the specialist hands over to the lead word for word. The user sees options only: no card, note or ask-user field names an internal step, and needs are said in plain words (sound effects, music with vocals, voice isolation). When no catalog entry covers a need, option C is left out, the other options keep their letters, and the reason is in the printed notes.

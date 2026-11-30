@@ -198,6 +198,9 @@ export function validateStack(stack) {
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
+    if (entry.option === 'C' && (!isObject(entry.catalog) || !isText(entry.catalog.domain) || !isText(entry.catalog.entry))) {
+      bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry }`);
+    }
   }
   return errors;
 }
