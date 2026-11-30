@@ -374,9 +374,12 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   let recommended = 'D';
   if (aGood) recommended = 'A';
   else if (stack.codingFirst === true) {
-    // Coding first (a stack-level flag): A is marked only as a full good fit; otherwise C when it covers every need, then D when it
-    // covers any need (its card says what it leaves out), and only then the existing order (B, then a partial A).
-    recommended = c && c.coversAll ? 'C' : needs.some(n => d.tasks.includes(n)) ? 'D' : existingOrder();
+    // Coding first (a stack-level flag) orders D against A only; an option that covers every need beats one that does not. A is
+    // marked only as a full good fit; otherwise C, then D, then connected B when it covers every need; then a partial D (its card
+    // says what it leaves out); then the existing order (B for what A leaves, then a partial A).
+    const bConnectedAll = b && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
+    recommended = c && c.coversAll ? 'C' : dCoversAll ? 'D' : bConnectedAll ? 'B'
+      : needs.some(n => d.tasks.includes(n)) ? 'D' : existingOrder();
   } else if (c && c.coversAll) recommended = 'C';
   else recommended = existingOrder();
   // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.

@@ -505,11 +505,11 @@ test('codingFirst: neither covers all -> C when C covers all', async t => {
   assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); partialD(s); }), WITH_C), ['C']);
 });
 
-test('codingFirst: neither covers all and no C -> D whenever it covers any need, ahead of B and of the partial A', async t => {
+test('codingFirst: neither covers all and no C -> a connected B covering every need first, else a partial D before the partial A', async t => {
   // The settled last row (orchestrator, 2026-11-30): a text scene plus a realistic model, D lacks one need, no C, no B -> D, not the partial A.
   const none = () => cfStack(s => { dropSfxA(s); partialD(s); dropAllC(s); });
   assert.deepEqual(await mark(t, none()), ['D'], 'partial D before partial A');
-  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['D'], 'partial D before connected B');
+  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['B'], 'a connected B that covers every need beats a partial D (Codex review; settled 2026-11-30)');
   assert.deepEqual(await mark(t, cfStack(s => { s.entries = s.entries.filter(e => e.option === 'D'); partialD(s); })), ['D']);
 });
 
