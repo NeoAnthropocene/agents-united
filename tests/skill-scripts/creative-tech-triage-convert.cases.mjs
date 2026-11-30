@@ -726,3 +726,27 @@ test('unexpected preflight, hard-link and converter failures have bounded exits'
     assert.deepEqual(listing(s.cwd), before);
   }
 });
+
+test('a previous file that cannot be put back after a failed publish stays in the kept run folder, never deleted', async t => {
+  const s = setup(t);
+  const quant = ['--package', Q8];
+  assert.equal((await s.go(quant, {}, { sheet: false })).run.code, 0);
+  const last = s.abs('gguf', 'q8_0', s.names.at(-1));
+  fs.writeFileSync(last, 'previous last');
+  const { run } = await s.go(quant, {
+    rename: (from, to) => {
+      // The new last file cannot be placed, and its previous copy cannot be moved back.
+      if (from.includes(path.join('out', 'q8_0')) && to === last) throw new Error('fault');
+      if (to === last) throw new Error('fault back');
+      fs.renameSync(from, to);
+    },
+  }, { sheet: false });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not be put back/);
+  assert.match(run.err, /kept: [^\n]*run-[^\n]*holds the previous files/);
+  const runs = fs.readdirSync(s.abs('.convert')).filter(n => n.startsWith('run-'));
+  assert.equal(runs.length, 1, 'the run folder that holds the previous copy is kept');
+  const copy = fs.readdirSync(s.abs('.convert', runs[0]), { recursive: true }).map(String).find(p => p.endsWith(s.names.at(-1)) && p.includes('previous'));
+  assert.ok(copy, 'the previous copy is still on disk');
+  assert.equal(fs.readFileSync(s.abs('.convert', runs[0], copy), 'utf8'), 'previous last');
+});

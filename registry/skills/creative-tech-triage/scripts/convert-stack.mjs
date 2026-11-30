@@ -18,8 +18,9 @@
  * The converted files are not pinned by hash: the first conversion records size and SHA-256 in media/models/3d/converted.json,
  * a later one is compared with the record (and with `convert.expected` once a maintainer pilot has added it).
  *
- * Exit codes: 0 done, 2 refused (nothing was written), 3 a command failed before anything durable was written, or a converted
- * file differs from the record or the expected value, 4 stopped part-way: the message lists what was kept and what was removed.
+ * Exit codes: 0 done, 2 refused (nothing was written), 3 a converted or fetched file did not verify (its run folder is removed and
+ * nothing published changes), 4 stopped after the run folder was made: a command failed or the publish did not complete; the
+ * message lists what was kept and what was removed.
  */
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -67,8 +68,8 @@ const HELP = `convert-stack: convert the verified original files of a 3D option 
                          [--delete-originals]
 
 The maker's converter runs on this computer in a project-local Python environment made by uv; uv is never installed by this script.
-Exit codes: 0 done, 2 refused (nothing was written), 3 a command failed or a converted file differs from the record,
-4 stopped part-way: the message lists what was kept and what was removed.
+Exit codes: 0 done, 2 refused (nothing was written), 3 a converted or fetched file did not verify (nothing published changes),
+4 stopped after the run folder was made: the message lists what was kept and what was removed.
 `;
 
 /**
@@ -483,6 +484,11 @@ async function runInner(argv, deps, state) {
   const convertDirExisted = exists(convertDir);
   let ownsRun = false;
   state.cleanup = () => {
+    if (ownsRun && state.keepRun) {
+      // A previous file could not be put back: its only copy is in this run folder, so the folder stays.
+      kept.push(`${rel(runDir)} (holds the previous files that could not be put back; move them back by hand)`);
+      ownsRun = false;
+    }
     if (ownsRun) {
       try { deps.removeTree(runDir); } catch { /* checked below */ }
       if (exists(runDir)) kept.push(`${rel(runDir)} (could not be removed)`); else removed.push(rel(runDir));
@@ -619,7 +625,7 @@ async function runInner(argv, deps, state) {
   const restore = () => {
     for (const dest of placed.reverse()) unlinkQuiet(dest);
     for (const [from, to] of moved.reverse()) {
-      try { deps.rename(to, from); } catch { kept.push(`${rel(to)} (the previous file could not be put back)`); }
+      try { deps.rename(to, from); } catch { state.keepRun = true; kept.push(`${rel(to)} (the previous file could not be put back)`); }
     }
     for (const dir of madeDirs.reverse()) { try { deps.rmdir(dir); } catch { /* not empty */ } }
   };
@@ -646,11 +652,11 @@ async function runInner(argv, deps, state) {
     }
   } catch (error) {
     restore();
-    return stop(`could not publish the converted files (${error?.code ?? 'error'}); the previous files and the record were put back`);
+    return stop(`could not publish the converted files (${error?.code ?? 'error'}); ${state.keepRun ? 'not every previous file could be put back' : 'the previous files and the record were put back'}`);
   }
   try { writeAtomic(deps, convertedPlan.file, `${JSON.stringify(recordText, null, 2)}\n`); } catch (error) {
     restore();
-    return stop(`could not write the record (${error?.code ?? 'error'}); the previous files and the record were put back`);
+    return stop(`could not write the record (${error?.code ?? 'error'}); ${state.keepRun ? 'not every previous file could be put back' : 'the previous files and the record were put back'}`);
   }
   for (const precision of precisions) kept.push(`${rel(path.join(ggufDir, precision))} (${names.length} file(s), recorded)`);
   kept.push(rel(convertedFile));
