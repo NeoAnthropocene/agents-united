@@ -1,10 +1,12 @@
 # The sourcing ladder
 
-A photograph reaches a design by one of four rungs. Take them in order and stop at the first that works.
+A photograph reaches a design by one of four rungs: supplied or owned, licensed stock, generated (hosted or local), placeholder. Take them in order and stop at the first that works.
 
 1. **Supplied or owned**: the client's own product and brand photography, with its rights recorded. Best: a real product and a known licence.
 2. **Licensed stock the user chooses** (load `commercial-stock-sourcer` to fetch, visually inspect and record Pexels, Pixabay or Openverse CC0/PDM candidates), with the licence recorded. Never "found by image search, sort the licence out later".
-3. **Generated**, only when `ToolSearch` lists `mcp__image-gen__generate_image` **and** the user or the lead has said go. It spends money and sends the words out. At most two regenerations per asset. Any text is an SVG or HTML overlay. A provenance file beside the image. The label the placement requires.
+3. **Generated** (hosted or local): two routes sit on rung 3, sharing the same go-ahead, cap of two regenerations per asset, text-as-overlay rule, provenance file and label rule.
+   - **Hosted**: only when `ToolSearch` lists `mcp__image-gen__generate_image` **and** the user or the lead has said go. It spends money and sends the prompt (and any input photo) to the provider.
+   - **Local**: only when `creative-tech-triage` is installed in this install **and** the user picked option A for need `image`, accepted the model licence and gave the go-ahead. It costs no money, keeps the prompt on this computer and carries the download size and setup time printed by the triage (every speed and setup figure is unverified until a maintainer pilot on that machine class). Because the designer holds no shell, the lead runs the triage, download and runtime ([local-rung.md](local-rung.md)).
 4. **Placeholder**: a labelled `PHOTO` frame in the design (its id and ratio) and an image brief ([../assets/image-brief-template.md](../assets/image-brief-template.md)) for whoever supplies the picture.
 
 Say in the report which rung each image is on and why you stopped there: "rung 4, no photography supplied and the tool is not listed".
@@ -32,6 +34,6 @@ Never a generated or stock face as a customer, reviewer or endorser. Never an SV
 
 ## Choosing between rungs 3 and 4
 
-- The brief wants a feeling, a place or a texture, the tool is listed and the user said go: rung 3.
-- The brief wants the product, a person who exists, a place that exists (the shop front) or a result: rung 1, 2 or 4. A placeholder with a good image brief is a complete deliverable.
-- The user says go but the tool is not listed: rung 4, and say that the server is not connected. Do not try other routes to a picture.
+- **Hosted**: the brief wants a feeling, a place or a texture, `ToolSearch` lists `mcp__image-gen__generate_image`, and the user chose hosted and gave the go-ahead.
+- **Local**: the brief wants a feeling, a place or a texture, `creative-tech-triage` is installed in this install, and the user picked option A for `image`, accepted the licence and gave the go-ahead (with the triage's download size and setup time, unverified until a pilot). Never offer a local rung when `creative-tech-triage` is not installed.
+- **Neither (use a placeholder)**: the brief asks for something never generated — the client's real product, a real person, a real place (the shop front) or a result (belongs on rung 1, 2 or 4) — or neither `mcp__image-gen__generate_image` nor `creative-tech-triage` is available, or the user declines both. Deliver a placeholder frame with a good image brief (it is a complete deliverable) and name what is absent under Open items. Do not try other routes to a picture.
