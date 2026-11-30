@@ -2912,6 +2912,10 @@
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
           "match": "\"hubVersion\": \"2.4.0\""
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "\"hubVersion\": \"2.4.0\""
         }
       ],
       "checked": {
@@ -2995,6 +2999,10 @@
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "master-1117-0d71f96"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
           "match": "master-1117-0d71f96"
         },
         {
@@ -3464,6 +3472,1174 @@
           "Hub API tree read 2026-11-30: https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF/tree/22c9fc8a8c7700b76a1789366280a6a5a1ad1120?recursive=true -> Qwen3-4B-Q4_K_M.gguf: 2497281312 bytes, lfs.oid f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
           "https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF read 2026-11-30: sha 22c9fc8a8c7700b76a1789366280a6a5a1ad1120, gated false; no pickle file in the repository (never downloaded)",
           "slot llm of package flux2_klein_4b_q4_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q8-0",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/LowNoise/Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf",
+        "bytes": 15404970496,
+        "sha256": "71574f62260f3ba305c31085c922a2b1b6672dbfdbe07717c066688ea56966fc",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> LowNoise/Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf: 15404970496 bytes, lfs.oid 71574f62260f3ba305c31085c922a2b1b6672dbfdbe07717c066688ea56966fc",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-highnoise-q8-0",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+        "bytes": 15404970496,
+        "sha256": "e15fecd4ce8f7effe1c4d9ab2c51d37b071bf3dd8b7f1b73e9fc27ac28f6820a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf: 15404970496 bytes, lfs.oid e15fecd4ce8f7effe1c4d9ab2c51d37b071bf3dd8b7f1b73e9fc27ac28f6820a",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q8-0",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q8_0.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q8_0.gguf",
+        "bytes": 6043068256,
+        "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q8_0.gguf: 6043068256 bytes, lfs.oid 2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b",
+          "and 1 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-1-wan-2-1-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.1/blob/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors",
+      "pin": {
+        "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+        "path": "split_files/vae/wan_2.1_vae.safetensors",
+        "bytes": 253815318,
+        "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.1; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "d6258323e18f14c60d37899da97ca555f3118259"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.1/tree/d6258323e18f14c60d37899da97ca555f3118259?recursive=true -> split_files/vae/wan_2.1_vae.safetensors: 253815318 bytes, lfs.oid 2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.1 read 2026-11-30: sha d6258323e18f14c60d37899da97ca555f3118259, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "and 6 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q6-k",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/LowNoise/Wan2.2-T2V-A14B-LowNoise-Q6_K.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q6_K.gguf",
+        "bytes": 12002013696,
+        "sha256": "db35061810049f77f571198d6a7bab422dec94fe0bf016b145b5cfc03eaaf661",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> LowNoise/Wan2.2-T2V-A14B-LowNoise-Q6_K.gguf: 12002013696 bytes, lfs.oid db35061810049f77f571198d6a7bab422dec94fe0bf016b145b5cfc03eaaf661",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-highnoise-q6-k",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/HighNoise/Wan2.2-T2V-A14B-HighNoise-Q6_K.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q6_K.gguf",
+        "bytes": 12002013696,
+        "sha256": "504340d1d4eb9c754a824861234cedb5519155c125aa8dbb4c170716d899cd3b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> HighNoise/Wan2.2-T2V-A14B-HighNoise-Q6_K.gguf: 12002013696 bytes, lfs.oid 504340d1d4eb9c754a824861234cedb5519155c125aa8dbb4c170716d899cd3b",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q6-k",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q6_K.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q6_K.gguf",
+        "bytes": 4667283296,
+        "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q6_K.gguf: 4667283296 bytes, lfs.oid 9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q6_k of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q6_k of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q5-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/LowNoise/Wan2.2-T2V-A14B-LowNoise-Q5_K_M.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q5_K_M.gguf",
+        "bytes": 10790416896,
+        "sha256": "67242c61f055eb40c70fb421eb7dc1bdfde9c535f47c165fdfbf0b81b8b535dd",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> LowNoise/Wan2.2-T2V-A14B-LowNoise-Q5_K_M.gguf: 10790416896 bytes, lfs.oid 67242c61f055eb40c70fb421eb7dc1bdfde9c535f47c165fdfbf0b81b8b535dd",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-highnoise-q5-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/HighNoise/Wan2.2-T2V-A14B-HighNoise-Q5_K_M.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q5_K_M.gguf",
+        "bytes": 10790416896,
+        "sha256": "fe704eb3541b09edb9cb675d58443bebccbabba0c9f5353305a6e01d9d9a2478",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> HighNoise/Wan2.2-T2V-A14B-HighNoise-Q5_K_M.gguf: 10790416896 bytes, lfs.oid fe704eb3541b09edb9cb675d58443bebccbabba0c9f5353305a6e01d9d9a2478",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q5-k-m",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q5_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+        "bytes": 4145878880,
+        "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q5_K_M.gguf: 4145878880 bytes, lfs.oid eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q5_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q5_k_m of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q4-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf",
+        "bytes": 9650090496,
+        "sha256": "091a5bae02e14aa016bc9b10a7892efda4c629346b81c5dcebbe30ea2ac8923a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf: 9650090496 bytes, lfs.oid 091a5bae02e14aa016bc9b10a7892efda4c629346b81c5dcebbe30ea2ac8923a",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-highnoise-q4-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-T2V-A14B-GGUF/blob/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f/HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf",
+      "pin": {
+        "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+        "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf",
+        "bytes": 9650090496,
+        "sha256": "e0c490c6e316fd91ff52034e4ca66b825717e33ff11624585c0ccfcb5d410c59",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-T2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF/tree/73eafba53a1a8f29254e4c77f92e74ea27d7cd6f?recursive=true -> HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf: 9650090496 bytes, lfs.oid e0c490c6e316fd91ff52034e4ca66b825717e33ff11624585c0ccfcb5d410c59",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-T2V-A14B-GGUF read 2026-11-30: sha 73eafba53a1a8f29254e4c77f92e74ea27d7cd6f, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q4-k-m",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+        "bytes": 3655145312,
+        "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q4_K_M.gguf: 3655145312 bytes, lfs.oid 17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q4_k_m of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan21_t2v_1_3b_umt5_q4_k_m of entry video.a.wan21-t2v-1.3b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-lownoise-q8-0",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf",
+        "bytes": 15406608896,
+        "sha256": "029c7adc74de4f7804905c5e4fb9335d0862cd2fc37191df526aeac13b64425e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> LowNoise/Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf: 15406608896 bytes, lfs.oid 029c7adc74de4f7804905c5e4fb9335d0862cd2fc37191df526aeac13b64425e",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-highnoise-q8-0",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+        "bytes": 15406608896,
+        "sha256": "619a66032c28e1b27882dfccc0bf93e51edb1491e8d4e4c6f291726abe4de8aa",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf: 15406608896 bytes, lfs.oid 619a66032c28e1b27882dfccc0bf93e51edb1491e8d4e4c6f291726abe4de8aa",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-lownoise-q6-k",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q6_K.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q6_K.gguf",
+        "bytes": 12003652096,
+        "sha256": "962d9c937a6e882562cd234ba87c5cfc19d6e99efbf0fc31b4dd9e43eb493ae6",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> LowNoise/Wan2.2-I2V-A14B-LowNoise-Q6_K.gguf: 12003652096 bytes, lfs.oid 962d9c937a6e882562cd234ba87c5cfc19d6e99efbf0fc31b4dd9e43eb493ae6",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_i2v_a14b_q6_k of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-highnoise-q6-k",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q6_K.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q6_K.gguf",
+        "bytes": 12003652096,
+        "sha256": "33ab8d99b5be745d2c939055f541d09108befe3467802fdbbf22ba8e4e62383c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> HighNoise/Wan2.2-I2V-A14B-HighNoise-Q6_K.gguf: 12003652096 bytes, lfs.oid 33ab8d99b5be745d2c939055f541d09108befe3467802fdbbf22ba8e4e62383c",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_i2v_a14b_q6_k of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-lownoise-q5-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf",
+        "bytes": 10792055296,
+        "sha256": "c5affcba15576959fa6d63c18261275b6407c3edd5ad3d8ab1c420e96f9d05d0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf: 10792055296 bytes, lfs.oid c5affcba15576959fa6d63c18261275b6407c3edd5ad3d8ab1c420e96f9d05d0",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_i2v_a14b_q5_k_m of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-highnoise-q5-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf",
+        "bytes": 10792055296,
+        "sha256": "163e9e5ae7ff83a4598d55242c767384be8909749dc07240d388a24838e8bac6",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf: 10792055296 bytes, lfs.oid 163e9e5ae7ff83a4598d55242c767384be8909749dc07240d388a24838e8bac6",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_i2v_a14b_q5_k_m of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-lownoise-q4-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf",
+        "bytes": 9651728896,
+        "sha256": "e2f98d834af009d035c6b0918268f2eba0aa8a63025ce942277e2384d40b0866",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf: 9651728896 bytes, lfs.oid e2f98d834af009d035c6b0918268f2eba0aa8a63025ce942277e2384d40b0866",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-i2v-a14b-gguf-wan2-2-i2v-a14b-highnoise-q4-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/blob/6c6717459277b9cd1f72579d78a0fd62a79e57dc/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf",
+      "pin": {
+        "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+        "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf",
+        "bytes": 9651728896,
+        "sha256": "836250abfaa3411694e2c9cf3a0cc18265329d5156d81aa116d5366b0f8f02e7",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-I2V-A14B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-I2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6c6717459277b9cd1f72579d78a0fd62a79e57dc"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF/tree/6c6717459277b9cd1f72579d78a0fd62a79e57dc?recursive=true -> HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf: 9651728896 bytes, lfs.oid 836250abfaa3411694e2c9cf3a0cc18265329d5156d81aa116d5366b0f8f02e7",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-I2V-A14B-GGUF read 2026-11-30: sha 6c6717459277b9cd1f72579d78a0fd62a79e57dc, gated false; no pickle file in the repository (never downloaded)",
+          "slot high_noise_diffusion_model of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-2-wan2-2-ti2v-5b-fp16",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.2",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+      "pin": {
+        "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+        "path": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+        "bytes": 9999658848,
+        "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.2; used by the Wan entries whose maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5df3a4a3ed0628002308022198249dbbbd045d09"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.2/tree/5df3a4a3ed0628002308022198249dbbbd045d09?recursive=true -> split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors: 9999658848 bytes, lfs.oid 456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.2 read 2026-11-30: sha 5df3a4a3ed0628002308022198249dbbbd045d09, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-2-wan2-2-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.2",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors",
+      "pin": {
+        "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+        "path": "split_files/vae/wan2.2_vae.safetensors",
+        "bytes": 1409400960,
+        "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.2; used by the Wan entries whose maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5df3a4a3ed0628002308022198249dbbbd045d09"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.2/tree/5df3a4a3ed0628002308022198249dbbbd045d09?recursive=true -> split_files/vae/wan2.2_vae.safetensors: 1409400960 bytes, lfs.oid e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.2 read 2026-11-30: sha 5df3a4a3ed0628002308022198249dbbbd045d09, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b",
+          "slot vae of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b",
+          "slot vae of package wan22_ti2v_5b_q6_k of entry video.a.wan22-ti2v-5b",
+          "slot vae of package wan22_ti2v_5b_q5_k_m of entry video.a.wan22-ti2v-5b",
+          "and 1 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q8-0",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/blob/57437632ddd08bdcbd1508c866aa22e126ed51d2/Wan2.2-TI2V-5B-Q8_0.gguf",
+      "pin": {
+        "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+        "path": "Wan2.2-TI2V-5B-Q8_0.gguf",
+        "bytes": 5400179040,
+        "sha256": "57bece983817ab2f957546683bb670f13be7d99022d45674840cd999a050ea8f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "57437632ddd08bdcbd1508c866aa22e126ed51d2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF/tree/57437632ddd08bdcbd1508c866aa22e126ed51d2?recursive=true -> Wan2.2-TI2V-5B-Q8_0.gguf: 5400179040 bytes, lfs.oid 57bece983817ab2f957546683bb670f13be7d99022d45674840cd999a050ea8f",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF read 2026-11-30: sha 57437632ddd08bdcbd1508c866aa22e126ed51d2, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q6-k",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/blob/57437632ddd08bdcbd1508c866aa22e126ed51d2/Wan2.2-TI2V-5B-Q6_K.gguf",
+      "pin": {
+        "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+        "path": "Wan2.2-TI2V-5B-Q6_K.gguf",
+        "bytes": 4211683680,
+        "sha256": "355f6bee35c4c6cbd0f275112619fe8ac6f7b9b067b885723667b3bde29497c3",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "57437632ddd08bdcbd1508c866aa22e126ed51d2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF/tree/57437632ddd08bdcbd1508c866aa22e126ed51d2?recursive=true -> Wan2.2-TI2V-5B-Q6_K.gguf: 4211683680 bytes, lfs.oid 355f6bee35c4c6cbd0f275112619fe8ac6f7b9b067b885723667b3bde29497c3",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF read 2026-11-30: sha 57437632ddd08bdcbd1508c866aa22e126ed51d2, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_ti2v_5b_q6_k of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q5-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/blob/57437632ddd08bdcbd1508c866aa22e126ed51d2/Wan2.2-TI2V-5B-Q5_K_M.gguf",
+      "pin": {
+        "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+        "path": "Wan2.2-TI2V-5B-Q5_K_M.gguf",
+        "bytes": 3810603360,
+        "sha256": "4424633a876511b9be58a41119f7c9d762ea92b3cb74649cdb43cac850e42dba",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "57437632ddd08bdcbd1508c866aa22e126ed51d2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF/tree/57437632ddd08bdcbd1508c866aa22e126ed51d2?recursive=true -> Wan2.2-TI2V-5B-Q5_K_M.gguf: 3810603360 bytes, lfs.oid 4424633a876511b9be58a41119f7c9d762ea92b3cb74649cdb43cac850e42dba",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF read 2026-11-30: sha 57437632ddd08bdcbd1508c866aa22e126ed51d2, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_ti2v_5b_q5_k_m of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q4-k-m",
+      "kind": "hf-file",
+      "name": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+      "source": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/blob/57437632ddd08bdcbd1508c866aa22e126ed51d2/Wan2.2-TI2V-5B-Q4_K_M.gguf",
+      "pin": {
+        "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+        "path": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+        "bytes": 3433116000,
+        "sha256": "95b19697b7f98e65b0a543640e9ca7b4dfec32e2a6e3731e8e10708be52655e2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "57437632ddd08bdcbd1508c866aa22e126ed51d2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF/tree/57437632ddd08bdcbd1508c866aa22e126ed51d2?recursive=true -> Wan2.2-TI2V-5B-Q4_K_M.gguf: 3433116000 bytes, lfs.oid 95b19697b7f98e65b0a543640e9ca7b4dfec32e2a6e3731e8e10708be52655e2",
+          "https://huggingface.co/api/models/QuantStack/Wan2.2-TI2V-5B-GGUF read 2026-11-30: sha 57437632ddd08bdcbd1508c866aa22e126ed51d2, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan22_ti2v_5b_q4_k_m of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-1-wan2-1-t2v-1-3b-fp16",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.1/blob/d6258323e18f14c60d37899da97ca555f3118259/split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+      "pin": {
+        "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+        "path": "split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+        "bytes": 2838303560,
+        "sha256": "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan21-t2v-1.3b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.1; used by the Wan entries whose maker Wan-AI/Wan2.1-T2V-1.3B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "d6258323e18f14c60d37899da97ca555f3118259"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.1/tree/d6258323e18f14c60d37899da97ca555f3118259?recursive=true -> split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors: 2838303560 bytes, lfs.oid be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.1 read 2026-11-30: sha d6258323e18f14c60d37899da97ca555f3118259, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package wan21_t2v_1_3b_umt5_q8_0 of entry video.a.wan21-t2v-1.3b",
+          "slot diffusion_model of package wan21_t2v_1_3b_umt5_q4_k_m of entry video.a.wan21-t2v-1.3b"
         ]
       },
       "policy": {
