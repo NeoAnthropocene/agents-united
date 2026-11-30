@@ -445,6 +445,11 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   'wan22-i2v': { card: 'wan22-a14b', mode: 'i2v', extra: ['-i', 'first.png', '--diffusion-model', 'wan22_low_noise.gguf', '--high-noise-diffusion-model', 'wan22_high_noise.gguf'] },
   'wan21-t2v': { card: 'wan21-1-3b', mode: 't2v', extra: [] },
   'ltx25-dev': { card: 'ltx25', mode: 't2v', extra: [] },
+  chroma: { card: 'chroma', extra: [] },
+  'ernie-image': { card: 'ernie-image', extra: [] },
+  'longcat-image': { card: 'longcat-image', extra: [] },
+  // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
+  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf'] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -501,6 +506,48 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     expect(result.block, result.stdout).toEqual([]);
   });
 
+  // PRM-2 review: the new entries are pinned by behaviour, not only by the absence of a block on the recipe defaults.
+  it.each(['chroma', 'ernie-image', 'longcat-image'])('raises no warning on the defaults of recipe %s, and does not warn on a negative prompt at the recipe guidance', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card } = RECIPE_TO_CARD[id]!;
+    expect(checkModel(card, recipeArgs(recipe)).warn).toEqual([]);
+    expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
+  });
+
+  // Codex review: every maker-listed ERNIE-Image size passes with no block and no warning.
+  it.each(['1024x1024', '848x1264', '1264x848', '768x1376', '896x1200', '1376x768', '1200x896'])('passes the maker-listed ERNIE-Image size %s with no block and no warning', size => {
+    const [width, height] = size.split('x');
+    const result = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', width!, '-H', height!]);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it('warns size-unusual for an ERNIE-Image size that keeps the multiple but is off the maker list, and blocks one off the multiple', () => {
+    const offList = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040']);
+    expect(offList.block, offList.stdout).toEqual([]);
+    expect(offList.warn, offList.stdout).toEqual(['size-unusual']);
+    // 1000 is a multiple of eight but not of sixteen: a wrong multiple of eight would let it through.
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1000', '-H', '1000']).block).toContain('size-multiple');
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1030']).block).toContain('size-multiple');
+  });
+
+  it('enforces no size multiple and no size list on Chroma and LongCat-Image, whose recipes and makers state none', () => {
+    for (const card of ['chroma', 'longcat-image']) {
+      const odd = checkModel(card, ['-p', 'a lighthouse', '-W', '1001', '-H', '999']);
+      expect(odd.block, `${card} ${odd.stdout}`).toEqual([]);
+      expect(odd.warn, `${card} ${odd.stdout}`).toEqual([]);
+    }
+  });
+
+  it('does not cover ERNIE-Image-Turbo: the checker rejects its id, and its recipe copy stays readable for the card', () => {
+    const turbo = JSON.parse(fs.readFileSync(path.join(RECIPES, 'ernie-image-turbo.json'), 'utf8')) as Recipe;
+    expect(turbo.id).toBe('ernie-image-turbo');
+    expect(RECIPE_TO_CARD['ernie-image-turbo']).toBeUndefined();
+    const result = checkModel('ernie-image-turbo', ['-p', 'a lighthouse']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/Unknown model "ernie-image-turbo"/);
+  });
+
   it.each(Object.keys(RECIPE_TO_CARD))('checks recipe %s when its size multiple or frame rule is broken (the checker takes the recipe constraints)', id => {
     const recipe = recipes().find(item => item.id === id)!;
     const { card, mode, extra } = RECIPE_TO_CARD[id]!;
@@ -531,4 +578,54 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     }
   });
 
+});
+
+// VID-1 offers Wan 2.2 TI2V-5B as its main video entry. The checker covers it under its own id, from the Numbers
+// table of models/wan22-a14b.md: grid 32 (pinned recipe wan22-ti2v-5b.json, maker vae_stride times patch_size),
+// the maker's two supported sizes, 4n+1 frames, 24 fps, and one dense model (no high-noise file).
+describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
+  const run = (size: string, frames: string, fps = '24', more: string[] = [], mode = 't2v') => {
+    const [width, height] = size.split('x');
+    const result = checkModel('wan22-ti2v-5b', ['-M', 'vid_gen', '-p', 'a lighthouse at dusk', '--diffusion-model', 'wan2.2_ti2v_5B.gguf',
+      '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
+    // An unknown id exits 2 with empty lists; no assertion below may pass on that.
+    expect(result.parsed, result.stderr).not.toBeNull();
+    return result;
+  };
+
+  it.each(['1280x704', '704x1280'])('passes the maker size %s at the maker clip length and frame rate with no block and no warning', size => {
+    const result = run(size, '121');
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it('warns size-unusual, without blocking, on 832x480 at 49 frames: on the grid of 32 but off the maker list', () => {
+    const result = run('832x480', '49');
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual(['size-unusual']);
+  });
+
+  it('blocks a size off the grid of 32 that the A14B grid of 16 would accept, and a frame count off 4n+1', () => {
+    expect(run('1280x720', '121').block).toContain('size-multiple');
+    expect(run('1280x704', '120').block).toContain('frames-rule');
+  });
+
+  it('warns fps-unusual at the A14B rate of 16 fps, and not at 24', () => {
+    expect(run('1280x704', '121', '16').warn).toContain('fps-unusual');
+    expect(run('1280x704', '121', '16').block).toEqual([]);
+    expect(run('1280x704', '121', '24').warn).not.toContain('fps-unusual');
+  });
+
+  it('does not ask for a high-noise file (one dense model), and takes a start image in image-to-video', () => {
+    expect(run('1280x704', '121').block).toEqual([]);
+    const i2v = run('1280x704', '121', '24', ['-i', 'first.png'], 'i2v');
+    expect(i2v.block, i2v.stdout).toEqual([]);
+  });
+
+  it('still requires -M vid_gen', () => {
+    const result = checkModel('wan22-ti2v-5b', ['-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24']);
+    expect(result.status).toBe(1);
+    expect(result.block).toContain('video-mode-missing');
+  });
 });

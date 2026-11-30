@@ -26,7 +26,7 @@ Input: the model (a card under `references/models/`, or the stack entry's `promp
 ## Step-by-Step Runbook
 
 1. **Card.** Open the model's card in `references/models/` (the stack entry's `promptGuide` names it). No card yet: say so, follow [references/principles.md](references/principles.md) and take no number from memory.
-2. **Mode.** Pick the mode file in `references/modes/` (text-to-image, edit, image-to-video, first-last-frame and the rest) and follow its phrasing rule.
+2. **Mode.** Pick the mode file in `references/modes/` and follow its phrasing rule.
 3. **Size and frames.** Take the bucket, multiple, frame rule and fps from the card and [references/sizes.md](references/sizes.md); map the placement to the nearest bucket and crop.
 4. **Expand.** For natural-language models always expand the prompt with the maker's rules in [references/expand-prompt.md](references/expand-prompt.md), using [references/vocabulary.md](references/vocabulary.md); "use my prompt as written" is always possible. English by default; a Chinese prompt is only a retry on a model whose maker recommends it, with the English translation shown.
 5. **Show.** Show the expanded prompt before every video run and before image batches of more than four; a single image goes ahead.
@@ -36,12 +36,12 @@ Input: the model (a card under `references/models/`, or the stack entry's `promp
 ## Code & Config Exemplars
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model wan22-a14b --mode t2v -- -M vid_gen -p "<expanded prompt>" -W 832 -H 480 --video-frames 81 --fps 16 --diffusion-model <low-noise file> --high-noise-diffusion-model <high-noise file>
+node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model z-image-turbo -- -p "<expanded prompt>" -W 1024 -H 1024 --steps 8 --cfg-scale 1 --sampling-method euler
 ```
 
 Read [examples/worked-example.md](examples/worked-example.md) for one expansion and one blocked command line.
 
-Cards: `references/models/z-image-turbo.md`, `references/models/flux2-klein-4b.md`, `references/models/qwen-image.md`, `references/models/qwen-image-edit.md`, `references/models/sdxl.md`, `references/models/wan22-a14b.md`, `references/models/wan21-1-3b.md`, `references/models/ltx25.md`.
+Cards: `references/models/z-image-turbo.md`, `references/models/flux2-klein-4b.md`, `references/models/qwen-image.md`, `references/models/qwen-image-edit.md`, `references/models/sdxl.md`, `references/models/wan22-a14b.md`, `references/models/wan21-1-3b.md`, `references/models/ltx25.md`, `references/models/chroma.md`, `references/models/ernie-image.md`, `references/models/longcat-image.md`.
 Modes: `references/modes/t2i.md`, `references/modes/i2i.md`, `references/modes/inpaint-outpaint.md`, `references/modes/edit-single.md`, `references/modes/edit-multi-ref.md`, `references/modes/control.md`, `references/modes/upscale.md`, `references/modes/transparent-rgba.md`, `references/modes/t2v.md`, `references/modes/i2v.md`, `references/modes/first-last-frame.md`, `references/modes/reference-to-video.md`, `references/modes/video-edit-vace.md`, `references/modes/speech-to-video.md`, `references/modes/video-with-audio.md`, `references/modes/multi-shot.md`.
 
 Anti-patterns, with reasons:

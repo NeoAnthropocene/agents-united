@@ -119,6 +119,23 @@ const MODELS = Object.freeze({
     requiresWanPair: true,
   }),
 
+  // Card: references/models/wan22-a14b.md, section "TI2V-5B" (the VID-1 stack's promptGuide target).
+  // [S9] https://raw.githubusercontent.com/Wan-Video/Wan2.2/1ea34ff48f87168174e12956e200b1d908b1c5ff/wan/configs/wan_ti2v_5B.py (sample_fps, vae_stride times patch_size);
+  // [S12] .../wan/configs/__init__.py SUPPORTED_SIZES for ti2v-5B; recipe wan22-ti2v-5b.json (size_multiple 32, frame_step 4, frame_offset 1).
+  // One dense model: no high-noise file. A size off the grid fails (block); a size off the maker's two sizes or a rate other than the maker's warns.
+  'wan22-ti2v-5b': Object.freeze({
+    video: true,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1280x704', '704x1280']),
+    sizeRange: null,
+    framesRule: Object.freeze({ mod: 4, rem: 1, label: '4n+1' }),
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    fps: 24,
+  }),
+
   // Card: references/models/wan21-1-3b.md | [S4] https://github.com/Wan-Video/Wan2.1, Apache-2.0;
   // [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/wan.md, MIT, read 2026-11-30; recipes wan22-t2v.json, wan22-i2v.json, wan21-t2v.json (size_multiple 16, frame_step 4, frame_offset 1) in tests/fixtures/sdcpp-recipes/master-1117-0d71f96.
   // Multiple 16, 480p buckets (1.3B is stable only at 480p), and 4n+1 frames rule are verified.
@@ -146,6 +163,48 @@ const MODELS = Object.freeze({
     buckets: null,
     sizeRange: null,
     framesRule: Object.freeze({ mod: 8, rem: 1, label: '8n+1' }),
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // PRM-2 batch 1. Card: references/models/chroma.md (sources there, read 2026-11-30). No size multiple (the pinned recipe chroma.json has none)
+  // and no buckets (the maker lists none); the negative prompt is used.
+  chroma: Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/ernie-image.md (sources there, read 2026-11-30). The base model only: multiple 16 from the pinned recipe
+  // ernie-image.json; the seven sizes the maker's card lists. ERNIE-Image-Turbo (guidance 1, negative prompt ignored) is not covered.
+  'ernie-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1024x1024', '848x1264', '1264x848', '768x1376', '1376x768', '896x1200', '1200x896']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/longcat-image.md (sources there, read 2026-11-30). No size multiple (the pinned recipe longcat-image.json has
+  // none) and no bucket list (the maker gives one example size only); the negative prompt is used.
+  'longcat-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
   }),
@@ -533,6 +592,13 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
         });
       }
     }
+  }
+
+  if (spec.fps !== undefined && parsed.fps !== undefined && Number(parsed.fps) !== spec.fps) {
+    warn.push({
+      rule: 'fps-unusual',
+      message: `--fps ${parsed.fps} differs from the maker's ${spec.fps} fps; the clip plays at a different speed and length than the model was trained for.`,
+    });
   }
 
   if (spec.video && parsed.fps === undefined && !parsed.missingKeys.has('fps')) {

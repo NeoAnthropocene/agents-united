@@ -38,6 +38,10 @@ const CARDS: Record<string, string> = {
   'wan22-a14b': 'Wan 2.2',
   'wan21-1-3b': 'Wan 2.1 1.3B',
   ltx25: 'LTX-2.5',
+  // PRM-2 batch 1: natural-language text-to-image with a real negative prompt.
+  chroma: 'Chroma',
+  'ernie-image': 'ERNIE-Image',
+  'longcat-image': 'LongCat-Image',
 };
 
 function section(text: string, heading: string): string {
@@ -61,7 +65,7 @@ describe('generative-media-prompting: shape', () => {
     expect(fs.existsSync(path.join(LAID_OUT_DIR, SKILL))).toBe(true);
   });
 
-  it('has the five references, the hosted pointer, all sixteen mode files and the eight cards of D48', () => {
+  it('has the five references, the hosted pointer, all sixteen mode files, the eight cards of D48 and the PRM-2 cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
     expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
     expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(Object.keys(CARDS).map(card => `${card}.md`).sort());
@@ -137,6 +141,13 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     expect(rows.length).toBeGreaterThan(0);
     const defined = new Map([...sources.matchAll(/^- \[(S\d+)\] (.+)$/gm)].map(match => [match[1], match[2]]));
     for (const [id, line] of defined) expect(line, id).toMatch(/read 2026-\d\d-\d\d/);
+    // PRM-2 review: every web source names its commit or sha (or is the pinned runtime), and the card says what it left out.
+    for (const [id, line] of defined) {
+      const url = /https:\/\/\S+/.exec(line)?.[0];
+      expect(url, `${id} names no URL`).toBeDefined();
+      if (url) expect(/[0-9a-f]{40}/.test(url) || /^https:\/\/(arxiv\.org|docs\.)/.test(url), `${id}: ${url} names no commit or sha`).toBe(true);
+    }
+    expect(sources, 'a "- Left out:" line').toMatch(/^- Left out: /m);
     // D50: every source was read first-hand by this work; no second-hand or unchecked source ships (PRM-1 review).
     expect(sources).not.toMatch(/via web search|not re-read|not re-checked|fb226da/i);
     expect(text()).not.toMatch(/not re-checked at master-1117-0d71f96/);
@@ -148,6 +159,40 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     // Outside the Numbers table, a card states no size, step, cfg, frame or fps number of its own.
     const rest = text().replace(numbers, '').replace(sources, '');
     expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
+  });
+});
+
+// Codex review of PRM-2: each recipe value a card quotes is the value in that recipe's pinned copy, row by row,
+// so swapping the base and Turbo numbers, or citing the wrong recipe, fails.
+describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
+  const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes', RUNTIME_TAG);
+  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale']> = [
+    ['chroma', 'Steps', 'chroma', 'steps'],
+    ['chroma', 'CFG scale', 'chroma', 'cfg_scale'],
+    ['ernie-image', 'Steps, base ERNIE-Image', 'ernie-image', 'steps'],
+    ['ernie-image', 'Steps, ERNIE-Image-Turbo', 'ernie-image-turbo', 'steps'],
+    ['ernie-image', 'CFG scale, base ERNIE-Image', 'ernie-image', 'cfg_scale'],
+    ['ernie-image', 'CFG scale, ERNIE-Image-Turbo', 'ernie-image-turbo', 'cfg_scale'],
+    ['longcat-image', 'Steps', 'longcat-image', 'steps'],
+    ['longcat-image', 'CFG scale', 'longcat-image', 'cfg_scale'],
+    ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'steps'],
+    ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'cfg_scale'],
+  ];
+  it('the Wan 2.2 card, the VID-1 promptGuide target, has a TI2V-5B section that names its checker id', () => {
+    const card = read(path.join(REFS, 'models', 'wan22-a14b.md'));
+    const ti2v = section(card, 'TI2V-5B');
+    expect(ti2v).toContain('--model wan22-ti2v-5b');
+    expect(ti2v).toMatch(/never `--high-noise-diffusion-model`/);
+    expect(card).not.toMatch(/does not check TI2V-5B/);
+  });
+  it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
+    const value = (JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as { defaults: Record<string, number> }).defaults[key];
+    expect(value, `${recipe}.json defaults.${key}`).toBeDefined();
+    const numbers = section(read(path.join(REFS, 'models', `${card}.md`)), 'Numbers');
+    const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
+    expect(row, `${card} has a "${label}" row`).toBeDefined();
+    const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
+    expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
   });
 });
 

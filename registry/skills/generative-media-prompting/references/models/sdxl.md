@@ -46,6 +46,7 @@ Active: SDXL base 1.0 uses classifier-free guidance (`-n`), unlike distilled SDX
 
 ## Sources
 
+- Left out: a sampler and a guidance scale, which the maker's card does not state.
 - [S1] https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/raw/462165984030d82259a11f4367a4eed129e94a7b/README.md, CreativeML Open RAIL++-M (licence named in the card), read 2026-11-30
 - [S2] https://arxiv.org/pdf/2307.01952, arXiv paper (licence of the paper text not checked), read 2026-11-30
 - [S3] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/sd.md, MIT, read 2026-11-30
