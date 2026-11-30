@@ -1970,6 +1970,74 @@
       "nextReview": "2026-12-06",
       "status": "candidate",
       "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
+    },
+    {
+      "id": "music-skill",
+      "kind": "git-commit",
+      "name": "owoevan-dev/music-skill",
+      "source": "https://github.com/owoevan-dev/music-skill",
+      "pin": {
+        "commit": "431c836883dabd5201dc1c0a7d1a9d3e291db629",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT AND GPL-3.0-or-later AND Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "431c836883dabd5201dc1c0a7d1a9d3e291db629"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team GAP (SND-2); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:50 UTC: commit equals tag v0.11.0 (published 2026-11-29T10:35:29Z) and default-branch HEAD (main); root licence MIT (LICENSE); skills/music-production/ holds SKILL.md, LICENSE (MIT), LICENSES/GPL-3.0-or-later.txt, requirements.txt, references/ (92 files), scripts/ (76 files) and assets/ (including assets/sadie2-d1/ Apache-2.0 with NOTICE.txt); SPDX scan found exactly two GPL-3.0-or-later scripts: scripts/surge_host.py and scripts/surgefx_host.py; THIRD_PARTY.md lists FluidSynth, FFmpeg, Surge XT and pedalboard as separate programs"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Holds two GPL-3.0-or-later files (scripts/surge_host.py and scripts/surgefx_host.py), so a bump re-checks SPDX headers across all scripts; repository first commit 2026-11-02 (27 days old at pinning); the pinned v0.11.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
+    },
+    {
+      "id": "sfx-skill",
+      "kind": "git-commit",
+      "name": "owoevan-dev/sfx-skill",
+      "source": "https://github.com/owoevan-dev/sfx-skill",
+      "pin": {
+        "commit": "56d2136d2f794402feefa82786bc94a0e02bf73f",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "56d2136d2f794402feefa82786bc94a0e02bf73f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team GAP (SND-2); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:50 UTC: commit equals tag v0.3.0 (published 2026-11-29T20:48:01Z) and default-branch HEAD (main); MIT throughout (root and skills/sound-effects/ LICENSE, no SPDX header in any script, LICENSES/music-production-MIT.txt); skills/sound-effects/ holds SKILL.md, LICENSE, LICENSES/, requirements.txt, references/ (7 files), scripts/ (60 files), examples/ (8 JSON projects) and assets/; network use only in scripts/sfxlib/fsd50k.py (opt-in FSD50K CC0 download)"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Repository first commit 2026-11-22 (7 days old at pinning); the pinned v0.3.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
     }
   ],
   "exemptions": [

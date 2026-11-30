@@ -1,0 +1,107 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "sound",
+  "entries": [
+    {
+      "id": "owoevan/music-production",
+      "source": "music-skill",
+      "path": "skills/music-production",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Composing original instrumental music locally with no generation model: editable notes, sampled instruments, stems, MIDI and game loops. Option C beside local generation.",
+      "notFor": "Singing, lyrics or speech; final mastering (audio-post-production owns the finished mix and mastering, so hand over stems).",
+      "licence": "MIT AND GPL-3.0-or-later AND Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "file-level-copyleft",
+      "licenceNote": "MIT for the Skill except scripts/surge_host.py and scripts/surgefx_host.py, which are GPL-3.0-or-later (full text in LICENSES/GPL-3.0-or-later.txt) and run as separate processes for the optional Surge XT parts. GPL-3.0-or-later is strong copyleft; the catalog asks its yes/no question for it as file-level-copyleft because the GPL code is confined to those two separate programs. assets/sadie2-d1/ is Apache-2.0 (a modified part of the SADIE II Database, University of York); keep its LICENSE.txt and NOTICE.txt with the files. Third-party notices, including the one references/drum-statistics.json asks copies to keep, sit in THIRD_PARTY.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "LICENSE",
+        "LICENSES/",
+        "requirements.txt",
+        "references/",
+        "scripts/",
+        "assets/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "needs": [
+        "python 3.10+ through uv with NumPy (hash-pinned requirements.txt)",
+        "FluidSynth 2.x and FFmpeg 6+ (system packages on Linux and macOS: a machine-wide install that needs the user's agreement; pinned portable builds on Windows)",
+        "sound banks (about 1 GB, about 12 GB with every bank, installed by group with fetch_soundbanks.py --only only after the user agrees)"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/bootstrap.py",
+          "scripts/excerpt.py",
+          "scripts/fetch_soundbanks.py",
+          "scripts/make_example.py",
+          "scripts/selfcheck.py",
+          "scripts/soundbank.py",
+          "scripts/studio.py",
+          "scripts/surge_host.py",
+          "scripts/surgefx_host.py",
+          "scripts/musiclib/surge.py",
+          "scripts/musiclib/surgefx.py"
+        ]
+      },
+      "neighbours": [
+        "audio-generation",
+        "audio-post-production",
+        "sound-design-direction",
+        "audiovisual-review"
+      ],
+      "modality": "sound"
+    },
+    {
+      "id": "owoevan/sound-effects",
+      "source": "sfx-skill",
+      "path": "skills/sound-effects",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Game and app sound effects as editable layers, variants, loops, an audition page and engine exports, CPU only. Option C beside local generation.",
+      "notFor": "Speech or music (use owoevan/music-production), a runtime audio engine, or the final mix (audio-post-production).",
+      "licenceNote": "MIT. Keep LICENSES/music-production-MIT.txt with the files. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "LICENSE",
+        "LICENSES/",
+        "requirements.txt",
+        "references/",
+        "scripts/",
+        "examples/",
+        "assets/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "needs": [
+        "python 3.10+ through uv with NumPy",
+        "FFmpeg (optional)",
+        "FSD50K CC0 sample selection (optional: 2.9 GB download, about 7.2 GB on disk, only after the user agrees)"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/sfx.py",
+          "scripts/sfxkit.py",
+          "scripts/sfxlib/fsd50k.py",
+          "scripts/sfxlib/mpbridge.py"
+        ]
+      },
+      "neighbours": [
+        "audio-generation",
+        "audio-post-production",
+        "sound-design-direction",
+        "audiovisual-review"
+      ],
+      "modality": "sound"
+    }
+  ]
+}

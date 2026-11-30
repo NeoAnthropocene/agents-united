@@ -243,6 +243,24 @@
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
       "cadence": "monthly"
+    },
+    "music-skill": {
+      "repo": "owoevan-dev/music-skill",
+      "commit": "431c836883dabd5201dc1c0a7d1a9d3e291db629",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "sfx-skill": {
+      "repo": "owoevan-dev/sfx-skill",
+      "commit": "56d2136d2f794402feefa82786bc94a0e02bf73f",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
     }
   }
 }
