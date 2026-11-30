@@ -37,7 +37,7 @@ import {
 } from './lib.mjs';
 import { DISK_FACTOR, conversionBytes, convertedBytes, pickEntry3d, validate3dEntry } from './fit-3d.mjs';
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
-import { fileTarget } from './lib.mjs';
+import { fileTarget, targetKey } from './lib.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
 const VENV_TIMEOUT_MS = 10 * 60 * 1000;
@@ -65,12 +65,6 @@ const refuse = message => ({ code: 2, out: '', err: `refused: ${message}\n` });
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isCount = v => Number.isInteger(v) && v >= 0;
 const isText = v => typeof v === 'string' && v.trim() !== '';
-/**
- * The collision key of a target, as lib.mjs: Windows drops a trailing dot or space per segment, Windows and macOS ignore case, and
- * a composed and a decomposed spelling are one name (NFC). Copied from lib.mjs, where `targetKey` is not exported yet:
- * switch to the shared export when lib.mjs offers one.
- */
-const targetKey = rel => String(rel).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/').toLowerCase().normalize('NFC');
 const RESERVED_NAME = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
 /** The first problem of one name or relative path as Windows and the shared target rule see it, or null. */
 function nameProblem(rel) {

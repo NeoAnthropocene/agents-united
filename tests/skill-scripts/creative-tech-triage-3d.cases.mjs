@@ -310,7 +310,7 @@ test('D34 case 3, A covers all and D partial: A is marked (only the photo route 
   assert.equal(mark((await run(t, 'nvidia-8', '3d-realistic', [], file)).result), 'A');
 });
 
-test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', { todo: 'disputed: the shared rule marks a partial A here; the orchestrator settles (the shipped stack cannot produce this case: D covers every 3D need)' }, async t => {
+test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', async t => {
   const file = writeJson(useDir(t), 'd-partial.json', dPartial());
   const { result } = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
   assert.equal(mark(result), 'D');
@@ -389,4 +389,14 @@ test('hand-off: 3d-asset-review receives a generated mesh the same way it receiv
   assert.match(ref, /goes to `3d-asset-review` exactly as a coded GLB does: the same `inspect-glb\.mjs` run, the same four budgets/);
   const evals = readJson(fileURLToPath(new URL('../../registry/skills/3d-asset-review/evals/evals.json', import.meta.url))).evals;
   assert.ok(evals.some(e => /trellis\.cpp/.test(e.prompt) && /exactly as a coded GLB/.test(e.expected_output)));
+});
+
+test('D34 case 5, neither A nor D covers all but a connected service does: the service is marked, ahead of a partial D', async t => {
+  const stack = dPartial();
+  stack.entries.push({ id: '3d.b.test-service', option: 'B', label: 'Test 3D service', tasks: ['3d-scene', '3d-from-image', '3d-realistic'], server: 'test3d', connectStep: 'connect the test service' });
+  const file = writeJson(useDir(t), 'b-covers.json', stack);
+  const connected = await run(t, 'nvidia-8', '3d-scene,3d-realistic', ['--connected', 'test3d'], file);
+  assert.equal(mark(connected.result), 'B');
+  const notConnected = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
+  assert.equal(mark(notConnected.result), 'D', 'not connected: coding first, D even partial');
 });
