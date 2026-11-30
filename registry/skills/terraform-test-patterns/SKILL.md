@@ -10,9 +10,9 @@ activation:
     - '**/*.tftest.hcl'
     - '**/*.tftest.json'
     - '**/*.tf'
-    - '**/.github/workflows/*.yml'
-    - '**/.github/workflows/*.yaml'
-    - '**/.gitlab-ci.yml'
+    - '.github/workflows/*.yml'
+    - '.github/workflows/*.yaml'
+    - '.gitlab-ci.yml'
 metadata:
   author: HashiCorp / agents-united
   version: 2.0.0

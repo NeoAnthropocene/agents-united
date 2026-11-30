@@ -8,8 +8,10 @@ import { validateSkillKeys } from '../src/core/skill-keys.ts';
 import { checkSkillLayout, LAID_OUT_DIR } from './helpers/skill-layout.ts';
 
 /**
- * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batch 1. A Skill is scoped only when it is about
- * one file family and a user has no need of it before such a file exists. Only the frontmatter changes: the Claude projection's body is
+ * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batch 1. The maintainer's rule of 2026-11-30: a
+ * Skill is scoped only when its globs cover every file family its own description, triggers and examples name, and its meaning is not
+ * changed to fit (a model-only Skill stays model-only). What remains, recorded in ADR 0087's consequences: with no matching file in play
+ * (an empty project, pure planning) a model-only scoped Skill cannot be reached. Only the frontmatter changes: the Claude projection's body is
  * compared with the canonical body below, and the commit diff touches the frontmatter only. Whether a Host really scopes by these paths is unverified
  * (release gate "Host claims"); these tests pin the projections only.
  */
@@ -24,9 +26,11 @@ const BATCH: Record<string, string[]> = {
     '**/*.tftest.hcl', // SKILL.md "Creating or reviewing `*.tftest.hcl` / `*.tftest.json` files."; the test layout `tests/*_unit_test.tftest.hcl`
     '**/*.tftest.json', // the same trigger
     '**/*.tf', // "A module change that needs unit (plan) or integration (apply) coverage."; references/test-syntax.md main.tf, variables.tf, outputs.tf
-    '**/.github/workflows/*.yml', // "Adding Terraform tests to a CI pipeline"; references/ci-cd.md "## GitHub Actions"
-    '**/.github/workflows/*.yaml', // the same, the other extension GitHub Actions reads
-    '**/.gitlab-ci.yml', // references/ci-cd.md "## GitLab CI"
+    // CI files are matched at the root only: GitHub Actions and GitLab CI read them only there, and whether `**/` also matches zero folders
+    // (a root file) is not documented on every Host.
+    '.github/workflows/*.yml', // "Adding Terraform tests to a CI pipeline"; references/ci-cd.md "## GitHub Actions"
+    '.github/workflows/*.yaml', // the same, the other extension GitHub Actions reads
+    '.gitlab-ci.yml', // references/ci-cd.md "## GitLab CI"
   ],
 };
 
@@ -39,9 +43,10 @@ const split = (raw: string): { meta: Record<string, unknown>; body: string } => 
 describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5 batch 1, wide globs)', (name, globs) => {
   const canonical = `skills/${name}/SKILL.md`;
 
-  it('declares exactly these activation.paths and no other host-neutral key, and passes the key validator and the layout gate', () => {
+  it('declares exactly these activation.paths and no other host-neutral key, keeps disable-slash-command, and passes the key validator (and the layout gate once laid out)', () => {
     const { meta } = split(read(name));
     expect(meta.activation).toEqual({ paths: globs });
+    expect(meta['disable-slash-command']).toBe(true);
     for (const key of ['invocation', 'tools', 'arguments', 'argumentHint', 'run', 'liveContext']) expect(Object.hasOwn(meta, key), key).toBe(false);
     expect(validateSkillKeys(meta)).toEqual([]);
     // The layout gate (ADR 0040) holds a Skill once it is laid out; laying one out rewrites its description and adds evals, a change of
@@ -54,6 +59,7 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5 batch 1, wide gl
     const projected = ClaudeProjector.renderSkill(raw, canonical).content.replace(/\r\n/g, '\n');
     const { meta, body } = split(projected);
     expect(meta.paths).toEqual(globs);
+    expect(meta['user-invocable']).toBe(false);
     expect(meta.activation).toBeUndefined();
     // The projection adds its managed marker as the first body line; everything after it is the canonical body.
     expect(body.replace(/^<!-- managed-by: agents-united[^\n]*-->\n/, '').trim()).toBe(split(raw).body.trim());
@@ -68,6 +74,7 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5 batch 1, wide gl
     const cline = companionPathRule(name, globs, 'cline');
     expect(cline.relPath).toBe(`.cline/rules/skill-${name}-activation.md`);
     expect(YAML.parse(/^---\n([\s\S]*?)\n---/.exec(cline.content)![1])).toEqual({ paths: globs });
+    // The path is relative to the store; the installer writes it under `.agents/` (pinned in tests/skill-host-neutral-keys-cline-antigravity.test.ts).
     const antigravity = companionPathRule(name, globs, 'antigravity');
     expect(antigravity.relPath).toBe(`rules/skill-${name}-activation.md`);
     expect(YAML.parse(/^---\n([\s\S]*?)\n---/.exec(antigravity.content)![1])).toEqual({ trigger: 'glob', globs: globs.join(',') });
@@ -82,7 +89,7 @@ describe('a glob cannot break the Antigravity globs line (KEY-5)', () => {
     expect(globs.join(',').split(',')).toEqual(globs);
   });
 
-  it('writes a brace without a comma, a double quote or an apostrophe as a YAML string that parses back unchanged', () => {
+  it('serialises a brace without a comma, a double quote or an apostrophe as a YAML string that parses back unchanged (how a Host parses it is unverified)', () => {
     const odd = ['**/*.{tf}', 'docs/"quoted"/*.md', "it's/*.md"];
     for (const glob of odd) expect(validateSkillKeys({ activation: { paths: [glob] } }), glob).toEqual([]);
     const rule = companionPathRule('x', odd, 'antigravity');
