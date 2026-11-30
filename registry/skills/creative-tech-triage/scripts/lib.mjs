@@ -752,14 +752,15 @@ export function fsDeps() {
 // ------------------------------------------------------------------------------------------------ archive listing
 
 /**
- * Why one archive member could write outside the build folder, or null when its path is plain and relative. Backslashes count as
- * separators (Windows tools read them so); `.` segments are harmless; a trailing dot or space is a Windows alias and is refused.
+ * Why one archive member could write outside the build folder, or null when its path is plain and relative. Backslashes are
+ * refused; `.` segments are harmless; a trailing dot or space is a Windows alias and is refused.
  */
 export function memberProblem(member) {
   const name = String(member?.name ?? '');
   if (!['file', 'dir', 'symbolic link', 'hard link'].includes(member?.type)) return `${cleanLabel(name)} is a ${member?.type ?? 'member of unknown type'}`;
   if (name === '' || /[\x00-\x1f]/.test(name)) return 'a member has an empty or unreadable name';
-  const p = name.replace(/\\/g, '/');
+  if (name.includes('\\')) return `${cleanLabel(name)} contains a backslash, which some Windows zip tools write; tell the lead so the stack can pin a build without it, and pick another option meanwhile`;
+  const p = name;
   if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) return `${cleanLabel(name)} is an absolute path`;
   const segs = p.split('/').filter((s, i, all) => !(s === '' && i === all.length - 1));
   if (segs.some(s => s === '..')) return `${cleanLabel(name)} climbs out of the folder`;
@@ -771,32 +772,56 @@ export function memberProblem(member) {
 
 /** A member path as plain segments ("./a//b/" -> ["a", "b"]). */
 const memberSegments = name => String(name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
-/** Paths compare without case: Windows and macOS file systems usually ignore it. */
+/** Folded paths detect name collisions only; actual link resolution uses exact spellings. */
 const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
 
 /**
  * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
  * A link passes only when it cannot make anything land outside the build folder:
  * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
- *   folder, does not pass through another link of the archive, and its own path holds no backslash;
- * - no member is written through a symbolic link (compared without case);
+ *   folder once every link on its way is followed (a chain of links is fine, a cycle is not);
+ * - no member is written through a symbolic link;
  * - a hard link names a regular file listed before it, spelled exactly (case included);
  * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
- * `existingLinks` are the links already on disk in the build folder (`{ name, target }`, relative to it); an incoming link may not chain
- * through one of them, and none of them may pass through an incoming link.
+ * `existingLinks` contains paths already on disk (`{ name, target? }`, with targets relative to each link's parent); these detect
+ * target spelling aliases and known links join the graph, so an existing escape route refuses the archive.
  */
 export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
   const files = new Set();
   const placed = new Map();
   const symlinks = [];
+  const knownNamesByFold = new Map();
+  const collisionNamesByFold = new Map();
+  const registerName = (segs, display) => {
+    for (let i = 1; i <= segs.length; i += 1) {
+      const exact = segs.slice(0, i).join('/');
+      const folded = foldKey(segs.slice(0, i));
+      const earlier = collisionNamesByFold.get(folded);
+      if (earlier && earlier !== exact) return `${cleanLabel(display)} collides with ${cleanLabel(earlier)} by spelling`;
+      collisionNamesByFold.set(folded, exact);
+      if (!knownNamesByFold.has(folded)) knownNamesByFold.set(folded, new Set());
+      knownNamesByFold.get(folded).add(exact);
+    }
+    return null;
+  };
+  const rememberName = segs => {
+    for (let i = 1; i <= segs.length; i += 1) {
+      const exact = segs.slice(0, i).join('/');
+      const folded = foldKey(segs.slice(0, i));
+      if (!knownNamesByFold.has(folded)) knownNamesByFold.set(folded, new Set());
+      knownNamesByFold.get(folded).add(exact);
+    }
+  };
   for (const m of members) {
     const problem = memberProblem(m);
     if (problem) return problem;
     const segs = memberSegments(m.name);
     const exact = segs.join('/');
     const slot = foldKey(segs);
+    const alias = registerName(segs, m.name);
+    if (alias) return alias;
     const before = placed.get(slot);
     if (before && !(before.type === 'dir' && m.type === 'dir' && before.exact === exact)) return `${cleanLabel(m.name)} lands on the same place as an earlier member`;
     placed.set(slot, { type: m.type, exact });
@@ -812,38 +837,89 @@ export function archiveProblem(members, existingLinks = []) {
       if (!files.has(parts.join('/'))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
       continue;
     }
-    if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
-    const resolved = segs.slice(0, -1);
-    for (const part of parts) {
-      if (part === '..') {
-        if (!resolved.length) return `${cleanLabel(m.name)} is a link that points outside the folder`;
-        resolved.pop();
-      } else resolved.push(part);
-    }
-    symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
+    symlinks.push({ name: m.name, key: exact, parent: segs.slice(0, -1), parts });
   }
-  const linkKeys = new Set([...existingLinks.map(l => foldKey(memberSegments(l.name))), ...symlinks.map(l => l.key)]);
-  for (const l of symlinks) {
-    // A target that passes through another link on the way could compose an escape (a/up -> .., a/esc -> up/..).
-    const walk = [...l.parent];
-    for (const part of l.parts) {
-      if (part === '..') walk.pop(); else walk.push(part);
-      if (walk.length && linkKeys.has(foldKey(walk))) return `${cleanLabel(l.name)} is a link whose target passes through another link`;
-    }
-  }
-  // An existing link whose target passes where an incoming link goes would change meaning once that link is written
-  // (a -> d1/d2/.. is d1 until d1/d2 becomes a link to ..).
-  const incoming = new Map(symlinks.map(l => [l.key, l.name]));
   for (const l of existingLinks) {
-    if (typeof l.target !== 'string' || l.target === '') continue;
-    const walk = memberSegments(l.name).slice(0, -1);
-    for (const part of l.target.replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.')) {
-      if (part === '..') walk.pop(); else walk.push(part);
-      if (walk.length && incoming.has(foldKey(walk))) return `${cleanLabel(incoming.get(foldKey(walk)))} is a link that an existing link of the folder passes through`;
+    if (typeof l?.name !== 'string') continue;
+    const problem = memberProblem({ name: l.name, type: 'file' });
+    if (problem) return `an existing path ${problem}`;
+    const segs = memberSegments(l.name);
+    if (typeof l.target === 'string') {
+      const alias = registerName(segs, l.name);
+      if (alias) return alias;
+    } else {
+      rememberName(segs);
     }
+  }
+
+  // The combined link graph uses exact names; folded keys only detect ambiguous spellings.
+  const graph = new Map();
+  for (const l of existingLinks) {
+    if (typeof l?.name !== 'string' || typeof l.target !== 'string') continue;
+    if (l.target === '' || /[\\\x00-\x1f]/.test(l.target)) return `${cleanLabel(l.name)} is an existing link with an unreadable target`;
+    const parts = l.target.split('/').filter(s => s !== '' && s !== '.');
+    if (parts.some(s => s !== '..' && /[. ]$/.test(s))) return `${cleanLabel(l.name)} is an existing link to a name Windows would rename`;
+    const segs = memberSegments(l.name);
+    if (segs.length) graph.set(segs.join('/'), { name: l.name, key: segs.join('/'), parent: segs.slice(0, -1), parts });
+  }
+  for (const l of symlinks) graph.set(l.key, l);
+  const resolved = new Map();
+  let work = 0;
+  const resolve = root => {
+    const active = new Set([root.key]);
+    const stack = [{ link: root, parts: root.parts, index: 0, hops: 1 }];
+    let cur = [...root.parent];
+    while (stack.length) {
+      if (++work > 10000) return { error: 'work limit' };
+      const frame = stack[stack.length - 1];
+      if (frame.index >= frame.parts.length) {
+        resolved.set(frame.link.key, { path: [...cur], hops: frame.hops });
+        active.delete(frame.link.key);
+        stack.pop();
+        if (stack.length) {
+          stack[stack.length - 1].hops += frame.hops;
+          if (stack[stack.length - 1].hops > 40) return { error: 'hop limit' };
+        }
+        continue;
+      }
+      const part = frame.parts[frame.index++];
+      if (part === '..') {
+        if (!cur.length) return { error: 'outside' };
+        cur.pop();
+        continue;
+      }
+      cur.push(part);
+      const exact = cur.join('/');
+      const aliases = knownNamesByFold.get(foldKey(cur));
+      if (aliases && (aliases.size > 1 || !aliases.has(exact))) return { error: 'spelling' };
+      const hit = graph.get(exact);
+      if (!hit) continue;
+      if (active.has(hit.key)) return { error: 'cycle' };
+      const cached = resolved.get(hit.key);
+      if (cached) {
+        frame.hops += cached.hops;
+        if (frame.hops > 40) return { error: 'hop limit' };
+        cur = [...cached.path];
+        continue;
+      }
+      if (frame.hops >= 40) return { error: 'hop limit' };
+      active.add(hit.key);
+      cur = [...hit.parent];
+      stack.push({ link: hit, parts: hit.parts, index: 0, hops: 1 });
+    }
+    return { path: cur };
+  };
+  for (const link of graph.values()) {
+    if (resolved.has(link.key)) continue;
+    const result = resolve(link);
+    if (result.error === 'outside') return `${cleanLabel(link.name)} is a link that points outside the folder`;
+    if (result.error === 'cycle') return `${cleanLabel(link.name)} is a link in a cycle of links`;
+    if (result.error === 'spelling') return `${cleanLabel(link.name)} is a link to a path that exists only under a different spelling`;
+    if (result.error === 'hop limit') return `${cleanLabel(link.name)} exceeds the link hop limit`;
+    if (result.error === 'work limit') return 'the archive exceeds the link graph work limit';
   }
   for (const m of members) {
-    const key = foldKey(memberSegments(m.name));
+    const key = memberSegments(m.name).join('/');
     const through = symlinks.find(l => key !== l.key && key.startsWith(`${l.key}/`));
     if (through) return `${cleanLabel(m.name)} would be written through the link ${cleanLabel(through.name)}`;
   }
@@ -895,6 +971,39 @@ function zipExtras(extra) {
   return out;
 }
 
+/**
+ * One header's sizes with its Zip64 field applied: `fields` holds the 32-bit values (size, comp and, in the directory, offset); each
+ * 0xffffffff is replaced from the 0x0001 data in order (size, compressed size, offset). A local header carries both sizes whenever
+ * either is a sentinel. null when the field is missing, too short or holds a number that is not a safe integer.
+ */
+function zipEffective(fields, data, central) {
+  const out = { ...fields };
+  const order = central ? ['size', 'comp', 'offset'] : ['size', 'comp'];
+  const wanted = central ? order.filter(k => fields[k] === 0xffffffff) : (fields.size === 0xffffffff || fields.comp === 0xffffffff ? order : []);
+  if (!wanted.length) return out;
+  if (!data || data.length < wanted.length * 8) return null;
+  for (const [i, key] of wanted.entries()) {
+    const v = data.readBigUInt64LE(i * 8);
+    if (v > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    out[key] = Number(v);
+  }
+  return out;
+}
+
+/** True when a data descriptor (signed or unsigned, 4- or 8-byte sizes when the local header holds a Zip64 field) at `at` repeats the directory's CRC and sizes. */
+function zipDescriptorMatches(fd, at, crc, central, wide) {
+  const bytes = readAt(fd, at, 4 + 4 + (wide ? 16 : 8));
+  for (const start of [0, 4]) {
+    if (start === 4 && (bytes.length < 4 || bytes.readUInt32LE(0) !== 0x08074b50)) continue;
+    const need = start + 4 + (wide ? 16 : 8);
+    if (bytes.length < need) continue;
+    const comp = wide ? bytes.readBigUInt64LE(start + 4) : BigInt(bytes.readUInt32LE(start + 4));
+    const size = wide ? bytes.readBigUInt64LE(start + 12) : BigInt(bytes.readUInt32LE(start + 8));
+    if (bytes.readUInt32LE(start) === crc && comp === BigInt(central.comp) && size === BigInt(central.size)) return true;
+  }
+  return false;
+}
+
 /** The Zip64 end record and its locator, read at the 20 bytes before the end record. null: none there. A string: why it is refused. */
 function zipZip64(fd, eocdAbs, legacy) {
   if (eocdAbs < 20) return null;
@@ -902,10 +1011,12 @@ function zipZip64(fd, eocdAbs, legacy) {
   if (loc.length < 20 || loc.readUInt32LE(0) !== 0x07064b50) return null;
   const where = Number(loc.readBigUInt64LE(8));
   if (loc.readUInt32LE(4) !== 0 || loc.readUInt32LE(16) !== 1) return 'a zip64 locator for more than one disk';
-  // The record sits directly before its locator and holds nothing but the fixed fields.
-  if (!Number.isSafeInteger(where) || where + 56 !== eocdAbs - 20) return 'a zip64 record that is not where its locator says';
+  // The record sits directly before its locator; its declared length (the fixed 44 bytes plus any extensible data) must fill the gap exactly.
+  if (!Number.isSafeInteger(where) || where < 0 || where + 56 > eocdAbs - 20) return 'a zip64 record that is not where its locator says';
   const z = readAt(fd, where, 56);
-  if (z.length < 56 || z.readUInt32LE(0) !== 0x06064b50 || z.readBigUInt64LE(4) !== 44n) return 'a zip64 record that is not the plain fixed one';
+  if (z.length < 56 || z.readUInt32LE(0) !== 0x06064b50) return 'a zip64 record that is not where its locator says';
+  const declared = z.readBigUInt64LE(4);
+  if (declared < 44n || declared > BigInt(Number.MAX_SAFE_INTEGER) || where + 12 + Number(declared) !== eocdAbs - 20) return 'a zip64 record with an invalid length';
   const count = Number(z.readBigUInt64LE(32));
   const cdSize = Number(z.readBigUInt64LE(40));
   const cdOffset = Number(z.readBigUInt64LE(48));
@@ -945,7 +1056,8 @@ function listZip(file) {
     if (z64) {
       ({ count, cdSize, cdOffset } = z64);
       endStart = z64.start;
-    } else if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) return { error: 'it is not a readable zip (no zip64 locator)' };
+    } else if (cdSize === 0xffffffff || cdOffset === 0xffffffff) return { error: 'it is not a readable zip (no zip64 locator)' };
+    // Without a locator a count of 65535 is a literal count: the loop below must find exactly that many entries.
     if (!Number.isSafeInteger(cdOffset + cdSize) || cdOffset + cdSize !== endStart) return { error: 'it is not a readable zip (the directory does not end where the end record begins)' };
     const cd = readAt(fd, cdOffset, cdSize);
     const members = [];
@@ -966,13 +1078,9 @@ function listZip(file) {
       const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
       if (!extras) return refuse(name, 'member with damaged or repeated extra fields');
       if (flags & 0x41) return refuse(name, 'encrypted member');
-      if (localOffset === 0xffffffff && extras.has(0x0001)) {
-        const z = extras.get(0x0001);
-        let p = 0;
-        if (cd.readUInt32LE(at + 24) === 0xffffffff) p += 8;
-        if (cd.readUInt32LE(at + 20) === 0xffffffff) p += 8;
-        localOffset = Number(z.readBigUInt64LE(p));
-      }
+      const central = zipEffective({ size: cd.readUInt32LE(at + 24), comp: cd.readUInt32LE(at + 20), offset: localOffset }, extras.get(0x0001), true);
+      if (!central) return refuse(name, 'member with unreadable zip64 sizes');
+      localOffset = central.offset;
       // The Unicode path is compared as bytes with the name; one that is too short to hold a path is refused.
       const unicodePath = extras.get(0x7075);
       if (unicodePath && (unicodePath.length < 5 || !unicodePath.subarray(5).equals(nameBytes))) return refuse(unicodePath.subarray(5).toString('utf8'), 'member whose two names differ');
@@ -992,15 +1100,24 @@ function listZip(file) {
       if (!localExtras) return refuse(name, 'member with damaged or repeated extra fields');
       const localUnicode = localExtras.get(0x7075);
       if (localUnicode && (localUnicode.length < 5 || !localUnicode.subarray(5).equals(nameBytes))) return refuse(localUnicode.subarray(5).toString('utf8'), 'member whose two names differ');
-      // Without a data descriptor the local header carries the sizes and the CRC, and they must be the directory's.
-      if (!(flags & 0x8) && (lh.readUInt32LE(14) !== cd.readUInt32LE(at + 16) || lh.readUInt32LE(18) !== cd.readUInt32LE(at + 20) || lh.readUInt32LE(22) !== cd.readUInt32LE(at + 24))) {
-        return refuse(name, 'member whose local header and directory entry differ in size or CRC');
+      const streamed = Boolean(flags & 0x8);
+      if (Boolean(lh.readUInt16LE(6) & 0x8) !== streamed) return refuse(name, 'member whose local header and directory entry disagree on the data descriptor flag');
+      const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+      if (type === 'symbolic link' && streamed) return refuse(name, 'link with a data descriptor');
+      if (streamed) {
+        if (!zipDescriptorMatches(fd, dataStart + central.comp, cd.readUInt32LE(at + 16), central, localExtras.has(0x0001))) return refuse(name, 'member whose data descriptor is missing or differs from the directory entry');
+      } else {
+        // Each header's sizes are resolved from its own Zip64 field before they are compared.
+        const local = zipEffective({ size: lh.readUInt32LE(22), comp: lh.readUInt32LE(18) }, localExtras.get(0x0001), false);
+        if (!local) return refuse(name, 'member with unreadable zip64 sizes');
+        if (lh.readUInt32LE(14) !== cd.readUInt32LE(at + 16) || local.size !== central.size || local.comp !== central.comp) {
+          return refuse(name, 'member whose local header and directory entry differ in size or CRC');
+        }
       }
       if (type === 'symbolic link') {
-        if (flags & 0x8) return refuse(name, 'link with a data descriptor');
-        const compressed = cd.readUInt32LE(at + 20);
+        const compressed = central.comp;
         if (compressed > 4096) return refuse(name, 'link with an oversized target');
-        const raw = readAt(fd, localOffset + 30 + localNameLen + localExtraLen, compressed);
+        const raw = readAt(fd, dataStart, compressed);
         let data = null;
         try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
         if (!data) return refuse(name, 'link stored in an unknown way');
@@ -1086,11 +1203,12 @@ async function listTarGz(file) {
     const type = String.fromCharCode(header[156]).replace('\0', '0');
     if (type === 'S') { broken = PAX_NAME_MESSAGE; return; }
     const meta = type === 'x' || type === 'g' || type === 'L' || type === 'K';
-    const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
+    const headerSize = tarSize(header);
+    const size = meta ? headerSize : (next.size ?? headerSize);
     if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
     const blocks = Math.ceil(size / 512) * 512;
     // Only a regular file has a payload that follows its header; for any other type readers ignore the size, so the bytes would be read as headers.
-    if (!meta && type !== '0' && type !== '7' && size !== 0) { broken = 'it is not a readable tar (a member that is not a regular file has a size)'; return; }
+    if (!meta && type !== '0' && type !== '7' && (headerSize !== 0 || (next.size ?? 0) !== 0)) { broken = 'it is not a readable tar (a member that is not a regular file has a size)'; return; }
     if (meta) {
       if (size > 1024 * 1024) { broken = 'it is not a readable tar (an oversized metadata header)'; return; }
       if (type !== 'g') {
@@ -1165,6 +1283,7 @@ async function listTarGz(file) {
     return { error: 'it is not a readable tar.gz' };
   }
   if (broken) return { error: broken };
+  if (pending.some(b => b !== 0)) return { error: 'it is not a readable tar (it ends in a partial header)' };
   if (skip > 0 || collect || seen.size > 0 || Object.keys(next).length > 0) return { error: 'it is not a readable tar (it ends inside a member)' };
   if (zeros === 0 && members.length === 0) return { error: 'it is not a readable tar (no members)' };
   return { members };
