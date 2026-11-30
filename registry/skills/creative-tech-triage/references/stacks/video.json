@@ -123,11 +123,13 @@
         {
           "clip": "1280×720, about 5 s",
           "frames": 81,
+          "fps": 16,
           "activationGiB": 5
         },
         {
           "clip": "832×480, about 5 s",
           "frames": 81,
+          "fps": 16,
           "activationGiB": 3
         }
       ],
@@ -353,11 +355,13 @@
         {
           "clip": "1280×720, about 5 s",
           "frames": 81,
+          "fps": 16,
           "activationGiB": 5
         },
         {
           "clip": "832×480, about 5 s",
           "frames": 81,
+          "fps": 16,
           "activationGiB": 3
         }
       ],
@@ -583,11 +587,14 @@
         {
           "clip": "1280×704, about 5 s",
           "frames": 121,
+          "fps": 24,
           "activationGiB": 5
         },
         {
           "clip": "832×480, about 2 s",
           "frames": 49,
+          "fps": 24,
+          "makerSize": false,
           "activationGiB": 2
         }
       ],
@@ -808,6 +815,7 @@
         {
           "clip": "832×480, about 2 s",
           "frames": 33,
+          "fps": 16,
           "activationGiB": 2
         }
       ],
@@ -976,6 +984,8 @@
     "Fit (a heuristic, to be tuned by smoke tests): a graphics card needs the largest single file x 1.25 + an allowance for the clip (one expert counts for the two-expert A14B) and system memory needs the files x 1.1 + 4 GiB; Apple silicon needs the same against 65% of its memory and runs slowly with this runtime. The allowances are estimates: 720p about 5 s 5 GiB, 480p about 5 s 3 GiB, 480p about 2 s 2 GiB. Each job is a clip size, largest first.",
     "A processor alone is never tried: it is too slow for generated video without a graphics card or Apple silicon, so option A is one not-suitable line and option C is the way there.",
     "Frame counts follow 4n+1 (81 frames about 5 s at 16 fps for A14B; 121 about 5 s at 24 fps for TI2V-5B; 33 about 2 s at 16 fps for 1.3B), as the prompt cards state; the sd.cpp page does not state the rule.",
+    "Every job carries its frame rate (fps) next to its frame count. Each is the maker's sample_fps: 16 for Wan 2.2 A14B (wan/configs/shared_config.py in Wan-Video/Wan2.2 at commit 1ea34ff48f87168174e12956e200b1d908b1c5ff, read by Team KEY), 24 for TI2V-5B (wan/configs/wan_ti2v_5B.py, same commit, also frame_num 121), 16 for Wan 2.1 1.3B (wan/configs/shared_config.py in Wan-Video/Wan2.1 at commit 9737cba9c1c3c4d04b33fcad41c111989865d315). stable-diffusion.cpp takes them as --video-frames and --fps (examples/common/common.cpp at the pinned commit, whose --fps default of 24 is wrong for the 16 fps models, so the rate is always passed).",
+    "The TI2V-5B job 832×480, about 2 s is marked makerSize false: the maker's SUPPORTED_SIZES for ti2v-5B (wan/configs/__init__.py at Wan2.2 commit 1ea34ff48f87168174e12956e200b1d908b1c5ff) lists only 1280×704 and 704×1280, and only the stable-diffusion.cpp example uses 480×832. Option A says so wherever that job is offered: the size is smaller than the maker supports, so quality may be lower (unverified).",
     "Every set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.",
     "The sets share files (the umt5 text encoder and the Wan 2.1 VAE), which the project holds once.",
     "Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilots yet."
