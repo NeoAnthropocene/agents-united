@@ -61,7 +61,13 @@ describe('3D route C', () => {
       'forge/stage4_review/', 'forge/stage5_rig/rig_spec.py', 'forge/stage5_rig/validate_rig_payload.py',
       'scripts/capture_threejs_playwright.py',
     ].sort());
-    expect(image.skip).toEqual(expect.arrayContaining(['assets/', 'CLAUDE.md', 'bin/', '.github/', 'forge/tests/', 'docs/raw/']));
+    expect([...image.skip].sort()).toEqual([
+      '.github/', 'assets/', 'CLAUDE.md', 'bin/', 'integrations/', 'skills/', 'docs/INSTALL.md', 'docs/PLUGINS.md',
+      'docs/RESEARCH_TRELLIS2_TO_IMG2THREEJS.md', 'docs/raw/', 'forge/tests/', 'forge/stage1_intake/bind_detail_properties.py',
+      'forge/stage1_intake/label_glb_nodes.py', 'forge/stage1_intake/run_vision_adapter.py', 'forge/stage2_spec/derive_geometry.py',
+      'forge/stage2_spec/humanoid_proportions.py', 'forge/stage3_build/module_cache.py', 'forge/stage4_review/calibrate_eye.py',
+      'grimoire/readiness/animation_contract.md', 'grimoire/readiness/procedural_rigging_contract.md',
+    ].sort());
     expect(image.notFor).toMatch(/export_mesh_geometry\.mjs[^.]*absent/i);
   });
 
@@ -106,17 +112,18 @@ describe('3D route C', () => {
     expect(camera.notFor).toMatch(/sparse checkout.*pinned archive/i);
     expect(camera.notFor).toMatch(/Stop and UserPromptSubmit/);
     expect(camera.needs.join(' ')).toMatch(/CANVAS_DATA.*inside the project/);
-    expect(camera.fetch).toEqual(expect.arrayContaining(['skills/blockout/SKILL.md', 'package-lock.json', 'bin/canvas.mjs', 'app/', 'server/']));
-    expect(camera.skip).toEqual(expect.arrayContaining(['.claude/', '.claude-plugin/', 'hooks/']));
+    expect([...camera.fetch].sort()).toEqual(['skills/blockout/SKILL.md', 'skills/blockout/references/', 'package.json', 'package-lock.json', 'bin/canvas.mjs', 'app/', 'core/', 'server/'].sort());
+    expect([...camera.skip].sort()).toEqual(['.agents/', '.claude/', '.claude-plugin/', 'hooks/', 'CLAUDE.md', 'AGENTS.md', 'docs/', 'test/'].sort());
     expect(camera.scripts.readBeforeRun).toEqual(expect.arrayContaining(['bin/canvas.mjs', 'server/index.mjs']));
   });
 
   it('uses the in-house helper for CC0 assets under the pinned terms', () => {
     expect(assets).toMatchObject({
-      source: 'polyhaven-public-api', kind: 'asset-source', helper, licence: 'CC0-1.0',
-      licenceFile: 'ToS.md', needs: [], fetch: [], scripts: { readBeforeRun: [] },
+      source: 'polyhaven-public-api', kind: 'asset-source', helper, path: '.', licence: 'CC0-1.0',
+      licenceFile: 'ToS.md', licenceClass: 'permissive', needs: [], fetch: [], scripts: { readBeforeRun: [] },
       licenceNote: expect.stringMatching(/named User-Agent.*from Poly Haven/i),
     });
+    expect(fs.statSync(path.resolve('registry/skills', helper)).isFile()).toBe(true);
     const runbook = read(path.join(catalog, 'SKILL.md'));
     expect(runbook).toMatch(/asset-source[^\n]*helper[^\n]*User-Agent[^\n]*from Poly Haven/);
   });
@@ -124,6 +131,7 @@ describe('3D route C', () => {
   it.each(pinned)('ties %s to the reviewed source, exact commit and candidate pin', (id, repo, commit, spdx) => {
     expect(commit).toMatch(/^[a-f0-9]{40}$/);
     expect(sources[id]).toMatchObject({ repo, commit, licence: spdx, licenceFile: 'LICENSE', readOn: '2026-11-30', cadence: 'monthly' });
+    expect((sources[id] as { licenceClass?: string }).licenceClass).toBe(spdx.startsWith('AGPL') ? 'strong-copyleft' : 'permissive');
     expect(pins.filter(pin => pin.name === repo)).toHaveLength(1);
     expect(pins.find(pin => pin.id === id)).toMatchObject({
       kind: 'git-commit', name: repo, pin: { commit }, licence: { spdx }, status: 'candidate',

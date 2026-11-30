@@ -122,7 +122,7 @@ describe('sources.json: the pinned sources of the catalog', () => {
     for (const [id, source] of Object.entries(sourcesFile.sources)) {
       if (source.licence.includes('CC-BY-SA-4.0')) expect(source.licenceClass, id).toBe('share-alike');
       if (source.licence.includes('MPL-2.0')) expect(source.licenceClass, id).toBe('file-level-copyleft');
-      if (source.licence === 'AGPL-3.0-only') expect(source.licenceClass, id).toBe('strong-copyleft');
+      if (/\bAGPL-3\.0/.test(source.licence)) expect(source.licenceClass, id).toBe('strong-copyleft');
       if (source.repo === 'anthropics/skills') expect(source.licenceClass, id).toBe('per-skill');
     }
   });
@@ -316,5 +316,45 @@ describe('the tested-pins rows of the sources', () => {
       expect(entry.pin?.commit, `${entry.id}: pin.commit matches ${SOURCES_PATH}`).toBe(source.commit);
     }
     expect(sourcePins.length).toBe(Object.keys(sourcesFile.sources).length);
+  });
+});
+
+describe('licence gate and asset sources (3D-1 cross-host review)', () => {
+  const CLASSES = ['permissive', 'share-alike', 'file-level-copyleft', 'strong-copyleft'];
+  const KINDS = ['asset-source'];
+
+  it('asks the separate yes/no question for strong copyleft too, so a new class cannot fail open', () => {
+    const runbook = fs.readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8');
+    expect(runbook).toMatch(/yes\/no question only when the resolved class is `share-alike`, `file-level-copyleft` or `strong-copyleft`/);
+  });
+
+  it('validates every entry-level licenceClass and the resolved class of every Skill entry', () => {
+    for (const entry of allEntries) {
+      if (entry.licenceClass !== undefined) expect(CLASSES, `${entry.id}: licenceClass`).toContain(entry.licenceClass);
+      const source = sourcesFile.sources[entry.source];
+      if (entry.licence !== undefined && source.licenceClass === 'strong-copyleft') {
+        expect(entry.licenceClass, `${entry.id}: overrides a strong-copyleft source's licence without its class`).toBeDefined();
+      }
+    }
+  });
+
+  it('allows only known kinds, and a helper only on an asset source, naming an in-house file', () => {
+    for (const entry of allEntries) {
+      if (entry.kind !== undefined) expect(KINDS, `${entry.id}: kind`).toContain(entry.kind);
+      if (entry.helper === undefined) {
+        expect(entry.kind, `${entry.id}: an asset source names its helper`).not.toBe('asset-source');
+        continue;
+      }
+      expect(entry.kind, `${entry.id}: helper only on an asset source`).toBe('asset-source');
+      expect(entry.helper, entry.id).toMatch(/^[a-z0-9-]+\/scripts\/[A-Za-z0-9._-]+$/);
+      expect(fs.statSync(path.resolve('registry/skills', entry.helper)).isFile(), `${entry.id}: helper ${entry.helper} exists`).toBe(true);
+    }
+  });
+
+  it('never lists the same path in both fetch and skip', () => {
+    for (const entry of allEntries) {
+      const skip = new Set(entry.skip ?? []);
+      for (const item of entry.fetch ?? []) expect(skip.has(item), `${entry.id}: ${item} in fetch and skip`).toBe(false);
+    }
   });
 });
