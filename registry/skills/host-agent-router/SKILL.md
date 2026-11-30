@@ -1,9 +1,9 @@
 ---
 name: host-agent-router
-description: "Use when the user explicitly asks to run, delegate or fan out work on another agent CLI (Cline, Antigravity, Codex, Claude), or which host and side (Windows or WSL) has the most headroom; trigger phrases: host-agent-router, route this task, run this on another host, which host has the most limit, fan out across hosts, use my other CLIs. Skip it for work you can finish in this session, when nobody asked to use other hosts, and inside a routed worker."
+description: "Use when the user explicitly asks to run, delegate or fan out work on another agent CLI (Cline, Antigravity, Codex, Copilot, Claude), or which host and side (Windows or WSL) has the most headroom; trigger phrases: host-agent-router, route this task, run this on another host, which host has the most limit, fan out across hosts, use my other CLIs. Skip it for work you can finish in this session, when nobody asked to use other hosts, and inside a routed worker."
 metadata:
   author: agents-united
-  version: 1.2.0
+  version: 1.4.0
   license: MIT
 ---
 
@@ -12,13 +12,13 @@ metadata:
 Run a task where capacity is left: pick the tier, brief the worker, check what came back.
 
 ## Overview & Purpose
-Tries Cline, Antigravity, Codex, Claude in order and, per host, the side (Windows or WSL) with the most headroom. Each tier lists models in order; the first in the account's model list (model pool) runs (Antigravity: Hydrogen / Neon Orchestrator / Carbon+Neon Orchestrator; Codex: `gpt-6.1-terra` & `gpt-6-luna` / `gpt-6.2-sol` / `gpt-6.2-astra`; Cline & Claude: `assets/config.default.json`). Every worker uses one contract, `git-guardrails` and a `handoff` report (`references/worker-contract.md`).
+Tries Cline, Antigravity, Codex, Copilot, Claude in order and, per host, the side (Windows or WSL) with the most headroom. Each tier lists models in order; the first in the account's model list (model pool) runs (Antigravity: Hydrogen then Sonnet 5.5 / Neon Orchestrator then Sonnet 5.5 / Carbon+Neon Orchestrator; Codex: `gpt-6.1-terra` & `gpt-6-luna` / `gpt-6.2-sol` / `gpt-6.2-astra`; Cline, Copilot & Claude: `assets/config.default.json`). Every worker uses one contract, `git-guardrails` and a `handoff` report (`references/worker-contract.md`).
 
 ## Execution Triggers
 Load it on the asks in the description; skip it on the skips there. Skip it too when `HOST_AGENT_ROUTER_DEPTH` is set or your instructions begin `[Routed worker`: you are the worker; never route again.
 
 ## Input/Output Requirements
-Inputs: self-contained brief (worker sees no chat), tier, `--cwd`, access (`read-only` by default; `edit` to delegate changes). Output (`run` JSON): `ok`, `ran`, `output`, `attempts`, `skipped`, `failure`; for edits `changed`, `stopped`, `guard.blocked`. **Evidence to attach**: `ran` host, side, model, effort; headroom (Cline: unknown); fall-throughs and why; report vs `changed`; unverified.
+Inputs: self-contained brief (worker sees no chat), tier, `--cwd`, access (`read-only` by default; `edit` to delegate changes). Output (`run` JSON): `ok`, `ran`, `output`, `attempts`, `skipped`, `failure`; for edits `changed`, `stopped`, `guard.blocked`. **Evidence to attach**: `ran` host, side, model, effort; headroom (Cline, Copilot: unknown); fall-throughs and why; report vs `changed`; unverified.
 
 ## Step-by-Step Runbook
 1. **Pick the tier** unless the user named one. `simple`: lookups, renames, one-file edits. `medium`: a fix or feature in a known module, a diff review. `high`: architecture, ambiguous or cross-cutting work, security, hard root causes; planning and the final integration review are always `high`. `high` on Cline is for genuinely hard problems only: it uses a large share of the 5-hour quota. Keep other high-tier work off Cline: `--host H` (repeat) or `--pin-host H`. Pass `--effort <name>` (`low`, `medium`, `high`, `extra`, `max`) matched to the job's weight in the tier (scales reasoning effort, or Antigravity Orchestrator planner+executor; `fixedEffort` stays fixed).
@@ -29,9 +29,9 @@ Inputs: self-contained brief (worker sees no chat), tier, `--cwd`, access (`read
 6. **Review before accepting.** `failure` (`limit`, `auth`, `model`, `missing`, `timeout`, `empty`, `denied`, `too_long`) with nothing changed: next candidate ran. `stopped`: files changed before failure, routing halted; continue or discard that tree. `guard`, `unfinished`, or `ok: false` without `failure`: real failure; never re-run elsewhere. `ok: true`: verify report vs `changed`, read diff, run acceptance command yourself.
 
 ## Code & Config Exemplars
-Worked example: `examples/worked-example.md` (review, briefed fix, fall-through). Models, efforts, timeouts, allowed commands, 10% floor: `assets/config.default.json`, overridden key by key in `~/.agents/host-agent-router/config.json`. Host commands, limits, machines seen: `references/hosts.md`. This machine: `node "${CLAUDE_SKILL_DIR}/scripts/router.mjs" machine`.
+Worked example: `examples/worked-example.md`. Models, efforts, timeouts, allowed commands, 10% floor: `assets/config.default.json`, overridden key by key in `~/.agents/host-agent-router/config.json`. Host commands, limits, machines seen: `references/hosts.md`. This machine: `node "${CLAUDE_SKILL_DIR}/scripts/router.mjs" machine`.
 
-Anti-patterns, with reasons:
+Anti-patterns:
 - Routing work you could finish here: it spends another account.
 - `--access edit` for a question: only an edit run can damage the tree.
 - Editing outside a throwaway checkout: Cline's guard is a token check.
