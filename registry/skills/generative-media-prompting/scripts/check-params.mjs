@@ -224,6 +224,7 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
   }),
   'qwen-image-21-turbo': Object.freeze({
     video: false,
@@ -236,6 +237,8 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    requiresTurboSigmas: true,
   }),
 
   // Card: references/models/qwen-image-layered.md. The pinned recipe gives no size multiple; the maker gives scalar resolutions.
@@ -249,6 +252,9 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae']),
+    requiresSourceRef: true,
+    layerCountFlag: true,
   }),
 });
 
@@ -313,6 +319,9 @@ const SINGLE_VALUE_FLAGS = new Map([
   ['--model', 'modelPath'],
   ['--t5xxl', 't5xxl'],
   ['--vae', 'vae'],
+  ['--llm', 'llm'],
+  ['--sigmas', 'sigmas'],
+  ['--qwen-image-layers', 'qwenImageLayers'],
   ['--tae', 'tae'],
   ['--taesd', 'tae'],
   ['--high-noise-diffusion-model', 'highNoiseDiffusionModel'],
@@ -354,6 +363,9 @@ function parseSdArgs(sdArgs) {
     t5xxl: undefined,
     vae: undefined,
     tae: undefined,
+    llm: undefined,
+    sigmas: undefined,
+    qwenImageLayers: undefined,
     equalsForms: [],
     missingValues: [],
     missingKeys: new Set(),
@@ -476,7 +488,40 @@ function checkRequiredFiles(spec, parsed, block) {
   if (want.includes('vae-or-tae') && !hasValue(parsed.vae) && !hasValue(parsed.tae) && !parsed.missingKeys.has('vae') && !parsed.missingKeys.has('tae')) {
     block.push({
       rule: 'vae-missing',
-      message: 'Pass the Wan 2.2 VAE with --vae (or --tae); the pinned recipe requires one of them.',
+      message: 'Pass the VAE file with --vae (or --tae); the pinned recipe requires one of them.',
+    });
+  }
+  if (want.includes('vae') && !hasValue(parsed.vae) && !parsed.missingKeys.has('vae')) {
+    block.push({
+      rule: 'vae-missing',
+      message: 'Pass the VAE file with --vae; the pinned recipe lists the dedicated VAE slot as required and --tae does not fill it.',
+    });
+  }
+  if (want.includes('llm') && !hasValue(parsed.llm) && !parsed.missingKeys.has('llm')) {
+    block.push({
+      rule: 'llm-missing',
+      message: 'Pass the Qwen2.5-VL text encoder with --llm; the pinned recipe lists it as required.',
+    });
+  }
+}
+
+function checkQwenInputs(spec, parsed, block) {
+  if (spec.requiresTurboSigmas && !hasValue(parsed.sigmas) && !parsed.missingKeys.has('sigmas')) {
+    block.push({
+      rule: 'turbo-sigmas-missing',
+      message: 'The runtime doc says to select the Turbo\'s fixed sigma schedule with --sigmas qwen-image-2.1-turbo (an explicit comma list also works).',
+    });
+  }
+  if (spec.requiresSourceRef && !parsed.refImages.some(ref => hasValue(ref) && !ref.trim().startsWith('-'))) {
+    block.push({
+      rule: 'reference-missing',
+      message: 'This model decomposes a given image and needs a source image in every mode: pass -r or --ref-image with a file path.',
+    });
+  }
+  if (spec.layerCountFlag && parsed.qwenImageLayers !== undefined && parsePositiveInt(parsed.qwenImageLayers) === null) {
+    block.push({
+      rule: 'invalid-number',
+      message: `--qwen-image-layers must be a positive integer (got "${parsed.qwenImageLayers}").`,
     });
   }
 }
@@ -708,6 +753,7 @@ function main(argv) {
   checkEqualsForms(parsed, block);
   checkNumericFlags(parsed, block);
   checkRequiredFiles(spec, parsed, block);
+  checkQwenInputs(spec, parsed, block);
   const hasSizeMultipleError = checkSizeMultiple(spec, parsed, block, warn);
   checkFrames(spec, parsed, block, warn);
   checkRequiredModelArgs(spec, parsed, block);

@@ -1,7 +1,8 @@
 # Transparent RGBA (`transparent-rgba`)
 
 Use when: generating an isolated foreground asset with a real alpha transparency channel rather than a solid backdrop.
-Cards that support it: [qwen-image-21](../models/qwen-image-21.md), [qwen-image-layered](../models/qwen-image-layered.md) (maker layer decomposition).
+Cards that support it: [qwen-image-21](../models/qwen-image-21.md).
+Related: [qwen-image-layered](../models/qwen-image-layered.md) decomposes a given image into layers; it is not this mode's task.
 
 ## How to phrase it
 - State clearly in the prompt that the output is an RGBA asset with an alpha channel and a transparent background, then describe only the isolated foreground subject.

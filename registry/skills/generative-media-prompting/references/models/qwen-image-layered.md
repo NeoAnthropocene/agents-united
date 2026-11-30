@@ -1,6 +1,6 @@
 # Qwen-Image-Layered
 
-Modes: [transparent-rgba](../modes/transparent-rgba.md), [edit-single](../modes/edit-single.md)
+Modes: none of the sixteen; related: [transparent-rgba](../modes/transparent-rgba.md), [edit-single](../modes/edit-single.md) (layer decomposition, see Modes and phrasing)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/guides/edit.md; recipe qwen-image-layered.json).
 Stack entry: no stack entry yet; the files are named when the stack adds one.
 Prompt family: natural-language image caption with negative
@@ -27,7 +27,7 @@ The CLI takes `-n`. The maker's guided Diffusers example uses a single space as 
 - If the caption reads like a list of layer assignments, rewrite it as a description of the full input scene. For decomposition, supply the source image as in the maker example and the pinned recipe. [S3] [S4]
 - If the image is passed as `-i`, switch to `-r` to follow the documented reference path. Check that `--vae` points to the dedicated layered VAE. [S1] [S2] [S3]
 - To set a layer count in the pinned CLI, use `--qwen-image-layers` and read its output-count rule in Numbers. The maker's `layers` setting belongs to the Diffusers example. [S2] [S4]
-- `scripts/check-params.mjs` blocks a missing reference in edit mode and warns on a nonblank negative prompt at explicit unit CFG. Layered has no size-multiple or bucket check. [S1] [S3] [S4]
+- `scripts/check-params.mjs` blocks a missing source image (`-r` or `--ref-image` with a path) in every mode, a missing diffusion model, a missing `--llm` text encoder, a missing `--vae` (`--tae` does not count) and a layer count that is not a positive integer. It warns on a nonblank negative prompt at explicit unit CFG. Layered has no size-multiple or bucket check. [S1] [S3] [S4]
 
 ## Numbers
 

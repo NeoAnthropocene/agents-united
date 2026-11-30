@@ -38,7 +38,7 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 - A Turbo step flag alone leaves the fixed schedule unspecified in the CLI. Use the sigma preset in Numbers. [S1]
 - For a GGUF edit, check the matching vision projector and pass the input through `-r`. [S1]
 - If alpha is missing, check the prompt's transparency wording and save to PNG or WebP to retain alpha. [S1]
-- `scripts/check-params.mjs` blocks off-multiple dimensions and warns on aligned sizes outside the maker's buckets, with an exception for the pinned recipe default. Use checker ID `qwen-image-21` for base and `qwen-image-21-turbo` for Turbo. Both warn on nonblank negative prompts at explicit unit CFG and block missing references in the edit modes. [S1] [S2] [S3] [S4] [S5]
+- `scripts/check-params.mjs` blocks off-multiple dimensions and warns on aligned sizes outside the maker's buckets, with an exception for the pinned recipe default. Use checker ID `qwen-image-21` for base and `qwen-image-21-turbo` for Turbo. Both block a missing diffusion model, a missing `--llm` text encoder, a missing VAE (`--tae` also counts) and a missing reference in the edit modes; Turbo also blocks a missing `--sigmas`. Both warn on nonblank negative prompts at explicit unit CFG. [S1] [S2] [S3] [S4] [S5]
 
 ## Numbers
 

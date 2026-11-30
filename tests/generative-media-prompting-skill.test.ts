@@ -271,10 +271,13 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
       const sources = section(read(path.join(REFS, 'models', `${card}.md`)), 'Sources');
       const recipeSource = sources.split('\n').find(line => line.includes(`/${recipe}.json (copied from `));
       expect(recipeSource).toBeDefined();
-      expect(row).toContain(recipeSource!.split(' ')[1]);
-      expect(valueCell).toContain(`\`${String(value)}\``);
-      expect(valueCell).toContain(`\`${recipe}.json\``);
-      expect(valueCell).toContain(key === 'size_multiple' ? 'recipe constraint' : 'recipe default');
+      // The recipe's source tag sits in this row's own Source cell, and the value, the recipe file and the recipe wording sit in one sentence of the Value cell.
+      const sourceCell = row!.split('|')[3]!;
+      expect(sourceCell).toContain(recipeSource!.split(' ')[1]);
+      const sentence = valueCell.split(/\. /).find(part => part.includes(`\`${String(value)}\``));
+      expect(sentence, `${card} "${label}" has the value in a sentence`).toBeDefined();
+      expect(sentence).toContain(`\`${recipe}.json\``);
+      expect(sentence).toContain(key === 'size_multiple' ? 'recipe constraint' : 'recipe default');
     } else {
       const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
       expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));

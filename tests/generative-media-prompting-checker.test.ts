@@ -731,3 +731,89 @@ describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
     expect(result.block).toContain('video-mode-missing');
   });
 });
+
+describe('check-params.mjs on the Qwen-Image 2.1 and Layered required inputs (PRM-2 batch 2 review)', () => {
+  const dm = ['--diffusion-model', 'qwen.gguf'];
+  const llm = ['--llm', 'qwen-vl.gguf'];
+  const vae = ['--vae', 'qwen-vae.safetensors'];
+  const sigmas = ['--sigmas', 'qwen-image-2.1-turbo'];
+  const base = ['-p', 'a lighthouse', '-W', '1024', '-H', '1024'];
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('%s passes with --tae in place of --vae, and -m in place of --diffusion-model', id => {
+    const extra = id === 'qwen-image-21-turbo' ? sigmas : [];
+    expect(checkModel(id, [...base, ...dm, ...llm, '--tae', 'taesd.safetensors', ...extra], 't2i').block).toEqual([]);
+    expect(checkModel(id, [...base, '-m', 'qwen.gguf', ...llm, ...vae, ...extra], 't2i').block).toEqual([]);
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('%s blocks a missing diffusion model, a missing --llm and a missing --vae each on its own', id => {
+    const extra = id === 'qwen-image-21-turbo' ? sigmas : [];
+    expect(checkModel(id, [...base, ...llm, ...vae, ...extra], 't2i').block).toEqual(['diffusion-model-missing']);
+    expect(checkModel(id, [...base, ...dm, ...vae, ...extra], 't2i').block).toEqual(['llm-missing']);
+    expect(checkModel(id, [...base, ...dm, ...llm, ...extra], 't2i').block).toEqual(['vae-missing']);
+  });
+
+  it('qwen-image-layered blocks a missing diffusion model, a missing --llm and a missing --vae each on its own', () => {
+    const ref = ['-r', 'in.png'];
+    expect(checkModel('qwen-image-layered', [...base, ...llm, ...vae, ...ref], 'edit-single').block).toEqual(['diffusion-model-missing']);
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...vae, ...ref], 'edit-single').block).toEqual(['llm-missing']);
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...llm, ...ref], 'edit-single').block).toEqual(['vae-missing']);
+    // Layered lists the dedicated VAE slot only: --tae does not stand in for it.
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...llm, '--tae', 't.safetensors', ...ref], 'edit-single').block).toEqual(['vae-missing']);
+  });
+
+  describe('qwen-image-layered source image', () => {
+    const files = [...dm, ...llm, ...vae];
+    it('blocks --mode transparent-rgba with -i only', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-i', 'in.png'], 'transparent-rgba').block).toEqual(['reference-missing']);
+    });
+    it('blocks with no --mode and no -r (the mode would be inferred as i2i)', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-i', 'in.png']).block).toEqual(['reference-missing']);
+      expect(checkModel('qwen-image-layered', [...base, ...files]).block).toEqual(['reference-missing']);
+    });
+    it('blocks -r whose value is the next flag', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-r', '--steps', '8'], 'edit-single').block).toContain('reference-missing');
+    });
+    it('passes with -r or --ref-image and a real path, in any mode', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-r', 'in.png']).block).toEqual([]);
+      expect(checkModel('qwen-image-layered', [...base, ...files, '--ref-image', 'in.png'], 'transparent-rgba').block).toEqual([]);
+    });
+  });
+
+  describe('schedules and counts', () => {
+    const t2 = [...base, ...dm, ...llm, ...vae];
+    it('blocks qwen-image-21-turbo without --sigmas, naming the preset', () => {
+      const r = checkModel('qwen-image-21-turbo', [...t2, '--steps', '8'], 't2i');
+      expect(r.block).toEqual(['turbo-sigmas-missing']);
+      expect(r.parsed?.block[0]?.message).toContain('--sigmas qwen-image-2.1-turbo');
+    });
+    it('accepts the preset or an explicit comma list on qwen-image-21-turbo', () => {
+      expect(checkModel('qwen-image-21-turbo', [...t2, ...sigmas], 't2i').block).toEqual([]);
+      expect(checkModel('qwen-image-21-turbo', [...t2, '--sigmas', '1.0,0.9,0.5,0.0'], 't2i').block).toEqual([]);
+    });
+    it('does not ask qwen-image-21 for --sigmas', () => {
+      expect(checkModel('qwen-image-21', t2, 't2i').block).toEqual([]);
+    });
+    it('blocks a --qwen-image-layers that is not a positive integer, and accepts one that is', () => {
+      const lay = [...base, ...dm, ...llm, ...vae, '-r', 'in.png'];
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', 'abc'], 'edit-single').block).toEqual(['invalid-number']);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '0'], 'edit-single').block).toEqual(['invalid-number']);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '4'], 'edit-single').block).toEqual([]);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '4'], 'edit-single').warn).toEqual([]);
+    });
+  });
+
+  describe('qwen-image-21 maker sizes', () => {
+    const files = [...dm, ...llm, ...vae];
+    it.each(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752'])('gives no size-unusual for the maker size %s', size => {
+      const [w, h] = size.split('x');
+      const r = checkModel('qwen-image-21', ['-p', 'a lighthouse', '-W', w!, '-H', h!, ...files], 't2i');
+      expect(r.block, r.stdout).toEqual([]);
+      expect(r.warn, r.stdout).toEqual([]);
+    });
+    it('warns size-unusual for a size on the multiple but off the list', () => {
+      const r = checkModel('qwen-image-21', ['-p', 'a lighthouse', '-W', '2400', '-H', '1824', ...files], 't2i');
+      expect(r.block).toEqual([]);
+      expect(r.warn).toEqual(['size-unusual']);
+    });
+  });
+});
