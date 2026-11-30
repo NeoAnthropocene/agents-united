@@ -15,7 +15,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOO_SLOW_LINE, TOO_SLOW_REASON, pickVideo, videoWhere } from './fit-video.mjs';
+import { TOO_SLOW_LINE, TOO_SLOW_REASON, videoWhere } from './fit-video.mjs';
 import {
   GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
@@ -116,7 +116,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
       if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
       const prior = chosen.get(entry.id);
-      const fit = prior ?? (entry.fit === 'largest-component' ? pickVideo : pickEntry)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
+      const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
       if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
       if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
       if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }

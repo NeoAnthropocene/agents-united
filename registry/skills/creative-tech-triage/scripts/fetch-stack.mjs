@@ -82,7 +82,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     return { pkg, runtime, build: fit.build, diskNeedBytes: 0 };
   }
   if (machine) {
-    const fit = (entry.fit === 'largest-component' ? pickVideo : pickEntry)(machine, runtime, entry, state);
+    const fit = fitFor(stack.modality)(machine, runtime, entry, state);
     if (fit.verdict === 'no-fit') return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
     if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
     if (fit.pkg) {

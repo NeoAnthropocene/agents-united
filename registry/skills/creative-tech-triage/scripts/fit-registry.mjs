@@ -8,10 +8,12 @@
  * To add a modality: import its function below and add one key to FITS. lib.mjs never imports this file.
  */
 import { pickEntry } from './lib.mjs';
+import { pickVideo } from './fit-video.mjs';
 
 export const FITS = {
   sound: pickEntry,
   image: pickEntry,
+  video: pickVideo,
 };
 
 /** The fit function of a modality: its registered rule, else `pickEntry`. */
