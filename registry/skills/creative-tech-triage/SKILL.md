@@ -27,14 +27,14 @@ Input: the System Specs sheet (see the `system-specs` Skill), the stack file ([s
 6. Run the bounded smoke test: for sound a warm-up and a 5-second and 10-second clip, stopped when the projection passes twice the estimate ([method](references/method.md)); for image one 512-pixel image ([image](references/image.md)). Report the real figures.
 
 ## Code & Config Exemplars
-Worked example, sound on a CPU-only laptop: option A is a small model on the processor ("runs slowly"); D is the fallback for the rest. An example question is in [asking](references/asking.md). The runtimes behind option A are [audio-cpp](references/runtimes/audio-cpp.md) for sound and [stable-diffusion-cpp](references/runtimes/stable-diffusion-cpp.md) for image. Print the fit per model and precision with `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --sheet <sheet> --stack <stack>`; the scripts share the fit code in `${CLAUDE_SKILL_DIR}/scripts/lib.mjs` (imported, never run alone). Re-read a repo with `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --refresh <repo>` only when the snapshot is broken.
+Worked example, sound on a CPU-only laptop: option A is a small model on the processor ("runs slowly"); D is the fallback for the rest. An example question is in [asking](references/asking.md). The runtimes behind option A are [audio-cpp](references/runtimes/audio-cpp.md) for sound and [stable-diffusion-cpp](references/runtimes/stable-diffusion-cpp.md) for image. Before a voice clean-up, read what the isolator can and cannot do in [voice-isolator](references/models/voice-isolator.md). Why the low-memory NVIDIA route is not offered is in [rakkase](references/runtimes/rakkase.md). Print the fit per model and precision with `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --sheet <sheet> --stack <stack>`; the scripts share the fit code in `${CLAUDE_SKILL_DIR}/scripts/lib.mjs` (imported, never run alone). Re-read a repo with `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --refresh <repo>` only when the snapshot is broken.
 
 ## Edge Cases & Error Recovery
 - **No sheet**: ask the lead to collect; use `audio-generation`'s probe only when no sheet can exist.
 - **Option A does not fit**: one "not suitable on this computer" line with the reason; never hide it.
 - **A timed-out answer is not consent**: install nothing.
 - **A maker repo is gated and no allowed mirror serves it**: the user signs in themselves; follow [hf-access](references/hf-access.md).
-- **`fetch-stack` exit 3**: the snapshot is broken; report it to the lead.
+- **`fetch-stack` exit 3 or 4**: a file did not verify or an archive was unsafe (3), or the run stopped after writing (4, which lists what it kept); report it to the lead.
 - **Anti-patterns**: running `collect`; installing before the pick; a `sudo` command run by the agent; reading, printing or passing a Hugging Face token; a download from a repo outside the allowed list; calling a figure measured.
 
 ## Verification Checklist

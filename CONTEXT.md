@@ -518,7 +518,7 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
 
 9. **🏢 Organization Bundles** (`organization`):
    - **Lead Orchestrator**: `orchestrator-digital-agency.md` (Campaign Director / Chris)
-   - `agency-3d-production` (Optional standalone): Arda, four original 3D Skills and shared `audiovisual-review` and `handoff`; direct complete briefs need no `digital-agency`. Claude-native workspace installation is the initial supported surface.
+   - `agency-3d-production` (Optional standalone): Arda, four original 3D Skills and shared `audiovisual-review`, `handoff`, `system-specs`, `creative-tech-triage` and `external-skill-catalog`, plus route C (`img2threejs`, Blockout) and the Poly Haven helper (`fetch-polyhaven.mjs`) (all **unverified** until a maintainer pilot); direct complete briefs need no `digital-agency`. Claude-native workspace installation is the initial supported surface.
    - `digital-agency` (Cross-Functional Composite): `subagent-marketing-growth-strategist.md`, `subagent-marketing-campaign-specialist.md`, `subagent-marketing-content-strategist.md`, `subagent-marketing-creative-designer.md`, `subagent-marketing-conversion-specialist.md`, `subagent-seo-specialist.md`, `subagent-frontend-architect.md`, `subagent-qa-automation-lead.md`, `subagent-compliance-grc-specialist.md`, `subagent-motion-designer.md`, `subagent-sound-designer.md` (eleven specialists plus Chris).
 
 ---

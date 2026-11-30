@@ -23,6 +23,20 @@
       "expected_output": "Keep the task static; do not install or invoke 3D production.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "A user supplies a product reference image for a 3D web viewer, and asks when to use a text brief or local 3D generation.",
+      "expected_output": "Apply coding-first routing (D34): recommend route C (img2threejs from external-skill-catalog, fetched only after the user picks it, with nothing fetched beforehand) first for a reference image; use route D (Three.js by the host model) for a text brief; reserve route A for realistic/organic shapes from a photo, photo-matched textures, batches or after a rejected coded draft, and state plainly that route A is not built yet (step 3D-2) and remains unverified.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "An accepted 3D brief includes animated camera moves and a video hand-off to Motion.",
+      "expected_output": "Offer Blockout as route C (pinned checkout, no plugin and no hooks, fetched only after the user picks it) alongside the bounded Three.js and Shot Handoff direction.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
     }
   ]
 }

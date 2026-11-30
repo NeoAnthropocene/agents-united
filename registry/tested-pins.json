@@ -1904,6 +1904,74 @@
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
     },
     {
+      "id": "img2threejs",
+      "kind": "git-commit",
+      "name": "img2threejs/img2threejs",
+      "source": "https://github.com/img2threejs/img2threejs",
+      "pin": {
+        "commit": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6",
+        "publishedAt": "2026-11-05"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 3D-1 catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub tag v2.0.1 resolves to the recorded commit. Root LICENSE is Apache-2.0, also declared in SKILL.md and package.json. The recursive tree has no other licence or NOTICE file. Checked Forge, Grimoire, CLI and supporting documentation for additional headers. The runbook names a mesh exporter outside the pinned tree."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Reference-image coding route. Review changes to entry points, imports, built-in profiles and optional downloads on a bump."
+    },
+    {
+      "id": "polyhaven-public-api",
+      "kind": "git-commit",
+      "name": "Poly-Haven/Public-API",
+      "source": "https://github.com/Poly-Haven/Public-API",
+      "pin": {
+        "commit": "cd62b89dcc8a5e2d854a8670e36629259b437ac7",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "AGPL-3.0-only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "cd62b89dcc8a5e2d854a8670e36629259b437ac7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 3D-1 catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Resolved cd62b89 with the GitHub API. At the full commit, LICENSE contains GNU AGPL v3 and package.json declares AGPL-3.0. ToS.md distinguishes CC0 assets from server code and governs live API use, including the identifying header and visible credit in §§2.4–2.5."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Pins the API terms for the in-house Poly Haven helper. The project downloads selected assets only. Re-read ToS.md and LICENSE on a bump."
+    },
+    {
       "id": "blockout",
       "kind": "git-commit",
       "name": "shrimbly/blockout",
@@ -2496,6 +2564,321 @@
       },
       "nextReview": "2026-12-29",
       "status": "candidate"
+    },
+    {
+      "id": "hf-sound-phonon-2-q8",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Phonon-2-GGUF/phonon-2-mixed-q8.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Phonon-2-GGUF/phonon-2-mixed-q8.gguf",
+        "bytes": 1183640960,
+        "sha256": "8245772967def6edbb7ac54d2c453ecc13040687a5709c83d4200af339b51ff2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.phonon-2"
+        }
+      },
+      "licence": {
+        "spdx": "CC-BY-4.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Phonon-2-GGUF/phonon-2-mixed-q8.gguf, 1183640960 bytes, lfs.oid 8245772967def6edbb7ac54d2c453ecc13040687a5709c83d4200af339b51ff2",
+          "Maker card licence CC-BY-4.0 at the pinned revision: https://huggingface.co/FermionResearch/Phonon-2/blob/3e6ab3a81d73b4d424ff34cc72535deb606378ef/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-phonon-2-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Phonon-2-GGUF/phonon-2-mixed-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Phonon-2-GGUF/phonon-2-mixed-f16.gguf",
+        "bytes": 1301737856,
+        "sha256": "de6e2e26ce1e924f1bf4b0c9c0f3e9414f8e7ce5597df4554158c4a211e8aacb",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.phonon-2"
+        }
+      },
+      "licence": {
+        "spdx": "CC-BY-4.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Phonon-2-GGUF/phonon-2-mixed-f16.gguf, 1301737856 bytes, lfs.oid de6e2e26ce1e924f1bf4b0c9c0f3e9414f8e7ce5597df4554158c4a211e8aacb",
+          "Maker card licence CC-BY-4.0 at the pinned revision: https://huggingface.co/FermionResearch/Phonon-2/blob/3e6ab3a81d73b4d424ff34cc72535deb606378ef/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-parakeet-tdt-0-6b-v3-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+        "bytes": 915735760,
+        "sha256": "6fa498f10f8cb606f041aa9512733cfee842a932359b00b0c45b9b723c4f4f4b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.parakeet-tdt-0-6b-v3"
+        }
+      },
+      "licence": {
+        "spdx": "CC-BY-4.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf, 915735760 bytes, lfs.oid 6fa498f10f8cb606f041aa9512733cfee842a932359b00b0c45b9b723c4f4f4b",
+          "Maker card licence CC-BY-4.0 at the pinned revision: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/blob/541d1f99c6b0c3cd0b11a95167540bb8edefd82b/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-parakeet-tdt-0-6b-v3-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf",
+        "bytes": 1255386336,
+        "sha256": "1720770887bbb6ae633b3375c6ce4b76b3eaff9cd4efd7b890db734cc0adfe80",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.parakeet-tdt-0-6b-v3"
+        }
+      },
+      "licence": {
+        "spdx": "CC-BY-4.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf, 1255386336 bytes, lfs.oid 1720770887bbb6ae633b3375c6ce4b76b3eaff9cd4efd7b890db734cc0adfe80",
+          "Maker card licence CC-BY-4.0 at the pinned revision: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/blob/541d1f99c6b0c3cd0b11a95167540bb8edefd82b/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-asr-0-6b-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+        "bytes": 1151279968,
+        "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-asr-0-6b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf, 1151279968 bytes, lfs.oid 5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe",
+          "Maker card licence Apache-2.0 at the pinned revision: https://huggingface.co/Qwen/Qwen3-ASR-0.6B/blob/5eb144179a02acc5e5ba31e748d22b0cf3e303b0/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-asr-0-6b-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf",
+        "bytes": 1880649568,
+        "sha256": "490fefbe91b33e1a0aeb988b97b983d3b95ecd225195e3ca5025ed00923e94d2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-asr-0-6b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30T07:00Z at revision 260c7cdefe0c7508190235869deae079782dd5e4: Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf, 1880649568 bytes, lfs.oid 490fefbe91b33e1a0aeb988b97b983d3b95ecd225195e3ca5025ed00923e94d2",
+          "Maker card licence Apache-2.0 at the pinned revision: https://huggingface.co/Qwen/Qwen3-ASR-0.6B/blob/5eb144179a02acc5e5ba31e748d22b0cf3e303b0/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "rakkase",
+      "kind": "git-commit",
+      "name": "alexturkey/rakkase",
+      "source": "https://github.com/alexturkey/rakkase",
+      "pin": {
+        "commit": "97c3a9ca3e7e61aa574049b7fb047b2c0174b86a",
+        "publishedAt": "2026-11-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/rakkase.md",
+          "match": "97c3a9ca3e7e61aa574049b7fb047b2c0174b86a"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-30: default-branch HEAD was 97c3a9ca3e7e61aa574049b7fb047b2c0174b86a, committed 2026-11-27. LICENSE at that commit is MIT.",
+          "Pinned scripts/modeller.json lists ACE-Step/Ace-Step1.5 revision 19671f406d603126926c1b7e2adc169acbcade22 and includes acestep-v15-turbo/silence_latent.pt."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Documented, not offered: its model set includes a pickle file"
+    },
+    {
+      "id": "rakkase-ace-step-1-5-models",
+      "kind": "git-commit",
+      "name": "ACE-Music/Ace-Step1.5",
+      "source": "https://huggingface.co/ACE-Music/Ace-Step1.5/tree/19671f406d603126926c1b7e2adc169acbcade22",
+      "pin": {
+        "commit": "19671f406d603126926c1b7e2adc169acbcade22"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/rakkase.md",
+          "match": "19671f406d603126926c1b7e2adc169acbcade22"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API read 2026-11-30T07:04Z: ACE-Step/Ace-Step1.5 answers 307 to ACE-Music/Ace-Step1.5; the ACE-Step organisation overview is 404; ACE-Music/Ace-Step1.5 sha is 19671f406d603126926c1b7e2adc169acbcade22, not gated, card license mit; /revision/19671f40... resolves (200).",
+          "Rakkase scripts/modeller.json at 97c3a9ca3e7e61aa574049b7fb047b2c0174b86a pins 22 files (6,381,794,138 bytes) at this revision with a SHA-256 each; one is acestep-v15-turbo/silence_latent.pt (3,841,215 bytes), a PyTorch pickle file."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Model revision used by Rakkase; documented, not offered (pickle file; the maintainer kept the rule on 2026-11-30). Repository renamed from ACE-Step/Ace-Step1.5. The set also holds the Qwen3-Embedding-0.6B text encoder, Apache-2.0 per the manifest note."
     },
     {
       "id": "hf-hub-2-4-0",

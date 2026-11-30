@@ -252,6 +252,7 @@ function setup(t, options = {}) {
   };
   const { deps, calls } = makeDeps(p.cwd, {
     run: f.run, download: f.download, hashFile: f.hashFile, rename, platform: options.platform ?? 'linux',
+    listArchive: async () => ({ members: [{ name: 'bin/sd-cli', type: 'file' }] }), // stand-in archives; real listing: hardening cases
     resolve: cmd => `/fake/bin/${cmd}`, isFile: file => String(file).startsWith('/fake/bin/'),
   });
   const fetch = (extra = []) => fetchStack.runCli(['--stack', p.stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
@@ -334,7 +335,7 @@ test('fetch for image: the dry run lists every file with its pinned revision and
 test('shipped image stack: option B says what goes to the provider for images, not for sound', async t => {
   const { result } = await run(t, 'nvidia-8', 'image');
   const b = result.options.find(o => o.letter === 'B');
-  assert.match(b.description, /^The image-gen server for images make the images on the provider's servers, so your prompt and any input image are sent to them and you pay them per use;/);
+  assert.match(b.description, /^The image-gen server makes images on its own servers, so your prompt and any input image are sent to it and you pay it per use;/);
   assert.doesNotMatch(b.description, /sound|audio/);
 });
 
@@ -352,7 +353,7 @@ test('review: a digest must be a 64-hex string, never an array or a number that 
 test('review: a runtime asset that is not an archive, and a path segment Windows would rename, are refused by the validation', () => {
   const s = readJson(IMAGE);
   s.runtimes[0].builds[0].asset = 'weights.pth';
-  assert.match(lib.validateStack(s).join(), /a runtime asset must be a \.zip, \.tar\.gz, \.tgz or \.tar\.xz archive/);
+  assert.match(lib.validateStack(s).join(), /a runtime asset must be a \.zip, \.tar\.gz or \.tgz archive/);
   const w = readJson(IMAGE);
   w.entries[0].packages[0].files[0].path = 'model.pth. ';
   const errors = lib.validateStack(w).join();

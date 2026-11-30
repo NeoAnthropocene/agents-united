@@ -2214,7 +2214,9 @@
         "handoff",
         "host-agent-router",
         "git-guardrails",
-        "external-skill-catalog"
+        "external-skill-catalog",
+        "system-specs",
+        "creative-tech-triage"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"

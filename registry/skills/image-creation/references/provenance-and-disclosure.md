@@ -22,6 +22,24 @@ Optional: `inputImages` (for each input file: its path, the row of the table in 
 
 A rejected attempt keeps its image and its file: the record of the attempts is how the cap is checked. Delete nothing.
 
+## Local generation fields
+
+For a local image made through `creative-tech-triage` (option A), write `<image>.provenance.json` using [../assets/provenance-template-local.json](../assets/provenance-template-local.json) beside the saved image:
+
+| Field | What goes in it |
+|---|---|
+| `route` | `"local"` |
+| `server` | `"local (stable-diffusion.cpp <tag>)"` using the pinned runtime tag |
+| `model` | The stack entry label (for example `"Z-Image Turbo (text to image)"`) |
+| `modelRevision` | The 40-character hex commit hash pinned in the triage stack |
+| `runtime` | The pinned runtime tag (for example `"master-1117-0d71f96"`) |
+| `seed` | The integer seed sent to the runtime |
+| `parameters` | `aspectRatio`, `imageSize`, `width`, `height`, `steps` |
+| `estimatedCostUsd` | `0` (local generation has no money charge) |
+| `disclosure` | `"Generated locally with <model>; no provider mark. Platform label: <the label the placement requires, or: label rule not checked>."` |
+
+Keep all paths (`file`, `usedIn`, `inputImages`) project-relative: `image-check.mjs` rejects any record (hosted or local) containing an absolute path (`C:\`, `/home/`, `/Users/`), a user-name field or a token-like string (`hf_...`).
+
 ## The label
 
 Say in `disclosure` what the image is ("generated with Gemini", or "edited from the supplied packshot") and what label the placement needs. Several ad and social platforms ask for a label on generated or edited images; the rule is the platform's own rule, it differs and it changes, and you cannot read it from here. So: write the label the brief states; when the brief states none, write "label rule not checked" and put it under Open items for the lead or the user. Never write "no label required" without a source and a date.

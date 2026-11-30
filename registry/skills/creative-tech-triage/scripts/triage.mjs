@@ -32,11 +32,22 @@ export const NEED_NAMES = {
 /** The words of the question for each modality ("How should the images for this project be made?"). */
 const QUESTION_NOUN = { image: 'images' };
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
-/** What option B sends out, per modality. */
-const SERVICE_WORDS = {
-  sound: "make the sound on the provider's servers, so your text or audio is sent to them",
-  image: "make the images on the provider's servers, so your prompt and any input image are sent to them",
+/** What option B sends out, per modality, with its verb. */
+const SENT_WORDS = {
+  sound: 'your text or audio is',
+  image: 'your prompt and any input image are',
 };
+/** "a and b", "a, b and c". */
+const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+/** Option B's first clause for one service ("X makes ... on its own servers") or several ("X for ... and Y for ... work on their own servers"). */
+function serviceSentence(services, sent) {
+  if (services.length === 1) {
+    const s = services[0];
+    return `${bare(s.label)} makes ${andList(s.covers.map(needName))} on its own servers, so ${sent} sent to it and you pay it per use`;
+  }
+  const parts = services.map(s => `${bare(s.label)} for ${andList(s.covers.map(needName))}`);
+  return `${andList(parts)} work on their own servers, so ${sent} sent to them and you pay them per use`;
+}
 const REGION_NAMES = { eu: 'the EU', uk: 'the UK', kr: 'South Korea', us: 'the USA' };
 
 const gb = bytes => `${round2(bytes / 1e9)} GB`;
@@ -76,7 +87,14 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const buildsCounted = new Set();
   let askUs = false;
   let unknownMemory = false;
-  for (const need of needs) {
+  // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
+  // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
+  // order the needs were given.
+  const covering = need => stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need)).length;
+  const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
+  const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
+  const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  for (const need of fitOrder) {
     for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
       const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
       const langs = entry.languages ?? ['any'];
@@ -105,6 +123,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       break;
     }
   }
+  picks.sort((a, b) => needs.indexOf(a.need) - needs.indexOf(b.need));
   return { picks, skipped, askUs, unknownMemory };
 }
 
@@ -167,14 +186,13 @@ function cardB({ stack, needs, connected }) {
   const names = new Set(connected.map(s => s.toLowerCase()));
   const services = stack.entries.filter(e => e.option === 'B' && e.tasks.some(t => needs.includes(t))).map(e => ({
     entry: e.id, label: e.label, server: e.server, connected: names.has(String(e.server).toLowerCase()),
-    covers: e.tasks.filter(t => needs.includes(t)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
+    covers: needs.filter(n => e.tasks.includes(n)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
   }));
   if (!services.length) return null;
   const ready = services.filter(s => s.connected);
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
   const shownServices = available ? ready : services;
-  const text = shownServices.map(s => `${bare(s.label)} for ${needList(s.covers)}`);
   const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
   const card = {
     letter: 'B', label: 'Connected services', available, recommended: false,
@@ -183,7 +201,7 @@ function cardB({ stack, needs, connected }) {
     notes: services.filter(s => s.costNote).map(s => `${s.label}: ${s.costNote}`),
   };
   card.description = `${[
-    `${list(text)} ${SERVICE_WORDS[stack.modality] ?? SERVICE_WORDS.sound} and you pay them per use`,
+    serviceSentence(shownServices, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound),
     available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
     costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
   ].filter(Boolean).join('; ')}.`;
@@ -479,7 +497,7 @@ export async function runCli(argv, deps) {
   if (stack.error) return fail(stack.error);
   const allowed = NEEDS_BY_MODALITY[stack.stack.modality];
   const foreign = allowed ? needs.filter(n => !allowed.includes(n)) : [];
-  if (foreign.length) return usage(`not a ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
+  if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
