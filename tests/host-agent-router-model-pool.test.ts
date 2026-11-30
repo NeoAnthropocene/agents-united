@@ -1595,9 +1595,9 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.4.0, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.5.0, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.4\.0/);
+    expect(t).toMatch(/version: 1.5.0/);
     expect(t).toMatch(/model pool|account's model list/);
     expect(t).toContain('gpt-6.2-astra');
     expect(t).toContain('gpt-6.2-sol');
