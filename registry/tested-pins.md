@@ -6,6 +6,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| audio-cpp-0-9-6 | 0xShug0/audio.cpp | v0.9.6 | candidate | Apache-2.0 (The GitHub licence field reads NOASSERTION; the LICENSE file at the tag is Apache License 2.0. Model weights keep their own licences.) | 2026-11-21 | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json<br>registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md |
 | blender-lab-mcp | lab/blender_mcp | v1.0.3 | current | GPL-3.0 | 2026-09-11 | 2026-11-29 | 2026-12-29 | registry/skills/mcp-setup/references/blender-lab.md<br>registry/skills/mcp-setup/references/claude-code.md |
 
 ## npm
@@ -41,7 +42,22 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | comfy-cli | comfy-cli | 1.26.0 | current | GPL-3.0-only | 2026-11-11 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
 | comfy-mcp | comfy-mcp | 0.11.0 | candidate | AGPL-3.0-or-later (or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored) | 2026-11-16 | 2026-11-29 | 2026-11-30 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
+| hf-hub-2-4-0 | huggingface_hub | 2.4.0 | candidate | Apache-2.0 | 2026-10-29 | 2026-11-29 | 2026-12-06 | registry/skills/creative-tech-triage/references/stacks/sound.json<br>registry/skills/creative-tech-triage/references/hf-access.md<br>registry/skills/creative-tech-triage/references/stacks/sound.md |
 | markitdown-mcp | markitdown-mcp | 0.0.1a7 | current | MIT | 2026-09-14 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
+
+## hf-file
+
+| Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hf-sound-ace-step-1-5-turbo-q8-0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | MIT |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-denoiser | inworld/voice-isolator | 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970 | candidate | Apache-2.0 |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-denoiser-realtime | inworld/voice-isolator | 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970 | candidate | Apache-2.0 |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-kokoro-82m-bf16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | Apache-2.0 |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-kokoro-82m-q8-0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | Apache-2.0 |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-stable-audio-3-small-music-f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | LicenseRef-Stability-AI-Community (Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md) |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-stable-audio-3-small-music-q8-0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | LicenseRef-Stability-AI-Community (Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md) |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-stable-audio-3-small-sfx-f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | LicenseRef-Stability-AI-Community (Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md) |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
+| hf-sound-stable-audio-3-small-sfx-q8-0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c7508190235869deae079782dd5e4 | candidate | LicenseRef-Stability-AI-Community (Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md) |  | 2026-11-29 | 2026-12-29 | registry/skills/creative-tech-triage/references/stacks/sound.json |
 
 ## git-commit
 

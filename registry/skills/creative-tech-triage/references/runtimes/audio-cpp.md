@@ -1,0 +1,81 @@
+# audio.cpp runtime card (sound, Option A)
+
+Read on 2026-11-29. Source for every figure is named in brackets. Anything not run by us is marked **unverified**.
+
+## What it is
+
+- audio.cpp is a native C++ runtime on ggml, like llama.cpp, for speech, music, sound effects and audio tools. It has one command-line tool and one server with a web page. [README at v0.9.6]
+- It loads GGUF packages: one file that carries the weights and the config, tokenizer and voice files. So a package is usually a single download. [docs/gguf.md at v0.9.6]
+- Repository: `0xShug0/audio.cpp`, a one-maintainer project with outside contributors (4,511 stars on 2026-11-29). [GitHub API]
+- Licence of the runtime: Apache-2.0. The GitHub field reads "NOASSERTION", but the `LICENSE` file at the tag is the Apache License 2.0. [LICENSE at v0.9.6]
+- The model weights keep their own licences. A GGUF keeps the licence of the model it came from. [docs/model_licenses.md at v0.9.6]
+
+## Pinned release
+
+| Item | Value | Source |
+|---|---|---|
+| Tag | `v0.9.6` | GitHub releases API, read 2026-11-29 |
+| Published | 2026-11-21 | same |
+| Commit | `04a37f2e80ff2dbcdd84cc67848a970bd02a73e0` | `git/ref/tags/v0.9.6` is an annotated tag (`cfcdc7af62b5`), unsigned; its object is this commit |
+| Tested-pins row | `audio-cpp-0-9-6` (candidate) | `registry/tested-pins.json` |
+
+The research notes name `f4e28c7` for v0.9.6. The tag points at the commit above instead. The reason for the difference was not checked. The pin uses the tag commit.
+
+## Builds the stack lists
+
+Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29; nothing was downloaded). The full list with exact bytes is in `references/stacks/sound.json`.
+
+| Machine | Backend | Asset | Size |
+|---|---|---|---|
+| Windows x64, no usable GPU | cpu | `audio-v0.9.6-bin-windows-x64-cpu.zip` | 35.3 MB |
+| Windows x64, NVIDIA, driver 580 or newer, compute capability 7.5 or newer (RTX 20 series and up) | cuda 13.3 | `audio-v0.9.6-bin-windows-x64-cuda13.3.zip` + `audio-v0.9.6-cudart-windows-x64-cuda13.3.zip` | 282.5 MB + 575.5 MB |
+| Windows x64, NVIDIA, older driver or card | cuda 12.4 | `audio-v0.9.6-bin-windows-x64-cuda12.4.zip` + `audio-v0.9.6-cudart-windows-x64-cuda12.4.zip` | 471.2 MB + 607.3 MB |
+| Windows x64, AMD or Intel GPU, or NVIDIA without CUDA | vulkan | `audio-v0.9.6-bin-windows-x64-vulkan.zip` | 87.1 MB |
+| Linux x64 (Ubuntu build) | cpu | `audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz` | 70.0 MB |
+| Linux x64 | vulkan | `audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz` | 122.3 MB |
+| Mac, Apple silicon | metal | `audio-v0.9.6-bin-macos-arm64-metal.tar.gz` | 40.4 MB |
+| Mac, Intel | metal | `audio-v0.9.6-bin-macos-x64-metal.tar.gz` | 43.1 MB |
+
+- CUDA 13 limits (compute capability 7.5, driver 580) are from `docs/build/windows.md`. The same page says GTX 10 series cards are not covered by the CUDA 13 package. Limits of the CUDA 12.4 package are not in the docs read.
+- Vulkan needs a GPU with a Vulkan 1.1 driver. [docs/build/windows.md]
+- Not in the stack: the "portable" builds (broadest CPU compatibility, slower), the `rocm10.0.0-test` builds for AMD (the README calls them test builds), the Linux `cuda12.8-colab` build (made for Colab), the `lib` C-library archives and the server config examples.
+- The release has no Linux CUDA build for ordinary machines. A Linux NVIDIA machine uses vulkan or cpu in this stack. **unverified** whether vulkan is fast enough there.
+
+## Models folder and the model manager
+
+- Models go into the project folder, never a global one. The tools take `--models-root <folder>`; the default is `models` relative to the working directory for the command line and beside the executable for the server. Always pass it. [docs/model_manager.md]
+- The stack's download route is `hf download` at a pinned commit (see `references/hf-access.md`), not the audio.cpp manager, because the manager reads `main`. The folder layout is the same: `<models-root>/<target_directory>/<file>`, for example `Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf`. [model_specs at v0.9.6; docs/model_manager.md]
+- The manager also writes a `.audiocpp-package-<id>.json` file. Files placed by `hf download` have none, so a model page may show "Version unknown". **unverified** that audio.cpp then loads the files without complaint.
+- `audiocpp_model_manager` is only built when the source is compiled with `-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=ON`. **unverified** whether the prebuilt archives contain it. We do not need it.
+- Hugging Face credentials: the manager reads `HF_TOKEN`, then `HUGGING_FACE_HUB_TOKEN`, then the token file. Our flow never sets them. [docs/model_manager.md]
+
+## Rules for the default set
+
+- ACE-Step at Q8_0 runs only in DiT-only mode: `enable_thinking=false` and every `use_cot_*` option false, with BPM, key, time signature and duration set by the specialist. audio.cpp grades ACE-Step `q8_0` "No (planner sampling can fail)" and 16-bit "Pass (drift)". [docs/gguf.md table; docs/models/ace_step.md options]
+- The Q8_0 package is `ace_step_turbo_q8_0` (6.19 GB). The BF16 package (10.09 GB) is the one for the planner. It is not in the stack. [Hugging Face tree at the pinned revision]
+- Stable Audio 3 Small `q8_0` and 16-bit are both graded "Pass (drift)". [docs/gguf.md]
+- Voice Isolator: audio.cpp's GGUF packages come from `Etherll/voice-isolator-GGUF`, which is not an allowed source. The stack uses the package `voice_isolator_safetensors`, which pins the maker's two checkpoint files (`denoiser.safetensors` and `denoiser_realtime.safetensors`, 489 MB together) at the repository root of `inworld/voice-isolator`, so `fetch-stack` places them directly in the models folder (`media/models/sound`). `LICENSE` and `NOTICE` are left out because the Hub gives no SHA-256 for them; whether audio.cpp needs a sub-folder is **unverified**.
+- The ACE-Step XL packages come from `CaptainArni/audio.cpp-gguf`: not allowed, left out.
+
+## Release cadence
+
+- Releases seen: v0.9.2 (2026-10-19, tag `v0.9.2-drama3-base-small`), v0.9.3 (2026-10-26), v0.9.4 (2026-11-05), v0.9.5 (2026-11-14), v0.9.6 (2026-11-21). That is about one release a week to ten days. [GitHub releases API]
+- The `main` branch moved on after the tag (a commit on 2026-11-29T21:36Z). The project is pre-1.0. Review the pin monthly (tested-pins policy); each bump needs a check of the options we use (`enable_thinking`, `use_cot_*`, `--metrics`, `--models-root`).
+
+## Risks
+
+- Pre-1.0 and fast moving. Option names and package ids can change between tags.
+- One maintainer. The tag is unsigned.
+- Disk: the Windows CUDA builds with their runtime archive are about 0.86 to 1.08 GB before models.
+- The Stable Audio models are gated at the maker. We use the ungated `audio-cpp/audio.cpp-gguf` copy, which is allowed for sound. If that copy disappears, `references/hf-access.md` has the sign-in route.
+- Licence of Stable Audio 3: conditional (revenue limit, credit line, registration). The Stability text is behind the gate and was not read. The general Stability Community License page (read 2026-11-29) confirms the USD 1,000,000 limit and the "Powered by Stability AI" line.
+
+## Unverified
+
+- Nothing in this stack has been run on any machine. Every route is "unverified on <machine class>" until a pilot runs it (O9).
+- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step and Kokoro. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
+- Whether the Windows CUDA archive needs the separate `cudart` archive. The README says yes; the Windows build guide says the package carries the DLLs.
+- Whether the prebuilt archives contain `audiocpp_model_manager`.
+- Whether hand-placed files (from `hf download`) load as well as manager-installed ones.
+- Whether the licence summary in `docs/model_licenses.md` for Stable Audio 3 matches the licence text (gated).
+- Memory use per model. The fit rules are a heuristic.

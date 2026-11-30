@@ -313,6 +313,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "copywriting-frameworks"
     },
+    "creative-tech-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "creative-tech-triage"
+    },
     "database-design": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
