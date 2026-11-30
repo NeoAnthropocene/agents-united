@@ -738,3 +738,123 @@ test('review 3 (6): a gated file from a repository that is not the maker itself 
   const own = setup(t, { project: { stack: withRepos('leejet/model', 'leejet/model'), record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'leejet/model': true } } });
   assert.equal((await own.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0'])).code, 0, 'the maker itself, gated, with the sign-in');
 });
+
+// ------------------------------------------------------------------------------------------------ existing-link scan: each guard seen on its own
+
+const runtimeDir = s => path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+const runtimeArgs = ['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime'];
+
+test('--runtime refuses an existing absolute link whose target is outside the build folder or only shares a name prefix with it', async t => {
+  const outside = useDir(t, 'cts-abs-out-');
+  for (const which of ['outside', 'sibling']) {
+    const s = setup(t);
+    const dir = runtimeDir(s);
+    fs.mkdirSync(dir, { recursive: true });
+    // A real in-folder link keeps the preflight scan quiet; the link target the scan reads back is the one under test.
+    try { fs.symlinkSync(dir, path.join(dir, 'self'), 'junction'); }
+    catch { t.skip('this system cannot create a directory link'); return; }
+    const reported = which === 'outside' ? outside : `${dir}-other`;
+    const readLink = s.deps.readLink;
+    s.deps.readLink = file => (path.basename(file) === 'self' ? reported : readLink(file));
+    const run = await s.fetch(runtimeArgs);
+    assert.equal(run.code, 4, `${which}: ${run.err}`);
+    assert.match(run.err, /absolute link target is not a plain in-folder path/, which);
+    assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'), which);
+  }
+});
+
+test('--runtime resolves an existing absolute link target component by component, not by its lexical form', async t => {
+  const s = setup(t);
+  const dir = runtimeDir(s);
+  fs.mkdirSync(path.join(dir, 'a', 'b'), { recursive: true });
+  try {
+    fs.symlinkSync(path.join(dir, 'a', 'b'), path.join(dir, 'alias'), 'junction');
+    fs.symlinkSync(dir, path.join(dir, 'via'), 'junction');
+  } catch { t.skip('this system cannot create the required links'); return; }
+  // The link's real target is the folder itself; the target the scan reads back is `alias/../..`. alias -> a/b, so by components
+  // that is the build folder (inside); lexically it would read as the folder above it (outside).
+  const readLink = s.deps.readLink;
+  s.deps.readLink = file => (path.basename(file) === 'via' ? `${path.join(dir, 'alias')}${path.sep}..${path.sep}..` : readLink(file));
+  const run = await s.fetch(runtimeArgs);
+  assert.equal(run.code, 0, run.err);
+  assert.ok(s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+/** Run --runtime with `readDir` of the build folder failing on its n-th call; returns the run and how many calls were made. */
+async function runWithReadDirFailingOn(t, n) {
+  const s = setup(t);
+  const dir = runtimeDir(s);
+  const readDir = s.deps.readDir;
+  let calls = 0;
+  s.deps.readDir = target => {
+    if (target === dir && ++calls === n) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return readDir(target);
+  };
+  const run = await s.fetch(runtimeArgs);
+  return { s, run, get calls() { return calls; } };
+}
+
+test('--runtime refuses when only the existing-path scan (first listing of the folder) cannot list it', async t => {
+  const r = await runWithReadDirFailingOn(t, 1);
+  assert.equal(r.run.code, 4, r.run.err);
+  assert.match(r.run.err, /could not be listed: existing directory/);
+  assert.ok(!r.s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when only the outside-link scan (second listing of the folder) cannot list it', async t => {
+  const r = await runWithReadDirFailingOn(t, 2);
+  assert.equal(r.run.code, 4, r.run.err);
+  assert.match(r.run.err, /could not be listed: existing directory/);
+  assert.ok(!r.s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when only the existing-path scan gets an unexpected lstat error', async t => {
+  const s = setup(t);
+  const dir = runtimeDir(s);
+  fs.mkdirSync(dir, { recursive: true });
+  const hidden = path.join(dir, 'hidden');
+  fs.writeFileSync(hidden, 'x');
+  const lstat = s.deps.lstat;
+  let seen = 0;
+  // The first look is the preflight outside-link scan; the second is the existing-path scan before unpacking.
+  s.deps.lstat = file => {
+    if (file === hidden && ++seen === 2) throw Object.assign(new Error('denied'), { code: 'EPERM' });
+    return lstat(file);
+  };
+  const run = await s.fetch(runtimeArgs);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not inspect an existing path \(hidden\)/);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when a path an archive member is written under cannot be inspected', async t => {
+  const s = setup(t);
+  const dir = runtimeDir(s);
+  s.deps.listArchive = async () => ({ members: [{ name: 'sub/file', type: 'file' }] });
+  const lstat = s.deps.lstat;
+  s.deps.lstat = file => {
+    if (file === path.join(dir, 'sub')) throw Object.assign(new Error('denied'), { code: 'EPERM' });
+    return lstat(file);
+  };
+  const run = await s.fetch(runtimeArgs);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not inspect an existing path while checking sub.file/);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when a path an incoming link would replace cannot be inspected', async t => {
+  const s = setup(t);
+  const dir = runtimeDir(s);
+  s.deps.listArchive = async () => ({ members: [{ name: 'real', type: 'file' }, { name: 'lnk', type: 'symbolic link', linkname: 'real' }] });
+  const lstat = s.deps.lstat;
+  let seen = 0;
+  // The first look at the link's path is the write-through check; the second is the link-over-folder check.
+  s.deps.lstat = file => {
+    if (file === path.join(dir, 'lnk') && ++seen === 2) throw Object.assign(new Error('denied'), { code: 'EPERM' });
+    return lstat(file);
+  };
+  const run = await s.fetch(runtimeArgs);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not inspect an existing path while checking lnk/);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
