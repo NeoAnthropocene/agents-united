@@ -47,7 +47,7 @@ Unless `dryRun`, apply only the prepared edits (each `from` text exactly once pe
 
 ## Code & Config Exemplars
 See [kinds](references/kinds.md) for sources and replacements, [controls](references/controls.md) for checks and review rules. In the Claude native lane `/workflow-follow-pins` runs `registry/hosts/claude/workflows/workflow-follow-pins.js` instead of this Skill.
-See [the worked example](examples/worked-example.md) for a dry run from recorded npm responses.
+See [the worked example](examples/worked-example.md) for a dry run on placeholder packages with mocked responses.
 
 ## Edge Cases & Error Recovery
 - **Failed read**: **hold**, gap in `unverified`; never guess. **Unknown date**: every entry holds. **Prepare agent**: its command limit is a prompt rule, not a sandbox; review the diff.
