@@ -91,7 +91,7 @@ const TRANSCRIPTION_SHAPES = {
 for (const [sheet, expected] of Object.entries(TRANSCRIPTION_SHAPES)) {
   test(`shipped sound stack on ${sheet}: speech recognition follows language coverage and the fit rules`, async t => {
     const cases = [
-      { extra: ['--use', 'personal'], entry: 'sound.a.phonon-2' },
+      { extra: [], entry: 'sound.a.phonon-2' },
       { extra: ['--language', 'de'], entry: 'sound.a.parakeet-tdt-0-6b-v3',
         note: 'Phonon-2: skipped for speech to text, it does not cover the language de' },
       { extra: ['--language', 'xx'], entry: null,
@@ -136,7 +136,7 @@ for (const [sheet, [entry, pkg, device, verdict]] of Object.entries(QWEN_ONLY_PI
 }
 
 test('shipped sound stack on NVIDIA 4 GB: English and German picks do not change when the 1.7B model is added', async t => {
-  const en = await run(t, 'nvidia-4', 'transcription', ['--language', 'en', '--use', 'personal']);
+  const en = await run(t, 'nvidia-4', 'transcription', ['--language', 'en']);
   assert.deepEqual(en.result.options[0].picks.map(p => [p.entry, p.package]), [['sound.a.phonon-2', 'phonon_2_f16']]);
   const de = await run(t, 'nvidia-4', 'transcription', ['--language', 'de']);
   assert.deepEqual(de.result.options[0].picks.map(p => [p.entry, p.package]), [['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16']]);
@@ -188,97 +188,81 @@ test('goodFitOnly is a generic entry flag that must be true or false', () => {
   assert.deepEqual(validateStack(readJson(SOUND)), []);
 });
 
-// An entry whose licence is "unclear" is skipped for a company request and still offered for a personal one.
-// English or no language given: Phonon-2 is first and now unclear, so a company request falls to Parakeet-TDT 0.6B v3 (it lists en and has no
-// flag: 16-bit needs 2.46 GiB, Q8_0 needs 2.07 GiB, so it fits every class; on the processor the Q8_0 file is tried first).
 const ENGLISH_PICKS = {
-  'cpu-only-16': { personal: ['sound.a.phonon-2', 'phonon_2_q8_0', 'cpu', 'fits-slow'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_q8_0', 'cpu', 'fits-slow'] },
-  'nvidia-4': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
-  'nvidia-8': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
-  'nvidia-24': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
-  'apple-silicon-16': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'metal', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'metal', 'fits'] },
-  'amd-8': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'vulkan', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'vulkan', 'fits'] },
+  'cpu-only-16': ['sound.a.phonon-2', 'phonon_2_q8_0', 'cpu', 'fits-slow'],
+  'nvidia-4': ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'],
+  'nvidia-8': ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'],
+  'nvidia-24': ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'],
+  'apple-silicon-16': ['sound.a.phonon-2', 'phonon_2_f16', 'metal', 'fits'],
+  'amd-8': ['sound.a.phonon-2', 'phonon_2_f16', 'vulkan', 'fits'],
 };
 
 for (const [sheet, expected] of Object.entries(ENGLISH_PICKS)) {
-  test(`shipped sound stack on ${sheet}: English speech to text skips Phonon-2 for company use and keeps it for personal use`, async t => {
-    for (const extra of [[], ['--language', 'en']]) {
-      const company = await run(t, sheet, 'transcription', ['--use', 'company', ...extra]);
-      const personal = await run(t, sheet, 'transcription', ['--use', 'personal', ...extra]);
-      const row = r => r.result.options[0].picks.map(p => [p.entry, p.package, p.device, p.verdict]);
-      assert.deepEqual(row(company), [expected.company], `${sheet} company ${extra}`);
-      assert.deepEqual(row(personal), [expected.personal], `${sheet} personal ${extra}`);
-      assert.ok(company.result.options[0].notes.some(n => /^Phonon-2: skipped for speech to text, company use not cleared: .*SPGISpeech/.test(n)), company.result.options[0].notes.join('\n'));
-      assert.ok(!personal.result.options[0].notes.some(n => /company use not cleared/.test(n)));
+  test(`shipped sound stack on ${sheet}: English speech to text picks Phonon-2 for company and personal use`, async t => {
+    for (const use of ['company', 'personal']) {
+      for (const extra of [[], ['--language', 'en']]) {
+        const { result } = await run(t, sheet, 'transcription', ['--use', use, ...extra]);
+        assert.deepEqual(result.options[0].picks.map(p => [p.entry, p.package, p.device, p.verdict]), [expected], `${sheet} ${use} ${extra}`);
+      }
     }
   });
 }
 
-test('shipped sound stack: Phonon-2 is marked unclear, its condition quotes the Kensho terms and says it is not legal advice, and it prints beside the heads-up', async t => {
-  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
-  assert.equal(phonon.licence.commercial, 'unclear');
-  assert.equal(phonon.licence.spdx, 'CC-BY-4.0');
-  const c = phonon.licence.condition;
-  assert.match(c, /FermionResearch\/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30/);
-  assert.match(c, /"used under Kensho's public terms"/);
-  assert.ok(c.includes('"The Content is provided for academic research purposes and internal use only"'));
-  assert.match(c, /derivative works without Kensho's consent/);
-  assert.match(c, /Nobody here has asked Fermion or Kensho/);
-  assert.match(c, /not legal advice/);
-  assert.doesNotMatch(c, /CHiME|CC-BY-SA/, 'the CHiME-6 fact stays on the card');
-  const { result } = await run(t, 'nvidia-8', 'transcription', ['--use', 'personal']);
-  assert.match(result.options[0].description, /the licence terms are unclear, read them before use, and it needs the credit line ".*". The licence allows company use/);
+test('shipped sound stack: the Phonon-2 licence allows company use and notes the upstream data terms', () => {
+  const { licence } = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  assert.equal(licence.commercial, 'yes');
+  assert.equal(licence.spdx, 'CC-BY-4.0');
+  assert.equal(licence.condition, undefined);
+  const note = licence.note;
+  assert.match(note, /FermionResearch\/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30/);
+  assert.match(note, /includes SPGISpeech, "used under Kensho's public terms"/);
+  assert.match(note, /kensho\/spgispeech dataset card \(read 2026-11-30\)/);
+  assert.ok(note.includes('"The Content is provided for academic research purposes and internal use only"'));
+  assert.match(note, /derivative works without Kensho's consent/);
+  assert.match(note, /doubt about the upstream data terms/);
+  assert.match(note, /Nobody here has asked Fermion or Kensho/);
+  assert.match(note, /not legal advice\.$/);
+  assert.doesNotMatch(note, /CHiME|CC-BY-SA|the licence terms are unclear/);
 });
 
-test('shipped sound stack: the Phonon-2 heads-up reads as a comma list, then the condition as its own sentences, for a personal and a company request', async t => {
-  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
-  const parakeet = readJson(SOUND).entries.find(e => e.id === 'sound.a.parakeet-tdt-0-6b-v3');
-  const condition = phonon.licence.condition;
-  assert.ok(condition.endsWith('.'));
-  const personal = await run(t, 'nvidia-8', 'transcription', ['--use', 'personal']);
-  assert.equal(personal.result.options[0].description,
-    'Open models make speech to text with Phonon-2 on the graphics card; nothing leaves this computer and there is no per-use charge. '
-    + 'Setup: about 2.38 GB to download, roughly 7 minutes assuming a 100 Mbit/s connection; '
-    + `licence heads-up: ${phonon.licence.name}, the licence terms are unclear, read them before use, and it needs the credit line "${phonon.licence.credit}". `
-    + `${condition.slice(0, -1)}; unverified on nvidia-8gb.`);
-  const company = await run(t, 'nvidia-8', 'transcription', ['--use', 'company']);
-  assert.equal(company.result.options[0].description,
-    'Open models make speech to text with Parakeet-TDT 0.6B v3 on the graphics card; nothing leaves this computer and there is no per-use charge. '
-    + 'Setup: about 2.33 GB to download, roughly 7 minutes assuming a 100 Mbit/s connection; '
-    + `licence heads-up: ${parakeet.licence.name}, it needs the credit line "${parakeet.licence.credit}"; company use: the copyright line is added; unverified on nvidia-8gb.`);
-  assert.ok(company.result.options[0].notes.includes(`Phonon-2: skipped for speech to text, company use not cleared: ${condition}`));
-  assert.doesNotMatch(personal.result.options[0].description, /\.[;,]|, The /);
+test('shipped sound stack: the Phonon-2 heads-up prints the note after the licence list for company and personal use', async t => {
+  const { licence } = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  for (const use of ['company', 'personal']) {
+    const { result } = await run(t, 'nvidia-8', 'transcription', ['--language', 'en', '--use', use]);
+    const companyUse = use === 'company' ? '; company use: the copyright line is added' : '';
+    assert.equal(result.options[0].description,
+      'Open models make speech to text with Phonon-2 on the graphics card; nothing leaves this computer and there is no per-use charge. '
+      + 'Setup: about 2.38 GB to download, roughly 7 minutes assuming a 100 Mbit/s connection; '
+      + `licence heads-up: ${licence.name}, it needs the credit line "${licence.credit}". `
+      + `${licence.note?.slice(0, -1)}${companyUse}; unverified on nvidia-8gb.`);
+  }
 });
 
-test('the sound page prints the Phonon-2 licence line with the condition as its own sentences, and no other licence line changes', () => {
-  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
-  const l = phonon.licence;
-  const page = fs.readFileSync(SOUND.replace(/\.json$/, '.md'), 'utf8');
-  assert.ok(page.includes(`Licence: ${l.name} (${l.spdx}), commercial use unclear, credit "${l.credit}". ${l.condition}\n`), 'the unclear line');
-  assert.ok(page.includes('Licence: Apache License 2.0 (Apache-2.0), commercial use yes.\n'));
-  assert.doesNotMatch(page, /commercial use unclear, The /);
-});
-
-test('unclear licence rule is generic: any entry with it is skipped for company use with its own condition in the note', async t => {
+test('a licence note is printed even when an entry allows company use and needs no credit', async t => {
   const stack = readJson(SOUND);
-  const big = stack.entries.find(e => e.id === 'sound.a.qwen3-asr-1-7b');
-  big.licence.commercial = 'unclear';
-  big.licence.condition = 'Test condition.';
-  const file = writeJson(useDir(t), 'sound-unclear-1-7b.json', stack);
-  const company = await run(t, 'nvidia-8', 'transcription', ['--language', 'zh', '--use', 'company'], file);
-  assert.deepEqual(company.result.options[0].picks.map(p => p.entry), ['sound.a.qwen3-asr-0-6b']);
-  assert.ok(company.result.options[0].notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, company use not cleared: Test condition.'), company.result.options[0].notes.join('\n'));
-  const personal = await run(t, 'nvidia-8', 'transcription', ['--language', 'zh', '--use', 'personal'], file);
-  assert.deepEqual(personal.result.options[0].picks.map(p => p.entry), ['sound.a.qwen3-asr-1-7b']);
+  const { licence } = stack.entries.find(e => e.id === 'sound.a.phonon-2');
+  licence.commercial = 'yes';
+  delete licence.condition;
+  delete licence.credit;
+  licence.note = 'Fixture licence note.';
+  const file = writeJson(useDir(t), 'sound-note-no-credit.json', stack);
+  const { result } = await run(t, 'nvidia-8', 'transcription', [], file);
+  assert.match(result.options[0].description, /licence heads-up: Creative Commons Attribution 4\.0(?: International)?\. Fixture licence note;/);
 });
 
-test('an entry with an unclear licence and no condition is refused by the stack check', () => {
+test('the sound page prints the Phonon-2 note after the licence list', () => {
+  const { licence: l } = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  const lines = fs.readFileSync(SOUND.replace(/\.json$/, '.md'), 'utf8').split(/\r?\n/);
+  assert.ok(lines.includes(`Licence: ${l.name} (${l.spdx}), commercial use yes, credit "${l.credit}". ${l.note}`));
+  assert.ok(lines.includes('Licence: Apache License 2.0 (Apache-2.0), commercial use yes.'));
+});
+
+test('an empty licence note is refused by the stack check', () => {
   const stack = readJson(SOUND);
   const phonon = stack.entries.find(e => e.id === 'sound.a.phonon-2');
-  delete phonon.licence.condition;
-  assert.ok(validateStack(stack).some(e => /sound\.a\.phonon-2: an unclear licence needs a condition/.test(e)), validateStack(stack).join('\n'));
-  phonon.licence.condition = '   ';
-  assert.ok(validateStack(stack).some(e => /an unclear licence needs a condition/.test(e)));
+  phonon.licence.note = '   ';
+  const errors = validateStack(stack);
+  assert.ok(errors.some(e => /sound\.a\.phonon-2: licence note must be non-empty text/.test(e)), errors.join('\n'));
 });
 
 test('speech recognition skips a personal-use model for company use and offers it for personal use', async t => {

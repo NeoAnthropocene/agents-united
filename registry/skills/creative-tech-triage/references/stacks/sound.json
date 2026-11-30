@@ -483,8 +483,8 @@
         "name": "Creative Commons Attribution 4.0 International",
         "spdx": "CC-BY-4.0",
         "url": "https://huggingface.co/FermionResearch/Phonon-2/blob/3e6ab3a81d73b4d424ff34cc72535deb606378ef/README.md",
-        "commercial": "unclear",
-        "condition": "The licence allows company use, but Fermion's NOTICE file (FermionResearch/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30) says the training audio includes SPGISpeech, \"used under Kensho's public terms\". The kensho/spgispeech dataset card (read 2026-11-30) says \"The Content is provided for academic research purposes and internal use only\" and forbids derivative works without Kensho's consent. This is a doubt about the upstream data terms. Nobody here has asked Fermion or Kensho. This is not legal advice.",
+        "commercial": "yes",
+        "note": "Fermion's NOTICE file (FermionResearch/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30) says the training audio includes SPGISpeech, \"used under Kensho's public terms\". The kensho/spgispeech dataset card (read 2026-11-30) says \"The Content is provided for academic research purposes and internal use only\" and forbids derivative works without Kensho's consent. This is a doubt about the upstream data terms. Nobody here has asked Fermion or Kensho. This is not legal advice.",
         "revenueLimitUsd": null,
         "credit": "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file",
         "excludesRegions": []

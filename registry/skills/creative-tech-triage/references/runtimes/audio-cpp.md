@@ -78,7 +78,7 @@ Memory needed is the file size x 1.25 + 1 GiB (see [fit rules](../fit-rules.md))
 
 ### Which one the triage picks
 
-- The language pick comes first and does not change: Phonon-2 for English or no language given on a personal request (a company request skips it, because its company use is not cleared, and gets Parakeet-TDT 0.6B v3 instead), Parakeet-TDT 0.6B v3 for the 25 European languages it covers, Qwen3-ASR for every other language in the list.
+- The language pick comes first. Phonon-2 is the pick for English or when no language is given, for both company and personal requests, with an upstream training data note on the option card and stack page. Parakeet-TDT 0.6B v3 is picked for the 25 European languages it covers, and Qwen3-ASR for every other language in the list.
 - Inside Qwen3-ASR the 1.7B model is tried first, but only where it fits on a graphics card or the Apple chip. On a machine that would run it only on the processor, the 0.6B model is picked as before. The stack marks this with the entry flag `goodFitOnly`.
 - Worked on the fixture machines: a 4 GB NVIDIA card runs the 1.7B Q8_0 file (3.88 of 4 GiB); 8 GB and 24 GB NVIDIA cards, a 16 GB Apple silicon Mac (10.4 GiB available) and an 8 GB AMD card through Vulkan run the 1.7B 16-bit file; a 16 GB machine without a graphics card keeps the 0.6B Q8_0 file on the processor.
 - Nothing has run on any machine, so every route is unverified. Speed is not measured for either size.

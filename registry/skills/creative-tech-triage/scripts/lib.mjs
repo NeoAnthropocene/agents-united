@@ -235,7 +235,7 @@ function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
   if (!isObject(entry.licence) || !isText(entry.licence.name)) bad(`entry ${entry.id}: licence needs a name`);
-  if (isObject(entry.licence) && entry.licence.commercial === 'unclear' && !isText(entry.licence.condition)) bad(`entry ${entry.id}: an unclear licence needs a condition`);
+  if (isObject(entry.licence) && entry.licence.note !== undefined && !isText(entry.licence.note)) bad(`entry ${entry.id}: licence note must be non-empty text`);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
