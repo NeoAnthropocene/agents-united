@@ -70,7 +70,7 @@ function headsUp(entry) {
   if (l.commercial === 'yes' && !l.credit) return null;
   const parts = [];
   if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
-  if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
+  if (l.commercial === 'unclear') parts.push(`the licence terms are unclear, read them before use${l.condition ? `: ${l.condition}` : ''}`);
   if (l.commercial === 'no') parts.push('personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
   const said = parts.filter(Boolean);
@@ -100,6 +100,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       const langs = entry.languages ?? ['any'];
       if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
       if (entry.licence.commercial === 'no' && use === 'company') { note('licence does not allow company use'); continue; }
+      if (entry.licence.commercial === 'unclear' && use === 'company') { note(`company use not cleared: ${entry.licence.condition}`); continue; }
       const excluded = entry.licence.excludesRegions ?? [];
       const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
       if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
@@ -108,6 +109,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       const fit = prior ?? pickEntry(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
       if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
       if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }
+      if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note('it would run only on the processor here'); continue; }
       if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
       if (!prior) {
         chosen.set(entry.id, fit);

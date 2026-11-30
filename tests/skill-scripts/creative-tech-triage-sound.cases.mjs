@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { CLASSES, makeDeps, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
@@ -89,10 +90,9 @@ const TRANSCRIPTION_SHAPES = {
 for (const [sheet, expected] of Object.entries(TRANSCRIPTION_SHAPES)) {
   test(`shipped sound stack on ${sheet}: speech recognition follows language coverage and the fit rules`, async t => {
     const cases = [
-      { extra: [], entry: 'sound.a.phonon-2' },
+      { extra: ['--use', 'personal'], entry: 'sound.a.phonon-2' },
       { extra: ['--language', 'de'], entry: 'sound.a.parakeet-tdt-0-6b-v3',
         note: 'Phonon-2: skipped for speech to text, it does not cover the language de' },
-      { extra: ['--language', 'tr'], entry: 'sound.a.qwen3-asr-0-6b' },
       { extra: ['--language', 'xx'], entry: null,
         note: 'Phonon-2: skipped for speech to text, it does not cover the language xx' },
     ];
@@ -106,6 +106,150 @@ for (const [sheet, expected] of Object.entries(TRANSCRIPTION_SHAPES)) {
     }
   });
 }
+
+// Qwen3-ASR 1.7B and 0.6B cover the same languages. The language pick stays as it was; inside the same language the larger model
+// is taken only where it gets a good fit (on a graphics card or the Apple chip), otherwise the smaller one stays.
+// Fit figures (GiB, memory need = size x 1.25 + 1): 1.7B 16-bit 5.76, 1.7B Q8_0 3.88, 0.6B 16-bit 3.19, 0.6B Q8_0 2.34.
+// Available: CPU-only 16 GB 12 (processor), NVIDIA 4 GB 4, NVIDIA 8 GB 8, NVIDIA 24 GB 24, Apple 16 GB 10.4, AMD 8 GB 8 (Vulkan).
+const QWEN_ONLY_PICKS = {
+  'cpu-only-16': ['sound.a.qwen3-asr-0-6b', 'qwen3_asr_0_6b_q8_0', 'cpu', 'fits-slow'],
+  'nvidia-4': ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_q8_0', 'cuda', 'fits'],
+  'nvidia-8': ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_f16', 'cuda', 'fits'],
+  'nvidia-24': ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_f16', 'cuda', 'fits'],
+  'apple-silicon-16': ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_f16', 'metal', 'fits'],
+  'amd-8': ['sound.a.qwen3-asr-1-7b', 'qwen3_asr_1_7b_f16', 'vulkan', 'fits'],
+};
+
+for (const [sheet, [entry, pkg, device, verdict]] of Object.entries(QWEN_ONLY_PICKS)) {
+  test(`shipped sound stack on ${sheet}: a language only Qwen3-ASR covers takes the larger model only on a good fit`, async t => {
+    for (const language of ['zh', 'ja', 'tr']) {
+      const { result, calls } = await run(t, sheet, 'transcription', ['--language', language]);
+      const a = result.options[0];
+      assert.deepEqual(a.picks.map(p => [p.entry, p.package, p.device, p.verdict]), [[entry, pkg, device, verdict]], `${sheet} ${language}`);
+      if (device === 'cpu') {
+        assert.ok(a.notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, it would run only on the processor here'), a.notes.join('\n'));
+      }
+      assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+    }
+  });
+}
+
+test('shipped sound stack on NVIDIA 4 GB: English and German picks do not change when the 1.7B model is added', async t => {
+  const en = await run(t, 'nvidia-4', 'transcription', ['--language', 'en', '--use', 'personal']);
+  assert.deepEqual(en.result.options[0].picks.map(p => [p.entry, p.package]), [['sound.a.phonon-2', 'phonon_2_f16']]);
+  const de = await run(t, 'nvidia-4', 'transcription', ['--language', 'de']);
+  assert.deepEqual(de.result.options[0].picks.map(p => [p.entry, p.package]), [['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16']]);
+});
+
+test('shipped sound stack: Qwen3-ASR 1.7B sits between Parakeet and Qwen3-ASR 0.6B and keeps the same languages', () => {
+  const stack = readJson(SOUND).entries;
+  const ids = stack.map(e => e.id);
+  assert.equal(ids.indexOf('sound.a.qwen3-asr-1-7b'), ids.indexOf('sound.a.qwen3-asr-0-6b') - 1);
+  assert.ok(ids.indexOf('sound.a.parakeet-tdt-0-6b-v3') < ids.indexOf('sound.a.qwen3-asr-1-7b'));
+  const big = stack.find(e => e.id === 'sound.a.qwen3-asr-1-7b');
+  const small = stack.find(e => e.id === 'sound.a.qwen3-asr-0-6b');
+  assert.deepEqual(big.languages, small.languages);
+  assert.equal(big.languageNote, small.languageNote);
+  assert.equal(big.goodFitOnly, true);
+  assert.equal(small.goodFitOnly, undefined);
+  assert.equal(big.maker, 'Qwen/Qwen3-ASR-1.7B');
+  assert.deepEqual(big.packages.map(p => [p.id, p.precision, p.files[0].path, p.files[0].bytes, p.files[0].sha256]), [
+    ['qwen3_asr_1_7b_f16', 'f16', 'Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf', 4087660800, '59baf62f2454a1b4d1d9ffed730dbf1d0bce28ed6fec30897de17f9d6d452fc3'],
+    ['qwen3_asr_1_7b_q8_0', 'q8_0', 'Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf', 2473017600, '3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936'],
+  ]);
+  for (const p of big.packages) {
+    assert.equal(p.files.length, 1);
+    assert.equal(p.files[0].repo, 'audio-cpp/audio.cpp-gguf');
+    assert.equal(p.files[0].revision, '260c7cdefe0c7508190235869deae079782dd5e4');
+    assert.equal(p.files[0].gated, false);
+  }
+  assert.equal(big.licence.spdx, 'Apache-2.0');
+  assert.equal(big.licence.commercial, 'yes');
+  assert.equal(big.licence.url, 'https://huggingface.co/Qwen/Qwen3-ASR-1.7B/blob/7278e1e70fe206f11671096ffdd38061171dd6e5/README.md');
+  assert.equal(big.evidence.status, 'verified-listing');
+  assert.equal(big.evidence.readOn, '2026-11-30');
+});
+
+test('a stack without the 1.7B entry still picks Qwen3-ASR 0.6B for a Qwen-only language, on a card and on a processor', async t => {
+  const stack = readJson(SOUND);
+  stack.entries = stack.entries.filter(e => e.id !== 'sound.a.qwen3-asr-1-7b');
+  const file = writeJson(useDir(t), 'sound-without-1-7b.json', stack);
+  const card = await run(t, 'nvidia-8', 'transcription', ['--language', 'zh'], file);
+  assert.deepEqual(card.result.options[0].picks.map(p => [p.entry, p.package, p.device]), [['sound.a.qwen3-asr-0-6b', 'qwen3_asr_0_6b_f16', 'cuda']]);
+  const cpu = await run(t, 'cpu-only-16', 'transcription', ['--language', 'zh'], file);
+  assert.deepEqual(cpu.result.options[0].picks.map(p => [p.entry, p.package, p.device]), [['sound.a.qwen3-asr-0-6b', 'qwen3_asr_0_6b_q8_0', 'cpu']]);
+});
+
+test('goodFitOnly is a generic entry flag that must be true or false', () => {
+  const stack = readJson(SOUND);
+  stack.entries.find(e => e.id === 'sound.a.qwen3-asr-1-7b').goodFitOnly = 'yes';
+  assert.ok(validateStack(stack).some(e => /goodFitOnly must be true or false/.test(e)), validateStack(stack).join('\n'));
+  assert.deepEqual(validateStack(readJson(SOUND)), []);
+});
+
+// An entry whose licence is "unclear" is skipped for a company request and still offered for a personal one.
+// English or no language given: Phonon-2 is first and now unclear, so a company request falls to Parakeet-TDT 0.6B v3 (it lists en and has no
+// flag: 16-bit needs 2.46 GiB, Q8_0 needs 2.07 GiB, so it fits every class; on the processor the Q8_0 file is tried first).
+const ENGLISH_PICKS = {
+  'cpu-only-16': { personal: ['sound.a.phonon-2', 'phonon_2_q8_0', 'cpu', 'fits-slow'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_q8_0', 'cpu', 'fits-slow'] },
+  'nvidia-4': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
+  'nvidia-8': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
+  'nvidia-24': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'cuda', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'cuda', 'fits'] },
+  'apple-silicon-16': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'metal', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'metal', 'fits'] },
+  'amd-8': { personal: ['sound.a.phonon-2', 'phonon_2_f16', 'vulkan', 'fits'], company: ['sound.a.parakeet-tdt-0-6b-v3', 'parakeet_tdt_0_6b_v3_f16', 'vulkan', 'fits'] },
+};
+
+for (const [sheet, expected] of Object.entries(ENGLISH_PICKS)) {
+  test(`shipped sound stack on ${sheet}: English speech to text skips Phonon-2 for company use and keeps it for personal use`, async t => {
+    for (const extra of [[], ['--language', 'en']]) {
+      const company = await run(t, sheet, 'transcription', ['--use', 'company', ...extra]);
+      const personal = await run(t, sheet, 'transcription', ['--use', 'personal', ...extra]);
+      const row = r => r.result.options[0].picks.map(p => [p.entry, p.package, p.device, p.verdict]);
+      assert.deepEqual(row(company), [expected.company], `${sheet} company ${extra}`);
+      assert.deepEqual(row(personal), [expected.personal], `${sheet} personal ${extra}`);
+      assert.ok(company.result.options[0].notes.some(n => /^Phonon-2: skipped for speech to text, company use not cleared: .*SPGISpeech/.test(n)), company.result.options[0].notes.join('\n'));
+      assert.ok(!personal.result.options[0].notes.some(n => /company use not cleared/.test(n)));
+    }
+  });
+}
+
+test('shipped sound stack: Phonon-2 is marked unclear, its condition quotes the Kensho terms and says it is not legal advice, and it prints beside the heads-up', async t => {
+  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  assert.equal(phonon.licence.commercial, 'unclear');
+  assert.equal(phonon.licence.spdx, 'CC-BY-4.0');
+  const c = phonon.licence.condition;
+  assert.match(c, /FermionResearch\/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30/);
+  assert.match(c, /"used under Kensho's public terms"/);
+  assert.ok(c.includes('"The Content is provided for academic research purposes and internal use only"'));
+  assert.match(c, /derivative works without Kensho's consent/);
+  assert.match(c, /Nobody here has asked Fermion or Kensho/);
+  assert.match(c, /not legal advice/);
+  assert.doesNotMatch(c, /CHiME|CC-BY-SA/, 'the CHiME-6 fact stays on the card');
+  const { result } = await run(t, 'nvidia-8', 'transcription', ['--use', 'personal']);
+  assert.match(result.options[0].description, /the licence terms are unclear, read them before use: The licence allows company use/);
+});
+
+test('unclear licence rule is generic: any entry with it is skipped for company use with its own condition in the note', async t => {
+  const stack = readJson(SOUND);
+  const big = stack.entries.find(e => e.id === 'sound.a.qwen3-asr-1-7b');
+  big.licence.commercial = 'unclear';
+  big.licence.condition = 'Test condition.';
+  const file = writeJson(useDir(t), 'sound-unclear-1-7b.json', stack);
+  const company = await run(t, 'nvidia-8', 'transcription', ['--language', 'zh', '--use', 'company'], file);
+  assert.deepEqual(company.result.options[0].picks.map(p => p.entry), ['sound.a.qwen3-asr-0-6b']);
+  assert.ok(company.result.options[0].notes.includes('Qwen3-ASR 1.7B: skipped for speech to text, company use not cleared: Test condition.'), company.result.options[0].notes.join('\n'));
+  const personal = await run(t, 'nvidia-8', 'transcription', ['--language', 'zh', '--use', 'personal'], file);
+  assert.deepEqual(personal.result.options[0].picks.map(p => p.entry), ['sound.a.qwen3-asr-1-7b']);
+});
+
+test('an entry with an unclear licence and no condition is refused by the stack check', () => {
+  const stack = readJson(SOUND);
+  const phonon = stack.entries.find(e => e.id === 'sound.a.phonon-2');
+  delete phonon.licence.condition;
+  assert.ok(validateStack(stack).some(e => /sound\.a\.phonon-2: an unclear licence needs a condition/.test(e)), validateStack(stack).join('\n'));
+  phonon.licence.condition = '   ';
+  assert.ok(validateStack(stack).some(e => /an unclear licence needs a condition/.test(e)));
+});
 
 test('speech recognition skips a personal-use model for company use and offers it for personal use', async t => {
   const stack = stackPath('transcription-noncommercial');
