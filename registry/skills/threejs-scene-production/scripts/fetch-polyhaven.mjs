@@ -37,6 +37,20 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+async function removeEmptyDirs(dir) {
+  // Removes the directories this run created, deepest first, only while they are empty.
+  try {
+    const entries = await fs.readdir(dir);
+    for (const entry of entries) {
+      const child = path.join(dir, entry);
+      if ((await fs.lstat(child)).isDirectory()) await removeEmptyDirs(child);
+    }
+    if ((await fs.readdir(dir)).length === 0) await fs.rmdir(dir);
+  } catch {
+    // Already gone or not empty: leave it.
+  }
+}
+
 export function validateAssetId(id) {
   return typeof id === 'string' && ASSET_ID_RE.test(id);
 }
@@ -45,9 +59,13 @@ export function validateRelativePath(relPath) {
   if (typeof relPath !== 'string' || relPath.length === 0) return false;
   if (relPath.startsWith('/') || relPath.startsWith('\\')) return false;
   if (/^[A-Za-z]:/.test(relPath) || relPath.includes('\\') || /[\x00-\x1f]/.test(relPath)) return false;
+  if (relPath.includes(':')) return false;
   const parts = relPath.split('/');
-  return parts.every(part => part.length > 0 && part !== '.' && part !== '..');
+  return parts.every(part => part.length > 0 && part !== '.' && part !== '..'
+    && !/[. ]$/.test(part) && !WINDOWS_RESERVED.test(part));
 }
+
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$/i;
 
 function validatePolyhavenUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || rawUrl.length === 0) return false;
@@ -146,10 +164,11 @@ function extractFilesForResolution(listing, kind, resolution) {
   const files = [];
   const seenPaths = new Set();
   const pushUnique = item => {
-    if (seenPaths.has(item.relPath)) {
-      throw new Error(`Duplicate asset file path: ${item.relPath}`);
+    const key = item.relPath.toLowerCase();
+    if (seenPaths.has(key)) {
+      throw new Error(`Duplicate asset file path (case-insensitive): ${item.relPath}`);
     }
-    seenPaths.add(item.relPath);
+    seenPaths.add(key);
     files.push(item);
   };
 
@@ -247,7 +266,6 @@ export function createFixtureFetch(fixtureDir) {
 
 function resolveFetch(fetchImpl, env = process.env) {
   if (typeof fetchImpl === 'function') return fetchImpl;
-  if (env?.POLYHAVEN_FIXTURE_DIR) return createFixtureFetch(env.POLYHAVEN_FIXTURE_DIR);
   if (typeof globalThis.fetch === 'function') return globalThis.fetch;
   throw new Error('No fetch implementation available.');
 }
@@ -258,8 +276,12 @@ async function fetchWithUserAgent(fetchImpl, url) {
   }
   const response = await fetchImpl(url, {
     method: 'GET',
+    redirect: 'manual',
     headers: { 'User-Agent': USER_AGENT },
   });
+  if (response.url && response.url !== url && !validatePolyhavenUrl(response.url)) {
+    throw new Error(`Refused a redirect outside the allowed Poly Haven hosts: ${response.url}`);
+  }
   return response;
 }
 
@@ -436,6 +458,9 @@ export async function fetchAsset({
       return { ok: false, error: `Download failed (${fileRes.status}) for ${file.relPath}` };
     }
     const buf = Buffer.from(await fileRes.arrayBuffer());
+    if (Number.isFinite(file.size) && buf.length !== file.size) {
+      return { ok: false, error: `Size mismatch for ${file.relPath}: listed ${file.size} bytes, received ${buf.length}` };
+    }
     const actualMd5 = createHash('md5').update(buf).digest('hex');
     if (actualMd5 !== file.md5) {
       return {
@@ -447,11 +472,27 @@ export async function fetchAsset({
     verifiedPayloads.push({ file, dest, buf, sha256 });
   }
 
-  await fs.mkdir(assetDir, { recursive: true });
+  const written = [];
+  const createdDirs = [];
+  const makeDir = async dir => {
+    const first = await fs.mkdir(dir, { recursive: true });
+    if (first) createdDirs.push(first);
+  };
   const manifestFiles = [];
-  for (const { file, dest, buf, sha256 } of verifiedPayloads) {
-    await fs.mkdir(path.dirname(dest), { recursive: true });
-    await fs.writeFile(dest, buf, { flag: 'wx' });
+  try {
+    await makeDir(assetDir);
+    for (const { file, dest, buf } of verifiedPayloads) {
+      await makeDir(path.dirname(dest));
+      await fs.writeFile(dest, buf, { flag: 'wx' });
+      written.push(dest);
+    }
+  } catch (error) {
+    for (const dest of written) await fs.rm(dest, { force: true });
+    // Each created entry is the first directory this run made, so its subtree is this run's (a racing user file keeps it).
+    for (const dir of createdDirs) await removeEmptyDirs(dir);
+    return { ok: false, error: `Write failed, removed the files of this run: ${error.message}` };
+  }
+  for (const { file, buf, sha256 } of verifiedPayloads) {
     manifestFiles.push({
       name: file.relPath,
       path: `${relDir}/${file.relPath}`,
@@ -475,7 +516,9 @@ export async function fetchAsset({
   const nextAssets = manifest.assets.filter(a => !(a.id === id && a.resolution === selection.resolution));
   nextAssets.push(assetRecord);
   manifest.assets = nextAssets;
-  await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  const manifestTemp = `${manifestPath}.${process.pid}.tmp`;
+  await fs.writeFile(manifestTemp, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  await fs.rename(manifestTemp, manifestPath);
 
   return {
     ok: true,

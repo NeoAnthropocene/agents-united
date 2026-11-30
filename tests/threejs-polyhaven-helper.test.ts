@@ -138,11 +138,13 @@ describe('Poly Haven fixture integrity', () => {
 describe('fetch-polyhaven.mjs', () => {
   it('sends the exact privacy-safe User-Agent on every request without PII, emails, paths or hostnames', async () => {
     expect(USER_AGENT).toMatch(/^agents-united-3d\/\d+\.\d+\.\d+$/);
-    expect(USER_AGENT).toBe('agents-united-3d/1.0.0');
+    const skillVersion = fs.readFileSync(path.resolve('registry/skills/threejs-scene-production/SKILL.md'), 'utf8').match(/^\s+version:\s*(\S+)/m)?.[1];
+    expect(USER_AGENT).toBe(`agents-united-3d/${skillVersion}`);
     expect(USER_AGENT).not.toContain('@');
     expect(USER_AGENT.split('/').length).toBe(2);
-    expect(USER_AGENT).not.toContain(os.hostname());
-    expect(USER_AGENT).not.toContain(os.userInfo().username);
+    for (const local of [os.hostname(), os.userInfo().username]) {
+      if (local.length >= 4 && !'agents-united-3d'.includes(local)) expect(USER_AGENT).not.toContain(local);
+    }
     expect(USER_AGENT).not.toContain(process.cwd());
 
     const { recordedFetch, calls } = makeRecordingFixtureFetch();
@@ -317,7 +319,20 @@ describe('fetch-polyhaven.mjs', () => {
     expect(calls.some((c: RecordedCall) => c.url.startsWith('https://dl.polyhaven.org/'))).toBe(false);
     expect(fs.existsSync(path.join(project, 'media/assets/polyhaven/huge_hdri'))).toBe(false);
 
-    const allowed = await runCli(['fetch', 'huge_hdri', '--project', project, '--yes'], { fetchImpl: recordedFetch });
+    // The listing says 60 MB; serve 60 MB of real bytes with a matching MD5 so the received-size check passes.
+    const big = Buffer.alloc(62914560, 7);
+    const bigMd5 = createHash('md5').update(big).digest('hex');
+    const bigFetch: typeof fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.endsWith('/files/huge_hdri')) {
+        const listing = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'files-huge_hdri.json'), 'utf8'));
+        listing.hdri['1k'].hdr.md5 = bigMd5;
+        return new Response(JSON.stringify(listing), { status: 200 });
+      }
+      if (url.endsWith('/huge_hdri_1k.hdr')) return new Response(big, { status: 200 });
+      return recordedFetch(input, init);
+    };
+    const allowed = await runCli(['fetch', 'huge_hdri', '--project', project, '--yes'], { fetchImpl: bigFetch });
     expect(allowed.exitCode).toBe(0);
     expect(fs.existsSync(path.join(project, 'media/assets/polyhaven/huge_hdri/1k/huge_hdri_1k.hdr'))).toBe(true);
   });
@@ -398,23 +413,90 @@ describe('fetch-polyhaven.mjs', () => {
     }
   });
 
-  it('uses POLYHAVEN_FIXTURE_DIR when no fetchImpl is passed and never invokes live global fetch', async () => {
+  it('ignores a POLYHAVEN_FIXTURE_DIR environment variable: the shipped CLI has no hidden fixture hook', async () => {
     const project = makeTempProject();
-    const res = await runCli(
-      ['fetch', 'ceramic_vase', '--project', project],
-      { env: { POLYHAVEN_FIXTURE_DIR: FIXTURE_DIR } },
-    );
-    expect(res.exitCode).toBe(0);
-    expect(fs.existsSync(path.join(project, 'media/assets/polyhaven/ceramic_vase/1k/ceramic_vase_1k.gltf'))).toBe(true);
+    const res = await runCli(['fetch', 'ceramic_vase', '--project', project], { env: { POLYHAVEN_FIXTURE_DIR: FIXTURE_DIR } });
+    expect(res.exitCode).toBe(1);
+    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
 
     const searchDirect = await searchAssets({ type: 'hdris', fetchImpl: createFixtureFetch(FIXTURE_DIR) as typeof fetch });
     expect(searchDirect.ok).toBe(true);
     const listDirect = await listAssetFiles({ id: 'brick_wall', fetchImpl: createFixtureFetch(FIXTURE_DIR) as typeof fetch });
     expect(listDirect.ok).toBe(true);
 
-    // Ensure helper source code does not hardcode any live-network bypass or non-stdlib import
     const helperSource = fs.readFileSync(HELPER_PATH, 'utf8');
     expect(helperSource).not.toMatch(/require\s*\(/);
-    expect(helperSource).toContain('POLYHAVEN_FIXTURE_DIR');
+    expect(helperSource).not.toContain('POLYHAVEN_FIXTURE_DIR');
+  });
+});
+
+describe('fetch-polyhaven.mjs: review hardening (3D-1 cross-host review)', () => {
+  function wrap(base: typeof fetch, override: (url: string) => Response | Promise<Response> | undefined): typeof fetch {
+    return async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return (await override(url)) ?? base(input, init);
+    };
+  }
+
+  it('refuses a download whose received length differs from the listed size, and writes nothing', async () => {
+    const { recordedFetch } = makeRecordingFixtureFetch();
+    const project = makeTempProject();
+    const listing = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'files-studio_small.json'), 'utf8'));
+    listing.hdri['1k'].hdr.size += 1;
+    const res = await runCli(['fetch', 'studio_small', '--project', project],
+      { fetchImpl: wrap(recordedFetch, url => url.endsWith('/files/studio_small') ? new Response(JSON.stringify(listing), { status: 200 }) : undefined) });
+    expect(res.exitCode).toBe(1);
+    expect(res.stderr).toMatch(/size/i);
+    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
+  });
+
+  it('removes the files of this run when a later write fails, keeps the user file and writes no manifest', async () => {
+    const { recordedFetch } = makeRecordingFixtureFetch();
+    const project = makeTempProject();
+    const assetDir = path.join(project, 'media/assets/polyhaven/ceramic_vase/1k');
+    const userFile = path.join(assetDir, 'textures/ceramic_vase_diff_1k.jpg');
+    // After the up-front overwrite check, a file appears at the last destination before the writes start.
+    const racing = wrap(recordedFetch, url => {
+      if (url.endsWith('/ceramic_vase_diff_1k.jpg') && !fs.existsSync(userFile)) {
+        fs.mkdirSync(path.dirname(userFile), { recursive: true });
+        fs.writeFileSync(userFile, 'USER');
+      }
+      return undefined;
+    });
+    const res = await runCli(['fetch', 'ceramic_vase', '--project', project], { fetchImpl: racing });
+    expect(res.exitCode).toBe(1);
+    expect(fs.readFileSync(userFile, 'utf8')).toBe('USER');
+    expect(fs.existsSync(path.join(assetDir, 'ceramic_vase_1k.gltf'))).toBe(false);
+    expect(fs.existsSync(path.join(assetDir, 'ceramic_vase.bin'))).toBe(false);
+    expect(fs.existsSync(path.join(project, 'media/assets/polyhaven/manifest.json'))).toBe(false);
+  });
+
+  it('refuses a response that was redirected to a host outside Poly Haven', async () => {
+    const { recordedFetch } = makeRecordingFixtureFetch();
+    const project = makeTempProject();
+    const redirected = wrap(recordedFetch, async url => {
+      if (!url.endsWith('/studio_small_1k.hdr')) return undefined;
+      const res = await recordedFetch(url);
+      Object.defineProperty(res, 'url', { value: 'https://evil.example/studio_small_1k.hdr' });
+      return res;
+    });
+    const res = await runCli(['fetch', 'studio_small', '--project', project], { fetchImpl: redirected });
+    expect(res.exitCode).toBe(1);
+    expect(res.stderr).toMatch(/redirect|outside/i);
+    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
+  });
+
+  it('refuses include paths with a colon, Windows reserved names, a trailing dot or space, and UNC or drive-relative forms', () => {
+    for (const bad of ['a.jpg:x', 'textures/CON', 'textures/nul.jpg', 'a.', 'a ', '//server/share/a.bin', 'C:foo.bin']) {
+      expect(validateRelativePath(bad), bad).toBe(false);
+    }
+    expect(validateRelativePath('textures/ceramic_vase_diff_1k.jpg')).toBe(true);
+  });
+
+  it('refuses two include paths that differ only by case', () => {
+    const listing = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'files-ceramic_vase.json'), 'utf8'));
+    const include = listing.gltf['1k'].gltf.include;
+    include['CERAMIC_VASE.BIN'] = include['ceramic_vase.bin'];
+    expect(() => selectFiles(listing, { resolution: '1k' })).toThrow(/duplicate/i);
   });
 });
