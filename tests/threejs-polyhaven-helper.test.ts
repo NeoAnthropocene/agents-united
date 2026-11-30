@@ -431,7 +431,7 @@ describe('fetch-polyhaven.mjs', () => {
 });
 
 describe('fetch-polyhaven.mjs: review hardening (3D-1 cross-host review)', () => {
-  function wrap(base: typeof fetch, override: (url: string) => Response | Promise<Response> | undefined): typeof fetch {
+  function wrap(base: typeof fetch, override: (url: string) => Response | undefined | Promise<Response | undefined>): typeof fetch {
     return async (input, init) => {
       const url = String(input instanceof Request ? input.url : input);
       return (await override(url)) ?? base(input, init);
