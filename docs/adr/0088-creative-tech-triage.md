@@ -119,6 +119,19 @@ The existing hosted server, its pin and its providers still apply to the hosted 
 - **Option C families**: a stack entry may point at several catalog entries (`catalog.entries`). The card names the count and one licence line per distinct licence and pin.
 - **Shared script changes**, general and opt-in per entry, so sound is unchanged: the pickle refusal (D26) in the stack validation and in `fetch-stack`; `unzip` for Linux zip archives (GNU tar cannot read them); option B and the question worded per modality.
 
+## What VID-1 settles
+
+**Team TRI design**, open to the maintainer's review. VID-1 adds the video stack on the same scripts and the same pinned runtime.
+
+- **Runtime**: stable-diffusion.cpp `master-1117-0d71f96`, as for image. No second runtime pin and no new tested-pins runtime row.
+- **Models** (D33): Wan 2.2 A14B (text to video and image to video, two experts each), Wan 2.2 TI2V 5B (both needs) and Wan 2.1 T2V 1.3B for the weakest graphics cards. All are Apache-2.0, so company use is allowed. Files come from ungated `QuantStack`, `city96` and `Comfy-Org` mirrors, never a pickle. Each stack entry names its prompting card in `promptGuide` (`wan22-a14b.md`, `wan21-1-3b.md`).
+- **Video fit**, a heuristic (entries marked `fit: "largest-component"`): the largest single file × 1.25 plus an activation allowance for the clip size must fit the card, and the sum of the files × 1.1 + 4 GiB must fit system memory; on Apple silicon the same test against 65% of unified memory. The allowance (2, 3 or 5 GiB) is an estimate with no published source. One claimed measurement stands behind it (7.1 GiB for Wan 2.1 1.3B Q4 at 832 × 480 and 65 frames). It is tuned after the first smoke tests.
+- **Too slow for generated video** (O1): a machine with no graphics card or Metal is classed by type, nothing is tried, option A is one "not suitable" line and option C is recommended (HyperFrames and the catalog's other video entries, composed motion and not photoreal footage). On a Mac the Metal build is slow for video, so C is recommended there until the MLX card of VID-3.
+- **Large downloads** (O2): above 20 GB there is a separate go-ahead, and the count includes what the project already holds for video. The A14B sets (23 to 37 GB) need it alone.
+- **Smoke test** (D29): written and bounded, not run. Video only on a graphics card or a Mac; one 832 × 480 clip of 33 frames with the smallest fitting set, a 20-minute cap, stopped when the projected time passes twice the estimate.
+- **Shared script changes**, additive: video code lives in its own file, and the shared scripts gain only new map keys and one-line dispatches, so sound and image output is unchanged.
+- **Not decided here**: LTX-2.5, HunyuanVideo 1.5, the MiniMax family and the MLX route (VID-2 and VID-3).
+
 ## Consequences
 
 - TRI-0 records the decisions. TRI-1 grows the sheet and adds the merge command. TRI-2 builds `creative-tech-triage` with sound first. TRI-3 adds dated service costs, the Comfy Cloud card and live credit balances shown without storing them. IMG-2 builds the local photograph rung after the image stack in IMG-1.
