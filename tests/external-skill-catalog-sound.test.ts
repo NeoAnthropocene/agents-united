@@ -203,3 +203,13 @@ describe('the two new sound sources and pins', () => {
     expect(pickingDoc).toContain('owoevan/sound-effects');
   });
 });
+
+describe('research caution carried with the licence line', () => {
+  it('notes on both entries that the repository is days old and the pin is young', () => {
+    const file = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'registry/skills/external-skill-catalog/entries/sound.json'), 'utf8'));
+    const byId = Object.fromEntries(file.entries.map((e: { id: string; licenceNote?: string }) => [e.id, e.licenceNote ?? '']));
+    expect(byId['owoevan/music-production']).toMatch(/Caution: the repository is days old/);
+    expect(byId['owoevan/sound-effects']).toMatch(/Caution: the repository is days old/);
+    expect(byId['owoevan/sound-effects']).toMatch(/younger than the month/);
+  });
+});
