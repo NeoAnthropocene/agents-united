@@ -35,6 +35,7 @@ hooks:
 skills:
   - technical-documentation
   - growth-experiment-design
+  - market-sizing-tam-sam-som
 mcpServers:
   - name: firecrawl
   - name: markitdown

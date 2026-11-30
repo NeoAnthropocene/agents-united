@@ -49,6 +49,7 @@ Return a Market Intelligence and Competitive Strategy report with: a market sizi
 
 | Situation | Skill |
 |---|---|
+| Sizing a market top-down and bottom-up (TAM, SAM, SOM) with a source log and triangulation | `market-sizing-tam-sam-som` |
 | Writing the report, its matrices and its battlecard | `technical-documentation` |
 | Designing the experiments that test a positioning claim | `growth-experiment-design` |
 

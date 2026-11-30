@@ -1090,6 +1090,886 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "comfy-cli",
+      "kind": "pypi",
+      "name": "comfy-cli",
+      "source": "https://pypi.org/project/comfy-cli/",
+      "pin": {
+        "version": "1.26.0",
+        "publishedAt": "2026-11-11"
+      },
+      "licence": {
+        "spdx": "GPL-3.0-only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0 (2026-11-18T01:38:56Z), 1.28.0 (2026-11-18T04:09:19Z) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): comfy-mcp requires comfy-cli>=1.14.0 on PATH"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Newest release at least 14 days old on 2026-11-29 (18 days). The uv install form is ours; Comfy's docs use pip."
+    },
+    {
+      "id": "comfy-mcp",
+      "kind": "pypi",
+      "name": "comfy-mcp",
+      "source": "https://pypi.org/project/comfy-mcp/",
+      "pin": {
+        "version": "0.11.0",
+        "publishedAt": "2026-11-16"
+      },
+      "licence": {
+        "spdx": "AGPL-3.0-or-later",
+        "note": "or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 0.11.0 published 2026-11-16T22:31:15Z, licence AGPL-3.0-or-later OR LicenseRef-Comfy-Commercial, Python >=3.10, deps mcp<3,>=2, pydantic>=2, anyio>=4.9, latest then",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): registration is `claude mcp add comfy-mcp -- comfy-mcp`; the server does not launch ComfyUI",
+          "Comfy docs read 2026-11-29: COMFY_BIN (optional) is the absolute path of comfy when it is not on the client PATH; the docs example is claude mcp add comfy-mcp -e COMFY_BIN=/path/to/venv/bin/comfy -- comfy-mcp"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-11-30",
+      "status": "candidate",
+      "notes": "Candidate: 13 days old on 2026-11-29, below the 14-day minimum age. It may become current on or after 2026-11-30 through workflow-follow-pins."
+    },
+    {
+      "id": "blender-lab-mcp",
+      "kind": "github-release",
+      "name": "lab/blender_mcp",
+      "source": "https://projects.blender.org/lab/blender_mcp",
+      "pin": {
+        "tag": "v1.0.3",
+        "commit": "2cea8d566dde07fbac28a61d698909d69724e853",
+        "publishedAt": "2026-09-11"
+      },
+      "licence": {
+        "spdx": "GPL-3.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/blender-lab.md",
+          "match": "release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases"
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Gitea API of projects.blender.org read 2026-11-29: lab/blender_mcp, licence GPL-3.0, default branch main; latest release v1.0.3 published 2026-09-11T09:55:18+02:00 at commit 2cea8d566dde07fbac28a61d698909d69724e853 (earlier v1.0.2, 2026-09-08; v1.0.0, 2026-04-27)",
+          "Readme at v1.0.3 read 2026-11-29: a Blender add-on (addon/blender_mcp_addon/) and an MCP server (mcp/blmcp/, entry point blender-mcp, stdio) talking over a TCP socket; documentation at https://www.blender.org/lab/mcp-server/",
+          "Blender's warning (executes LLM generated code in Blender without any guards) and version requirement (Blender 5.1 or newer) not re-read: blender.org bot challenge; recorded 2026-11-03 / 2026-11-29"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "The host is projects.blender.org (Gitea), not GitHub; kind github-release is the schema's release kind. Assets v1.0.3: blender-1.0.3.mcpb (5,500,672 bytes) and mcp-1.0.3.zip (17,975 bytes); no SHA-256 is published and the assets were not downloaded, so pin.assets is left out. Opt-in card only; not part of the 3D designer or agency-3d-production (ADR 0089)."
+    },
+    {
+      "id": "ui-sdk",
+      "kind": "npm",
+      "name": "@ui-sdk/core",
+      "source": "https://www.npmjs.com/package/@ui-sdk/core",
+      "pin": {
+        "version": "0.1.0-beta.20",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Copyright 2026 Vercel, Inc.; the beta is subject to the Vercel beta terms (upstream README)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.js"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.css"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "npm pack @ui-sdk/web@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/source.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: all six packages (@ui-sdk/core, react, vue, svelte, solid, web) have latest and beta at 0.1.0-beta.20 and no newer version; beta.20 published 2026-11-29 between 12:08 and 12:10 UTC (beta.19 on 2026-11-27); licence Apache-2.0",
+          "Integrity (npm dist.integrity): core sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==; react sha512-5Wko7qSDgKwbg40ynHDCt1VgYo1nZlmHOj+VSJruTOyJqRnvJ3sHUV21Bz6epsgAh0BapCGjpIoc3qdQviJ4ig==; vue sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==; svelte sha512-yTPItvmK97+7cMV6/4epsMj/xzwbNyRgf0G8C8Rm5rmTTN7IPmBSQ/uESUZUve8RQgdQjCRWaFO8lt2WGxiChg==; solid sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==; web sha512-1v5JyC6F2NIQw4epoBu9AvxcSCz1X0CEPtITKEAB8ItxO4UyEvLHmOX4LS659PfO0L1hu4JtObSjqlNNVWDiRg==",
+          "npm provenance attestations present on all six packages; no runtime dependencies; lifecycle scripts only test, build and typecheck (no install hooks)",
+          "GitHub read 2026-11-29: vercel-labs/ui tag @ui-sdk/web@0.1.0-beta.20 points at 308522b1be92bde6d0137a5058ccd264a88e5f57 (committed 2026-11-29T11:35:04Z); main is 12 commits ahead, none touching packages/core/skills/",
+          "Peer floors read: react and react-dom 19 or later with @types/react 19.2.10 or later; vue 3.5 or later; svelte 5.33 or later; solid-js 2 with @solidjs/web 2"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "packages": [
+        "@ui-sdk/react",
+        "@ui-sdk/vue",
+        "@ui-sdk/svelte",
+        "@ui-sdk/solid",
+        "@ui-sdk/web"
+      ],
+      "notes": "Release gate D35: current no earlier than 2026-12-13, after the real-install eval of UI-2."
+    },
+    {
+      "id": "vitest",
+      "kind": "npm",
+      "name": "vitest",
+      "source": "https://www.npmjs.com/package/vitest",
+      "pin": {
+        "version": "5.1.2",
+        "publishedAt": "2026-11-25"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "vitest@5.1.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 4 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "jsdom",
+      "kind": "npm",
+      "name": "jsdom",
+      "source": "https://www.npmjs.com/package/jsdom",
+      "pin": {
+        "version": "31.0.1",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "jsdom@31.0.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 16 days old on 2026-11-29. It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-react",
+      "kind": "npm",
+      "name": "@testing-library/react",
+      "source": "https://www.npmjs.com/package/@testing-library/react",
+      "pin": {
+        "version": "16.3.3",
+        "publishedAt": "2026-08-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/react@16.3.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-dom",
+      "kind": "npm",
+      "name": "@testing-library/dom",
+      "source": "https://www.npmjs.com/package/@testing-library/dom",
+      "pin": {
+        "version": "10.4.2",
+        "publishedAt": "2026-09-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/dom@10.4.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-user-event",
+      "kind": "npm",
+      "name": "@testing-library/user-event",
+      "source": "https://www.npmjs.com/package/@testing-library/user-event",
+      "pin": {
+        "version": "14.6.13",
+        "publishedAt": "2026-11-18"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/user-event@14.6.13"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 11 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "vercel-ui",
+      "kind": "git-commit",
+      "name": "vercel-labs/ui",
+      "source": "https://github.com/vercel-labs/ui",
+      "pin": {
+        "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "308522b1be92bde6d0137a5058ccd264a88e5f57"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 at about 22:50 UTC: the release tag of 0.1.0-beta.20 points at this commit (committed 2026-11-29T11:35:04Z, 'chore: version packages (beta)'); the default branch is 12 commits ahead, none touching packages/core/skills/; root licence Apache-2.0 (LICENSE, 11,343 bytes); the catalog entry path packages/core/skills/ui-sdk holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "notes": "Source of external-skill-catalog (Plan 053 UI-1); fetched on demand at this commit, never copied. Moves with the ui-sdk npm entry; release gate D35, not before 2026-12-13."
+    },
+    {
+      "id": "mengto-skills",
+      "kind": "git-commit",
+      "name": "MengTo/Skills",
+      "source": "https://github.com/MengTo/Skills",
+      "pin": {
+        "commit": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g",
+          "GitHub API read 2026-11-29 (Plan 053 VID-4): the 10 video catalog entry folders under agent-skills/codex/ (browser-video-recording, video-to-superprompt), agent-skills/media/ (create-ai-avatar, digital-twin, html-explainer-video, html-reel) and agent-skills/video-editing/ (landing-page-to-tutorial, long-video-to-short, making-of-film, room-short-9x16) and their listed fetch, skip and readBeforeRun files exist at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4 and VID-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 24 indexed folders (14 illustration folders under agent-skills/illustration/ and 10 video folders under agent-skills/codex/, agent-skills/media/ and agent-skills/video-editing/)."
+    },
+    {
+      "id": "bfl-skills",
+      "kind": "git-commit",
+      "name": "black-forest-labs/skills",
+      "source": "https://github.com/black-forest-labs/skills",
+      "pin": {
+        "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+        "publishedAt": "2026-08-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "8907d515b0ac270a988ec7a239add81ee13d6cba"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-08-26T22:07:27Z) and equals the default-branch HEAD (master); root licence MIT (LICENSE, Copyright (c) 2026 Black Forest Labs Inc.); both catalog entry paths, skills/bfl-api and skills/flux-image-best-practices, and their fetch and readBeforeRun items are present at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are indexed as hidden video entries (Plan 053 VID-4)."
+    },
+    {
+      "id": "hyperframes",
+      "kind": "git-commit",
+      "name": "heygen-com/hyperframes",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "pin": {
+        "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "c740a5048dc3764bfa0baf5e761d12786a198e54"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit is tag v0.9.106 (committed 2026-11-29); root licence Apache-2.0 (LICENSE); the six catalog entry paths under skills/ and their listed top-level files exist at the commit",
+          "Tag v0.9.107 (9ea9a2c7) was released the same day at 18:53 UTC; the research pin v0.9.106 is kept"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); the maker repository, pinned at tag v0.9.106. Version 0.9.107 exists and is not pinned. The npm CLI pin hyperframes-npm matches this tag."
+    },
+    {
+      "id": "reelforge",
+      "kind": "git-commit",
+      "name": "gongnyang/reelforge",
+      "source": "https://github.com/gongnyang/reelforge",
+      "pin": {
+        "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",
+        "publishedAt": "2026-07-30"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "740bf70dc1f068734e054e922c0a602e50f69ebd"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-07-30) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the entry path skills/reelforge holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "animated-diagrams",
+      "kind": "git-commit",
+      "name": "omkamal/animated-diagrams-skill",
+      "source": "https://github.com/omkamal/animated-diagrams-skill",
+      "pin": {
+        "commit": "3de812d90c94baa4f9761684f36c3c322f1fb38c",
+        "publishedAt": "2026-06-12"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "3de812d90c94baa4f9761684f36c3c322f1fb38c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-06-12) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE, plus NOTICE); the Skill sits at the repository root, whose docs/ and examples/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-motion-library",
+      "kind": "git-commit",
+      "name": "nutllwhy/hyperframes-motion-library",
+      "source": "https://github.com/nutllwhy/hyperframes-motion-library",
+      "pin": {
+        "commit": "98c40ca18f23d7dc021a5d84308ab10599482cff",
+        "publishedAt": "2026-10-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "98c40ca18f23d7dc021a5d84308ab10599482cff"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-28) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root, whose renders/ and redskill-submission/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "saas-motion-kit",
+      "kind": "git-commit",
+      "name": "tugrawork-creator/saas-motion-kit",
+      "source": "https://github.com/tugrawork-creator/saas-motion-kit",
+      "pin": {
+        "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
+        "publishedAt": "2026-10-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "bc7a414d6b66ceb09dfaa511e6237f382571bc84"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-04) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); the Skill folder .claude/skills/saas-motion-video holds only SKILL.md, and the Python tools sit in tools/ at the repository root"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "product-launch-motion",
+      "kind": "git-commit",
+      "name": "AbubakrChan/product-launch-motion",
+      "source": "https://github.com/AbubakrChan/product-launch-motion",
+      "pin": {
+        "commit": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+        "publishedAt": "2026-10-21"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "edbfb105382f21507bad895d8b5f6e0faa67487c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-21) equals the default-branch HEAD; root licence MIT (LICENSE, plus NOTICE); version 2 sits at the repository root, and legacy/ and examples/ (24 MB) are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-student-kit",
+      "kind": "git-commit",
+      "name": "nateherkai/hyperframes-student-kit",
+      "source": "https://github.com/nateherkai/hyperframes-student-kit",
+      "pin": {
+        "commit": "10511e5af86fc47756ea89803b397422e2d89284",
+        "publishedAt": "2026-10-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "10511e5af86fc47756ea89803b397422e2d89284"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-14) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); THIRD_PARTY_NOTICES.md at the repository root; the eight indexed Skills sit under .agents/skills/"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "huashu-design",
+      "kind": "git-commit",
+      "name": "alchaincyf/huashu-design",
+      "source": "https://github.com/alchaincyf/huashu-design",
+      "pin": {
+        "commit": "59065698ad63f87ea1532c126c87f488d4f93fd6",
+        "publishedAt": "2026-11-23"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "59065698ad63f87ea1532c126c87f488d4f93fd6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-23) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root; scripts/cloud/ is paid and skipped; the bundled SFX and BGM state no licence"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "design-engineering",
+      "kind": "git-commit",
+      "name": "AgentsORG/design-engineering",
+      "source": "https://github.com/AgentsORG/design-engineering",
+      "pin": {
+        "commit": "a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "a79af5c5161dfa36a5cf2ab6423528936bc76df3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-13) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/design-engineering and its listed files exist at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "seedance-camera-control",
+      "kind": "git-commit",
+      "name": "sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "source": "https://github.com/sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "pin": {
+        "commit": "602aa2348b0ae67589ce533fff571adced724811",
+        "publishedAt": "2026-11-07"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "602aa2348b0ae67589ce533fff571adced724811"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-07) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/cinematic-previs holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
+    },
+    {
+      "id": "blockout",
+      "kind": "git-commit",
+      "name": "shrimbly/blockout",
+      "source": "https://github.com/shrimbly/blockout",
+      "pin": {
+        "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
+        "publishedAt": "2026-11-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-28) is two commits behind the default-branch HEAD (43db8cdf), which changed only app/viewport.js and test/e2e.mjs; root licence MIT (LICENSE); the entry path skills/blockout holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); used as a pinned copy inside the project, never as a plugin. A bump also diffs its hooks, .claude/settings.json and package-lock.json."
+    },
+    {
+      "id": "hyperframes-npm",
+      "kind": "npm",
+      "name": "hyperframes",
+      "source": "https://www.npmjs.com/package/hyperframes",
+      "pin": {
+        "version": "0.9.106",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
+          "match": "hyperframes@0.9.106"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
     }
   ],
   "exemptions": [

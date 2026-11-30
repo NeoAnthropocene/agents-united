@@ -13,7 +13,7 @@ metadata:
 Find outside Skills by domain and fetch just the chosen files at a recorded commit. The catalog contains no Blender Skills.
 
 ## Execution Triggers
-Open the catalog when the user asks for an outside Skill or the job has a gap an outside Skill may fill. Use [references/picking.md](references/picking.md) for job-to-entry hints by Bundle.
+Open the catalog when the user asks for an outside Skill or the job has a gap an outside Skill may fill. Use [references/picking.md](references/picking.md) for job-to-entry hints by Bundle. Read [references/hyperframes.md](references/hyperframes.md) before any `hyperframes/` entry.
 
 ## Input/Output Requirements
 Use the job, project folder and its Bundle, if known. Read `sources.json` for pins and open only `entries/<domain>.json` for the job’s domain. Put fetched files in `.agents-united/external-skills/<source>@<7-char commit>/<last path segment>/` inside the project. Read [references/sources.md](references/sources.md) for the upstream pin evidence, licence citations and notices.
@@ -33,6 +33,8 @@ In this worked example, the user asks to use the Stripe Skill to choose Checkout
 ```text
 stripe/stripe-best-practices · MIT · stripe/ai@d4b19a9
 ```
+
+For illustration variants, read [references/svg-illustration-variants.md](references/svg-illustration-variants.md) and run `node ${CLAUDE_SKILL_DIR}/scripts/check-variant.mjs <file.svg> --prefix <xx->`.
 
 Anti-patterns, with reasons:
 

@@ -64,6 +64,7 @@ Return an operations report with: a short summary; the runbooks, Prometheus aler
 | Build, test and release pipelines | `ci-cd-pipeline-automation` |
 | Container images and deployment definitions | `docker-deployment` |
 | Triage of production errors and incident reports | `sentry-incident-triage` |
+| SLIs, SLOs, error budgets, burn-rate alerts and the budget policy | `slo-error-budget-setup` |
 
 3. **Design.** Set SLOs, SLIs and error budgets, classify incident severity (P1 Critical Outage against P3 Minor Degraded State) and write step-by-step mitigation steps. Name the redundancy that removes every single point of failure, and set the RTO and RPO of the recovery plan.
 4. **Write it down.** Write runbooks, alert rules, dashboard definitions and post-mortem templates with `Write`, and update existing ones with `Edit`. Draft each blameless post-mortem with its timeline, root cause, impact and action items.
