@@ -54,4 +54,4 @@ State in the report that the context was pasted and may be partial.
 - Exit 2: invalid `--pr` (`^[1-9][0-9]{0,8}$`) or `--repo` (`^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$`); message on stderr, nothing run.
 - Exit 3: JSON `{"error": "...", "detail": "..."}` on stdout, where `error` is `gh-missing`, `gh-not-authenticated`, `pull-request-not-found` or `gh-failed`.
 
-The script only reads: `gh pr view` and `gh pr diff`, no shell, no `gh api`. Set `PR_CONTEXT_GH` to point tests at a fake `gh`.
+The script only reads: `gh pr view` and `gh pr diff`, no shell, no `gh api`. The command line always runs `gh`; no environment variable can change the program.

@@ -4,7 +4,11 @@
 // It runs exactly two gh reads (`gh pr view` and `gh pr diff`) with execFileSync, never through a shell.
 // Exit codes: 0 success, 2 usage error (message on stderr), 3 gh missing, not signed in or pull request not found
 // (a JSON object {error, detail} on stdout).
+// The command line always runs `gh` (found on PATH the normal way); nothing in the environment can change the program.
+// Tests import `collect` and pass their own runner instead.
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const PR_PATTERN = /^[1-9][0-9]{0,8}$/;
 const REPO_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/;
@@ -13,9 +17,17 @@ const MAX_BUFFER = 256 * 1024 * 1024;
 const VIEW_FIELDS =
   'number,title,body,author,baseRefName,headRefName,url,state,isDraft,additions,deletions,changedFiles,files,reviewDecision';
 
+class Exit extends Error {
+  constructor(code, stdout, stderr) {
+    super(`exit ${code}`);
+    this.result = { code, stdout, stderr };
+  }
+}
+
 function usage(message) {
-  process.stderr.write(`pr-context: ${message}\nUsage: node pr-context.mjs --pr <number> [--repo <owner/name>]\n`);
-  process.exit(2);
+  throw new Exit(2, '', `pr-context: ${message}
+Usage: node pr-context.mjs --pr <number> [--repo <owner/name>]
+`);
 }
 
 function parseArgs(argv) {
@@ -42,15 +54,9 @@ function parseArgs(argv) {
   return { pr: Number(out.pr), repo: out.repo ?? null };
 }
 
-function fail(error, detail) {
-  process.stdout.write(`${JSON.stringify({ error, detail })}\n`);
-  process.exit(3);
-}
-
-function gh(args) {
-  const configured = process.env.PR_CONTEXT_GH || 'gh';
-  const [file, prefix] = configured.endsWith('.mjs') ? [process.execPath, [configured]] : [configured, []];
-  return execFileSync(file, [...prefix, ...args], {
+/** The only runner the command line uses: the `gh` program, no shell. */
+export function runGh(args) {
+  return execFileSync('gh', args, {
     encoding: 'utf8',
     maxBuffer: MAX_BUFFER,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -67,18 +73,41 @@ function classify(err) {
   return { error: 'gh-failed', detail };
 }
 
-const { pr, repo } = parseArgs(process.argv.slice(2));
-const repoFlags = repo ? ['--repo', repo] : [];
+/** Validates the arguments, makes the two reads through `run` and returns {code, stdout, stderr}; never exits the process. */
+export function collect(argv, run) {
+  try {
+    const { pr, repo } = parseArgs(argv);
+    const repoFlags = repo ? ['--repo', repo] : [];
+    try {
+      const meta = JSON.parse(run(['pr', 'view', String(pr), '--json', VIEW_FIELDS, ...repoFlags]));
+      const fullDiff = run(['pr', 'diff', String(pr), ...repoFlags]);
+      const diffTruncated = fullDiff.length > MAX_DIFF_CHARS;
+      const diff = diffTruncated ? fullDiff.slice(0, MAX_DIFF_CHARS) : fullDiff;
+      const stdout = `${JSON.stringify({ pr, repo, meta, diff, diffTruncated, diffBytes: Buffer.byteLength(fullDiff) })}
+`;
+      return { code: 0, stdout, stderr: '' };
+    } catch (err) {
+      return { code: 3, stdout: `${JSON.stringify(classify(err))}
+`, stderr: '' };
+    }
+  } catch (err) {
+    if (err instanceof Exit) return err.result;
+    throw err;
+  }
+}
 
-try {
-  const meta = JSON.parse(gh(['pr', 'view', String(pr), '--json', VIEW_FIELDS, ...repoFlags]));
-  const fullDiff = gh(['pr', 'diff', String(pr), ...repoFlags]);
-  const diffTruncated = fullDiff.length > MAX_DIFF_CHARS;
-  const diff = diffTruncated ? fullDiff.slice(0, MAX_DIFF_CHARS) : fullDiff;
-  process.stdout.write(
-    `${JSON.stringify({ pr, repo, meta, diff, diffTruncated, diffBytes: Buffer.byteLength(fullDiff) })}\n`,
-  );
-} catch (err) {
-  const { error, detail } = classify(err);
-  fail(error, detail);
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
+  const { code, stdout, stderr } = collect(process.argv.slice(2), runGh);
+  if (stdout) process.stdout.write(stdout);
+  if (stderr) process.stderr.write(stderr);
+  process.exitCode = code;
 }
