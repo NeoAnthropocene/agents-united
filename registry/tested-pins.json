@@ -3608,6 +3608,141 @@
       "status": "candidate"
     },
     {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q8-0-wan21-t2v-1-3b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q8_0.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q8_0.gguf",
+        "bytes": 6043068256,
+        "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan21-t2v-1.3b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q8_0.gguf: 6043068256 bytes, lfs.oid 2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b",
+          "and 1 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q8-0-wan22-ti2v-5b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q8_0.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q8_0.gguf",
+        "bytes": 6043068256,
+        "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q8_0.gguf: 6043068256 bytes, lfs.oid 2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b",
+          "and 1 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q8-0-wan22-i2v-a14b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q8_0.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q8_0.gguf",
+        "bytes": 6043068256,
+        "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q8_0.gguf: 6043068256 bytes, lfs.oid 2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q8_0 of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_f16 of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan22_ti2v_5b_q8_0 of entry video.a.wan22-ti2v-5b",
+          "and 1 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
       "id": "hf-video-wan-2-1-wan-2-1-vae",
       "kind": "hf-file",
       "name": "Comfy-Org/Wan-2.1",
@@ -3620,6 +3755,96 @@
         "stackRef": {
           "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
           "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.1; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "d6258323e18f14c60d37899da97ca555f3118259"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.1/tree/d6258323e18f14c60d37899da97ca555f3118259?recursive=true -> split_files/vae/wan_2.1_vae.safetensors: 253815318 bytes, lfs.oid 2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.1 read 2026-11-30: sha d6258323e18f14c60d37899da97ca555f3118259, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "and 6 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-1-wan-2-1-vae-wan21-t2v-1-3b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.1/blob/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors",
+      "pin": {
+        "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+        "path": "split_files/vae/wan_2.1_vae.safetensors",
+        "bytes": 253815318,
+        "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan21-t2v-1.3b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.1; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "d6258323e18f14c60d37899da97ca555f3118259"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Wan-2.1/tree/d6258323e18f14c60d37899da97ca555f3118259?recursive=true -> split_files/vae/wan_2.1_vae.safetensors: 253815318 bytes, lfs.oid 2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+          "https://huggingface.co/api/models/Comfy-Org/Wan-2.1 read 2026-11-30: sha d6258323e18f14c60d37899da97ca555f3118259, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package wan22_t2v_a14b_q8_0 of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot vae of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "and 6 more package slots of the same file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-wan-2-1-wan-2-1-vae-wan22-i2v-a14b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.1/blob/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors",
+      "pin": {
+        "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+        "path": "split_files/vae/wan_2.1_vae.safetensors",
+        "bytes": 253815318,
+        "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
         }
       },
       "licence": {
@@ -3778,6 +4003,92 @@
       "status": "candidate"
     },
     {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q6-k-wan22-ti2v-5b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q6_K.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q6_K.gguf",
+        "bytes": 4667283296,
+        "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q6_K.gguf: 4667283296 bytes, lfs.oid 9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q6_k of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q6_k of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q6-k-wan22-i2v-a14b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q6_K.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q6_K.gguf",
+        "bytes": 4667283296,
+        "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q6_K.gguf: 4667283296 bytes, lfs.oid 9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q6_k of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q6_k of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q6_k of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
       "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q5-k-m",
       "kind": "hf-file",
       "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
@@ -3903,6 +4214,92 @@
       "status": "candidate"
     },
     {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q5-k-m-wan22-ti2v-5b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q5_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+        "bytes": 4145878880,
+        "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q5_K_M.gguf: 4145878880 bytes, lfs.oid eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q5_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q5_k_m of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q5-k-m-wan22-i2v-a14b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q5_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+        "bytes": 4145878880,
+        "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q5_K_M.gguf: 4145878880 bytes, lfs.oid eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q5_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q5_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q5_k_m of entry video.a.wan22-ti2v-5b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
       "id": "hf-video-wan2-2-t2v-a14b-gguf-wan2-2-t2v-a14b-lownoise-q4-k-m",
       "kind": "hf-file",
       "name": "QuantStack/Wan2.2-T2V-A14B-GGUF",
@@ -3997,6 +4394,138 @@
         "stackRef": {
           "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
           "entry": "video.a.wan22-t2v-a14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q4_K_M.gguf: 3655145312 bytes, lfs.oid 17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q4_k_m of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan21_t2v_1_3b_umt5_q4_k_m of entry video.a.wan21-t2v-1.3b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q4-k-m-wan21-t2v-1-3b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+        "bytes": 3655145312,
+        "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan21-t2v-1.3b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q4_K_M.gguf: 3655145312 bytes, lfs.oid 17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q4_k_m of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan21_t2v_1_3b_umt5_q4_k_m of entry video.a.wan21-t2v-1.3b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q4-k-m-wan22-ti2v-5b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+        "bytes": 3655145312,
+        "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for city96/umt5-xxl-encoder-gguf; used by the Wan entries whose maker Wan-AI/Wan2.2-T2V-A14B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 VID-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf/tree/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7?recursive=true -> umt5-xxl-encoder-Q4_K_M.gguf: 3655145312 bytes, lfs.oid 17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+          "https://huggingface.co/api/models/city96/umt5-xxl-encoder-gguf read 2026-11-30: sha b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7, gated false; no pickle file in the repository (never downloaded)",
+          "slot t5xxl of package wan22_t2v_a14b_q4_k_m of entry video.a.wan22-t2v-a14b",
+          "slot t5xxl of package wan22_i2v_a14b_q4_k_m of entry video.a.wan22-i2v-a14b",
+          "slot t5xxl of package wan22_ti2v_5b_q4_k_m of entry video.a.wan22-ti2v-5b",
+          "slot t5xxl of package wan21_t2v_1_3b_umt5_q4_k_m of entry video.a.wan21-t2v-1.3b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-umt5-xxl-encoder-gguf-umt5-xxl-encoder-q4-k-m-wan22-i2v-a14b",
+      "kind": "hf-file",
+      "name": "city96/umt5-xxl-encoder-gguf",
+      "source": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/blob/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q4_K_M.gguf",
+      "pin": {
+        "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+        "bytes": 3655145312,
+        "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-i2v-a14b"
         }
       },
       "licence": {
