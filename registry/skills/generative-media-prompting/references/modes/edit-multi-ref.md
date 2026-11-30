@@ -1,7 +1,7 @@
 # Multi-reference edit (`edit-multi-ref`)
 
 Use when: combining or transferring subjects, products, settings or styles across two or more reference images.
-Cards that support it: [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image-edit](../models/qwen-image-edit.md).
+Cards that support it: [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image-edit](../models/qwen-image-edit.md), [qwen-image-21](../models/qwen-image-21.md).
 
 ## How to phrase it
 - Put the base image first and assign each reference a clear role (subject, product, setting or style; see `models/flux2-klein-4b.md` and `models/qwen-image-edit.md`).
