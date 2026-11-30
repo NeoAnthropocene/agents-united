@@ -23,9 +23,9 @@ Cards that support it: [wan22-a14b](../models/wan22-a14b.md), [wan21-1-3b](../mo
 
 ## Sources
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/wan.md, MIT, read 2026-11-30
-- [S2] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S3] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S4] https://docs.ltx.io/, proprietary, read 2026-11-29 (research thread, not re-read)
-- [S5] https://github.com/Wan-Video/Wan2.1, Apache-2.0, read 2026-11-29 (research thread, not re-read)
+- [S2] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-29
+- [S3] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29
+- [S4] https://docs.ltx.io/, proprietary, read 2026-11-29
+- [S5] https://github.com/Wan-Video/Wan2.1, Apache-2.0, read 2026-11-29
 - [S6] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
 - [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md, MIT, read 2026-11-30

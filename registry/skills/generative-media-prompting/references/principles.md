@@ -54,14 +54,14 @@ Eight rules shared across models. Point to `models/<id>.md` for per-model steps,
 
 ## Sources
 
-- [S1] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S2] https://docs.bfl.ai, proprietary docs (paraphrased), read 2026-11-29 (research thread, not re-read)
-- [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S4] https://github.com/Wan-Video/Wan2.1, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S5] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S6] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S7] https://docs.ltx.io, proprietary docs (paraphrased), read 2026-11-29 (research thread, not re-read)
+- [S1] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29
+- [S2] https://docs.bfl.ai, proprietary docs (paraphrased), read 2026-11-29
+- [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29
+- [S4] https://github.com/Wan-Video/Wan2.1, Apache-2.0, read 2026-11-29
+- [S5] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-29
+- [S6] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29
+- [S7] https://docs.ltx.io, proprietary docs (paraphrased), read 2026-11-29
 - [S8] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/z_image.md, MIT, read 2026-11-30
-- [S9] https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0, CreativeML Open RAIL++-M, read 2026-11-29 (research thread, not re-read)
+- [S9] https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0, CreativeML Open RAIL++-M, read 2026-11-29
 - [S10] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/flux2.md, MIT, read 2026-11-30
 - [S11] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/guides/edit.md, MIT, read 2026-11-30

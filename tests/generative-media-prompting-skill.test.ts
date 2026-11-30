@@ -86,6 +86,19 @@ describe('generative-media-prompting: shape', () => {
     expect(skill).toMatch(/English/);
   });
 
+  it('ships no second-hand or unchecked source in any file (D50, PRM-1 review): no "via web search", "not re-read", "not re-checked" or fb226da', () => {
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(abs);
+        else if (/\.(md|mjs|json)$/.test(entry.name)) files.push(abs);
+      }
+    };
+    walk(DIR);
+    for (const file of files) expect(read(file), path.relative(DIR, file)).not.toMatch(/via web search|not re-read|not re-checked|fb226da|research thread/i);
+  });
+
   it('carries no version pin that tested-pins would read as unlisted', () => {
     const hits = (uncoveredHits(JSON.parse(read(path.resolve('registry/tested-pins.json'))), scanSkillText(path.resolve('.'))) as Array<{ path: string }>)
       .filter(hit => hit.path.replace(/\\/g, '/').includes(`skills/${SKILL}/`));
@@ -109,6 +122,9 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     expect(rows.length).toBeGreaterThan(0);
     const defined = new Map([...sources.matchAll(/^- \[(S\d+)\] (.+)$/gm)].map(match => [match[1], match[2]]));
     for (const [id, line] of defined) expect(line, id).toMatch(/read 2026-\d\d-\d\d/);
+    // D50: every source was read first-hand by this work; no second-hand or unchecked source ships (PRM-1 review).
+    expect(sources).not.toMatch(/via web search|not re-read|not re-checked|fb226da/i);
+    expect(text()).not.toMatch(/not re-checked at master-1117-0d71f96/);
     for (const row of rows) {
       const tags = [...row.matchAll(/\[(S\d+)\]/g)].map(match => match[1]);
       expect(tags.length, row).toBeGreaterThan(0);

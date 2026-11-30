@@ -102,10 +102,11 @@ describe('check-params.mjs against Option A image stack entries', () => {
 
 describe('check-params.mjs warn rules', () => {
   it('warns size-unusual when a valid multiple is outside a bucketed model list', () => {
+    // FLUX.2 klein has no sourced bucket list, only a minimum side and a four-megapixel limit: a valid size inside them is not unusual.
     const flux = checkModel('flux2-klein-4b', ['-p', 'a lantern', '-W', '512', '-H', '512']);
     expect(flux.status).toBe(0);
-    expect(flux.block).toEqual([]);
-    expect(flux.warn).toContain('size-unusual');
+    expect(flux.warn).not.toContain('size-unusual');
+    expect(checkModel('flux2-klein-4b', ['-p', 'a lantern', '-W', '2560', '-H', '2048']).warn).toContain('size-unusual');
 
     const qwen = checkModel('qwen-image', ['-p', 'a lantern', '-W', '1024', '-H', '1024']);
     expect(qwen.status).toBe(0);
@@ -120,21 +121,12 @@ describe('check-params.mjs warn rules', () => {
     expect(wan.warn).toContain('size-unusual');
   });
 
-  it('warns size-unusual when z-image-turbo is outside its area range and passes inside it', () => {
-    const tooSmall = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '256', '-H', '256']);
-    expect(tooSmall.status).toBe(0);
-    expect(tooSmall.block).toEqual([]);
-    expect(tooSmall.warn).toContain('size-unusual');
-
-    const tooLarge = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '3072', '-H', '3072']);
-    expect(tooLarge.status).toBe(0);
-    expect(tooLarge.block).toEqual([]);
-    expect(tooLarge.warn).toContain('size-unusual');
-
-    const ok = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '720', '-H', '1280']);
-    expect(ok.status).toBe(0);
-    expect(ok.block).toEqual([]);
-    expect(ok.warn).toEqual([]);
+  it('gives z-image-turbo no size rule, because the maker states none for Turbo (its pixel range is for the base model)', () => {
+    for (const [w, h] of [['256', '256'], ['720', '1280'], ['3072', '3072']]) {
+      const result = checkModel('z-image-turbo', ['-p', 'a fox', '-W', w, '-H', h]);
+      expect(result.status, `${w}x${h}`).toBe(0);
+      expect(result.warn, `${w}x${h}`).not.toContain('size-unusual');
+    }
   });
 
   it('does not warn size-unusual when size-multiple already blocks or when size rules are unsourced', () => {

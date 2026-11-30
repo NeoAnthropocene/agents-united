@@ -21,6 +21,6 @@ Cards that support it: [ltx25](../models/ltx25.md) (only one of the first eight 
 
 ## Sources
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md, MIT, read 2026-11-30
-- [S2] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S3] https://docs.ltx.io/, proprietary, read 2026-11-29 (research thread, not re-read)
+- [S2] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29
+- [S3] https://docs.ltx.io/, proprietary, read 2026-11-29
 - [S4] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30

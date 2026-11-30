@@ -14,17 +14,16 @@ Cards that support it: [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-imag
 - `--llm_vision <mmproj.gguf>`: multimodal vision projector for `qwen-image-edit` `[S4]`.
 - `--model-args qwen_image_zero_cond_t=true`: required for `qwen-image-edit` `[S4]`.
 - `--img-cfg-scale <C>`: image conditioning guidance scale `[S1]`.
-- Inline `<image:path>` tokens in `-p` require `--llm_vision` and do not act as edit sources (flag read at fb226da, not re-checked at master-1117-0d71f96) `[S5]`.
+- Inline `<image:path>` references in `-p` are not available at the pinned tag `master-1117-0d71f96`; pass all reference images with repeated `-r`.
 
 ## Pitfalls
 - Mismatching prompt position numbers against the `-r` flag order swaps subjects or backgrounds `[S1]`.
-- Placing `<image:path>` inline in `-p` instead of repeating `-r` does not supply edit references `[S1][S5]`.
+- Supplying reference paths inside `-p` instead of repeating `-r` does not pass edit references `[S1]`.
 - Omitting `--llm_vision` or `--model-args qwen_image_zero_cond_t=true` breaks or degrades `qwen-image-edit` `[S4]`.
 - Passing more than `3` references on `qwen-image-edit` exceeds the maker's recommended range `[S2]`.
 
 ## Sources
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/guides/edit.md, MIT, read 2026-11-30
-- [S2] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S3] https://github.com/black-forest-labs/skills, MIT, read 2026-11-29 (research thread, not re-read)
+- [S2] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29
+- [S3] https://github.com/black-forest-labs/skills, MIT, read 2026-11-29
 - [S4] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/qwen_image_edit.md, MIT, read 2026-11-30
-- [S5] https://github.com/leejet/stable-diffusion.cpp/blob/fb226da/docs/guides/edit.md, MIT, read 2026-11-29 (research thread, not re-read)

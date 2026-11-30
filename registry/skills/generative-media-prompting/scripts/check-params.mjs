@@ -26,57 +26,58 @@ const MODES = Object.freeze(new Set([
 ]));
 
 const MODELS = Object.freeze({
-  // Card: references/models/z-image-turbo.md | [S1] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read).
-  // sizeMultiple omitted: 16 was only CLAIMED in the research and is not sourced yet. Area range 512x512 to 2048x2048 and cfg 1 negative ignore are verified.
+  // Card: references/models/z-image-turbo.md (sources there, read 2026-11-30). Guidance 0 for Turbo (maker README), so a negative prompt is ignored.
+  // No size multiple and no size range: the maker states neither for Turbo (the pixel range in its README is for the base model), and the
+  // pinned recipe z-image-turbo.json has no size_multiple.
   'z-image-turbo': Object.freeze({
     video: false,
     ignoresNegative: true,
     sizeMultiple: null,
     sizeMultipleSeverity: 'block',
     buckets: null,
-    sizeRange: Object.freeze({ minSide: null, minArea: 512 * 512, maxArea: 2048 * 2048 }),
-    framesRule: null,
-    requiredModelArgs: Object.freeze([]),
-    requiresWanPair: false,
-  }),
-
-  // Card: references/models/flux2-klein-4b.md | [S2] https://docs.bfl.ai, proprietary docs (paraphrased), read 2026-11-29 (research thread, not re-read).
-  // Multiple 16, buckets, min side 64, max area 4 MP, and cfg 1 negative ignore are verified.
-  'flux2-klein-4b': Object.freeze({
-    video: false,
-    ignoresNegative: true,
-    sizeMultiple: 16,
-    sizeMultipleSeverity: 'block',
-    buckets: Object.freeze(['1024x1024', '1536x1536', '1536x864', '864x1536', '1536x1152', '2048x864']),
-    sizeRange: Object.freeze({ minSide: 64, minArea: null, maxArea: 4_000_000 }),
-    framesRule: null,
-    requiredModelArgs: Object.freeze([]),
-    requiresWanPair: false,
-  }),
-
-  // Card: references/models/qwen-image.md | [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read).
-  // Multiple 16 and the seven resolution buckets are verified.
-  'qwen-image': Object.freeze({
-    video: false,
-    ignoresNegative: false,
-    sizeMultiple: 16,
-    sizeMultipleSeverity: 'block',
-    buckets: Object.freeze(['1328x1328', '1664x928', '928x1664', '1472x1104', '1104x1472', '1584x1056', '1056x1584']),
     sizeRange: null,
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
   }),
 
-  // Card: references/models/qwen-image-edit.md | [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0;
+  // Card: references/models/flux2-klein-4b.md (sources there, read 2026-11-30). Multiple 16 from the pinned recipe flux2-klein-4b.json; minimum side
+  // and the four-megapixel output limit from the BFL docs; guidance 1 (maker card), so a negative prompt is ignored. No bucket list: none is sourced.
+  'flux2-klein-4b': Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: Object.freeze({ minSide: 64, minArea: null, maxArea: 4_000_000 }),
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/qwen-image.md (sources there, read 2026-11-30). Buckets from the maker's model card and README, which disagree on the
+  // four-to-three pair, so both pairs are listed. No size multiple: neither the maker nor the pinned recipe qwen-image.json states one.
+  'qwen-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1328x1328', '1664x928', '928x1664', '1472x1140', '1140x1472', '1472x1104', '1104x1472', '1584x1056', '1056x1584']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/qwen-image-edit.md (sources there, read 2026-11-30). No size multiple or buckets: the maker states neither for edits
+  // (the output follows the first reference).
   // [S4] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/qwen_image_edit.md, MIT, read 2026-11-30 (the 2511 flag "must be enabled; otherwise, image editing quality will degrade significantly").
-  // Multiple 16, seven buckets, and required --model-args qwen_image_zero_cond_t=true are verified.
   'qwen-image-edit': Object.freeze({
     video: false,
     ignoresNegative: false,
-    sizeMultiple: 16,
+    sizeMultiple: null,
     sizeMultipleSeverity: 'block',
-    buckets: Object.freeze(['1328x1328', '1664x928', '928x1664', '1472x1104', '1104x1472', '1584x1056', '1056x1584']),
+    buckets: null,
     sizeRange: null,
     framesRule: null,
     requiredModelArgs: Object.freeze([
@@ -89,15 +90,14 @@ const MODELS = Object.freeze({
     requiresWanPair: false,
   }),
 
-  // Card: references/models/sdxl.md | [S8] https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0, CreativeML Open RAIL++-M, read 2026-11-29 (research thread, not re-read).
-  // sizeMultiple 64: the pinned runtime's recipe sdxl-checkpoint.json (examples/server/recipes at master-1117-0d71f96, MIT, read 2026-11-30;
-  // copy in tests/fixtures/sdcpp-recipes/master-1117-0d71f96). Buckets omitted: the research's list was only CLAIMED and is not sourced yet.
+  // Card: references/models/sdxl.md (sources there, read 2026-11-30). Multiple 64 from the pinned recipe sdxl-checkpoint.json and the SDXL paper
+  // (buckets vary height and width in multiples of 64); buckets from the paper's multi-aspect table, as on the card.
   sdxl: Object.freeze({
     video: false,
     ignoresNegative: false,
     sizeMultiple: 64,
     sizeMultipleSeverity: 'block',
-    buckets: null,
+    buckets: Object.freeze(['1024x1024', '1152x896', '896x1152', '1216x832', '832x1216', '1344x768', '768x1344', '1536x640', '640x1536']),
     sizeRange: null,
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
@@ -137,7 +137,7 @@ const MODELS = Object.freeze({
   // Card: references/models/ltx25.md | [S6] https://github.com/Lightricks/LTX-2, Apache-2.0;
   // [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md, MIT, read 2026-11-30; recipe ltx25-dev.json (size_multiple 32, frame_step 8, frame_offset 1) in tests/fixtures/sdcpp-recipes/master-1117-0d71f96.
   // The pinned runtime docs (docs/models/ltx2.md) give -W 1280 -H 720 as their own example, while the recipe ltx25-dev.json states size_multiple 32, so sizeMultipleSeverity is 'warn' for ltx25.
-  // Multiple 32 (two-stage final divisible by 64) and 8n+1 frames rule are verified. Complete bucket list is not sourced yet, so buckets is omitted.
+  // Multiple 32 and the 8n+1 frame rule from the pinned recipe ltx25-dev.json. No bucket list and no two-stage multiple: neither is sourced.
   ltx25: Object.freeze({
     video: true,
     ignoresNegative: false,

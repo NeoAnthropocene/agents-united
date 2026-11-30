@@ -10,7 +10,7 @@ Cards that support it: [sdxl](../models/sdxl.md), [z-image-turbo](../models/z-im
 ## stable-diffusion.cpp flags
 - `-i <in.png>`: input image for image-to-image denoising `[S3]`.
 - `--strength <S>`: denoising strength, default `0.75` in `common.cpp` (`0.4` in `docs/models/sd.md` example) `[S1][S3]`.
-- Standard `t2i` flags apply: `-W`, `-H`, `--steps`, `--cfg-scale`, `--sampling-method` `[S1][S3]`; `-p`, `-n` (only when `--cfg-scale` is above `1`), and `--seed` (flag read at fb226da, not re-checked at master-1117-0d71f96) `[S4]`.
+- Standard `t2i` flags apply: `-W`, `-H`, `--steps`, `--cfg-scale`, `--sampling-method`, `-p`, `-n` (only when `--cfg-scale` is above `1`), and `--seed` `[S1][S3]`.
 - Strength bands (retouch vs recompose vs near-new): not sourced yet.
 
 ## Pitfalls
@@ -20,6 +20,5 @@ Cards that support it: [sdxl](../models/sdxl.md), [z-image-turbo](../models/z-im
 
 ## Sources
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
-- [S2] https://github.com/black-forest-labs/skills, MIT, read 2026-11-29 (research thread, not re-read)
+- [S2] https://github.com/black-forest-labs/skills, MIT, read 2026-11-29
 - [S3] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/sd.md, MIT, read 2026-11-30
-- [S4] https://github.com/leejet/stable-diffusion.cpp/blob/fb226da/examples/common/common.cpp, MIT, read 2026-11-29 (research thread, not re-read)

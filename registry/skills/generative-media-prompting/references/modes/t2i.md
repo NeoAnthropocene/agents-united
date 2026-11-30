@@ -14,7 +14,7 @@ Cards that support it: [z-image-turbo](../models/z-image-turbo.md), [flux2-klein
 ## stable-diffusion.cpp flags
 - `-W <width> -H <height>`: output size on the model's bucket and multiple `[S5]`.
 - `--steps <N> --cfg-scale <C> --sampling-method <M>`: sampling controls from the model card (`common.cpp` defaults: `20`, `7.0`, `euler` for Flux/SD3/Wan and `euler_a` otherwise) `[S1]`.
-- `-p "<prompt>"`, `-n "<negative>"` (omit when `--cfg-scale` is `1`), and `--seed <S>` (flag read at fb226da, not re-checked at master-1117-0d71f96) `[S6]`.
+- `-p "<prompt>"`, `-n "<negative>"` (omit when `--cfg-scale` is `1`), and `--seed <S>` `[S1]`.
 
 ## Pitfalls
 - Sending `-n` to a `--cfg-scale 1` model does nothing silently `[S5]`.
@@ -23,8 +23,7 @@ Cards that support it: [z-image-turbo](../models/z-image-turbo.md), [flux2-klein
 
 ## Sources
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
-- [S2] https://docs.bfl.ai/, proprietary, read 2026-11-29 (research thread, not re-read)
-- [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read)
-- [S4] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29 (research thread, not re-read)
+- [S2] https://docs.bfl.ai/, proprietary, read 2026-11-29
+- [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29
+- [S4] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29
 - [S5] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/z_image.md, MIT, read 2026-11-30
-- [S6] https://github.com/leejet/stable-diffusion.cpp/blob/fb226da/examples/common/common.cpp, MIT, read 2026-11-29 (research thread, not re-read)

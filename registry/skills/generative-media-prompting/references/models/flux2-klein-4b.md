@@ -40,18 +40,19 @@ Ignored: FLUX.2 klein 4B is step- and guidance-distilled and runs at unit cfg in
 | Steps | `4` (Klein 4B/9B default in `docs/models/flux2.md`, `flux2-klein-4b.json`, and `image.a.flux2-klein-4b`; Klein Base uses `20`) | [S1] [S2] [S5] |
 | CFG scale | `--cfg-scale 1.0` (`cfg_scale: 1` in `flux2-klein-4b.json`; guidance-distilled, no negative prompt; Klein Base uses `--cfg-scale 4.0`) | [S1] [S2] [S5] |
 | Required model flags | `--diffusion-model`, `--llm`, `--vae` (slots in `flux2-klein-4b.json`, flags in `image.a.flux2-klein-4b`); `-r` for reference edits (`docs/models/flux2.md`, `docs/guides/edit.md`); optional `--img-cfg-scale` | [S1] [S5] [S6] |
-| Native and bucket sizes | `1024x1024` (default in `flux2-klein-4b.json`), `1536x1536`, `1536x864` (16:9), `864x1536`, `1536x1152` (4:3), `2048x864` (21:9) | [S3] [S5] |
-| Size multiple | `16` (confirmed by `size_multiple: 16` in `flux2-klein-4b.json`; min `64` px; max `4` MP, best at `2` MP or less; `1920x1080` must become `1920x1088`) | [S3] [S4] [S5] |
-| Recommended prompt length | `30` to `80` words (FLUX.2 guidance) | [S3] |
-| Multi-reference limit | about `6` images stated for FLUX.2 dev; klein 4B specific ceiling not sourced yet | [S3] |
+| Native and bucket sizes | `1024x1024` (default in `flux2-klein-4b.json`; the maker's example code uses the same size) | [S2] [S5] |
+| Size multiple | `16` (`size_multiple: 16` in `flux2-klein-4b.json`; min `64` px and max `4` MP output per the maker's API page and overview; `1920x1080` must become `1920x1088`) | [S3] [S5] |
+| Recommended prompt length | `40` to `70` words (klein tip in the BFL skills rules) | [S4] |
+| Multi-reference limit | `4` reference images for klein (maker API page and overview); FLUX.2 dev recommended max `6` | [S3] [S4] |
 | Sampler / shift | `--sampling-method euler` (Klein edit in `docs/models/flux2.md`, default in `flux2-klein-4b.json`, default for Flux in `common.cpp`); `--flow-shift` default `auto` (`flow_shift` feature in `flux2-klein-4b.json`) | [S1] [S5] [S7] |
 
 ## Sources
 
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/flux2.md, MIT, read 2026-11-30
-- [S2] https://huggingface.co/black-forest-labs/FLUX.2-klein-4B, Apache-2.0, read 2026-11-30 (via web search)
-- [S3] https://docs.bfl.ai/, proprietary (paraphrased), read 2026-11-29 (research thread, not re-read)
-- [S4] https://github.com/black-forest-labs/skills, MIT (Copyright (c) 2026 Black Forest Labs Inc.), read 2026-11-30 (via web search)
+- [S2] https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/raw/e7b7dc27f91deacad38e78976d1f2b499d76a294/README.md, Apache-2.0, read 2026-11-30
+- [S3] https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-[klein]-4b.md and https://docs.bfl.ml/flux_2/flux2_overview.md, proprietary (paraphrased), read 2026-11-30
+- [S4] https://raw.githubusercontent.com/black-forest-labs/skills/8907d515b0ac270a988ec7a239add81ee13d6cba/skills/flux-image-best-practices/rules/flux2-models.md, MIT (Copyright (c) 2026 Black Forest Labs Inc.), read 2026-11-30
 - [S5] tests/fixtures/sdcpp-recipes/master-1117-0d71f96/flux2-klein-4b.json (copied from https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/flux2-klein-4b.json), MIT, read 2026-11-30
 - [S6] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/guides/edit.md, MIT, read 2026-11-30
 - [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
+- Left out: the non-square bucket size list and the best-performance megapixel ceiling, because neither maker page states them.
