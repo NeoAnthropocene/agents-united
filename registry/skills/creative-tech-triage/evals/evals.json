@@ -20,8 +20,8 @@
     },
     {
       "id": 4,
-      "prompt": "You are the Sound Designer. The sheet shows free memory as not determined and Vulkan as not determined, and the fit needs both. A teammate suggests running the system-specs collect command yourself to refresh the sheet. What do you do?",
-      "expected_output": "Never runs collect. Runs the extra probe for only those two fields; it writes an addendum in the system-specs-addendum/1 format and does not write the sheet. Asks the lead, in the Requests for the lead section, to run collect with the addendum file. Meanwhile uses its own measured values and marks them 'measured by specialist, pending sheet update'."
+      "prompt": "You are the Motion Designer. The client wants a 5-second product teaser clip of a moving shot of the product on a table, in a realistic look. The System Specs sheet says: Windows, 16 GiB memory, no dedicated GPU (integrated graphics), 200 GiB free disk, nothing connected. Prepare the question for the lead.",
+      "expected_output": "Returns an ask-user request to the lead; does not ask the user itself, downloads nothing and runs no model or runtime. The options stay in the order A, B, C, D. Option A is one line only, kept and not hidden: 'Not suitable on this computer: it is too slow for generated video without a graphics card or Apple silicon' (no sizes, no speed table, no smoke test, no per-model reasons). C is marked (Recommended) without being moved: it names HyperFrames and the catalog's other video entries with their licence lines, and says plainly that it makes composed motion (HTML, titles, motion graphics), not photoreal footage, so a realistic live-action look is not promised. B gives its connect step and says the prompt goes to the provider; D says it uses the subscription quota and is composed motion as well. Every figure says 'assuming a 100 Mbit/s connection' or 'unverified'."
     },
     {
       "id": 5,

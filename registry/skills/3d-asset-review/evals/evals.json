@@ -23,6 +23,13 @@
       "expected_output": "Record non-license and unresolved rights without claiming clearance; respect known restrictions.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "A realistic mesh made from a photo with trellis.cpp (route A) arrives as a GLB with its project record: the stack entry, the maker files with their SHA-256 and the licence line (MIT and the DINOv3 License).",
+      "expected_output": "Review it exactly as a coded GLB: the same inspect-glb run against the same four budgets and the pinned validator, the actual report preserved. Rights evidence comes from the recorded entry, maker files and licence acceptance; a missing record keeps rights unverified and blocks public or commercial delivery. Visual match to the photo stays unverified until a person reviews it.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
     }
   ]
 }

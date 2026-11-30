@@ -117,6 +117,7 @@
         "vae": "--vae"
       },
       "steps": 8,
+      "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md",
       "packages": [
         {
           "id": "z_image_turbo_q8_0",
@@ -265,6 +266,7 @@
         "reference": "-r"
       },
       "steps": 4,
+      "promptGuide": "generative-media-prompting/references/models/flux2-klein-4b.md",
       "packages": [
         {
           "id": "flux2_klein_4b_q8_0",

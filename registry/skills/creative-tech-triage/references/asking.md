@@ -31,7 +31,7 @@ Every description is one or two plain sentences and carries:
 
 ## Option texts
 
-- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden.
+- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "it is too slow for generated video without a graphics card or Apple silicon", and option C is the recommended one ([video](video.md)).
 - **B**: "Connected services". The description names each service, says what is sent to it, and, when it is not connected, gives "first step: <connect step>" with its time. Until a dated price table exists, the cost line says "no price table yet; see the provider's price page".
 - **C**: only when available; names the Skills, what they install, setup minutes, licence.
 - **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").
@@ -52,14 +52,17 @@ One flow, in this order. Each answer is written to `media/project.json` under `t
 
 1. **Use and region, once per project (D22).** `use`: `personal` or `company` (no answer counts as company). `regionEuUkKr`: yes or no (no answer counts as yes). `regionUs` is asked only when a model that excludes the USA would be the pick.
 2. **The A-D question.** Record `pick` and `answeredBy: "user"`. **A timeout is not consent** (D20): an answer that came from a timeout is recorded `answeredBy: "timeout"`, nothing is installed, and the question is asked again or the work waits. The pick approves only project-local installs.
-3. **Licence acceptance for each picked model (D22).** Show the licence in short, link first, then record `licenceAccepted: [{ entry, licence, on }]`. No model is excluded for its licence alone; a company project carries the copyright line.
+3. **Licence acceptance for each picked model (D22).** Show the licence in short, link first, then record `licenceAccepted: [{ entry, licence, on }]`, one for each licence of an entry that has several makers. No model is excluded for its licence alone; a company project carries the copyright line.
 4. **Machine-wide items.** One follow-up question lists each item with its command, size and minutes. Record `machineWideApproved`. A `sudo` command is printed for the user to run in their own terminal; the agent never runs it and never handles a password. A tool already installed that passes its check is reused and not listed.
-5. **A large download above 20 GB (O2).** It has its own go-ahead; the pick does not give it. Record `largeDownloadApproved: true`.
-6. **Hugging Face sign-in**, only when a needed repo is gated and no allowed ungated mirror serves it (D24). See [hf-access](hf-access.md). Record `hfLogin: true` and nothing else.
+5. **A large download above 20 GB (O2).** It has its own go-ahead; the pick does not give it. For video the 20 GB counts what the project already holds for video plus this run. Record `largeDownloadApproved: true`.
+6. **3D only: the conversion.** After the download, run `convert-stack.mjs --dry-run`. It prints what will run and its approval digest; show that to the user and ask once. The user agrees that the maker's conversion scripts, fetched at the pinned commit and checked by SHA-256, run on this computer in a project-local Python environment; that about 13.6 MB of pinned packages is fetched from PyPI; and to the rough time and the disk needed at the peak, all as the dry run states them. Record `conversionApproved: { on, answeredBy: "user", convertDigest }` with that digest; a changed stack needs a new yes. A timed-out answer is not consent. Deleting the originals afterwards is a separate yes (`deleteOriginalsApproved`).
+7. **Hugging Face sign-in**, only when a needed repo is gated and no allowed ungated mirror serves it (D24). See [hf-access](hf-access.md). Record `hfLogin: true` and nothing else.
 
-Treat these as one journey, not six unrelated questions: each answer stays tied to what the user approved.
+Treat these as one journey, not seven unrelated questions: each answer stays tied to what the user approved.
 
 ## Example: sound, CPU-only laptop, nothing connected
+
+In short: option A is a small model on the processor ("runs slowly"); D is the fallback for the rest. Video on the same laptop: option A is one "too slow" line and C is recommended.
 
 What `triage.mjs options` prints for the shipped sound stack on the test sheet `cpu-only-16` (16 GiB of memory, no dedicated GPU, `uv` absent), needs `music,sfx`, company use, nothing connected. Every figure is **unverified** on a real machine (O9).
 

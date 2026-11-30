@@ -1,6 +1,6 @@
 # Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
 
-Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) are built; see the Log. PRM-1 moves to milestone 4 with VID-1 and 3D-2. Every other step is not built.
+Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) and milestone 4 (VID-1, 3D-2, PRM-1, PRM-2 batch 1) are built; see the Log. Every other step is not built.
 Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them. On 2026-11-30 the maintainer decided that D26 stays as written: no pickle exception for Rakkase (see the Log).
 Base: origin/dev `55bbb700` (#304).
 
@@ -370,4 +370,38 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The live Poly Haven API was not called; the fixtures follow the documented shape.
     - No `img2threejs` run: its runbook calls a script that does not exist at the pin.
     - Every live Host behaviour of path scoping.
+    - The pilots are the maintainer's.
+- **2026-11-30. Milestone 4 built.** Base: milestone 3 (`plan-053/m3-stacks`, #310). The branch `plan-053/m4-video-3d-prompting` is for one pull request stacked on #310.
+  - **The steps:**
+    - **VID-1:** the Wan video stack, the video fit rule (`fit-video.mjs`) and the "too slow for generated video" class. Every video job carries its frame count and frame rate from the maker's configs.
+    - **3D-2:** route A for 3D. It adds the trellis.cpp runtime card, `stacks/3d.json`, `fit-3d.mjs` and the local conversion step `convert-stack.mjs`. The conversion go-ahead is the sixth of the seven steps of the consent journey.
+    - **PRM-1:** the Skill `generative-media-prompting`, with the parameter checker.
+    - **PRM-2 batch 1:** the Chroma, ERNIE-Image and LongCat-Image cards.
+    - **The parameter checker** now covers Wan 2.2 TI2V-5B.
+  - **Shared script changes:**
+    - several maker repositories per stack entry, each with its own licence;
+    - the per-modality fit registry, `fit-registry.mjs`;
+    - per-repository folders for multi-maker entries, with target collisions refused;
+    - the coding-first rule for the recommendation, gated by `codingFirst` in the stack data.
+  - **Counts:** 233 Skills (161 domain), and `full` lists 217. `registry/tested-pins.json` has 155 rows: 46 `current` and 109 `candidate`.
+  - **The maintainer's decision of 2026-11-30:** the pause point for the weekly Claude limit moved to 90%.
+  - **The archive listing's review history:**
+    - Four rounds, with 5, 13, 10 and 10 findings, each fixed. The last fixes were not reviewed again, and no real archive has ever been listed.
+    - Team TRI proposes pinning a digest of each archive's member list (and its link members) at pin time. That needs a one-time read of the 19 runtime archives, about 2.4 GB.
+  - **The 8 GB video job:** on 8 GB cards, the marked video option uses Wan 2.2 TI2V-5B at 832×480, below the sizes the maker supports. The option card says so; at 1280×704 nothing fits 8 GB under the current rule.
+  - **Gate,** on `8b035343`, the merge of 3D-2:
+    - typecheck passed.
+    - The full suite had 16,390 passed, 236 skipped and 10 failed in 9 files. Eight failed on timeouts or a busy temporary folder under load and passed alone, though `session-guard-scope` needed a second run. The ninth, `claude-launcher.test.ts:287`, fails in any checkout under `.claude/worktrees`.
+    - The addon matrix (317 tests), `hostlib:verify`, `tested-pins.mjs --check` (155) and the repository check passed.
+  - **On `0cb0642e`,** after Team GAP's consent-journey fix:
+    - layout, skill-check and the ratchet passed, with all 454 script cases.
+    - The four stack pages are current.
+    - The triage printed its options for sound, image, video and 3D on a fixture sheet.
+    - The parameter checker gave 9 video jobs with no block.
+  - **Unverified:**
+    - No model, runtime, archive, uv environment or conversion was downloaded or run, so every fit, size, time, memory and disk figure is a heuristic, unverified per machine class.
+    - The 3D q8 and q4 sizes come from a third party's published files.
+    - The Windows venv launcher under the tree kill.
+    - Every live Host behaviour.
+    - No model has run a prompt from the prompting guide.
     - The pilots are the maintainer's.

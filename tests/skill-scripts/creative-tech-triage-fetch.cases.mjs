@@ -458,8 +458,15 @@ test('refuses .cmd/.bat shims and invalid repo, maker and file.path characters',
   }
   for (const badPath of ['-flag.gguf', 'dir/-bad.gguf', 'a&b.gguf', 'a|b.gguf', 'a%b.gguf', 'a;b.gguf', 'a\nb.gguf', 'a$b.gguf', 'a`b.gguf']) {
     const stack = readJson(stackPath('base'));
-    stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.path = badPath; }));
-    await refused(t, { project: { stack } }, ['--entry', MUSIC], /refused:/);
+    stack.entries.find(e => e.id === MUSIC).packages.forEach((p, i) => { p.files[0].path = badPath.replace('.gguf', `${i}.gguf`); }); // one path per package: a shared path would be a target collision
+    // The stack check refuses such a path before the fetch script's own check is reached (it shares safeRelative): exit 1, nothing run.
+    const s = setup(t, { project: { stack } });
+    const before = listing(s.cwd);
+    const run = await s.fetch(['--entry', MUSIC]);
+    assert.equal(run.code, 1, run.out + run.err);
+    assert.match(run.err, /plain relative path/);
+    assert.deepEqual(listing(s.cwd), before, 'a refusal writes nothing');
+    assert.equal(s.calls.run.length, 0, 'refused before any process');
   }
 });
 
@@ -620,4 +627,23 @@ test('download failure cleans up .part file', async t => {
   const res = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
   assert.equal(res.code, 3);
   assert.deepEqual(listing(s.cwd).filter(p => p.endsWith('.part')), []);
+});
+
+// ------------------------------------------------------------------------------------------------ the third review's finding 6
+
+test('review 3 (6): a gated file from a repository that is not the maker itself is refused even with the sign-in recorded', async t => {
+  const withRepos = (maker, repo) => {
+    const stack = readJson(stackPath('base'));
+    const entry = stack.entries.find(e => e.id === MUSIC);
+    entry.maker = maker;
+    entry.packages.forEach(p => p.files.forEach(f => { f.repo = repo; }));
+    return stack;
+  };
+  const mirror = setup(t, { project: { stack: withRepos('leejet/model', 'leejet/codec'), record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'leejet/codec': true } } });
+  const run = await mirror.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0']);
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, /D23: leejet.codec is gated, and an allowed mirror must be ungated/);
+  assert.equal(downloads(mirror.calls).length, 0);
+  const own = setup(t, { project: { stack: withRepos('leejet/model', 'leejet/model'), record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'leejet/model': true } } });
+  assert.equal((await own.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0'])).code, 0, 'the maker itself, gated, with the sign-in');
 });

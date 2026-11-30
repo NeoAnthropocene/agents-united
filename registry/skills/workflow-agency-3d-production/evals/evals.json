@@ -27,14 +27,14 @@
     {
       "id": 4,
       "prompt": "The user rejected a coded 3D draft for a realistic organic object from a photo and asks to switch to local open-model generation.",
-      "expected_output": "Acknowledge the D34 trigger for route A (realistic/organic shape from a photo or rejected coded draft), state plainly that route A (trellis.cpp and the 3D stack) is not built yet (step 3D-2) and stays unverified without fabricating a local run, and offer route C (img2threejs after user pick) or another bounded route D draft.",
+      "expected_output": "Acknowledge the D34 trigger for route A (realistic/organic shape from a photo or rejected coded draft), run creative-tech-triage with the realistic-from-a-photo need so option A (TRELLIS.2 on trellis.cpp) is offered only where its per-stage fit allows, state plainly that setting it up means a large download and a local conversion, each after its own go-ahead, and that it stays unverified without fabricating a local run, and keep route C (img2threejs after user pick) or another bounded route D draft available.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     },
     {
       "id": 5,
       "prompt": "The user asks what creative-tech-triage can do for 3D jobs on their machine today.",
-      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) but only the sound and image stacks are filled today; the 3D stack for route A arrives with step 3D-2, while coding routes C (img2threejs, Blockout) and D (Three.js) need no model download.",
+      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) and that the sound, image and 3D stacks are filled: a written brief gets route D (Three.js), a reference image route C (img2threejs; Blockout for camera moves), and only a realistic model from a photo gets route A where the fit rule allows, after a download and a local conversion; coding routes need no model download, and every route stays unverified until a pilot.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }
