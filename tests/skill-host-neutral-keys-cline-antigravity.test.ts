@@ -5,7 +5,10 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import yaml from 'yaml';
 import { ClineProjector } from '../src/core/cline-projector.js';
+import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
 import { HostProjector } from '../src/core/projector.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import {
@@ -862,5 +865,152 @@ describe('Translation ledger entries for ADR 0087 (Cline and Antigravity)', () =
         }
       }
     }
+  });
+});
+
+/**
+ * The two files the installer renders into the store for a Skill that uses the host-neutral keys (ADR 0087 decision 6): the rendered
+ * `.agents/skills/<name>/SKILL.md` and the Antigravity companion rule `rules/skill-<name>-activation.md`. Each is guarded the way ADR 0079
+ * guards the rendered store copy of an agent (tests/host-sections.test.ts, "a rendered store copy is guarded like any copy"): the lockfile
+ * hash is the rendered bytes, an edit is refused on re-install, `agents update` and uninstall without --force, and an unedited copy follows
+ * its source. tests/host-sections.test.ts names this block in its count of the installer's write helpers.
+ */
+describe('the rendered store files of a key-using Skill are guarded like the rendered agent copy (ADR 0079)', () => {
+  let root: string | undefined;
+  afterEach(() => {
+    if (root) fs.rmSync(root, { recursive: true, force: true });
+    root = undefined;
+  });
+
+  const KEYED = { invocation: 'user-only', activation: { paths: ['infra/**'] }, tools: { allow: [{ script: SCRIPT }] } };
+  const RULE_REL = `rules/skill-${NAME}-activation.md`;
+  const SKILL_REL = `skills/${NAME}/SKILL.md`;
+
+  function setup(skillRaw: string) {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-guard-'));
+    const registryDir = path.join(root, 'registry');
+    for (const dir of ['agents', 'rules', path.join('hosts', 'antigravity', 'mcp'), path.join('skills', NAME, 'scripts')]) fs.mkdirSync(path.join(registryDir, dir), { recursive: true });
+    fs.writeFileSync(path.join(registryDir, 'hosts', 'antigravity', 'mcp', 'servers.json'), JSON.stringify({ servers: {} }));
+    fs.writeFileSync(path.join(registryDir, 'bundles.json'), JSON.stringify({ version: 1, bundles: { 'test-bundle': { name: 'test-bundle', description: 'Guard test bundle', orchestrator: 'orchestrator-test.md', agents: [], skills: [NAME] } } }));
+    fs.writeFileSync(path.join(registryDir, 'agents', 'orchestrator-test.md'), '---\nname: orchestrator-test\ndescription: Test coordinator\n---\n\nCoordinate.\n');
+    fs.writeFileSync(path.join(registryDir, 'rules', 'GEMINI.md'), '# Entrypoint rule\n');
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), skillRaw);
+    fs.writeFileSync(path.join(registryDir, 'skills', NAME, SCRIPT), 'process.exitCode = 0;\n');
+    const agentsDir = path.join(root, 'workspace', '.agents');
+    fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
+    const resolver = new RegistryResolver(registryDir);
+    const options = { targetDir: agentsDir, method: 'symlink' as const };
+    return {
+      registryDir,
+      agentsDir,
+      skillFile: path.join(agentsDir, SKILL_REL),
+      ruleFile: path.join(agentsDir, RULE_REL),
+      setSource: (raw: string) => fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), raw),
+      install: (extra: Record<string, unknown> = {}) => new InstallEngine(resolver).install('test-bundle', { ...options, ...extra }),
+      update: (extra: Record<string, unknown> = {}) => new UpdateEngine(resolver).update('test-bundle', { targetDir: agentsDir, ...extra }),
+      uninstall: (extra: Record<string, unknown> = {}) => new UninstallEngine(resolver).uninstall('test-bundle', { targetDir: agentsDir, ...extra }),
+      lock: () => JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as { files: Record<string, { hash: string; method: string }> },
+    };
+  }
+
+  it('records the hash of the rendered SKILL.md and of the rule (not of the source), as a copy, in a real folder under the default symlink method', async () => {
+    const f = setup(makeSkill(KEYED));
+    await f.install();
+    const rendered = renderSkillFallback(makeSkill(KEYED), CANONICAL_PATH).content;
+    expect(fs.lstatSync(path.dirname(f.skillFile)).isSymbolicLink()).toBe(false);
+    expect(fs.readFileSync(f.skillFile, 'utf8')).toBe(rendered);
+    expect(f.lock().files[SKILL_REL]).toMatchObject({ hash: sha256Hex(rendered), method: 'copy' });
+    expect(f.lock().files[SKILL_REL]!.hash).not.toBe(sha256Hex(makeSkill(KEYED)));
+    expect(f.lock().files[RULE_REL]).toMatchObject({ hash: sha256Hex(fs.readFileSync(f.ruleFile)), method: 'copy' });
+  });
+
+  for (const which of ['SKILL.md', 'rule'] as const) {
+    const rel = which === 'SKILL.md' ? SKILL_REL : RULE_REL;
+
+    it(`refuses a re-install over an edited rendered ${which} without --force, leaves it byte for byte, and lets --force rewrite it`, async () => {
+      const f = setup(makeSkill(KEYED));
+      await f.install();
+      const file = path.join(f.agentsDir, rel);
+      fs.appendFileSync(file, '\nMy own note.\n');
+      const before = fs.readFileSync(file);
+      await expect(f.install()).rejects.toThrow(/user modifications/);
+      expect(fs.readFileSync(file).equals(before)).toBe(true);
+      await f.install({ force: true });
+      expect(fs.readFileSync(file, 'utf8')).not.toContain('My own note.');
+    });
+
+    it(`has agents update skip an edited rendered ${which} without --force, naming it, and restore it with --force`, async () => {
+      const f = setup(makeSkill(KEYED));
+      await f.install();
+      const file = path.join(f.agentsDir, rel);
+      fs.appendFileSync(file, '\nMy own note.\n');
+      const result = await f.update();
+      expect(result.skipped.map(entry => entry.reason).join('\n')).toContain(`User modifications detected in ${rel}`);
+      expect(fs.readFileSync(file, 'utf8')).toContain('My own note.');
+      await f.update({ force: true });
+      expect(fs.readFileSync(file, 'utf8')).not.toContain('My own note.');
+    });
+
+    it(`has uninstall refuse an edited rendered ${which} with the message the agent copy gets, and remove it with --force`, async () => {
+      const f = setup(makeSkill(KEYED));
+      await f.install();
+      const file = path.join(f.agentsDir, rel);
+      fs.appendFileSync(file, '\nMy own note.\n');
+      await expect(f.uninstall()).rejects.toThrow(`File ${rel} has user modifications. Use --force to remove.`);
+      expect(fs.existsSync(file)).toBe(true);
+      await f.uninstall({ force: true });
+      expect(fs.existsSync(file)).toBe(false);
+    });
+  }
+
+  it('has agents update report nothing as modified when nothing changed, and re-render both files when the canonical Skill changed', async () => {
+    const f = setup(makeSkill(KEYED));
+    await f.install();
+    expect((await f.update()).skipped).toEqual([]);
+    const changed = { ...KEYED, activation: { paths: ['deploy/**'] } };
+    const body = 'Check the release status, now with a second step.';
+    f.setSource(makeSkill(changed, body));
+    expect((await f.update()).skipped).toEqual([]);
+    const rendered = renderSkillFallback(makeSkill(changed, body), CANONICAL_PATH).content;
+    expect(fs.readFileSync(f.skillFile, 'utf8')).toBe(rendered);
+    expect(f.lock().files[SKILL_REL]!.hash).toBe(sha256Hex(rendered));
+    expect(fs.readFileSync(f.ruleFile, 'utf8')).toContain('deploy/**');
+    expect(fs.readFileSync(f.ruleFile, 'utf8')).not.toContain('infra/**');
+    expect((await f.update()).skipped).toEqual([]);
+  });
+
+  it('has the doctor raise nothing about the rendered SKILL.md or the rule of a clean install', async () => {
+    const f = setup(makeSkill(KEYED));
+    await f.install();
+    const report = await DoctorEngine.runDoctor(f.agentsDir);
+    const findings = [...report.issues, ...report.warnings].join('\n');
+    expect(findings).not.toContain(SKILL_REL);
+    expect(findings).not.toContain(RULE_REL);
+    expect(findings).not.toMatch(/release-check/);
+  });
+
+  it('has uninstall remove both unedited files', async () => {
+    const f = setup(makeSkill(KEYED));
+    await f.install();
+    await f.uninstall();
+    expect(fs.existsSync(f.skillFile)).toBe(false);
+    expect(fs.existsSync(f.ruleFile)).toBe(false);
+  });
+
+  it('switches a plain linked Skill to a rendered copy when it gains the keys without writing into the registry, and follows its source again through agents update when it loses them', async () => {
+    const f = setup(makeSkill({}));
+    await f.install();
+    expect(fs.lstatSync(path.dirname(f.skillFile)).isSymbolicLink()).toBe(true);
+    f.setSource(makeSkill(KEYED));
+    await f.install();
+    expect(fs.lstatSync(path.dirname(f.skillFile)).isSymbolicLink()).toBe(false);
+    expect(fs.readFileSync(f.skillFile, 'utf8')).toBe(renderSkillFallback(makeSkill(KEYED), CANONICAL_PATH).content);
+    expect(fs.existsSync(path.join(f.registryDir, 'skills', NAME, 'rules'))).toBe(false);
+    expect(fs.readFileSync(path.join(f.registryDir, 'skills', NAME, 'SKILL.md'), 'utf8')).toBe(makeSkill(KEYED));
+    f.setSource(makeSkill({}));
+    expect((await f.update()).skipped).toEqual([]);
+    expect(fs.readFileSync(f.skillFile, 'utf8')).toBe(makeSkill({}));
+    expect(fs.existsSync(f.ruleFile)).toBe(false);
+    expect(f.lock().files[RULE_REL]).toBeUndefined();
   });
 });
