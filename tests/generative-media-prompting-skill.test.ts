@@ -175,7 +175,16 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     ['ernie-image', 'CFG scale, ERNIE-Image-Turbo', 'ernie-image-turbo', 'cfg_scale'],
     ['longcat-image', 'Steps', 'longcat-image', 'steps'],
     ['longcat-image', 'CFG scale', 'longcat-image', 'cfg_scale'],
+    ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'steps'],
+    ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'cfg_scale'],
   ];
+  it('the Wan 2.2 card, the VID-1 promptGuide target, has a TI2V-5B section that names its checker id', () => {
+    const card = read(path.join(REFS, 'models', 'wan22-a14b.md'));
+    const ti2v = section(card, 'TI2V-5B');
+    expect(ti2v).toContain('--model wan22-ti2v-5b');
+    expect(ti2v).toMatch(/never `--high-noise-diffusion-model`/);
+    expect(card).not.toMatch(/does not check TI2V-5B/);
+  });
   it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
     const value = (JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as { defaults: Record<string, number> }).defaults[key];
     expect(value, `${recipe}.json defaults.${key}`).toBeDefined();

@@ -448,6 +448,8 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   chroma: { card: 'chroma', extra: [] },
   'ernie-image': { card: 'ernie-image', extra: [] },
   'longcat-image': { card: 'longcat-image', extra: [] },
+  // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
+  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf'] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -576,4 +578,54 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     }
   });
 
+});
+
+// VID-1 offers Wan 2.2 TI2V-5B as its main video entry. The checker covers it under its own id, from the Numbers
+// table of models/wan22-a14b.md: grid 32 (pinned recipe wan22-ti2v-5b.json, maker vae_stride times patch_size),
+// the maker's two supported sizes, 4n+1 frames, 24 fps, and one dense model (no high-noise file).
+describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
+  const run = (size: string, frames: string, fps = '24', more: string[] = [], mode = 't2v') => {
+    const [width, height] = size.split('x');
+    const result = checkModel('wan22-ti2v-5b', ['-M', 'vid_gen', '-p', 'a lighthouse at dusk', '--diffusion-model', 'wan2.2_ti2v_5B.gguf',
+      '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
+    // An unknown id exits 2 with empty lists; no assertion below may pass on that.
+    expect(result.parsed, result.stderr).not.toBeNull();
+    return result;
+  };
+
+  it.each(['1280x704', '704x1280'])('passes the maker size %s at the maker clip length and frame rate with no block and no warning', size => {
+    const result = run(size, '121');
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it('warns size-unusual, without blocking, on 832x480 at 49 frames: on the grid of 32 but off the maker list', () => {
+    const result = run('832x480', '49');
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual(['size-unusual']);
+  });
+
+  it('blocks a size off the grid of 32 that the A14B grid of 16 would accept, and a frame count off 4n+1', () => {
+    expect(run('1280x720', '121').block).toContain('size-multiple');
+    expect(run('1280x704', '120').block).toContain('frames-rule');
+  });
+
+  it('warns fps-unusual at the A14B rate of 16 fps, and not at 24', () => {
+    expect(run('1280x704', '121', '16').warn).toContain('fps-unusual');
+    expect(run('1280x704', '121', '16').block).toEqual([]);
+    expect(run('1280x704', '121', '24').warn).not.toContain('fps-unusual');
+  });
+
+  it('does not ask for a high-noise file (one dense model), and takes a start image in image-to-video', () => {
+    expect(run('1280x704', '121').block).toEqual([]);
+    const i2v = run('1280x704', '121', '24', ['-i', 'first.png'], 'i2v');
+    expect(i2v.block, i2v.stdout).toEqual([]);
+  });
+
+  it('still requires -M vid_gen', () => {
+    const result = checkModel('wan22-ti2v-5b', ['-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24']);
+    expect(result.status).toBe(1);
+    expect(result.block).toContain('video-mode-missing');
+  });
 });
