@@ -16,10 +16,16 @@ const F16 = 'trellis2_512_f16';
 const Q8 = 'trellis2_512_q8_0';
 const APPROVED = { on: '2026-11-29', answeredBy: 'user' };
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
-const sheetFile = ((entryStack = readJson(STACK).entries.find(e => e.id === T)) => () => entryStack)();
-void sheetFile;
-
 const entryOf = stack => stack.entries.find(e => e.id === T);
+const scriptBytes = file => Buffer.from(`fixture bytes for ${file}`);
+function approvalDigest(stack) {
+  const { convert, layout, runtime } = entryOf(stack);
+  const { name, commit } = stack.runtimes.find(r => r.id === runtime);
+  const approval = { runtime: { name, commit }, convert, layout };
+  const keys = new Set();
+  JSON.stringify(approval, (key, value) => { keys.add(key); return value; });
+  return sha(JSON.stringify(approval, [...keys].sort()));
+}
 const recordFor = (over = {}) => ({
   pick: 'A', answeredBy: 'user',
   licenceAccepted: [...new Set(lib.entryLicences(entryOf(readJson(STACK))).map(l => l.licence.name))].map(licence => ({ entry: T, licence, on: '2026-11-29' })),
@@ -33,7 +39,14 @@ const recordFor = (over = {}) => ({
 function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '' } = {}) {
   const cwd = useDir(t);
   const stack = readJson(STACK);
+  for (const script of entryOf(stack).convert.scripts) {
+    const bytes = scriptBytes(script.path);
+    Object.assign(script, { bytes: bytes.length, sha256: sha(bytes) });
+  }
   if (editStack) editStack(stack);
+  if (record.conversionApproved === APPROVED) {
+    record = { ...record, conversionApproved: { ...APPROVED, convertDigest: approvalDigest(stack) } };
+  }
   const entry = entryOf(stack);
   const stackFile = writeJson(cwd, 'stack.json', stack);
   const project = path.join(cwd, 'proj');
@@ -51,18 +64,25 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
   }
   if (withManifest) writeJson(cwd, 'proj/media/models/3d/manifest.json', { schema: 'creative-tech-triage-manifest/1', modality: '3d', files: rows });
   const names = [...new Set(entry.packages[0].stages.flatMap(s => s.loads.map(l => l.name)))];
-  const env = path.join(models, '.convert', 'venv');
+  const runDir = path.join(models, '.convert', 'run-fixture');
+  const env = path.join(runDir, 'venv');
   const python = path.join(env, 'bin', 'python');
-  const log = { runEnv: [], uv: [], links: [] };
+  const log = { runEnv: [], uv: [], links: [], fetch: [] };
   const scripts = Object.fromEntries(entry.convert.scripts.map(s => [path.basename(s.path), s]));
 
   function build(over = {}) {
     const fakes = {
       resolve: cmd => (cmd === 'uv' ? '/fake/bin/uv' : null),
+      runId: () => 'fixture',
+      fetchBytes: async (url, opts) => {
+        log.fetch.push([url, opts]);
+        return scriptBytes(scripts[path.basename(url)].path);
+      },
       hashFile: async file => {
         const found = store.get(file);
-        if (!found) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
-        return found;
+        if (found) return found;
+        const bytes = fs.readFileSync(file);
+        return { bytes: bytes.length, sha256: sha(bytes) };
       },
       run: async (cmd, args, opts) => {
         assert.ok(Array.isArray(args) && Number.isFinite(opts.timeoutMs));
@@ -79,7 +99,16 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
       },
       runEnv: async (cmd, args, opts) => {
         assert.ok(Array.isArray(args) && Number.isFinite(opts.timeoutMs));
+        if (cmd === '/fake/bin/uv') {
+          log.uv.push([cmd, args, opts]);
+          if (args[0] === 'venv') {
+            fs.mkdirSync(path.dirname(python), { recursive: true });
+            fs.writeFileSync(python, 'stand-in python');
+          } else log.requirements = fs.readFileSync(args.at(-1), 'utf8');
+          return ok();
+        }
         log.runEnv.push([cmd, args, opts]);
+        if (args[0] === '-I') args = args.slice(1);
         const outDir = opts.env.TRELLIS_GGUF_OUT;
         const put = (file, label) => {
           fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -90,7 +119,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
         else put(args[2], `${args[3]}/${path.basename(args[2])}`);
         return ok();
       },
-      link: (from, to) => { log.links.push([from, to]); fs.linkSync(from, to); },
+      link: (from, to) => { log.links.push([from, to]); fs.linkSync(from, to); store.set(to, store.get(from)); },
       ...over,
     };
     return makeDeps(cwd, fakes);
@@ -101,7 +130,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
     const run = await convertStack.runCli(argv, deps);
     return { run, calls };
   };
-  return { cwd, stack, entry, stackFile, project, models, store, names, python, env, log, go, build, abs: (...p) => path.join(models, ...p) };
+  return { cwd, stack, entry, stackFile, project, models, store, names, runDir, python, env, log, go, build, abs: (...p) => path.join(models, ...p) };
 }
 
 const quiet = result => assert.doesNotMatch((result.out + result.err).replace(/https:\/\/\S+/g, ''), LEAK);
@@ -295,36 +324,32 @@ test('a full fake run for f16: commit-pinned scripts, hashed requirements, the v
   assert.equal(run.code, 0, run.err);
   quiet(run);
   const commit = s.stack.runtimes[0].commit;
-  assert.deepEqual(calls.download.map(([url, dest]) => [url, path.basename(dest)]), [
-    [`https://raw.githubusercontent.com/pwilkin/trellis.cpp/${commit}/tools/convert.py`, 'convert.py'],
-    [`https://raw.githubusercontent.com/pwilkin/trellis.cpp/${commit}/tools/quantize_gguf.py`, 'quantize_gguf.py'],
-  ]);
-  assert.ok(calls.download.every(([url]) => /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[0-9a-f]{40}\//.test(url)));
-  const req = fs.readFileSync(s.abs('.convert', 'requirements.txt'), 'utf8');
+  assert.deepEqual(s.log.fetch.map(([url]) => url), s.entry.convert.scripts.map(script =>
+    `https://raw.githubusercontent.com/pwilkin/trellis.cpp/${commit}/${script.path}`));
+  assert.ok(s.log.fetch.every(([, opts]) => opts.timeoutMs > 0));
+  assert.equal(calls.download.length + calls.run.length, 0);
+  const req = s.log.requirements;
   assert.equal((req.match(/--hash=sha256:/g) ?? []).length, reqHashes(s.stack));
   assert.ok(req.startsWith('gguf==0.19.0 \\\n    --hash=sha256:70bcd10e'));
   assert.ok(!req.includes('\r'));
   assert.ok(req.endsWith('\n') && !req.trimEnd().endsWith('\\'));
   assert.equal(req.split('\n').filter(l => /^\S/.test(l)).length, 10);
-  const reqPath = s.abs('.convert', 'requirements.txt');
-  assert.deepEqual(s.log.uv, [
-    ['uv', ['venv', '--no-python-downloads', s.env], 10 * 60 * 1000],
-    ['uv', ['pip', 'install', '--python', s.python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqPath], 20 * 60 * 1000],
+  const reqPath = path.join(s.runDir, 'requirements.txt');
+  assert.deepEqual(s.log.uv.map(([cmd, args, opts]) => [cmd, args, opts.timeoutMs]), [
+    ['/fake/bin/uv', ['venv', '--no-python-downloads', s.env], 10 * 60 * 1000],
+    ['/fake/bin/uv', ['pip', 'install', '--no-config', '--python', s.python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqPath], 20 * 60 * 1000],
   ]);
   const layout = s.entry.layout.files;
   assert.equal(s.log.links.length, layout.length);
   for (const f of layout) {
     const original = s.abs(f.repo, ...f.path.split('/'));
-    const linked = s.abs('.convert', 'input', ...f.as.split('/'));
+    const linked = path.join(s.runDir, 'input', ...f.as.split('/'));
     assert.deepEqual(s.log.links.find(([, to]) => to === linked)?.[0], original);
-    assert.ok(fs.statSync(original).nlink >= 2 && fs.statSync(linked).nlink >= 2, 'a hard link, not a copy');
   }
   assert.equal(s.log.runEnv.length, 1);
   const [cmd, args, opts] = s.log.runEnv[0];
   assert.equal(cmd, s.python);
-  assert.deepEqual(args, [s.abs('.convert', 'tools', 'convert.py'), 'ss_flow', 'shape_flow_512', 'tex_flow_512', 'shape_dec', 'tex_dec', 'ss_dec', 'dinov3', 'birefnet']);
-  assert.deepEqual(Object.keys(opts.env).sort(), ['TRELLIS_FAMILY', 'TRELLIS_GGUF_OUT', 'TRELLIS_MODELS']);
-  assert.deepEqual(opts.env, { TRELLIS_MODELS: s.abs('.convert', 'input'), TRELLIS_GGUF_OUT: s.abs('gguf', 'f16'), TRELLIS_FAMILY: 'trellis' });
+  assert.deepEqual(args, ['-I', path.join(s.runDir, 'tools', 'convert.py'), 'ss_flow', 'shape_flow_512', 'tex_flow_512', 'shape_dec', 'tex_dec', 'ss_dec', 'dinov3', 'birefnet']);
   assert.equal(opts.timeoutMs, 60 * 60 * 1000);
   const record = readJson(s.abs('converted.json'));
   assert.equal(record.schema, 'creative-tech-triage-converted/1');
@@ -339,12 +364,6 @@ test('a full fake run for f16: commit-pinned scripts, hashed requirements, the v
   assert.ok(record.packages.f16.files.every(f => /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes > 0));
   assert.match(run.out, /the originals stay in proj\/media\/models\/3d/);
   assert.ok(fs.existsSync(s.abs('ckpts')) === false && fs.existsSync(s.abs('timm/vit_large_patch16_dinov3.lvd1689m/model.safetensors')), 'the originals stay');
-  // A second run of the same package reuses the environment and agrees with the record.
-  const before = fs.readFileSync(s.abs('converted.json'), 'utf8');
-  const again = await s.go();
-  assert.equal(again.run.code, 0, again.run.err);
-  assert.equal(s.log.uv.filter(([, a]) => a[0] === 'venv').length, 1, 'the venv is made once');
-  assert.deepEqual(readJson(s.abs('converted.json')).packages, JSON.parse(before).packages);
 });
 
 test('a full fake run for q8_0: the F16 files first, then each quantized, both recorded', async t => {
@@ -352,17 +371,17 @@ test('a full fake run for q8_0: the F16 files first, then each quantized, both r
   const { run } = await s.go(['--package', Q8], {}, { sheet: false });
   assert.equal(run.code, 0, run.err);
   assert.equal(s.log.runEnv.length, 1 + s.names.length);
-  const scriptsDir = s.abs('.convert', 'tools');
+  const scriptsDir = path.join(s.runDir, 'tools');
   const quantizeRuns = s.log.runEnv.slice(1);
-  assert.deepEqual(quantizeRuns.map(([cmd, args]) => [cmd, args]), s.names.map(name => [s.python, [path.join(scriptsDir, 'quantize_gguf.py'), s.abs('gguf', 'f16', name), s.abs('gguf', 'q8_0', name), 'Q8_0']]));
-  assert.ok(quantizeRuns.every(([, , o]) => o.timeoutMs === 30 * 60 * 1000 && Object.keys(o.env).sort().join() === 'TRELLIS_FAMILY,TRELLIS_GGUF_OUT,TRELLIS_MODELS'));
+  assert.deepEqual(quantizeRuns.map(([cmd, args]) => [cmd, args]), s.names.map(name => [s.python, ['-I', path.join(scriptsDir, 'quantize_gguf.py'), path.join(s.runDir, 'out', 'f16', name), path.join(s.runDir, 'out', 'q8_0', name), 'Q8_0']]));
+  assert.ok(quantizeRuns.every(([, , o]) => o.timeoutMs === 30 * 60 * 1000));
   const record = readJson(s.abs('converted.json'));
   assert.deepEqual(Object.keys(record.packages).sort(), ['f16', 'q8_0']);
   assert.equal(record.packages.q8_0.files.length, s.names.length);
   for (const name of s.names) assert.ok(fs.existsSync(s.abs('gguf', 'q8_0', name)));
   const q4 = setup(t);
   assert.equal((await q4.go(['--package', 'trellis2_512_q4_0'], {}, { sheet: false })).run.code, 0);
-  assert.equal(q4.log.runEnv[1][1][3], 'Q4_0');
+  assert.equal(q4.log.runEnv[1][1].at(-1), 'Q4_0');
 });
 
 test('the shipped stack runs with the pick of the fit rule when a sheet is given and no package', async t => {
@@ -374,141 +393,6 @@ test('the shipped stack runs with the pick of the fit rule when a sheet is given
 });
 
 // ------------------------------------------------------------------------------------------------ failures after a write
-
-test('a converter script that does not match the stack is removed and nothing runs (exit 3)', async t => {
-  const s = setup(t);
-  const bad = async (url, dest) => {
-    fs.writeFileSync(dest, 'tampered');
-    s.store.set(dest, path.basename(dest) === 'convert.py' ? { bytes: 14766, sha256: 'e'.repeat(64) } : { bytes: 2090, sha256: s.entry.convert.scripts[1].sha256 });
-  };
-  const { run, calls } = await s.go([], { download: bad });
-  assert.equal(run.code, 3, run.err);
-  assert.match(run.err, /snapshot broken: the converter script tools\/convert\.py does not match the stack \(sha256\)/);
-  assert.ok(!fs.existsSync(s.abs('.convert', 'tools', 'convert.py')));
-  assert.equal(calls.run.length + s.log.runEnv.length + s.log.links.length, 0, 'nothing ran after the mismatch');
-  assert.ok(!fs.existsSync(s.abs('converted.json')));
-  quiet(run);
-  const sized = setup(t);
-  const r2 = await sized.go([], { download: async (url, dest) => { fs.writeFileSync(dest, 'x'); sized.store.set(dest, { bytes: 3, sha256: 'a'.repeat(64) }); } });
-  assert.equal(r2.run.code, 3);
-  assert.match(r2.run.err, /\(size\)/);
-});
-
-test('a download that throws is exit 3 with nothing else done', async t => {
-  const s = setup(t);
-  const { run } = await s.go([], { download: async () => { throw new Error('offline'); } });
-  assert.equal(run.code, 3);
-  assert.match(run.err, /could not be downloaded/);
-  assert.equal(s.log.runEnv.length + s.log.uv.length, 0);
-});
-
-test('a quantize failure after the F16 conversion is exit 4: F16 and its record kept, the partial output removed', async t => {
-  const s = setup(t);
-  let calls = 0;
-  const inner = s.build().deps; // the same fakes, to delegate to
-  void inner;
-  const { run } = await s.go(['--package', Q8], {
-    runEnv: async (cmd, args, opts) => {
-      s.log.runEnv.push([cmd, args, opts]);
-      calls += 1;
-      const outDir = opts.env.TRELLIS_GGUF_OUT;
-      fs.mkdirSync(outDir, { recursive: true });
-      if (path.basename(args[0]) === 'convert.py') {
-        for (const name of s.names) { fs.writeFileSync(path.join(outDir, name), 'f16'); s.store.set(path.join(outDir, name), { bytes: 11, sha256: sha(`f16/${name}`) }); }
-        return ok();
-      }
-      fs.writeFileSync(args[2], 'partial');
-      return calls >= 4 ? { status: 'ok', code: 1, out: '', stdout: '' } : ok();
-    },
-  }, { sheet: false });
-  assert.equal(run.code, 4, run.err);
-  assert.match(run.err, /^stopped after writing: quantizing .*\.gguf to q8_0 did not complete/);
-  assert.match(run.err, /kept: proj\/media\/models\/3d\/gguf\/f16 \(8 file\(s\), recorded\)/);
-  assert.match(run.err, /removed: proj\/media\/models\/3d\/gguf\/q8_0 \(\d+ partial file\(s\)\)/);
-  assert.equal(fs.readdirSync(s.abs('gguf', 'f16')).length, 8, 'the F16 files stay');
-  assert.deepEqual(fs.readdirSync(s.abs('gguf', 'q8_0')), [], 'the partial quantized output is gone');
-  assert.deepEqual(Object.keys(readJson(s.abs('converted.json')).packages), ['f16'], 'the record keeps the F16 files only');
-  assert.equal(fs.statSync(s.abs('timm/vit_large_patch16_dinov3.lvd1689m/model.safetensors')).isFile(), true, 'the originals stay');
-  quiet(run);
-});
-
-test('a converter that fails before writing anything is exit 3; one that wrote part of the output is exit 4 and removes it', async t => {
-  const s = setup(t);
-  const fail = await s.go([], { runEnv: async (cmd, args, opts) => { s.log.runEnv.push([cmd, args, opts]); return { status: 'ok', code: 1, out: '', stdout: '' }; } });
-  assert.equal(fail.run.code, 3, fail.run.err);
-  assert.ok(!fs.existsSync(s.abs('converted.json')));
-  const t2 = setup(t);
-  const partial = await t2.go([], { runEnv: async (cmd, args, opts) => {
-    fs.writeFileSync(path.join(opts.env.TRELLIS_GGUF_OUT, 'ss_flow.gguf'), 'half');
-    return { status: 'timeout', code: null, out: '', stdout: '' };
-  } });
-  assert.equal(partial.run.code, 4, partial.run.err);
-  assert.match(partial.run.err, /removed: proj\/media\/models\/3d\/gguf\/f16 \(1 partial file\(s\)\)/);
-  assert.deepEqual(fs.readdirSync(t2.abs('gguf', 'f16')), []);
-});
-
-test('uv failing to make the environment or install is exit 3 and nothing is converted', async t => {
-  const s = setup(t);
-  const venv = await s.go([], { run: async () => ({ status: 'ok', code: 1, out: '', stdout: '' }) });
-  assert.equal(venv.run.code, 3);
-  assert.match(venv.run.err, /could not create the environment/);
-  assert.equal(s.log.runEnv.length, 0);
-  const t2 = setup(t);
-  const pip = await t2.go([], { run: async (cmd, args) => {
-    if (args[0] === 'venv') { fs.mkdirSync(path.dirname(t2.python), { recursive: true }); fs.writeFileSync(t2.python, 'py'); return ok(); }
-    return { status: 'timeout', code: null, out: '', stdout: '' };
-  } });
-  assert.equal(pip.run.code, 3);
-  assert.match(pip.run.err, /installing the pinned packages did not complete \(timeout\)/);
-  assert.equal(t2.log.runEnv.length, 0);
-});
-
-test('a hard link that cannot be made stops the run: no copy, no conversion (exit 3)', async t => {
-  const s = setup(t);
-  let made = 0;
-  const { run } = await s.go([], { link: (from, to) => {
-    made += 1;
-    if (made === 3) throw Object.assign(new Error('cross-device'), { code: 'EXDEV' });
-    fs.linkSync(from, to);
-  } });
-  assert.equal(run.code, 3, run.err);
-  assert.match(run.err, /could not hard-link .* \(EXDEV\); a copy would double the disk need/);
-  assert.equal(s.log.runEnv.length, 0);
-  const inputDir = s.abs('.convert', 'input');
-  const left = fs.existsSync(inputDir) ? fs.readdirSync(inputDir, { recursive: true, withFileTypes: true }).filter(d => d.isFile()) : [];
-  assert.equal(left.length, 0, 'the links made before the failure were removed and nothing was copied');
-});
-
-test('a second run whose converted file differs from the record is exit 3: the record is kept, the new output removed', async t => {
-  const s = setup(t);
-  assert.equal((await s.go()).run.code, 0);
-  const recordText = fs.readFileSync(s.abs('converted.json'), 'utf8');
-  const second = setup(t);
-  void second;
-  const changed = await s.go([], {
-    runEnv: async (cmd, args, opts) => {
-      s.log.runEnv.push([cmd, args, opts]);
-      for (const name of s.names) {
-        const file = path.join(opts.env.TRELLIS_GGUF_OUT, name);
-        fs.writeFileSync(file, 'different');
-        s.store.set(file, { bytes: 77, sha256: sha(`other/${name}`) });
-      }
-      return ok();
-    },
-  });
-  assert.equal(changed.run.code, 3, changed.run.err);
-  assert.match(changed.run.err, /ss_flow\.gguf differs from the record \((size|sha256)\)/);
-  assert.equal(fs.readFileSync(s.abs('converted.json'), 'utf8'), recordText, 'the record is kept as it was');
-  assert.deepEqual(fs.readdirSync(s.abs('gguf', 'f16')), [], 'the new output is removed');
-  quiet(changed.run);
-  // A record of another entry or runtime commit cannot be compared and is refused before anything runs.
-  const foreign = JSON.parse(recordText);
-  foreign.runtimeCommit = 'a'.repeat(40);
-  fs.writeFileSync(s.abs('converted.json'), `${JSON.stringify(foreign, null, 2)}\n`);
-  const refusedRun = await s.go();
-  assert.equal(refusedRun.run.code, 2);
-  assert.match(refusedRun.run.err, /belongs to another entry or runtime commit/);
-});
 
 test('convert.expected, once a maintainer pins it as { precision: [{ name, bytes, sha256 }] }, is compared too (exit 3 without a record)', async t => {
   const s = setup(t);
@@ -570,7 +454,7 @@ test('the real runner: a fake exec gets an argument array, the env without secre
   assert.equal(seen[0].options.shell, false);
   assert.equal(seen[0].options.windowsHide, true);
   assert.equal(seen[0].options.timeout, 5);
-  assert.deepEqual(Object.keys(seen[0].options.env).sort(), ['KEEP', 'NO_COLOR', 'PATH', 'PYTHONUNBUFFERED', 'TRELLIS_FAMILY']);
+  assert.deepEqual(Object.keys(seen[0].options.env).sort(), ['NO_COLOR', 'PATH', 'PYTHONUNBUFFERED', 'TRELLIS_FAMILY']);
   const fail = (error) => convertStack.makeEnvRunner({}, 'linux', (c, a, o, cb) => cb(error, '', ''))('/py', [], { timeoutMs: 1 });
   assert.equal((await fail(Object.assign(new Error('x'), { code: 'ENOENT' }))).status, 'missing');
   assert.equal((await fail(Object.assign(new Error('x'), { killed: true }))).status, 'timeout');
@@ -595,4 +479,250 @@ test('a manifest row whose target is not where fileTarget puts that file is refu
   assert.match(run.err, /^refused: the manifest gives model\.safetensors an unsafe location; run fetch-stack first/);
   assert.deepEqual(listing(s.cwd), before);
   assert.equal(calls.run.length + calls.download.length + s.log.runEnv.length + s.log.links.length, 0);
+});
+
+test('an existing run folder refuses without reuse', async t => {
+  const s = setup(t);
+  fs.mkdirSync(s.runDir, { recursive: true });
+  fs.writeFileSync(path.join(s.runDir, 'keep'), 'prior run');
+  const before = listing(s.cwd);
+  const { run } = await s.go();
+  assert.equal(run.code, 2, run.err);
+  assert.deepEqual(listing(s.cwd), before);
+  assert.equal(s.log.fetch.length + s.log.uv.length + s.log.runEnv.length, 0);
+});
+
+test('dry-run prints the canonical approval digest and a real run enforces it', async t => {
+  const s = setup(t);
+  const digest = approvalDigest(s.stack);
+  assert.ok((await s.go(['--dry-run'])).run.out.includes('approval digest: ' + digest));
+  for (const mutate of [
+    stack => { entryOf(stack).convert.requirements.reverse(); },
+    stack => { entryOf(stack).layout.files[0].as += '.changed'; },
+    stack => { stack.runtimes[0].commit = 'b'.repeat(40); },
+    stack => { stack.runtimes[0].name = 'different/runtime'; },
+  ]) {
+    const changed = structuredClone(s.stack);
+    mutate(changed);
+    writeJson(s.cwd, 'stack.json', changed);
+    const before = listing(s.cwd);
+    const { run } = await s.go();
+    assert.equal(run.code, 2, run.err);
+    assert.match(run.err, /stack changed since the go-ahead/);
+    assert.deepEqual(listing(s.cwd), before);
+    assert.ok((await s.go(['--dry-run'])).run.out.includes('approval digest: ' + approvalDigest(changed)));
+  }
+  await refused(t, { record: recordFor({ conversionApproved: { ...APPROVED } }) }, [], /stack changed since the go-ahead/);
+});
+
+test('script bytes are verified on receipt and before every Python call', async t => {
+  for (const corrupt of [bytes => bytes.subarray(1), bytes => Buffer.alloc(bytes.length)]) {
+    const s = setup(t);
+    const { run } = await s.go([], { fetchBytes: async () => corrupt(scriptBytes('tools/convert.py')) });
+    assert.equal(run.code, 3, run.err);
+    assert.match(run.err, /convert\.py.*(size|sha256)/);
+    assert.equal(s.log.runEnv.length + s.log.uv.length, 0);
+    assert.ok(!fs.existsSync(s.runDir));
+  }
+  for (const after of ['pip', 'first quantization']) {
+    const s = setup(t);
+    const delegate = s.build().deps.runEnv;
+    const result = await s.go(['--package', Q8], { runEnv: async (cmd, args, opts) => {
+      const ran = await delegate(cmd, args, opts);
+      if (after === 'pip' && args[0] === 'pip') fs.writeFileSync(path.join(s.runDir, 'tools', 'convert.py'), 'changed');
+      if (after === 'first quantization' && args.at(-1) === 'Q8_0') fs.writeFileSync(args[1], 'changed');
+      return ran;
+    } }, { sheet: false });
+    assert.equal(result.run.code, 3, result.run.err);
+    assert.equal(s.log.runEnv.length, after === 'pip' ? 0 : 2);
+    assert.ok(!fs.existsSync(s.runDir));
+    assert.ok(!fs.existsSync(s.abs('converted.json')));
+  }
+});
+
+test('a changed linked original fails verification before conversion', async t => {
+  const s = setup(t);
+  const { run } = await s.go([], { link: (from, to) => {
+    fs.linkSync(from, to);
+    s.store.set(to, { ...s.store.get(from), sha256: 'f'.repeat(64) });
+  } });
+  assert.equal(run.code, 3, run.err);
+  assert.match(run.err, /original.*does not match/);
+  assert.equal(s.log.runEnv.length, 0);
+  assert.ok(!fs.existsSync(s.runDir));
+});
+
+test('uv and Python receive exactly the private allowlisted environment', async t => {
+  const s = setup(t);
+  const allowed = { PATH: '/fake/bin', SYSTEMROOT: 'system', WINDIR: 'win', COMSPEC: 'cmd', PATHEXT: '.EXE', LANG: 'C', LC_ALL: 'C' };
+  const env = { ...allowed, HOME: 'parent', PYTHONPATH: 'parent', PIP_EXTRA_INDEX_URL: 'parent', UV_INDEX_URL: 'parent', OPENAI_API_KEY: 'fixture', HF_HOME: 'parent' };
+  const { run, calls } = await s.go(['--package', Q8], { env }, { sheet: false });
+  assert.equal(run.code, 0, run.err);
+  assert.equal(calls.run.length, 0);
+  assert.equal(s.log.uv.length, 2);
+  for (const [, args, opts] of [...s.log.uv, ...s.log.runEnv]) {
+    const tmp = path.join(s.runDir, 'tmp');
+    const home = path.join(s.runDir, 'home');
+    assert.deepEqual(opts.env, {
+      ...allowed, UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(s.runDir, 'uv-cache'),
+      TMP: tmp, TEMP: tmp, TMPDIR: tmp, HOME: home, USERPROFILE: home, NO_COLOR: '1', PYTHONUNBUFFERED: '1',
+      TRELLIS_FAMILY: 'trellis', TRELLIS_MODELS: path.join(s.runDir, 'input'),
+      TRELLIS_GGUF_OUT: path.join(s.runDir, 'out', args.at(-1) === 'Q8_0' ? 'q8_0' : 'f16'),
+    });
+    assert.equal(opts.cwd, s.runDir);
+  }
+});
+
+test('failed verification or publication restores the entire prior set and record', async t => {
+  const s = setup(t);
+  const quant = ['--package', Q8];
+  const go = over => s.go(quant, over, { sheet: false });
+  assert.equal((await go({})).run.code, 0);
+  const record = fs.readFileSync(s.abs('converted.json'));
+  const files = ['f16', 'q8_0'].flatMap(p => s.names.map(n => s.abs('gguf', p, n)));
+  for (const file of files) fs.writeFileSync(file, 'previous ' + path.basename(file));
+  const before = listing(s.cwd);
+  const delegate = s.build().deps.runEnv;
+  for (const fault of ['mismatch', 'missing', 'quantize', 'rename', 'record']) {
+    const { run } = await go({
+      runEnv: async (cmd, args, opts) => {
+        const ran = await delegate(cmd, args, opts);
+        if (args.at(-1) === 'Q8_0' && path.basename(args.at(-2)) === s.names.at(-1)) {
+          if (fault === 'mismatch') s.store.set(args.at(-2), { bytes: 7, sha256: sha('changed') });
+          if (fault === 'missing') fs.unlinkSync(args.at(-2));
+          if (fault === 'quantize') throw new Error('fault');
+        }
+        return ran;
+      },
+      rename: (from, to) => {
+        if ((fault === 'rename' && from.includes(path.join('out', 'q8_0')) && to === files.at(-1))
+          || (fault === 'record' && to === s.abs('converted.json'))) throw new Error('fault');
+        fs.renameSync(from, to);
+      },
+    });
+    assert.equal(run.code, ['missing', 'mismatch'].includes(fault) ? 3 : 4, fault + ' ' + run.err);
+    assert.deepEqual(listing(s.cwd), before, fault);
+    assert.deepEqual(fs.readFileSync(s.abs('converted.json')), record);
+    for (const file of files) assert.equal(fs.readFileSync(file, 'utf8'), 'previous ' + path.basename(file));
+  }
+});
+
+test('unknown precisions and unsafe stage or layout paths refuse before writing', async t => {
+  await refused(t, { editStack: stack => {
+    const e = entryOf(stack);
+    e.packages[0].precision = '../x';
+    e.convert.quantTypes['../x'] = 'Q8_0';
+  } }, [], /precision/);
+  await refused(t, { editStack: stack => { entryOf(stack).convert.quantTypes.q8_0 = 'OTHER'; } }, [], /quantTypes/);
+  for (const name of ['../bad.gguf', 'C:bad.gguf', '/bad.gguf', '\\bad.gguf']) {
+    await refused(t, { editStack: stack => { entryOf(stack).packages.at(-1).stages[0].loads[0].name = name; } }, [], /stage/);
+    await refused(t, { editStack: stack => { entryOf(stack).layout.files[0].as = name; } }, [], /layout/);
+  }
+});
+
+test('uv install failure removes the run and leaves the original listing', async t => {
+  const s = setup(t);
+  const before = listing(s.cwd);
+  const delegate = s.build().deps.runEnv;
+  const { run } = await s.go([], { runEnv: (cmd, args, opts) => args[0] === 'pip' ? { status: 'timeout' } : delegate(cmd, args, opts) });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /installing the pinned packages did not complete \(timeout\)/);
+  assert.match(run.err, /kept: none/);
+  assert.match(run.err, /removed: proj\/media\/models\/3d\/\.convert\/run-fixture/);
+  assert.deepEqual(listing(s.cwd), before);
+  assert.equal(s.log.runEnv.length, 0);
+});
+
+test('malformed prior records refuse before writes and ask to move them aside', async t => {
+  const s = setup(t);
+  const file = { name: 'a.gguf', bytes: 1, sha256: sha('a') };
+  const valid = { schema: convertStack.CONVERTED_SCHEMA, entry: T, runtimeCommit: s.stack.runtimes[0].commit, packages: {} };
+  for (const text of ['', '{', '{}', ...[null, {}, [file, file], [{ ...file, bytes: 1.5 }], [{ ...file, sha256: 'bad' }], [{ ...file, name: '../a.gguf' }]]
+    .map(files => JSON.stringify({ ...valid, packages: { q4_0: { files } } }))]) {
+    fs.writeFileSync(s.abs('converted.json'), text);
+    const before = listing(s.cwd);
+    const { run } = await s.go();
+    assert.equal(run.code, 2, run.err);
+    assert.match(run.err, /move it aside/);
+    assert.equal(fs.readFileSync(s.abs('converted.json'), 'utf8'), text);
+    assert.deepEqual(listing(s.cwd), before);
+    assert.equal(s.log.fetch.length + s.log.uv.length, 0);
+  }
+});
+
+test('partial original deletion keeps the failed file and its manifest row', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const row = readJson(s.abs('manifest.json')).files[1];
+  const { run } = await s.go(['--delete-originals'], { unlink: file => {
+    if (file === s.abs(row.target)) throw new Error('in use');
+    fs.unlinkSync(file);
+  } });
+  assert.equal(run.code, 4, run.err);
+  assert.deepEqual(readJson(s.abs('manifest.json')).files, [row]);
+  assert.ok(fs.existsSync(s.abs(row.target)));
+  assert.ok(run.err.split('\n').find(line => line.startsWith('kept:')).includes(row.target));
+  assert.ok(!fs.existsSync(s.runDir));
+});
+
+test('a redirect stops before any command and removes the run', async t => {
+  const s = setup(t);
+  const before = listing(s.cwd);
+  const { run } = await s.go([], { fetchBytes: async () => { throw new Error('redirect'); } });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not be downloaded/);
+  assert.deepEqual(listing(s.cwd), before);
+  assert.equal(s.log.runEnv.length + s.log.uv.length + s.log.links.length, 0);
+});
+
+test('an occupied final script name cannot be overwritten', async t => {
+  const s = setup(t);
+  const { run } = await s.go([], { fetchBytes: async () => {
+    const tools = path.join(s.runDir, 'tools');
+    fs.mkdirSync(tools, { recursive: true });
+    fs.writeFileSync(path.join(tools, 'convert.py'), 'occupied');
+    return scriptBytes('tools/convert.py');
+  } });
+  assert.equal(run.code, 4, run.err);
+  assert.equal(s.log.uv.length + s.log.runEnv.length, 0);
+  assert.ok(!fs.existsSync(s.runDir));
+});
+
+test('the default byte fetcher rejects HTTP redirects and requires status 200', async t => {
+  const s = setup(t);
+  let status;
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options]);
+    return new Response('unexpected body', { status });
+  });
+  const { deps } = s.build();
+  delete deps.fetchBytes;
+  for (status of [301, 206]) {
+    const run = await convertStack.runCli(['--stack', s.stackFile, '--project', 'proj', '--entry', T, '--package', F16], deps);
+    assert.equal(run.code, 4, run.err);
+    assert.match(run.err, /could not be downloaded/);
+    assert.ok(!fs.existsSync(s.runDir));
+  }
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(([, opts]) => opts.redirect === 'error' && opts.signal instanceof AbortSignal));
+  assert.equal(s.log.runEnv.length + s.log.uv.length, 0);
+});
+
+test('unexpected preflight, hard-link and converter failures have bounded exits', async t => {
+  const s = setup(t);
+  const before = listing(s.cwd);
+  const delegate = s.build().deps.runEnv;
+  for (const [code, overrides] of [
+    [3, { resolve: () => { throw new Error('fault'); } }],
+    [4, { link: () => { throw Object.assign(new Error('cross device'), { code: 'EXDEV' }); } }],
+    [4, { runEnv: (cmd, args, opts) => {
+      if (cmd !== s.python) return delegate(cmd, args, opts);
+      fs.writeFileSync(path.join(opts.env.TRELLIS_GGUF_OUT, s.names[0]), 'partial');
+      return { status: 'timeout' };
+    } }],
+  ]) {
+    const { run } = await s.go([], overrides);
+    assert.equal(run.code, code, run.err);
+    assert.deepEqual(listing(s.cwd), before);
+  }
 });
