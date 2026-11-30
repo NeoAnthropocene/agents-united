@@ -2916,6 +2916,10 @@
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
           "match": "\"hubVersion\": \"2.4.0\""
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"hubVersion\": \"2.4.0\""
         }
       ],
       "checked": {
@@ -5175,6 +5179,1081 @@
         "cadence": "monthly"
       },
       "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "trellis-cpp-v0-8-1",
+      "kind": "github-release",
+      "name": "pwilkin/trellis.cpp",
+      "source": "https://github.com/pwilkin/trellis.cpp/releases/tag/v0.8.1",
+      "pin": {
+        "tag": "v0.8.1",
+        "commit": "c0bed38c1578f7e36e3e50c8ff1e38fa0d47583f",
+        "publishedAt": "2026-09-25",
+        "assets": [
+          {
+            "file": "trellis-cuda-windows-x64.zip",
+            "bytes": 715040905,
+            "sha256": "d2ea7b57174d3bff438064faf0b5fbcc55c29c31e6bba5f41030936fa366ed48"
+          },
+          {
+            "file": "trellis-vulkan-windows-x64.zip",
+            "bytes": 14131887,
+            "sha256": "d6c70678635f5367f9aa93261e9310e7c0c327ca8395399cf2ef869ccc2e72ba"
+          },
+          {
+            "file": "trellis-rocm-windows-x64.zip",
+            "bytes": 190947402,
+            "sha256": "87c3b3eaf14f241fdccc4618430329dd5c74033de191ced189cd889d1288f145"
+          },
+          {
+            "file": "trellis-cuda-linux-x64.tar.gz",
+            "bytes": 715328705,
+            "sha256": "5257d222a7a4becb9a125aa80b24328f91da22987777d86b312bad4ab237edae"
+          },
+          {
+            "file": "trellis-vulkan-linux-x64.tar.gz",
+            "bytes": 16128213,
+            "sha256": "8c2ed7f76ab9f09d3e24dae82b1a52a75d308e853bdfd289e26d57b1f422f33b"
+          },
+          {
+            "file": "trellis-rocm-linux-x64.tar.gz",
+            "bytes": 194792838,
+            "sha256": "128ec2abd7364186ca9b079855f3f4564d7589cef88ee0f62c380c644b4be884"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE at the tag: MIT, (c) 2026 Piotr Wilkin. Model weights keep their own licences."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "v0.8.1"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/trellis-cpp.md",
+          "match": "v0.8.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub releases API read 2026-11-30: v0.8.1 published 2026-09-25T11:15:35Z, 13 assets; sizes and sha256 are the API digest fields (nothing downloaded)",
+          "GitHub git/ref/tags/v0.8.1 -> annotated tag 367f06722e6c482d8a46d94509be326409066d4a -> commit c0bed38c1578f7e36e3e50c8ff1e38fa0d47583f",
+          "README, tools/convert.py (sha256 44f4c3ca84b5fa30df18e3dd2c0e20fb9a82be8c1eaa77c92e1c732b198cf8e0), tools/quantize_gguf.py (sha256 363a7698dad52cf254180f9726b55c5fc1ad1a1e88b8d1eaebe2ee84fb5d99c6) and .github/workflows/release.yml read at the commit",
+          "not run, not downloaded: no binary of this release was started on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "minAgeDays": 7
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Candidate until a pilot runs it. The cuda12 (Pascal, Volta) builds and the Trellis Studio packages are not pinned."
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-ss-flow-img-dit-1-3b-64-bf16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors",
+        "bytes": 2584426920,
+        "sha256": "ca01377c485bec418076d38ee80166d32dc776d744f2553b835cba1e97a7abf6",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/ss_flow_img_dit_1_3B_64_bf16.safetensors, 2584426920 bytes, lfs.oid ca01377c485bec418076d38ee80166d32dc776d744f2553b835cba1e97a7abf6 (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-ss-flow-img-dit-1-3b-64-bf16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/ss_flow_img_dit_1_3B_64_bf16.json",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/ss_flow_img_dit_1_3B_64_bf16.json",
+        "bytes": 467,
+        "sha256": "6cdfb636854f60ffcadd8c49244169cd449f34c5ccdb55b5ff7c04678f9c399e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/ss_flow_img_dit_1_3B_64_bf16.json, 467 bytes, sha256 6cdfb636854f60ffcadd8c49244169cd449f34c5ccdb55b5ff7c04678f9c399e computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-slat-flow-img2shape-dit-1-3b-512-bf16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors",
+        "bytes": 2584574424,
+        "sha256": "ec5e0917ef9b7e25ad51dffc7d19687a42019871f94239f2fa7f86264c55b70f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.safetensors, 2584574424 bytes, lfs.oid ec5e0917ef9b7e25ad51dffc7d19687a42019871f94239f2fa7f86264c55b70f (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-slat-flow-img2shape-dit-1-3b-512-bf16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json",
+        "bytes": 458,
+        "sha256": "ddbd7a1d34ce9a8e7af2f6ef9ae686d9ab49f69e62dacb98d8409b511cdbd5e2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/slat_flow_img2shape_dit_1_3B_512_bf16.json, 458 bytes, sha256 ddbd7a1d34ce9a8e7af2f6ef9ae686d9ab49f69e62dacb98d8409b511cdbd5e2 computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-slat-flow-imgshape2tex-dit-1-3b-512-bf16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors",
+        "bytes": 2584672728,
+        "sha256": "8371aa1c5d13be79dcd5ddfd2cf3835e902e204dc34427169a1c702828e1a94d",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.safetensors, 2584672728 bytes, lfs.oid 8371aa1c5d13be79dcd5ddfd2cf3835e902e204dc34427169a1c702828e1a94d (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-slat-flow-imgshape2tex-dit-1-3b-512-bf16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json",
+        "bytes": 458,
+        "sha256": "3093796257a62f838d2e5578ac4580ca3b7d88d10b87d348065d3fdfcc4c2077",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/slat_flow_imgshape2tex_dit_1_3B_512_bf16.json, 458 bytes, sha256 3093796257a62f838d2e5578ac4580ca3b7d88d10b87d348065d3fdfcc4c2077 computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-shape-dec-next-dc-f16c32-fp16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/shape_dec_next_dc_f16c32_fp16.safetensors",
+        "bytes": 948490494,
+        "sha256": "e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/shape_dec_next_dc_f16c32_fp16.safetensors, 948490494 bytes, lfs.oid e3b718d3e43e4f8780e9a24ac6fff231811a67e3b058e336e10fe654c911d581 (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-shape-dec-next-dc-f16c32-fp16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/shape_dec_next_dc_f16c32_fp16.json",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/shape_dec_next_dc_f16c32_fp16.json",
+        "bytes": 678,
+        "sha256": "5f1b856dffce79466fb18f5f0eefc08f08c673b24b3c05b20359c0b6d318a209",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/shape_dec_next_dc_f16c32_fp16.json, 678 bytes, sha256 5f1b856dffce79466fb18f5f0eefc08f08c673b24b3c05b20359c0b6d318a209 computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-tex-dec-next-dc-f16c32-fp16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/tex_dec_next_dc_f16c32_fp16.safetensors",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/tex_dec_next_dc_f16c32_fp16.safetensors",
+        "bytes": 948458812,
+        "sha256": "97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/tex_dec_next_dc_f16c32_fp16.safetensors, 948458812 bytes, lfs.oid 97ea69addea2ecd9312910f5f548234665eef51c088386180b7cd5b258645e3c (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-2-4b-tex-dec-next-dc-f16c32-fp16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS.2-4B",
+      "source": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/ckpts/tex_dec_next_dc_f16c32_fp16.json",
+      "pin": {
+        "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+        "path": "ckpts/tex_dec_next_dc_f16c32_fp16.json",
+        "bytes": 705,
+        "sha256": "22074e4ab5b28e2b72d33a3fe61bf416134b89e12d0fc5c729f37da75da0c4d1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "af44b45f2e35a493886929c6d786e563ec68364d"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at af44b45f2e35a493886929c6d786e563ec68364d: ckpts/tex_dec_next_dc_f16c32_fp16.json, 705 bytes, sha256 22074e4ab5b28e2b72d33a3fe61bf416134b89e12d0fc5c729f37da75da0c4d1 computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS.2-4B read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-image-large-ss-dec-conv3d-16l8-fp16-safetensors",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS-image-large",
+      "source": "https://huggingface.co/microsoft/TRELLIS-image-large/blob/25e0d31ffbebe4b5a97464dd851910efc3002d96/ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+      "pin": {
+        "revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+        "path": "ckpts/ss_dec_conv3d_16l8_fp16.safetensors",
+        "bytes": 147591972,
+        "sha256": "1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "25e0d31ffbebe4b5a97464dd851910efc3002d96"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at 25e0d31ffbebe4b5a97464dd851910efc3002d96: ckpts/ss_dec_conv3d_16l8_fp16.safetensors, 147591972 bytes, lfs.oid 1c76d4a40519aa2d711cc263a8404105231ac26db31d946bed48b84fee79009a (never downloaded)",
+          "https://huggingface.co/api/models/microsoft/TRELLIS-image-large read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-trellis-image-large-ss-dec-conv3d-16l8-fp16-json",
+      "kind": "hf-file",
+      "name": "microsoft/TRELLIS-image-large",
+      "source": "https://huggingface.co/microsoft/TRELLIS-image-large/blob/25e0d31ffbebe4b5a97464dd851910efc3002d96/ckpts/ss_dec_conv3d_16l8_fp16.json",
+      "pin": {
+        "revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+        "path": "ckpts/ss_dec_conv3d_16l8_fp16.json",
+        "bytes": 245,
+        "sha256": "646781293f1cda74720de85d1cef50a957fb4aebd9a4bd014e454e32f2330ac5",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "25e0d31ffbebe4b5a97464dd851910efc3002d96"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at 25e0d31ffbebe4b5a97464dd851910efc3002d96: ckpts/ss_dec_conv3d_16l8_fp16.json, 245 bytes, sha256 646781293f1cda74720de85d1cef50a957fb4aebd9a4bd014e454e32f2330ac5 computed from the text",
+          "https://huggingface.co/api/models/microsoft/TRELLIS-image-large read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-vit-large-patch16-dinov3-lvd1689m-model-safetensors",
+      "kind": "hf-file",
+      "name": "timm/vit_large_patch16_dinov3.lvd1689m",
+      "source": "https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m/blob/30c1109559f65dea34316b0d4842d35c5771fe11/model.safetensors",
+      "pin": {
+        "revision": "30c1109559f65dea34316b0d4842d35c5771fe11",
+        "path": "model.safetensors",
+        "bytes": 1212347640,
+        "sha256": "45172f209c9583c40538afc26b60a07033e6fcc2e8c30228338e6b2e932e7941",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19), LICENSE.md read at the revision; timm re-hosts Meta's weights ungated, the Meta repository is gated; the pytorch_model.bin pickle in the same repository is not pinned"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "30c1109559f65dea34316b0d4842d35c5771fe11"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at 30c1109559f65dea34316b0d4842d35c5771fe11: model.safetensors, 1212347640 bytes, lfs.oid 45172f209c9583c40538afc26b60a07033e6fcc2e8c30228338e6b2e932e7941 (never downloaded)",
+          "https://huggingface.co/api/models/timm/vit_large_patch16_dinov3.lvd1689m read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-vit-large-patch16-dinov3-lvd1689m-config-json",
+      "kind": "hf-file",
+      "name": "timm/vit_large_patch16_dinov3.lvd1689m",
+      "source": "https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m/blob/30c1109559f65dea34316b0d4842d35c5771fe11/config.json",
+      "pin": {
+        "revision": "30c1109559f65dea34316b0d4842d35c5771fe11",
+        "path": "config.json",
+        "bytes": 671,
+        "sha256": "a71f705b0074e173540d0bdbd3aa940fa8d7d3c6c7f020a683004c46ca605b24",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19), LICENSE.md read at the revision; timm re-hosts Meta's weights ungated, the Meta repository is gated; the pytorch_model.bin pickle in the same repository is not pinned"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "30c1109559f65dea34316b0d4842d35c5771fe11"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at 30c1109559f65dea34316b0d4842d35c5771fe11: config.json, 671 bytes, sha256 a71f705b0074e173540d0bdbd3aa940fa8d7d3c6c7f020a683004c46ca605b24 computed from the text",
+          "https://huggingface.co/api/models/timm/vit_large_patch16_dinov3.lvd1689m read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-birefnet-model-safetensors",
+      "kind": "hf-file",
+      "name": "ZhengPeng7/BiRefNet",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet/blob/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/model.safetensors",
+      "pin": {
+        "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+        "path": "model.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30 at e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4: model.safetensors, 444473596 bytes, lfs.oid 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154 (never downloaded)",
+          "https://huggingface.co/api/models/ZhengPeng7/BiRefNet read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-birefnet-config-json",
+      "kind": "hf-file",
+      "name": "ZhengPeng7/BiRefNet",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet/blob/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/config.json",
+      "pin": {
+        "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+        "path": "config.json",
+        "bytes": 405,
+        "sha256": "c97ea21569daf66b205491a4635147dd3bc42c7c168b89d7d75b53f67ef548ae",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.trellis2"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Raw config file read 2026-11-30 at e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4: config.json, 405 bytes, sha256 c97ea21569daf66b205491a4635147dd3bc42c7c168b89d7d75b53f67ef548ae computed from the text",
+          "https://huggingface.co/api/models/ZhengPeng7/BiRefNet read 2026-11-30: gated false"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-gguf",
+      "kind": "pypi",
+      "name": "gguf",
+      "source": "https://pypi.org/project/gguf/0.19.0/",
+      "pin": {
+        "version": "0.19.0",
+        "publishedAt": "2026-05-06"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 0.19.0: classifier \"MIT License\""
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"0.19.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/gguf/0.19.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-numpy",
+      "kind": "pypi",
+      "name": "numpy",
+      "source": "https://pypi.org/project/numpy/2.2.6/",
+      "pin": {
+        "version": "2.2.6",
+        "publishedAt": "2025-05-17"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 2.2.6: classifier \"BSD License\" and the NumPy copyright text in info.license; wheels bundle further licences (OpenBLAS and others) listed in the wheel"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.2.6\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/numpy/2.2.6/json read 2026-11-30: 55 files, every sha256 copied from urls[].digests into the stack's convert.requirements (55 hashes); requires_python >=3.10",
+          "chosen for the trellis.cpp converter (gguf and its non-extra dependencies); numpy is the newest version that still supports Python 3.10",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-pyyaml",
+      "kind": "pypi",
+      "name": "PyYAML",
+      "source": "https://pypi.org/project/PyYAML/6.0.4/",
+      "pin": {
+        "version": "6.0.4",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 6.0.4: info.license MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"6.0.4\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/PyYAML/6.0.4/json read 2026-11-30: 75 files, every sha256 copied from urls[].digests into the stack's convert.requirements (75 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-requests",
+      "kind": "pypi",
+      "name": "requests",
+      "source": "https://pypi.org/project/requests/2.34.2/",
+      "pin": {
+        "version": "2.34.2",
+        "publishedAt": "2026-05-14"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "read from the PyPI JSON of 2.34.2: info.license Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.34.2\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/requests/2.34.2/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-tqdm",
+      "kind": "pypi",
+      "name": "tqdm",
+      "source": "https://pypi.org/project/tqdm/4.70.1/",
+      "pin": {
+        "version": "4.70.1",
+        "publishedAt": "2026-09-11"
+      },
+      "licence": {
+        "spdx": "MPL-2.0 AND MIT",
+        "note": "read from the PyPI JSON of 4.70.1: info.license MPL-2.0 AND MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"4.70.1\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/tqdm/4.70.1/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.8",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-colorama",
+      "kind": "pypi",
+      "name": "colorama",
+      "source": "https://pypi.org/project/colorama/0.4.6/",
+      "pin": {
+        "version": "0.4.6",
+        "publishedAt": "2022-10-25"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 0.4.6: classifier \"BSD License\"; the project LICENSE.txt is BSD 3-clause (not read here)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"0.4.6\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/colorama/0.4.6/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python !=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-certifi",
+      "kind": "pypi",
+      "name": "certifi",
+      "source": "https://pypi.org/project/certifi/2026.11.20/",
+      "pin": {
+        "version": "2026.11.20",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "MPL-2.0",
+        "note": "read from the PyPI JSON of 2026.11.20: info.license MPL-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2026.11.20\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/certifi/2026.11.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-charset-normalizer",
+      "kind": "pypi",
+      "name": "charset-normalizer",
+      "source": "https://pypi.org/project/charset-normalizer/3.5.3/",
+      "pin": {
+        "version": "3.5.3",
+        "publishedAt": "2026-11-23"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 3.5.3: info.license MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"3.5.3\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/charset-normalizer/3.5.3/json read 2026-11-30: 172 files, every sha256 copied from urls[].digests into the stack's convert.requirements (172 hashes); requires_python >=3.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-idna",
+      "kind": "pypi",
+      "name": "idna",
+      "source": "https://pypi.org/project/idna/3.20/",
+      "pin": {
+        "version": "3.20",
+        "publishedAt": "2026-09-17"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 3.20: info.license_expression BSD-3-Clause"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"3.20\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/idna/3.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.9",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-urllib3",
+      "kind": "pypi",
+      "name": "urllib3",
+      "source": "https://pypi.org/project/urllib3/2.8.0/",
+      "pin": {
+        "version": "2.8.0",
+        "publishedAt": "2026-09-15"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 2.8.0: info.license_expression MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.8.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/urllib3/2.8.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
       "status": "candidate"
     }
   ],

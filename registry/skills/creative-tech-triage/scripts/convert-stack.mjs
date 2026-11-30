@@ -1,0 +1,969 @@
+#!/usr/bin/env node
+/**
+ * convert-stack: turn the maker's verified original safetensors files of a 3D option A entry into the GGUF files the runtime
+ * loads, with the runtime's own converter scripts at its pinned commit, in a project-local Python environment made by `uv`.
+ * Node 20+, built-ins only.
+ *
+ *   node convert-stack.mjs --stack <json> --project <dir> --entry <id> [--package <id>] [--sheet <json>] [--dry-run]
+ *                          [--delete-originals]
+ *
+ * The consent journey is the one of fetch-stack (D20, D22) plus this step's own go-ahead: `conversionApproved` in the project
+ * record, because the maker's converter runs on this computer. `--delete-originals` needs its own recorded yes
+ * (`deleteOriginalsApproved`). The script never installs uv, Python, a compiler or a CUDA toolkit, never uses sudo, never passes
+ * a token, fetches the two converter scripts only from the 40-character runtime commit, and installs only hash-pinned wheels
+ * (`--require-hashes --no-deps --only-binary :all:`). The originals are hard-linked into the layout the converter reads, never
+ * copied: a copy would double the disk peak.
+ * `--dry-run` prints the plan and touches nothing. The free-disk figure counts what this run really writes (the originals are
+ * already on disk and are hard-linked): (F16 + quantized files + 3 x the PyPI download + the previous converted files kept while
+ * publishing) x 1.1. The 20 GB go-ahead adds what the project already holds for 3D (manifest files, runtime archives, other
+ * precisions of converted.json), each target once.
+ * The converted files are not pinned by hash: the first conversion records size and SHA-256 in media/models/3d/converted.json,
+ * a later one is compared with the record (and with `convert.expected` once a maintainer pilot has added it).
+ *
+ * One conversion at a time: an exclusive lock file `media/models/3d/.convert/lock` is made before anything else is written and is
+ * removed on every exit; converted.json and manifest.json are read again before the publish and before the manifest update, and a
+ * change since the start stops the run. The run folder is private (mode 0700 off Windows), each verified converter script is made
+ * read-only and hashed again before every Python call, and the links to the originals are removed as soon as the converter has
+ * finished, before any quantization (the quantizer is given no TRELLIS_MODELS).
+ *
+ * Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file is unreadable or not valid), or something failed
+ * unexpectedly with nothing of this run left on disk, 2 refused (nothing was written), 3 a converted or fetched file did not verify
+ * and everything this run wrote was removed (nothing published changes), 4 stopped after the first write: a command failed, the
+ * publish did not complete, an original changed while the converter ran, an unexpected failure left something of this run on disk,
+ * or anything this run wrote is still on disk (even after a verification failure; a run folder that could not be removed counts);
+ * the message lists what was kept and what was removed.
+ */
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  GIB, HEX40, HEX64, LARGE_DOWNLOAD_BYTES, cleanLabel, deriveMachine, entryLicences, isInside, isValidDate, loadSheet, loadStack,
+  nearestRealpath, parseArgv, parseJson, planWrite, resolveCommand, round2, runMain, writeAtomic,
+} from './lib.mjs';
+import { DISK_FACTOR, conversionBytes, convertedBytes, pickEntry3d, validate3dEntry } from './fit-3d.mjs';
+import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
+import { fileTarget, targetKey } from './lib.mjs';
+import { killTree } from '../../system-specs/scripts/specs.mjs';
+
+export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
+const VENV_TIMEOUT_MS = 10 * 60 * 1000;
+const PIP_TIMEOUT_MS = 20 * 60 * 1000;
+const CONVERT_TIMEOUT_MS = 60 * 60 * 1000;
+const QUANTIZE_TIMEOUT_MS = 30 * 60 * 1000;
+const UV_URL = 'https://docs.astral.sh/uv/getting-started/installation/';
+const STATUS = 'recorded, not pinned';
+const ENV_ALLOW = ['PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'LANG', 'LC_ALL',
+  'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE'];
+const PRECISIONS = ['f16', 'q8_0', 'q4_0'];
+const QUANT_ARGS = { q8_0: 'Q8_0', q4_0: 'Q4_0' };
+const FETCH_TIMEOUT_MS = 2 * 60 * 1000;
+const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const SCRIPT_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*\.py$/;
+const COMPONENT = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+const PIP_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const PIP_VERSION = /^[0-9][0-9A-Za-z.!+_-]*$/;
+const GGUF_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/;
+
+const posix = file => file.replace(/\\/g, '/');
+const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
+const refuse = message => ({ code: 2, out: '', err: `refused: ${message}\n` });
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isCount = v => Number.isInteger(v) && v >= 0;
+const isText = v => typeof v === 'string' && v.trim() !== '';
+const RESERVED_NAME = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+/** The first problem of one name or relative path as Windows and the shared target rule see it, or null. */
+function nameProblem(rel) {
+  for (const seg of String(rel).split('/')) {
+    if (/[. ]$/.test(seg)) return `${cleanLabel(rel)} has a segment that ends in a dot or a space`;
+    if (RESERVED_NAME.test(seg.split('.')[0].replace(/ +$/, ''))) return `${cleanLabel(rel)} uses a Windows reserved name`;
+  }
+  return null;
+}
+/** The first two names that land on one target under the shared rule (a case or NFC twin), or null. */
+function collision(list) {
+  const seen = new Map();
+  for (const name of list) {
+    const key = targetKey(name);
+    if (seen.has(key) && seen.get(key) !== name) return `${cleanLabel(seen.get(key))} and ${cleanLabel(name)} collide on one target`;
+    seen.set(key, name);
+  }
+  return null;
+}
+const safeRelative = p => typeof p === 'string' && p !== '' && p.split('/').every(s => SEGMENT.test(s));
+
+const HELP = `convert-stack: convert the verified original files of a 3D option A entry into the GGUF files the runtime loads.
+
+  node convert-stack.mjs --stack <json> --project <dir> --entry <id> [--package <id>] [--sheet <json>] [--dry-run]
+                         [--delete-originals]
+
+The maker's converter runs on this computer in a project-local Python environment made by uv; uv is never installed by this script.
+Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file), or something failed unexpectedly with nothing of this run left on disk,
+2 refused (nothing was written), 3 a converted or fetched file did not verify and everything this run wrote was removed (nothing published changes),
+4 stopped after the first write (a command failed, the publish did not complete, an original changed while the converter ran, an unexpected
+failure left something behind), or anything this run wrote is still on disk: the message lists what was kept and what was removed.
+`;
+
+/**
+ * Where a verified original lives in the project: the manifest row's `target` (relative to the models folder; an older row without
+ * one reads as target = path), which must equal where lib.mjs `fileTarget` puts that file for the entry (per-repository folders
+ * for an entry with `makers`). A row that points anywhere else, or at a path that is not plain and relative, gives null.
+ */
+export function originalPath(projectAbs, modelsDir, row, entry) {
+  if (!safeRelative(row?.path)) return null;
+  const target = row.target ?? row.path;
+  if (!safeRelative(target)) return null;
+  if (entry && target !== fileTarget(modelsDir, entry, row).rel) return null;
+  return path.join(modelsDir, ...target.split('/'));
+}
+
+/** The few parent variables a call may inherit (an allowlist; on Windows the names are matched without regard to case). */
+export function allowedEnv(env, platform) {
+  const out = {};
+  for (const name of ENV_ALLOW) {
+    // Windows names have no case: one entry per name, under its upper-case spelling.
+    if (platform === 'win32' && Object.hasOwn(out, name.toUpperCase())) continue;
+    const key = platform === 'win32' ? Object.keys(env ?? {}).find(k => k.toUpperCase() === name.toUpperCase()) : name;
+    if (key !== undefined && typeof env?.[key] === 'string') out[platform === 'win32' ? name.toUpperCase() : name] = env[key];
+  }
+  // PATH keeps only absolute directories (split on ; for win32, : elsewhere): a relative entry would resolve against the run folder.
+  if (typeof out.PATH === 'string') {
+    const isAbs = platform === 'win32' ? path.win32.isAbsolute : path.posix.isAbsolute;
+    const delimiter = platform === 'win32' ? ';' : ':';
+    const dirs = out.PATH.split(delimiter).filter(dir => dir !== '' && isAbs(dir));
+    if (dirs.length) out.PATH = dirs.join(delimiter); else delete out.PATH;
+  }
+  return out;
+}
+
+/**
+ * The runner of the converter: no shell, no batch shim, an argument array, a timeout, the allowlisted parent environment
+ * (PATH and the few system variables), plus the variables of the call. Result as lib's safeRunner:
+ * `{ status: 'ok'|'missing'|'timeout'|'error'|'refused', code, out, stdout }`.
+ */
+export function makeEnvRunner(env, platform, { spawnFn = spawn, kill = killTree } = {}) {
+  const base = allowedEnv(env, platform);
+  const cap = 65536;
+  return (cmd, args, { timeoutMs, env: extra = {}, cwd = os.tmpdir() } = {}) => new Promise(resolveRun => {
+    if (platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)) {
+      resolveRun({ status: 'refused', code: null, out: '', stdout: '', reason: `${path.basename(cmd)} is a .cmd/.bat script; batch shims are refused` });
+      return;
+    }
+    let child;
+    try {
+      // detached on POSIX makes the child a process-group leader, so the shared killTree can end the whole group.
+      child = spawnFn(cmd, args, {
+        stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, cwd, detached: platform !== 'win32',
+        env: { ...base, NO_COLOR: '1', PYTHONUNBUFFERED: '1', ...extra },
+      });
+    } catch (error) {
+      resolveRun({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' });
+      return;
+    }
+    const chunks = { out: [], err: [] };
+    const sizes = { out: 0, err: 0 };
+    const take = which => chunk => { if (sizes[which] < cap) { chunks[which].push(chunk.subarray(0, cap - sizes[which])); sizes[which] += chunk.length; } };
+    child.stdout?.on('data', take('out'));
+    child.stderr?.on('data', take('err'));
+    let settled = false;
+    const done = result => { if (!settled) { settled = true; clearTimeout(timer); resolveRun(result); } };
+    // A timeout ends the whole process tree (taskkill /T on Windows, the process group elsewhere): a venv launcher's interpreter
+    // or any grandchild cannot outlive it while the run folder is removed.
+    const timer = setTimeout(async () => {
+      if (settled) return;
+      settled = true;
+      await kill(child, platform, env, spawnFn);
+      child.stdout?.destroy?.();
+      child.stderr?.destroy?.();
+      child.unref?.();
+      resolveRun({ status: 'timeout', code: null, out: '', stdout: '' });
+    }, timeoutMs);
+    child.on('error', error => done({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' }));
+    child.on('close', code => {
+      const stdout = Buffer.concat(chunks.out).toString('utf8');
+      done({ status: 'ok', code, stdout, out: `${stdout}\n${Buffer.concat(chunks.err).toString('utf8')}`.slice(0, cap) });
+    });
+  });
+}
+
+function checkSafePath(deps, rootAbs, targetAbs, what) {
+  if (!isInside(rootAbs, targetAbs)) return `the ${what} path must stay inside the project`;
+  const rel = path.relative(rootAbs, targetAbs);
+  let cursor = rootAbs;
+  for (const part of rel ? rel.split(path.sep) : []) {
+    cursor = path.join(cursor, part);
+    let st = null;
+    try { st = deps.lstat(cursor); } catch { /* not created yet */ }
+    if (st?.isSymbolicLink()) return `the ${what} path is, or sits below, a link; links are not followed`;
+  }
+  try {
+    if (!isInside(nearestRealpath(deps, rootAbs), nearestRealpath(deps, targetAbs))) return `the ${what} path resolves outside the project`;
+  } catch { /* lexical check stands */ }
+  return null;
+}
+
+function projectPath(deps, input) {
+  const cwd = path.resolve(deps.cwd());
+  const abs = path.resolve(cwd, input);
+  if (!isInside(cwd, abs)) return { error: 'the project folder must be inside the current folder' };
+  let cursor = abs;
+  for (;;) {
+    let st = null;
+    try { st = deps.lstat(cursor); } catch { /* not there yet */ }
+    if (st?.isSymbolicLink()) return { error: 'the project folder is, or sits below, a link; links are not followed' };
+    if (cursor === cwd) break;
+    const up = path.dirname(cursor);
+    if (up === cursor) break;
+    cursor = up;
+  }
+  try {
+    if (!isInside(deps.realpath(cwd), deps.realpath(abs))) return { error: 'the project folder must be inside the current folder' };
+  } catch { /* the lexical check stands */ }
+  return { abs };
+}
+
+function readRecord(deps, projectAbs, modality) {
+  const recFile = path.join(projectAbs, 'media', 'project.json');
+  const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
+  if (linkErr) return { error: linkErr };
+  const text = deps.readText(recFile);
+  if (text === null || text === undefined) return { error: 'D20: there is no project record yet (media/project.json); ask the A-D question first' };
+  let parsed;
+  try { parsed = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
+  const record = parsed?.triage?.[modality];
+  if (!isObject(record)) return { error: `D20: the project record has no triage.${modality} answer; ask the A-D question first` };
+  return { record };
+}
+
+/** A recorded yes of this step: `{ on: <valid date>, answeredBy: 'user' }`. */
+const approved = value => isObject(value) && isValidDate(value.on) && value.answeredBy === 'user';
+
+/** The problems of the convert block and the package for this entry (empty when the run can go on). */
+function convertProblems(entry, pkg, runtime) {
+  const c = entry.convert;
+  if (!isObject(c)) return ['the entry has no convert block'];
+  const bad = [];
+  if (!Array.isArray(entry.packages) || !entry.packages.every(p => isObject(p) && PRECISIONS.includes(p.precision))) bad.push('every package precision must be one of f16, q8_0, q4_0');
+  if (!isObject(c.quantTypes) || Object.entries(c.quantTypes).some(([k, v]) => QUANT_ARGS[k] !== v)) bad.push('convert.quantTypes must be exactly the fixed quantizer types (q8_0: Q8_0, q4_0: Q4_0)');
+  if (Array.isArray(entry.packages) && entry.packages.some(p => !Array.isArray(p?.stages) || p.stages.some(st => !Array.isArray(st?.loads)
+    || st.loads.some(l => !isObject(l) || typeof l.name !== 'string' || !GGUF_NAME.test(l.name) || l.name.includes('..'))))) {
+    bad.push('a stage loads a name that is not a plain .gguf file name');
+  }
+  if (!isObject(runtime) || !HEX40.test(String(runtime.commit))) bad.push('the runtime is not pinned to a 40-character commit');
+  if (!Array.isArray(c.scripts) || c.scripts.length < 1 || !c.scripts.every(s => isObject(s) && SCRIPT_PATH.test(String(s.path)) && isCount(s.bytes) && HEX64.test(String(s.sha256)))) {
+    bad.push('convert.scripts must list each script with path, bytes and sha256');
+  }
+  if (!Array.isArray(c.requirements) || c.requirements.length < 1 || !c.requirements.every(r => isObject(r) && PIP_NAME.test(String(r.name)) && PIP_VERSION.test(String(r.version))
+    && Array.isArray(r.sha256) && r.sha256.length >= 1 && r.sha256.every(h => HEX64.test(String(h))))) {
+    bad.push('convert.requirements must pin each package with a version and at least one sha256');
+  }
+  const cmd = c.command?.convert;
+  if (!Array.isArray(cmd) || cmd.length < 2 || !SCRIPT_PATH.test(String(cmd[0])) || !cmd.slice(1).every(a => COMPONENT.test(String(a)))) bad.push('convert.command.convert must be a script and its component names');
+  else if (!c.scripts?.some?.(s => s.path === cmd[0])) bad.push('convert.command.convert names a script that convert.scripts does not list');
+  if (pkg.precision !== 'f16') {
+    const q = c.command?.quantize?.[0];
+    if (c.quantizeFrom !== 'f16') bad.push('convert.quantizeFrom must be f16');
+    if (!SCRIPT_PATH.test(String(q)) || !c.scripts?.some?.(s => s.path === q)) bad.push('convert.command.quantize must name a listed script');
+    if (c.quantTypes?.[pkg.precision] !== QUANT_ARGS[pkg.precision]) bad.push(`convert.quantTypes has no type for ${cleanLabel(pkg.precision)}`);
+  }
+  if (!isCount(c.pypiDownloadBytes) || !isObject(c.minutes) || !isCount(c.minutes.environment) || !isCount(c.minutes.convertF16) || !isCount(c.minutes.quantizeEach)) {
+    bad.push('convert.pypiDownloadBytes and convert.minutes must be whole numbers');
+  }
+  if (!Array.isArray(entry.layout?.files) || entry.layout.files.length === 0 || !entry.layout.files.every(f => isObject(f) && isText(f.repo) && isText(f.path) && safeRelative(f.as))) {
+    bad.push('the layout must list each original with its repo, path and a plain relative "as"');
+  } else if (entry.layout.files.some(f => !pkg.files.some(p => p.repo === f.repo && p.path === f.path))) bad.push('the layout names a file the package does not hold');
+  if (Array.isArray(entry.layout?.files)) {
+    const asNames = entry.layout.files.map(f => f?.as).filter(a => typeof a === 'string');
+    const found = asNames.map(nameProblem).find(Boolean) ?? (asNames.length === new Set(asNames).size ? null : 'the layout lists one "as" path twice') ?? null;
+    const clash = collision(asNames);
+    if (found || clash) bad.push(`the layout ${found ?? clash}`);
+  }
+  for (const p of Array.isArray(entry.packages) ? entry.packages : []) {
+    const loadNames = (Array.isArray(p?.stages) ? p.stages : []).flatMap(st => (Array.isArray(st?.loads) ? st.loads : []).map(l => l?.name)).filter(n => typeof n === 'string');
+    const found = loadNames.map(nameProblem).find(Boolean) ?? collision(loadNames);
+    if (found) bad.push(`a stage loads a name that is not allowed: ${found}`);
+  }
+  const stageErrors = validate3dEntry(entry);
+  if (stageErrors.length) bad.push('the stage figures of the entry are not valid');
+  return bad;
+}
+
+/** The requirements file: one pinned name and version per package, one --hash line per wheel hash (LF line ends). */
+export function requirementsText(requirements) {
+  return `${requirements.map(r => [
+    `${r.name}==${r.version} \\`,
+    ...r.sha256.map((h, i) => `    --hash=sha256:${String(h).toLowerCase()}${i < r.sha256.length - 1 ? ' \\' : ''}`),
+  ].join('\n')).join('\n')}\n`;
+}
+
+const sha256Text = text => crypto.createHash('sha256').update(text).digest('hex');
+const base = p => p.split('/').pop();
+
+async function hashIfThere(deps, file) {
+  let st;
+  try { st = deps.lstat(file); } catch (error) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || !error?.code ? null : { unreadable: true }; }
+  if (st.isSymbolicLink()) return { link: true };
+  if (!st.isFile()) return { nonFile: true };
+  try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return { unreadable: true }; }
+}
+
+const canonical = v => (Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : isObject(v) ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v));
+/**
+ * The digest the go-ahead is bound to: the runtime pin, the convert block and the layout block of the entry, the entry id and every
+ * package (its files with repo, revision, path, bytes and sha256, its precision, its stages and loads).
+ */
+export function convertDigest(entry, runtime) {
+  return crypto.createHash('sha256').update(canonical({
+    runtime: { name: runtime.name, commit: runtime.commit }, convert: entry.convert, layout: entry.layout, id: entry.id, packages: entry.packages,
+  })).digest('hex');
+}
+const sha256Bytes = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const ranOk = r => r?.status === 'ok' && r.code === 0;
+const why = r => (r?.status === 'ok' ? `exit code ${r.code}` : r?.status ?? 'error');
+const unique = list => [...new Set(list)];
+
+const rowTarget = row => (typeof row.target === 'string' && row.target !== '' ? row.target : row.path);
+
+/** The manifest of fetch-stack for the modality: `{ rows, text }`, or `{ error }`. */
+function readManifest(deps, modelsDir, modality) {
+  const text = deps.readText(path.join(modelsDir, 'manifest.json'));
+  if (text === null || text === undefined) return { error: 'no manifest of fetched files is in the project; run fetch-stack first' };
+  let parsed;
+  try { parsed = parseJson(text); } catch { return { error: 'the manifest media/models/3d/manifest.json is not valid JSON; run fetch-stack first' }; }
+  if (parsed?.schema !== MANIFEST_SCHEMA || parsed.modality !== modality || !Array.isArray(parsed.files)) return { error: 'the manifest is not one of fetch-stack; run fetch-stack first' };
+  return { rows: parsed.files.filter(f => isObject(f) && typeof f.repo === 'string' && typeof f.path === 'string'), manifest: parsed, text };
+}
+
+/** Read the record of converted files; `{ record }` (an empty one when there is none yet) or `{ error }`. */
+function readConverted(deps, file, entry, commit) {
+  const text = deps.readText(file);
+  if (text === null || text === undefined) return { record: null, text: null };
+  if (text.trim() === '') return { error: 'converted.json is empty; move it aside and run again' };
+  let parsed;
+  try { parsed = parseJson(text); } catch { return { error: 'converted.json is not valid JSON; move it aside and run again' }; }
+  if (parsed?.schema !== CONVERTED_SCHEMA || !isObject(parsed.packages)) return { error: 'converted.json was not written by this script; move it aside and run again' };
+  if (parsed.entry !== entry.id || parsed.runtimeCommit !== commit) return { error: 'converted.json belongs to another entry or runtime commit, so its files cannot be compared; move it aside and run again' };
+  for (const [precision, p] of Object.entries(parsed.packages)) {
+    const names = new Set();
+    const sound = PRECISIONS.includes(precision) && isObject(p) && Array.isArray(p.files) && p.files.every(f => isObject(f) && typeof f.name === 'string'
+      && GGUF_NAME.test(f.name) && !f.name.includes('..') && !names.has(f.name) && names.add(f.name) && isCount(f.bytes) && HEX64.test(String(f.sha256)));
+    if (!sound) return { error: 'converted.json lists a precision or file that is not valid; move it aside and run again' };
+  }
+  return { record: parsed, text };
+}
+
+/** Run the command line against `deps`; returns `{ code, out, err }` and prints nothing itself. */
+export async function runCli(argv, deps) {
+  const state = { durable: false, kept: [], removed: [], planText: '', cleanup: () => {}, left: () => false };
+  try {
+    return await runInner(argv, deps, state);
+  } catch (error) {
+    try { state.cleanup(); } catch { /* reported below by what is left */ }
+    // 4 when anything this run wrote is still on disk, else 1; 3 is only for a verification mismatch.
+    let left;
+    try { left = state.left(); } catch { left = state.durable; }
+    const exit = left ? 4 : 1;
+    const lines = [`${exit === 4 ? 'stopped after writing: ' : ''}failed unexpectedly (${typeof error?.code === 'string' ? error.code : 'error'})${exit === 4 ? '' : '; nothing of this run is left on disk'}`];
+    if (exit === 4) lines.push(`kept: ${state.kept.length ? state.kept.join(', ') : 'none'}`, `removed: ${state.removed.length ? state.removed.join(', ') : 'none'}`);
+    return { code: exit, out: state.planText ? `${state.planText}\n` : '', err: `${lines.join('\n')}\n` };
+  }
+}
+
+async function runInner(argv, deps, state) {
+  if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
+  const parsed = parseArgv(argv, { stack: 'value', project: 'value', entry: 'value', package: 'value', sheet: 'value', 'dry-run': 'bool', 'delete-originals': 'bool' });
+  if (parsed.error) return usage(parsed.error);
+  const { opts } = parsed;
+  if (parsed.positionals.length) return usage('unexpected argument');
+  if (!opts.stack || !opts.project || !opts.entry) return usage('--stack, --project and --entry are required');
+  const given = deps;
+  deps = {
+    link: (from, to) => fs.linkSync(from, to), mkdirNew: (dir, mode) => fs.mkdirSync(dir, mode === undefined ? undefined : { mode }), rmdir: dir => fs.rmdirSync(dir),
+    chmod: (file, mode) => fs.chmodSync(file, mode),
+    removeTree: dir => fs.rmSync(dir, { recursive: true, force: true }),
+    runEnv: makeEnvRunner(given.env, given.platform),
+    runId: () => `${Number(given.now()).toString(36)}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`,
+    // Streamed: the body is read chunk by chunk and cancelled once more than `maxBytes` (the pinned size) has arrived.
+    fetchBytes: async (url, { timeoutMs, maxBytes = Infinity }) => {
+      const res = await globalThis.fetch(url, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+      if (res.status !== 200) throw new Error('status');
+      const tooLarge = () => Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
+      if (Number(res.headers.get('content-length')) > maxBytes) { await res.body?.cancel().catch(() => {}); throw tooLarge(); }
+      if (!res.body) return Buffer.alloc(0);
+      const reader = res.body.getReader();
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > maxBytes) { await reader.cancel().catch(() => {}); throw tooLarge(); }
+        chunks.push(value);
+      }
+      return Buffer.concat(chunks);
+    },
+    ...given,
+  };
+  const cwd = path.resolve(deps.cwd());
+  const rel = abs => posix(path.relative(cwd, abs));
+  const loaded = loadStack(deps, path.resolve(cwd, opts.stack));
+  if (loaded.error) return { code: 1, out: '', err: `${loaded.error}\n` };
+  const { stack } = loaded;
+
+  // 1. The entry, its convert block and the package.
+  const entry = stack.entries.find(e => e.id === opts.entry);
+  if (stack.modality !== '3d' || !entry || entry.option !== 'A' || !isObject(entry.convert)) {
+    return refuse('--entry must be an option A entry of the 3D stack that has a convert block');
+  }
+  const runtime = stack.runtimes.find(r => r.id === entry.runtime);
+  let machine = null;
+  if (opts.sheet) {
+    const sheet = loadSheet(deps, path.resolve(cwd, opts.sheet));
+    if (sheet.error) return { code: 1, out: '', err: `${sheet.error}\n` };
+    machine = deriveMachine(sheet.sheet);
+  }
+  let pkg;
+  if (opts.package) {
+    pkg = entry.packages.find(p => p.id === opts.package);
+    if (!pkg) return refuse(`the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(opts.package)}`);
+  } else if (machine) {
+    const pick = pickEntry3d(machine, runtime, entry);
+    if (pick.verdict === 'unknown') return refuse(`${cleanLabel(entry.id)}: memory is unknown`);
+    if (!pick.pkg) return refuse(pick.reason === 'disk' ? 'free disk is below what the conversion needs at its peak' : `${cleanLabel(entry.id)} does not fit this computer (${pick.reason})`);
+    pkg = pick.pkg;
+  } else pkg = entry.packages[0];
+  const problems = convertProblems(entry, pkg, runtime);
+  if (problems.length) return refuse(`the stack's convert block is not usable: ${problems[0]}`);
+  const convert = entry.convert;
+
+  // 2. The project path.
+  const project = projectPath(deps, opts.project);
+  if (project.error) return refuse(project.error);
+
+  // 3. Consent: D20, D22 and the go-ahead of this step.
+  const read = readRecord(deps, project.abs, stack.modality);
+  if (read.error) return refuse(read.error);
+  const { record } = read;
+  if (record.pick !== 'A') return refuse('D20: the recorded pick is not option A');
+  if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
+  const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
+  for (const name of new Set(entryLicences(entry).map(l => l.licence.name))) {
+    if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
+      return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
+    }
+  }
+  if (!approved(record.conversionApproved)) {
+    return refuse("the conversion has its own go-ahead (conversionApproved, answered by the user): the maker's converter runs on this computer in a project-local Python environment");
+  }
+  if (opts['delete-originals'] && !approved(record.deleteOriginalsApproved)) {
+    return refuse('deleting the originals has its own go-ahead (deleteOriginalsApproved, answered by the user)');
+  }
+
+  const digest = convertDigest(entry, runtime);
+
+  // 4. uv.
+  const uvPath = deps.resolve?.('uv');
+  if (!uvPath) {
+    return refuse(`uv was not found. Install uv yourself, in your own terminal, from ${UV_URL} and run this again; this script never installs uv, Python, a compiler or a CUDA toolkit and never uses sudo`);
+  }
+  if (/\.(cmd|bat)$/i.test(uvPath)) return refuse('uv resolved to a .cmd/.bat script; batch shims are refused');
+
+  // 5. The originals: listed in the manifest and re-hashed against the stack.
+  const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
+  const manifest = readManifest(deps, modelsDir, stack.modality);
+  if (manifest.error) return refuse(manifest.error);
+  const originals = [];
+  // A row is this entry's (an older row without an entry id counts), and it is found by the target key of where the file goes.
+  const mine = row => row.entry === entry.id || typeof row.entry !== 'string';
+  for (const file of pkg.files) {
+    const wanted = targetKey(fileTarget(modelsDir, entry, file).rel);
+    const row = manifest.rows.find(r => mine(r) && targetKey(rowTarget(r)) === wanted);
+    if (!row) return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} is not in the manifest; run fetch-stack first`);
+    const abs = originalPath(project.abs, modelsDir, { ...row, repo: file.repo, path: file.path }, entry);
+    if (!abs) return refuse(`the manifest gives ${cleanLabel(file.path)} an unsafe location; run fetch-stack first`);
+    const pathErr = checkSafePath(deps, project.abs, abs, 'original');
+    if (pathErr) return refuse(pathErr);
+    originals.push({ file, abs, key: wanted });
+  }
+  // One entry per target: two rows of the package that name one file are hashed and deleted once.
+  const distinct = originals.filter((o, i) => originals.findIndex(p => p.key === o.key) === i);
+  for (const { file, abs } of distinct) {
+    const got = await hashIfThere(deps, abs);
+    if (!got) return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} is missing; run fetch-stack first`);
+    if (got.link || got.nonFile || got.unreadable || got.bytes !== file.bytes || got.sha256 !== file.sha256.toLowerCase()) {
+      return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} does not match the stack; run fetch-stack first (with --replace-mismatched)`);
+    }
+  }
+
+  // 6. The names this run publishes, then the disk figures.
+  const convertDir = path.join(modelsDir, '.convert');
+  const lockFile = path.join(convertDir, 'lock');
+  const ggufDir = path.join(modelsDir, 'gguf');
+  const names = unique(pkg.stages.flatMap(s => s.loads.map(l => l.name)));
+  if (names.some(n => !GGUF_NAME.test(n))) return refuse('a converted file name in the stack is not a plain .gguf name');
+  const precisions = pkg.precision === 'f16' ? ['f16'] : ['f16', pkg.precision];
+  const convertedFile = path.join(modelsDir, 'converted.json');
+  const existing = readConverted(deps, convertedFile, entry, runtime.commit);
+  if (existing.error) return refuse(existing.error);
+  const manifestFile = path.join(modelsDir, 'manifest.json');
+  const startedWith = { converted: existing.text ?? null, manifest: manifest.text ?? null };
+  const convertedPlan = planWrite(deps, convertedFile, CONVERTED_SCHEMA, 'converted record');
+  if (convertedPlan.error) return refuse(convertedPlan.error);
+
+  // The free-disk peak counts what this run really writes. The originals are already on disk and are hard-linked, so they are not
+  // counted again: the F16 output, the quantized output, the PyPI wheels with the installed environment and the uv cache, and the
+  // previous converted files that stay beside the new ones while publishing.
+  const f16Pkg = pkg.precision === 'f16' ? pkg : entry.packages.find(p => p.precision === 'f16');
+  const f16Bytes = f16Pkg ? convertedBytes(f16Pkg) : 0;
+  const quantBytes = conversionBytes(entry, pkg) - f16Bytes;
+  // Heuristic (unverified): wheels, the unpacked install and the uv cache are each about the size of the PyPI download.
+  const environmentBytes = convert.pypiDownloadBytes * 3;
+  const previousBytes = precisions.reduce((sum, precision) => {
+    const recorded = existing.record?.packages?.[precision]?.files;
+    if (Array.isArray(recorded)) return sum + recorded.filter(f => names.includes(f.name)).reduce((a, f) => a + f.bytes, 0);
+    return sum + names.reduce((a, name) => {
+      try { const st = deps.lstat(path.join(ggufDir, precision, name)); return a + (st.isFile() ? st.size : 0); } catch { return a; }
+    }, 0);
+  }, 0);
+  const writtenBytes = f16Bytes + quantBytes + environmentBytes + previousBytes;
+  const peakBytes = writtenBytes * DISK_FACTOR;
+  if (machine && Number.isFinite(machine.freeDiskGiB) && peakBytes / GIB > machine.freeDiskGiB) {
+    return refuse(`free disk is below the ${round2(peakBytes / GIB)} GiB the conversion needs at its peak`);
+  }
+  // The 20 GB go-ahead adds what the project already holds for this modality, each target once: the manifest files (this entry's
+  // originals too, they are not in the peak), the runtime archives its markers record, and the other precisions of converted.json.
+  // follow-up: one shared heldBytes in lib.mjs (Team TRI)
+  const heldFiles = new Map();
+  for (const row of manifest.rows) if (isCount(row.bytes)) heldFiles.set(targetKey(rowTarget(row)), row.bytes);
+  const heldAssets = new Map();
+  for (const rt of stack.runtimes) {
+    for (const build of rt.builds ?? []) {
+      const dir = path.join(project.abs, 'media', 'runtimes', rt.id, rt.tag, String(build.asset).replace(/.(zip|tar.gz|tgz|tar.xz)$/i, ''));
+      const markerFile = path.join(dir, '.unpacked.json');
+      const markerErr = checkSafePath(deps, project.abs, markerFile, 'runtime marker');
+      if (markerErr) return refuse(markerErr);
+      let marker = null;
+      try { marker = parseJson(deps.readText(markerFile) ?? ''); } catch { marker = null; }
+      for (const item of [build, ...(build.companion ? [build.companion] : [])]) {
+        if (marker?.schema === UNPACKED_SCHEMA && marker.assets?.[item.asset] === String(item.sha256).toLowerCase()) { heldAssets.set(`${rt.id}/${rt.tag}/${item.asset}`, item.bytes); continue; }
+        // A verified archive kept after a stop has no marker yet: it counts when a regular file of its size is there.
+        try {
+          const st = deps.lstat(path.join(dir, item.asset));
+          if (st.isFile() && st.size === item.bytes) heldAssets.set(`${rt.id}/${rt.tag}/${item.asset}`, item.bytes);
+        } catch { /* not there */ }
+      }
+    }
+  }
+  const heldOther = [...heldFiles.values(), ...heldAssets.values()].reduce((sum, b) => sum + b, 0)
+    + Object.entries(existing.record?.packages ?? {}).filter(([precision]) => precision !== 'f16' && precision !== pkg.precision)
+      .reduce((sum, [, p]) => sum + (Array.isArray(p?.files) ? p.files.reduce((a, f) => a + (isCount(f.bytes) ? f.bytes : 0), 0) : 0), 0);
+  if (peakBytes + heldOther > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
+    return refuse(`O2: the conversion peaks at ${round2(peakBytes / 1e9)} GB${heldOther > 0 ? ` and the project already holds ${round2(heldOther / 1e9)} GB for ${stack.modality}` : ''}, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
+  }
+
+  // The places this run writes, checked before anything is written.
+  const targets = [
+    [modelsDir, 'models'], [convertDir, 'conversion'], [lockFile, 'lock'], [convertedFile, 'converted record'], [manifestFile, 'manifest'],
+    ...precisions.flatMap(p => names.map(n => [path.join(ggufDir, p, n), n])),
+  ];
+  for (const [target, label] of targets) {
+    const err = checkSafePath(deps, project.abs, target, label);
+    if (err) return refuse(err);
+  }
+
+  // The plan, in the words the user is told.
+  const quantizeRuns = pkg.precision === 'f16' ? 0 : names.length;
+  const minutes = convert.minutes.environment + convert.minutes.convertF16 + convert.minutes.quantizeEach * quantizeRuns;
+  const keep = !opts['delete-originals'];
+  const planText = [
+    `${entry.label}, package ${cleanLabel(pkg.id)} (${cleanLabel(pkg.precision)}): ${names.length} converted file(s) into ${rel(path.join(ggufDir, pkg.precision))}`,
+    `- the maker's converter (${convert.scripts.length} scripts at commit ${runtime.commit.slice(0, 12)}) runs on this computer in a project-local Python environment made by uv, in a fresh private folder ${rel(convertDir)}/run-<id>, removed when the run ends; nothing is installed machine-wide`,
+    `- from PyPI, hash-pinned wheels only: ${convert.requirements.map(r => `${r.name} ${r.version}`).join(', ')}; about ${round2(convert.pypiDownloadBytes / 1e6)} MB. ${convert.pypiNote ?? ''}`.trim(),
+    `- expected time: about ${minutes} minutes (heuristic, unverified)`,
+    `- disk at the peak: ${round2(peakBytes / 1e9)} GB (what this run writes, x ${DISK_FACTOR}); ${machine && Number.isFinite(machine.freeDiskGiB) ? `free disk ${machine.freeDiskGiB} GiB` : 'free disk unknown (no sheet given)'}`,
+    `    - F16 files: ${round2(f16Bytes / 1e9)} GB`,
+    ...(pkg.precision === 'f16' ? [] : [`    - quantized files: ${round2(quantBytes / 1e9)} GB`]),
+    `    - PyPI wheels, the installed environment and the uv cache: ${round2(environmentBytes / 1e9)} GB (heuristic: 3 x the PyPI download)`,
+    `    - previous converted files kept while publishing: ${round2(previousBytes / 1e9)} GB (its size in converted.json, else what is on disk)`,
+    '    - the originals are already on disk and are linked, not counted again',
+    `- the originals are linked, not copied (the links are removed as soon as the converter has finished), and ${keep ? 'stay in the project after the conversion (--delete-originals removes them)' : 'are removed after a successful conversion (your recorded yes)'}`,
+    `- approval digest: ${digest} (binds the runtime pin, the convert block, the layout, the entry id and every package: files, precision, stages and loads)`,
+    `- the converted files are recorded in ${rel(convertedFile)} (${STATUS}: a local conversion is not pinned by hash)`,
+  ].join('\n');
+  if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${planText}\n`, err: '' };
+
+  // The go-ahead is bound to the code that will run (the digest of the runtime pin, the convert block and the layout block).
+  if (record.conversionApproved.convertDigest !== digest) {
+    return refuse('the stack changed since the go-ahead (the approval digest no longer matches); run --dry-run, read the plan again and give the go-ahead again');
+  }
+
+  // A fresh private folder for this run; never reused.
+  const runId = String(deps.runId());
+  if (!RUN_ID.test(runId)) return refuse('the run identifier is not a plain name');
+  const runDir = path.join(convertDir, `run-${runId}`);
+  if (!isInside(convertDir, runDir)) return refuse('the run folder must stay inside the conversion folder');
+  const exists = file => { try { deps.lstat(file); return true; } catch (error) { return !(error?.code === 'ENOENT' || error?.code === 'ENOTDIR'); } };
+  if (exists(runDir)) return refuse(`the run folder ${rel(runDir)} already exists; a run never reuses one, so remove it yourself or run again`);
+  const lockMessage = `another conversion is running, or one stopped without cleaning up; if none is running, remove ${rel(lockFile)} yourself`;
+  if (exists(lockFile)) return refuse(lockMessage);
+  const toolsDir = path.join(runDir, 'tools');
+  const inputDir = path.join(runDir, 'input');
+  const envDir = path.join(runDir, 'venv');
+  const reqFile = path.join(runDir, 'requirements.txt');
+  const outRoot = path.join(runDir, 'out');
+  const prevRoot = path.join(runDir, 'previous');
+  const python = path.join(envDir, ...(deps.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
+  const tmpDir = path.join(runDir, 'tmp');
+  const homeDir = path.join(runDir, 'home');
+  const baseEnv = allowedEnv(deps.env, deps.platform);
+  // The quantizer is given no TRELLIS_MODELS: the originals are out of its reach (the input links are removed before it runs).
+  const envFor = (outDir, withModels = true) => ({
+    ...baseEnv, UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(runDir, 'uv-cache'),
+    TMP: tmpDir, TEMP: tmpDir, TMPDIR: tmpDir, HOME: homeDir, USERPROFILE: homeDir, NO_COLOR: '1', PYTHONUNBUFFERED: '1',
+    TRELLIS_FAMILY: 'trellis', ...(withModels ? { TRELLIS_MODELS: inputDir } : {}), TRELLIS_GGUF_OUT: outDir,
+  });
+  for (const [target, label] of [[runDir, 'run folder'], [toolsDir, 'tools'], [inputDir, 'input'], [envDir, 'environment'], [reqFile, 'requirements'], [outRoot, 'output'],
+    ...convert.scripts.map(s => [path.join(toolsDir, base(s.path)), s.path]), ...entry.layout.files.map(f => [path.join(inputDir, ...f.as.split('/')), f.as])]) {
+    const err = checkSafePath(deps, project.abs, target, label);
+    if (err) return refuse(err);
+  }
+
+  // From here on every stop says what was kept and what was removed.
+  const { kept, removed } = state;
+  state.planText = planText;
+  const unlinkQuiet = file => { try { deps.unlink(file); return true; } catch { return false; } };
+  const convertDirExisted = exists(convertDir);
+  const lockText = `${JSON.stringify({ runId, at: new Date(deps.now()).toISOString() })}\n`;
+  let ownsRun = false;
+  let lockHeld = false;
+  let convertMade = false;
+  // Anything this run wrote that is still on disk: the run folder, published files, a lock that could not be removed, a .convert this run made.
+  state.left = () => exists(runDir) || state.published === true || state.lockLeft === true || (convertMade && exists(convertDir));
+  const releaseLock = () => {
+    if (!lockHeld) return;
+    lockHeld = false;
+    if (deps.readText(lockFile) !== lockText) return; // not this run's lock any more: left alone
+    unlinkQuiet(lockFile);
+    if (exists(lockFile)) {
+      state.lockLeft = true;
+      kept.push(`${rel(lockFile)} (the lock could not be removed; remove it yourself before the next run)`);
+    }
+  };
+  const cleanRun = () => {
+    if (ownsRun && state.keepRun) {
+      // A previous file could not be put back: its only copy is in this run folder, so the folder stays.
+      kept.push(`${rel(runDir)} (holds the previous files that could not be put back; move them back by hand)`);
+      ownsRun = false;
+    }
+    if (ownsRun) {
+      try { deps.removeTree(runDir); } catch { /* checked below */ }
+      if (exists(runDir)) { kept.push(`${rel(runDir)} (could not be removed)`); state.runStuck = true; } else removed.push(rel(runDir));
+      ownsRun = false;
+    }
+  };
+  state.cleanup = () => {
+    cleanRun();
+    releaseLock();
+    if (convertMade && !convertDirExisted && !ownsRun && !exists(runDir)) { try { deps.rmdir(convertDir); } catch { /* not empty or not there */ } }
+  };
+  const stop = (reason, code) => {
+    state.cleanup();
+    // The code follows what is left on disk: an explicit 3 (a verification mismatch) stays 3 only when everything this run wrote
+    // was removed; the run folder (when it could not be removed or holds the only copy of a file) and published files count.
+    const left = state.left();
+    const exit = code === 3 && !left ? 3 : 4;
+    const lines = [`${exit === 4 ? 'stopped after writing: ' : ''}${reason}`];
+    if (exit === 4 || kept.length || removed.length) lines.push(`kept: ${kept.length ? kept.join(', ') : 'none'}`, `removed: ${removed.length ? removed.join(', ') : 'none'}`);
+    return { code: exit, out: `${planText}\n`, err: `${lines.join('\n')}\n` };
+  };
+
+  // The first write: .convert (tracked, so an unexpected stop can say it is still there), then the lock, then the private run folder.
+  state.durable = true;
+  convertMade = !convertDirExisted;
+  deps.mkdir(convertDir);
+  try { deps.writeNew(lockFile, lockText); } catch (error) {
+    state.cleanup();
+    if (error?.code === 'EEXIST') return refuse(lockMessage);
+    throw error;
+  }
+  lockHeld = true;
+  deps.mkdirNew(runDir, deps.platform === 'win32' ? undefined : 0o700);
+  ownsRun = true;
+  for (const dir of [toolsDir, inputDir, tmpDir, homeDir, path.join(runDir, 'uv-cache'), outRoot]) deps.mkdir(dir);
+
+  // 7. The two converter scripts, from the runtime's commit only, with no redirect: verified in memory, written once, made read-only.
+  const rawPrefix = `https://raw.githubusercontent.com/${runtime.name}/${runtime.commit}/`;
+  for (const script of convert.scripts) {
+    const dest = path.join(toolsDir, base(script.path));
+    const url = `${rawPrefix}${script.path}`;
+    let bytes;
+    try {
+      if (!url.startsWith(rawPrefix)) throw new Error('url');
+      bytes = await deps.fetchBytes(url, { timeoutMs: FETCH_TIMEOUT_MS, maxBytes: script.bytes });
+      if (!Buffer.isBuffer(bytes)) throw new Error('bytes');
+    } catch (error) {
+      if (error?.code === 'TOO_LARGE') return stop(`snapshot broken: the converter script ${script.path} is larger than the ${script.bytes} bytes the stack pins (size); nothing was written or run`, 3);
+      return stop(`the converter script ${script.path} could not be downloaded; nothing else was done`);
+    }
+    if (bytes.length !== script.bytes || sha256Bytes(bytes) !== script.sha256.toLowerCase()) {
+      return stop(`snapshot broken: the converter script ${script.path} does not match the stack (${bytes.length !== script.bytes ? 'size' : 'sha256'}); nothing was written or run`, 3);
+    }
+    try { deps.writeNew(dest, bytes); } catch (error) { return stop(`the converter script ${script.path} could not be saved (${error?.code ?? 'error'}); nothing was run`); }
+    // Read-only for the owner. The hash is still checked again before every Python call. On Windows chmod only toggles the read-only flag, and EPERM is ignored.
+    try { deps.chmod(dest, 0o400); } catch (error) {
+      if (!(deps.platform === 'win32' && error?.code === 'EPERM')) return stop(`the converter script ${script.path} could not be locked read-only (${error?.code ?? 'error'}); nothing was run`);
+    }
+  }
+  /** The script files are checked again right before each Python call; null when they are still the verified bytes. */
+  const scriptProblem = async () => {
+    for (const script of convert.scripts) {
+      const got = await hashIfThere(deps, path.join(toolsDir, base(script.path)));
+      if (!got || got.link || got.nonFile || got.unreadable || got.bytes !== script.bytes || got.sha256 !== script.sha256.toLowerCase()) {
+        return `snapshot broken: the converter script ${script.path} does not match the stack (${got && got.bytes !== script.bytes ? 'size' : 'sha256'}); nothing more was run`;
+      }
+    }
+    return null;
+  };
+
+  // 8. The requirements, hash-pinned.
+  const reqText = requirementsText(convert.requirements);
+  try { deps.writeNew(reqFile, reqText); } catch (error) { return stop(`could not write the requirements file (${error?.code ?? 'error'})`); }
+
+  // 9. The layout: hard links to the verified originals, never a copy; each link is hashed again.
+  for (const item of entry.layout.files) {
+    const source = originals.find(o => o.file.repo === item.repo && o.file.path === item.path);
+    const dest = path.join(inputDir, ...item.as.split('/'));
+    try {
+      deps.mkdir(path.dirname(dest));
+      deps.link(source.abs, dest);
+    } catch (error) {
+      return stop(`could not hard-link ${cleanLabel(item.as)} (${error?.code ?? 'error'}); a copy would double the disk need, so nothing was copied or converted`);
+    }
+    const got = await hashIfThere(deps, dest);
+    if (!got || got.link || got.nonFile || got.unreadable || got.bytes !== source.file.bytes || got.sha256 !== source.file.sha256.toLowerCase()) {
+      return stop(`the linked original ${cleanLabel(item.path)} of ${cleanLabel(item.repo)} does not match the stack; nothing was converted`, 3);
+    }
+  }
+
+  // 10. The environment: a venv of this run from the Python already on this computer, wheels only, one allowlisted environment.
+  const f16Out = path.join(outRoot, 'f16');
+  deps.mkdir(f16Out);
+  const made = await deps.runEnv(uvPath, ['venv', '--no-config', '--no-python-downloads', envDir], { timeoutMs: VENV_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
+  if (!ranOk(made)) return stop(`uv could not create the environment (${why(made)}); install a Python 3 yourself if none is on this computer, this script never installs one`);
+  const pip = await deps.runEnv(uvPath, ['pip', 'install', '--no-config', '--python', python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqFile], { timeoutMs: PIP_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
+  if (!ranOk(pip)) return stop(`installing the pinned packages did not complete (${why(pip)}); nothing was converted`);
+
+  // 11 and 12. Convert, then quantize, into this run's own output folders.
+  const convertScript = path.join(toolsDir, base(convert.command.convert[0]));
+  const problemBefore = await scriptProblem();
+  if (problemBefore) return stop(problemBefore, 3);
+  // -I: isolated mode (no script folder, current folder, user site or PYTHON* variables on sys.path), so only the packages installed
+  // above and the standard library can be imported. The converter is never given the quantize script:
+  // convert.py imports only json, struct, sys, os, numpy and gguf (read in the converter at the pinned commit; recorded in
+  // references/runtimes/trellis-cpp.md), and convert.command.convert names tools/convert.py and component names only;
+  // quantize_gguf.py runs only as its own command below.
+  const converted = await deps.runEnv(python, ['-I', convertScript, ...convert.command.convert.slice(1)], { timeoutMs: CONVERT_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
+  // The originals are hashed again through their links: the converter reads them and must not have changed them.
+  const originalsChanged = async () => {
+    const changed = [];
+    for (const item of entry.layout.files) {
+      const source = originals.find(o => o.file.repo === item.repo && o.file.path === item.path);
+      const got = await hashIfThere(deps, path.join(inputDir, ...item.as.split('/')));
+      if (!got || got.link || got.nonFile || got.unreadable || got.bytes !== source.file.bytes || got.sha256 !== source.file.sha256.toLowerCase()) changed.push({ item, source });
+    }
+    return changed;
+  };
+  const changedOnes = await originalsChanged();
+  // The links go as soon as the converter is done and the originals are checked, before any quantizer runs.
+  try { deps.removeTree(inputDir); } catch { /* checked below */ }
+  const inputLeft = exists(inputDir);
+  let changed = null;
+  if (changedOnes.length) {
+    const names = changedOnes.map(({ item }) => `${cleanLabel(item.path)} of ${cleanLabel(item.repo)}`);
+    changed = `the original${names.length === 1 ? '' : 's'} ${names.join(', ')} changed while the converter ran; nothing was published`;
+    for (const { source } of changedOnes) {
+      const text = `${rel(source.abs)} (changed during the run; check it)`;
+      if (!kept.includes(text)) kept.push(text);
+    }
+  }
+  // A changed original is damage that stays on disk: the exit is 4, never 3.
+  if (!ranOk(converted)) return stop(`the conversion did not complete (${why(converted)}); ${changed ?? 'the linked originals were checked again and are unchanged'}`);
+  if (changed) return stop(changed);
+  if (inputLeft) return stop('the input links could not be removed (they stay in the run folder); nothing more was run');
+  if (pkg.precision !== 'f16') {
+    const outDir = path.join(outRoot, pkg.precision);
+    deps.mkdir(outDir);
+    const quantizeScript = path.join(toolsDir, base(convert.command.quantize[0]));
+    for (const name of names) {
+      const problem = await scriptProblem();
+      if (problem) return stop(problem, 3);
+      const ran = await deps.runEnv(python, ['-I', quantizeScript, path.join(f16Out, name), path.join(outDir, name), QUANT_ARGS[pkg.precision]], { timeoutMs: QUANTIZE_TIMEOUT_MS, env: envFor(outDir, false), cwd: runDir });
+      if (!ranOk(ran)) return stop(`quantizing ${name} to ${cleanLabel(pkg.precision)} did not complete (${why(ran)}); the published files and the record were kept`);
+    }
+  }
+
+  // Verify the whole set in the run folder: every name present, compared with the expected value and the record.
+  const expected = isObject(convert.expected) ? convert.expected : null;
+  const results = {};
+  for (const precision of precisions) {
+    const dir = path.join(outRoot, precision);
+    const files = [];
+    for (const name of names) {
+      const got = await hashIfThere(deps, path.join(dir, name));
+      if (!got || got.link || got.nonFile || got.unreadable) return stop(`the conversion did not produce ${name} in ${precision}; the published files and the record were kept`, 3);
+      files.push({ name, bytes: got.bytes, sha256: got.sha256 });
+    }
+    const differences = [];
+    for (const [source, list] of [['the expected value', expected?.[precision]], ['the record', existing.record?.packages?.[precision]?.files]]) {
+      if (!Array.isArray(list)) continue;
+      for (const f of files) {
+        const want = list.find(w => w?.name === f.name);
+        if (!want) differences.push(`${f.name} is not in ${source}`);
+        else if (want.bytes !== f.bytes) differences.push(`${f.name} differs from ${source} (size)`);
+        else if (String(want.sha256).toLowerCase() !== f.sha256) differences.push(`${f.name} differs from ${source} (sha256)`);
+      }
+    }
+    if (differences.length) return stop(`the converted files differ: ${differences.join('; ')}. The published files and the record ${rel(convertedFile)} were kept as they are and the new output was removed`, 3);
+    results[precision] = files;
+  }
+  let recordText = existing.record ?? { schema: CONVERTED_SCHEMA, entry: entry.id, runtimeCommit: runtime.commit, scripts: [], requirementsSha256: '', packages: {} };
+  recordText = {
+    ...recordText,
+    scripts: convert.scripts.map(s => ({ path: s.path, sha256: s.sha256.toLowerCase() })),
+    requirementsSha256: sha256Text(reqText),
+    packages: { ...recordText.packages },
+  };
+  for (const precision of precisions) {
+    recordText.packages[precision] = recordText.packages[precision] ?? { files: results[precision], recordedOn: new Date(deps.now()).toISOString().slice(0, 10), status: STATUS };
+  }
+
+  // Another run, or fetch-stack, may have written converted.json or manifest.json during the long conversion: stop, publish nothing.
+  const unchangedSinceStart = which => (which === 'manifest'
+    ? (deps.readText(manifestFile) ?? null) === startedWith.manifest
+    : (deps.readText(convertedFile) ?? null) === startedWith.converted);
+  if (!unchangedSinceStart('converted') || !unchangedSinceStart('manifest')) {
+    return stop('converted.json or manifest.json changed while the conversion ran (another conversion or fetch-stack?); nothing was published and the new output was removed');
+  }
+  // Every destination that already exists must be a regular file: a directory or a link is never moved aside (and later deleted).
+  const unsafe = (target, what) => {
+    const err = checkSafePath(deps, project.abs, target, what);
+    if (err) throw Object.assign(new Error(err), { code: 'UNSAFE', detail: err });
+  };
+  for (const precision of precisions) {
+    for (const name of names) {
+      const dest = path.join(ggufDir, precision, name);
+      const err = checkSafePath(deps, project.abs, dest, name);
+      if (err) return stop(`${err}; nothing was moved or published`);
+      if (!exists(dest)) continue;
+      let st = null;
+      try { st = deps.lstat(dest); } catch { st = null; }
+      if (!st?.isFile?.() || st.isSymbolicLink?.()) return stop(`${rel(dest)} is not a regular file, so it is not moved aside; nothing was moved or published`);
+    }
+  }
+
+  // Publish by rename: the previous set is moved aside first and removed only with the run folder, after the new set is in place.
+  const moved = [];
+  const placed = [];
+  const madeDirs = [];
+  let notRemoved = false;
+  const restore = () => {
+    for (const dest of placed.reverse()) {
+      // A new file that cannot be removed stays on disk: it is said, never hidden.
+      if (!unlinkQuiet(dest) && exists(dest)) { notRemoved = true; kept.push(`${rel(dest)} (the new file could not be removed)`); }
+    }
+    for (const [from, to] of moved.reverse()) {
+      try { deps.rename(to, from); } catch { state.keepRun = true; kept.push(`${rel(to)} (the previous file could not be put back)`); }
+    }
+    for (const dir of madeDirs.reverse()) { try { deps.rmdir(dir); } catch { /* not empty */ } }
+  };
+  const restoreSaid = () => (state.keepRun ? 'not every previous file could be put back' : notRemoved ? 'a new file could not be removed' : 'the previous files and the record were put back');
+  try {
+    for (const dir of [ggufDir, ...precisions.map(p => path.join(ggufDir, p))]) {
+      if (!exists(dir)) { unsafe(dir, 'converted files'); deps.mkdir(dir); madeDirs.push(dir); }
+    }
+    for (const precision of precisions) {
+      for (const name of names) {
+        const dest = path.join(ggufDir, precision, name);
+        unsafe(dest, name);
+        if (!exists(dest)) continue;
+        const aside = path.join(prevRoot, precision, name);
+        deps.mkdir(path.dirname(aside));
+        deps.rename(dest, aside);
+        moved.push([dest, aside]);
+      }
+    }
+    for (const precision of precisions) {
+      for (const name of names) {
+        const dest = path.join(ggufDir, precision, name);
+        unsafe(dest, name);
+        deps.rename(path.join(outRoot, precision, name), dest);
+        placed.push(dest);
+      }
+    }
+  } catch (error) {
+    restore();
+    return stop(`could not publish the converted files (${error?.detail ?? error?.code ?? 'error'}); ${restoreSaid()}`);
+  }
+  try {
+    unsafe(convertedFile, 'converted record');
+    writeAtomic(deps, convertedPlan.file, `${JSON.stringify(recordText, null, 2)}\n`);
+  } catch (error) {
+    restore();
+    return stop(`could not write the record (${error?.detail ?? error?.code ?? 'error'}); ${restoreSaid()}`);
+  }
+  state.published = true;
+  for (const precision of precisions) kept.push(`${rel(path.join(ggufDir, precision))} (${names.length} file(s), recorded)`);
+  kept.push(rel(convertedFile));
+
+  // The run folder goes first (its links and the previous set), then the originals, when the user said yes. The lock is held until the end.
+  cleanRun();
+  if (state.runStuck) return stop('the run folder could not be removed', 4);
+
+  // 13. The originals: kept unless the user said yes to removing them.
+  const sharedKept = [];
+  if (opts['delete-originals']) {
+    if (!unchangedSinceStart('manifest')) return stop('manifest.json changed while the conversion ran (another conversion or fetch-stack?); the originals were not removed');
+    const deleted = new Set();
+    const stuck = [];
+    // Only rows with a text target are keyed; the others are left as they are and stay in the manifest.
+    const keyed = f => isObject(f) && typeof rowTarget(f) === 'string';
+    const allRows = manifest.manifest.files;
+    const rows = allRows.filter(keyed);
+    for (const { file, abs, key } of distinct) {
+      // A file that a row of another entry still lists (the same target key) stays, with its rows.
+      if (rows.some(f => !mine(f) && targetKey(rowTarget(f)) === key)) { sharedKept.push(rel(abs)); continue; }
+      // Checked again right before the unlink: a link that appeared meanwhile is not followed.
+      if (checkSafePath(deps, project.abs, abs, 'original')) { stuck.push(rel(abs)); continue; }
+      if (unlinkQuiet(abs)) { deleted.add(key); removed.push(rel(abs)); } else stuck.push(rel(abs));
+    }
+    kept.push(...sharedKept.map(f => `${f} (another entry still lists it)`));
+    kept.push(...stuck.map(f => `${f} (could not be removed)`));
+    if (deleted.size) {
+      const still = stuck.length ? 'the originals that were removed are still listed in the manifest' : 'the originals were removed but the manifest still lists them';
+      if (!unchangedSinceStart('manifest')) return stop(`manifest.json changed while the originals were removed (another conversion or fetch-stack?); ${still}`);
+      const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
+      if (manifestPlan.error) return stop(`${manifestPlan.error}; ${still}`, 4);
+      try {
+        const left = allRows.filter(f => !(keyed(f) && mine(f) && deleted.has(targetKey(rowTarget(f)))));
+        writeAtomic(deps, manifestPlan.file, `${JSON.stringify({ ...manifest.manifest, files: left }, null, 2)}\n`);
+      } catch (error) { return stop(`could not update the manifest (${error?.code ?? 'error'}); ${still}`, 4); }
+    }
+    if (stuck.length) return stop(`could not remove ${stuck.join(', ')}`, 4);
+  }
+
+  state.cleanup();
+  if (state.lockLeft) return stop('the lock could not be removed', 4);
+  const tail = opts['delete-originals']
+    ? `the originals were removed as you asked${sharedKept.length ? ', except the ones listed in kept' : ''}; converting another precision needs them fetched again with fetch-stack`
+    : `the originals stay in ${rel(modelsDir)} (run again with --delete-originals, after its recorded yes, to remove them)`;
+  return {
+    code: 0,
+    out: `${planText}\ndone: ${names.length} file(s) converted to ${cleanLabel(pkg.precision)} in ${rel(path.join(ggufDir, pkg.precision))}, record ${rel(convertedFile)} (${STATUS})\n${sharedKept.length ? `kept: ${sharedKept.join(', ')} (another entry still lists ${sharedKept.length === 1 ? 'it' : 'them'}, so it was not removed)\n` : ''}${tail}\n`,
+    err: '',
+  };
+}
+
+runMain(import.meta.url, runCli);

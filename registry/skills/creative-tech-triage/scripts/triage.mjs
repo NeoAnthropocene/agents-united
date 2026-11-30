@@ -30,15 +30,17 @@ const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits',
+  '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
-const QUESTION_NOUN = { image: 'images', video: 'video clips' };
+const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips' };
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** What option B sends out, per modality, with its verb. */
 const SENT_WORDS = {
   sound: 'your text or audio is',
   image: 'your prompt and any input image are',
+  '3d': 'your brief and any reference image are',
   video: 'your prompt and any input image are',
 };
 /** "a and b", "a, b and c". */
@@ -59,7 +61,7 @@ const list = items => items.join(', ');
 const needName = need => NEED_NAMES[need] ?? need;
 const needList = needs => list(needs.map(needName));
 /** True when the named needs take a plural verb ("sound effects are"). */
-const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit'].includes(needs[0]);
+const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit', '3d-scene', '3d-from-image', '3d-realistic'].includes(needs[0]);
 /** A label without its trailing bracket, for a sentence that already says the need: "Stable Audio 3 Small (music)" -> "Stable Audio 3 Small". */
 const bare = label => String(label).replace(/\s*\([^()]*\)$/, '');
 const unique = items => [...new Set(items)];

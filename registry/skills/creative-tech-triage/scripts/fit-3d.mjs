@@ -1,0 +1,139 @@
+/**
+ * The 3D fit rule: peak memory per stage. Node 20+, built-ins only.
+ *
+ * A 3D runtime such as trellis.cpp runs its stages one after another (image conditioning, sparse structure, shape, texture), so
+ * the memory a run needs is the largest stage, not the sum of every file. Each package of a 3D entry lists its stages; a stage
+ * names the converted files it loads (`loads`, with their sizes), the working memory it needs on top (`workGiB`) and where that
+ * figure comes from (`source`: a URL, or the word "heuristic").
+ *
+ *   stage need = (bytes of the files the stage loads / GiB) x 1.25 + workGiB
+ *   peak need  = the largest stage need + 1 GiB for the runtime itself
+ *
+ * Disk counts what the conversion holds at its peak: the maker's originals, the F16 conversion (the quantizer reads it) and, for
+ * a lower precision, the quantized files: (originals + F16 + quantized) x 1.1 plus the runtime build. Devices, precision order and
+ * the D26 floor are the shared rules of lib.mjs, with one exception for NVIDIA cards. The pinned CUDA build is compiled for compute
+ * capability 7.5 and newer (CMAKE_CUDA_ARCHITECTURES "75;80;86;89;90;120" in .github/workflows/release.yml at the pinned commit).
+ * The System Specs sheet has no compute-capability field, only `gpus[].name`. So a card is sent to the CUDA build only when its
+ * name shows a generation that build covers (`CUDA_OK`). Any other NVIDIA card, older or not recognised, is sent to the Vulkan
+ * build with a note saying why, and gets no option A without Vulkan. The rule never guesses a generation.
+ */
+import { GIB, buildBytes, deviceOptions, isAllowedPrecision, orderedPackages, packageBytes } from './lib.mjs';
+
+export const WEIGHT_FACTOR = 1.25;
+export const RUNTIME_OVERHEAD_GIB = 1;
+export const DISK_FACTOR = 1.1;
+const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.gguf$/;
+const isText = v => typeof v === 'string' && v.trim() !== '';
+const isCount = v => Number.isInteger(v) && v >= 0;
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const round2 = n => Math.round(n * 100) / 100;
+/**
+ * NVIDIA names whose generation the pinned CUDA build covers (compute 7.5, 8.0, 8.6, 8.9, 9.0, 12.0):
+ * - the RTX families (Turing to Blackwell);
+ * - GTX 16 (Turing);
+ * - Tesla T4;
+ * - A100, A40, A30, A10, A16, A2;
+ * - H100, H200, H20, H800;
+ * - L4, L40, L40S, L20.
+ * Data-centre Blackwell (B100, B200, compute 10.0) is not in the build and falls to Vulkan.
+ */
+export const CUDA_OK = /\bRTX\b|\bGTX\s?16\d\d\b|\bT4\b|\b(?:A(?:100|40|30|10|16|2)|H(?:100|200|20|800)|L(?:4|40S?|20))\b/i;
+const NOT_CUDA_NOTE = 'the card generation is not one the CUDA build covers, or cannot be read from its name, so the Vulkan build is used';
+
+/** Problems with the stage data of a 3D option A entry (empty when it is sound). */
+export function validate3dEntry(entry) {
+  const errors = [];
+  const bad = m => errors.push(`entry ${entry?.id}: ${m}`);
+  if (!isObject(entry) || !Array.isArray(entry.packages) || entry.packages.length === 0) { bad('packages must be a non-empty list'); return errors; }
+  for (const pkg of entry.packages) {
+    if (!isObject(pkg) || !Array.isArray(pkg.files)) { bad('a package needs its files'); continue; }
+    if (!Array.isArray(pkg.stages) || pkg.stages.length === 0) { bad(`package ${pkg.id} needs its stages (the 3D fit rule reads peak memory per stage)`); continue; }
+    const ids = new Set();
+    const sizes = new Map();
+    for (const s of pkg.stages) {
+      if (!isObject(s) || !isText(s.id) || ids.has(s.id)) { bad(`package ${pkg.id}: a stage needs a unique id`); continue; }
+      ids.add(s.id);
+      if (!Array.isArray(s.loads) || s.loads.length === 0 || !s.loads.every(l => isObject(l) && SAFE_NAME.test(String(l.name)) && isCount(l.bytes) && l.bytes > 0)) {
+        bad(`package ${pkg.id}, stage ${s.id}: loads must list converted .gguf files with their bytes`);
+      } else {
+        const names = s.loads.map(l => l.name);
+        if (new Set(names).size !== names.length) bad(`package ${pkg.id}, stage ${s.id}: a file is listed twice`);
+        for (const l of s.loads) {
+          if (sizes.has(l.name) && sizes.get(l.name) !== l.bytes) bad(`package ${pkg.id}: ${l.name} has two different sizes`);
+          sizes.set(l.name, l.bytes);
+        }
+      }
+      if (!(typeof s.workGiB === 'number' && Number.isFinite(s.workGiB) && s.workGiB >= 0)) bad(`package ${pkg.id}, stage ${s.id}: workGiB must be a number of GiB`);
+      if (!(s.source === 'heuristic' || /^https:\/\/\S+$/.test(String(s.source)))) bad(`package ${pkg.id}, stage ${s.id}: source must be a URL or "heuristic"`);
+    }
+  }
+  return errors;
+}
+
+/** Memory one stage needs, in GiB. */
+export const stageNeedGiB = stage => (stage.loads.reduce((sum, l) => sum + l.bytes, 0) / GIB) * WEIGHT_FACTOR + stage.workGiB;
+
+/** The peak of a package: `{ peakGiB, stage }`, the largest stage plus the runtime itself. */
+export function peakNeedGiB(pkg) {
+  let top = null;
+  for (const s of pkg.stages) {
+    const need = stageNeedGiB(s);
+    if (!top || need > top.need) top = { need, stage: s.id };
+  }
+  return { peakGiB: top.need + RUNTIME_OVERHEAD_GIB, stage: top.stage };
+}
+
+/** Bytes of the converted files of a package, each file counted once. */
+export function convertedBytes(pkg) {
+  const seen = new Map();
+  for (const s of pkg.stages) for (const l of s.loads) seen.set(l.name, l.bytes);
+  return [...seen.values()].reduce((a, b) => a + b, 0);
+}
+
+/** Bytes on disk at the conversion's peak for a package, beyond the originals: F16 always, plus the package itself below F16. */
+export function conversionBytes(entry, pkg) {
+  const f16 = entry.packages.find(p => p.precision === 'f16');
+  const base = f16 ? convertedBytes(f16) : 0;
+  return pkg.precision === 'f16' || !f16 ? convertedBytes(pkg) : base + convertedBytes(pkg);
+}
+
+/** The devices of lib.mjs, with an NVIDIA card older than the CUDA build moved to the Vulkan build (or dropped without one). */
+export function devices3d(machine, runtime) {
+  const covered = machine.gpu?.vendor === 'nvidia' && CUDA_OK.test(String(machine.gpu.name));
+  return deviceOptions(machine, runtime).flatMap(o => {
+    if (o.device !== 'cuda' || covered) return [o];
+    const build = machine.backends?.vulkan === 'present'
+      ? runtime.builds.find(b => b.os === o.build.os && b.arch === o.build.arch && b.backend === 'vulkan') : null;
+    return build ? [{ ...o, device: 'vulkan', backend: 'vulkan', build, note: NOT_CUDA_NOTE }] : [];
+  });
+}
+
+/**
+ * Pick the package for one 3D entry: devices best first, precisions highest first (the D26 floor holds), the peak stage against
+ * the device's memory, then the disk. Same result shape as lib.mjs pickEntry, so the triage reads it unchanged.
+ */
+export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
+  if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  if (validate3dEntry(entry).length) return { verdict: 'no-fit', reason: 'the stack has no valid stage figures', notes: [] };
+  const options = devices3d(machine, runtime);
+  if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
+  let diskBlocked = false;
+  for (const o of options) {
+    for (const pkg of orderedPackages(entry, o.device).filter(p => isAllowedPrecision(entry, p))) {
+      const { peakGiB, stage } = peakNeedGiB(pkg);
+      if (peakGiB > o.availableGiB) continue;
+      const bytes = packageBytes(pkg);
+      const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
+      const diskNeedBytes = (bytes + conversionBytes(entry, pkg)) * DISK_FACTOR + addedBuildBytes;
+      if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
+      const notes = o.note ? [o.note] : [];
+      if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < peakGiB) notes.push('close other programs first');
+      if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
+      return {
+        verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
+        needGiB: round2(peakGiB), peakStage: stage, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes: addedBuildBytes, diskNeedBytes, notes,
+      };
+    }
+  }
+  return { verdict: 'no-fit', reason: diskBlocked ? 'disk' : 'memory', notes: [] };
+}

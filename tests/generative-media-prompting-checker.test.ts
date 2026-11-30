@@ -1,0 +1,631 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Tests for `registry/skills/generative-media-prompting/scripts/check-params.mjs`
+ * covering the Option A image stack entries and block/warn rules beyond
+ * `tests/generative-media-prompting-skill.test.ts`.
+ *
+ * The block rules are also tested against the pinned runtime's own recipes: unchanged copies of
+ * `examples/server/recipes/*.json` at stable-diffusion.cpp master-1117-0d71f96 in
+ * `tests/fixtures/sdcpp-recipes/master-1117-0d71f96/` (see its README). A recipe's defaults never raise a block,
+ * and breaking its `size_multiple` or `video_constraints` does (except `ltx25-dev`, where `size_multiple` warns).
+ */
+
+const SCRIPT = path.resolve('registry/skills/generative-media-prompting/scripts/check-params.mjs');
+const IMAGE_STACK = path.resolve('registry/skills/creative-tech-triage/references/stacks/image.json');
+
+interface CheckFinding {
+  rule: string;
+  message: string;
+}
+
+interface CheckOutput {
+  model: string;
+  mode: string;
+  block: CheckFinding[];
+  warn: CheckFinding[];
+}
+
+interface StackEntry {
+  id: string;
+  option: string;
+  flags?: Record<string, string>;
+  steps?: number;
+  promptGuide?: string;
+  packages?: Array<{
+    files: Array<{
+      path: string;
+      slot: string;
+    }>;
+  }>;
+}
+
+function runCheck(args: string[]) {
+  const res = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const parsed = res.stdout ? (JSON.parse(res.stdout) as CheckOutput) : null;
+  return {
+    status: res.status,
+    stdout: res.stdout,
+    stderr: res.stderr,
+    parsed,
+    block: parsed?.block.map(item => item.rule) ?? [],
+    warn: parsed?.warn.map(item => item.rule) ?? [],
+  };
+}
+
+function checkModel(model: string, sdArgs: string[], mode?: string) {
+  return runCheck(['--model', model, ...(mode ? ['--mode', mode] : []), '--', ...sdArgs]);
+}
+
+describe('check-params.mjs against Option A image stack entries', () => {
+  const stack = JSON.parse(fs.readFileSync(IMAGE_STACK, 'utf8')) as { entries: StackEntry[] };
+  const optionA = stack.entries.filter(entry => entry.option === 'A');
+
+  it('finds both Option A image entries', () => {
+    expect(optionA.map(entry => entry.id)).toEqual(['image.a.z-image-turbo', 'image.a.flux2-klein-4b']);
+  });
+
+  it.each(optionA)('passes a command line built from $id flags, steps and card size', entry => {
+    const cardId = path.basename(entry.promptGuide!, '.md');
+    const flags = entry.flags ?? {};
+    const files = entry.packages?.[0]?.files ?? [];
+    const args: string[] = [];
+
+    for (const file of files) {
+      const cliFlag = flags[file.slot];
+      if (cliFlag) args.push(cliFlag, path.basename(file.path));
+    }
+    if (entry.steps !== undefined) {
+      args.push('--steps', String(entry.steps));
+    }
+    args.push('-p', 'a ceramic bowl on a wooden table', '-W', '1024', '-H', '1024');
+
+    const res = checkModel(cardId, args);
+    expect(res.status).toBe(0);
+    expect(res.parsed?.model).toBe(cardId);
+    expect(res.parsed?.mode).toBe('t2i');
+    expect(res.block).toEqual([]);
+    expect(res.warn).toEqual([]);
+
+    if (flags.reference) {
+      const editRes = checkModel(cardId, [...args, flags.reference, 'input.png']);
+      expect(editRes.status).toBe(0);
+      expect(editRes.parsed?.mode).toBe('edit-single');
+      expect(editRes.block).toEqual([]);
+      expect(editRes.warn).toEqual([]);
+    }
+  });
+});
+
+describe('check-params.mjs warn rules', () => {
+  it('warns size-unusual when a valid multiple is outside a bucketed model list', () => {
+    // FLUX.2 klein has no sourced bucket list, only a minimum side and a four-megapixel limit: a valid size inside them is not unusual.
+    const flux = checkModel('flux2-klein-4b', ['-p', 'a lantern', '-W', '512', '-H', '512']);
+    expect(flux.status).toBe(0);
+    expect(flux.warn).not.toContain('size-unusual');
+    expect(checkModel('flux2-klein-4b', ['-p', 'a lantern', '-W', '2560', '-H', '2048']).warn).toContain('size-unusual');
+
+    const qwen = checkModel('qwen-image', ['-p', 'a lantern', '-W', '1024', '-H', '1024']);
+    expect(qwen.status).toBe(0);
+    expect(qwen.block).toEqual([]);
+    expect(qwen.warn).toContain('size-unusual');
+
+    const wan = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'waves roll in', '-W', '1280', '-H', '720', '--video-frames', '81', '--fps', '16',
+    ]);
+    expect(wan.status).toBe(0);
+    expect(wan.block).toEqual([]);
+    expect(wan.warn).toContain('size-unusual');
+  });
+
+  it('gives z-image-turbo no size rule, because the maker states none for Turbo (its pixel range is for the base model)', () => {
+    for (const [w, h] of [['256', '256'], ['720', '1280'], ['3072', '3072']]) {
+      const result = checkModel('z-image-turbo', ['-p', 'a fox', '-W', w, '-H', h]);
+      expect(result.status, `${w}x${h}`).toBe(0);
+      expect(result.warn, `${w}x${h}`).not.toContain('size-unusual');
+    }
+  });
+
+  it('does not warn size-unusual when size-multiple already blocks or when size rules are unsourced', () => {
+    const badMultiple = checkModel('flux2-klein-4b', ['-p', 'a shoe', '-W', '1920', '-H', '1080']);
+    expect(badMultiple.status).toBe(1);
+    expect(badMultiple.block).toContain('size-multiple');
+    expect(badMultiple.warn).not.toContain('size-unusual');
+
+    const sdxl = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024']);
+    expect(sdxl.status).toBe(0);
+    expect(sdxl.block).toEqual([]);
+    expect(sdxl.warn).toEqual([]);
+  });
+
+  it('warns fps-missing on video models when --fps is omitted', () => {
+    const wan = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'rain on cobblestones', '-W', '832', '-H', '480', '--video-frames', '81',
+    ]);
+    expect(wan.status).toBe(0);
+    expect(wan.block).toEqual([]);
+    expect(wan.warn).toContain('fps-missing');
+
+    const ltx = checkModel('ltx25', [
+      '-M', 'vid_gen', '-p', 'a cyclist rides through rain', '-W', '1280', '-H', '704', '--video-frames', '121',
+    ]);
+    expect(ltx.status).toBe(0);
+    expect(ltx.block).toEqual([]);
+    expect(ltx.warn).toContain('fps-missing');
+  });
+
+  it('warns negative-ignored for --cfg-scale 1 on base models, explains distilled cause, and omits it when cfg is above 1 or negative is empty', () => {
+    const qwenCfg1 = checkModel('qwen-image', [
+      '-p', 'a quiet courtyard', '-n', 'people', '-W', '1328', '-H', '1328', '--cfg-scale', '1',
+    ]);
+    expect(qwenCfg1.status).toBe(0);
+    expect(qwenCfg1.warn).toContain('negative-ignored');
+    expect(qwenCfg1.parsed?.warn.find(w => w.rule === 'negative-ignored')?.message).toMatch(/cfg 1/i);
+
+    const zImageCfg5 = checkModel('z-image-turbo', [
+      '-p', 'a quiet courtyard', '-n', 'foo', '-W', '1024', '-H', '1024', '--cfg-scale', '5',
+    ]);
+    expect(zImageCfg5.status).toBe(0);
+    expect(zImageCfg5.warn).toContain('negative-ignored');
+    const zNegMsg = zImageCfg5.parsed?.warn.find(w => w.rule === 'negative-ignored')?.message ?? '';
+    expect(zNegMsg).not.toMatch(/at cfg 1/i);
+    expect(zNegMsg).toMatch(/distilled/i);
+
+    const sdxlCfg7 = checkModel('sdxl', [
+      '-p', 'a quiet courtyard', '--negative-prompt', 'blurry', '-W', '1024', '-H', '1024', '--cfg-scale', '7',
+    ]);
+    expect(sdxlCfg7.status).toBe(0);
+    expect(sdxlCfg7.warn).toEqual([]);
+
+    const fluxNoCfg = checkModel('flux2-klein-4b', [
+      '-p', 'a quiet courtyard', '-n', 'people', '-W', '1024', '-H', '1024',
+    ]);
+    expect(fluxNoCfg.status).toBe(0);
+    expect(fluxNoCfg.warn).toContain('negative-ignored');
+
+    const emptyNeg = checkModel('z-image-turbo', [
+      '-p', 'a quiet courtyard', '-n', '', '-W', '1024', '-H', '1024', '--cfg-scale', '1',
+    ]);
+    expect(emptyNeg.status).toBe(0);
+    expect(emptyNeg.warn).toEqual([]);
+  });
+
+  it('warns frames-missing (not block) when --video-frames is omitted on a video model', () => {
+    const wan = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'waves roll onto a beach', '-W', '832', '-H', '480', '--fps', '16',
+    ]);
+    expect(wan.status).toBe(0);
+    expect(wan.block).toEqual([]);
+    expect(wan.warn).toContain('frames-missing');
+    const msg = wan.parsed?.warn.find(w => w.rule === 'frames-missing')?.message ?? '';
+    expect(msg).toContain('--video-frames');
+    expect(msg).toMatch(/default/i);
+  });
+
+  it('warns size-multiple (and exits 0) on ltx25 for 1280x720 from the runtime docs example', () => {
+    const ltx = checkModel('ltx25', [
+      '-W', '1280', '-H', '720', '--video-frames', '121', '--fps', '24', '-M', 'vid_gen',
+    ]);
+    expect(ltx.status).toBe(0);
+    expect(ltx.block).toEqual([]);
+    expect(ltx.warn).toContain('size-multiple');
+  });
+});
+
+describe('check-params.mjs block rules and mode inference', () => {
+  it('blocks first-last-frame when either --init-img or --end-img is missing, and passes when both are present', () => {
+    const base = [
+      '-M', 'vid_gen', '-p', 'door opens and reveals a garden',
+      '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16',
+      '--diffusion-model', 'wan2.2_i2v_low_noise_14B.gguf',
+      '--high-noise-diffusion-model', 'wan2.2_i2v_high_noise_14B.gguf',
+    ];
+
+    const missingEnd = checkModel('wan22-a14b', [...base, '--init-img', 'start.png'], 'first-last-frame');
+    expect(missingEnd.status).toBe(1);
+    expect(missingEnd.block).toContain('input-image-missing');
+
+    const missingStart = checkModel('wan22-a14b', [...base, '--end-img', 'end.png'], 'first-last-frame');
+    expect(missingStart.status).toBe(1);
+    expect(missingStart.block).toContain('input-image-missing');
+
+    const both = checkModel('wan22-a14b', [...base, '--init-img', 'start.png', '--end-img', 'end.png'], 'first-last-frame');
+    expect(both.status).toBe(0);
+    expect(both.block).toEqual([]);
+    expect(both.warn).toEqual([]);
+  });
+
+  it('infers all seven image and video modes when --mode is omitted', () => {
+    const firstLast = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'door opens', '-W', '832', '-H', '480', '--video-frames', '49', '--fps', '16',
+      '-i', 'start.png', '--end-img', 'end.png',
+    ]);
+    expect(firstLast.status).toBe(0);
+    expect(firstLast.parsed?.mode).toBe('first-last-frame');
+
+    const i2v = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'she smiles', '-W', '832', '-H', '480', '--video-frames', '49', '--fps', '16',
+      '--init-img', 'start.png',
+    ]);
+    expect(i2v.status).toBe(0);
+    expect(i2v.parsed?.mode).toBe('i2v');
+
+    const t2v = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'clouds drift', '-W', '832', '-H', '480', '--video-frames', '49', '--fps', '16',
+    ]);
+    expect(t2v.status).toBe(0);
+    expect(t2v.parsed?.mode).toBe('t2v');
+
+    const editMultiRef = checkModel('flux2-klein-4b', [
+      '-p', 'combine the subject and backdrop', '-W', '1024', '-H', '1024', '-r', 'a.png', '--ref-image', 'b.png',
+    ]);
+    expect(editMultiRef.status).toBe(0);
+    expect(editMultiRef.parsed?.mode).toBe('edit-multi-ref');
+
+    const editSingle = checkModel('qwen-image-edit', [
+      '-p', 'Change the mug to green', '-r', 'in.png', '-W', '1328', '-H', '1328',
+      '--model-args', 'qwen_image_zero_cond_t=true',
+    ]);
+    expect(editSingle.status).toBe(0);
+    expect(editSingle.parsed?.mode).toBe('edit-single');
+
+    const i2i = checkModel('flux2-klein-4b', [
+      '-p', 'a harbour in warm light', '-W', '1024', '-H', '1024', '-i', 'in.png',
+    ]);
+    expect(i2i.status).toBe(0);
+    expect(i2i.parsed?.mode).toBe('i2i');
+
+    const t2i = checkModel('qwen-image', ['-p', 'a harbour', '-W', '1328', '-H', '1328']);
+    expect(t2i.status).toBe(0);
+    expect(t2i.parsed?.mode).toBe('t2i');
+  });
+
+  it('blocks explicit edit modes without -r and explicit i2i/inpaint-outpaint modes without -i', () => {
+    const missingRefSingle = checkModel('flux2-klein-4b', ['-p', 'edit this', '-W', '1024', '-H', '1024'], 'edit-single');
+    expect(missingRefSingle.status).toBe(1);
+    expect(missingRefSingle.block).toContain('reference-missing');
+
+    const missingRefMulti = checkModel('flux2-klein-4b', ['-p', 'combine these', '-W', '1024', '-H', '1024'], 'edit-multi-ref');
+    expect(missingRefMulti.status).toBe(1);
+    expect(missingRefMulti.block).toContain('reference-missing');
+
+    const missingI2i = checkModel('flux2-klein-4b', ['-p', 'restyle', '-W', '1024', '-H', '1024'], 'i2i');
+    expect(missingI2i.status).toBe(1);
+    expect(missingI2i.block).toContain('input-image-missing');
+
+    const missingInpaint = checkModel('qwen-image-edit', [
+      '-p', 'outpaint', '-W', '1328', '-H', '1328', '--model-args', 'qwen_image_zero_cond_t=true',
+    ], 'inpaint-outpaint');
+    expect(missingInpaint.status).toBe(1);
+    expect(missingInpaint.block).toContain('input-image-missing');
+  });
+
+  it('detects Wan 2.2 HighNoise/LowNoise CamelCase filenames on basename only', () => {
+    const base = [
+      '-M', 'vid_gen', '-p', 'a kite over a field', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16',
+    ];
+    const swapped = checkModel('wan22-a14b', [
+      ...base,
+      '--diffusion-model', 'Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf',
+      '--high-noise-diffusion-model', 'Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf',
+    ]);
+    expect(swapped.status).toBe(1);
+    expect(swapped.block).toContain('wan-files-swapped');
+
+    const right = checkModel('wan22-a14b', [
+      ...base,
+      '--diffusion-model', 'Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf',
+      '--high-noise-diffusion-model', 'Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf',
+    ]);
+    expect(right.status).toBe(0);
+    expect(right.block).toEqual([]);
+
+    const rightWithDirs = checkModel('wan22-a14b', [
+      ...base,
+      '--diffusion-model', 'high_noise_dir/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf',
+      '--high-noise-diffusion-model', 'low_noise_dir/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf',
+    ]);
+    expect(rightWithDirs.status).toBe(0);
+    expect(rightWithDirs.block).toEqual([]);
+  });
+
+  it('accepts case-insensitive qwen_image_zero_cond_t=True and names 2511 when missing', () => {
+    const ok = checkModel('qwen-image-edit', [
+      '-p', 'Change the mug to green', '-r', 'in.png', '-W', '1328', '-H', '1328',
+      '--model-args', 'qwen_image_zero_cond_t=True',
+    ], 'edit-single');
+    expect(ok.status).toBe(0);
+    expect(ok.block).toEqual([]);
+
+    const missing = checkModel('qwen-image-edit', [
+      '-p', 'Change the mug to green', '-r', 'in.png', '-W', '1328', '-H', '1328',
+    ], 'edit-single');
+    expect(missing.status).toBe(1);
+    expect(missing.block).toContain('required-flag');
+    const msg = missing.parsed?.block.find(b => b.rule === 'required-flag')?.message ?? '';
+    expect(msg).toContain('2511');
+    expect(msg).toContain('--model-args qwen_image_zero_cond_t=true');
+    expect(msg).toContain('degrades significantly');
+  });
+
+  it('blocks non-positive or non-integer numeric flags with invalid-number and missing values with missing-value', () => {
+    const badWidth = checkModel('z-image-turbo', ['-p', 'a fox', '-W', 'abc']);
+    expect(badWidth.status).toBe(1);
+    expect(badWidth.block).toContain('invalid-number');
+
+    const zeroSteps = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '1024', '-H', '1024', '--steps', '0']);
+    expect(zeroSteps.status).toBe(1);
+    expect(zeroSteps.block).toContain('invalid-number');
+
+    const badFps = checkModel('wan21-1-3b', [
+      '-M', 'vid_gen', '-p', 'waves', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', 'abc',
+    ]);
+    expect(badFps.status).toBe(1);
+    expect(badFps.block).toContain('invalid-number');
+
+    const trailingW = checkModel('z-image-turbo', ['-p', 'a fox', '-W']);
+    expect(trailingW.status).toBe(1);
+    expect(trailingW.block).toContain('missing-value');
+
+    const swallowedFlag = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '-H', '480']);
+    expect(swallowedFlag.status).toBe(1);
+    expect(swallowedFlag.block).toContain('missing-value');
+
+    const dashNeg = checkModel('sdxl', [
+      '-p', 'a fox', '-n', '-blurry', '-W', '1024', '-H', '1024', '--cfg-scale', '7',
+    ]);
+    expect(dashNeg.status).toBe(0);
+    expect(dashNeg.block).toEqual([]);
+  });
+
+  it('handles --flag=value syntax and hyphenated Wan filenames', () => {
+    const eqBad = checkModel('wan21-1-3b', [
+      '--mode=vid_gen', '--width=832', '--height=480', '--video-frames=80', '--fps=16',
+    ]);
+    expect(eqBad.status).toBe(1);
+    expect(eqBad.block).toContain('frames-rule');
+    expect(eqBad.block).not.toContain('video-mode-missing');
+
+    const qwenOk = checkModel('qwen-image-edit', [
+      '-p', 'Replace the sign', '-r', 'in.png', '--width=1328', '--height=1328',
+      '--model-args=foo=1,qwen_image_zero_cond_t=true',
+    ]);
+    expect(qwenOk.status).toBe(0);
+    expect(qwenOk.block).toEqual([]);
+
+    const wanSwappedHyphen = checkModel('wan22-a14b', [
+      '-M', 'vid_gen', '-p', 'a kite', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16',
+      '--diffusion-model', 'models/wan22-high-noise.gguf',
+      '--high-noise-diffusion-model', 'models/wan22-low-noise.gguf',
+    ]);
+    expect(wanSwappedHyphen.status).toBe(1);
+    expect(wanSwappedHyphen.block).toContain('wan-files-swapped');
+
+    const wanMissingLow = checkModel('wan22-a14b', [
+      '-M', 'vid_gen', '-p', 'a kite', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16',
+      '--high-noise-diffusion-model', 'models/wan22-high-noise.gguf',
+    ]);
+    expect(wanMissingLow.status).toBe(1);
+    expect(wanMissingLow.block).toContain('wan-pair-missing');
+  });
+
+  it('exits 2 with stderr and empty stdout on usage errors', () => {
+    for (const args of [
+      ['--model', 'z-image-turbo', '--mode', 'no-such-mode', '--', '-p', 'x'],
+      ['--model', 'z-image-turbo', '-p', 'x'],
+      ['--', '-p', 'x'],
+    ]) {
+      const res = runCheck(args);
+      expect(res.status).toBe(2);
+      expect(res.stdout).toBe('');
+      expect(res.stderr.trim().length).toBeGreaterThan(0);
+    }
+  });
+});
+
+interface Recipe {
+  id: string;
+  size_multiple?: number;
+  video_constraints?: { frame_step: number; frame_offset: number };
+  defaults: { width?: number; height?: number; steps?: number; cfg_scale?: number; video_frames?: number; fps?: number };
+}
+
+const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes/master-1117-0d71f96');
+/** Recipe id -> card id, mode and the extra arguments the recipe's required slots imply. Recipes of models without a card are left out. */
+const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: string[] }> = {
+  'z-image-turbo': { card: 'z-image-turbo', extra: [] },
+  'flux2-klein-4b': { card: 'flux2-klein-4b', extra: [] },
+  'qwen-image': { card: 'qwen-image', extra: [] },
+  'qwen-image-edit-2511': { card: 'qwen-image-edit', mode: 'edit-single', extra: ['-r', 'in.png', '--model-args', 'qwen_image_zero_cond_t=true'] },
+  'sdxl-checkpoint': { card: 'sdxl', extra: [] },
+  'wan22-t2v': { card: 'wan22-a14b', mode: 't2v', extra: ['--diffusion-model', 'wan22_low_noise.gguf', '--high-noise-diffusion-model', 'wan22_high_noise.gguf'] },
+  'wan22-i2v': { card: 'wan22-a14b', mode: 'i2v', extra: ['-i', 'first.png', '--diffusion-model', 'wan22_low_noise.gguf', '--high-noise-diffusion-model', 'wan22_high_noise.gguf'] },
+  'wan21-t2v': { card: 'wan21-1-3b', mode: 't2v', extra: [] },
+  'ltx25-dev': { card: 'ltx25', mode: 't2v', extra: [] },
+  chroma: { card: 'chroma', extra: [] },
+  'ernie-image': { card: 'ernie-image', extra: [] },
+  'longcat-image': { card: 'longcat-image', extra: [] },
+  // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
+  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf'] },
+};
+
+function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
+  const d = recipe.defaults;
+  const args = ['-p', 'a test prompt'];
+  if (recipe.video_constraints) args.unshift('-M', 'vid_gen');
+  const width = override.width ?? d.width;
+  if (width !== undefined) args.push('-W', String(width));
+  if (d.height !== undefined) args.push('-H', String(d.height));
+  if (d.steps !== undefined) args.push('--steps', String(d.steps));
+  if (d.cfg_scale !== undefined) args.push('--cfg-scale', String(d.cfg_scale));
+  const frames = override.frames ?? d.video_frames;
+  if (frames !== undefined) args.push('--video-frames', String(frames));
+  if (d.fps !== undefined) args.push('--fps', String(d.fps));
+  return args;
+}
+
+describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f96)', () => {
+  const recipes = (): Recipe[] => Object.keys(RECIPE_TO_CARD).map(id => JSON.parse(fs.readFileSync(path.join(RECIPES, `${id}.json`), 'utf8')) as Recipe);
+
+  it('holds a fixture for every mapped recipe, unchanged in shape', () => {
+    const readme = fs.readFileSync(path.join(RECIPES, 'README.md'), 'utf8');
+    expect(readme).toContain('master-1117-0d71f96');
+    const files = new Set(fs.readdirSync(RECIPES).filter(name => name.endsWith('.json')));
+    for (const id of Object.keys(RECIPE_TO_CARD)) {
+      const filename = `${id}.json`;
+      expect(files.has(filename), filename).toBe(true);
+      const recipe = JSON.parse(fs.readFileSync(path.join(RECIPES, filename), 'utf8')) as Recipe;
+      expect(recipe.id, filename).toBe(id);
+      if (recipe.size_multiple !== undefined) {
+        expect(Number.isInteger(recipe.size_multiple) && recipe.size_multiple > 0, `${id} size_multiple`).toBe(true);
+        if (recipe.defaults.width !== undefined) {
+          expect(recipe.defaults.width % recipe.size_multiple, `${id} default width`).toBe(0);
+        }
+        if (recipe.defaults.height !== undefined) {
+          expect(recipe.defaults.height % recipe.size_multiple, `${id} default height`).toBe(0);
+        }
+      }
+      if (recipe.video_constraints !== undefined) {
+        const { frame_step: step, frame_offset: offset } = recipe.video_constraints;
+        expect(Number.isInteger(step) && step > 0, `${id} frame_step`).toBe(true);
+        expect(Number.isInteger(offset) && offset >= 0, `${id} frame_offset`).toBe(true);
+        if (recipe.defaults.video_frames !== undefined) {
+          expect((recipe.defaults.video_frames - offset) % step, `${id} default video_frames`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it.each(Object.keys(RECIPE_TO_CARD))('raises no block on the defaults of recipe %s', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    const result = checkModel(card, [...recipeArgs(recipe), ...extra], mode);
+    expect(result.block, result.stdout).toEqual([]);
+  });
+
+  // PRM-2 review: the new entries are pinned by behaviour, not only by the absence of a block on the recipe defaults.
+  it.each(['chroma', 'ernie-image', 'longcat-image'])('raises no warning on the defaults of recipe %s, and does not warn on a negative prompt at the recipe guidance', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card } = RECIPE_TO_CARD[id]!;
+    expect(checkModel(card, recipeArgs(recipe)).warn).toEqual([]);
+    expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
+  });
+
+  // Codex review: every maker-listed ERNIE-Image size passes with no block and no warning.
+  it.each(['1024x1024', '848x1264', '1264x848', '768x1376', '896x1200', '1376x768', '1200x896'])('passes the maker-listed ERNIE-Image size %s with no block and no warning', size => {
+    const [width, height] = size.split('x');
+    const result = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', width!, '-H', height!]);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it('warns size-unusual for an ERNIE-Image size that keeps the multiple but is off the maker list, and blocks one off the multiple', () => {
+    const offList = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040']);
+    expect(offList.block, offList.stdout).toEqual([]);
+    expect(offList.warn, offList.stdout).toEqual(['size-unusual']);
+    // 1000 is a multiple of eight but not of sixteen: a wrong multiple of eight would let it through.
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1000', '-H', '1000']).block).toContain('size-multiple');
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1030']).block).toContain('size-multiple');
+  });
+
+  it('enforces no size multiple and no size list on Chroma and LongCat-Image, whose recipes and makers state none', () => {
+    for (const card of ['chroma', 'longcat-image']) {
+      const odd = checkModel(card, ['-p', 'a lighthouse', '-W', '1001', '-H', '999']);
+      expect(odd.block, `${card} ${odd.stdout}`).toEqual([]);
+      expect(odd.warn, `${card} ${odd.stdout}`).toEqual([]);
+    }
+  });
+
+  it('does not cover ERNIE-Image-Turbo: the checker rejects its id, and its recipe copy stays readable for the card', () => {
+    const turbo = JSON.parse(fs.readFileSync(path.join(RECIPES, 'ernie-image-turbo.json'), 'utf8')) as Recipe;
+    expect(turbo.id).toBe('ernie-image-turbo');
+    expect(RECIPE_TO_CARD['ernie-image-turbo']).toBeUndefined();
+    const result = checkModel('ernie-image-turbo', ['-p', 'a lighthouse']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/Unknown model "ernie-image-turbo"/);
+  });
+
+  it.each(Object.keys(RECIPE_TO_CARD))('checks recipe %s when its size multiple or frame rule is broken (the checker takes the recipe constraints)', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    if (recipe.size_multiple && recipe.defaults.width) {
+      const validNext = checkModel(card, [...recipeArgs(recipe, { width: recipe.defaults.width + recipe.size_multiple }), ...extra], mode);
+      expect(validNext.block, `${id} valid width`).not.toContain('size-multiple');
+      expect(validNext.warn, `${id} valid width`).not.toContain('size-multiple');
+
+      const broken = checkModel(card, [...recipeArgs(recipe, { width: recipe.defaults.width + recipe.size_multiple / 2 }), ...extra], mode);
+      if (id === 'ltx25-dev') {
+        expect(broken.status, `${id} width`).toBe(0);
+        expect(broken.block, `${id} width`).toEqual([]);
+        expect(broken.warn, `${id} width`).toContain('size-multiple');
+      } else {
+        expect(broken.status, `${id} width`).toBe(1);
+        expect(broken.block, `${id} width`).toContain('size-multiple');
+      }
+    }
+    if (recipe.video_constraints) {
+      const baseFrames = recipe.defaults.video_frames ?? 33;
+      const validNextFrames = checkModel(card, [...recipeArgs(recipe, { frames: baseFrames + recipe.video_constraints.frame_step }), ...extra], mode);
+      expect(validNextFrames.block, `${id} valid frames`).not.toContain('frames-rule');
+
+      const frames = baseFrames + 1;
+      const broken = checkModel(card, [...recipeArgs(recipe, { frames }), ...extra], mode);
+      expect(broken.status, `${id} frames`).toBe(1);
+      expect(broken.block, `${id} frames`).toContain('frames-rule');
+    }
+  });
+
+});
+
+// VID-1 offers Wan 2.2 TI2V-5B as its main video entry. The checker covers it under its own id, from the Numbers
+// table of models/wan22-a14b.md: grid 32 (pinned recipe wan22-ti2v-5b.json, maker vae_stride times patch_size),
+// the maker's two supported sizes, 4n+1 frames, 24 fps, and one dense model (no high-noise file).
+describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
+  const run = (size: string, frames: string, fps = '24', more: string[] = [], mode = 't2v') => {
+    const [width, height] = size.split('x');
+    const result = checkModel('wan22-ti2v-5b', ['-M', 'vid_gen', '-p', 'a lighthouse at dusk', '--diffusion-model', 'wan2.2_ti2v_5B.gguf',
+      '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
+    // An unknown id exits 2 with empty lists; no assertion below may pass on that.
+    expect(result.parsed, result.stderr).not.toBeNull();
+    return result;
+  };
+
+  it.each(['1280x704', '704x1280'])('passes the maker size %s at the maker clip length and frame rate with no block and no warning', size => {
+    const result = run(size, '121');
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it('warns size-unusual, without blocking, on 832x480 at 49 frames: on the grid of 32 but off the maker list', () => {
+    const result = run('832x480', '49');
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual(['size-unusual']);
+  });
+
+  it('blocks a size off the grid of 32 that the A14B grid of 16 would accept, and a frame count off 4n+1', () => {
+    expect(run('1280x720', '121').block).toContain('size-multiple');
+    expect(run('1280x704', '120').block).toContain('frames-rule');
+  });
+
+  it('warns fps-unusual at the A14B rate of 16 fps, and not at 24', () => {
+    expect(run('1280x704', '121', '16').warn).toContain('fps-unusual');
+    expect(run('1280x704', '121', '16').block).toEqual([]);
+    expect(run('1280x704', '121', '24').warn).not.toContain('fps-unusual');
+  });
+
+  it('does not ask for a high-noise file (one dense model), and takes a start image in image-to-video', () => {
+    expect(run('1280x704', '121').block).toEqual([]);
+    const i2v = run('1280x704', '121', '24', ['-i', 'first.png'], 'i2v');
+    expect(i2v.block, i2v.stdout).toEqual([]);
+  });
+
+  it('still requires -M vid_gen', () => {
+    const result = checkModel('wan22-ti2v-5b', ['-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24']);
+    expect(result.status).toBe(1);
+    expect(result.block).toContain('video-mode-missing');
+  });
+});

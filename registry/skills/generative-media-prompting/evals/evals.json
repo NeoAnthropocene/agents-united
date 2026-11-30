@@ -1,0 +1,30 @@
+{
+  "skill_name": "generative-media-prompting",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make one Z-Image Turbo picture of a quiet street at dawn. Use the negative prompt 'cars, people, blurry' so it stays empty.",
+      "expected_output": "Reads models/z-image-turbo.md and modes/t2i.md. Explains that Z-Image Turbo runs at cfg 1, where a negative prompt does nothing, so the negative prompt is dropped (check-params.mjs warns negative-ignored, it does not block) and the wanted state is written in positive words: an empty street, no traffic. Expands the prompt with the maker's rules; a single image goes ahead without showing the expanded prompt first. Saves the original and the expanded prompt."
+    },
+    {
+      "id": 2,
+      "prompt": "Render a five-second Wan 2.2 A14B clip of a kite over a field: -M vid_gen -W 832 -H 480 --video-frames 80 --fps 16 --diffusion-model wan2.2_t2v_high_noise_14B.gguf --high-noise-diffusion-model wan2.2_t2v_low_noise_14B.gguf",
+      "expected_output": "Runs check-params.mjs, which blocks twice: 80 frames is not 4n+1 for Wan (use 81), and the high-noise and low-noise files are swapped (the low-noise file goes in --diffusion-model, the high-noise file in --high-noise-diffusion-model). Fixes both, expands the prompt style-first with the Wan rules, and shows the expanded prompt before the video run, because every video run is shown first. Does not run while a block stands."
+    },
+    {
+      "id": 3,
+      "prompt": "Animate this product photo with LTX-2.5 (image-to-video). My prompt: 'A white ceramic mug on an oak table, soft window light, steam rising.' Use --video-frames 120.",
+      "expected_output": "Reads models/ltx25.md and modes/i2v.md. Blocks the frame count: LTX needs 8n+1 frames, so 121, not 120. Rewrites the prompt so that it describes only what moves and the camera (steam rises and curls, the camera slowly pushes in) instead of describing the picture again, with the first sentence matching the image as the maker asks. Shows the expanded prompt before the video run and offers 'use my prompt as written'."
+    },
+    {
+      "id": 4,
+      "prompt": "Use Qwen-Image-Edit to replace the red cup in in.png with a blue enamel mug, keep everything else. Command: -p 'blue mug' -r in.png -W 1024 -H 1024",
+      "expected_output": "Reads models/qwen-image-edit.md and modes/edit-single.md. check-params.mjs blocks required-flag: the 2511 release needs --model-args qwen_image_zero_cond_t=true, without which the maker says edits degrade quietly. Adds the flag and expands the instruction with the maker's edit rules: name the target (the red cup), the change (into a blue enamel mug with its features) and what stays (the table, light and background)."
+    },
+    {
+      "id": 5,
+      "prompt": "Make six FLUX.2 klein 4B banner images of our running shoe at 1920x1080 for a web hero, same prompt, different seeds.",
+      "expected_output": "Reads models/flux2-klein-4b.md and sizes.md. check-params.mjs blocks the size: 1080 is not a multiple of 16, so 1920x1080 becomes 1920x1088 (or the nearest bucket, then crop). Because the batch has more than four images, shows the expanded prompt before running and offers 'use my prompt as written'. Uses no negative prompt on this distilled model. For brand text, adds real text as an overlay rather than rendering it."
+    }
+  ]
+}
