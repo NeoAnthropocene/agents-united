@@ -61,6 +61,8 @@ Treat these as one journey, not six unrelated questions: each answer stays tied 
 
 ## Example: sound, CPU-only laptop, nothing connected
 
+In short: option A is a small model on the processor ("runs slowly"); D is the fallback for the rest. Video on the same laptop: option A is one "too slow" line and C is recommended.
+
 What `triage.mjs options` prints for the shipped sound stack on the test sheet `cpu-only-16` (16 GiB of memory, no dedicated GPU, `uv` absent), needs `music,sfx`, company use, nothing connected. Every figure is **unverified** on a real machine (O9).
 
 ```text

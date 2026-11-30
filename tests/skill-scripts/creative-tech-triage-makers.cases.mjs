@@ -198,7 +198,7 @@ test('the fit registry: sound and image use pickEntry, video pickVideo, an unreg
   assert.equal(fitFor('unregistered'), lib.pickEntry);
   assert.equal(fitFor('toString'), lib.pickEntry);
   assert.equal(fitFor('video'), pickVideo);
-  assert.deepEqual(Object.keys(FITS).sort(), ['image', 'sound', 'video']);
+  assert.deepEqual(Object.keys(FITS).sort(), ['3d', 'image', 'sound', 'video']);
 });
 
 test('a registered modality fit is the one triage and fetch-stack both call, with the pickEntry arguments', async t => {
