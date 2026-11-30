@@ -612,8 +612,9 @@ test('safeRunner spawns with an argument array, no shell, and no token variables
   assert.equal(seen.file, '/bin/uvx');
   assert.ok(Array.isArray(seen.args));
   assert.equal(seen.opts.shell, false);
-  for (const key of ['HF_TOKEN', 'HUGGING_FACE_HUB_TOKEN', 'GITHUB_TOKEN', 'HF_TOKEN_PATH']) assert.equal(key in seen.opts.env, false, key);
+  for (const key of ['HF_TOKEN', 'HUGGING_FACE_HUB_TOKEN', 'GITHUB_TOKEN']) assert.equal(key in seen.opts.env, false, key);
   assert.equal(seen.opts.env.HF_HOME, '/h');
+  assert.equal(seen.opts.env.HF_TOKEN_PATH, '/x', 'the login file the user chose stays findable');
 });
 
 test('on Windows tar is always System32 tar.exe (bsdtar reads zip), never a tar found first on PATH', () => {
@@ -879,8 +880,8 @@ test('makeDownloader passes an AbortSignal timeout and removes .part on error', 
     return { ok: false, status: 500, body: null };
   }, 5000);
   const part = path.join(cwd, 'file.part');
-  await assert.rejects(() => dl('https://example.invalid/a.bin', part), /download failed/);
-  assert.equal(gotInit.redirect, 'follow');
+  await assert.rejects(() => dl('https://github.com/o/r/releases/download/b/a.bin', part), /download failed/);
+  assert.equal(gotInit.redirect, 'manual');
   assert.ok(gotInit.signal instanceof AbortSignal);
   assert.equal(fs.existsSync(part), false);
 });

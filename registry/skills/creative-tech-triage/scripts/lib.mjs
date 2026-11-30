@@ -345,6 +345,9 @@ export function fileTarget(modelsDir, entry, file) {
  */
 export const targetKey = rel => rel.split('/').map(seg => seg.normalize('NFC').replace(/[. ]+$/, '')).join('/').toLowerCase();
 
+/** Top folders no model file may use: the downloader's metadata and convert-stack's output and work folders. */
+const RESERVED_ROOTS = new Set(['.cache', 'gguf', '.convert']);
+
 /** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
 const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
   && String(a.sha256).toLowerCase() === String(b.sha256).toLowerCase();
@@ -363,9 +366,11 @@ function validateTargets(stack, bad) {
         if (!isObject(f) || !isText(f.repo) || !isText(f.path)) continue;
         const { rel } = fileTarget('', entry, f);
         const key = targetKey(rel);
-        // The manifest sits at the modality root and `hf download` keeps its metadata in <local-dir>/.cache: no model file may land there.
-        if (key === 'manifest.json' || key.split('/')[0] === '.cache' || targetKey(f.path).split('/')[0] === '.cache') {
-          bad(`entry ${entry.id}: ${f.path} lands on a reserved path (the manifest or the downloader's .cache folder)`);
+        // The manifest sits at the modality root, `hf download` keeps its metadata in <local-dir>/.cache, and convert-stack writes
+        // converted.json, gguf/ and .convert/ (at the modality root or inside a repository folder): no model file may land there.
+        const own = targetKey(f.path);
+        if (key === 'manifest.json' || RESERVED_ROOTS.has(key.split('/')[0]) || RESERVED_ROOTS.has(own.split('/')[0]) || own === 'converted.json') {
+          bad(`entry ${entry.id}: ${f.path} lands on a reserved path (the manifest, converted.json, or the .cache, gguf or .convert folders)`);
           continue;
         }
         const first = seen.get(key);
@@ -1100,8 +1105,27 @@ const decodeOutput = buffer => (buffer.includes(0) ? buffer.toString('utf16le').
  * Run a command with no shell string and never through a Windows batch shim (`.cmd`/`.bat` are refused).
  * Result: `{ status: 'ok'|'missing'|'refused'|'timeout'|'error', code, out, stdout, reason? }`.
  */
-/** Environment keys never handed to a child process: Hugging Face and other access tokens (D24). */
-export const TOKEN_ENV = /(^|_)TOKEN(_PATH)?$/i;
+/** Environment keys never handed to a child process: Hugging Face and other access tokens (D24). Kept for readers; the runner uses an allow-list. */
+export const TOKEN_ENV = /(^|_)TOKEN$/i;
+
+/**
+ * The only variables uvx, tar and unzip inherit (matched without case on Windows). Nothing that can change which program, index,
+ * config, endpoint or library they load is passed: no HF_ENDPOINT, HF_HUB_*, HF_TOKEN, UV_*, PIP_*, PYTHON*, TAR_OPTIONS, UNZIP*,
+ * LD_PRELOAD, DYLD_* or NODE_OPTIONS. HF_HOME and HF_TOKEN_PATH stay so a login stored in a custom folder is still found.
+ */
+export const CHILD_ENV_ALLOW = [
+  'PATH', 'PATHEXT', 'SystemRoot', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
+  'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'USERNAME', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME',
+  'HF_HOME', 'HF_TOKEN_PATH', 'LANG', 'LC_ALL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy',
+];
+
+/** The child environment: the allow-listed variables of `env`, then the fixed quiet and offline settings. */
+export function buildChildEnv(env, platform) {
+  const win = platform === 'win32';
+  const allowed = new Set(CHILD_ENV_ALLOW.map(k => (win ? k.toLowerCase() : k)));
+  const out = Object.fromEntries(Object.entries(env).filter(([key, value]) => typeof value === 'string' && allowed.has(win ? key.toLowerCase() : key)));
+  return Object.assign(out, { NO_COLOR: '1', COREPACK_ENABLE_NETWORK: '0', DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1' });
+}
 
 /** Resolve a command: on Windows `tar` is always System32's bsdtar, which reads zip archives; everything else from PATH. */
 export function resolveCommand(cmd, env, platform) {
@@ -1110,13 +1134,7 @@ export function resolveCommand(cmd, env, platform) {
 }
 
 export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd, env, platform), spawnFn = spawn } = {}) {
-  const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !TOKEN_ENV.test(key)));
-  Object.assign(childEnv, {
-    NO_COLOR: '1',
-    COREPACK_ENABLE_NETWORK: '0',
-    DOTNET_NOLOGO: '1',
-    DOTNET_CLI_TELEMETRY_OPTOUT: '1',
-  });
+  const childEnv = buildChildEnv(env, platform);
   return (cmd, args, { timeoutMs }) => new Promise(resolveRun => {
     const file = resolve(cmd);
     if (!file) { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
@@ -1158,11 +1176,40 @@ export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd,
   });
 }
 
-/** Stream a download with a timeout signal, removing any partial destination file on failure. */
+/** Hosts a download may start on or be redirected to: GitHub release assets (github.com, then one of its two asset hosts). */
+export const DOWNLOAD_HOSTS = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
+/** Redirect hops a download may follow. */
+export const MAX_REDIRECTS = 5;
+
+/** The URL when it is plain https on an allowed host (default port, no credentials); otherwise throws. */
+function allowedDownloadUrl(raw, base) {
+  let url;
+  try { url = new URL(raw, base); } catch { throw new Error('download refused (the redirect is not a valid address)'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || !DOWNLOAD_HOSTS.has(url.hostname)) {
+    throw new Error(`download refused (${url.protocol}//${url.hostname} is not an allowed download host)`);
+  }
+  return url;
+}
+
+/**
+ * Stream a download with a timeout signal, removing any partial destination file on failure. Redirects are followed by hand: the first
+ * address and every hop must be https on DOWNLOAD_HOSTS, at most MAX_REDIRECTS hops, and a refused hop is never requested.
+ */
 export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30 * 60 * 1000) {
   return async (url, dest, { timeoutMs = defaultTimeoutMs } = {}) => {
     try {
-      const res = await fetchFn(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      const signal = AbortSignal.timeout(timeoutMs);
+      let current = allowedDownloadUrl(url);
+      let res;
+      for (let hops = 0; ; hops += 1) {
+        res = await fetchFn(current.href, { redirect: 'manual', signal });
+        if (![301, 302, 303, 307, 308].includes(res.status)) break;
+        try { await res.body?.cancel(); } catch { /* nothing to drain */ }
+        if (hops >= MAX_REDIRECTS) throw new Error('download refused (too many redirects)');
+        const location = res.headers?.get?.('location');
+        if (!location) throw new Error('download refused (a redirect without a location)');
+        current = allowedDownloadUrl(location, current);
+      }
       if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
       await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
     } catch (error) {

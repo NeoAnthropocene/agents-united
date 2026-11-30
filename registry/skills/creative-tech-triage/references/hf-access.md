@@ -36,6 +36,8 @@ It applies only when a needed repo is gated and no allowed ungated mirror serves
 - The agent never reads, prints, stores or passes a token. It never runs `hf auth token`, never passes `--token` or sets a token variable, and never copies the token file.
 - The token lives in the user's own Hugging Face folder, outside the project. It is never written to `media/project.json`, the sheet or any project file.
 - The record keeps only `hfLogin: true`. Not the token, not the user name.
+- Hugging Face files come through `hf download` (run by `uvx`), not through the script's own downloader, so the `hf` client alone decides which redirects it follows (for example to its CDN) and the script cannot restrict that from Node; only GitHub runtime archives go through the script's downloader, which allows redirects only to github.com, objects.githubusercontent.com and release-assets.githubusercontent.com over https, at most 5 hops.
+- `uvx`, `tar` and `unzip` get an allow-listed environment (PATH, system and profile folders, language, proxy, and `HF_HOME` and `HF_TOKEN_PATH` so a login in a custom folder still works). `HF_ENDPOINT`, `HF_HUB_*`, `HF_TOKEN`, `UV_*`, `PIP_*`, `PYTHON*`, `TAR_OPTIONS`, `UNZIP*`, `LD_PRELOAD`, `DYLD_*` and `NODE_OPTIONS` are never passed.
 - A 403 or "gated" error after sign-in means the user has not agreed yet, or waits for approval. Say so, link the page, and do not retry in a loop.
 - After a download that needed sign-in, mention once that `hf auth logout` removes the login.
 
