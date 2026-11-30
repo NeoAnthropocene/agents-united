@@ -230,7 +230,7 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 21, 15
 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
-| `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 26 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2, IMG-1, VID-1 |
+| `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 32 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2, IMG-1, VID-1 |
 
 ### Creative tech triage video stack, 2026-11-30 (Plan 053 VID-1)
 
