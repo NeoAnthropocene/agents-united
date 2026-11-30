@@ -15,7 +15,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
@@ -147,7 +147,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
           mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
           runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
-          ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames }),
+          ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames, fps: fit.fps, ...(fit.makerSize === false ? { makerSize: false } : {}) }),
         });
         done = true;
         break;
@@ -209,6 +209,7 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
     heads.length ? `licence heads-up: ${heads.join('; ')}` : null,
     use === 'company' ? 'company use: the copyright line is added' : null,
+    ...picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label))),
     verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
   card.description = `Open models make ${list(what)}; nothing leaves this computer and there is no per-use charge. ${second}.`;

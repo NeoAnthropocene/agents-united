@@ -25,7 +25,7 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  runMain, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey,
+  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey,
 } from './lib.mjs';
 import { pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
@@ -37,16 +37,12 @@ const INFO_TIMEOUT_MS = 60 * 1000;
 const UNPACK_TIMEOUT_MS = 10 * 60 * 1000;
 const VERSION = /^\d+(\.\d+){1,3}$/;
 const SIGN_IN = 'Sign in yourself in your own terminal with "hf auth login", accept the model terms on its Hugging Face page, then tell the lead so that hfLogin is recorded; this script never takes or passes a token.';
-const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 
 const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
 const refuse = message => ({ code: 2, out: '', err: `refused: ${message}\n` });
 const failed = (code, message) => ({ code, out: '', err: `${message}\n` });
 const ownerOf = repo => repo.split('/')[0];
 const posix = file => file.replace(/\\/g, '/');
-const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
-  && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
-
 const unique = items => [...new Set(items)];
 
 const HELP = `fetch-stack: download and verify the files of the picked option A entries.
@@ -507,7 +503,15 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
   return { files, assets, bytes, manifestFiles, manifestValid };
 }
 
-/** The links already below `dir` (not entered), as `{ name }` relative to it with forward slashes; a tree deeper than 32 levels is not listed past that. */
+/** Where a link points, as a path relative to the folder the link is in with forward slashes (a junction is stored absolute); null when it cannot be read. */
+function linkTarget(deps, link, folder) {
+  const raw = deps.readLink?.(link);
+  if (typeof raw !== 'string' || raw === '') return null;
+  const rel = path.isAbsolute(raw) ? path.relative(folder, (raw.startsWith('\\\\?\\') ? raw.slice(4) : raw)) : raw;
+  return posix(rel).replace(/\/+$/, '');
+}
+
+/** The links already below `dir` (not entered), as `{ name, target }` relative to it with forward slashes; a tree deeper than 32 levels is not listed past that. */
 function linksIn(deps, dir) {
   const found = [];
   const walk = (abs, rel, depth) => {
@@ -519,7 +523,7 @@ function linksIn(deps, dir) {
       const childRel = rel ? `${rel}/${name}` : name;
       let st;
       try { st = deps.lstat(child); } catch { continue; }
-      if (st.isSymbolicLink()) found.push({ name: childRel });
+      if (st.isSymbolicLink()) found.push({ name: childRel, target: linkTarget(deps, child, abs) });
       else if (st.isDirectory()) walk(child, childRel, depth + 1);
     }
   };
@@ -593,6 +597,18 @@ function writesThroughExisting(deps, dir, members) {
       try { st = deps.lstat(cursor); } catch { break; }
       if (st.isSymbolicLink()) return m.name;
     }
+  }
+  return null;
+}
+
+/** The first incoming symbolic link that would replace a folder already in `dir` (tar would not replace a folder with a link, and which of them wins is not the same everywhere). */
+function linkOverFolder(deps, dir, members) {
+  for (const m of members ?? []) {
+    if (m.type !== 'symbolic link') continue;
+    const segs = String(m.name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
+    try {
+      if (deps.lstat(path.join(dir, ...segs)).isDirectory()) return m.name;
+    } catch { /* not there */ }
   }
   return null;
 }
@@ -673,10 +689,12 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
     // List before unpacking: one unsafe member refuses the whole archive, which is deleted; nothing is unpacked (finding 1).
     const listed = await lister(archive);
     const through = listed?.error ? null : writesThroughExisting(deps, dir, listed?.members);
+    const overFolder = listed?.error ? null : linkOverFolder(deps, dir, listed?.members);
     const existingLinks = linksIn(deps, dir);
     const outside = linkInside(deps, dir);
     const problem = listed?.error ? `could not be listed (${listed.error})`
       : archiveProblem(listed?.members, existingLinks) ?? (through ? `${cleanLabel(through)} would be written through a link already in the folder` : null)
+        ?? (overFolder ? `${cleanLabel(overFolder)} is a link over a folder already there` : null)
         ?? (outside ? `the folder holds a link that points outside it (${cleanLabel(outside)})` : null);
     if (problem) {
       try { deps.unlink(archive); wrote = true; } catch { /* reported in the message */ }

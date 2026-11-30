@@ -66,7 +66,7 @@ export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
         if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
         return {
           addedFileBytes, verdict: apple ? 'fits-slow' : 'fits-offload', reason: null, pkg, device: o.device, build: o.build, needGiB, availableGiB: o.availableGiB,
-          downloadBytes: packageBytes(pkg), buildBytes: addedBuildBytes, diskNeedBytes, notes, clip: job.clip, frames: job.frames,
+          downloadBytes: packageBytes(pkg), buildBytes: addedBuildBytes, diskNeedBytes, notes, clip: job.clip, frames: job.frames, fps: job.fps, ...(job.makerSize === false ? { makerSize: false } : {}),
         };
       }
     }
@@ -76,8 +76,11 @@ export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
 
 /** Where a video pick runs, in the words of option A ("... with <model> <where>"). */
 export const videoWhere = p => (p.device === 'metal'
-  ? `on the Apple graphics chip, slowly with this runtime (${p.clip} per clip)`
-  : `on the graphics card, idle parts kept in system memory (${p.clip} per clip)`);
+  ? `on the Apple graphics chip, slowly with this runtime (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`
+  : `on the graphics card, idle parts kept in system memory (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`);
+
+/** The sentence option A adds when the picked clip size is below the sizes the model's maker supports (`makerSize: false` on the job). */
+export const belowMakerSentence = (p, name) => `the clip size ${String(p.clip).split(',')[0]} is smaller than the sizes the maker of ${name} supports, so quality may be lower (unverified)`;
 
 const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -95,6 +98,8 @@ export function validateVideoEntry(entry, bad) {
     for (const job of entry.jobs) {
       if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
       if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
+      if (!isCount(job.fps) || job.fps < 1) bad(`entry ${entry.id}: ${job.clip}: fps must be a positive whole number (the maker's sample_fps, passed as --fps)`);
+      if (job.makerSize !== undefined && job.makerSize !== false) bad(`entry ${entry.id}: ${job.clip}: makerSize must be false when present`);
       if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
         bad(`entry ${entry.id}: ${job.clip}: activationGiB must be a positive number`);
       }

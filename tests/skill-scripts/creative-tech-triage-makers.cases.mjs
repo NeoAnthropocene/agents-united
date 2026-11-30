@@ -551,7 +551,7 @@ test('review 3 (5): a model file may not take the manifest path or sit under the
   for (const file of ['sub/manifest.json', 'manifest.json.bak', '.cache2/x.gguf', 'sub/.cache/x.gguf']) assert.deepEqual(reserved(plainWith(file)), [], file);
   const makersWith = file => { const s = multiRepo(); fileOf(s, DUO, 0).path = file; return s; };
   assert.equal(reserved(makersWith('.cache/huggingface/x')).length, 1, 'hf download keeps its metadata under <local-dir>/.cache');
-  assert.deepEqual(reserved(makersWith('manifest.json')), [], 'a makers target sits in a repository folder, not at the modality root');
+  assert.equal(reserved(makersWith('manifest.json')).length, 1, 'a first segment of manifest.json is reserved in a repository folder too (it would make a folder where convert-stack or a reader expects a file)');
   const p = layoutProject(t, plainWith('manifest.json'));
   const run = await p.run(PLAIN);
   assert.equal(run.code, 1);

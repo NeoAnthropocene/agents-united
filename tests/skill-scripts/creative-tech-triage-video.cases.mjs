@@ -122,13 +122,13 @@ for (const [sheet, want] of Object.entries(EXPECTED)) {
 
 test('the picks carry the clip, its frame count and the memory the rule counted (worked by hand above)', async t => {
   const want = [
-    ['nvidia-24', T2V, { clip: '1280×720, about 5 s', frames: 81, entry: A14B_T, needGiB: 22.93, availableGiB: 24 }],
-    ['nvidia-24', I2V, { clip: '1280×720, about 5 s', frames: 81, entry: A14B_I, needGiB: 22.94, availableGiB: 24 }],
-    ['nvidia-8', T2V, { clip: '832×480, about 2 s', frames: 49, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
-    ['nvidia-12', T2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 10.43, availableGiB: 12 }],
-    ['nvidia-16', I2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 12.04, availableGiB: 16 }],
-    ['amd-8', I2V, { clip: '832×480, about 2 s', frames: 49, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
-    ['apple-silicon-16', T2V, { clip: '1280×704, about 5 s', frames: 121, entry: TI2V, needGiB: 9.83, availableGiB: 10.4 }],
+    ['nvidia-24', T2V, { clip: '1280×720, about 5 s', frames: 81, fps: 16, entry: A14B_T, needGiB: 22.93, availableGiB: 24 }],
+    ['nvidia-24', I2V, { clip: '1280×720, about 5 s', frames: 81, fps: 16, entry: A14B_I, needGiB: 22.94, availableGiB: 24 }],
+    ['nvidia-8', T2V, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
+    ['nvidia-12', T2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: TI2V, needGiB: 10.43, availableGiB: 12 }],
+    ['nvidia-16', I2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: TI2V, needGiB: 12.04, availableGiB: 16 }],
+    ['amd-8', I2V, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
+    ['apple-silicon-16', T2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: TI2V, needGiB: 9.83, availableGiB: 10.4 }],
   ];
   for (const [sheet, need, expect] of want) {
     const { result } = await run(t, sheet, need);
@@ -139,12 +139,71 @@ test('the picks carry the clip, its frame count and the memory the rule counted 
 
 test('the pick says in plain words what the clip is and where the parts sit', async t => {
   const nv = await run(t, 'nvidia-8', T2V);
-  assert.match(nv.result.options[0].description, /^Open models make video from a text prompt with Wan 2\.2 TI2V-5B on the graphics card, idle parts kept in system memory \(832×480, about 2 s per clip\);/);
+  assert.match(nv.result.options[0].description, /^Open models make video from a text prompt with Wan 2\.2 TI2V-5B on the graphics card, idle parts kept in system memory \(832×480, about 2 s per clip: 49 frames at 24 fps\);/);
   const hi = await run(t, 'nvidia-24', I2V);
-  assert.match(hi.result.options[0].description, /video from a still image with Wan 2\.2 A14B on the graphics card, idle parts kept in system memory \(1280×720, about 5 s per clip\)/);
+  assert.match(hi.result.options[0].description, /video from a still image with Wan 2\.2 A14B on the graphics card, idle parts kept in system memory \(1280×720, about 5 s per clip: 81 frames at 16 fps\)/);
   const mac = await run(t, 'apple-silicon-16', T2V);
-  assert.match(mac.result.options[0].description, /with Wan 2\.2 TI2V-5B on the Apple graphics chip, slowly with this runtime \(1280×704, about 5 s per clip\)/);
+  assert.match(mac.result.options[0].description, /with Wan 2\.2 TI2V-5B on the Apple graphics chip, slowly with this runtime \(1280×704, about 5 s per clip: 121 frames at 24 fps\)/);
   assert.match(mac.result.options[0].notes.join('\n'), /close other programs first/, 'free memory 6 GiB is below the 9.83 GiB the rule counted');
+});
+
+const BELOW_MAKER = /the clip size 832×480 is smaller than the sizes the maker of Wan 2\.2 TI2V-5B supports, so quality may be lower \(unverified\)/;
+
+test('the 8 GB TI2V-5B size 832×480 is below the maker sizes: the card says so wherever that job is offered, and only there', async t => {
+  for (const [sheet, need] of [['nvidia-8', T2V], ['nvidia-8', I2V], ['amd-8', I2V]]) {
+    const card = (await run(t, sheet, need)).result.options[0];
+    assert.match(card.description, BELOW_MAKER, sheet + ' ' + need);
+    assert.equal(card.picks[0].makerSize, false);
+  }
+  for (const [sheet, need] of [['nvidia-12', T2V], ['nvidia-16', I2V], ['nvidia-24', T2V], ['apple-silicon-16', T2V]]) {
+    const card = (await run(t, sheet, need)).result.options[0];
+    assert.doesNotMatch(card.description, /maker/, sheet + ' ' + need + ': a maker size is no reason to say it');
+    assert.equal(card.picks[0].makerSize, undefined);
+  }
+});
+
+test('the stack marks the one job below the maker sizes as data, and every job carries its frame rate with its source', () => {
+  const stack = readJson(VIDEO);
+  const flagged = stack.entries.flatMap(e => (e.jobs ?? []).filter(j => j.makerSize !== undefined).map(j => e.id + ' ' + j.clip + ' ' + j.makerSize));
+  assert.deepEqual(flagged, [TI2V + ' 832×480, about 2 s false']);
+  const fps = id => stack.entries.find(e => e.id === id).jobs.map(j => j.fps);
+  assert.deepEqual(fps(A14B_T), [16, 16]);
+  assert.deepEqual(fps(A14B_I), [16, 16]);
+  assert.deepEqual(fps(TI2V), [24, 24]);
+  assert.deepEqual(fps(W21), [16]);
+  const notes = stack.notes.join('\n');
+  assert.match(notes, /sample_fps/);
+  assert.match(notes, /--fps/);
+  assert.match(notes, /--video-frames/);
+  // a job's length in seconds follows from its frames and its rate
+  for (const e of stack.entries.filter(x => x.option === 'A')) {
+    for (const j of e.jobs) {
+      const seconds = j.frames / j.fps;
+      const stated = /about (\d) s/.exec(j.clip)[1];
+      assert.ok(Math.abs(seconds - Number(stated)) < 0.2, e.id + ' ' + j.clip + ': ' + seconds + ' s');
+    }
+  }
+});
+
+test('the video reference states the below-maker fact for 8 GB, the 1280×704 numbers computed by the rule, and the frame rate in the smoke test', () => {
+  const page = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url)), 'utf8');
+  assert.match(page, /832 × 480 is smaller than the sizes the maker of TI2V-5B supports \(1280 × 704 and 704 × 1280\)/);
+  assert.match(page, /9\.26 GiB[^.]*more than 8 GiB[^.]*no package at 1280 × 704 fits with the 720p allowance/);
+  assert.match(page, /extrapolation[^.]*not in the table/);
+  assert.match(page, /89 frames/);
+  assert.match(page, /--video-frames 33 --fps <16 for A14B and the 1\.3B model, 24 for the 5B model>/);
+});
+
+test('the stack validation wants a positive whole frame rate on every video job and a boolean makerSize', () => {
+  const mutate = (id, fn) => { const s = readJson(VIDEO); fn(s.entries.find(e => e.id === id)); return lib.validateStack(s).join(); };
+  for (const bad of [undefined, 0, -16, 1.5, '24', Number.NaN, null]) {
+    assert.match(mutate(TI2V, e => { if (bad === undefined) delete e.jobs[0].fps; else e.jobs[0].fps = bad; }), /fps must be a positive whole number/, String(bad));
+  }
+  assert.match(mutate(A14B_T, e => { delete e.jobs[1].fps; }), /832×480, about 5 s: fps must be a positive whole number/);
+  assert.match(mutate(W21, e => { delete e.jobs[0].fps; }), /fps must be a positive whole number/);
+  assert.match(mutate(TI2V, e => { e.jobs[1].makerSize = 'false'; }), /makerSize must be false when present/);
+  assert.match(mutate(TI2V, e => { e.jobs[1].makerSize = true; }), /makerSize must be false when present/);
+  assert.equal(mutate(TI2V, e => { e.jobs[1].fps = 24; }), '');
 });
 
 test('O2: the A14B sets are above 20 GB and ask their own go-ahead; both needs on the big card download two sets', async t => {
@@ -407,10 +466,10 @@ test('shipped video stack: one runtime pin, the same as the image stack; the fla
 test('shipped video stack: the jobs are ordered largest clip first, frames follow 4n+1, and the allowances are the estimates of the research', () => {
   const stack = readJson(VIDEO);
   const jobs = id => stack.entries.find(e => e.id === id).jobs;
-  assert.deepEqual(jobs(A14B_T), [{ clip: '1280×720, about 5 s', frames: 81, activationGiB: 5 }, { clip: '832×480, about 5 s', frames: 81, activationGiB: 3 }]);
+  assert.deepEqual(jobs(A14B_T), [{ clip: '1280×720, about 5 s', frames: 81, fps: 16, activationGiB: 5 }, { clip: '832×480, about 5 s', frames: 81, fps: 16, activationGiB: 3 }]);
   assert.deepEqual(jobs(A14B_I), jobs(A14B_T));
-  assert.deepEqual(jobs(TI2V), [{ clip: '1280×704, about 5 s', frames: 121, activationGiB: 5 }, { clip: '832×480, about 2 s', frames: 49, activationGiB: 2 }]);
-  assert.deepEqual(jobs(W21), [{ clip: '832×480, about 2 s', frames: 33, activationGiB: 2 }]);
+  assert.deepEqual(jobs(TI2V), [{ clip: '1280×704, about 5 s', frames: 121, fps: 24, activationGiB: 5 }, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, activationGiB: 2 }]);
+  assert.deepEqual(jobs(W21), [{ clip: '832×480, about 2 s', frames: 33, fps: 16, activationGiB: 2 }]);
   for (const e of stack.entries.filter(x => x.option === 'A')) for (const j of e.jobs) assert.equal((j.frames - 1) % 4, 0);
 });
 
