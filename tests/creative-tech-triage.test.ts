@@ -8,6 +8,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
     'tests/skill-scripts/creative-tech-triage-fetch.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-probe.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-sound.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-image.cases.mjs',
   ], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
   expect(run.status, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n')).toBe(0);
 }, 130000);

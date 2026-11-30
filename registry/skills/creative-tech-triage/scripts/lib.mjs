@@ -19,7 +19,24 @@ import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, res
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
 export const GENERATED_MARK = 'creative-tech-triage generated';
-export const NEEDS = ['music', 'music-vocals', 'sfx', 'speech', 'isolation'];
+/** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
+export const NEEDS_BY_MODALITY = {
+  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
+  image: ['image', 'image-edit'],
+};
+/** Every known need, across the modalities. */
+export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
+/** D26: pickle formats are never pinned or fetched (the one exception, TripoSR, belongs to the 3D stack and is not allowed here). */
+export const PICKLE_RE = /(\.(ckpt|pt|pth|pkl|pickle)|(^|\/)pytorch_model[^/]*\.bin)$/i;
+/** Runtime archives the fetch unpacks; anything else is refused before a download. */
+export const ARCHIVE_RE = /\.(zip|tar\.gz|tgz|tar\.xz)$/i;
+/** A path segment Windows would rename (a trailing dot or space), which could hide a pickle suffix. */
+const ALIAS_SEGMENT = /[. ]$/;
+const isDigest = v => typeof v === 'string' && HEX64.test(v);
+/** Whether a stack path is pickle once Windows has normalised each segment. */
+export const isPickle = p => PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
+/** The file slots a runtime loads together; with `offload` the diffusion model stays on the card and the rest in system memory. */
+export const SLOTS = ['diffusion_model', 'llm', 'vae'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -177,13 +194,14 @@ export function validateStack(stack) {
     if (!Array.isArray(runtime.builds)) { bad(`runtime ${runtime.id}: builds must be an array`); continue; }
     for (const b of runtime.builds) {
       if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
-        || !HEX64.test(String(b.sha256))) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
+        || !isDigest(b.sha256)) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
+      else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz, .tgz or .tar.xz archive`);
       if (b.minDriver !== undefined && (typeof b.minDriver !== 'string' || !/^\d+(?:\.\d+)*$/.test(b.minDriver))) {
         bad(`runtime ${runtime.id}: minDriver must be a numeric version`);
       }
       if (b.companion !== undefined) {
         const c = b.companion;
-        if (!isObject(c) || !isSafeSegment(c.asset) || !isCount(c.bytes) || !HEX64.test(String(c.sha256))) {
+        if (!isObject(c) || !isSafeSegment(c.asset) || !isCount(c.bytes) || !isDigest(c.sha256)) {
           bad(`runtime ${runtime.id}: companion needs safe asset, bytes and sha256`);
         }
       }
@@ -197,9 +215,16 @@ export function validateStack(stack) {
     if (!['A', 'B', 'C', 'D'].includes(entry.option)) bad(`entry ${entry.id}: option must be A, B, C or D`);
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
+    else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
+      bad(`entry ${entry.id}: a task is not a ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
+    }
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
-    if (entry.option === 'C' && (!isObject(entry.catalog) || !isText(entry.catalog.domain) || !isText(entry.catalog.entry))) {
-      bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry }`);
+    if (entry.option === 'C') {
+      const c = entry.catalog;
+      const has = key => isObject(c) && Object.hasOwn(c, key);
+      const one = has('entry') && isText(c.entry);
+      const many = has('entries') && Array.isArray(c.entries) && c.entries.length > 0 && c.entries.every(isText);
+      if (!isObject(c) || !isText(c.domain) || has('entry') === has('entries') || !(one || many)) bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry } or { domain, entries }`);
     }
   }
   return errors;
@@ -209,6 +234,8 @@ function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
   if (!isObject(entry.licence) || !isText(entry.licence.name)) bad(`entry ${entry.id}: licence needs a name`);
+  if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
+  if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (!Array.isArray(entry.packages) || entry.packages.length === 0) { bad(`entry ${entry.id}: packages must be a non-empty list`); return; }
   for (const pkg of entry.packages) {
     if (!isObject(pkg) || !isText(pkg.id) || !isText(pkg.precision) || !Array.isArray(pkg.files) || pkg.files.length === 0) {
@@ -216,9 +243,15 @@ function validateEntryA(entry, runtimes, bad) {
       continue;
     }
     for (const f of pkg.files) {
-      if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !HEX64.test(String(f.sha256))) {
+      if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !isDigest(f.sha256)) {
         bad(`entry ${entry.id}: a file needs repo, revision, path, bytes and a sha256`);
       }
+      if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
+      if (isObject(f) && isPickle(f.path)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
+      if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
+    }
+    if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
+      bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);
     }
   }
 }
@@ -226,7 +259,7 @@ function validateEntryA(entry, runtimes, bad) {
 // ------------------------------------------------------------------------------------------------ fit rules
 
 const LADDER = ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m'];
-const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q4_k_m: 4 };
+const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q5_0: 3, q4_k_m: 4, q4_k: 4, q4_0: 4 };
 const VENDORS = [['nvidia', /nvidia|geforce|rtx|quadro|tesla/i], ['amd', /amd|radeon/i], ['intel', /intel|arc/i]];
 const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
 
@@ -325,11 +358,36 @@ export function orderedPackages(entry, device) {
   if (list.some(p => p.precision !== 'f32')) list = list.filter(p => p.precision !== 'f32');
   if (precisions.has('f16')) list = list.filter(p => p.precision !== 'bf16');
   list = list.map((p, i) => ({ p, i })).sort((a, b) => RANK[a.p.precision] - RANK[b.p.precision] || a.i - b.i).map(x => x.p);
+  if (device === 'cpu' && entry.cpuPrefer !== undefined && Object.hasOwn(RANK, entry.cpuPrefer)) {
+    // Image models: on a processor the preferred rung (Q4) comes first; the higher rungs stay as a last resort.
+    const from = RANK[entry.cpuPrefer];
+    return [...list.filter(p => RANK[p.precision] >= from), ...list.filter(p => RANK[p.precision] < from)];
+  }
   if (device === 'cpu') {
     const top = list.filter(p => RANK[p.precision] === 0);
     return [...list.filter(p => RANK[p.precision] !== 0), ...top];
   }
   return list;
+}
+
+/** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
+export const isAllowedPrecision = (entry, pkg) => Object.hasOwn(RANK, pkg.precision)
+  && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
+
+const GPU_DEVICES = ['cuda', 'rocm', 'vulkan'];
+
+/**
+ * The split fit of D-image: with `offload` on a graphics card, the card holds the diffusion model x 1.25 + 1 GiB and system memory
+ * (total minus 4 GiB) holds the other files x 1.25. Returns the card need in GiB, or null when the split does not fit or does not apply.
+ */
+export function offloadNeedGiB(machine, entry, pkg, device, availableGiB) {
+  if (entry.offload !== true || !GPU_DEVICES.includes(device)) return null;
+  const diffusion = pkg.files.filter(f => f.slot === 'diffusion_model');
+  if (diffusion.length !== 1) return null;
+  const cardNeed = (diffusion[0].bytes / GIB) * 1.25 + 1;
+  const restNeed = ((packageBytes(pkg) - diffusion[0].bytes) / GIB) * 1.25;
+  if (cardNeed > availableGiB || restNeed > Math.max(0, machine.memoryGiB - 4)) return null;
+  return cardNeed;
 }
 
 /** Total bytes of a package. */
@@ -354,12 +412,14 @@ export function fitPackage(machine, runtime, entry, pkg) {
   if (options.length === 0) return { device: null, availableGiB: null, needGiB, verdict: 'no-fit', reason: 'no runtime build', build: null };
   let diskBlocked = false;
   for (const o of options) {
-    if (needGiB > o.availableGiB) continue;
+    const split = needGiB > o.availableGiB ? offloadNeedGiB(machine, entry, pkg, o.device, o.availableGiB) : null;
+    if (needGiB > o.availableGiB && split === null) continue;
     const diskNeedBytes = packageBytes(pkg) * 1.2 + buildBytes(o.build);
     if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes / GIB > machine.freeDiskGiB) {
       diskBlocked = true;
       continue;
     }
+    if (split !== null) return { device: o.device, availableGiB: o.availableGiB, needGiB: split, verdict: 'fits-offload', reason: null, build: o.build };
     return { device: o.device, availableGiB: o.availableGiB, needGiB, verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, build: o.build };
   }
   return {
@@ -382,9 +442,11 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
   if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
   let diskBlocked = false;
   for (const o of options) {
-    for (const pkg of orderedPackages(entry, o.device)) {
-      const needGiB = memoryNeedGiB(pkg);
-      if (needGiB > o.availableGiB) continue;
+    const tries = orderedPackages(entry, o.device).map(pkg => ({ pkg, split: false }));
+    if (entry.offload === true && GPU_DEVICES.includes(o.device)) tries.push(...orderedPackages(entry, o.device).map(pkg => ({ pkg, split: true })));
+    for (const { pkg, split } of tries) {
+      const needGiB = split ? offloadNeedGiB(machine, entry, pkg, o.device, o.availableGiB) : memoryNeedGiB(pkg);
+      if (needGiB === null || needGiB > o.availableGiB) continue;
       const bytes = packageBytes(pkg);
       const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
       const diskNeedBytes = bytes * 1.2 + addedBuildBytes;
@@ -393,7 +455,7 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
       if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
       return {
-        verdict: o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
+        verdict: split ? 'fits-offload' : o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
         needGiB, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes: addedBuildBytes, diskNeedBytes, notes,
       };
     }
