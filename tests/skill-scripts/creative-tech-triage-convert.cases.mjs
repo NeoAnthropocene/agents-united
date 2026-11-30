@@ -20,10 +20,11 @@ const APPROVED = { on: '2026-11-29', answeredBy: 'user' };
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 const entryOf = stack => stack.entries.find(e => e.id === T);
 const scriptBytes = file => Buffer.from(`fixture bytes for ${file}`);
-function approvalDigest(stack) {
-  const { convert, layout, runtime, id, packages } = entryOf(stack);
+function approvalDigest(stack, packageId = F16, deleteTargets = null) {
+  const { convert, layout, runtime, id, packages, makers } = entryOf(stack);
   const { name, commit } = stack.runtimes.find(r => r.id === runtime);
-  const approval = { runtime: { name, commit }, convert, layout, id, packages };
+  const { precision } = packages.find(p => p.id === packageId);
+  const approval = { runtime: { name, commit }, convert, layout, id, packages, makers, selected: { id: packageId, precision }, deleteTargets };
   const keys = new Set();
   JSON.stringify(approval, (key, value) => { keys.add(key); return value; });
   return sha(JSON.stringify(approval, [...keys].sort()));
@@ -38,7 +39,7 @@ const recordFor = (over = {}) => ({
  * A project with the originals fetched (stand-in files, a manifest with one folder per repository) and the fakes of uv, the
  * downloader and the converter. `go(extra, over)` runs the command line; the project and the store of hashes persist across runs.
  */
-function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '', projectName = 'proj' } = {}) {
+function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '', projectName = 'proj', approvedPackage = F16 } = {}) {
   const cwd = useDir(t);
   const stack = readJson(STACK);
   for (const script of entryOf(stack).convert.scripts) {
@@ -47,7 +48,10 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
   }
   if (editStack) editStack(stack);
   if (record.conversionApproved === APPROVED) {
-    record = { ...record, conversionApproved: { ...APPROVED, convertDigest: approvalDigest(stack) } };
+    const pkg = entryOf(stack).packages.find(p => p.id === approvedPackage);
+    const deleteTargets = record.deleteOriginalsApproved === APPROVED
+      ? [...new Set(pkg.files.map(f => lib.targetKey(lib.fileTarget('.', entryOf(stack), f).rel)))].sort() : null;
+    record = { ...record, conversionApproved: { ...APPROVED, convertDigest: approvalDigest(stack, approvedPackage, deleteTargets) } };
   }
   const entry = entryOf(stack);
   const stackFile = writeJson(cwd, 'stack.json', stack);
@@ -370,7 +374,7 @@ test('a full fake run for f16: commit-pinned scripts, hashed requirements, the v
 });
 
 test('a full fake run for q8_0: the F16 files first, then each quantized, both recorded', async t => {
-  const s = setup(t);
+  const s = setup(t, { approvedPackage: Q8 });
   const { run } = await s.go(['--package', Q8], {}, { sheet: false });
   assert.equal(run.code, 0, run.err);
   assert.equal(s.log.runEnv.length, 1 + s.names.length);
@@ -382,7 +386,7 @@ test('a full fake run for q8_0: the F16 files first, then each quantized, both r
   assert.deepEqual(Object.keys(record.packages).sort(), ['f16', 'q8_0']);
   assert.equal(record.packages.q8_0.files.length, s.names.length);
   for (const name of s.names) assert.ok(fs.existsSync(s.abs('gguf', 'q8_0', name)));
-  const q4 = setup(t);
+  const q4 = setup(t, { approvedPackage: 'trellis2_512_q4_0' });
   assert.equal((await q4.go(['--package', 'trellis2_512_q4_0'], {}, { sheet: false })).run.code, 0);
   assert.equal(q4.log.runEnv[1][1].at(-1), 'Q4_0');
 });
@@ -575,7 +579,7 @@ test('script bytes are verified on receipt and before every Python call', async 
     assert.ok(!fs.existsSync(s.runDir));
   }
   for (const after of ['pip', 'first quantization']) {
-    const s = setup(t);
+    const s = setup(t, { approvedPackage: Q8 });
     const delegate = s.build().deps.runEnv;
     const result = await s.go(['--package', Q8], { runEnv: async (cmd, args, opts) => {
       const ran = await delegate(cmd, args, opts);
@@ -603,7 +607,7 @@ test('a changed linked original fails verification before conversion', async t =
 });
 
 test('uv and Python receive exactly the private allowlisted environment', async t => {
-  const s = setup(t);
+  const s = setup(t, { approvedPackage: Q8 });
   const allowed = { PATH: '/fake/bin', SYSTEMROOT: 'system', WINDIR: 'win', COMSPEC: 'cmd', PATHEXT: '.EXE', LANG: 'C', LC_ALL: 'C' };
   const env = { ...allowed, HOME: 'parent', PYTHONPATH: 'parent', PIP_EXTRA_INDEX_URL: 'parent', UV_INDEX_URL: 'parent', OPENAI_API_KEY: 'fixture', HF_HOME: 'parent' };
   const { run, calls } = await s.go(['--package', Q8], { env }, { sheet: false });
@@ -624,7 +628,7 @@ test('uv and Python receive exactly the private allowlisted environment', async 
 });
 
 test('failed verification or publication restores the entire prior set and record', async t => {
-  const s = setup(t);
+  const s = setup(t, { approvedPackage: Q8 });
   const quant = ['--package', Q8];
   const go = over => s.go(quant, over, { sheet: false });
   assert.equal((await go({})).run.code, 0);
@@ -779,7 +783,7 @@ test('unexpected preflight, hard-link and converter failures have bounded exits'
 });
 
 test('a previous file that cannot be put back after a failed publish stays in the kept run folder, never deleted', async t => {
-  const s = setup(t);
+  const s = setup(t, { approvedPackage: Q8 });
   const quant = ['--package', Q8];
   assert.equal((await s.go(quant, {}, { sheet: false })).run.code, 0);
   const last = s.abs('gguf', 'q8_0', s.names.at(-1));
@@ -836,6 +840,9 @@ test('item 1: --delete-originals keeps a file that another entry row still lists
   const foreign = { ...shared, entry: 'other.entry', target: shared.target.toUpperCase() };
   manifest.files.push(foreign);
   writeJson(s.models, 'manifest.json', manifest);
+  const deleteTargets = manifest.files.slice(1, -1).map(r => lib.targetKey(r.target)).sort();
+  const conversionApproved = { ...APPROVED, convertDigest: approvalDigest(s.stack, F16, deleteTargets) };
+  writeJson(s.project, 'media/project.json', { triage: { '3d': recordFor({ conversionApproved, deleteOriginalsApproved: APPROVED }) } });
   const { run } = await s.go(['--delete-originals']);
   assert.equal(run.code, 0, run.err);
   assert.ok(fs.existsSync(s.abs(shared.target)), 'the shared file stays');
@@ -954,17 +961,22 @@ test('item 5: the free-disk figure counts what is written (F16, quantized, PyPI 
   for (const term of [/F16 output/, /PyPI/i, /heuristic/, /previous/i, /already on disk/]) assert.match(section, term);
 });
 
-test('item 6: proxy and certificate variables pass, nothing else does', async t => {
+test('item 6: proxy and certificate variables reach only the package installer, never uv venv or Python; nothing else passes', async t => {
   const names = ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE'];
   const extra = { ALL_PROXY: 'x', CURL_CA_BUNDLE: 'x', PIP_CERT: 'x', SSL_CERT_PATH: 'x', HTTPS_PROXY_X: 'x', HF_TOKEN: 'x' };
   const env = { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])), ...extra };
-  assert.deepEqual(convertStack.allowedEnv(env, 'linux'), { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])) });
-  assert.deepEqual(convertStack.allowedEnv({ Https_Proxy: 'p', Path: 'C:\\q', ALL_PROXY: 'x' }, 'win32'), { PATH: 'C:\\q', HTTPS_PROXY: 'p' });
+  assert.deepEqual(convertStack.allowedEnv(env, 'linux', { network: true }), { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])) });
+  assert.deepEqual(convertStack.allowedEnv(env, 'linux'), { PATH: '/fake/bin' });
+  assert.deepEqual(convertStack.allowedEnv({ Https_Proxy: 'p', Path: 'C:\\q', ALL_PROXY: 'x' }, 'win32', { network: true }), { PATH: 'C:\\q', HTTPS_PROXY: 'p' });
   const s = setup(t);
   const { run } = await s.go([], { env });
   assert.equal(run.code, 0, run.err);
-  for (const [, , opts] of [...s.log.uv, ...s.log.runEnv]) {
-    for (const n of names) assert.equal(opts.env[n], `v-${n}`);
+  const calls = [...s.log.uv, ...s.log.runEnv];
+  const installs = calls.filter(([, args]) => args[0] === 'pip' && args[1] === 'install');
+  assert.equal(installs.length, 1);
+  for (const [, args, opts] of calls) {
+    const installer = args[0] === 'pip' && args[1] === 'install';
+    for (const n of names) assert.equal(opts.env[n], installer ? `v-${n}` : undefined, `${n} ${args.slice(0, 2).join(' ')}`);
     for (const n of Object.keys(extra)) assert.ok(!(n in opts.env), n);
   }
 });
@@ -1121,7 +1133,7 @@ test('review 1.3 and the Windows layout: uv venv gets --no-config, python is ven
 });
 
 test('review 2.1: the input links are removed before the first quantization, and the quantizer gets no TRELLIS_MODELS', async t => {
-  const s = setup(t);
+  const s = setup(t, { approvedPackage: Q8 });
   const delegate = s.build().deps.runEnv;
   const seen = [];
   const { run } = await s.go(['--package', Q8], { runEnv: async (cmd, args, opts) => {
@@ -1133,7 +1145,7 @@ test('review 2.1: the input links are removed before the first quantization, and
   assert.equal(seen.length, 1 + s.names.length);
   for (const quantize of seen.slice(1)) assert.deepEqual(quantize, ['quantize_gguf.py', false, false]);
   // When the links cannot be removed, nothing more runs.
-  const stuck = setup(t);
+  const stuck = setup(t, { approvedPackage: Q8 });
   const r = await stuck.go(['--package', Q8], { removeTree: dir => { if (dir.endsWith('input')) throw new Error('busy'); fs.rmSync(dir, { recursive: true, force: true }); } }, { sheet: false });
   assert.equal(r.run.code, 4, r.run.err);
   assert.match(r.run.err, /input links could not be removed/);
@@ -1381,4 +1393,86 @@ test('untested behaviour named by the review: uv as a .cmd/.bat, links at .conve
   assert.equal(again.run.code, 0, again.run.err);
   assert.equal(fs.readFileSync(m.abs('converted.json'), 'utf8'), record);
   assert.ok(!present(m.runDir) && !present(m.abs('.convert')));
+});
+
+test('approval binds the chosen package, makers and exact deletion targets', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const preview = async extra => {
+    const { run } = await s.go(['--dry-run', ...extra], {}, { sheet: false });
+    assert.equal(run.code, 0, run.err);
+    return /approval digest: ([0-9a-f]{64})/.exec(run.out)[1];
+  };
+  const keep = await preview(['--package', F16]);
+  assert.notEqual(await preview(['--package', Q8]), keep);
+  assert.equal(await preview(['--sheet', sheetPath('nvidia-24')]), keep);
+  const deleting = await preview(['--delete-originals']);
+  assert.notEqual(deleting, keep);
+  const record = recordFor({ conversionApproved: { ...APPROVED, convertDigest: keep }, deleteOriginalsApproved: APPROVED });
+  writeJson(s.project, 'media/project.json', { triage: { '3d': record } });
+  for (const opts of [['--package', Q8], ['--delete-originals']]) {
+    assert.equal((await s.go(opts, {}, { sheet: false })).run.code, 2);
+  }
+  const manifest = readJson(s.abs('manifest.json'));
+  manifest.files.reverse();
+  writeJson(s.models, 'manifest.json', manifest);
+  assert.equal(await preview(['--delete-originals']), deleting);
+  manifest.files.push({ ...manifest.files[0], entry: 'other.entry' });
+  writeJson(s.models, 'manifest.json', manifest);
+  assert.notEqual(await preview(['--delete-originals']), deleting);
+  assert.equal(await preview([]), keep);
+  s.entry.makers.reverse();
+  writeJson(s.cwd, 'stack.json', s.stack);
+  assert.notEqual(await preview([]), keep);
+  assert.equal(s.log.fetch.length + s.log.uv.length + s.log.runEnv.length, 0);
+});
+
+test('a fresh record can preview conversion and deletion before either approval', async t => {
+  const record = recordFor();
+  delete record.conversionApproved;
+  const s = setup(t, { record });
+  const before = listing(s.cwd);
+  for (const extra of [[], ['--delete-originals']]) {
+    const { run, calls } = await s.go(['--dry-run', ...extra]);
+    assert.equal(run.code, 0, run.err);
+    assert.match(run.out, /approval digest: [a-f0-9]{64}/);
+    assert.deepEqual(listing(s.cwd), before);
+    assert.equal(calls.run.length + calls.download.length + s.log.fetch.length + s.log.uv.length + s.log.runEnv.length, 0);
+  }
+  for (const change of [{ pick: 'D' }, { answeredBy: 'timeout' }, { licenceAccepted: [] }]) {
+    await refused(t, { record: { ...record, ...change } }, ['--dry-run', '--delete-originals'], /D20|D22/);
+  }
+});
+
+test('unreadable conversion records and manifests refuse at preflight and before publish', async t => {
+  for (const name of ['converted.json', 'manifest.json']) {
+    for (const timing of ['preflight', 'before publish']) {
+      for (const fault of ['null', 'throw']) {
+        const s = setup(t);
+        const file = s.abs(name);
+        const createRecord = () => writeJson(s.models, name, { schema: convertStack.CONVERTED_SCHEMA, entry: T, runtimeCommit: s.stack.runtimes[0].commit, packages: {} });
+        if (name === 'converted.json' && timing === 'preflight') createRecord();
+        const { deps } = s.build();
+        let unreadable = timing === 'preflight';
+        const { run } = await s.go([], {
+          runEnv: async (cmd, args, opts) => {
+            const result = await deps.runEnv(cmd, args, opts);
+            if (cmd === s.python) {
+              if (name === 'converted.json') createRecord();
+              unreadable = true;
+            }
+            return result;
+          },
+          readText: path => {
+            if (path !== file || !unreadable) return deps.readText(path);
+            if (fault === 'null') return null;
+            throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+          },
+        });
+        assert.equal(run.code, timing === 'preflight' ? 2 : 4, [name, timing, fault, run.err].join(' '));
+        assert.ok(run.err.includes(name + ' exists but cannot be read; fix its permissions or move it aside'), run.err);
+        assert.ok(present(file) && !present(s.abs('gguf')) && !present(s.abs('.convert')));
+        if (timing === 'preflight') assert.equal(s.log.fetch.length + s.log.uv.length + s.log.runEnv.length, 0);
+      }
+    }
+  }
 });

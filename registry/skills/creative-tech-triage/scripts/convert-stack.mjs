@@ -54,8 +54,9 @@ const CONVERT_TIMEOUT_MS = 60 * 60 * 1000;
 const QUANTIZE_TIMEOUT_MS = 30 * 60 * 1000;
 const UV_URL = 'https://docs.astral.sh/uv/getting-started/installation/';
 const STATUS = 'recorded, not pinned';
-const ENV_ALLOW = ['PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'LANG', 'LC_ALL',
-  'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE'];
+const ENV_ALLOW = ['PATH', 'SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'LANG', 'LC_ALL'];
+/** Proxy and certificate variables: only the package installer gets them, so proxy credentials never reach fetched code. */
+const NETWORK_ENV = ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE'];
 const PRECISIONS = ['f16', 'q8_0', 'q4_0'];
 const QUANT_ARGS = { q8_0: 'Q8_0', q4_0: 'Q4_0' };
 const FETCH_TIMEOUT_MS = 2 * 60 * 1000;
@@ -99,6 +100,7 @@ const HELP = `convert-stack: convert the verified original files of a 3D option 
   node convert-stack.mjs --stack <json> --project <dir> --entry <id> [--package <id>] [--sheet <json>] [--dry-run]
                          [--delete-originals]
 
+Use --dry-run with the same --package, --sheet and --delete-originals options as the intended run. It prints the plan and approval digest for the selected package, precision and deletion targets.
 The maker's converter runs on this computer in a project-local Python environment made by uv; uv is never installed by this script.
 Exit codes: 0 done, 1 an input could not be loaded (the stack or the sheet file), or something failed unexpectedly with nothing of this run left on disk,
 2 refused (nothing was written), 3 a converted or fetched file did not verify and everything this run wrote was removed (nothing published changes),
@@ -120,9 +122,9 @@ export function originalPath(projectAbs, modelsDir, row, entry) {
 }
 
 /** The few parent variables a call may inherit (an allowlist; on Windows the names are matched without regard to case). */
-export function allowedEnv(env, platform) {
+export function allowedEnv(env, platform, { network = false } = {}) {
   const out = {};
-  for (const name of ENV_ALLOW) {
+  for (const name of network ? [...ENV_ALLOW, ...NETWORK_ENV] : ENV_ALLOW) {
     // Windows names have no case: one entry per name, under its upper-case spelling.
     if (platform === 'win32' && Object.hasOwn(out, name.toUpperCase())) continue;
     const key = platform === 'win32' ? Object.keys(env ?? {}).find(k => k.toUpperCase() === name.toUpperCase()) : name;
@@ -313,11 +315,12 @@ const canonical = v => (Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
   : isObject(v) ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v));
 /**
  * The digest the go-ahead is bound to: the runtime pin, the convert block and the layout block of the entry, the entry id and every
- * package (its files with repo, revision, path, bytes and sha256, its precision, its stages and loads).
+ * package, plus the makers, selected package and precision, and sorted target keys for deletion (null means keep originals).
  */
-export function convertDigest(entry, runtime) {
+export function convertDigest(entry, runtime, pkg = entry.packages[0], deleteTargets = null) {
   return crypto.createHash('sha256').update(canonical({
     runtime: { name: runtime.name, commit: runtime.commit }, convert: entry.convert, layout: entry.layout, id: entry.id, packages: entry.packages,
+    makers: entry.makers ?? null, selected: { id: pkg.id, precision: pkg.precision }, deleteTargets: deleteTargets && [...deleteTargets].sort(),
   })).digest('hex');
 }
 const sha256Bytes = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -328,8 +331,24 @@ const unique = list => [...new Set(list)];
 const rowTarget = row => (typeof row.target === 'string' && row.target !== '' ? row.target : row.path);
 
 /** The manifest of fetch-stack for the modality: `{ rows, text }`, or `{ error }`. */
+/**
+ * Read a file where only a missing file counts as absent: `{ text }` (null when it does not exist) or `{ error }` when it exists
+ * but cannot be read (deps.readText returns null for any read error, so the lstat decides).
+ */
+function readStrict(deps, file, name) {
+  let exists = false;
+  try { deps.lstat(file); exists = true; } catch (error) { if (error?.code !== 'ENOENT') exists = true; }
+  if (!exists) return { text: null };
+  let text = null;
+  try { text = deps.readText(file); } catch { text = null; }
+  if (text === null || text === undefined) return { error: `${name} exists but cannot be read; fix its permissions or move it aside` };
+  return { text };
+}
+
 function readManifest(deps, modelsDir, modality) {
-  const text = deps.readText(path.join(modelsDir, 'manifest.json'));
+  const strict = readStrict(deps, path.join(modelsDir, 'manifest.json'), 'manifest.json');
+  if (strict.error) return { error: strict.error };
+  const text = strict.text;
   if (text === null || text === undefined) return { error: 'no manifest of fetched files is in the project; run fetch-stack first' };
   let parsed;
   try { parsed = parseJson(text); } catch { return { error: 'the manifest media/models/3d/manifest.json is not valid JSON; run fetch-stack first' }; }
@@ -339,8 +358,10 @@ function readManifest(deps, modelsDir, modality) {
 
 /** Read the record of converted files; `{ record }` (an empty one when there is none yet) or `{ error }`. */
 function readConverted(deps, file, entry, commit) {
-  const text = deps.readText(file);
-  if (text === null || text === undefined) return { record: null, text: null };
+  const strict = readStrict(deps, file, 'converted.json');
+  if (strict.error) return { error: strict.error };
+  const text = strict.text;
+  if (text === null) return { record: null, text: null };
   if (text.trim() === '') return { error: 'converted.json is empty; move it aside and run again' };
   let parsed;
   try { parsed = parseJson(text); } catch { return { error: 'converted.json is not valid JSON; move it aside and run again' }; }
@@ -455,14 +476,12 @@ async function runInner(argv, deps, state) {
       return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
     }
   }
-  if (!approved(record.conversionApproved)) {
+  if (!opts['dry-run'] && !approved(record.conversionApproved)) {
     return refuse("the conversion has its own go-ahead (conversionApproved, answered by the user): the maker's converter runs on this computer in a project-local Python environment");
   }
-  if (opts['delete-originals'] && !approved(record.deleteOriginalsApproved)) {
+  if (!opts['dry-run'] && opts['delete-originals'] && !approved(record.deleteOriginalsApproved)) {
     return refuse('deleting the originals has its own go-ahead (deleteOriginalsApproved, answered by the user)');
   }
-
-  const digest = convertDigest(entry, runtime);
 
   // 4. uv.
   const uvPath = deps.resolve?.('uv');
@@ -490,6 +509,11 @@ async function runInner(argv, deps, state) {
   }
   // One entry per target: two rows of the package that name one file are hashed and deleted once.
   const distinct = originals.filter((o, i) => originals.findIndex(p => p.key === o.key) === i);
+  const keyed = row => isObject(row) && typeof rowTarget(row) === 'string';
+  const keep = !opts['delete-originals'];
+  const sharedKeys = new Set(keep ? [] : manifest.manifest.files.filter(r => keyed(r) && !mine(r)).map(r => targetKey(rowTarget(r))));
+  const deleteTargets = keep ? null : distinct.map(o => o.key).filter(key => !sharedKeys.has(key));
+  const digest = convertDigest(entry, runtime, pkg, deleteTargets);
   for (const { file, abs } of distinct) {
     const got = await hashIfThere(deps, abs);
     if (!got) return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} is missing; run fetch-stack first`);
@@ -577,7 +601,6 @@ async function runInner(argv, deps, state) {
   // The plan, in the words the user is told.
   const quantizeRuns = pkg.precision === 'f16' ? 0 : names.length;
   const minutes = convert.minutes.environment + convert.minutes.convertF16 + convert.minutes.quantizeEach * quantizeRuns;
-  const keep = !opts['delete-originals'];
   const planText = [
     `${entry.label}, package ${cleanLabel(pkg.id)} (${cleanLabel(pkg.precision)}): ${names.length} converted file(s) into ${rel(path.join(ggufDir, pkg.precision))}`,
     `- the maker's converter (${convert.scripts.length} scripts at commit ${runtime.commit.slice(0, 12)}) runs on this computer in a project-local Python environment made by uv, in a fresh private folder ${rel(convertDir)}/run-<id>, removed when the run ends; nothing is installed machine-wide`,
@@ -589,15 +612,14 @@ async function runInner(argv, deps, state) {
     `    - PyPI wheels, the installed environment and the uv cache: ${round2(environmentBytes / 1e9)} GB (heuristic: 3 x the PyPI download)`,
     `    - previous converted files kept while publishing: ${round2(previousBytes / 1e9)} GB (its size in converted.json, else what is on disk)`,
     '    - the originals are already on disk and are linked, not counted again',
-    `- the originals are linked, not copied (the links are removed as soon as the converter has finished), and ${keep ? 'stay in the project after the conversion (--delete-originals removes them)' : 'are removed after a successful conversion (your recorded yes)'}`,
-    `- approval digest: ${digest} (binds the runtime pin, the convert block, the layout, the entry id and every package: files, precision, stages and loads)`,
+    `- the originals are linked, not copied (the links are removed as soon as the converter has finished), and ${keep ? 'stay in the project after the conversion (--delete-originals removes them)' : 'are removed after a successful conversion except where another entry shares the target (requires a separate yes)'}`,
+    `- approval digest: ${digest} (binds the runtime pin, the convert block, the layout, the entry id and every package: files, precision, stages and loads, plus the makers, selected package and precision, and sorted deletion targets). Preview with the same --package, --sheet and --delete-originals options as the intended run.`,
     `- the converted files are recorded in ${rel(convertedFile)} (${STATUS}: a local conversion is not pinned by hash)`,
   ].join('\n');
   if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${planText}\n`, err: '' };
 
-  // The go-ahead is bound to the code that will run (the digest of the runtime pin, the convert block and the layout block).
   if (record.conversionApproved.convertDigest !== digest) {
-    return refuse('the stack changed since the go-ahead (the approval digest no longer matches); run --dry-run, read the plan again and give the go-ahead again');
+    return refuse('the plan or stack changed since the go-ahead (the approval digest no longer matches); run --dry-run, read the plan again and give the go-ahead again');
   }
 
   // A fresh private folder for this run; never reused.
@@ -619,9 +641,10 @@ async function runInner(argv, deps, state) {
   const tmpDir = path.join(runDir, 'tmp');
   const homeDir = path.join(runDir, 'home');
   const baseEnv = allowedEnv(deps.env, deps.platform);
+  const networkEnv = allowedEnv(deps.env, deps.platform, { network: true });
   // The quantizer is given no TRELLIS_MODELS: the originals are out of its reach (the input links are removed before it runs).
-  const envFor = (outDir, withModels = true) => ({
-    ...baseEnv, UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(runDir, 'uv-cache'),
+  const envFor = (outDir, withModels = true, network = false) => ({
+    ...(network ? networkEnv : baseEnv), UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_CACHE_DIR: path.join(runDir, 'uv-cache'),
     TMP: tmpDir, TEMP: tmpDir, TMPDIR: tmpDir, HOME: homeDir, USERPROFILE: homeDir, NO_COLOR: '1', PYTHONUNBUFFERED: '1',
     TRELLIS_FAMILY: 'trellis', ...(withModels ? { TRELLIS_MODELS: inputDir } : {}), TRELLIS_GGUF_OUT: outDir,
   });
@@ -753,7 +776,7 @@ async function runInner(argv, deps, state) {
   deps.mkdir(f16Out);
   const made = await deps.runEnv(uvPath, ['venv', '--no-config', '--no-python-downloads', envDir], { timeoutMs: VENV_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
   if (!ranOk(made)) return stop(`uv could not create the environment (${why(made)}); install a Python 3 yourself if none is on this computer, this script never installs one`);
-  const pip = await deps.runEnv(uvPath, ['pip', 'install', '--no-config', '--python', python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqFile], { timeoutMs: PIP_TIMEOUT_MS, env: envFor(f16Out), cwd: runDir });
+  const pip = await deps.runEnv(uvPath, ['pip', 'install', '--no-config', '--python', python, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:', '--index-url', 'https://pypi.org/simple', '-r', reqFile], { timeoutMs: PIP_TIMEOUT_MS, env: envFor(f16Out, true, true), cwd: runDir });
   if (!ranOk(pip)) return stop(`installing the pinned packages did not complete (${why(pip)}); nothing was converted`);
 
   // 11 and 12. Convert, then quantize, into this run's own output folders.
@@ -841,9 +864,13 @@ async function runInner(argv, deps, state) {
   }
 
   // Another run, or fetch-stack, may have written converted.json or manifest.json during the long conversion: stop, publish nothing.
-  const unchangedSinceStart = which => (which === 'manifest'
-    ? (deps.readText(manifestFile) ?? null) === startedWith.manifest
-    : (deps.readText(convertedFile) ?? null) === startedWith.converted);
+  const nowManifest = readStrict(deps, manifestFile, 'manifest.json');
+  const nowConverted = readStrict(deps, convertedFile, 'converted.json');
+  if (nowManifest.error || nowConverted.error) return stop(`${(nowManifest.error ?? nowConverted.error)}; nothing was published and the new output was removed`);
+  const unchangedSinceStart = which => {
+    const now = which === 'manifest' ? readStrict(deps, manifestFile, 'manifest.json') : readStrict(deps, convertedFile, 'converted.json');
+    return !now.error && now.text === (which === 'manifest' ? startedWith.manifest : startedWith.converted);
+  };
   if (!unchangedSinceStart('converted') || !unchangedSinceStart('manifest')) {
     return stop('converted.json or manifest.json changed while the conversion ran (another conversion or fetch-stack?); nothing was published and the new output was removed');
   }
@@ -929,12 +956,10 @@ async function runInner(argv, deps, state) {
     const deleted = new Set();
     const stuck = [];
     // Only rows with a text target are keyed; the others are left as they are and stay in the manifest.
-    const keyed = f => isObject(f) && typeof rowTarget(f) === 'string';
     const allRows = manifest.manifest.files;
-    const rows = allRows.filter(keyed);
     for (const { file, abs, key } of distinct) {
       // A file that a row of another entry still lists (the same target key) stays, with its rows.
-      if (rows.some(f => !mine(f) && targetKey(rowTarget(f)) === key)) { sharedKept.push(rel(abs)); continue; }
+      if (sharedKeys.has(key)) { sharedKept.push(rel(abs)); continue; }
       // Checked again right before the unlink: a link that appeared meanwhile is not followed.
       if (checkSafePath(deps, project.abs, abs, 'original')) { stuck.push(rel(abs)); continue; }
       if (unlinkQuiet(abs)) { deleted.add(key); removed.push(rel(abs)); } else stuck.push(rel(abs));
