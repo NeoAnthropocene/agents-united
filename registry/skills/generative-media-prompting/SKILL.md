@@ -36,7 +36,7 @@ Input: the model (a card under `references/models/`, or the stack entry's `promp
 ## Code & Config Exemplars
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model z-image-turbo -- -p "<expanded prompt>" -W 1024 -H 1024 --steps 8 --cfg-scale 1
+node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model z-image-turbo -- -p "<expanded prompt>" -W 1024 -H 1024 --steps 8 --cfg-scale 1 --sampling-method euler
 ```
 
 Read [examples/worked-example.md](examples/worked-example.md) for one expansion and one blocked command line.

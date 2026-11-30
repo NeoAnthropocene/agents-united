@@ -1,6 +1,6 @@
 # Sizes, multiples, frames and fps
 
-How to map placements to buckets, pick frame counts and fps, and look up sourced per-model numbers for the eight first-cut models.
+How to map placements to buckets, pick frame counts and fps, and look up sourced per-model numbers for every carded model.
 
 ## Placement-to-bucket rule
 

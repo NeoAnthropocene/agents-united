@@ -504,6 +504,30 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     expect(result.block, result.stdout).toEqual([]);
   });
 
+  // PRM-2 review: the new entries are pinned by behaviour, not only by the absence of a block on the recipe defaults.
+  it.each(['chroma', 'ernie-image', 'longcat-image'])('raises no warning on the defaults of recipe %s, and does not warn on a negative prompt at the recipe guidance', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card } = RECIPE_TO_CARD[id]!;
+    expect(checkModel(card, recipeArgs(recipe)).warn).toEqual([]);
+    expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
+  });
+
+  it('warns size-unusual for an ERNIE-Image size that keeps the multiple but is off the maker list, and blocks one off the multiple', () => {
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040']).warn).toContain('size-unusual');
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '848', '-H', '1264']).warn).not.toContain('size-unusual');
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1030']).block).toContain('size-multiple');
+  });
+
+  it('enforces no size multiple on Chroma and LongCat-Image, whose recipes and makers state none', () => {
+    for (const card of ['chroma', 'longcat-image']) expect(checkModel(card, ['-p', 'a lighthouse', '-W', '1000', '-H', '1000']).block, card).toEqual([]);
+  });
+
+  it('keeps the unmapped ERNIE-Image-Turbo recipe copy readable, cited by its card only (the checker does not cover Turbo)', () => {
+    const turbo = JSON.parse(fs.readFileSync(path.join(RECIPES, 'ernie-image-turbo.json'), 'utf8')) as Recipe;
+    expect(turbo.id).toBe('ernie-image-turbo');
+    expect(RECIPE_TO_CARD['ernie-image-turbo']).toBeUndefined();
+  });
+
   it.each(Object.keys(RECIPE_TO_CARD))('checks recipe %s when its size multiple or frame rule is broken (the checker takes the recipe constraints)', id => {
     const recipe = recipes().find(item => item.id === id)!;
     const { card, mode, extra } = RECIPE_TO_CARD[id]!;

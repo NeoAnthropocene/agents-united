@@ -9,7 +9,7 @@ This card covers the base model ERNIE-Image (the maker's SFT model) and, in sepa
 
 ## Prompt
 
-Write long, concrete natural-language descriptions: the maker's own example is a multi-sentence paragraph that states the shot type and camera height, where each subject sits in the frame, the ground and materials, the direction and quality of light, and the overall colour palette. The maker describes ERNIE-Image as strong on dense and layout-sensitive text, posters, comics, storyboards and multi-panel layouts, so describe each panel or text block and its position, and wrap exact words to render in quotation marks. Because stable-diffusion.cpp sends the prompt as typed, expand short requests yourself in that style before running (see `../expand-prompt.md`). Use English by default (D47); the maker publishes a Chinese benchmark as well, so a Chinese retry is a reasonable choice for Chinese text, shown with its English translation.
+Write long, concrete natural-language descriptions: the maker's own example is a multi-sentence paragraph that states the shot type and camera height, where each subject sits in the frame, the ground and materials, the direction and quality of light, and the overall colour palette. The maker describes ERNIE-Image as strong on dense and layout-sensitive text, posters, comics, storyboards and multi-panel layouts, so describe each panel or text block and its position, and wrap exact words to render in quotation marks. Because stable-diffusion.cpp sends the prompt as typed, expand short requests yourself in that style before running (see `../expand-prompt.md`). Use English by default (D47); the maker's card does not recommend Chinese prompts, so do not retry in Chinese.
 
 ## Negative prompt
 
@@ -19,7 +19,7 @@ Ignored on Turbo: the maker's Turbo guidance value and the recipe default are un
 
 ## Modes and phrasing
 
-- [t2i](../modes/t2i.md): pass `--diffusion-model`, `--llm` (the Ministral text encoder) and `--vae` (the FLUX.2 VAE), plus the size, step count and cfg value for the variant from Numbers. The runtime doc also names a `--offload-to-cpu` flag in its examples for small GPUs.
+- [t2i](../modes/t2i.md): pass `--diffusion-model`, `--llm` (the Ministral text encoder) and `--vae` (the FLUX.2 VAE), plus the size, step count and cfg value for the variant from Numbers. The runtime doc's examples also pass `--offload-to-cpu`, which the runtime's help describes as keeping the weights in RAM to save VRAM [S6].
 - Maker prompt enhancer (`use_pe` in the maker's Diffusers and SGLang examples): the maker says it pairs the model with a lightweight Prompt Enhancer that expands brief inputs into richer structured descriptions. The pinned runtime doc does not mention it and the recipe has no slot for it, so stable-diffusion.cpp does not run it. Do the expansion yourself and show it before batches as the Skill's rules say.
 
 ## Styles

@@ -141,6 +141,12 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     expect(rows.length).toBeGreaterThan(0);
     const defined = new Map([...sources.matchAll(/^- \[(S\d+)\] (.+)$/gm)].map(match => [match[1], match[2]]));
     for (const [id, line] of defined) expect(line, id).toMatch(/read 2026-\d\d-\d\d/);
+    // PRM-2 review: every web source names its commit or sha (or is the pinned runtime), and the card says what it left out.
+    for (const [id, line] of defined) {
+      const url = /https:\/\/\S+/.exec(line)?.[0];
+      if (url) expect(/[0-9a-f]{40}/.test(url) || /^https:\/\/(arxiv\.org|docs\.)/.test(url), `${id}: ${url} names no commit or sha`).toBe(true);
+    }
+    expect(sources, 'a "- Left out:" line').toMatch(/^- Left out: /m);
     // D50: every source was read first-hand by this work; no second-hand or unchecked source ships (PRM-1 review).
     expect(sources).not.toMatch(/via web search|not re-read|not re-checked|fb226da/i);
     expect(text()).not.toMatch(/not re-checked at master-1117-0d71f96/);

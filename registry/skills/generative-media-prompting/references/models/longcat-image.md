@@ -23,7 +23,7 @@ Active: the runtime recipe and doc use classifier-free guidance above unit scale
 ## Styles
 
 - Strong (maker claim): Chinese text rendering and photorealism, plus bilingual English and Chinese support.
-- Weak: not separately listed by the maker (unverified community claims about style biases are omitted).
+- Weak: not listed by the maker.
 
 ## Failures and fixes
 
@@ -31,14 +31,14 @@ Active: the runtime recipe and doc use classifier-free guidance above unit scale
 - Terse unexpanded prompts: the runtime runs no rewriter; expand before running.
 - Text-encoder mismatch: the doc says to use the matching text encoder and VAE for the chosen diffusion model variant; do not mix variants.
 - Pixel multiple: the maker and the recipe state none; stay with the sizes shown in Numbers.
-- `scripts/check-params.mjs` covers this model (card id `longcat-image`) with its general checks only (sizes given as positive whole numbers, flags with their values): it enforces no size multiple or bucket, because none is stated, and does not warn on a negative prompt, which this model uses.
+- `scripts/check-params.mjs` covers this model (card id `longcat-image`) with its general checks only (sizes given as positive whole numbers, flags with their values): it enforces no size multiple or bucket, because none is stated, and does not warn on a negative prompt, which this model uses, unless the run sets a guidance scale of one.
 
 ## Numbers
 
 | Setting | Value | Source |
 |---|---|---|
-| Steps | `50` (maker diffusers `num_inference_steps=50`); `20` in `longcat-image.json` and the `common.cpp` default; `docs/models/longcat_image.md` states no steps | [S1] [S2] [S3] [S4] [S5] [S6] |
-| CFG scale | `--cfg-scale 5.0` in `docs/models/longcat_image.md`; `cfg_scale: 4` in `longcat-image.json`; maker diffusers `guidance_scale=4.0` | [S1] [S2] [S4] [S5] |
+| Steps | `50` (maker diffusers `num_inference_steps=50`, [S2] [S4]); `20` in `longcat-image.json` [S5] and the `common.cpp` default [S6]; `docs/models/longcat_image.md` [S1] states no steps | [S1] [S2] [S4] [S5] [S6] |
+| CFG scale | `--cfg-scale 5.0` in `docs/models/longcat_image.md` [S1]; `cfg_scale: 4` in `longcat-image.json` [S5]; maker diffusers `guidance_scale=4.0` [S2] [S4]. The recipe follows the maker; start from the maker's value | [S1] [S2] [S4] [S5] |
 | Sampler | `--sampling-method euler` (`docs/models/longcat_image.md` and `longcat-image.json`) | [S1] [S5] |
 | Flow shift | `--flow-shift 3` in `docs/models/longcat_image.md`; the recipe lists `flow_shift` as a feature without a value; `common.cpp` default `auto` | [S1] [S5] [S6] |
 | Native and supported sizes | `1344x768` (maker diffusers example and `longcat-image.json` defaults, width by height); the runtime doc example gives no size | [S1] [S2] [S4] [S5] |
