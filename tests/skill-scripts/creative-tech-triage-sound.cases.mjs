@@ -91,10 +91,10 @@ for (const [sheet, expected] of Object.entries(TRANSCRIPTION_SHAPES)) {
     const cases = [
       { extra: [], entry: 'sound.a.phonon-2' },
       { extra: ['--language', 'de'], entry: 'sound.a.parakeet-tdt-0-6b-v3',
-        note: 'Phonon-2: skipped for speech recognition, it does not cover the language de' },
+        note: 'Phonon-2: skipped for speech to text, it does not cover the language de' },
       { extra: ['--language', 'tr'], entry: 'sound.a.qwen3-asr-0-6b' },
       { extra: ['--language', 'xx'], entry: null,
-        note: 'Phonon-2: skipped for speech recognition, it does not cover the language xx' },
+        note: 'Phonon-2: skipped for speech to text, it does not cover the language xx' },
     ];
     for (const { extra, entry, note } of cases) {
       const { result, calls } = await run(t, sheet, 'transcription', extra);
@@ -112,7 +112,7 @@ test('speech recognition skips a personal-use model for company use and offers i
   const company = await run(t, 'nvidia-24', 'transcription', ['--use', 'company'], stack);
   const personal = await run(t, 'nvidia-24', 'transcription', ['--use', 'personal'], stack);
   assert.deepEqual(company.result.options[0].picks, []);
-  assert.match(company.result.options[0].notes.join('\n'), /skipped for speech recognition, licence does not allow company use/);
+  assert.match(company.result.options[0].notes.join('\n'), /skipped for speech to text, licence does not allow company use/);
   assert.deepEqual(personal.result.options[0].picks.map(p => p.entry), ['sound.a.music-small']);
   for (const { calls } of [company, personal]) {
     assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
@@ -249,7 +249,7 @@ test('shipped sound stack: no printed card, note or ask-user field names a plan 
         const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, ...extra], deps);
         assert.equal(text.code, 0, text.err);
         if (need.includes('transcription')) {
-          assert.match(text.out, /speech recognition/);
+          assert.match(text.out, /speech to text/);
           assert.doesNotMatch(text.out, NEED_ID);
         }
         assert.doesNotMatch(text.out, STEP_ID, sheet + ' ' + need + ' (text)');
