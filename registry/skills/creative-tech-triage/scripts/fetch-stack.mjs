@@ -549,9 +549,15 @@ function linkInside(deps, dir) {
       try { st = deps.lstat(child); } catch { continue; }
       if (st.isSymbolicLink()) {
         let real = null;
-        try { real = deps.realpath(child); } catch { real = null; }
-        if (!real || !isInside(root, real)) return childRel;
-        continue;
+        let dangling = false;
+        try { real = deps.realpath(child); } catch (error) { dangling = error?.code === 'ENOENT'; }
+        if (real && isInside(root, real)) continue;
+        // A link whose target is not there yet (the other archive of the build brings it) passes when its target stays inside the folder by name;
+        // archiveProblem then resolves chains and cycles over these links together with the incoming ones.
+        const target = dangling ? linkTarget(deps, child, abs) : null;
+        const lexical = target ? path.relative(dir, path.resolve(abs, target)) : null;
+        if (lexical !== null && lexical !== '..' && !lexical.startsWith(`..${path.sep}`) && !path.isAbsolute(lexical)) continue;
+        return childRel;
       }
       if (st.isDirectory()) {
         const found = walk(child, childRel, depth + 1);
@@ -697,11 +703,15 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
         ?? (overFolder ? `${cleanLabel(overFolder)} is a link over a folder already there` : null)
         ?? (outside ? `the folder holds a link that points outside it (${cleanLabel(outside)})` : null);
     if (problem) {
-      try { deps.unlink(archive); wrote = true; } catch { /* reported in the message */ }
-      const at = kept.indexOf(item.asset);
-      if (at >= 0) kept.splice(at, 1);
-      removed.push(`${item.asset} (unsafe)`);
-      return { error: `${item.asset} holds an unsafe member (${problem}); the archive was removed and nothing was unpacked`, kept, removed, wrote };
+      // A refusal, so the run ends through the write-aware stop (exit 4 with what was kept and removed); a removal is recorded only when it happened.
+      let gone = false;
+      try { deps.unlink(archive); gone = true; wrote = true; } catch { /* reported in the message */ }
+      if (gone) {
+        const at = kept.indexOf(item.asset);
+        if (at >= 0) kept.splice(at, 1);
+        removed.push(`${item.asset} (unsafe)`);
+      }
+      return { refused: true, error: `${item.asset} holds an unsafe member (${problem}); ${gone ? 'the archive was removed' : 'could not remove the archive, so it is still in the folder'} and nothing was unpacked`, kept, removed, wrote };
     }
 
     const tool = unpackTool(build.os, item.asset);

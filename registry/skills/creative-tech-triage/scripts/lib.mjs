@@ -768,13 +768,13 @@ const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
  * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
  * A link passes only when it cannot make anything land outside the build folder:
  * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
- *   folder, does not pass through another link of the archive, and its own path holds no backslash;
+ *   folder once every link on its way is followed (a chain of links is fine, a cycle is not), and its own path holds no backslash;
  * - no member is written through a symbolic link (compared without case);
  * - a hard link names a regular file listed before it, spelled exactly (case included);
  * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
- * `existingLinks` are the links already on disk in the build folder (`{ name, target }`, relative to it); an incoming link may not chain
- * through one of them, and none of them may pass through an incoming link.
+ * `existingLinks` are the links already on disk in the build folder (`{ name, target }`, relative to it); they join the link graph, so
+ * a chain may run across archives and an existing link that the incoming links would turn outside the folder refuses the archive.
  */
 export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
@@ -803,34 +803,41 @@ export function archiveProblem(members, existingLinks = []) {
       continue;
     }
     if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
-    const resolved = segs.slice(0, -1);
-    for (const part of parts) {
-      if (part === '..') {
-        if (!resolved.length) return `${cleanLabel(m.name)} is a link that points outside the folder`;
-        resolved.pop();
-      } else resolved.push(part);
-    }
     symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
   }
-  const linkKeys = new Set([...existingLinks.map(l => foldKey(memberSegments(l.name))), ...symlinks.map(l => l.key)]);
-  for (const l of symlinks) {
-    // A target that passes through another link on the way could compose an escape (a/up -> .., a/esc -> up/..).
-    const walk = [...l.parent];
-    for (const part of l.parts) {
-      if (part === '..') walk.pop(); else walk.push(part);
-      if (walk.length && linkKeys.has(foldKey(walk))) return `${cleanLabel(l.name)} is a link whose target passes through another link`;
-    }
-  }
-  // An existing link whose target passes where an incoming link goes would change meaning once that link is written
-  // (a -> d1/d2/.. is d1 until d1/d2 becomes a link to ..).
-  const incoming = new Map(symlinks.map(l => [l.key, l.name]));
+  // The combined link graph: the links already in the folder and the archive's own. Each link is resolved component by component,
+  // following any link on the way (a chain such as libfoo.so -> libfoo.so.1 -> libfoo.so.1.2 or a versioned framework is fine), and
+  // must end inside the folder; a cycle or a step above the folder refuses the archive.
+  const graph = new Map();
   for (const l of existingLinks) {
     if (typeof l.target !== 'string' || l.target === '') continue;
-    const walk = memberSegments(l.name).slice(0, -1);
-    for (const part of l.target.replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.')) {
-      if (part === '..') walk.pop(); else walk.push(part);
-      if (walk.length && incoming.has(foldKey(walk))) return `${cleanLabel(incoming.get(foldKey(walk)))} is a link that an existing link of the folder passes through`;
+    const segs = memberSegments(l.name);
+    if (segs.length) graph.set(foldKey(segs), { name: l.name, parent: segs.slice(0, -1), parts: l.target.replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.') });
+  }
+  for (const l of symlinks) graph.set(l.key, l);
+  const follow = (parent, parts, visiting) => {
+    let cur = [...parent];
+    for (const part of parts) {
+      if (part === '..') {
+        if (!cur.length) return 'outside';
+        cur.pop();
+        continue;
+      }
+      cur.push(part);
+      const key = foldKey(cur);
+      const hit = graph.get(key);
+      if (!hit) continue;
+      if (visiting.has(key)) return 'cycle';
+      const next = follow(hit.parent, hit.parts, new Set([...visiting, key]));
+      if (typeof next === 'string') return next;
+      cur = next;
     }
+    return cur;
+  };
+  for (const [key, l] of graph) {
+    const result = follow(l.parent, l.parts, new Set([key]));
+    if (result === 'outside') return `${cleanLabel(l.name)} is a link that points outside the folder`;
+    if (result === 'cycle') return `${cleanLabel(l.name)} is a link in a cycle of links`;
   }
   for (const m of members) {
     const key = foldKey(memberSegments(m.name));
@@ -885,6 +892,39 @@ function zipExtras(extra) {
   return out;
 }
 
+/**
+ * One header's sizes with its Zip64 field applied: `fields` holds the 32-bit values (size, comp and, in the directory, offset); each
+ * 0xffffffff is replaced from the 0x0001 data in order (size, compressed size, offset). A local header carries both sizes whenever
+ * either is a sentinel. null when the field is missing, too short or holds a number that is not a safe integer.
+ */
+function zipEffective(fields, data, central) {
+  const out = { ...fields };
+  const order = central ? ['size', 'comp', 'offset'] : ['size', 'comp'];
+  const wanted = central ? order.filter(k => fields[k] === 0xffffffff) : (fields.size === 0xffffffff || fields.comp === 0xffffffff ? order : []);
+  if (!wanted.length) return out;
+  if (!data || data.length < wanted.length * 8) return null;
+  for (const [i, key] of wanted.entries()) {
+    const v = data.readBigUInt64LE(i * 8);
+    if (v > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    out[key] = Number(v);
+  }
+  return out;
+}
+
+/** True when a data descriptor (signed or unsigned, 4- or 8-byte sizes when the local header holds a Zip64 field) at `at` repeats the directory's CRC and sizes. */
+function zipDescriptorMatches(fd, at, crc, central, wide) {
+  const bytes = readAt(fd, at, 4 + 4 + (wide ? 16 : 8));
+  for (const start of [0, 4]) {
+    if (start === 4 && (bytes.length < 4 || bytes.readUInt32LE(0) !== 0x08074b50)) continue;
+    const need = start + 4 + (wide ? 16 : 8);
+    if (bytes.length < need) continue;
+    const comp = wide ? bytes.readBigUInt64LE(start + 4) : BigInt(bytes.readUInt32LE(start + 4));
+    const size = wide ? bytes.readBigUInt64LE(start + 12) : BigInt(bytes.readUInt32LE(start + 8));
+    if (bytes.readUInt32LE(start) === crc && comp === BigInt(central.comp) && size === BigInt(central.size)) return true;
+  }
+  return false;
+}
+
 /** The Zip64 end record and its locator, read at the 20 bytes before the end record. null: none there. A string: why it is refused. */
 function zipZip64(fd, eocdAbs, legacy) {
   if (eocdAbs < 20) return null;
@@ -892,10 +932,12 @@ function zipZip64(fd, eocdAbs, legacy) {
   if (loc.length < 20 || loc.readUInt32LE(0) !== 0x07064b50) return null;
   const where = Number(loc.readBigUInt64LE(8));
   if (loc.readUInt32LE(4) !== 0 || loc.readUInt32LE(16) !== 1) return 'a zip64 locator for more than one disk';
-  // The record sits directly before its locator and holds nothing but the fixed fields.
-  if (!Number.isSafeInteger(where) || where + 56 !== eocdAbs - 20) return 'a zip64 record that is not where its locator says';
+  // The record sits directly before its locator; its declared length (the fixed 44 bytes plus any extensible data) must fill the gap exactly.
+  if (!Number.isSafeInteger(where) || where < 0 || where + 56 > eocdAbs - 20) return 'a zip64 record that is not where its locator says';
   const z = readAt(fd, where, 56);
-  if (z.length < 56 || z.readUInt32LE(0) !== 0x06064b50 || z.readBigUInt64LE(4) !== 44n) return 'a zip64 record that is not the plain fixed one';
+  if (z.length < 56 || z.readUInt32LE(0) !== 0x06064b50) return 'a zip64 record that is not where its locator says';
+  const declared = z.readBigUInt64LE(4);
+  if (declared < 44n || declared > BigInt(Number.MAX_SAFE_INTEGER) || where + 12 + Number(declared) !== eocdAbs - 20) return 'a zip64 record with an invalid length';
   const count = Number(z.readBigUInt64LE(32));
   const cdSize = Number(z.readBigUInt64LE(40));
   const cdOffset = Number(z.readBigUInt64LE(48));
@@ -935,7 +977,8 @@ function listZip(file) {
     if (z64) {
       ({ count, cdSize, cdOffset } = z64);
       endStart = z64.start;
-    } else if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) return { error: 'it is not a readable zip (no zip64 locator)' };
+    } else if (cdSize === 0xffffffff || cdOffset === 0xffffffff) return { error: 'it is not a readable zip (no zip64 locator)' };
+    // Without a locator a count of 65535 is a literal count: the loop below must find exactly that many entries.
     if (!Number.isSafeInteger(cdOffset + cdSize) || cdOffset + cdSize !== endStart) return { error: 'it is not a readable zip (the directory does not end where the end record begins)' };
     const cd = readAt(fd, cdOffset, cdSize);
     const members = [];
@@ -956,13 +999,9 @@ function listZip(file) {
       const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
       if (!extras) return refuse(name, 'member with damaged or repeated extra fields');
       if (flags & 0x41) return refuse(name, 'encrypted member');
-      if (localOffset === 0xffffffff && extras.has(0x0001)) {
-        const z = extras.get(0x0001);
-        let p = 0;
-        if (cd.readUInt32LE(at + 24) === 0xffffffff) p += 8;
-        if (cd.readUInt32LE(at + 20) === 0xffffffff) p += 8;
-        localOffset = Number(z.readBigUInt64LE(p));
-      }
+      const central = zipEffective({ size: cd.readUInt32LE(at + 24), comp: cd.readUInt32LE(at + 20), offset: localOffset }, extras.get(0x0001), true);
+      if (!central) return refuse(name, 'member with unreadable zip64 sizes');
+      localOffset = central.offset;
       // The Unicode path is compared as bytes with the name; one that is too short to hold a path is refused.
       const unicodePath = extras.get(0x7075);
       if (unicodePath && (unicodePath.length < 5 || !unicodePath.subarray(5).equals(nameBytes))) return refuse(unicodePath.subarray(5).toString('utf8'), 'member whose two names differ');
@@ -982,15 +1021,24 @@ function listZip(file) {
       if (!localExtras) return refuse(name, 'member with damaged or repeated extra fields');
       const localUnicode = localExtras.get(0x7075);
       if (localUnicode && (localUnicode.length < 5 || !localUnicode.subarray(5).equals(nameBytes))) return refuse(localUnicode.subarray(5).toString('utf8'), 'member whose two names differ');
-      // Without a data descriptor the local header carries the sizes and the CRC, and they must be the directory's.
-      if (!(flags & 0x8) && (lh.readUInt32LE(14) !== cd.readUInt32LE(at + 16) || lh.readUInt32LE(18) !== cd.readUInt32LE(at + 20) || lh.readUInt32LE(22) !== cd.readUInt32LE(at + 24))) {
-        return refuse(name, 'member whose local header and directory entry differ in size or CRC');
+      const streamed = Boolean(flags & 0x8);
+      if (Boolean(lh.readUInt16LE(6) & 0x8) !== streamed) return refuse(name, 'member whose local header and directory entry disagree on the data descriptor flag');
+      const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+      if (type === 'symbolic link' && streamed) return refuse(name, 'link with a data descriptor');
+      if (streamed) {
+        if (!zipDescriptorMatches(fd, dataStart + central.comp, cd.readUInt32LE(at + 16), central, localExtras.has(0x0001))) return refuse(name, 'member whose data descriptor is missing or differs from the directory entry');
+      } else {
+        // Each header's sizes are resolved from its own Zip64 field before they are compared.
+        const local = zipEffective({ size: lh.readUInt32LE(22), comp: lh.readUInt32LE(18) }, localExtras.get(0x0001), false);
+        if (!local) return refuse(name, 'member with unreadable zip64 sizes');
+        if (lh.readUInt32LE(14) !== cd.readUInt32LE(at + 16) || local.size !== central.size || local.comp !== central.comp) {
+          return refuse(name, 'member whose local header and directory entry differ in size or CRC');
+        }
       }
       if (type === 'symbolic link') {
-        if (flags & 0x8) return refuse(name, 'link with a data descriptor');
-        const compressed = cd.readUInt32LE(at + 20);
+        const compressed = central.comp;
         if (compressed > 4096) return refuse(name, 'link with an oversized target');
-        const raw = readAt(fd, localOffset + 30 + localNameLen + localExtraLen, compressed);
+        const raw = readAt(fd, dataStart, compressed);
         let data = null;
         try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
         if (!data) return refuse(name, 'link stored in an unknown way');
@@ -1076,11 +1124,12 @@ async function listTarGz(file) {
     const type = String.fromCharCode(header[156]).replace('\0', '0');
     if (type === 'S') { broken = PAX_NAME_MESSAGE; return; }
     const meta = type === 'x' || type === 'g' || type === 'L' || type === 'K';
-    const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
+    const headerSize = tarSize(header);
+    const size = meta ? headerSize : (next.size ?? headerSize);
     if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
     const blocks = Math.ceil(size / 512) * 512;
     // Only a regular file has a payload that follows its header; for any other type readers ignore the size, so the bytes would be read as headers.
-    if (!meta && type !== '0' && type !== '7' && size !== 0) { broken = 'it is not a readable tar (a member that is not a regular file has a size)'; return; }
+    if (!meta && type !== '0' && type !== '7' && (headerSize !== 0 || (next.size ?? 0) !== 0)) { broken = 'it is not a readable tar (a member that is not a regular file has a size)'; return; }
     if (meta) {
       if (size > 1024 * 1024) { broken = 'it is not a readable tar (an oversized metadata header)'; return; }
       if (type !== 'g') {
@@ -1155,6 +1204,7 @@ async function listTarGz(file) {
     return { error: 'it is not a readable tar.gz' };
   }
   if (broken) return { error: broken };
+  if (pending.some(b => b !== 0)) return { error: 'it is not a readable tar (it ends in a partial header)' };
   if (skip > 0 || collect || seen.size > 0 || Object.keys(next).length > 0) return { error: 'it is not a readable tar (it ends inside a member)' };
   if (zeros === 0 && members.length === 0) return { error: 'it is not a readable tar (no members)' };
   return { members };

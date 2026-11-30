@@ -87,9 +87,10 @@ function makeZip(entries) {
     const l = { crc, comp: data.length, size: data.length, ...e.local };
     const c = { crc, comp: data.length, size: data.length, ...e.cd };
     const lh = Buffer.alloc(30);
-    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(e.flags ?? 0, 6); lh.writeUInt32LE(l.crc, 14);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(e.localFlags ?? e.flags ?? 0, 6); lh.writeUInt32LE(l.crc, 14);
     lh.writeUInt32LE(l.comp, 18); lh.writeUInt32LE(l.size, 22); lh.writeUInt16LE(local.length, 26); lh.writeUInt16LE(localExtra.length, 28);
-    locals.push(lh, local, localExtra, data);
+    const descriptor = e.descriptor ?? Buffer.alloc(0);
+    locals.push(lh, local, localExtra, data, descriptor);
     const ch = Buffer.alloc(46);
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(((e.madeBy ?? 3) << 8) | 20, 4);
@@ -98,7 +99,7 @@ function makeZip(entries) {
     ch.writeUInt32LE(((e.unixMode ?? ((e.name ?? '').endsWith('/') ? 0o40755 : 0o100644)) << 16) >>> 0, 38);
     ch.writeUInt32LE(offset, 42);
     centrals.push(ch, name, extra);
-    offset += 30 + local.length + localExtra.length + data.length;
+    offset += 30 + local.length + localExtra.length + data.length + descriptor.length;
   }
   const cd = Buffer.concat(centrals);
   const end = Buffer.alloc(22);
@@ -264,12 +265,12 @@ function withLinuxArchive(buf, asset = 'sd-test-linux-cpu.zip') {
   return { stack, asset };
 }
 
-test('1: fetch lists a runtime zip before unpacking and refuses an unsafe one whole: exit 3, the archive removed, nothing unpacked', async t => {
+test('1: fetch lists a runtime zip before unpacking and refuses an unsafe one whole: exit 4, the archive removed, nothing unpacked', async t => {
   const bad = makeZip([...SAFE_ZIP, { name: '../../escape.sh', data: 'x' }]);
   const { stack, asset } = withLinuxArchive(bad);
   const s = setup(t, { stack, archives: { [asset]: bad } });
   const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
-  assert.equal(res.code, 3, res.out + res.err);
+  assert.equal(res.code, 4, res.out + res.err);
   assert.match(res.err, /holds an unsafe member .*escape\.sh.*nothing was unpacked/);
   assert.deepEqual(s.unpack, [], 'no unpacker ran');
   const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/sd-test-linux-cpu');
@@ -579,15 +580,17 @@ test('review 2: a companion archive written through a link the first archive lef
     if (cmd === 'tar') {
       // Stand in for tar: create the link the main archive holds.
       const dir = args[args.indexOf('-C') + 1];
-      if (args[1].endsWith('main.tar.gz')) { fs.mkdirSync(path.join(dir, 'bin'), { recursive: true }); fs.symlinkSync('bin', path.join(dir, 'lib'), 'junction'); }
+      if (args[1].endsWith('main.tar.gz')) { fs.mkdirSync(path.join(dir, 'bin'), { recursive: true }); fs.symlinkSync(path.join(dir, 'bin'), path.join(dir, 'lib'), 'junction'); }
       unpacked.push(path.basename(args[1]));
       return ok();
     }
     return realRun(cmd, args, opts);
   };
   const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
-  assert.equal(res.code, 3, res.out + res.err);
+  assert.equal(res.code, 4, res.out + res.err);
   assert.match(res.err, /comp\.tar\.gz holds an unsafe member .*written through a link already in the folder/);
+  assert.match(res.err, /kept \(verified\): .*main\.tar\.gz/);
+  assert.match(res.err, /removed: comp\.tar\.gz \(unsafe\)/);
   assert.deepEqual(unpacked, ['main.tar.gz']);
 });
 
@@ -642,30 +645,54 @@ test('review 2: needs of a modality without a list are still fitted in one fixed
 
 const refusedList = listed => listed.error ?? lib.archiveProblem(listed.members);
 
-test('review 3 (1): a companion link that chains through a link the main archive left is refused, though it passes alone', async t => {
-  const main = makeTarGz([{ name: 'lib/', type: '5' }, { name: 'lib/x', data: 'x' }, { name: 'alias', type: '2', linkname: 'lib' }]);
-  const companion = makeTarGz([{ name: 'current', type: '2', linkname: 'alias' }]);
-  assert.equal(lib.archiveProblem((await lib.listArchive(writeArchive(t, 'alone.tar.gz', companion))).members), null, 'harmless on its own');
-  const stack = readJson(IMAGE);
-  const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
-  Object.assign(b, { asset: 'main.tar.gz', bytes: main.length, sha256: sha(main), companion: { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) } });
-  const s = setup(t, { stack, archives: { 'main.tar.gz': main, 'comp.tar.gz': companion } });
-  const unpacked = [];
-  const realRun = s.deps.run;
-  s.deps.run = async (cmd, args, opts) => {
-    if (cmd === 'tar') {
-      const dir = args[args.indexOf('-C') + 1];
-      if (args[1].endsWith('main.tar.gz')) { fs.mkdirSync(path.join(dir, 'lib'), { recursive: true }); fs.symlinkSync(path.join(dir, 'lib'), path.join(dir, 'alias'), 'junction'); }
-      unpacked.push(path.basename(args[1]));
-      return ok();
+const chainLayouts = [
+  [{ name: 'libfoo.so.1.2', data: 'lib' }, { name: 'libfoo.so.1', type: '2', linkname: 'libfoo.so.1.2' }, { name: 'libfoo.so', type: '2', linkname: 'libfoo.so.1' }],
+  [{ name: 'Versions/A/Foo', data: 'lib' }, { name: 'Versions/Current', type: '2', linkname: 'A' }, { name: 'Foo', type: '2', linkname: 'Versions/Current/Foo' }],
+];
+
+for (const [file, inner, outer] of chainLayouts) {
+  test('library links in one archive and split across main and companion: ' + outer.name, async t => {
+    const list = entries => lib.listArchive(writeArchive(t, 'layout.tar.gz', makeTarGz(entries)));
+    assert.equal(refusedList(await list([outer, inner, file])), null);
+    for (const [main, companion] of [[[file, inner], [outer]], [[outer], [inner, file]]]) {
+      const first = await list(main);
+      assert.equal(refusedList(first), null);
+      const existing = first.members.filter(m => m.type === 'symbolic link').map(m => ({ name: m.name, target: m.linkname }));
+      assert.equal(lib.archiveProblem((await list(companion)).members, existing), null);
     }
-    return realRun(cmd, args, opts);
-  };
-  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
-  assert.equal(res.code, 3, res.out + res.err);
-  assert.match(res.err, /comp\.tar\.gz holds an unsafe member .*current.*another link/);
-  assert.deepEqual(unpacked, ['main.tar.gz']);
-});
+  });
+}
+
+for (const [file, inner, outer] of chainLayouts) {
+  for (const [mainEntries, companionEntries] of [[[file, inner], [outer]], [[outer], [inner, file]]]) {
+    test('fetch accepts ' + outer.name + ' with ' + mainEntries.at(-1).name + ' in the main archive', async t => {
+      const main = makeTarGz(mainEntries);
+      const companion = makeTarGz(companionEntries);
+      const { stack } = withLinuxArchive(main, 'main.tar.gz');
+      const build = stack.runtimes[0].builds.find(b => b.asset === 'main.tar.gz');
+      build.companion = { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) };
+      const s = setup(t, { stack, archives: { 'main.tar.gz': main, 'comp.tar.gz': companion } });
+      const run = s.deps.run;
+      s.deps.run = async (cmd, args, opts) => {
+        if (cmd === 'tar' && args[1].endsWith('main.tar.gz')) {
+          const dir = args[args.indexOf('-C') + 1];
+          for (const entry of mainEntries) {
+            const dest = path.join(dir, entry.name);
+            fs.mkdirSync(path.dirname(dest), { recursive: true });
+            if (entry.type === '2') {
+              try { fs.symlinkSync(entry.linkname, dest, entry.name === 'Versions/Current' ? 'dir' : 'file'); }
+              catch (error) { if (error.code !== 'EPERM') throw error; t.skip('file symlinks require privileges'); return ok(); }
+            } else fs.writeFileSync(dest, entry.data);
+          }
+        }
+        return run(cmd, args, opts);
+      };
+      const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+      assert.equal(res.code, 0, res.err);
+      assert.deepEqual(s.unpack.map(([, , archive]) => path.basename(archive)), ['main.tar.gz', 'comp.tar.gz']);
+    });
+  }
+}
 
 test('review 3 (2): GNU sparse metadata and pax keys that name a file this listing does not apply refuse the archive', async t => {
   const cases = {
@@ -796,11 +823,10 @@ test('Antigravity 1: a directory, link or other non-file member with a size is r
 });
 
 test('Antigravity 2: a Zip64 end record is always read; a mismatch, an unexpected record, disk numbers, per-disk counts and a gap are refused', async t => {
-  const whole = makeZip([{ name: 'bin/ok', data: 'x' }, { name: '../../evil.sh', data: 'x' }]);
-  const end = whole.subarray(whole.length - 22);
-  const body = whole.subarray(0, end.readUInt32LE(16));
-  const cd = whole.subarray(end.readUInt32LE(16), end.readUInt32LE(16) + end.readUInt32LE(12));
-  const cd1Len = 46 + 'bin/ok'.length;
+  const clean = makeZip([{ name: 'bin/one', data: 'x' }, { name: 'bin/two', data: 'y' }]);
+  const end = clean.subarray(-22);
+  const body = clean.subarray(0, end.readUInt32LE(16));
+  const cd = clean.subarray(body.length, -22);
   const rec = ({ disk = 0, cdDisk = 0, onDisk, total, size, offset, recSize = 44n }) => {
     const r = Buffer.alloc(56);
     r.writeUInt32LE(0x06064b50, 0); r.writeBigUInt64LE(recSize, 4); r.writeUInt16LE(45, 12); r.writeUInt16LE(45, 14);
@@ -822,39 +848,34 @@ test('Antigravity 2: a Zip64 end record is always read; a mismatch, an unexpecte
   const SENT = { onDisk: 0xffff, total: 0xffff, size: 0xffffffff, offset: 0xffffffff };
   const z64At = body.length + cd.length;
   const full = { onDisk: 2, total: 2, size: cd.length, offset: body.length };
-  const build = ({ gap = 0, z = full, loc = z64At, locOver, legacy = SENT, legacyOver, recOver } = {}) => Buffer.concat([
-    body, cd, Buffer.alloc(gap), rec({ ...z, ...recOver }), locator(loc + gap, locOver), eocd({ ...legacy, ...legacyOver }),
+  const build = ({ gap = 0, extension = Buffer.alloc(0), loc = z64At, locOver, legacyOver, recOver } = {}) => Buffer.concat([
+    body, cd, Buffer.alloc(gap), rec({ ...full, recSize: 44n + BigInt(extension.length), ...recOver }), extension,
+    locator(loc + gap, locOver), eocd({ ...SENT, ...legacyOver }),
   ]);
-  // The attack: the 32-bit end record names a clean first entry, the Zip64 record the whole directory with the evil one.
-  const attack = Buffer.concat([body, cd, rec(full), locator(z64At), eocd({ onDisk: 1, total: 1, size: cd1Len, offset: body.length })]);
-  assert.ok(refusedList(await lib.listArchive(writeArchive(t, 'attack.zip', attack))), 'a Zip64 record behind a 32-bit end record that is no sentinel');
-  const good = await lib.listArchive(writeArchive(t, 'good.zip', build()));
-  assert.deepEqual(good.members?.map(m => m.name), ['bin/ok', '../../evil.sh'], 'a matching Zip64 archive is read through its Zip64 record');
-  assert.ok(refusedList(good), 'and its unsafe member refuses it');
-  const clean = makeZip([{ name: 'bin/ok', data: 'x' }]);
-  const cleanEnd = clean.subarray(clean.length - 22);
-  const cleanBody = clean.subarray(0, cleanEnd.readUInt32LE(16));
-  const cleanCd = clean.subarray(cleanEnd.readUInt32LE(16), clean.length - 22);
-  const cleanFull = { onDisk: 1, total: 1, size: cleanCd.length, offset: cleanBody.length };
-  const cleanZ = Buffer.concat([cleanBody, cleanCd, rec(cleanFull), locator(cleanBody.length + cleanCd.length), eocd(SENT)]);
-  assert.equal(refusedList(await lib.listArchive(writeArchive(t, 'clean.zip', cleanZ))), null, 'a clean Zip64 archive passes');
-  const variants = {
-    'a Zip64 disk number': build({ z: { ...full, disk: 1 } }),
-    'a Zip64 directory disk number': build({ z: { ...full, cdDisk: 1 } }),
-    'Zip64 entries on this disk unequal to the total': build({ z: { ...full, onDisk: 1 } }),
-    'a locator for more than one disk': build({ locOver: { disks: 2 } }),
-    'a locator on another disk': build({ locOver: { disk: 1 } }),
-    'a locator that points elsewhere': build({ loc: z64At - 8 }),
-    'a Zip64 record with extensible data': build({ recOver: { recSize: 50n } }),
-    'a 32-bit count that differs from the Zip64 count': build({ legacyOver: { total: 3, onDisk: 3 } }),
-    'a 32-bit offset that differs from the Zip64 offset': build({ legacyOver: { offset: 7 } }),
-    'bytes between the directory and the Zip64 record': build({ gap: 1 }),
-    'a 32-bit end record with a disk number': Buffer.concat([cleanBody, cleanCd, eocd({ disk: 1, onDisk: 1, total: 1, size: cleanCd.length, offset: cleanBody.length })]),
-    'a 32-bit end record with unequal counts': Buffer.concat([cleanBody, cleanCd, eocd({ onDisk: 0, total: 1, size: cleanCd.length, offset: cleanBody.length })]),
-    'bytes between the directory and a 32-bit end record': Buffer.concat([cleanBody, cleanCd, Buffer.alloc(3), eocd({ onDisk: 1, total: 1, size: cleanCd.length, offset: cleanBody.length })]),
-  };
-  for (const [what, buf] of Object.entries(variants)) assert.ok(refusedList(await lib.listArchive(writeArchive(t, 'v.zip', buf))), what);
-  assert.equal(refusedList(await lib.listArchive(writeArchive(t, 'plain.zip', clean))), null, 'a plain zip without Zip64 still passes');
+  const list = buf => lib.listArchive(writeArchive(t, 'end.zip', buf));
+  for (const [what, buf, reason] of [
+    ['record disk', build({ recOver: { disk: 1 } }), 'a zip64 record with a disk number or a count per disk'],
+    ['directory disk', build({ recOver: { cdDisk: 1 } }), 'a zip64 record with a disk number or a count per disk'],
+    ['per-disk count', build({ recOver: { onDisk: 1 } }), 'a zip64 record with a disk number or a count per disk'],
+    ['locator disks', build({ locOver: { disks: 2 } }), 'a zip64 locator for more than one disk'],
+    ['locator disk', build({ locOver: { disk: 1 } }), 'a zip64 locator for more than one disk'],
+    ['locator position', build({ loc: z64At - 8 }), 'a zip64 record that is not where its locator says'],
+    ['extension too short', build({ recOver: { recSize: 50n } }), 'a zip64 record with an invalid length'],
+    ['length below fixed fields', build({ recOver: { recSize: 43n } }), 'a zip64 record with an invalid length'],
+    ['unrepresentable length', build({ recOver: { recSize: 2n ** 63n } }), 'a zip64 record with an invalid length'],
+    ['unsignalled count mismatch', build({ legacyOver: { ...full, total: 1, onDisk: 1 } }), 'a 32-bit end record that disagrees with the zip64 record'],
+    ['offset mismatch', build({ legacyOver: { offset: 7 } }), 'a 32-bit end record that disagrees with the zip64 record'],
+    ['zip64 directory gap', build({ gap: 1 }), 'the directory does not end where the end record begins'],
+    ['classic disk', Buffer.concat([body, cd, eocd({ ...full, disk: 1 })]), 'it spans more than one disk'],
+    ['classic per-disk count', Buffer.concat([body, cd, eocd({ ...full, onDisk: 1 })]), 'the entries on this disk differ from the total'],
+    ['classic directory gap', Buffer.concat([body, cd, Buffer.alloc(3), end]), 'the directory does not end where the end record begins'],
+    ['short classic directory with maximum count', Buffer.concat([body, cd, eocd({ ...full, onDisk: 65535, total: 65535 })]), 'a broken directory entry'],
+  ]) {
+    assert.equal((await list(buf)).error, 'it is not a readable zip (' + reason + ')', what);
+  }
+  for (const buf of [clean, build(), build({ extension: Buffer.alloc(6) })]) {
+    assert.deepEqual((await list(buf)).members?.map(m => m.name), ['bin/one', 'bin/two']);
+  }
 });
 
 const extraField = (id, data) => {
@@ -907,15 +928,18 @@ test('Antigravity 4: a member whose metadata mixes a pax header with GNU long na
   assert.equal(refusedList(await lib.listArchive(writeArchive(t, 't.tar.gz', twoMembers))), null, 'a header per member is fine');
 });
 
-test('Antigravity 6: an incoming link that an existing link passes through, or one over an existing folder, is refused', async t => {
+test('Antigravity 6: existing links are resolved with incoming links, and a link over an existing folder is refused', async t => {
   const p = (members, links) => lib.archiveProblem(members, links);
   const sym = (name, linkname) => ({ name, type: 'symbolic link', linkname });
   assert.equal(p([sym('d1/d2', '..')], []), null, 'harmless alone');
-  assert.match(p([sym('d1/d2', '..')], [{ name: 'a', target: 'd1/d2/..' }]) ?? '', /existing link/, 'a link a -> d1/d2/.. would change meaning');
-  assert.ok(p([sym('d1/d2', '..')], [{ name: 'a', target: 'D1/D2' }]), 'compared without case');
-  assert.ok(p([sym('d1/d2', '..')], [{ name: 'sub/b', target: '../d1/d2/x' }]), 'a link in a folder');
+  assert.match(p([sym('d1/d2', '..')], [{ name: 'a', target: 'd1/d2/..' }]) ?? '', /outside/, 'a link a -> d1/d2/.. would step above the root');
+  assert.equal(p([sym('d1/d2', '..')], [{ name: 'a', target: 'D1/D2' }]), null, 'compared without case');
+  assert.equal(p([sym('d1/d2', '..')], [{ name: 'sub/b', target: '../d1/d2/x' }]), null, 'a link in a folder');
   assert.equal(p([sym('d1/d2', '..')], [{ name: 'a', target: 'other' }]), null, 'an unrelated link is harmless');
   assert.equal(p([sym('d1/d2', '..')], [{ name: 'a' }]), null, 'a link whose target is not known counts as unrelated for this rule');
+
+  assert.match(p([sym('one', 'two'), sym('two', 'one')]) ?? '', /cycle/);
+  assert.match(p([sym('one', 'two')], [{ name: 'two', target: 'one' }]) ?? '', /cycle/);
 
   const mainArchive = makeTarGz([{ name: 'bin/', type: '5' }]);
   const stackWith = companion => {
@@ -924,8 +948,15 @@ test('Antigravity 6: an incoming link that an existing link passes through, or o
     Object.assign(b, { asset: 'main.tar.gz', bytes: mainArchive.length, sha256: sha(mainArchive), companion: { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) } });
     return stack;
   };
-  const run = async (companion, prepare) => {
+  const run = async (companion, prepare, keepArchive = false) => {
     const s = setup(t, { stack: stackWith(companion), archives: { 'main.tar.gz': mainArchive, 'comp.tar.gz': companion } });
+    if (keepArchive) {
+      const unlink = s.deps.unlink;
+      s.deps.unlink = file => {
+        if (path.basename(file) === 'comp.tar.gz') throw new Error('busy');
+        unlink(file);
+      };
+    }
     const unpacked = [];
     const realRun = s.deps.run;
     s.deps.run = async (cmd, args, opts) => {
@@ -944,13 +975,18 @@ test('Antigravity 6: an incoming link that an existing link passes through, or o
     fs.mkdirSync(path.join(dir, 'd1/d2'), { recursive: true });
     fs.symlinkSync(path.join(dir, 'd1/d2'), path.join(dir, 'a'), 'junction');
   });
-  assert.equal(throughOther.res.code, 3, throughOther.res.out + throughOther.res.err);
-  assert.match(throughOther.res.err, /comp\.tar\.gz holds an unsafe member .*d1.d2.*existing link/);
+  assert.equal(throughOther.res.code, 4, throughOther.res.out + throughOther.res.err);
+  assert.match(throughOther.res.err, /comp\.tar\.gz holds an unsafe member .*d1.d2.*folder already/);
   assert.deepEqual(throughOther.unpacked, ['main.tar.gz']);
   const overFolder = await run(makeTarGz([{ name: 'lib', type: '2', linkname: 'bin' }]), dir => fs.mkdirSync(path.join(dir, 'lib'), { recursive: true }));
-  assert.equal(overFolder.res.code, 3, overFolder.res.out + overFolder.res.err);
+  assert.equal(overFolder.res.code, 4, overFolder.res.out + overFolder.res.err);
   assert.match(overFolder.res.err, /comp\.tar\.gz holds an unsafe member .*lib.*folder already/);
   assert.deepEqual(overFolder.unpacked, ['main.tar.gz']);
+  const busy = await run(makeTarGz([{ name: 'lib', type: '2', linkname: 'bin' }]), dir => fs.mkdirSync(path.join(dir, 'lib')), true);
+  assert.equal(busy.res.code, 4, busy.res.err);
+  assert.match(busy.res.err, /could not remove/);
+  assert.match(busy.res.err, /removed: none/);
+  assert.deepEqual(busy.unpacked, ['main.tar.gz']);
 });
 
 test('Antigravity 7: a target whose first segment is manifest.json or converted.json is reserved, and a stack path is checked as fetch-stack checks it', () => {
@@ -1005,6 +1041,83 @@ test('Antigravity 9: a zip entry that is encrypted, whose local and central size
   assert.ok(refusedList(await list({ name: 'bin/ok', data: 'x', cd: { comp: 9 } })), 'central size differs');
   assert.ok(refusedList(await list({ name: 'a.so', unixMode: 0o120777, data: 'a.so.0', local: { comp: 20 } })), 'a link whose local size is larger than the central one');
   assert.ok(refusedList(await list({ name: 'a.so', unixMode: 0o120777, data: 'a.so.0', flags: 0x8, local: { comp: 0, size: 0, crc: 0 } })), 'a link with a data descriptor');
-  assert.equal(refusedList(await list({ name: 'bin/ok', data: 'x', flags: 0x8, local: { comp: 0, size: 0, crc: 0 } })), null, 'a file with a data descriptor carries no sizes locally');
+  for (const signed of [false, true]) {
+    const entry = { name: 'bin/ok', data: 'x', flags: 8, local: { comp: 0, size: 0, crc: 0 }, descriptor: descriptor({ signed }) };
+    assert.equal(refusedList(await list(entry)), null, 'a streamed file with zero local sizes');
+  }
   assert.equal(refusedList(await list({ name: 'a.so', unixMode: 0o120777, data: 'a.so.0' })), null, 'a plain link passes');
+});
+
+function zip64Values(...values) {
+  const buf = Buffer.alloc(8 * values.length);
+  values.forEach((v, i) => buf.writeBigUInt64LE(BigInt(v), i * 8));
+  return extraField(1, buf);
+}
+
+function descriptor({ signed = true, wide = false, crc = zlib.crc32('x'), compressed = 1, size = 1 } = {}) {
+  const start = signed ? 4 : 0;
+  const buf = Buffer.alloc(start + (wide ? 20 : 12));
+  if (signed) buf.writeUInt32LE(0x08074b50);
+  buf.writeUInt32LE(crc, start);
+  if (wide) {
+    buf.writeBigUInt64LE(BigInt(compressed), start + 4);
+    buf.writeBigUInt64LE(BigInt(size), start + 12);
+  } else {
+    buf.writeUInt32LE(compressed, start + 4);
+    buf.writeUInt32LE(size, start + 8);
+  }
+  return buf;
+}
+
+test('Zip64 sizes come from each header independently', async t => {
+  const sent = { size: 0xffffffff, comp: 0xffffffff };
+  const list = fields => lib.listArchive(writeArchive(t, 'forced.zip', makeZip([{ name: 'x', data: 'x', ...fields }])));
+  for (const fields of [{ local: sent, localExtra: zip64Values(1, 1) }, { cd: sent, extra: zip64Values(1, 1) }]) {
+    assert.deepEqual((await list(fields)).members, [{ name: 'x', type: 'file' }]);
+  }
+  for (const [localSize, compressed] of [[2, 1], [1, 2]]) {
+    assert.match(refusedList(await list({ local: sent, cd: sent, localExtra: zip64Values(localSize, compressed), extra: zip64Values(1, 1) })), /differ in size or CRC/);
+  }
+  for (const fields of [{ local: sent }, { local: sent, localExtra: zip64Values(1) }, { cd: sent }, { cd: sent, extra: zip64Values(1) }]) {
+    assert.match(refusedList(await list(fields)), /zip64/i);
+  }
+});
+
+test('streamed zip entries require matching flags and a complete, matching descriptor', async t => {
+  const entry = { name: 'x', data: 'x', flags: 8, local: { crc: 0, size: 0, comp: 0 } };
+  const list = fields => lib.listArchive(writeArchive(t, 'stream.zip', makeZip([{ ...entry, ...fields }])));
+  for (const fields of [{ localFlags: 0 }, { flags: 0, localFlags: 8 }]) {
+    assert.match(refusedList(await list(fields)), /descriptor flag/);
+  }
+  for (const signed of [false, true]) {
+    for (const wide of [false, true]) {
+      const fields = wide ? { local: { crc: 0, size: 0xffffffff, comp: 0xffffffff }, localExtra: zip64Values(0, 0) } : {};
+      const bytes = descriptor({ signed, wide });
+      assert.equal(refusedList(await list({ ...fields, descriptor: bytes })), null);
+      for (const bad of [bytes.subarray(0, -1), ...[{ crc: 7 }, { compressed: 2 }, { size: 2 }].map(values => descriptor({ signed, wide, ...values }))]) {
+        assert.match(refusedList(await list({ ...fields, descriptor: bad })), /data descriptor/);
+      }
+    }
+  }
+  assert.match(refusedList(await list({})), /data descriptor/);
+  assert.match(refusedList(await list({ unixMode: 0o120777, descriptor: descriptor() })), /link with a data descriptor/);
+});
+
+test('a classic zip can contain exactly 65535 entries', async t => {
+  const entries = Array.from({ length: 65535 }, (_, i) => ({ name: String(i) }));
+  const listed = await lib.listArchive(writeArchive(t, 'classic.zip', makeZip(entries)));
+  assert.equal(listed.members?.length, entries.length, listed.error);
+  assert.equal(listed.members.at(-1).name, '65534');
+});
+
+test('a pax size of zero cannot mask a nonzero directory header size', async t => {
+  const pax = paxBody({ size: '0' });
+  const bytes = rawTarGz([rawHeader({ name: 'P', type: 'x', size: pax.length }), ...pad(pax), rawHeader({ name: 'dir', type: '5', size: 1 })]);
+  assert.match((await lib.listArchive(writeArchive(t, 'size.tar.gz', bytes))).error, /not a regular file/);
+});
+
+test('partial tar header at EOF allows only zero padding', async t => {
+  const list = tail => lib.listArchive(writeArchive(t, 'end.tar.gz', zlib.gzipSync(Buffer.concat([rawHeader({ name: 'one' }), tail]))));
+  assert.equal(refusedList(await list(Buffer.alloc(100))), null);
+  assert.match((await list(rawHeader({ name: 'two' }).subarray(0, 100))).error, /partial header/);
 });
