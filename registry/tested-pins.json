@@ -1904,6 +1904,74 @@
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
     },
     {
+      "id": "img2threejs",
+      "kind": "git-commit",
+      "name": "img2threejs/img2threejs",
+      "source": "https://github.com/img2threejs/img2threejs",
+      "pin": {
+        "commit": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6",
+        "publishedAt": "2026-11-05"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 3D-1 catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub tag v2.0.1 resolves to the recorded commit. Root LICENSE is Apache-2.0, also declared in SKILL.md and package.json. The recursive tree has no other licence or NOTICE file. Checked Forge, Grimoire, CLI and supporting documentation for additional headers. The runbook names a mesh exporter outside the pinned tree."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Reference-image coding route. Review changes to entry points, imports, built-in profiles and optional downloads on a bump."
+    },
+    {
+      "id": "polyhaven-public-api",
+      "kind": "git-commit",
+      "name": "Poly-Haven/Public-API",
+      "source": "https://github.com/Poly-Haven/Public-API",
+      "pin": {
+        "commit": "cd62b89dcc8a5e2d854a8670e36629259b437ac7",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "AGPL-3.0-only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "cd62b89dcc8a5e2d854a8670e36629259b437ac7"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 3D-1 catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Resolved cd62b89 with the GitHub API. At the full commit, LICENSE contains GNU AGPL v3 and package.json declares AGPL-3.0. ToS.md distinguishes CC0 assets from server code and governs live API use, including the identifying header and visible credit in §§2.4–2.5."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Pins the API terms for the in-house Poly Haven helper. The project downloads selected assets only. Re-read ToS.md and LICENSE on a bump."
+    },
+    {
       "id": "blockout",
       "kind": "git-commit",
       "name": "shrimbly/blockout",

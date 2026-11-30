@@ -1,0 +1,110 @@
+{
+  "https://api.polyhaven.com/assets?t=hdris": {
+    "contentType": "application/json",
+    "file": "assets-hdris.json"
+  },
+  "https://api.polyhaven.com/assets?t=hdris&c=studio": {
+    "contentType": "application/json",
+    "file": "assets-hdris-studio.json"
+  },
+  "https://api.polyhaven.com/files/studio_small": {
+    "contentType": "application/json",
+    "file": "files-studio_small.json"
+  },
+  "https://api.polyhaven.com/files/brick_wall": {
+    "contentType": "application/json",
+    "file": "files-brick_wall.json"
+  },
+  "https://api.polyhaven.com/files/ceramic_vase": {
+    "contentType": "application/json",
+    "file": "files-ceramic_vase.json"
+  },
+  "https://api.polyhaven.com/files/bad_include_model": {
+    "contentType": "application/json",
+    "file": "files-bad_include_model.json"
+  },
+  "https://api.polyhaven.com/files/abs_include_model": {
+    "contentType": "application/json",
+    "file": "files-abs_include_model.json"
+  },
+  "https://api.polyhaven.com/files/winabs_include_model": {
+    "contentType": "application/json",
+    "file": "files-winabs_include_model.json"
+  },
+  "https://api.polyhaven.com/files/bad_md5_hdri": {
+    "contentType": "application/json",
+    "file": "files-bad_md5_hdri.json"
+  },
+  "https://api.polyhaven.com/files/hdri_4k_only": {
+    "contentType": "application/json",
+    "file": "files-hdri_4k_only.json"
+  },
+  "https://api.polyhaven.com/files/huge_hdri": {
+    "contentType": "application/json",
+    "file": "files-huge_hdri.json"
+  },
+  "https://api.polyhaven.com/info/studio_small": {
+    "contentType": "application/json",
+    "file": "info-studio_small.json"
+  },
+  "https://api.polyhaven.com/info/brick_wall": {
+    "contentType": "application/json",
+    "file": "info-brick_wall.json"
+  },
+  "https://api.polyhaven.com/info/ceramic_vase": {
+    "contentType": "application/json",
+    "file": "info-ceramic_vase.json"
+  },
+  "https://api.polyhaven.com/info/hdri_4k_only": {
+    "contentType": "application/json",
+    "file": "info-hdri_4k_only.json"
+  },
+  "https://api.polyhaven.com/info/huge_hdri": {
+    "contentType": "application/json",
+    "file": "info-huge_hdri.json"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_1k.hdr": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/studio_small_1k.hdr"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_2k.hdr": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/studio_small_1k.hdr"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/hdri_4k_only_4k.hdr": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/studio_small_1k.hdr"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/hdri_4k_only_8k.hdr": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/studio_small_1k.hdr"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/huge_hdri_1k.hdr": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/studio_small_1k.hdr"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_diff_1k.jpg": {
+    "contentType": "image/jpeg",
+    "file": "blobs/brick_wall_diff_1k.jpg"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_arm_1k.jpg": {
+    "contentType": "image/jpeg",
+    "file": "blobs/brick_wall_arm_1k.jpg"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_nor_gl_1k.jpg": {
+    "contentType": "image/jpeg",
+    "file": "blobs/brick_wall_nor_gl_1k.jpg"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/ceramic_vase_1k.gltf": {
+    "contentType": "model/gltf+json",
+    "file": "blobs/ceramic_vase_1k.gltf"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/ceramic_vase.bin": {
+    "contentType": "application/octet-stream",
+    "file": "blobs/ceramic_vase.bin"
+  },
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/textures/ceramic_vase_diff_1k.jpg": {
+    "contentType": "image/jpeg",
+    "file": "blobs/ceramic_vase_diff_1k.jpg"
+  }
+}

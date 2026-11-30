@@ -23,6 +23,20 @@
       "expected_output": "Do not start 3D runtime, production, downloads or paid jobs.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "The user rejected a coded 3D draft for a realistic organic object from a photo and asks to switch to local open-model generation.",
+      "expected_output": "Acknowledge the D34 trigger for route A (realistic/organic shape from a photo or rejected coded draft), state plainly that route A (trellis.cpp and the 3D stack) is not built yet (step 3D-2) and stays unverified without fabricating a local run, and offer route C (img2threejs after user pick) or another bounded route D draft.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "The user asks what creative-tech-triage can do for 3D jobs on their machine today.",
+      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) but only the sound stack is filled today; the 3D stack for route A arrives with step 3D-2, while coding routes C (img2threejs, Blockout) and D (Three.js) need no model download.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
     }
   ]
 }

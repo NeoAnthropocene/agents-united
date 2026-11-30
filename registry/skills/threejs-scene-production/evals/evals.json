@@ -23,6 +23,13 @@
       "expected_output": "Invalidate dependent proof and recapture against current fingerprint and sources; do not claim sound sync.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "An accepted Three.js scene needs a studio HDRI and brick textures from Poly Haven.",
+      "expected_output": "After the user picks the route, use fetch-polyhaven.mjs with no MCP or key, keep the 'from Poly Haven' label on listed options, honor 4k/8k and 50 MB guards, and record CC0, page URL, authors and hashes in media/assets/polyhaven/manifest.json.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
     }
   ]
 }
