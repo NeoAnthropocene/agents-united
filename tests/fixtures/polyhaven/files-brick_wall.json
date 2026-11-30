@@ -1,0 +1,43 @@
+{
+  "Diffuse": {
+    "1k": {
+      "jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_diff_1k.jpg",
+        "size": 1,
+        "md5": "0cc175b9c0f1b6a831c399e269772661"
+      },
+      "exr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/brick_wall/brick_wall_diff_1k.exr",
+        "size": 1,
+        "md5": "0cc175b9c0f1b6a831c399e269772661"
+      }
+    }
+  },
+  "arm": {
+    "1k": {
+      "jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_arm_1k.jpg",
+        "size": 14,
+        "md5": "f96b697d7cb7938d525a2f31aaf161d0"
+      }
+    }
+  },
+  "nor_gl": {
+    "1k": {
+      "jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_nor_gl_1k.jpg",
+        "size": 26,
+        "md5": "c3fcd3d76192e4007dfb496cca67e13b"
+      }
+    }
+  },
+  "nor_dx": {
+    "1k": {
+      "jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall/brick_wall_nor_dx_1k.jpg",
+        "size": 26,
+        "md5": "c3fcd3d76192e4007dfb496cca67e13b"
+      }
+    }
+  }
+}

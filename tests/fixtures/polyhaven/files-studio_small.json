@@ -1,0 +1,23 @@
+{
+  "hdri": {
+    "1k": {
+      "hdr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_1k.hdr",
+        "size": 3,
+        "md5": "900150983cd24fb0d6963f7d28e17f72"
+      },
+      "exr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/1k/studio_small_1k.exr",
+        "size": 3,
+        "md5": "900150983cd24fb0d6963f7d28e17f72"
+      }
+    },
+    "2k": {
+      "hdr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_2k.hdr",
+        "size": 3,
+        "md5": "900150983cd24fb0d6963f7d28e17f72"
+      }
+    }
+  }
+}
