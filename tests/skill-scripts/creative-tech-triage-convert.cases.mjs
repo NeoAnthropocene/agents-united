@@ -577,3 +577,22 @@ test('the real runner: a fake exec gets an argument array, the env without secre
   assert.deepEqual((({ status, code }) => ({ status, code }))(await fail(Object.assign(new Error('x'), { code: 3 }))), { status: 'ok', code: 3 });
   assert.equal((await convertStack.makeEnvRunner({}, 'win32', exec)('C:\\x\\tool.cmd', [], { timeoutMs: 1 })).status, 'refused');
 });
+
+test('a manifest row whose target is not where fileTarget puts that file is refused before anything runs, even when the bytes there verify', async t => {
+  const s = setup(t);
+  const manifest = readJson(s.abs('manifest.json'));
+  const row = manifest.files.find(r => r.repo === 'ZhengPeng7/BiRefNet' && r.path === 'model.safetensors');
+  // Point BiRefNet's row at a copy placed in the DINOv3 repository folder, with BiRefNet's own size and hash.
+  row.target = `timm/vit_large_patch16_dinov3.lvd1689m/birefnet-copy/${row.path}`;
+  const planted = s.abs(...row.target.split('/'));
+  fs.mkdirSync(path.dirname(planted), { recursive: true });
+  fs.writeFileSync(planted, 'stand-in original');
+  s.store.set(planted, { bytes: row.bytes, sha256: row.sha256 });
+  writeJson(s.models, 'manifest.json', manifest);
+  const before = listing(s.cwd);
+  const { run, calls } = await s.go();
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, /^refused: the manifest gives model\.safetensors an unsafe location; run fetch-stack first/);
+  assert.deepEqual(listing(s.cwd), before);
+  assert.equal(calls.run.length + calls.download.length + s.log.runEnv.length + s.log.links.length, 0);
+});
