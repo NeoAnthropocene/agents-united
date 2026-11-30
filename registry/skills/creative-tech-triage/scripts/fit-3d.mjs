@@ -11,8 +11,11 @@
  *
  * Disk counts what the conversion holds at its peak: the maker's originals, the F16 conversion (the quantizer reads it) and, for
  * a lower precision, the quantized files: (originals + F16 + quantized) x 1.1 plus the runtime build. Devices, precision order and
- * the D26 floor are the shared rules of lib.mjs, except that an NVIDIA card older than the runtime's CUDA build (`OLD_NVIDIA`) is
- * sent to the Vulkan build.
+ * the D26 floor are the shared rules of lib.mjs, with one exception for NVIDIA cards. The pinned CUDA build is compiled for compute
+ * capability 7.5 and newer (CMAKE_CUDA_ARCHITECTURES "75;80;86;89;90;120" in .github/workflows/release.yml at the pinned commit).
+ * The System Specs sheet has no compute-capability field, only `gpus[].name`. So a card is sent to the CUDA build only when its
+ * name shows a generation that build covers (`CUDA_OK`). Any other NVIDIA card, older or not recognised, is sent to the Vulkan
+ * build with a note saying why, and gets no option A without Vulkan. The rule never guesses a generation.
  */
 import { GIB, buildBytes, deviceOptions, isAllowedPrecision, orderedPackages, packageBytes } from './lib.mjs';
 
@@ -24,8 +27,18 @@ const isText = v => typeof v === 'string' && v.trim() !== '';
 const isCount = v => Number.isInteger(v) && v >= 0;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const round2 = n => Math.round(n * 100) / 100;
-/** NVIDIA cards before Turing (Pascal, Volta): the pinned CUDA 13.1 build does not target them. */
-export const OLD_NVIDIA = /\b(?:GTX\s?10\d\d|GT\s?10\d\d|Titan\s?(?:X|Xp|V)\b|Quadro\s?(?:P|GV)\d|Tesla\s?(?:P|V)\d)/i;
+/**
+ * NVIDIA names whose generation the pinned CUDA build covers (compute 7.5, 8.0, 8.6, 8.9, 9.0, 12.0):
+ * - the RTX families (Turing to Blackwell);
+ * - GTX 16 (Turing);
+ * - Tesla T4;
+ * - A100, A40, A30, A10, A16, A2;
+ * - H100, H200, H20, H800;
+ * - L4, L40, L40S, L20.
+ * Data-centre Blackwell (B100, B200, compute 10.0) is not in the build and falls to Vulkan.
+ */
+export const CUDA_OK = /\bRTX\b|\bGTX\s?16\d\d\b|\bT4\b|\b(?:A(?:100|40|30|10|16|2)|H(?:100|200|20|800)|L(?:4|40S?|20))\b/i;
+const NOT_CUDA_NOTE = 'the card generation is not one the CUDA build covers, or cannot be read from its name, so the Vulkan build is used';
 
 /** Problems with the stage data of a 3D option A entry (empty when it is sound). */
 export function validate3dEntry(entry) {
@@ -86,12 +99,12 @@ export function conversionBytes(entry, pkg) {
 
 /** The devices of lib.mjs, with an NVIDIA card older than the CUDA build moved to the Vulkan build (or dropped without one). */
 export function devices3d(machine, runtime) {
-  const old = machine.gpu?.vendor === 'nvidia' && OLD_NVIDIA.test(String(machine.gpu.name));
+  const covered = machine.gpu?.vendor === 'nvidia' && CUDA_OK.test(String(machine.gpu.name));
   return deviceOptions(machine, runtime).flatMap(o => {
-    if (o.device !== 'cuda' || !old) return [o];
+    if (o.device !== 'cuda' || covered) return [o];
     const build = machine.backends?.vulkan === 'present'
       ? runtime.builds.find(b => b.os === o.build.os && b.arch === o.build.arch && b.backend === 'vulkan') : null;
-    return build ? [{ ...o, device: 'vulkan', backend: 'vulkan', build }] : [];
+    return build ? [{ ...o, device: 'vulkan', backend: 'vulkan', build, note: NOT_CUDA_NOTE }] : [];
   });
 }
 
@@ -113,7 +126,7 @@ export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, builds
       const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
       const diskNeedBytes = (bytes + conversionBytes(entry, pkg)) * DISK_FACTOR + addedBuildBytes;
       if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
-      const notes = [];
+      const notes = o.note ? [o.note] : [];
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < peakGiB) notes.push('close other programs first');
       if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
       return {

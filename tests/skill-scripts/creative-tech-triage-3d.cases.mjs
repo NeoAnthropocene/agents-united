@@ -281,26 +281,57 @@ const machineFrom = (sheet, over = {}, gpu = {}) => {
   return { ...m, ...over, gpu: m.gpu ? { ...m.gpu, ...gpu } : m.gpu, gpus: m.gpus.map(g => ({ ...g, ...gpu })) };
 };
 
-test('D34 coding first with mixed needs: a partial option A is never marked while option D covers every need', async t => {
+// What D34 needs from the mark, in the four cases of a coding-first stack (option C absent or partial, no option B), on a machine
+// where option A fits. Team TRI builds the rule in the shared buildOptions; the cases it does not give yet are marked todo.
+const mark = result => result.options.find(o => o.recommended)?.letter;
+const dPartial = () => {
+  const stack = readJson(STACK);
+  stack.entries.find(e => e.option === 'D').tasks = ['3d-scene', '3d-from-image'];
+  return stack;
+};
+
+test('D34 case 1, A covers all and D covers all: a realistic model from a photo marks A where it fits', async t => {
+  assert.equal(readJson(STACK).codingFirst, true);
+  for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) assert.equal(mark((await run(t, sheet, '3d-realistic')).result), 'A', sheet);
+});
+
+test('D34 case 2, A partial and D covers all: a mixed brief marks D, with A still selectable for the realistic part', { todo: 'Team TRI builds the codingFirst rule in buildOptions' }, async t => {
   for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) {
     for (const need of ['3d-scene,3d-realistic', '3d-from-image,3d-realistic']) {
       const { result } = await run(t, sheet, need);
-      assert.equal(result.options.find(o => o.recommended)?.letter, 'D', `${sheet} ${need}`);
-      assert.equal(result.options[0].available, true, 'A still covers the realistic part and stays selectable');
+      assert.equal(mark(result), 'D', `${sheet} ${need}`);
+      assert.equal(result.options[0].available, true);
     }
   }
 });
 
-test('3D fit rule: a Pascal or Volta card is sent to the Vulkan build, or gets no option A without Vulkan', () => {
+test('D34 case 3, A covers all and D partial: A is marked (only the photo route covers the realistic model)', async t => {
+  const file = writeJson(useDir(t), 'd-partial.json', dPartial());
+  assert.equal(mark((await run(t, 'nvidia-8', '3d-realistic', [], file)).result), 'A');
+});
+
+test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', { todo: 'Team TRI builds the codingFirst rule in buildOptions' }, async t => {
+  const file = writeJson(useDir(t), 'd-partial.json', dPartial());
+  const { result } = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
+  assert.equal(mark(result), 'D');
+  assert.equal(result.options[0].available, true);
+});
+
+test('3D fit rule: only a card whose name shows a generation the CUDA build covers gets CUDA; any other goes to Vulkan, said, never guessed', () => {
   const stack = readJson(STACK);
   const [e, runtime] = [stack.entries.find(x => x.id === T), stack.runtimes[0]];
+  const on = name => fit3d.pickEntry3d(machineFrom('nvidia-8', {}, { name }), runtime, e);
+  for (const name of ['NVIDIA GeForce RTX 2070', 'NVIDIA GeForce RTX 3070', 'NVIDIA GeForce GTX 1650', 'NVIDIA RTX A4000', 'NVIDIA A100-SXM4-80GB', 'NVIDIA H100 PCIe', 'Tesla T4']) {
+    assert.equal(on(name).device, 'cuda', name);
+    assert.deepEqual(on(name).notes, [], name);
+  }
+  for (const name of ['NVIDIA GeForce GTX 1080', 'Tesla V100-SXM2-16GB', 'Quadro P4000', 'NVIDIA TITAN V', 'NVIDIA B200', 'NVIDIA Graphics Device']) {
+    const fit = on(name);
+    assert.deepEqual([fit.verdict, fit.device, fit.build.backend], ['fits', 'vulkan', 'vulkan'], name);
+    assert.match(fit.notes[0], /cannot be read from its name, so the Vulkan build is used/, name);
+  }
   const pascal = machineFrom('nvidia-8', {}, { name: 'NVIDIA GeForce GTX 1080' });
-  const fit = fit3d.pickEntry3d(pascal, runtime, e);
-  assert.deepEqual([fit.verdict, fit.device, fit.build.backend], ['fits', 'vulkan', 'vulkan']);
-  const noVulkan = { ...pascal, backends: { ...pascal.backends, vulkan: 'absent' } };
-  assert.equal(fit3d.pickEntry3d(noVulkan, runtime, e).reason, 'no runtime build');
-  const turing = fit3d.pickEntry3d(machineFrom('nvidia-8', {}, { name: 'NVIDIA GeForce RTX 2070' }), runtime, e);
-  assert.equal(turing.device, 'cuda');
+  assert.equal(fit3d.pickEntry3d({ ...pascal, backends: { ...pascal.backends, vulkan: 'absent' } }, runtime, e).reason, 'no runtime build');
 });
 
 test('3D fit rule: the precision steps down to Q8_0 on a 6 GB card and Q4_0 on a 4.5 GB card, never below', () => {

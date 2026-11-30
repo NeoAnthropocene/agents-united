@@ -25,7 +25,7 @@ The runtime behind option A for 3D: a textured mesh made from one photo with Mic
 Sizes and SHA-256 values are in the stack and in `registry/tested-pins.json`. They come from the GitHub releases API digest fields. Nothing was downloaded.
 
 Not pinned:
-- the `cuda12` builds, for Pascal and Volta cards. The fit rule sends those cards (GTX 10, Titan X or V, Quadro P or GV, Tesla P or V) to the Vulkan build, or offers no option A when Vulkan is absent;
+- the `cuda12` builds, for Pascal and Volta cards. The CUDA build is compiled for compute 7.5 and newer (`CMAKE_CUDA_ARCHITECTURES` "75;80;86;89;90;120" in `.github/workflows/release.yml` at the pinned commit, read first-hand). The System Specs sheet has no compute-capability field, only `gpus[].name`, so the fit rule sends a card to CUDA only when its name shows a covered generation (RTX, GTX 16, T4, A100 class, H100 class, L4 class). Any other card, older or unknown, goes to the Vulkan build with a note, and gets no option A when Vulkan is absent. The rule never guesses;
 - the Trellis Studio app packages.
 
 The release has no processor-only build and no macOS build. The README's Apple M5 run was built from source, and building needs a compiler, which is a machine-wide install. So a computer without a supported graphics card, and every Mac, gets no option A.
