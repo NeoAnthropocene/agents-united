@@ -1981,7 +1981,7 @@
         "publishedAt": "2026-11-29"
       },
       "licence": {
-        "spdx": "MIT AND GPL-3.0-or-later"
+        "spdx": "MIT AND GPL-3.0-or-later AND Apache-2.0"
       },
       "usedBy": [
         {
@@ -2003,7 +2003,7 @@
       },
       "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Holds two GPL-3.0-or-later files (scripts/surge_host.py and scripts/surgefx_host.py), so a bump re-checks SPDX headers across all scripts; repository was one day old at pinning and is fast-moving, so a bump reads the CHANGELOG."
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Holds two GPL-3.0-or-later files (scripts/surge_host.py and scripts/surgefx_host.py), so a bump re-checks SPDX headers across all scripts; repository first commit 2026-11-02 (27 days old at pinning); the pinned v0.11.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
     },
     {
       "id": "sfx-skill",
@@ -2037,7 +2037,7 @@
       },
       "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Repository was one day old at pinning and is fast-moving, so a bump reads the CHANGELOG."
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Repository first commit 2026-11-22 (7 days old at pinning); the pinned v0.3.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
     }
   ],
   "exemptions": [

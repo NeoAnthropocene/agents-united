@@ -66,7 +66,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | marketingskills | coreyhaines31/marketingskills | 2bf95edb4ebd37198ab7fd18b99ba95c2145ec64 | current | MIT | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mattpocock-skills | mattpocock/skills | 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777 | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mengto-skills | MengTo/Skills | 93b6c196a1c0511128a82be7d23ed25f0e7a1d6b | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
-| music-skill | owoevan-dev/music-skill | 431c836883dabd5201dc1c0a7d1a9d3e291db629 | current | MIT AND GPL-3.0-or-later | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| music-skill | owoevan-dev/music-skill | 431c836883dabd5201dc1c0a7d1a9d3e291db629 | current | MIT AND GPL-3.0-or-later AND Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | product-launch-motion | AbubakrChan/product-launch-motion | edbfb105382f21507bad895d8b5f6e0faa67487c | current | MIT | 2026-10-21 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | reelforge | gongnyang/reelforge | 740bf70dc1f068734e054e922c0a602e50f69ebd | current | Apache-2.0 | 2026-07-30 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | saas-motion-kit | tugrawork-creator/saas-motion-kit | bc7a414d6b66ceb09dfaa511e6237f382571bc84 | current | MIT | 2026-10-04 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |

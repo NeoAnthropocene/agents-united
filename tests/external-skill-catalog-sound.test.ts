@@ -113,7 +113,7 @@ describe('entries/sound.json', () => {
     if (music) {
       const resolved = resolveLicence(music);
       expect(resolved.licenceClass).toBe('file-level-copyleft');
-      expect(resolved.licence).toBe('MIT AND GPL-3.0-or-later');
+      expect(resolved.licence).toBe('MIT AND GPL-3.0-or-later AND Apache-2.0');
       expect(resolved.licenceFile).toBe('LICENSE');
       expect(music.licenceNote).toContain('scripts/surge_host.py');
       expect(music.licenceNote).toContain('scripts/surgefx_host.py');
@@ -211,5 +211,46 @@ describe('research caution carried with the licence line', () => {
     expect(byId['owoevan/music-production']).toMatch(/Caution: the repository is days old/);
     expect(byId['owoevan/sound-effects']).toMatch(/Caution: the repository is days old/);
     expect(byId['owoevan/sound-effects']).toMatch(/younger than the month/);
+  });
+});
+
+describe('review of SND-2 (Codex): exact folders, required files, notices and the full licence', () => {
+  const read = (p: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), p), 'utf8'));
+  const entries = read('registry/skills/external-skill-catalog/entries/sound.json').entries as Array<Record<string, any>>;
+  const byId = Object.fromEntries(entries.map(e => [e.id, e]));
+  const music = byId['owoevan/music-production'];
+  const sfx = byId['owoevan/sound-effects'];
+
+  it('points each entry at its source and Skill folder', () => {
+    expect([music.source, music.path]).toEqual(['music-skill', 'skills/music-production']);
+    expect([sfx.source, sfx.path]).toEqual(['sfx-skill', 'skills/sound-effects']);
+  });
+
+  it('fetches the files each Skill needs to run, with its licences', () => {
+    for (const p of ['SKILL.md', 'LICENSE', 'LICENSES/', 'requirements.txt', 'references/', 'scripts/', 'assets/']) {
+      expect(music.fetch, `music fetch ${p}`).toContain(p);
+    }
+    for (const p of ['SKILL.md', 'LICENSE', 'LICENSES/', 'requirements.txt', 'references/', 'scripts/', 'examples/', 'assets/']) {
+      expect(sfx.fetch, `sfx fetch ${p}`).toContain(p);
+    }
+  });
+
+  it('lists both GPL hosts, the setup scripts and the network module before running', () => {
+    for (const p of ['scripts/surge_host.py', 'scripts/surgefx_host.py', 'scripts/bootstrap.py', 'scripts/fetch_soundbanks.py', 'scripts/studio.py']) {
+      expect(music.scripts.readBeforeRun, p).toContain(p);
+    }
+    for (const p of ['scripts/sfx.py', 'scripts/sfxlib/fsd50k.py', 'scripts/sfxlib/mpbridge.py']) {
+      expect(sfx.scripts.readBeforeRun, p).toContain(p);
+    }
+  });
+
+  it('names the Apache-2.0 assets in the licence and keeps the root third-party notices', () => {
+    expect(music.licence).toBe('MIT AND GPL-3.0-or-later AND Apache-2.0');
+    expect(music.licenceNote).toMatch(/THIRD_PARTY\.md at the repository root/);
+    expect(music.licenceNote).toMatch(/strong copyleft/);
+    expect(sfx.licenceNote).toMatch(/THIRD_PARTY_NOTICES\.md at the repository root/);
+    const pins = read('registry/tested-pins.json').entries as Array<Record<string, any>>;
+    expect(pins.find(p => p.id === 'music-skill')!.licence.spdx).toBe('MIT AND GPL-3.0-or-later AND Apache-2.0');
+    for (const id of ['music-skill', 'sfx-skill']) expect(pins.find(p => p.id === id)!.notes).not.toMatch(/repository was one day old/i);
   });
 });

@@ -10,10 +10,10 @@
       "option": "C",
       "useWhen": "Composing original instrumental music locally with no generation model: editable notes, sampled instruments, stems, MIDI and game loops. Option C beside local generation.",
       "notFor": "Singing, lyrics or speech; final mastering (audio-post-production owns the finished mix and mastering, so hand over stems).",
-      "licence": "MIT AND GPL-3.0-or-later",
+      "licence": "MIT AND GPL-3.0-or-later AND Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "file-level-copyleft",
-      "licenceNote": "MIT for the Skill except scripts/surge_host.py and scripts/surgefx_host.py, which are GPL-3.0-or-later (full text in LICENSES/GPL-3.0-or-later.txt) and run as separate processes for the optional Surge XT parts. assets/sadie2-d1/ is Apache-2.0 (a modified part of the SADIE II Database, University of York); keep its LICENSE.txt and NOTICE.txt with the files. Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29.",
+      "licenceNote": "MIT for the Skill except scripts/surge_host.py and scripts/surgefx_host.py, which are GPL-3.0-or-later (full text in LICENSES/GPL-3.0-or-later.txt) and run as separate processes for the optional Surge XT parts. GPL-3.0-or-later is strong copyleft; the catalog asks its yes/no question for it as file-level-copyleft because the GPL code is confined to those two separate programs. assets/sadie2-d1/ is Apache-2.0 (a modified part of the SADIE II Database, University of York); keep its LICENSE.txt and NOTICE.txt with the files. Third-party notices, including the one references/drum-statistics.json asks copies to keep, sit in THIRD_PARTY.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29.",
       "bundles": [
         "digital-agency"
       ],
@@ -65,7 +65,7 @@
       "option": "C",
       "useWhen": "Game and app sound effects as editable layers, variants, loops, an audition page and engine exports, CPU only. Option C beside local generation.",
       "notFor": "Speech or music (use owoevan/music-production), a runtime audio engine, or the final mix (audio-post-production).",
-      "licenceNote": "MIT. Keep LICENSES/music-production-MIT.txt with the files. Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is younger than the month of age the research asked for before pinning.",
+      "licenceNote": "MIT. Keep LICENSES/music-production-MIT.txt with the files. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.",
       "bundles": [
         "digital-agency"
       ],
