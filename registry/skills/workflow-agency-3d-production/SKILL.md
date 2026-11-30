@@ -47,7 +47,7 @@ Missing runtime, unsupported assets, unsafe paths, rights restrictions and exist
 
 Identify the request, rights, budgets and destination. Transition only when the brief and route are accepted; otherwise return include/defer/decline without writing deliverables.
 
-Follow D34's coding-first route order: route C (`img2threejs` via `external-skill-catalog`, fetched only after user pick; Blockout for camera moves or video hand-off) for a reference image, route D (Three.js) for a text brief, and route A only for realistic/organic shapes from a photo, photo-matched textures, batches or a rejected coded draft. Today `creative-tech-triage` reads `system-specs` with the sound and image stacks filled; the 3D stack (route A) arrives with step 3D-2, while routes C and D need no model download and remain unverified live.
+Follow D34's coding-first route order: route C (`img2threejs` via `external-skill-catalog`, fetched only after user pick; Blockout for camera moves or video hand-off) for a reference image, route D (Three.js) for a text brief, and route A only for realistic/organic shapes from a photo, photo-matched textures, batches or a rejected coded draft. `creative-tech-triage` reads `system-specs` with the sound, image and 3D stacks filled; its option A (trellis.cpp) covers only a realistic model from a photo, where the fit rule allows, and cannot be set up until the download script gains its conversion step; routes C and D need no model download; every route remains unverified live.
 
 ## Phase 2: Production
 

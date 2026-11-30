@@ -270,3 +270,29 @@ test('D23 for 3D: a mirror found gated in the live check stops the run before an
   assert.match(res.err, /gated/);
   assert.equal(s.calls.run.filter(([, args]) => args.includes('download')).length, 0);
 });
+
+// ------------------------------------------------------------------------------------------------ the hand-off to 3d-asset-review
+
+test('hand-off: 3d-asset-review receives a generated mesh the same way it receives a coded one', async t => {
+  const { inspectGlb } = await import('../../registry/skills/3d-asset-review/scripts/inspect-glb.mjs');
+  const project = useDir(t, 'cts-3d-');
+  const glb = Buffer.from('glTF stand-in bytes, the same for both routes');
+  const coded = 'media/3d/scene.glb';
+  const generated = 'media/models/3d/out/photo.glb';
+  for (const rel of [coded, generated]) {
+    fs.mkdirSync(path.join(project, path.dirname(rel)), { recursive: true });
+    fs.writeFileSync(path.join(project, rel), glb);
+  }
+  const budgets = { maxBytes: 1024, maxTriangles: 100, maxTextureDimension: 2048, maxTextureBytes: 16777216 };
+  const a = await inspectGlb({ project, asset: coded, budgets });
+  const b = await inspectGlb({ project, asset: generated, budgets });
+  assert.equal(b.source.path, generated);
+  assert.deepEqual({ ...b, source: { ...b.source, path: coded } }, a, 'one inspector, one report shape; only the path differs');
+  // The words that send it there: the stack's smoke output is a GLB, the reference and card name the reviewer, and the reviewer has an eval for it.
+  const entry = readJson(STACK).entries.find(e => e.id === T);
+  assert.match(entry.smoke.output, /^GLB/);
+  const ref = fs.readFileSync(path.join(path.dirname(STACK), '..', '3d.md'), 'utf8');
+  assert.match(ref, /goes to `3d-asset-review` exactly as a coded GLB does: the same `inspect-glb\.mjs` run, the same four budgets/);
+  const evals = readJson(fileURLToPath(new URL('../../registry/skills/3d-asset-review/evals/evals.json', import.meta.url))).evals;
+  assert.ok(evals.some(e => /trellis\.cpp/.test(e.prompt) && /exactly as a coded GLB/.test(e.expected_output)));
+});
