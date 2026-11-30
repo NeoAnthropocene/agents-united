@@ -2,6 +2,10 @@
 name: react-best-practices
 description: Modern React 19 and Next.js App Router performance patterns, Server
   Components, streaming SSR, and client state boundaries.
+activation:
+  paths:
+    - '**/*.jsx'
+    - '**/*.tsx'
 metadata:
   author: Vercel Engineering (vercel-labs/agent-skills)
   version: 1.0.0

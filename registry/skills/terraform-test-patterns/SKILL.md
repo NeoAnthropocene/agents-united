@@ -5,6 +5,11 @@ description: Writing and running Terraform's native tests (`terraform test`,
   for modules and root configurations. Use when creating or reviewing test
   files, choosing plan-mode unit tests versus apply-mode integration tests,
   mocking providers, or wiring Terraform tests into CI.
+activation:
+  paths:
+    - '**/*.tf'
+    - '**/*.tftest.hcl'
+    - '**/*.tfmock.hcl'
 metadata:
   author: HashiCorp / agents-united
   version: 2.0.0
