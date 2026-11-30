@@ -151,6 +151,14 @@ test('D22: two repositories under one licence name need that acceptance once', a
   assert.deepEqual(lib.validateStack(keyOrder), [], 'the same fields in another order are identical');
 });
 
+test('two makers may have the same licence terms with different notes', () => {
+  const sameTerms = withEntry(e => {
+    e.licence.note = 'Maker-specific context.';
+    e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), note: 'Other-maker-specific context.' };
+  });
+  assert.deepEqual(lib.validateStack(sameTerms), []);
+});
+
 test('the validator refuses two licences of one entry that share a name but differ in any field, naming both repositories', () => {
   const differs = errorsOf(e => { e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), commercial: 'no' }; });
   assert.equal(differs.length, 1);
@@ -616,4 +624,22 @@ test('review 3 (10): a held row and a planned file that are one destination up t
   });
   const run = await p.run(PLAIN, ['--dry-run']);
   assert.equal(run.code, 0, run.out + run.err);
+});
+
+test('each maker licence may carry a note: printed on the card and page, and refused when empty', async t => {
+  const s = withEntry(e => {
+    e.licence = { ...e.licence, note: 'First maker note.' };
+    e.licences['otherco/duo-codec'] = { ...e.licences['otherco/duo-codec'], note: 'Second maker note.' };
+  });
+  assert.deepEqual(lib.validateStack(s), []);
+  const a = (await options(t, s, ['--use', 'company'])).options.find(o => o.letter === 'A');
+  assert.equal(a.picks.length, 1);
+  assert.match(a.description, /licence heads-up: makerco\/duo: MIT\. First maker note; otherco\/duo-codec: Example Codec Licence, free only below USD 500,000 revenue a year, and it needs the credit line "Codec by Otherco"\. Second maker note; company use: the copyright line is added/);
+  assert.doesNotMatch(a.description, /\.[.;]/);
+  const page = triage.renderStackPage(s);
+  assert.match(page, /^Licence: MIT \(MIT\), commercial use yes\. First maker note\.$/m);
+  assert.match(page, /^Licence of otherco\/duo-codec: Example Codec Licence \(LicenseRef-Codec\), commercial use conditional, free for a small business, revenue limit USD 500000, credit "Codec by Otherco"\. Second maker note\.$/m);
+  assert.match(errorsOf(e => { e.licence.note = ''; }).join('\n'), /entry sound\.a\.duo: the licence note of makerco\/duo must be non-empty text/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'].note = '   '; }).join('\n'), /entry sound\.a\.duo: the licence note of otherco\/duo-codec must be non-empty text/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'].note = 42; }).join('\n'), /entry sound\.a\.duo: the licence note of otherco\/duo-codec must be non-empty text/);
 });

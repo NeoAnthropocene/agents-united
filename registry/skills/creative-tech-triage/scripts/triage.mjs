@@ -78,14 +78,16 @@ function headsUp(entry) {
 }
 
 function licenceHeadsUp(l) {
-  if (l.commercial === 'yes' && !l.credit) return null;
+  if (l.commercial === 'yes' && !l.credit && !isText(l.note)) return null;
   const parts = [];
   if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
   if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
   if (l.commercial === 'no') parts.push('personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
   const said = parts.filter(Boolean);
-  return said.length ? `${l.name}, ${said.join(', and ')}` : null;
+  // The card description supplies the final punctuation.
+  const note = isText(l.note) ? `. ${l.note.trim().replace(/\.$/, '')}` : '';
+  return said.length || note ? `${l.name}${said.length ? `, ${said.join(', and ')}` : ''}${note}` : null;
 }
 
 /** Pick option A entries for each need; returns the picks and the reasons for skipped entries. */
@@ -136,6 +138,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           note(`does not fit this computer (${reasons.get(entry.id)})`);
           continue;
         }
+        if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note(`it is offered only where it fits well, and here the fit is ${fit.verdict}`); continue; }
         if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
         if (!prior) {
           chosen.set(entry.id, fit);
@@ -452,7 +455,7 @@ export function renderStackPage(stack) {
     for (const e of entries) out.push(...render(e));
   };
   section('Option A: free models on this computer', 'A', e => {
-    const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`;
+    const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.${l.note ? ` ${l.note}` : ''}`;
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
