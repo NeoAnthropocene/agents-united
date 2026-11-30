@@ -184,6 +184,7 @@ export function validateStack(stack) {
   if (!isSafeSegment(stack.modality)) bad('modality must be a safe path segment');
   if (!Array.isArray(stack.runtimes)) bad('runtimes must be an array');
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
+  if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
   if (errors.length) return errors;
   const runtimes = new Set();
   for (const runtime of stack.runtimes) {
@@ -228,6 +229,7 @@ export function validateStack(stack) {
       if (!isObject(c) || !isText(c.domain) || has('entry') === has('entries') || !(one || many)) bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry } or { domain, entries }`);
     }
   }
+  validateTargets(stack, bad);
   return errors;
 }
 
@@ -247,10 +249,12 @@ function validateMakers(entry, bad) {
       if (seen.has(repo)) bad(`entry ${entry.id}: makers lists ${repo} twice`);
       seen.add(repo);
     }
+    caseDuplicates(makers.filter(r => typeof r === 'string'), 'makers', entry, bad);
     if (!makers.includes(entry.maker)) bad(`entry ${entry.id}: maker must be one of makers`);
   }
   const licences = has('licences') ? entry.licences : {};
   if (!isObject(licences)) { bad(`entry ${entry.id}: licences must be an object keyed by owner/repo`); return; }
+  caseDuplicates(Object.keys(licences), 'licences', entry, bad);
   const listed = new Set(makers ?? []);
   for (const [repo, licence] of Object.entries(licences)) {
     if (!listed.has(repo) || repo === entry.maker) bad(`entry ${entry.id}: licences has ${repo}, which is not a maker other than maker`);
@@ -259,6 +263,31 @@ function validateMakers(entry, bad) {
   for (const repo of listed) {
     if (repo !== entry.maker && !Object.hasOwn(licences, repo)) bad(`entry ${entry.id}: ${repo} is in makers and has no licence in licences`);
   }
+  // One acceptance covers one licence name, so two licences of an entry with one name must be the same licence.
+  const all = [[entry.maker, entry.licence], ...Object.entries(licences)].filter(([, l]) => isObject(l) && isText(l.name));
+  const firstByName = new Map();
+  for (const [repo, licence] of all) {
+    const first = firstByName.get(licence.name);
+    if (!first) { firstByName.set(licence.name, [repo, licence]); continue; }
+    if (canonical(first[1]) !== canonical(licence)) bad(`entry ${entry.id}: ${first[0]} and ${repo} share the licence name ${licence.name} but their terms differ; give each its own name`);
+  }
+}
+
+/** Repositories that differ only by case are one folder on Windows and macOS: refuse them, naming both. */
+function caseDuplicates(repos, what, entry, bad) {
+  const seen = new Map();
+  for (const repo of repos) {
+    const key = repo.toLowerCase();
+    if (seen.has(key) && seen.get(key) !== repo) bad(`entry ${entry.id}: ${what} lists ${seen.get(key)} and ${repo}, which are one repository ignoring case`);
+    else seen.set(key, repo);
+  }
+}
+
+/** JSON with the keys of every object sorted, to compare two values by content. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (isObject(value)) return `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+  return JSON.stringify(value) ?? 'null';
 }
 
 /** Every licence of an entry as { repo, licence }: the maker's own first, then one per other maker repository. */
@@ -290,6 +319,49 @@ function validateEntryA(entry, runtimes, bad) {
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
       bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);
+    }
+  }
+}
+
+/**
+ * Where a file of an option A entry sits on disk, the one place that computes it. An entry with `makers` keeps each file under
+ * its own repository folder (`<owner>/<name>/<path>`), so files of several repositories never collide; any other entry keeps
+ * the plain `<path>`. `rel` is relative to media/models/<modality> with forward slashes (the manifest `target`), `abs` is the
+ * file under `modelsDir`, and `localDir` is the folder `hf download --local-dir` gets.
+ */
+export function fileTarget(modelsDir, entry, file) {
+  const perRepo = Array.isArray(entry?.makers) && entry.makers.length > 0;
+  const rel = perRepo ? `${file.repo}/${file.path}` : String(file.path);
+  const localDir = perRepo ? path.join(modelsDir, ...String(file.repo).split('/')) : modelsDir;
+  return { rel, abs: path.join(modelsDir, ...rel.split('/')), localDir };
+}
+
+/** The collision key of a target: Windows drops a trailing dot or space per segment, and Windows and macOS ignore case. */
+const targetKey = rel => rel.split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/').toLowerCase();
+
+/** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
+const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
+  && String(a.sha256).toLowerCase() === String(b.sha256).toLowerCase();
+
+/**
+ * Two different files may not land on one target, in any entry and across every entry of the stack (a run fetches from one
+ * stack). The same file referenced by several entries or packages (a shared text encoder) is not a collision.
+ */
+function validateTargets(stack, bad) {
+  const seen = new Map();
+  for (const entry of stack.entries) {
+    if (!isObject(entry) || entry.option !== 'A' || !Array.isArray(entry.packages)) continue;
+    for (const pkg of entry.packages) {
+      if (!isObject(pkg) || !Array.isArray(pkg.files)) continue;
+      for (const f of pkg.files) {
+        if (!isObject(f) || !isText(f.repo) || !isText(f.path)) continue;
+        const { rel } = fileTarget('', entry, f);
+        const key = targetKey(rel);
+        const first = seen.get(key);
+        if (!first) { seen.set(key, { entry, pkg, file: f, rel }); continue; }
+        if (sameFile(first.file, f)) continue;
+        bad(`target collision: ${first.entry.id}/${first.pkg.id} ${first.file.repo}@${String(first.file.revision).slice(0, 12)} ${first.file.path} and ${entry.id}/${pkg.id} ${f.repo}@${String(f.revision).slice(0, 12)} ${f.path} are different files that land on the same target media/models/${stack.modality}/${rel}`);
+      }
     }
   }
 }

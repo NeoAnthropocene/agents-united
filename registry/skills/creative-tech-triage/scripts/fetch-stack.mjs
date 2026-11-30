@@ -14,6 +14,8 @@
  * `--dry-run` prints the plan and touches nothing. A file already in the project that does not match the stack stops the run;
  * `--replace-mismatched` deletes it and downloads it again. The 20 GB go-ahead counts what the project already holds for the
  * modality (the manifest and the runtime markers) plus this run.
+ * An entry with `makers` keeps each file under its own repository folder (`<owner>/<name>/<path>`, see fileTarget in lib.mjs);
+ * the manifest row records that `target`.
  * The package of an entry is `--package`, else the fit rules' pick when `--sheet` is given, else the entry's first package.
  *
  * Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify,
@@ -23,7 +25,7 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  runMain, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences,
+  runMain, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget,
 } from './lib.mjs';
 import { fitFor } from './fit-registry.mjs';
 
@@ -216,6 +218,8 @@ export async function runCli(argv, deps) {
   }
   if (opts.runtime && !machine) return refuse('--runtime needs --sheet to choose the build for this computer');
 
+  const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
+
   // The plan: one package per entry and runtime builds derived from the picked fits.
   const plan = [];
   const runtimePlansMap = new Map();
@@ -236,24 +240,25 @@ export async function runCli(argv, deps) {
       if (isPickle(file.path)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
       if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
-      plan.push({ entry, pkg: chosen.pkg, file });
+      plan.push({ entry, pkg: chosen.pkg, file, target: fileTarget(modelsDir, entry, file) });
     }
   }
   const runtimePlans = [...runtimePlansMap.values()];
-  const modelBytes = plan.reduce((sum, p) => sum + p.file.bytes, 0);
+  // One file on disk counts once, however many entries list it (a text encoder shared by several entries).
+  const diskPlan = [...new Map(plan.map(p => [p.target.rel.toLowerCase(), p])).values()];
+  const modelBytes = diskPlan.reduce((sum, p) => sum + p.file.bytes, 0);
   const runtimeBytes = runtimePlans.reduce((sum, rp) => sum + buildBytes(rp.build), 0);
   const totalBytes = modelBytes + runtimeBytes;
   // O2 over runs: what the project already holds for the modality (manifest files and recorded runtime archives) plus what this
   // run adds that it does not hold yet. Fetching entries one at a time still meets the go-ahead.
-  const modelsDirEarly = path.join(project.abs, 'media', 'models', stack.modality);
-  const held = heldBytes(deps, project.abs, modelsDirEarly, stack);
+  const held = heldBytes(deps, project.abs, modelsDir, stack);
   if (held.error) return refuse(held.error);
-  const fileKey = f => `${f.repo}/${f.path}`;
+  const fileKey = rel => rel.toLowerCase();
   const plannedAssets = runtimePlans.flatMap(rp => [rp.build, ...(rp.build.companion ? [rp.build.companion] : [])]);
   // Everything held that this run does not touch, plus everything this run plans at its stack size (a replaced file counts at
   // its new size, a held file is never counted twice).
   const heldOther = held.bytes
-    - plan.reduce((sum, p) => sum + (held.files.get(fileKey(p.file)) ?? 0), 0)
+    - diskPlan.reduce((sum, p) => sum + (held.files.get(fileKey(p.target.rel)) ?? 0), 0)
     - plannedAssets.reduce((sum, item) => sum + (held.assets.get(item.asset) ?? 0), 0);
   const runningTotal = heldOther + modelBytes + runtimeBytes;
   const adds = Math.max(0, runningTotal - held.bytes);
@@ -269,7 +274,6 @@ export async function runCli(argv, deps) {
     if (need / GIB > machine.freeDiskGiB) return refuse(`free disk is below the ${round2(need / GIB)} GiB these files need`);
   }
 
-  const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
   const runtimeMinutes = [...new Set(runtimePlans.map(rp => rp.runtime.id))].reduce((sum, id) => sum + stack.runtimes.find(r => r.id === id).setupMinutes, 0);
   const minutes = setupMinutes(totalBytes, runtimeMinutes);
   const relDir = posix(path.relative(path.resolve(cwd), modelsDir));
@@ -299,7 +303,8 @@ export async function runCli(argv, deps) {
   for (const [target, label] of [
     [modelsDir, 'models'],
     [path.join(modelsDir, 'manifest.json'), 'manifest'],
-    ...plan.map(({ file }) => [path.join(modelsDir, ...file.path.split('/')), file.path]),
+    ...plan.map(({ file, target }) => [target.abs, file.path]),
+    ...plan.map(({ file, target }) => [target.localDir, file.repo]),
   ]) {
     const err = checkSafePath(deps, project.abs, target, label);
     if (err) return refuse(err);
@@ -348,8 +353,8 @@ export async function runCli(argv, deps) {
   const mismatch = (label, got, want) => failed(3, `${label} is already in the project but ${got.nonFile ? 'is not a regular file' : got.unreadable ? 'cannot be read' : `does not match the stack (${got.bytes !== want.bytes ? 'size' : 'sha256'})`}; it was left as it is. Run again with --replace-mismatched to delete it and download it again`);
   const isMatch = (got, want) => Boolean(got && !got.nonFile && !got.unreadable && got.bytes === want.bytes && got.sha256 === want.sha256.toLowerCase());
   const cachedModels = new Map();
-  for (const { file } of plan) {
-    const target = path.join(modelsDir, ...file.path.split('/'));
+  for (const { file, target: { abs: target } } of plan) {
+    if (cachedModels.has(target)) continue;
     const existing = await hashIfThere(deps, target);
     if (existing?.link) return refuse(`${file.path} is a link; links are not followed`);
     const matches = isMatch(existing, file);
@@ -375,7 +380,7 @@ export async function runCli(argv, deps) {
     const manifestFile = path.join(modelsDir, 'manifest.json');
     const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
     if (manifestPlan.error) return { error: manifestPlan.error };
-    const keep = held.manifestFiles.filter(f => !verified.some(v => v.repo === f.repo && v.path === f.path));
+    const keep = held.manifestFiles.filter(f => !verified.some(v => v.target.toLowerCase() === rowTarget(f).toLowerCase()));
     const manifest = { schema: MANIFEST_SCHEMA, modality: stack.modality, files: [...keep, ...verified] };
     try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
       return { error: `could not write the manifest (${error?.code ?? 'error'})` };
@@ -390,11 +395,11 @@ export async function runCli(argv, deps) {
   const failedAfter = message => {
     return failed(3, kept.length ? `${message}\nkept (verified): ${kept.join(', ')}` : message);
   };
-  for (const { entry, file } of plan) {
-    const target = path.join(modelsDir, ...file.path.split('/'));
+  const doneThisRun = new Set();
+  for (const { entry, file, target: { abs: target, rel, localDir } } of plan) {
     const { existing, matches } = cachedModels.get(target);
-    if (matches) {
-      verified.push({ entry: entry.id, ...pickFile(file) });
+    if (matches || doneThisRun.has(target)) {
+      verified.push({ entry: entry.id, ...pickFile(file, rel) });
       continue;
     }
     if (existing) {
@@ -403,7 +408,7 @@ export async function runCli(argv, deps) {
       removed.push(`${file.path} (did not match, replaced on request)`);
     }
     wrote = true; // hf download may create folders or partial files even when it fails
-    const run = await deps.run('uvx', ['--from', `huggingface_hub==${hubVersion}`, 'hf', 'download', file.repo, file.path, '--revision', file.revision, '--local-dir', modelsDir], { timeoutMs: DOWNLOAD_TIMEOUT_MS });
+    const run = await deps.run('uvx', ['--from', `huggingface_hub==${hubVersion}`, 'hf', 'download', file.repo, file.path, '--revision', file.revision, '--local-dir', localDir], { timeoutMs: DOWNLOAD_TIMEOUT_MS });
     if (run?.status === 'refused') return stop(run.reason || 'uvx was refused');
     if (run?.status !== 'ok' || run.code !== 0) return failedAfter(`the download of ${file.path} did not complete (${run?.status ?? 'error'}); nothing else was fetched`);
     downloaded += 1;
@@ -416,7 +421,8 @@ export async function runCli(argv, deps) {
       try { deps.unlink(target); } catch { /* already gone */ }
       return failedAfter(`snapshot broken: ${file.path} does not match the stack (${got ? (got.bytes !== file.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`);
     }
-    verified.push({ entry: entry.id, ...pickFile(file) });
+    verified.push({ entry: entry.id, ...pickFile(file, rel) });
+    doneThisRun.add(target);
     kept.push(file.path);
   }
 
@@ -458,12 +464,14 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
       manifestFiles = parsed.files.filter(f => f && typeof f.repo === 'string' && typeof f.path === 'string' && Number.isSafeInteger(f.bytes) && f.bytes >= 0);
     }
   } catch { manifestFiles = []; }
-  for (const f of manifestFiles) files.set(`${f.repo}/${f.path}`, f.bytes);
+  for (const f of manifestFiles) files.set(rowTarget(f).toLowerCase(), f.bytes);
   // A verified file kept after a stop (exit 3 writes no manifest) still counts: any stack file at its pinned size is held.
-  for (const f of stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages ?? []).flatMap(p => p.files ?? [])) {
-    const key = `${f.repo}/${f.path}`;
-    if (files.has(key) || typeof f.path !== 'string' || !safeRelative(f.path)) continue;
-    const target = path.join(modelsDir, ...f.path.split('/'));
+  const stackFiles = stack.entries.filter(e => e.option === 'A').flatMap(e => (e.packages ?? []).flatMap(p => (p.files ?? []).map(f => ({ entry: e, file: f }))));
+  for (const { entry, file: f } of stackFiles) {
+    if (typeof f.path !== 'string' || !safeRelative(f.path) || !REPO_RE.test(String(f.repo))) continue;
+    const { rel, abs: target } = fileTarget(modelsDir, entry, f);
+    const key = rel.toLowerCase();
+    if (files.has(key)) continue;
     if (checkSafePath(deps, projectAbs, target, f.path)) continue;
     try {
       const st = deps.lstat(target);
@@ -524,7 +532,10 @@ function linkInside(deps, dir) {
   return walk(dir, '', 0);
 }
 
-const pickFile = f => ({ repo: f.repo, revision: f.revision, path: f.path, bytes: f.bytes, sha256: f.sha256.toLowerCase() });
+/** A manifest row: the stack's file plus its `target` (the path under media/models/<modality>, forward slashes). */
+const pickFile = (f, target) => ({ repo: f.repo, revision: f.revision, path: f.path, target, bytes: f.bytes, sha256: f.sha256.toLowerCase() });
+/** The target of a manifest row; a row from an earlier manifest has none, and its target is its path. */
+const rowTarget = row => (typeof row.target === 'string' && row.target !== '' ? row.target : row.path);
 
 /** `null` only when the file is absent; `{ link }`, `{ nonFile }` or `{ unreadable }` otherwise, or its size and SHA-256. */
 async function hashIfThere(deps, file) {

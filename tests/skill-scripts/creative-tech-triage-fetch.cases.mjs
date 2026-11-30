@@ -458,7 +458,7 @@ test('refuses .cmd/.bat shims and invalid repo, maker and file.path characters',
   }
   for (const badPath of ['-flag.gguf', 'dir/-bad.gguf', 'a&b.gguf', 'a|b.gguf', 'a%b.gguf', 'a;b.gguf', 'a\nb.gguf', 'a$b.gguf', 'a`b.gguf']) {
     const stack = readJson(stackPath('base'));
-    stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.path = badPath; }));
+    stack.entries.find(e => e.id === MUSIC).packages.forEach((p, i) => { p.files[0].path = badPath.replace('.gguf', `${i}.gguf`); }); // one path per package: a shared path would be a target collision
     await refused(t, { project: { stack } }, ['--entry', MUSIC], /refused:/);
   }
 });
