@@ -27,7 +27,7 @@
  * kept and what was removed.
  */
 import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,6 +38,7 @@ import {
 import { DISK_FACTOR, conversionBytes, convertedBytes, pickEntry3d, validate3dEntry } from './fit-3d.mjs';
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
 import { fileTarget, targetKey } from './lib.mjs';
+import { killTree } from '../../system-specs/scripts/specs.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
 const VENV_TIMEOUT_MS = 10 * 60 * 1000;
@@ -127,28 +128,48 @@ export function allowedEnv(env, platform) {
  * (PATH and the few system variables), plus the variables of the call. Result as lib's safeRunner:
  * `{ status: 'ok'|'missing'|'timeout'|'error'|'refused', code, out, stdout }`.
  */
-export function makeEnvRunner(env, platform, execFn = execFile) {
+export function makeEnvRunner(env, platform, { spawnFn = spawn, kill = killTree } = {}) {
   const base = allowedEnv(env, platform);
+  const cap = 65536;
   return (cmd, args, { timeoutMs, env: extra = {}, cwd = os.tmpdir() } = {}) => new Promise(resolveRun => {
     if (platform === 'win32' && /\.(cmd|bat)$/i.test(cmd)) {
       resolveRun({ status: 'refused', code: null, out: '', stdout: '', reason: `${path.basename(cmd)} is a .cmd/.bat script; batch shims are refused` });
       return;
     }
+    let child;
     try {
-      execFn(cmd, args, {
-        env: { ...base, NO_COLOR: '1', PYTHONUNBUFFERED: '1', ...extra }, timeout: timeoutMs, windowsHide: true, shell: false,
-        cwd, maxBuffer: 8 * 1024 * 1024, killSignal: 'SIGKILL',
-      }, (error, stdout, stderr) => {
-        const text = { stdout: String(stdout ?? ''), out: `${stdout ?? ''}\n${stderr ?? ''}`.slice(0, 65536) };
-        if (!error) { resolveRun({ status: 'ok', code: 0, ...text }); return; }
-        if (error.code === 'ENOENT') { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
-        if (error.killed) { resolveRun({ status: 'timeout', code: null, out: '', stdout: '' }); return; }
-        if (Number.isInteger(error.code)) { resolveRun({ status: 'ok', code: error.code, ...text }); return; }
-        resolveRun({ status: 'error', code: null, out: '', stdout: '' });
+      // detached on POSIX makes the child a process-group leader, so the shared killTree can end the whole group.
+      child = spawnFn(cmd, args, {
+        stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, cwd, detached: platform !== 'win32',
+        env: { ...base, NO_COLOR: '1', PYTHONUNBUFFERED: '1', ...extra },
       });
     } catch (error) {
       resolveRun({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' });
+      return;
     }
+    const chunks = { out: [], err: [] };
+    const sizes = { out: 0, err: 0 };
+    const take = which => chunk => { if (sizes[which] < cap) { chunks[which].push(chunk.subarray(0, cap - sizes[which])); sizes[which] += chunk.length; } };
+    child.stdout?.on('data', take('out'));
+    child.stderr?.on('data', take('err'));
+    let settled = false;
+    const done = result => { if (!settled) { settled = true; clearTimeout(timer); resolveRun(result); } };
+    // A timeout ends the whole process tree (taskkill /T on Windows, the process group elsewhere): a venv launcher's interpreter
+    // or any grandchild cannot outlive it while the run folder is removed.
+    const timer = setTimeout(async () => {
+      if (settled) return;
+      settled = true;
+      await kill(child, platform, env, spawnFn);
+      child.stdout?.destroy?.();
+      child.stderr?.destroy?.();
+      child.unref?.();
+      resolveRun({ status: 'timeout', code: null, out: '', stdout: '' });
+    }, timeoutMs);
+    child.on('error', error => done({ status: error?.code === 'ENOENT' ? 'missing' : 'error', code: null, out: '', stdout: '' }));
+    child.on('close', code => {
+      const stdout = Buffer.concat(chunks.out).toString('utf8');
+      done({ status: 'ok', code, stdout, out: `${stdout}\n${Buffer.concat(chunks.err).toString('utf8')}`.slice(0, cap) });
+    });
   });
 }
 

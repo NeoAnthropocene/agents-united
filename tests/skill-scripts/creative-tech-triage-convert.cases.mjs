@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 // Plan 053: convert-stack, the conversion of the maker's verified originals into the GGUF files the 3D runtime loads. Fake deps only:
 // no uv, no Python, no network, no real conversion. The runner is a recording fake that writes small stand-in files.
 import assert from 'node:assert/strict';
@@ -446,21 +448,53 @@ test('requirementsText: one --hash line per wheel hash, the last without a backs
   assert.equal(text, `a==1.0 \\\n    --hash=sha256:${'a'.repeat(64)} \\\n    --hash=sha256:${'b'.repeat(64)}\nc==2 \\\n    --hash=sha256:${'c'.repeat(64)}\n`);
 });
 
-test('the real runner: a fake exec gets an argument array, the env without secrets plus the call env, and statuses map as safeRunner', async () => {
-  const seen = [];
-  const exec = (cmd, args, options, cb) => { seen.push({ cmd, args, options }); cb(null, 'out', ''); };
-  const runner = convertStack.makeEnvRunner({ PATH: '/bin', HF_TOKEN: 'x', MY_SECRET: 'x', API_KEY: 'x', SOME_PASSWORD: 'x', KEEP: '1' }, 'linux', exec);
-  const result = await runner('/py', ['a'], { timeoutMs: 5, env: { TRELLIS_FAMILY: 'trellis' } });
-  assert.equal(result.status, 'ok');
-  assert.equal(seen[0].options.shell, false);
-  assert.equal(seen[0].options.windowsHide, true);
-  assert.equal(seen[0].options.timeout, 5);
-  assert.deepEqual(Object.keys(seen[0].options.env).sort(), ['NO_COLOR', 'PATH', 'PYTHONUNBUFFERED', 'TRELLIS_FAMILY']);
-  const fail = (error) => convertStack.makeEnvRunner({}, 'linux', (c, a, o, cb) => cb(error, '', ''))('/py', [], { timeoutMs: 1 });
-  assert.equal((await fail(Object.assign(new Error('x'), { code: 'ENOENT' }))).status, 'missing');
-  assert.equal((await fail(Object.assign(new Error('x'), { killed: true }))).status, 'timeout');
-  assert.deepEqual((({ status, code }) => ({ status, code }))(await fail(Object.assign(new Error('x'), { code: 3 }))), { status: 'ok', code: 3 });
-  assert.equal((await convertStack.makeEnvRunner({}, 'win32', exec)('C:\\x\\tool.cmd', [], { timeoutMs: 1 })).status, 'refused');
+/**
+ * A fake process tree: the spawned child and one grandchild it started. Killing the child alone (child.kill) leaves the grandchild
+ * running; the tree kill ends both. What it cannot show: how a real Windows venv launcher (python.exe starting the base interpreter)
+ * behaves under taskkill /T, or a real POSIX process group; those are the shared killTree's own behaviour, unverified here.
+ */
+function fakeTree({ exitCode = 0, hang = false, stdout = 'out' } = {}) {
+  const tree = { child: true, grandchild: true, spawned: [] };
+  const spawnFn = (file, args, options) => {
+    const child = new EventEmitter();
+    child.pid = 4242;
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.kill = () => { tree.child = false; queueMicrotask(() => child.emit('close', null)); return true; };
+    child.unref = () => {};
+    tree.spawned.push({ file, args, options, child });
+    if (!hang) queueMicrotask(() => { child.stdout.end(stdout); child.stderr.end(); tree.child = false; tree.grandchild = false; child.emit('close', exitCode); });
+    return child;
+  };
+  const kill = async (child) => { tree.child = false; tree.grandchild = false; child.emit('close', null); };
+  return { tree, spawnFn, kill };
+}
+
+test('the real runner: an argument array, no shell, the allowlisted env plus the call env, the run folder as cwd, statuses as safeRunner', async () => {
+  const f = fakeTree();
+  const runner = convertStack.makeEnvRunner({ PATH: '/bin', HF_TOKEN: 'x', MY_SECRET: 'x', API_KEY: 'x', HOME: '/home/u', KEEP: '1' }, 'linux', { spawnFn: f.spawnFn, kill: f.kill });
+  const result = await runner('/py', ['a'], { timeoutMs: 1000, env: { TRELLIS_FAMILY: 'trellis' }, cwd: '/run' });
+  assert.deepEqual([result.status, result.code], ['ok', 0]);
+  const { file, args, options } = f.tree.spawned[0];
+  assert.deepEqual([file, args, options.shell, options.windowsHide, options.cwd, options.detached], ['/py', ['a'], false, true, '/run', true]);
+  assert.deepEqual(Object.keys(options.env).sort(), ['NO_COLOR', 'PATH', 'PYTHONUNBUFFERED', 'TRELLIS_FAMILY']);
+  const exit3 = fakeTree({ exitCode: 3 });
+  assert.deepEqual((({ status, code }) => ({ status, code }))(await convertStack.makeEnvRunner({}, 'linux', exit3)('/py', [], { timeoutMs: 1000 })), { status: 'ok', code: 3 });
+  const missing = await convertStack.makeEnvRunner({}, 'linux', { spawnFn: () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); }, kill: f.kill })('/py', [], { timeoutMs: 1 });
+  assert.equal(missing.status, 'missing');
+  assert.equal((await convertStack.makeEnvRunner({}, 'win32', f)('C:\\x\\tool.cmd', [], { timeoutMs: 1 })).status, 'refused');
+});
+
+test('the real runner: a timeout ends the whole process tree through the shared killTree, so a grandchild cannot outlive it', async () => {
+  const f = fakeTree({ hang: true });
+  const killed = [];
+  const runner = convertStack.makeEnvRunner({ PATH: '/bin' }, 'linux', { spawnFn: f.spawnFn, kill: async (child, platform, env, spawnFn) => { killed.push({ platform, spawnFn }); await f.kill(child); } });
+  const result = await runner('/py', ['convert.py'], { timeoutMs: 20, cwd: '/run' });
+  assert.equal(result.status, 'timeout');
+  assert.equal(killed.length, 1, 'the tree kill ran once');
+  assert.equal(killed[0].platform, 'linux');
+  assert.deepEqual([f.tree.child, f.tree.grandchild], [false, false], 'no process of the tree outlives the timeout');
+  assert.equal(convertStack.makeEnvRunner.length >= 2, true);
 });
 
 test('a manifest row whose target is not where fileTarget puts that file is refused before anything runs, even when the bytes there verify', async t => {
