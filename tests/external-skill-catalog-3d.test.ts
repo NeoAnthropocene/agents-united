@@ -1,0 +1,134 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const catalog = 'registry/skills/external-skill-catalog';
+const sourcesPath = `${catalog}/sources.json`;
+const helper = 'threejs-scene-production/scripts/fetch-polyhaven.mjs';
+const read = (file: string): string => fs.readFileSync(file, 'utf8');
+
+interface Entry {
+  id: string;
+  source: string;
+  path: string;
+  useWhen: string;
+  notFor: string;
+  needs: string[];
+  fetch: string[];
+  skip: string[];
+  scripts: { readBeforeRun: string[] };
+}
+
+const file3d = path.join(catalog, 'entries/3d.json');
+const file = fs.existsSync(file3d)
+  ? JSON.parse(read(file3d)) as { domain: string; schema: string; entries: Entry[] }
+  : undefined;
+const [image, camera, assets] = file?.entries ?? [];
+const sources = JSON.parse(read(sourcesPath)).sources as Record<string, { repo: string; commit: string }>;
+const pins = JSON.parse(read('registry/tested-pins.json')).entries as { id: string; name: string }[];
+const pinned = [
+  ['img2threejs', 'img2threejs/img2threejs', '0c0c49bc168e648dbaf9c8c080474de0b3a941b6', 'Apache-2.0'],
+  ['polyhaven-public-api', 'Poly-Haven/Public-API', 'cd62b89dcc8a5e2d854a8670e36629259b437ac7', 'AGPL-3.0-only'],
+];
+
+describe('3D route C', () => {
+  it('offers three visible picks in the 3D Bundle, in recommendation order', () => {
+    expect(file).toMatchObject({ domain: '3d', schema: 'external-skill-entries/1' });
+    expect(file?.entries.map(entry => entry.id)).toEqual(['img2threejs/img2threejs', 'blockout/blockout-3d', 'polyhaven']);
+    for (const entry of file!.entries) {
+      expect(entry).toMatchObject({ modality: '3d', option: 'C', visible: true, bundles: ['agency-3d-production'] });
+      expect(entry.fetch.join(' ')).not.toMatch(/(?:\.claude|hooks|plugins|(?:^| )\.(?:\/| |$))/i);
+    }
+  });
+
+  it('codes from the reference image first and routes text briefs to native Three.js', () => {
+    expect(image).toMatchObject({
+      source: 'img2threejs', path: '.',
+      neighbours: ['threejs-scene-production', '3d-asset-review', '3d-design-direction'],
+    });
+    expect(image.useWhen).toMatch(/first[^.]*reference image/i);
+    expect(image.useWhen).toMatch(/text brief.*route D.*threejs-scene-production/i);
+    expect(image.needs.join(' ')).toMatch(/Python[^,]*through uv/i);
+    expect(image.needs.join(' ')).toMatch(/project[^,]*pinned Three\.js[^,]*, no CDN/i);
+  });
+
+  it('includes the image-to-code gates and their local evidence, and excludes host setup', () => {
+    expect([...image.fetch].sort()).toEqual([
+      'SKILL.md', 'grimoire/', 'docs/HAIR_PIPELINE.md', 'docs/integrations/reference_fidelity_tooling.md',
+      'docs/materials/material-reference.json', 'docs/specs/render-profile.v2.schema.json',
+      'docs/specs/render-profile.v2.example.json', 'docs/specs/vocabulary/', 'forge/state.py', 'forge/next.py',
+      'forge/_shared/', 'forge/materials/', 'forge/stage1_intake/', 'forge/stage2_spec/', 'forge/stage3_build/',
+      'forge/stage4_review/', 'forge/stage5_rig/rig_spec.py', 'forge/stage5_rig/validate_rig_payload.py',
+      'scripts/capture_threejs_playwright.py',
+    ].sort());
+    expect(image.skip).toEqual(expect.arrayContaining(['assets/', 'CLAUDE.md', 'bin/', '.github/', 'forge/tests/', 'docs/raw/']));
+    expect(image.notFor).toMatch(/export_mesh_geometry\.mjs[^.]*absent/i);
+  });
+
+  it('requires review of the pinned command-line scripts before use', () => {
+    const stages: Record<string, string[]> = {
+      forge: ['state', 'next'],
+      'forge/_shared': ['chirality', 'color_metrics', 'feature_acceptance_policy', 'jpeg', 'material_physics', 'scalp_field'],
+      'forge/materials': ['compatibility', 'reference'],
+      'forge/stage1_intake': [
+        'analyze_texture', 'build_detail_inventory', 'check_intake_correctness', 'check_reference_admission',
+        'delight_albedo', 'detect_reference_effects', 'extract_gradient_stops', 'extract_hair_evidence',
+        'extract_landmarks', 'extract_part_color_recipe', 'extract_pbr_evidence', 'material_region_analysis',
+        'probe_glb', 'probe_image', 'search_specs', 'semantic_decomposition', 'solve_camera_pose',
+      ],
+      'forge/stage2_spec': ['apply_material_analysis', 'hair_profile', 'new_pre_spec_assessment', 'new_sculpt_spec', 'validate_sculpt_spec'],
+      'forge/stage3_build': [
+        'bake_projected_texture', 'decimate', 'emit_target', 'generate_threejs_factory', 'morph_targets',
+        'orchestrate_passes', 'run_gates', 'uv_unwrap', 'visual_hull',
+      ],
+      'forge/stage4_review': [
+        'append_review', 'attachment_anchor', 'check_part_coverage', 'compare_region_passes', 'correction_loop',
+        'diagnose_render', 'diagnose_render_multi_angle', 'divine_eye', 'fit_params', 'hair_gate', 'interior_difference',
+        'joint_loops', 'make_comparison_sheet', 'material_comparator', 'material_feedback', 'material_gate',
+        'material_views', 'mesh_reference_compare', 'multi_pass', 'objectness', 'pairwise_penetration', 'per_feature',
+        'render_bridge', 'scalp_exposure', 'self_intersection', 'swept_arc_gate', 'turntable_gate',
+        'validate_render_profile', 'vertex_region_gate', 'vlm_gate',
+      ],
+      'forge/stage5_rig': ['validate_rig_payload'],
+      scripts: ['capture_threejs_playwright'],
+    };
+    const expected = Object.entries(stages).flatMap(([dir, names]) => names.map(name => `${dir}/${name}.py`));
+    expect([...image.scripts.readBeforeRun].sort()).toEqual(expected.sort());
+  });
+
+  it('uses the video source once, with the locked camera app and no host hooks', () => {
+    const video = JSON.parse(read(path.join(catalog, 'entries/video.json'))).entries as Entry[];
+    expect(video.find(entry => entry.id === 'blockout/blockout')?.source).toBe('blockout');
+    expect(camera.source).toBe('blockout');
+    expect(sources[camera.source].commit).toBe('e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0');
+    expect(pins.filter(pin => pin.name === 'shrimbly/blockout')).toHaveLength(1);
+    expect(camera.useWhen).toMatch(/camera moves.*video hand-off/i);
+    expect(camera.notFor).toMatch(/sparse checkout.*pinned archive/i);
+    expect(camera.notFor).toMatch(/Stop and UserPromptSubmit/);
+    expect(camera.needs.join(' ')).toMatch(/CANVAS_DATA.*inside the project/);
+    expect(camera.fetch).toEqual(expect.arrayContaining(['skills/blockout/SKILL.md', 'package-lock.json', 'bin/canvas.mjs', 'app/', 'server/']));
+    expect(camera.skip).toEqual(expect.arrayContaining(['.claude/', '.claude-plugin/', 'hooks/']));
+    expect(camera.scripts.readBeforeRun).toEqual(expect.arrayContaining(['bin/canvas.mjs', 'server/index.mjs']));
+  });
+
+  it('uses the in-house helper for CC0 assets under the pinned terms', () => {
+    expect(assets).toMatchObject({
+      source: 'polyhaven-public-api', kind: 'asset-source', helper, licence: 'CC0-1.0',
+      licenceFile: 'ToS.md', needs: [], fetch: [], scripts: { readBeforeRun: [] },
+      licenceNote: expect.stringMatching(/named User-Agent.*from Poly Haven/i),
+    });
+    const runbook = read(path.join(catalog, 'SKILL.md'));
+    expect(runbook).toMatch(/asset-source[^\n]*helper[^\n]*User-Agent[^\n]*from Poly Haven/);
+  });
+
+  it.each(pinned)('ties %s to the reviewed source, exact commit and candidate pin', (id, repo, commit, spdx) => {
+    expect(commit).toMatch(/^[a-f0-9]{40}$/);
+    expect(sources[id]).toMatchObject({ repo, commit, licence: spdx, licenceFile: 'LICENSE', readOn: '2026-11-30', cadence: 'monthly' });
+    expect(pins.filter(pin => pin.name === repo)).toHaveLength(1);
+    expect(pins.find(pin => pin.id === id)).toMatchObject({
+      kind: 'git-commit', name: repo, pin: { commit }, licence: { spdx }, status: 'candidate',
+      policy: { cadence: 'monthly', humanReview: true }, usedBy: [{ path: sourcesPath, match: commit }],
+    });
+    expect(read(path.join(catalog, 'references/sources.md'))).toContain(commit);
+  });
+});

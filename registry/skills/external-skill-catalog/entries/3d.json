@@ -1,0 +1,230 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "3d",
+  "entries": [
+    {
+      "id": "img2threejs/img2threejs",
+      "source": "img2threejs",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Coding comes first. Offer route C first when there is a reference image to rebuild as editable Three.js geometry. For a text brief use route D, Three.js written by the host model with threejs-scene-production.",
+      "notFor": "External profiles, model-based vision adapters, rigging, installer or showcase tests. Use the built-in generic or static character profile. If the subject needs a plugin, report the gap. The runbook's runtime/scripts/export_mesh_geometry.mjs is absent at this pin. Read a project-supplied exporter before use or stop at the mesh review gate and report missing evidence.",
+      "licenceNote": "Keep the root LICENSE. The v2.0.1 commit was 25 days old at review. The research reports conflicting star counts of 22.0k and 4.2k, so neither establishes adoption.",
+      "bundles": [
+        "agency-3d-production"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "grimoire/",
+        "docs/HAIR_PIPELINE.md",
+        "docs/integrations/reference_fidelity_tooling.md",
+        "docs/materials/material-reference.json",
+        "docs/specs/render-profile.v2.schema.json",
+        "docs/specs/render-profile.v2.example.json",
+        "docs/specs/vocabulary/",
+        "forge/state.py",
+        "forge/next.py",
+        "forge/_shared/",
+        "forge/materials/",
+        "forge/stage1_intake/",
+        "forge/stage2_spec/",
+        "forge/stage3_build/",
+        "forge/stage4_review/",
+        "forge/stage5_rig/rig_spec.py",
+        "forge/stage5_rig/validate_rig_payload.py",
+        "scripts/capture_threejs_playwright.py"
+      ],
+      "skip": [
+        ".github/",
+        "assets/",
+        "CLAUDE.md",
+        "bin/",
+        "integrations/",
+        "skills/",
+        "docs/INSTALL.md",
+        "docs/PLUGINS.md",
+        "docs/RESEARCH_TRELLIS2_TO_IMG2THREEJS.md",
+        "docs/raw/",
+        "forge/tests/",
+        "forge/stage1_intake/bind_detail_properties.py",
+        "forge/stage1_intake/label_glb_nodes.py",
+        "forge/stage1_intake/run_vision_adapter.py",
+        "forge/stage2_spec/derive_geometry.py",
+        "forge/stage2_spec/humanoid_proportions.py",
+        "forge/stage3_build/module_cache.py",
+        "forge/stage4_review/calibrate_eye.py",
+        "grimoire/readiness/animation_contract.md",
+        "grimoire/readiness/procedural_rigging_contract.md"
+      ],
+      "needs": [
+        "One reference image and host vision for per-pass comparison",
+        "Python 3.10+ through uv only. Set IMG2_HOME to an empty project-local directory for the built-in profiles.",
+        "The project's pinned Three.js from its lockfile, no CDN. Use the project viewer for captures. The optional capture script needs an existing uv environment with Playwright and Chromium."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "forge/_shared/chirality.py",
+          "forge/_shared/color_metrics.py",
+          "forge/_shared/feature_acceptance_policy.py",
+          "forge/_shared/jpeg.py",
+          "forge/_shared/material_physics.py",
+          "forge/_shared/scalp_field.py",
+          "forge/materials/compatibility.py",
+          "forge/materials/reference.py",
+          "forge/next.py",
+          "forge/stage1_intake/analyze_texture.py",
+          "forge/stage1_intake/build_detail_inventory.py",
+          "forge/stage1_intake/check_intake_correctness.py",
+          "forge/stage1_intake/check_reference_admission.py",
+          "forge/stage1_intake/delight_albedo.py",
+          "forge/stage1_intake/detect_reference_effects.py",
+          "forge/stage1_intake/extract_gradient_stops.py",
+          "forge/stage1_intake/extract_hair_evidence.py",
+          "forge/stage1_intake/extract_landmarks.py",
+          "forge/stage1_intake/extract_part_color_recipe.py",
+          "forge/stage1_intake/extract_pbr_evidence.py",
+          "forge/stage1_intake/material_region_analysis.py",
+          "forge/stage1_intake/probe_glb.py",
+          "forge/stage1_intake/probe_image.py",
+          "forge/stage1_intake/search_specs.py",
+          "forge/stage1_intake/semantic_decomposition.py",
+          "forge/stage1_intake/solve_camera_pose.py",
+          "forge/stage2_spec/apply_material_analysis.py",
+          "forge/stage2_spec/hair_profile.py",
+          "forge/stage2_spec/new_pre_spec_assessment.py",
+          "forge/stage2_spec/new_sculpt_spec.py",
+          "forge/stage2_spec/validate_sculpt_spec.py",
+          "forge/stage3_build/bake_projected_texture.py",
+          "forge/stage3_build/decimate.py",
+          "forge/stage3_build/emit_target.py",
+          "forge/stage3_build/generate_threejs_factory.py",
+          "forge/stage3_build/morph_targets.py",
+          "forge/stage3_build/orchestrate_passes.py",
+          "forge/stage3_build/run_gates.py",
+          "forge/stage3_build/uv_unwrap.py",
+          "forge/stage3_build/visual_hull.py",
+          "forge/stage4_review/append_review.py",
+          "forge/stage4_review/attachment_anchor.py",
+          "forge/stage4_review/check_part_coverage.py",
+          "forge/stage4_review/compare_region_passes.py",
+          "forge/stage4_review/correction_loop.py",
+          "forge/stage4_review/diagnose_render.py",
+          "forge/stage4_review/diagnose_render_multi_angle.py",
+          "forge/stage4_review/divine_eye.py",
+          "forge/stage4_review/fit_params.py",
+          "forge/stage4_review/hair_gate.py",
+          "forge/stage4_review/interior_difference.py",
+          "forge/stage4_review/joint_loops.py",
+          "forge/stage4_review/make_comparison_sheet.py",
+          "forge/stage4_review/material_comparator.py",
+          "forge/stage4_review/material_feedback.py",
+          "forge/stage4_review/material_gate.py",
+          "forge/stage4_review/material_views.py",
+          "forge/stage4_review/mesh_reference_compare.py",
+          "forge/stage4_review/multi_pass.py",
+          "forge/stage4_review/objectness.py",
+          "forge/stage4_review/pairwise_penetration.py",
+          "forge/stage4_review/per_feature.py",
+          "forge/stage4_review/render_bridge.py",
+          "forge/stage4_review/scalp_exposure.py",
+          "forge/stage4_review/self_intersection.py",
+          "forge/stage4_review/swept_arc_gate.py",
+          "forge/stage4_review/turntable_gate.py",
+          "forge/stage4_review/validate_render_profile.py",
+          "forge/stage4_review/vertex_region_gate.py",
+          "forge/stage4_review/vlm_gate.py",
+          "forge/stage5_rig/validate_rig_payload.py",
+          "forge/state.py",
+          "scripts/capture_threejs_playwright.py"
+        ]
+      },
+      "neighbours": [
+        "threejs-scene-production",
+        "3d-asset-review",
+        "3d-design-direction"
+      ],
+      "modality": "3d"
+    },
+    {
+      "id": "blockout/blockout-3d",
+      "source": "blockout",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Offer a Blockout pass when the brief has camera moves or a video hand-off. Place the project's GLBs, key the camera and hand the exported animatic to video.",
+      "notFor": "Plugin installs add global Stop and UserPromptSubmit hooks. Use a sparse checkout or pinned archive at the full commit and keep only the listed paths. After reviewing the start script, use npm ci from that checkout's lockfile. Keep the host session outside the checkout and canvas listening off. The paid Seedance recipe belongs to hidden option B.",
+      "licenceNote": "The app includes Allo and Geist Mono fonts under OFL-1.1. Keep app/ui/fonts/OFL-Allo.txt and app/ui/fonts/OFL-Geist.txt with the fonts.",
+      "bundles": [
+        "agency-3d-production"
+      ],
+      "fetch": [
+        "skills/blockout/SKILL.md",
+        "skills/blockout/references/",
+        "package.json",
+        "package-lock.json",
+        "bin/canvas.mjs",
+        "app/",
+        "core/",
+        "server/"
+      ],
+      "skip": [
+        ".agents/",
+        ".claude/",
+        ".claude-plugin/",
+        "hooks/",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "docs/",
+        "test/"
+      ],
+      "needs": [
+        "Node 20 or later",
+        "Chrome, Edge or Safari 17 or later",
+        "Blockout's lockfile supplies Three.js and mediabunny locally, no CDN",
+        "Set CANVAS_DATA to a directory inside the project so archive runs keep scenes and exports there."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "bin/canvas.mjs",
+          "server/index.mjs"
+        ]
+      },
+      "neighbours": [
+        "threejs-scene-production",
+        "3d-asset-review",
+        "3d-design-direction"
+      ],
+      "modality": "3d"
+    },
+    {
+      "id": "polyhaven",
+      "source": "polyhaven-public-api",
+      "kind": "asset-source",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "helper": "threejs-scene-production/scripts/fetch-polyhaven.mjs",
+      "useWhen": "A Three.js scene needs a CC0 HDRI, texture set or glTF model. Show labelled previews before downloading the chosen asset into the project.",
+      "notFor": "Fetching an upstream Skill or API server, installing an MCP, or hot-linking assets.",
+      "licence": "CC0-1.0",
+      "licenceFile": "ToS.md",
+      "licenceClass": "permissive",
+      "licenceNote": "Send a named User-Agent identifying the software on every API call and label every asset shown “from Poly Haven”. ToS.md §§2.4–2.5 govern live access. Downloaded CC0 assets carry no attribution requirement. The server code is AGPL-3.0-only.",
+      "bundles": [
+        "agency-3d-production"
+      ],
+      "fetch": [],
+      "skip": [],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "threejs-scene-production",
+        "3d-asset-review"
+      ],
+      "modality": "3d"
+    }
+  ]
+}
