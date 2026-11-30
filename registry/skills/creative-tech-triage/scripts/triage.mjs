@@ -16,7 +16,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
@@ -25,7 +25,29 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
-export const NEED_NAMES = { music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', isolation: 'voice isolation' };
+export const NEED_NAMES = {
+  music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
+  image: 'images', 'image-edit': 'image edits',
+};
+/** The words of the question for each modality ("How should the images for this project be made?"). */
+const QUESTION_NOUN = { image: 'images' };
+const GOOD_VERDICTS = ['fits', 'fits-offload'];
+/** What option B sends out, per modality, with its verb. */
+const SENT_WORDS = {
+  sound: 'your text or audio is',
+  image: 'your prompt and any input image are',
+};
+/** "a and b", "a, b and c". */
+const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+/** Option B's first clause for one service ("X makes ... on its own servers") or several ("X for ... and Y for ... work on their own servers"). */
+function serviceSentence(services, sent) {
+  if (services.length === 1) {
+    const s = services[0];
+    return `${bare(s.label)} makes ${andList(s.covers.map(needName))} on its own servers, so ${sent} sent to it and you pay it per use`;
+  }
+  const parts = services.map(s => `${bare(s.label)} for ${andList(s.covers.map(needName))}`);
+  return `${andList(parts)} work on their own servers, so ${sent} sent to them and you pay them per use`;
+}
 const REGION_NAMES = { eu: 'the EU', uk: 'the UK', kr: 'South Korea', us: 'the USA' };
 
 const gb = bytes => `${round2(bytes / 1e9)} GB`;
@@ -33,7 +55,7 @@ const list = items => items.join(', ');
 const needName = need => NEED_NAMES[need] ?? need;
 const needList = needs => list(needs.map(needName));
 /** True when the named needs take a plural verb ("sound effects are"). */
-const plural = needs => needs.length > 1 || needs[0] === 'sfx';
+const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit'].includes(needs[0]);
 /** A label without its trailing bracket, for a sentence that already says the need: "Stable Audio 3 Small (music)" -> "Stable Audio 3 Small". */
 const bare = label => String(label).replace(/\s*\([^()]*\)$/, '');
 const unique = items => [...new Set(items)];
@@ -65,7 +87,14 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const buildsCounted = new Set();
   let askUs = false;
   let unknownMemory = false;
-  for (const need of needs) {
+  // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
+  // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
+  // order the needs were given.
+  const covering = need => stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need)).length;
+  const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
+  const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
+  const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  for (const need of fitOrder) {
     for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
       const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
       const langs = entry.languages ?? ['any'];
@@ -94,6 +123,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       break;
     }
   }
+  picks.sort((a, b) => needs.indexOf(a.need) - needs.indexOf(b.need));
   return { picks, skipped, askUs, unknownMemory };
 }
 
@@ -131,7 +161,10 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${p.device === 'cpu' ? 'running slowly on the processor' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`}`);
+  const where = p => p.device === 'cpu' ? 'running slowly on the processor'
+    : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
+      : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
+  const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${where(p)}`);
   const heads = unique(picks.map(p => p.headsUp).filter(Boolean));
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
@@ -153,14 +186,13 @@ function cardB({ stack, needs, connected }) {
   const names = new Set(connected.map(s => s.toLowerCase()));
   const services = stack.entries.filter(e => e.option === 'B' && e.tasks.some(t => needs.includes(t))).map(e => ({
     entry: e.id, label: e.label, server: e.server, connected: names.has(String(e.server).toLowerCase()),
-    covers: e.tasks.filter(t => needs.includes(t)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
+    covers: needs.filter(n => e.tasks.includes(n)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
   }));
   if (!services.length) return null;
   const ready = services.filter(s => s.connected);
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
   const shownServices = available ? ready : services;
-  const text = shownServices.map(s => `${bare(s.label)} for ${needList(s.covers)}`);
   const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
   const card = {
     letter: 'B', label: 'Connected services', available, recommended: false,
@@ -169,7 +201,7 @@ function cardB({ stack, needs, connected }) {
     notes: services.filter(s => s.costNote).map(s => `${s.label}: ${s.costNote}`),
   };
   card.description = `${[
-    `${list(text)} make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use`,
+    serviceSentence(shownServices, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound),
     available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
     costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
   ].filter(Boolean).join('; ')}.`;
@@ -214,9 +246,14 @@ function resolveCatalog(catalog, pointer) {
   };
 }
 
+/** The catalog ids a stack entry points at: one `entry`, or a family of `entries`. */
+const pointedIds = pointer => (isObject(pointer) ? (Array.isArray(pointer.entries) ? pointer.entries : [pointer.entry]) : []);
+
 function cardC({ stack, needs, catalog }) {
   const wanted = stack.entries.filter(e => e.option === 'C' && e.tasks.some(t => needs.includes(t)));
-  const ready = wanted.map(e => ({ e, info: resolveCatalog(catalog, e.catalog) })).filter(x => x.info);
+  const ready = wanted.map(e => ({
+    e, infos: e.catalog?.domain !== stack.modality ? [] : pointedIds(e.catalog).map(id => resolveCatalog(catalog, { domain: e.catalog.domain, entry: id })).filter(Boolean),
+  })).filter(x => x.infos.length).map(x => ({ ...x, info: x.infos[0] }));
   if (!ready.length) {
     const missed = unique(wanted.flatMap(e => e.tasks.filter(t => needs.includes(t))));
     const reason = !wanted.length ? `no external Skill covers ${needList(needs)}`
@@ -225,16 +262,23 @@ function cardC({ stack, needs, catalog }) {
     return { card: null, reason };
   }
   const covered = unique(ready.flatMap(x => x.e.tasks.filter(t => needs.includes(t))));
-  const parts = ready.map(({ e, info }) => `${needList(e.tasks.filter(t => needs.includes(t)))} with ${info.catalogEntry} (licence: ${info.licenceLine}`
-    + `${info.copyleftQuestion ? '; a separate yes or no is asked for its copyleft files before anything is fetched' : ''})`);
-  const cautions = ready.filter(x => x.info.caution).map(x => `${x.info.catalogEntry}: ${x.info.caution}`);
+  const parts = ready.map(({ e, info, infos }) => {
+    const said = needList(e.tasks.filter(t => needs.includes(t)));
+    const copyleft = infos.some(i => i.copyleftQuestion) ? '; a separate yes or no is asked for its copyleft files before anything is fetched' : '';
+    if (!Array.isArray(e.catalog.entries)) return `${said} with ${info.catalogEntry} (licence: ${info.licenceLine}${copyleft})`;
+    // A family: one licence line per distinct licence and pin, without the entry ids.
+    const lines = unique(infos.map(i => i.licenceLine.slice(i.licenceLine.indexOf(' · ') + 3)));
+    const noun = `${bare(e.label).replace(/\s+Skills?$/i, '').toLowerCase()}s`;
+    return `${said} with ${infos.length} ${noun} from the catalog (licence: ${lines.join('; ')}${copyleft})`;
+  });
+  const cautions = unique(ready.flatMap(x => x.infos.filter(i => i.caution).map(i => `${i.catalogEntry}: ${i.caution}`)));
   return {
     card: {
       letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
       description: `Skills from the external Skill catalog make ${list(parts)}; you add them to the project first, `
         + `and their own pages state quality, privacy and cost.${cautions.length ? ` ${cautions.join(' ')}` : ''}`,
-      picks: [], catalog: ready.map(({ e, info }) => ({ entry: e.id, ...info })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
-      verified: null, notes: ready.filter(x => x.info.licenceNote).map(x => `${x.info.catalogEntry}: ${x.info.licenceNote}`),
+      picks: [], catalog: ready.flatMap(({ e, infos }) => infos.map(info => ({ entry: e.id, ...info }))), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
+      verified: null, notes: unique(ready.flatMap(x => x.infos.filter(i => i.licenceNote).map(i => `${i.catalogEntry}: ${i.licenceNote}`))),
     },
     coversAll: needs.every(n => covered.includes(n)),
   };
@@ -289,19 +333,22 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
-  const aGood = allFits && picked.picks.every(p => p.verdict === 'fits' || (cpuOnly && p.verdict === 'fits-slow'));
+  const aGood = allFits && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   let recommended = 'D';
   if (aGood) recommended = 'A';
   else if (c && c.coversAll) recommended = 'C';
   else if (bCovers) recommended = 'B';
   else if (a.card.available) recommended = 'A';
+  // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.
+  const dCoversAll = needs.every(n => d.tasks.includes(n));
+  if (recommended === 'D' && !dCoversAll && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
   for (const o of options) o.recommended = o.letter === recommended;
 
   const selectable = options.filter(o => o.available || o.needsStep);
   const asked = options.filter(o => o.letter === 'A' || o.available || o.needsStep);
   const askUser = selectable.length < 2 ? null : {
-    question: `How should the ${stack.modality} for this project be made?`,
+    question: `How should the ${QUESTION_NOUN[stack.modality] ?? stack.modality} for this project be made?`,
     options: asked.map(o => ({ label: `${o.letter}. ${o.label}${o.recommended ? ' (Recommended)' : ''}`, description: o.description })),
   };
   if (!askUser) notes.push('only the bundled tools remain, so there is nothing to ask');
@@ -343,6 +390,7 @@ export function renderStackPage(stack) {
     `Read on ${stack.readOn ?? 'an unknown date'}. Every route is unverified until a pilot on a machine class is recorded.`, '',
     '## Runtimes', '',
   ];
+  const slots = stack.entries.some(e => (e.packages ?? []).some(p => (p.files ?? []).some(f => f.slot !== undefined)));
   for (const r of stack.runtimes) {
     out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
       '| OS | Arch | Backend | Asset | Bytes | Companion |', '|---|---|---|---|---|---|');
@@ -365,13 +413,22 @@ export function renderStackPage(stack) {
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. Maker: ${e.maker}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`,
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
-      '| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|'];
-    for (const p of e.packages) for (const f of p.files) rows.push(`| ${p.id} | ${p.precision} | ${f.repo} | ${short(f.revision, 12)} | ${f.path} | ${f.bytes} | ${short(f.sha256, 16)} |`);
+      ...(slots
+        ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
+        : ['| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|'])];
+    for (const p of e.packages) {
+      for (const f of p.files) {
+        rows.push(slots ? `| ${p.id} | ${p.precision} | ${f.slot ?? '-'} | ${f.repo} | ${short(f.revision, 12)} | ${f.path} | ${f.bytes} | ${short(f.sha256, 16)} |`
+          : `| ${p.id} | ${p.precision} | ${f.repo} | ${short(f.revision, 12)} | ${f.path} | ${f.bytes} | ${short(f.sha256, 16)} |`);
+      }
+    }
     rows.push('');
     return rows;
   });
   section('Option B: online services', 'B', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; server ${e.server}; ${e.connectStep ?? 'no connect step recorded'}.`, '']);
-  section('Option C: external Skills', 'C', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
+  section('Option C: external Skills', 'C', e => [Array.isArray(e.catalog?.entries)
+    ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entries ${list(e.catalog.entries.map(id => `\`${id}\``))} in external-skill-catalog entries/${e.catalog.domain}.json, which holds their licence lines and cautions.`
+    : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
   if ((stack.notes ?? []).length) out.push('## Notes', '', ...stack.notes.map(n => `- ${n}`), '');
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
@@ -385,7 +442,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs page <stack.json> [--check]
   node triage.mjs help
 
-Needs: ${NEEDS.join(', ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
+Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
 Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
 `;
 
@@ -438,6 +495,9 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const allowed = NEEDS_BY_MODALITY[stack.stack.modality];
+  const foreign = allowed ? needs.filter(n => !allowed.includes(n)) : [];
+  if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,

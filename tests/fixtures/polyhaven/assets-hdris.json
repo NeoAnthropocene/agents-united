@@ -1,0 +1,20 @@
+{
+  "studio_small": {
+    "name": "Studio Small",
+    "type": 0,
+    "categories": ["studio", "indoor"],
+    "tags": ["studio", "neutral"],
+    "authors": {
+      "Fixture Artist": "All"
+    }
+  },
+  "sunset_yard": {
+    "name": "Sunset Yard",
+    "type": 0,
+    "categories": ["outdoor", "sunset"],
+    "tags": ["sky", "warm"],
+    "authors": {
+      "Fixture Artist": "All"
+    }
+  }
+}

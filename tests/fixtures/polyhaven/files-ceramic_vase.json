@@ -1,0 +1,23 @@
+{
+  "gltf": {
+    "1k": {
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/ceramic_vase_1k.gltf",
+        "size": 62,
+        "md5": "d174ab98d277d9f5a5611c2c9f419d9f",
+        "include": {
+          "ceramic_vase.bin": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/ceramic_vase.bin",
+            "size": 80,
+            "md5": "57edf4a22be3c955ac49da2e2107b67a"
+          },
+          "textures/ceramic_vase_diff_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase/textures/ceramic_vase_diff_1k.jpg",
+            "size": 1,
+            "md5": "0cc175b9c0f1b6a831c399e269772661"
+          }
+        }
+      }
+    }
+  }
+}

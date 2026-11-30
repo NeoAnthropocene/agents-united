@@ -235,6 +235,24 @@
       "licenceClass": "permissive",
       "cadence": "monthly"
     },
+    "img2threejs": {
+      "repo": "img2threejs/img2threejs",
+      "commit": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6",
+      "readOn": "2026-11-30",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "polyhaven-public-api": {
+      "repo": "Poly-Haven/Public-API",
+      "commit": "cd62b89dcc8a5e2d854a8670e36629259b437ac7",
+      "readOn": "2026-11-30",
+      "licence": "AGPL-3.0-only",
+      "licenceFile": "LICENSE",
+      "licenceClass": "strong-copyleft",
+      "cadence": "monthly"
+    },
     "blockout": {
       "repo": "shrimbly/blockout",
       "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",

@@ -22,3 +22,21 @@ How to fill it:
 - **Ceiling.** If the user gave none, ask for one. A go without a ceiling is not yet a go for a paid provider.
 - **Input images.** Every path appears here or the call carries no `inputImagePaths`. A path that is not on the card does not go.
 - **Said go.** Quote it. The same words go into `approvedBy` of each provenance file.
+
+## Local generation
+
+Fill this card when `creative-tech-triage` is installed and the user chose open models on this computer, run by the lead through the triage, for need `image`:
+
+```text
+Images:           <how many, and for which placements>
+Route:            open models on this computer, run by the lead through the triage (creative-tech-triage)
+Model:            <stack entry label from creative-tech-triage> (<pinned runtime tag>)
+Size / Ratio:     <1K (at most 1024 px on the long side, e.g. 816 x 1024 for 4:5; other sizes unverified)> / <aspectRatio> (<width> x <height>)
+Download / Setup: <GB to download and setup minutes at 100 Mbit/s from triage> (unverified on this machine class)
+Money cost:       $0 (cap of two regenerations per asset still applies)
+Prompt privacy:   the prompt stays on this computer
+Input images:     <none | each project-relative path or typed path>
+Licence:          <exact licence line printed by creative-tech-triage>
+Label:            <the label the placement requires | label rule not checked>
+Said go:          <who, and their words, including local choice and licence acceptance>
+```

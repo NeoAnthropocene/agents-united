@@ -1,6 +1,6 @@
 # Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
 
-Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) are built; see the Log. KEY-5: a first batch was tried and reverted; the maintainer chose wider globs on 2026-11-30, and the batch lands with milestone 3. Every other step is not built.
+Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) are built; see the Log. PRM-1 moves to milestone 4 with VID-1 and 3D-2. Every other step is not built.
 Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them. On 2026-11-30 the maintainer decided that D26 stays as written: no pickle exception for Rakkase (see the Log).
 Base: origin/dev `55bbb700` (#304).
 
@@ -333,4 +333,41 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Every live Host behaviour: the keys on Claude, Cline and Antigravity, the companion rules, and whether Claude's permission matcher accepts the `node` pre-approvals.
     - No model has run any new Skill or eval.
     - No model or runtime was downloaded or run, so every fit, speed and size figure is a heuristic, unverified per machine class.
+    - The pilots are the maintainer's.
+- **2026-11-30. Milestone 3 built.** Base: milestone 2 (`plan-053/m2-core`, #309). The branch `plan-053/m3-stacks` is for one pull request to `dev`; #309 was merged into `dev` the same morning, so it applies directly.
+  - **The steps, and what each adds:**
+    - **SND-1:** three speech-recognition entries in the sound stack (Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B), the voice-isolator card and the Rakkase card, with eight `candidate` pin rows.
+    - **IMG-1:** the stable-diffusion.cpp runtime card (`master-1117-0d71f96`) and the image stack, with Z-Image Turbo for images and FLUX.2 klein 4B for edits. It adds the image fit rule with the new verdict `fits-offload`, the Q4 floor on processors, and 12 `candidate` pin rows.
+    - **IMG-2:** the "generated (local)" rung in `image-creation` and `image-generation`, with the same go-ahead, the same cap of two regenerations and the same provenance record as the hosted rung. `image-check.mjs` checks the local records.
+    - **3D-1:** `agency-3d-production` gains `system-specs` and `creative-tech-triage`. It also adds `entries/3d.json` (`img2threejs` first, Blockout, Poly Haven as an asset source), the Poly Haven helper in `threejs-scene-production`, and two `candidate` pin rows.
+    - **KEY-5:** one Skill, `terraform-test-patterns`, path-scoped.
+    - **Download script hardening:** the shared `fetch-stack.mjs`, detailed below.
+    - **Also merged:** the `transcription` need (speech to text) in the triage, and `release-preflight` setting `process.exitCode` instead of exiting after a write.
+    - **Moved:** PRM-1 goes to milestone 4 with VID-1 and 3D-2.
+  - **Counts:** still 232 Skills, and `full` lists 216. `registry/tested-pins.json` has 88 rows: 46 `current` and 42 `candidate`.
+  - **Rakkase:** it is a card with candidate pins, not offered: its model set holds a pickle file, and the maintainer kept D26 on 2026-11-30. The gap this leaves: music with vocals on NVIDIA cards with 4 to 7.9 GB falls back to the processor.
+  - **ACE-Step rename:** the ACE-Step model repository moved from `ACE-Step/Ace-Step1.5` to `ACE-Music/Ace-Step1.5`, and the sound stack's maker name follows it.
+  - **KEY-5 closed** under the maintainer's wider-globs rule of 2026-11-30: a Skill's globs cover every file family its own text names.
+    - `terraform-test-patterns` is scoped.
+    - `react-best-practices` stays unscoped, because honest globs would match nearly every frontend file.
+    - ADR 0087 records the rule, the accepted cost (the CI globs load the Skill on any CI workflow edit) and the gap: a model-only scoped Skill cannot be reached in a session with no matching file.
+  - **The hardening of `fetch-stack.mjs`:**
+    - Runtime archives are listed before unpacking. A link inside the build folder is allowed, and every other risky member refuses the whole archive.
+    - Exit code 4 means a stop after writing; exit 2 still means nothing was written.
+    - `--replace-mismatched` replaces a damaged cached file; without it the run stops.
+    - The 20 GB go-ahead counts what the project already holds plus this run.
+    - Needs are fitted most-constrained first.
+    - The script also covers the five findings named in #309. Its 13 review fixes were not reviewed a second time.
+  - **IMG-2 on the way:** its first version cut about 25 rule sentences to fit the layout limit, and two tests outside its own set failed. Both Skills were rebuilt from the milestone 2 text with the local rung added.
+  - **Gate,** on `2e3a42e5`:
+    - typecheck passed.
+    - The full suite had 16,248 passed, 236 skipped and 11 failed in 10 files. Nine failed on timeouts or a busy temporary folder under load, and each passed alone (213 tests). The tenth, `claude-launcher.test.ts:287`, fails in any checkout under `.claude/worktrees`.
+    - The addon matrix (317 tests), `hostlib:verify`, `tested-pins.mjs --check` and the repository check passed.
+    - The triage printed options A to D for the sound and image stacks on a fixture sheet.
+  - **Unverified:**
+    - No model, runtime or archive was downloaded, listed or run, so every fit, size, speed and "works" figure is a heuristic, unverified per machine class.
+    - The real runtime archives have not been through the new listing.
+    - The live Poly Haven API was not called; the fixtures follow the documented shape.
+    - No `img2threejs` run: its runbook calls a script that does not exist at the pin.
+    - Every live Host behaviour of path scoping.
     - The pilots are the maintainer's.

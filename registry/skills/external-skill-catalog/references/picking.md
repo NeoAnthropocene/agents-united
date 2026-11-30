@@ -2,6 +2,14 @@
 
 Prefer the in-house neighbour when it covers the job. Use these hints to find the job’s domain, then open only that domain’s entries file. In `full`, use the job’s domain and the same hints below.
 
+## `agency-3d-production`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Rebuild a reference image as editable Three.js. Offer this first. For a text brief, use route D with the in-house `threejs-scene-production` Skill. | `entries/3d.json` | `img2threejs/img2threejs` |
+| Plan camera moves or hand an animatic to video. | `entries/3d.json` | `blockout/blockout-3d` |
+| Light a scene with an HDRI, texture a surface or place a CC0 glTF model. | `entries/3d.json` | `polyhaven` via the in-house helper |
+
 ## `agent-factory`
 
 | Job | Domain file | Entry |

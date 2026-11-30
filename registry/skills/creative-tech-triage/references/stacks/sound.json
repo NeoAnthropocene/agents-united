@@ -1,7 +1,7 @@
 {
   "schema": "creative-tech-triage-stack/1",
   "modality": "sound",
-  "readOn": "2026-11-29",
+  "readOn": "2026-11-30",
   "hubVersion": "2.4.0",
   "runtimes": [
     {
@@ -243,7 +243,7 @@
       ],
       "languageNote": "audio.cpp lists \"50+ languages\" for vocals.",
       "runtime": "audio-cpp",
-      "maker": "ACE-Step/Ace-Step1.5",
+      "maker": "ACE-Music/Ace-Step1.5",
       "makerGated": false,
       "needsSignIn": false,
       "mode": "dit-only",
@@ -266,7 +266,7 @@
       "licence": {
         "name": "MIT",
         "spdx": "MIT",
-        "url": "https://huggingface.co/ACE-Step/Ace-Step1.5",
+        "url": "https://huggingface.co/ACE-Music/Ace-Step1.5",
         "commercial": "yes",
         "condition": null,
         "revenueLimitUsd": null,
@@ -281,8 +281,8 @@
       "pilots": [],
       "evidence": {
         "status": "verified-listing",
-        "source": "audio.cpp v0.9.6 model_specs/ace_step.json and docs/gguf.md (q8_0 graded \"No (planner sampling can fail)\": run DiT-only); audio-cpp/audio.cpp-gguf @ 260c7cd tree; ACE-Step/Ace-Step1.5 card license mit",
-        "readOn": "2026-11-29"
+        "source": "audio.cpp v0.9.6 model_specs/ace_step.json and docs/gguf.md (q8_0 graded \"No (planner sampling can fail)\": run DiT-only); audio-cpp/audio.cpp-gguf @ 260c7cd tree; ACE-Step/Ace-Step1.5 card license mit; 2026-11-30: ACE-Step/Ace-Step1.5 redirects to ACE-Music/Ace-Step1.5 (the ACE-Step organisation is gone), card license still mit, maker name updated",
+        "readOn": "2026-11-30"
       }
     },
     {
@@ -434,6 +434,263 @@
       }
     },
     {
+      "id": "sound.a.phonon-2",
+      "option": "A",
+      "label": "Phonon-2",
+      "tasks": [
+        "transcription"
+      ],
+      "languages": [
+        "en"
+      ],
+      "languageNote": "English. The model spec lists offline and streaming modes, word timestamps, partial results and voice activity chunking.",
+      "runtime": "audio-cpp",
+      "maker": "FermionResearch/Phonon-2",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "phonon_2_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Phonon-2-GGUF/phonon-2-mixed-f16.gguf",
+              "bytes": 1301737856,
+              "sha256": "de6e2e26ce1e924f1bf4b0c9c0f3e9414f8e7ce5597df4554158c4a211e8aacb",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "phonon_2_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Phonon-2-GGUF/phonon-2-mixed-q8.gguf",
+              "bytes": 1183640960,
+              "sha256": "8245772967def6edbb7ac54d2c453ecc13040687a5709c83d4200af339b51ff2",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Creative Commons Attribution 4.0 International",
+        "spdx": "CC-BY-4.0",
+        "url": "https://huggingface.co/FermionResearch/Phonon-2/blob/3e6ab3a81d73b4d424ff34cc72535deb606378ef/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file",
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/phonon2_asr.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-11-30T07:00Z; FermionResearch/Phonon-2 README at 3e6ab3a81d73b4d424ff34cc72535deb606378ef lists CC-BY-4.0",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "sound.a.parakeet-tdt-0-6b-v3",
+      "option": "A",
+      "label": "Parakeet-TDT 0.6B v3",
+      "tasks": [
+        "transcription"
+      ],
+      "languages": [
+        "bg",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "hr",
+        "hu",
+        "it",
+        "lt",
+        "lv",
+        "mt",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "uk"
+      ],
+      "languageNote": "The model spec lists automatic language detection, offline recognition and buffered streaming.",
+      "runtime": "audio-cpp",
+      "maker": "nvidia/parakeet-tdt-0.6b-v3",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "parakeet_tdt_0_6b_v3_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf",
+              "bytes": 1255386336,
+              "sha256": "1720770887bbb6ae633b3375c6ce4b76b3eaff9cd4efd7b890db734cc0adfe80",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "parakeet_tdt_0_6b_v3_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+              "bytes": 915735760,
+              "sha256": "6fa498f10f8cb606f041aa9512733cfee842a932359b00b0c45b9b723c4f4f4b",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Creative Commons Attribution 4.0 International",
+        "spdx": "CC-BY-4.0",
+        "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/blob/541d1f99c6b0c3cd0b11a95167540bb8edefd82b/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": "NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0)",
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/parakeet_tdt.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-11-30T07:00Z; nvidia/parakeet-tdt-0.6b-v3 README at 541d1f99c6b0c3cd0b11a95167540bb8edefd82b lists CC-BY-4.0",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "sound.a.qwen3-asr-0-6b",
+      "option": "A",
+      "label": "Qwen3-ASR 0.6B",
+      "tasks": [
+        "transcription"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "fil",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "languageNote": "The model spec also lists Chinese dialects. Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack does not pin.",
+      "runtime": "audio-cpp",
+      "maker": "Qwen/Qwen3-ASR-0.6B",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "qwen3_asr_0_6b_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf",
+              "bytes": 1880649568,
+              "sha256": "490fefbe91b33e1a0aeb988b97b983d3b95ecd225195e3ca5025ed00923e94d2",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "qwen3_asr_0_6b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+              "bytes": 1151279968,
+              "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B/blob/5eb144179a02acc5e5ba31e748d22b0cf3e303b0/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/qwen3_asr.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-11-30T07:00Z; Qwen/Qwen3-ASR-0.6B README at 5eb144179a02acc5e5ba31e748d22b0cf3e303b0 lists Apache-2.0",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
       "id": "sound.b.elevenlabs",
       "option": "B",
       "label": "ElevenLabs (online service)",
@@ -505,7 +762,7 @@
     }
   ],
   "notes": [
-    "Every revision is a commit read on 2026-11-29. audio.cpp's own model_specs point at \"main\"; this file pins the commit instead.",
+    "Revisions are commits read on 2026-11-29 and 2026-11-30. audio.cpp's own model_specs point at \"main\"; this file pins the commit instead.",
     "hf runs as: uvx --from huggingface_hub==2.4.0 hf (uploaded to PyPI on 2026-10-29; picked over 2.5.0 of 2026-11-26 because it meets the 14-day minimum age).",
     "The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.",
     "Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.",
