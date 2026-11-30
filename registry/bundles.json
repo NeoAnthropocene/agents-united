@@ -23,7 +23,8 @@
         "repo-doctor",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "workflows": [],
       "rules": [
@@ -102,7 +103,8 @@
         "react-best-practices",
         "to-spec",
         "to-tickets",
-        "host-agent-router"
+        "host-agent-router",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -156,7 +158,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -214,7 +217,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -511,7 +515,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -598,7 +603,8 @@
         "supply-chain-risk-audit",
         "security-diff-review",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -725,7 +731,8 @@
         "terraform-test-patterns",
         "terraform-style-guide",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -765,7 +772,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -811,7 +819,8 @@
         "subagent-driven-development",
         "expo-cicd-workflows",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -861,7 +870,8 @@
         "subagent-driven-development",
         "test-driven-development",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -907,7 +917,8 @@
         "test-driven-development",
         "postgres-best-practices",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1002,7 +1013,8 @@
         "hf-model-training",
         "hf-managed-jobs",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1192,6 +1204,7 @@
         "requesting-code-review",
         "responsive-design-audit",
         "runpod-gpu-orchestration",
+        "saas-financial-model",
         "schema-markup-strategy",
         "security-audit",
         "seo-audit",
@@ -1323,7 +1336,8 @@
         "audio-generation",
         "audio-post-production",
         "audiovisual-review",
-        "workflow-agency-motion-production"
+        "workflow-agency-motion-production",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1615,7 +1629,8 @@
         "to-tickets",
         "handoff",
         "host-agent-router",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1659,7 +1674,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1801,7 +1817,8 @@
         "variant-analysis",
         "security-diff-review",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1846,7 +1863,8 @@
         "supply-chain-risk-audit",
         "security-diff-review",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1876,13 +1894,15 @@
         "architecture-design",
         "technical-documentation",
         "workflow-estimate",
+        "saas-financial-model",
         "workflow-business-panel",
         "domain-modeling",
         "grill-me",
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1920,7 +1940,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1998,7 +2019,8 @@
         "handoff",
         "design-artifact-publishing",
         "host-agent-router",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -2041,7 +2063,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -2126,7 +2149,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {

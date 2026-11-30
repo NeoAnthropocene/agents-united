@@ -34,6 +34,7 @@ hooks:
 skills:
   - technical-documentation
   - domain-modeling
+  - saas-financial-model
 mcpServers:
   - name: markitdown
 ---

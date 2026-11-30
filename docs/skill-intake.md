@@ -175,5 +175,6 @@ Apply these portable checks:
 - `docs/adr/0023-host-primitive-matrix-and-skill-intake.md` — records this procedure as the
   only door third-party skills enter through.
 - `docs/adr/0024-licence-tiered-skill-intake.md` — the licence tiers in Step 1 (Plan 030).
+- `docs/adr/0086-an-on-demand-skill-catalog-beside-the-copy-route.md` — a Skill the repository only points to goes through the on-demand catalog, not this procedure.
 - Plan 025 (Skill Consultation Map), Plans 027/028 (third-party skill batches that use this
   checklist inline).
