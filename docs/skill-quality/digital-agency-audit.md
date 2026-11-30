@@ -252,4 +252,4 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 33
 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
-| `generative-media-prompting` | the creative and motion designers, after `creative-tech-triage` has picked a local image or video model | in-house, original MIT | 27 / 33 | 0.00 | new skill, own words; static checks and script tests only | - | original; research `docs/research/2026-11-skill-gap/media-prompting-guide-research.md` | 053 PRM-1 |
+| `generative-media-prompting` | the creative and motion designers, after `creative-tech-triage` has picked a local image or video model | in-house, original MIT | 27 / 36 | 0.00 | new skill, own words; static checks and script tests only | - | original; research `docs/research/2026-11-skill-gap/media-prompting-guide-research.md` | 053 PRM-1 |
