@@ -32,6 +32,7 @@ import {
 } from './lib.mjs';
 import { DISK_FACTOR, conversionBytes, convertedBytes, pickEntry3d, validate3dEntry } from './fit-3d.mjs';
 import { MANIFEST_SCHEMA } from './fetch-stack.mjs';
+import { fileTarget } from './lib.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
 const VENV_TIMEOUT_MS = 10 * 60 * 1000;
@@ -67,17 +68,16 @@ Exit codes: 0 done, 2 refused (nothing was written), 3 a command failed or a con
 `;
 
 /**
- * Where a verified original lives in the project. Today fetch-stack puts every file at modelsDir/<path>; a manifest row that
- * carries a per-repository folder (`dir`, relative to the models folder) is read from there. The one place to change when the
- * fetch layout changes. Returns null when the location is not a plain relative path.
+ * Where a verified original lives in the project: the manifest row's `target` (relative to the models folder; an older row without
+ * one reads as target = path), which must equal where lib.mjs `fileTarget` puts that file for the entry (per-repository folders
+ * for an entry with `makers`). A row that points anywhere else, or at a path that is not plain and relative, gives null.
  */
-export function originalPath(projectAbs, modelsDir, row) {
+export function originalPath(projectAbs, modelsDir, row, entry) {
   if (!safeRelative(row?.path)) return null;
-  if (row.dir !== undefined) {
-    if (!safeRelative(row.dir)) return null;
-    return path.join(modelsDir, ...row.dir.split('/'), ...row.path.split('/'));
-  }
-  return path.join(modelsDir, ...row.path.split('/'));
+  const target = row.target ?? row.path;
+  if (!safeRelative(target)) return null;
+  if (entry && target !== fileTarget(modelsDir, entry, row).rel) return null;
+  return path.join(modelsDir, ...target.split('/'));
 }
 
 /**
@@ -318,7 +318,7 @@ export async function runCli(argv, deps) {
   for (const file of pkg.files) {
     const row = manifest.rows.find(r => r.repo === file.repo && r.path === file.path);
     if (!row) return refuse(`${cleanLabel(file.path)} of ${cleanLabel(file.repo)} is not in the manifest; run fetch-stack first`);
-    const abs = originalPath(project.abs, modelsDir, { ...row, repo: file.repo, path: file.path });
+    const abs = originalPath(project.abs, modelsDir, { ...row, repo: file.repo, path: file.path }, entry);
     if (!abs) return refuse(`the manifest gives ${cleanLabel(file.path)} an unsafe location; run fetch-stack first`);
     const pathErr = checkSafePath(deps, project.abs, abs, 'original');
     if (pathErr) return refuse(pathErr);

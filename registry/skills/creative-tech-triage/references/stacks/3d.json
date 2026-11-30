@@ -96,9 +96,9 @@
       "licence": {
         "name": "MIT",
         "spdx": "MIT",
-        "url": "https://huggingface.co/microsoft/TRELLIS.2-4B/blob/af44b45f2e35a493886929c6d786e563ec68364d/README.md",
+        "url": "https://spdx.org/licenses/MIT.html",
         "commercial": "yes",
-        "condition": "Hub card licence mit, read at the pinned revision.",
+        "condition": "The Hub card licence is mit at each pinned revision (microsoft/TRELLIS.2-4B, microsoft/TRELLIS-image-large, ZhengPeng7/BiRefNet).",
         "revenueLimitUsd": null,
         "credit": null,
         "excludesRegions": []
@@ -107,9 +107,9 @@
         "microsoft/TRELLIS-image-large": {
           "name": "MIT",
           "spdx": "MIT",
-          "url": "https://huggingface.co/microsoft/TRELLIS-image-large/blob/25e0d31ffbebe4b5a97464dd851910efc3002d96/README.md",
+          "url": "https://spdx.org/licenses/MIT.html",
           "commercial": "yes",
-          "condition": "Hub card licence mit, read at the pinned revision.",
+          "condition": "The Hub card licence is mit at each pinned revision (microsoft/TRELLIS.2-4B, microsoft/TRELLIS-image-large, ZhengPeng7/BiRefNet).",
           "revenueLimitUsd": null,
           "credit": null,
           "excludesRegions": []
@@ -127,9 +127,9 @@
         "ZhengPeng7/BiRefNet": {
           "name": "MIT",
           "spdx": "MIT",
-          "url": "https://huggingface.co/ZhengPeng7/BiRefNet/blob/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/README.md",
+          "url": "https://spdx.org/licenses/MIT.html",
           "commercial": "yes",
-          "condition": "Hub card licence mit, read at the pinned revision.",
+          "condition": "The Hub card licence is mit at each pinned revision (microsoft/TRELLIS.2-4B, microsoft/TRELLIS-image-large, ZhengPeng7/BiRefNet).",
           "revenueLimitUsd": null,
           "credit": null,
           "excludesRegions": []

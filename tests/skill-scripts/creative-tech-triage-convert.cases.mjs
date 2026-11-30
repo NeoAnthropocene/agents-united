@@ -47,7 +47,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, 'stand-in original');
     store.set(abs, { bytes: file.bytes, sha256: file.sha256 });
-    rows.push({ entry: T, repo: file.repo, revision: file.revision, path: file.path, bytes: file.bytes, sha256: file.sha256, dir: file.repo });
+    rows.push({ entry: T, repo: file.repo, revision: file.revision, path: file.path, target: `${file.repo}/${file.path}`, bytes: file.bytes, sha256: file.sha256 });
   }
   if (withManifest) writeJson(cwd, 'proj/media/models/3d/manifest.json', { schema: 'creative-tech-triage-manifest/1', modality: '3d', files: rows });
   const names = [...new Set(entry.packages[0].stages.flatMap(s => s.loads.map(l => l.name)))];
@@ -543,13 +543,17 @@ test('--delete-originals with its recorded yes removes the originals and the inp
 
 // ------------------------------------------------------------------------------------------------ the helpers
 
-test('originalPath: modelsDir/<path> today, a per-repository folder when the manifest row carries one, never outside', () => {
+test('originalPath: the manifest target, which must be where fileTarget puts the file for the entry; never outside', () => {
   const project = path.join(path.sep, 'p');
   const models = path.join(project, 'media', 'models', '3d');
-  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'ckpts/x.safetensors' }), path.join(models, 'ckpts', 'x.safetensors'));
-  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x.json', dir: 'a/b' }), path.join(models, 'a', 'b', 'x.json'));
-  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: '../x' }), null);
-  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x', dir: '../..' }), null);
+  const multi = { makers: ['a/b', 'c/d'] };
+  const single = {};
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x.json', target: 'a/b/x.json' }, multi), path.join(models, 'a', 'b', 'x.json'));
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'ckpts/x.safetensors' }, single), path.join(models, 'ckpts', 'x.safetensors'), 'an older row reads as target = path');
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x.json', target: 'c/d/x.json' }, multi), null, 'a row pointing at another repository folder');
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x.json' }, multi), null, 'a multi-maker row without its target');
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: '../x' }, single), null);
+  assert.equal(convertStack.originalPath(project, models, { repo: 'a/b', path: 'x', target: '../../x' }, single), null);
 });
 
 test('requirementsText: one --hash line per wheel hash, the last without a backslash, LF only', () => {

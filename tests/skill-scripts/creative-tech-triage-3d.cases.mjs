@@ -295,7 +295,7 @@ test('D34 case 1, A covers all and D covers all: a realistic model from a photo 
   for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) assert.equal(mark((await run(t, sheet, '3d-realistic')).result), 'A', sheet);
 });
 
-test('D34 case 2, A partial and D covers all: a mixed brief marks D, with A still selectable for the realistic part', { todo: 'Team TRI builds the codingFirst rule in buildOptions' }, async t => {
+test('D34 case 2, A partial and D covers all: a mixed brief marks D, with A still selectable for the realistic part', async t => {
   for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) {
     for (const need of ['3d-scene,3d-realistic', '3d-from-image,3d-realistic']) {
       const { result } = await run(t, sheet, need);
@@ -310,7 +310,7 @@ test('D34 case 3, A covers all and D partial: A is marked (only the photo route 
   assert.equal(mark((await run(t, 'nvidia-8', '3d-realistic', [], file)).result), 'A');
 });
 
-test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', { todo: 'Team TRI builds the codingFirst rule in buildOptions' }, async t => {
+test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', { todo: 'disputed: the shared rule marks a partial A here; the orchestrator settles (the shipped stack cannot produce this case: D covers every 3D need)' }, async t => {
   const file = writeJson(useDir(t), 'd-partial.json', dPartial());
   const { result } = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
   assert.equal(mark(result), 'D');
