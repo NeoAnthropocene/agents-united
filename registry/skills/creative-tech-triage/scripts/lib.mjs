@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
+import { validateVideoEntry } from './fit-video.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
@@ -25,6 +26,7 @@ export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
   image: ['image', 'image-edit'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
+  video: ['text-to-video', 'image-to-video'],
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
@@ -38,7 +40,7 @@ const isDigest = v => typeof v === 'string' && HEX64.test(v);
 /** Whether a stack path is pickle once Windows has normalised each segment. */
 export const isPickle = p => PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
 /** The file slots a runtime loads together; with `offload` the diffusion model stays on the card and the rest in system memory. */
-export const SLOTS = ['diffusion_model', 'llm', 'vae'];
+export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -304,6 +306,7 @@ function validateEntryA(entry, runtimes, bad) {
   validateMakers(entry, bad);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
+  validateVideoEntry(entry, bad);
   if (!Array.isArray(entry.packages) || entry.packages.length === 0) { bad(`entry ${entry.id}: packages must be a non-empty list`); return; }
   for (const pkg of entry.packages) {
     if (!isObject(pkg) || !isText(pkg.id) || !isText(pkg.precision) || !Array.isArray(pkg.files) || pkg.files.length === 0) {
@@ -337,8 +340,14 @@ export function fileTarget(modelsDir, entry, file) {
   return { rel, abs: path.join(modelsDir, ...rel.split('/')), localDir };
 }
 
-/** The collision key of a target: Windows drops a trailing dot or space per segment, and Windows and macOS ignore case. */
-const targetKey = rel => rel.split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/').toLowerCase();
+/**
+ * The collision key of a target: each segment is normalised to NFC (macOS stores names decomposed), Windows drops a trailing dot or
+ * space per segment, and Windows and macOS ignore case.
+ */
+export const targetKey = rel => rel.split('/').map(seg => seg.normalize('NFC').replace(/[. ]+$/, '')).join('/').toLowerCase();
+
+/** Top folders no model file may use: the downloader's metadata and convert-stack's output and work folders. */
+const RESERVED_ROOTS = new Set(['.cache', 'gguf', '.convert']);
 
 /** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
 const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
@@ -358,6 +367,13 @@ function validateTargets(stack, bad) {
         if (!isObject(f) || !isText(f.repo) || !isText(f.path)) continue;
         const { rel } = fileTarget('', entry, f);
         const key = targetKey(rel);
+        // The manifest sits at the modality root, `hf download` keeps its metadata in <local-dir>/.cache, and convert-stack writes
+        // converted.json, gguf/ and .convert/ (at the modality root or inside a repository folder): no model file may land there.
+        const own = targetKey(f.path);
+        if (key === 'manifest.json' || RESERVED_ROOTS.has(key.split('/')[0]) || RESERVED_ROOTS.has(own.split('/')[0]) || own === 'converted.json') {
+          bad(`entry ${entry.id}: ${f.path} lands on a reserved path (the manifest, converted.json, or the .cache, gguf or .convert folders)`);
+          continue;
+        }
         const first = seen.get(key);
         if (!first) { seen.set(key, { entry, pkg, file: f, rel }); continue; }
         if (sameFile(first.file, f)) continue;
@@ -372,7 +388,7 @@ function validateTargets(stack, bad) {
 const LADDER = ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m'];
 const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q5_0: 3, q4_k_m: 4, q4_k: 4, q4_0: 4 };
 const VENDORS = [['nvidia', /nvidia|geforce|rtx|quadro|tesla/i], ['amd', /amd|radeon/i], ['intel', /intel|arc/i]];
-const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
+export const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
 
 const normArch = a => ({ x64: 'x64', amd64: 'x64', x86_64: 'x64', arm64: 'arm64', aarch64: 'arm64' })[String(a).toLowerCase()] ?? String(a).toLowerCase();
 
@@ -503,6 +519,18 @@ export function offloadNeedGiB(machine, entry, pkg, device, availableGiB) {
 
 /** Total bytes of a package. */
 export const packageBytes = pkg => pkg.files.reduce((sum, f) => sum + f.bytes, 0);
+/** The identity of a model file: two packages that name the same repo, revision and path hold one file. */
+export const fileKey = f => `${f.repo}@${f.revision}/${f.path}`;
+/** Bytes of a package's files that `filesCounted` (a set of `fileKey`s of earlier picks) does not hold yet; a shared file counts once. */
+export const newFileBytes = (pkg, filesCounted) => {
+  const seen = new Set();
+  return pkg.files.reduce((sum, f) => {
+    const k = fileKey(f);
+    if (filesCounted.has(k) || seen.has(k)) return sum;
+    seen.add(k);
+    return sum + f.bytes;
+  }, 0);
+};
 /** Memory needed in GiB for a package: size x 1.25 + 1. */
 export const memoryNeedGiB = pkg => (packageBytes(pkg) / GIB) * 1.25 + 1;
 
@@ -545,9 +573,10 @@ export function fitPackage(machine, runtime, entry, pkg) {
 
 /**
  * Pick the package for one entry on a machine: devices best first, rungs highest first, free disk checked on the way.
- * `usedDiskBytes` is what earlier picks already take and `buildsCounted` the runtime builds already counted.
+ * `usedDiskBytes` is what earlier picks already take, `buildsCounted` the runtime builds already counted and `filesCounted` the
+ * `fileKey`s of the model files already counted (a file two picks share counts once).
  */
-export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
+export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set() } = {}) {
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   const options = deviceOptions(machine, runtime);
   if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
@@ -560,13 +589,14 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
       if (needGiB === null || needGiB > o.availableGiB) continue;
       const bytes = packageBytes(pkg);
       const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
-      const diskNeedBytes = bytes * 1.2 + addedBuildBytes;
+      const addedFileBytes = newFileBytes(pkg, filesCounted);
+      const diskNeedBytes = addedFileBytes * 1.2 + addedBuildBytes;
       if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
       const notes = [];
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
       if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
       return {
-        verdict: split ? 'fits-offload' : o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
+        addedFileBytes, verdict: split ? 'fits-offload' : o.device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device: o.device, build: o.build,
         needGiB, availableGiB: o.availableGiB, downloadBytes: bytes, buildBytes: addedBuildBytes, diskNeedBytes, notes,
       };
     }
@@ -721,7 +751,7 @@ export function memberProblem(member) {
 /** A member path as plain segments ("./a//b/" -> ["a", "b"]). */
 const memberSegments = name => String(name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
 /** Paths compare without case: Windows and macOS file systems usually ignore it. */
-const foldKey = segs => segs.join('/').toLowerCase();
+const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
 
 /**
  * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
@@ -729,18 +759,27 @@ const foldKey = segs => segs.join('/').toLowerCase();
  * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
  *   folder, does not pass through another link of the archive, and its own path holds no backslash;
  * - no member is written through a symbolic link (compared without case);
- * - a hard link names a regular file listed before it.
+ * - a hard link names a regular file listed before it, spelled exactly (case included);
+ * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
+ * `existingLinks` are the links already on disk in the build folder (`{ name }`, relative to it); an incoming link may not chain
+ * through one of them either.
  */
-export function archiveProblem(members) {
+export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
   const files = new Set();
+  const placed = new Map();
   const symlinks = [];
   for (const m of members) {
     const problem = memberProblem(m);
     if (problem) return problem;
     const segs = memberSegments(m.name);
-    if (m.type === 'file') files.add(foldKey(segs));
+    const exact = segs.join('/');
+    const slot = foldKey(segs);
+    const before = placed.get(slot);
+    if (before && !(before.type === 'dir' && m.type === 'dir' && before.exact === exact)) return `${cleanLabel(m.name)} lands on the same place as an earlier member`;
+    placed.set(slot, { type: m.type, exact });
+    if (m.type === 'file') files.add(exact);
     if (m.type !== 'symbolic link' && m.type !== 'hard link') continue;
     const target = String(m.linkname ?? '');
     if (!target || target.startsWith('/') || /^[A-Za-z]:/.test(target) || /[\\\x00-\x1f]/.test(target)) {
@@ -749,7 +788,7 @@ export function archiveProblem(members) {
     const parts = target.split('/').filter(s => s !== '' && s !== '.');
     if (parts.some(s => s !== '..' && /[. ]$/.test(s))) return `${cleanLabel(m.name)} is a link to a name Windows would rename`;
     if (m.type === 'hard link') {
-      if (!files.has(foldKey(parts))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
+      if (!files.has(parts.join('/'))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
       continue;
     }
     if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
@@ -762,7 +801,7 @@ export function archiveProblem(members) {
     }
     symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
   }
-  const linkKeys = new Set(symlinks.map(l => l.key));
+  const linkKeys = new Set([...existingLinks.map(l => foldKey(memberSegments(l.name))), ...symlinks.map(l => l.key)]);
   for (const l of symlinks) {
     // A target that passes through another link on the way could compose an escape (a/up -> .., a/esc -> up/..).
     const walk = [...l.parent];
@@ -783,6 +822,14 @@ function readAt(fd, position, length) {
   const buf = Buffer.alloc(length);
   const got = fs.readSync(fd, buf, 0, length, position);
   return buf.subarray(0, got);
+}
+
+/** A zip name is read as UTF-8 only when the UTF-8 flag (bit 11) is set and the bytes are valid; without the flag only ASCII is accepted (no cp437 guessing). */
+function zipNameReadable(bytes, flags) {
+  if (flags & 0x800) {
+    try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); return true; } catch { return false; }
+  }
+  return !bytes.some(b => b >= 0x80);
 }
 
 const ZIP_TYPES = { 0o040000: 'dir', 0o100000: 'file', 0o120000: 'symbolic link' };
@@ -840,7 +887,9 @@ function listZip(file) {
       if (at + 46 + nameLen + extraLen + commentLen > cd.length) return { error: 'it is not a readable zip (a directory entry runs past the directory)' };
       const external = cd.readUInt32LE(at + 38);
       let localOffset = cd.readUInt32LE(at + 42);
-      const name = cd.subarray(at + 46, at + 46 + nameLen).toString('utf8');
+      const nameBytes = cd.subarray(at + 46, at + 46 + nameLen);
+      const flags = cd.readUInt16LE(at + 8);
+      const name = nameBytes.toString('utf8');
       const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
       if (localOffset === 0xffffffff && extras.has(0x0001)) {
         const z = extras.get(0x0001);
@@ -859,8 +908,10 @@ function listZip(file) {
       if (lh.length < 30 || lh.readUInt32LE(0) !== 0x04034b50) return { error: `it is not a readable zip (no local header for ${cleanLabel(name)})` };
       const localNameLen = lh.readUInt16LE(26);
       const localExtraLen = lh.readUInt16LE(28);
-      const localName = readAt(fd, localOffset + 30, localNameLen).toString('utf8');
-      if (localName !== name) return { members: [...members, { name: localName, type: 'member whose two names differ' }] };
+      const localNameBytes = readAt(fd, localOffset + 30, localNameLen);
+      // Names are compared as raw bytes: two different invalid byte strings would decode to the same text.
+      if (!localNameBytes.equals(nameBytes) || (lh.readUInt16LE(6) & 0x800) !== (flags & 0x800)) return { members: [...members, { name: localNameBytes.toString('utf8'), type: 'member whose two names differ' }] };
+      if (!zipNameReadable(nameBytes, flags)) return { members: [...members, { name, type: 'member whose name is not valid text' }] };
       if (lh.readUInt16LE(8) !== method) return { members: [...members, { name, type: 'member whose two methods differ' }] };
       const localUnicode = zipExtras(readAt(fd, localOffset + 30 + localNameLen, localExtraLen)).get(0x7075);
       if (localUnicode && localUnicode.length > 5 && localUnicode.subarray(5).toString('utf8') !== name) {
@@ -905,6 +956,11 @@ function tarSize(buf) {
   return /^[0-7]+$/.test(s) ? parseInt(s, 8) : NaN;
 }
 
+/** A pax key that names a file or changes how names are read, other than the `path` and `linkpath` this listing applies (GNU sparse, hdrcharset, ...). */
+const paxNameKey = key => key !== 'path' && key !== 'linkpath'
+  && (/^GNU\.sparse\./.test(key) || key === 'hdrcharset' || (!/xattr/i.test(key) && /(^|\.)(path|linkpath|name|filename|realname)$/i.test(key)));
+const PAX_NAME_MESSAGE = 'it uses GNU sparse storage or a pax key that would name a file this listing does not apply';
+
 /** Pax records by byte offsets (lengths count UTF-8 bytes); null when a record is malformed. */
 function paxRecords(buf) {
   const out = {};
@@ -945,6 +1001,7 @@ async function listTarGz(file) {
     const stored = parseInt(tarString(header, 148, 8).trim(), 8);
     if (stored !== sum) { broken = 'it is not a readable tar (a header checksum is wrong)'; return; }
     const type = String.fromCharCode(header[156]).replace('\0', '0');
+    if (type === 'S') { broken = PAX_NAME_MESSAGE; return; }
     const meta = type === 'x' || type === 'g' || type === 'L' || type === 'K';
     const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
     if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
@@ -982,8 +1039,10 @@ async function listTarGz(file) {
           const rec = paxRecords(data);
           if (!rec) { broken = 'it is not a readable tar (a malformed pax header)'; return; }
           if (collect.type === 'g') {
+            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
             if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
           } else {
+            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
             if (rec.path !== undefined) next.path = rec.path;
             if (rec.linkpath !== undefined) next.linkname = rec.linkpath;
             if (rec.size !== undefined) {
@@ -1047,8 +1106,27 @@ const decodeOutput = buffer => (buffer.includes(0) ? buffer.toString('utf16le').
  * Run a command with no shell string and never through a Windows batch shim (`.cmd`/`.bat` are refused).
  * Result: `{ status: 'ok'|'missing'|'refused'|'timeout'|'error', code, out, stdout, reason? }`.
  */
-/** Environment keys never handed to a child process: Hugging Face and other access tokens (D24). */
-export const TOKEN_ENV = /(^|_)TOKEN(_PATH)?$/i;
+/** Environment keys never handed to a child process: Hugging Face and other access tokens (D24). Kept for readers; the runner uses an allow-list. */
+export const TOKEN_ENV = /(^|_)TOKEN$/i;
+
+/**
+ * The only variables uvx, tar and unzip inherit (matched without case on Windows). Nothing that can change which program, index,
+ * config, endpoint or library they load is passed: no HF_ENDPOINT, HF_HUB_*, HF_TOKEN, UV_*, PIP_*, PYTHON*, TAR_OPTIONS, UNZIP*,
+ * LD_PRELOAD, DYLD_* or NODE_OPTIONS. HF_HOME and HF_TOKEN_PATH stay so a login stored in a custom folder is still found.
+ */
+export const CHILD_ENV_ALLOW = [
+  'PATH', 'PATHEXT', 'SystemRoot', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
+  'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'USERNAME', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME',
+  'HF_HOME', 'HF_TOKEN_PATH', 'LANG', 'LC_ALL', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy',
+];
+
+/** The child environment: the allow-listed variables of `env`, then the fixed quiet and offline settings. */
+export function buildChildEnv(env, platform) {
+  const win = platform === 'win32';
+  const allowed = new Set(CHILD_ENV_ALLOW.map(k => (win ? k.toLowerCase() : k)));
+  const out = Object.fromEntries(Object.entries(env).filter(([key, value]) => typeof value === 'string' && allowed.has(win ? key.toLowerCase() : key)));
+  return Object.assign(out, { NO_COLOR: '1', COREPACK_ENABLE_NETWORK: '0', DOTNET_NOLOGO: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1' });
+}
 
 /** Resolve a command: on Windows `tar` is always System32's bsdtar, which reads zip archives; everything else from PATH. */
 export function resolveCommand(cmd, env, platform) {
@@ -1057,13 +1135,7 @@ export function resolveCommand(cmd, env, platform) {
 }
 
 export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd, env, platform), spawnFn = spawn } = {}) {
-  const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !TOKEN_ENV.test(key)));
-  Object.assign(childEnv, {
-    NO_COLOR: '1',
-    COREPACK_ENABLE_NETWORK: '0',
-    DOTNET_NOLOGO: '1',
-    DOTNET_CLI_TELEMETRY_OPTOUT: '1',
-  });
+  const childEnv = buildChildEnv(env, platform);
   return (cmd, args, { timeoutMs }) => new Promise(resolveRun => {
     const file = resolve(cmd);
     if (!file) { resolveRun({ status: 'missing', code: null, out: '', stdout: '' }); return; }
@@ -1105,11 +1177,40 @@ export function safeRunner(env, platform, { resolve = cmd => resolveCommand(cmd,
   });
 }
 
-/** Stream a download with a timeout signal, removing any partial destination file on failure. */
+/** Hosts a download may start on or be redirected to: GitHub release assets (github.com, then one of its two asset hosts). */
+export const DOWNLOAD_HOSTS = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
+/** Redirect hops a download may follow. */
+export const MAX_REDIRECTS = 5;
+
+/** The URL when it is plain https on an allowed host (default port, no credentials); otherwise throws. */
+function allowedDownloadUrl(raw, base) {
+  let url;
+  try { url = new URL(raw, base); } catch { throw new Error('download refused (the redirect is not a valid address)'); }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || !DOWNLOAD_HOSTS.has(url.hostname)) {
+    throw new Error(`download refused (${url.protocol}//${url.hostname} is not an allowed download host)`);
+  }
+  return url;
+}
+
+/**
+ * Stream a download with a timeout signal, removing any partial destination file on failure. Redirects are followed by hand: the first
+ * address and every hop must be https on DOWNLOAD_HOSTS, at most MAX_REDIRECTS hops, and a refused hop is never requested.
+ */
 export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30 * 60 * 1000) {
   return async (url, dest, { timeoutMs = defaultTimeoutMs } = {}) => {
     try {
-      const res = await fetchFn(url, { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      const signal = AbortSignal.timeout(timeoutMs);
+      let current = allowedDownloadUrl(url);
+      let res;
+      for (let hops = 0; ; hops += 1) {
+        res = await fetchFn(current.href, { redirect: 'manual', signal });
+        if (![301, 302, 303, 307, 308].includes(res.status)) break;
+        try { await res.body?.cancel(); } catch { /* nothing to drain */ }
+        if (hops >= MAX_REDIRECTS) throw new Error('download refused (too many redirects)');
+        const location = res.headers?.get?.('location');
+        if (!location) throw new Error('download refused (a redirect without a location)');
+        current = allowedDownloadUrl(location, current);
+      }
       if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
       await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
     } catch (error) {

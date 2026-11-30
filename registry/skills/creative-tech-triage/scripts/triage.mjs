@@ -15,12 +15,13 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel,
+  splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
-import { fitFor } from './fit-registry.mjs';
+import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -30,15 +31,17 @@ export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits',
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
+  'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
-const QUESTION_NOUN = { image: 'images', '3d': '3D models' };
+const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips' };
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** What option B sends out, per modality, with its verb. */
 const SENT_WORDS = {
   sound: 'your text or audio is',
   image: 'your prompt and any input image are',
   '3d': 'your brief and any reference image are',
+  video: 'your prompt and any input image are',
 };
 /** "a and b", "a, b and c". */
 const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
@@ -93,8 +96,11 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const chosen = new Map();
   let usedDiskBytes = 0;
   const buildsCounted = new Set();
+  const filesCounted = new Set();
+  let noBackend = null;
   let askUs = false;
   let unknownMemory = false;
+  let tooSlow = false;
   // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
   // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
   // order the needs were given.
@@ -102,38 +108,57 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const passes = passesFor(stack.modality);
   for (const need of fitOrder) {
-    for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
-      const note = reason => skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`);
-      const langs = entry.languages ?? ['any'];
-      if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
-      const licences = entryLicences(entry).map(x => x.licence);
-      if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
-      const excluded = licences.flatMap(l => l.excludesRegions ?? []);
-      const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
-      if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
-      if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
-      const prior = chosen.get(entry.id);
-      const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
-      if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
-      if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }
-      if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
-      if (!prior) {
-        chosen.set(entry.id, fit);
-        usedDiskBytes += fit.diskNeedBytes;
-        buildsCounted.add(fit.build.asset);
+    const entries = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    const reasons = new Map();
+    let done = false;
+    for (const [passAt, pass] of passes.entries()) {
+      const last = passAt === passes.length - 1;
+      for (const entry of entries) {
+        // A skip is said once, on the last pass.
+        const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
+        const langs = entry.languages ?? ['any'];
+        if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
+        const licences = entryLicences(entry).map(x => x.licence);
+        if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
+        const excluded = licences.flatMap(l => l.excludesRegions ?? []);
+        const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
+        if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
+        if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
+        const prior = chosen.get(entry.id);
+        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted, filesCounted, ...pass });
+        if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
+        if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
+        if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
+        if (fit.verdict === 'no-fit') {
+          if (reasons.get(entry.id) !== 'disk') reasons.set(entry.id, fit.reason);
+          note(`does not fit this computer (${reasons.get(entry.id)})`);
+          continue;
+        }
+        if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
+        if (!prior) {
+          chosen.set(entry.id, fit);
+          usedDiskBytes += fit.diskNeedBytes;
+          buildsCounted.add(fit.build.asset);
+          for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
+        }
+        picks.push({
+          need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
+          verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
+          needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
+          mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
+          runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
+          ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames }),
+        });
+        done = true;
+        break;
       }
-      picks.push({
-        need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
-        verdict: fit.verdict, downloadBytes: fit.downloadBytes, needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
-        mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-        runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
-      });
-      break;
+      if (done) break;
     }
   }
   picks.sort((a, b) => needs.indexOf(a.need) - needs.indexOf(b.need));
-  return { picks, skipped, askUs, unknownMemory };
+  return { picks, skipped, askUs, unknownMemory, tooSlow, noBackend };
 }
 
 function validPilot(p, machineClass) {
@@ -147,9 +172,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const uncovered = needs.filter(n => !covered.includes(n));
   const entriesById = new Map(stack.entries.map(e => [e.id, e]));
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
-  const packages = new Map(picks.map(p => [p.package, p.downloadBytes]));
   const builds = new Map(picks.map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
-  const downloadBytes = [...packages.values(), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
+  const downloadBytes = [...picks.map(p => p.addedBytes), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
   const notes = [...skipped];
@@ -162,15 +186,17 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   };
   const card = {
     letter: 'A', label: 'Open models on this computer', available: picks.length > 0, recommended: false, needsStep: null,
-    description: '', picks: picks.map(({ headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
+    description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
+  if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
+  if (!picks.length && picked.tooSlow) { card.description = TOO_SLOW_LINE; return { card, covered, uncovered }; }
   if (!picks.length) {
     const why = unknownMemory ? 'the total memory of this computer is not determined'
       : skipped.length ? skipped[0].replace(/^[^:]+: skipped for [^,]+, /, '') : `no free model in the stack covers ${needList(needs)}`;
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const where = p => p.device === 'cpu' ? 'running slowly on the processor'
+  const where = p => p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
     : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
       : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
   const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${where(p)}`);
@@ -281,11 +307,12 @@ function cardC({ stack, needs, catalog }) {
     return `${said} with ${infos.length} ${noun} from the catalog (licence: ${lines.join('; ')}${copyleft})`;
   });
   const cautions = unique(ready.flatMap(x => x.infos.filter(i => i.caution).map(i => `${i.catalogEntry}: ${i.caution}`)));
+  const quality = unique(ready.map(x => x.e.qualityNote).filter(isText));
   return {
     card: {
       letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
       description: `Skills from the external Skill catalog make ${list(parts)}; you add them to the project first, `
-        + `and their own pages state quality, privacy and cost.${cautions.length ? ` ${cautions.join(' ')}` : ''}`,
+        + `and their own pages state quality, privacy and cost.${cautions.length ? ` ${cautions.join(' ')}` : ''}${quality.length ? ` Quality: ${quality.join(' ')}` : ''}`,
       picks: [], catalog: ready.flatMap(({ e, infos }) => infos.map(info => ({ entry: e.id, ...info }))), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
       verified: null, notes: unique(ready.flatMap(x => x.infos.filter(i => i.licenceNote).map(i => `${i.catalogEntry}: ${i.licenceNote}`))),
     },
@@ -349,12 +376,16 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   let recommended = 'D';
   if (aGood) recommended = 'A';
   else if (stack.codingFirst === true) {
-    // Coding first (a stack-level flag): A is marked only as a full good fit; otherwise C, then D, when it covers every need.
-    recommended = c && c.coversAll ? 'C' : dCoversAll ? 'D' : existingOrder();
+    // Coding first (a stack-level flag) orders D against A only; an option that covers every need beats one that does not. A is
+    // marked only as a full good fit; otherwise C, then D, then connected B when it covers every need; then a partial D (its card
+    // says what it leaves out); then the existing order (B for what A leaves, then a partial A).
+    const bConnectedAll = b && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
+    recommended = c && c.coversAll ? 'C' : dCoversAll ? 'D' : bConnectedAll ? 'B'
+      : needs.some(n => d.tasks.includes(n)) ? 'D' : existingOrder();
   } else if (c && c.coversAll) recommended = 'C';
   else recommended = existingOrder();
   // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.
-  if (recommended === 'D' && !dCoversAll && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
+  if (recommended === 'D' && !dCoversAll && stack.codingFirst !== true && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
   for (const o of options) o.recommended = o.letter === recommended;
 
   const selectable = options.filter(o => o.available || o.needsStep);

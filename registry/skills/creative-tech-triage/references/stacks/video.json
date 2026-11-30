@@ -1,0 +1,983 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "video",
+  "readOn": "2026-11-30",
+  "hubVersion": "2.4.0",
+  "runtimes": [
+    {
+      "id": "stable-diffusion-cpp",
+      "name": "leejet/stable-diffusion.cpp",
+      "pin": "stable-diffusion-cpp-master-1117-0d71f96",
+      "tag": "master-1117-0d71f96",
+      "commit": "0d71f963af9c94941f4a67e8ea145935651dd756",
+      "card": "references/runtimes/stable-diffusion-cpp.md",
+      "licence": "MIT",
+      "setupMinutes": 2,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "sd-master-0d71f96-bin-win-cpu-x64.zip",
+          "bytes": 19008855,
+          "sha256": "ba3e524523297902c9db1ec0e43e0bcbaf4067b4e053bd899b30c138ff1edda2"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "variant": "cuda12",
+          "note": "The release names no minimum driver for the CUDA 12 build; the CUDA runtime archive of the same release is pinned as its companion.",
+          "companion": {
+            "asset": "cudart-sd-bin-win-cu12-x64.zip",
+            "bytes": 563452046,
+            "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+          },
+          "asset": "sd-master-0d71f96-bin-win-cuda12-x64.zip",
+          "bytes": 413016565,
+          "sha256": "b2db431b50e5c5b87c25b6b52006627eae866193634112f68c57daf7c1c8cb0d"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "sd-master-0d71f96-bin-win-vulkan-x64.zip",
+          "bytes": 30965090,
+          "sha256": "0c11ec33b9c1a636f9f72e2bc537384b6c88cf88cd72c97d53f3d834980f27e8"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "rocm",
+          "variant": "rocm-10.1.0",
+          "asset": "sd-master-0d71f96-bin-win-rocm-10.1.0-x64.zip",
+          "bytes": 284834468,
+          "sha256": "19caa544c530f7454e602c2584a1489e81e2638656d08d09fc39c784bb40a22b"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "note": "Built on Ubuntu 26.04; older distributions are unverified.",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64.zip",
+          "bytes": 30827904,
+          "sha256": "c710c9413aac5b3cab4a2a0260b1e5488d0abd8659254466523d2433c3cba421"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "note": "Built on Ubuntu 26.04; also the route for NVIDIA cards on Linux, since the release has no Linux CUDA build.",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
+          "bytes": 43914377,
+          "sha256": "c2f2e775734b628235062609eaa70ae57ce836902a7107704cdeb87b6b7e91cb"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "rocm",
+          "variant": "rocm-10.1.0",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
+          "bytes": 323476075,
+          "sha256": "a46c34098f10d72afdef7aab7a809583911f8ec8f173067a96c51c13fe6e80fe"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "note": "Built on macOS 26.7.2; older macOS versions are unverified. There is no Intel Mac build.",
+          "asset": "sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip",
+          "bytes": 39655803,
+          "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "video.a.wan22-t2v-a14b",
+      "option": "A",
+      "label": "Wan 2.2 A14B (text to video)",
+      "tasks": [
+        "text-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "fit": "largest-component",
+      "maker": "Wan-AI/Wan2.2-T2V-A14B",
+      "offloadFlag": "--offload-to-cpu",
+      "flags": {
+        "mode": "-M vid_gen",
+        "diffusion_model": "--diffusion-model",
+        "high_noise_diffusion_model": "--high-noise-diffusion-model",
+        "t5xxl": "--t5xxl",
+        "vae": "--vae"
+      },
+      "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
+      "jobs": [
+        {
+          "clip": "1280×720, about 5 s",
+          "frames": 81,
+          "activationGiB": 5
+        },
+        {
+          "clip": "832×480, about 5 s",
+          "frames": 81,
+          "activationGiB": 3
+        }
+      ],
+      "packages": [
+        {
+          "id": "wan22_t2v_a14b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf",
+              "bytes": 15404970496,
+              "sha256": "71574f62260f3ba305c31085c922a2b1b6672dbfdbe07717c066688ea56966fc",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+              "bytes": 15404970496,
+              "sha256": "e15fecd4ce8f7effe1c4d9ab2c51d37b071bf3dd8b7f1b73e9fc27ac28f6820a",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q8_0.gguf",
+              "bytes": 6043068256,
+              "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_t2v_a14b_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q6_K.gguf",
+              "bytes": 12002013696,
+              "sha256": "db35061810049f77f571198d6a7bab422dec94fe0bf016b145b5cfc03eaaf661",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q6_K.gguf",
+              "bytes": 12002013696,
+              "sha256": "504340d1d4eb9c754a824861234cedb5519155c125aa8dbb4c170716d899cd3b",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q6_K.gguf",
+              "bytes": 4667283296,
+              "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_t2v_a14b_q5_k_m",
+          "precision": "q5_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q5_K_M.gguf",
+              "bytes": 10790416896,
+              "sha256": "67242c61f055eb40c70fb421eb7dc1bdfde9c535f47c165fdfbf0b81b8b535dd",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q5_K_M.gguf",
+              "bytes": 10790416896,
+              "sha256": "fe704eb3541b09edb9cb675d58443bebccbabba0c9f5353305a6e01d9d9a2478",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+              "bytes": 4145878880,
+              "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_t2v_a14b_q4_k_m",
+          "precision": "q4_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf",
+              "bytes": 9650090496,
+              "sha256": "091a5bae02e14aa016bc9b10a7892efda4c629346b81c5dcebbe30ea2ac8923a",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+              "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+              "path": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf",
+              "bytes": 9650090496,
+              "sha256": "e0c490c6e316fd91ff52034e4ca66b825717e33ff11624585c0ccfcb5d410c59",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+              "bytes": 3655145312,
+              "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not offered",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/wan.md (files and CLI options); Hub API trees and revisions of the pinned repositories (QuantStack GGUF set, city96/umt5-xxl-encoder-gguf, Comfy-Org VAE) at the pinned commits; Wan-AI/Wan2.2-T2V-A14B card licence apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "video.a.wan22-i2v-a14b",
+      "option": "A",
+      "label": "Wan 2.2 A14B (image to video)",
+      "tasks": [
+        "image-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "fit": "largest-component",
+      "maker": "Wan-AI/Wan2.2-I2V-A14B",
+      "offloadFlag": "--offload-to-cpu",
+      "flags": {
+        "mode": "-M vid_gen",
+        "diffusion_model": "--diffusion-model",
+        "high_noise_diffusion_model": "--high-noise-diffusion-model",
+        "t5xxl": "--t5xxl",
+        "vae": "--vae",
+        "init_image": "-i"
+      },
+      "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
+      "jobs": [
+        {
+          "clip": "1280×720, about 5 s",
+          "frames": 81,
+          "activationGiB": 5
+        },
+        {
+          "clip": "832×480, about 5 s",
+          "frames": 81,
+          "activationGiB": 3
+        }
+      ],
+      "packages": [
+        {
+          "id": "wan22_i2v_a14b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf",
+              "bytes": 15406608896,
+              "sha256": "029c7adc74de4f7804905c5e4fb9335d0862cd2fc37191df526aeac13b64425e",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+              "bytes": 15406608896,
+              "sha256": "619a66032c28e1b27882dfccc0bf93e51edb1491e8d4e4c6f291726abe4de8aa",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q8_0.gguf",
+              "bytes": 6043068256,
+              "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_i2v_a14b_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q6_K.gguf",
+              "bytes": 12003652096,
+              "sha256": "962d9c937a6e882562cd234ba87c5cfc19d6e99efbf0fc31b4dd9e43eb493ae6",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q6_K.gguf",
+              "bytes": 12003652096,
+              "sha256": "33ab8d99b5be745d2c939055f541d09108befe3467802fdbbf22ba8e4e62383c",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q6_K.gguf",
+              "bytes": 4667283296,
+              "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_i2v_a14b_q5_k_m",
+          "precision": "q5_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q5_K_M.gguf",
+              "bytes": 10792055296,
+              "sha256": "c5affcba15576959fa6d63c18261275b6407c3edd5ad3d8ab1c420e96f9d05d0",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q5_K_M.gguf",
+              "bytes": 10792055296,
+              "sha256": "163e9e5ae7ff83a4598d55242c767384be8909749dc07240d388a24838e8bac6",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+              "bytes": 4145878880,
+              "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_i2v_a14b_q4_k_m",
+          "precision": "q4_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf",
+              "bytes": 9651728896,
+              "sha256": "e2f98d834af009d035c6b0918268f2eba0aa8a63025ce942277e2384d40b0866",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+              "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+              "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf",
+              "bytes": 9651728896,
+              "sha256": "836250abfaa3411694e2c9cf3a0cc18265329d5156d81aa116d5366b0f8f02e7",
+              "gated": false,
+              "slot": "high_noise_diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+              "bytes": 3655145312,
+              "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not offered",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/wan.md (files and CLI options); Hub API trees and revisions of the pinned repositories (QuantStack GGUF set, city96/umt5-xxl-encoder-gguf, Comfy-Org VAE) at the pinned commits; Wan-AI/Wan2.2-I2V-A14B card licence apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "video.a.wan22-ti2v-5b",
+      "option": "A",
+      "label": "Wan 2.2 TI2V-5B (text and image to video)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "fit": "largest-component",
+      "maker": "Wan-AI/Wan2.2-TI2V-5B",
+      "offloadFlag": "--offload-to-cpu",
+      "flags": {
+        "mode": "-M vid_gen",
+        "diffusion_model": "--diffusion-model",
+        "t5xxl": "--t5xxl",
+        "vae": "--vae",
+        "init_image": "-i"
+      },
+      "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
+      "jobs": [
+        {
+          "clip": "1280×704, about 5 s",
+          "frames": 121,
+          "activationGiB": 5
+        },
+        {
+          "clip": "832×480, about 2 s",
+          "frames": 49,
+          "activationGiB": 2
+        }
+      ],
+      "packages": [
+        {
+          "id": "wan22_ti2v_5b_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+              "bytes": 9999658848,
+              "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q8_0.gguf",
+              "bytes": 6043068256,
+              "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_ti2v_5b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+              "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+              "path": "Wan2.2-TI2V-5B-Q8_0.gguf",
+              "bytes": 5400179040,
+              "sha256": "57bece983817ab2f957546683bb670f13be7d99022d45674840cd999a050ea8f",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q8_0.gguf",
+              "bytes": 6043068256,
+              "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_ti2v_5b_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+              "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+              "path": "Wan2.2-TI2V-5B-Q6_K.gguf",
+              "bytes": 4211683680,
+              "sha256": "355f6bee35c4c6cbd0f275112619fe8ac6f7b9b067b885723667b3bde29497c3",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q6_K.gguf",
+              "bytes": 4667283296,
+              "sha256": "9209b4c77b34ad8cf3f06b04c6eaa27e7beeebb348a31f85e3b38a1d719b09ed",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_ti2v_5b_q5_k_m",
+          "precision": "q5_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+              "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+              "path": "Wan2.2-TI2V-5B-Q5_K_M.gguf",
+              "bytes": 3810603360,
+              "sha256": "4424633a876511b9be58a41119f7c9d762ea92b3cb74649cdb43cac850e42dba",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q5_K_M.gguf",
+              "bytes": 4145878880,
+              "sha256": "eaea358bb438c5d211721a4feecc162000e3636e9cb96f51e216f1f44ebd12ce",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan22_ti2v_5b_q4_k_m",
+          "precision": "q4_k_m",
+          "files": [
+            {
+              "repo": "QuantStack/Wan2.2-TI2V-5B-GGUF",
+              "revision": "57437632ddd08bdcbd1508c866aa22e126ed51d2",
+              "path": "Wan2.2-TI2V-5B-Q4_K_M.gguf",
+              "bytes": 3433116000,
+              "sha256": "95b19697b7f98e65b0a543640e9ca7b4dfec32e2a6e3731e8e10708be52655e2",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+              "bytes": 3655145312,
+              "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not offered",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/wan.md (files and CLI options); Hub API trees and revisions of the pinned repositories (QuantStack GGUF set, city96/umt5-xxl-encoder-gguf, Comfy-Org VAE) at the pinned commits; Wan-AI/Wan2.2-TI2V-5B card licence apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "video.a.wan21-t2v-1.3b",
+      "option": "A",
+      "label": "Wan 2.1 T2V 1.3B (text to video)",
+      "tasks": [
+        "text-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "fit": "largest-component",
+      "maker": "Wan-AI/Wan2.1-T2V-1.3B",
+      "offloadFlag": "--offload-to-cpu",
+      "flags": {
+        "mode": "-M vid_gen",
+        "diffusion_model": "--diffusion-model",
+        "t5xxl": "--t5xxl",
+        "vae": "--vae"
+      },
+      "promptGuide": "generative-media-prompting/references/models/wan21-1-3b.md",
+      "jobs": [
+        {
+          "clip": "832×480, about 2 s",
+          "frames": 33,
+          "activationGiB": 2
+        }
+      ],
+      "packages": [
+        {
+          "id": "wan21_t2v_1_3b_umt5_q8_0",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+              "bytes": 2838303560,
+              "sha256": "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q8_0.gguf",
+              "bytes": 6043068256,
+              "sha256": "2521d4de0bf9e1cc6549866463ceae85e4ec3239bc6063f7488810be39033bbc",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "wan21_t2v_1_3b_umt5_q4_k_m",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+              "bytes": 2838303560,
+              "sha256": "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "city96/umt5-xxl-encoder-gguf",
+              "revision": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+              "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+              "bytes": 3655145312,
+              "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+              "gated": false,
+              "slot": "t5xxl"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/vae/wan_2.1_vae.safetensors",
+              "bytes": 253815318,
+              "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not offered",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/wan.md (files and CLI options); Hub API trees and revisions of the pinned repositories (QuantStack GGUF set, city96/umt5-xxl-encoder-gguf, Comfy-Org VAE) at the pinned commits; Wan-AI/Wan2.1-T2V-1.3B card and LICENSE.txt apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "video.b.higgsfield",
+      "option": "B",
+      "label": "Higgsfield (hosted video generation)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "server": "higgsfield",
+      "connectStep": "the lead adds the Higgsfield server (https://mcp.higgsfield.ai/mcp) and you sign in with your Higgsfield account, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "video.b.kling",
+      "option": "B",
+      "label": "Kling (hosted video generation)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "server": "klingai",
+      "connectStep": "the lead adds the Kling server (https://kling.ai/mcp) and you sign in with your Kling account, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "video.c.composed-motion",
+      "option": "C",
+      "label": "Composed video Skills (HTML, titles and motion graphics, not photoreal footage)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "qualityNote": "composed motion (HTML, titles and motion graphics), not photoreal footage; it cannot make live-action-looking shots.",
+      "catalog": {
+        "domain": "video",
+        "entries": [
+          "hyperframes/hyperframes",
+          "hyperframes/slideshow",
+          "reelforge/reelforge",
+          "hyperframes-student-kit/make-a-video",
+          "mengto/html-explainer-video",
+          "mengto/html-reel",
+          "saas-motion-kit/saas-motion-video",
+          "product-launch-motion/product-launch-motion",
+          "blockout/blockout"
+        ]
+      }
+    },
+    {
+      "id": "video.d.native-motion",
+      "option": "D",
+      "label": "Motion drawn in code (native motion production)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "helpers": [
+        "native-motion-production/scripts/render-native.mjs"
+      ],
+      "qualityNote": "composed motion, not photoreal footage.",
+      "minutesPerAsset": {
+        "min": 10,
+        "max": 40,
+        "label": "estimate, not measured"
+      }
+    }
+  ],
+  "notes": [
+    "Every revision is a commit read on 2026-11-30 through the Hub API; every pinned repository was ungated on that day and holds no pickle file. The maker repositories (Wan-AI) hold .pth pickle files and are not a download source.",
+    "stable-diffusion.cpp is the same runtime pin as the image stack (master-1117-0d71f96); video runs through its vid_gen mode with --offload-to-cpu always on, and --vae-tiling below 16 GB of card memory.",
+    "Fit (a heuristic, to be tuned by smoke tests): a graphics card needs the largest single file x 1.25 + an allowance for the clip (one expert counts for the two-expert A14B) and system memory needs the files x 1.1 + 4 GiB; Apple silicon needs the same against 65% of its memory and runs slowly with this runtime. The allowances are estimates: 720p about 5 s 5 GiB, 480p about 5 s 3 GiB, 480p about 2 s 2 GiB. Each job is a clip size, largest first.",
+    "A processor alone is never tried: it is too slow for generated video without a graphics card or Apple silicon, so option A is one not-suitable line and option C is the way there.",
+    "Frame counts follow 4n+1 (81 frames about 5 s at 16 fps for A14B; 121 about 5 s at 24 fps for TI2V-5B; 33 about 2 s at 16 fps for 1.3B), as the prompt cards state; the sd.cpp page does not state the rule.",
+    "Every set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.",
+    "The sets share files (the umt5 text encoder and the Wan 2.1 VAE), which the project holds once.",
+    "Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilots yet."
+  ]
+}

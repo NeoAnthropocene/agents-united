@@ -43,8 +43,12 @@ Free memory below the need adds the note "close other programs first". It never 
 
 ## Several needs and little disk
 
-The picks never depend on the order the needs are given in. The need that the fewest option A entries cover is fitted first, then the others in the modality's own order (a modality without its own list uses alphabetical order) (sound: music, music with vocals, sound effects, speech, speech to text, voice isolation; image: images, image edits). An entry already chosen for one need is reused for another at no extra disk. So when the disk holds only one set, one entry that covers both needs is picked rather than one need left uncovered. The picks are shown in the order the user gave.
+The picks never depend on the order the needs are given in. The need that the fewest option A entries cover is fitted first, then the others in the modality's own order (a modality without its own list uses alphabetical order) (sound: music, music with vocals, sound effects, speech, speech to text, voice isolation; image: images, image edits; video: video from a text prompt, video from a still image). An entry already chosen for one need is reused for another at no extra disk. So when the disk holds only one set, one entry that covers both needs is picked rather than one need left uncovered. The picks are shown in the order the user gave.
 
 ## Machine class and the label (O9)
 
 Classes: `apple-silicon`, `nvidia-<vram rounded>gb`, `amd`, `intel-gpu`, `cpu-only`. Every option A route is labelled `unverified on <class>` unless the stack entry's `pilots` names that class with a date and evidence.
+
+## Video: the largest-component rule
+
+An entry marked `fit: "largest-component"` (video) is fitted differently: the largest single file × 1.25 + an activation allowance for the clip size must fit the card (or 65% of Apple unified memory), and the sum of the files × 1.1 + 4 GiB must fit system memory. A machine with no graphics card or Metal is classed **too slow for generated video**: option A is one line and nothing is tried. The rule is a heuristic, the allowance table is an estimate, and the reasons are in [video](video.md).
