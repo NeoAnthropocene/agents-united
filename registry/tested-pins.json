@@ -2840,6 +2840,10 @@
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/sound.md",
           "match": "huggingface_hub==2.4.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "\"hubVersion\": \"2.4.0\""
         }
       ],
       "checked": {
@@ -2858,6 +2862,547 @@
       "nextReview": "2026-12-06",
       "status": "candidate",
       "notes": "Team TRI lead picked 2.4.0 over the newer 2.5.0 because 2.4.0 already meets the 14-day minimum age; candidate until the hf commands are run on a real machine."
+    },
+    {
+      "id": "stable-diffusion-cpp-master-1117-0d71f96",
+      "kind": "github-release",
+      "name": "leejet/stable-diffusion.cpp",
+      "source": "https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1117-0d71f96",
+      "pin": {
+        "tag": "master-1117-0d71f96",
+        "commit": "0d71f963af9c94941f4a67e8ea145935651dd756",
+        "publishedAt": "2026-11-22",
+        "assets": [
+          {
+            "file": "sd-master-0d71f96-bin-win-cpu-x64.zip",
+            "bytes": 19008855,
+            "sha256": "ba3e524523297902c9db1ec0e43e0bcbaf4067b4e053bd899b30c138ff1edda2"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-win-cuda12-x64.zip",
+            "bytes": 413016565,
+            "sha256": "b2db431b50e5c5b87c25b6b52006627eae866193634112f68c57daf7c1c8cb0d"
+          },
+          {
+            "file": "cudart-sd-bin-win-cu12-x64.zip",
+            "bytes": 563452046,
+            "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-win-vulkan-x64.zip",
+            "bytes": 30965090,
+            "sha256": "0c11ec33b9c1a636f9f72e2bc537384b6c88cf88cd72c97d53f3d834980f27e8"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-win-rocm-10.1.0-x64.zip",
+            "bytes": 284834468,
+            "sha256": "19caa544c530f7454e602c2584a1489e81e2638656d08d09fc39c784bb40a22b"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64.zip",
+            "bytes": 30827904,
+            "sha256": "c710c9413aac5b3cab4a2a0260b1e5488d0abd8659254466523d2433c3cba421"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
+            "bytes": 43914377,
+            "sha256": "c2f2e775734b628235062609eaa70ae57ce836902a7107704cdeb87b6b7e91cb"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
+            "bytes": 323476075,
+            "sha256": "a46c34098f10d72afdef7aab7a809583911f8ec8f173067a96c51c13fe6e80fe"
+          },
+          {
+            "file": "sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip",
+            "bytes": 39655803,
+            "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE at the tag (MIT, (c) 2023 leejet), read through the image research and the repository licence field. Model weights keep their own licences."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "master-1117-0d71f96"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/stable-diffusion-cpp.md",
+          "match": "master-1117-0d71f96"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub releases API read 2026-11-30: master-1117-0d71f96 published 2026-11-22T20:05:10Z, 9 assets; sizes and sha256 are the API digest fields (nothing downloaded)",
+          "GitHub git/ref/tags/master-1117-0d71f96 -> commit 0d71f963af9c94941f4a67e8ea145935651dd756 (lightweight tag)",
+          "docs/models/z_image.md and docs/models/flux2.md read at the commit 2026-11-30: files, slots (diffusion_model, llm, vae) and CLI options",
+          "not run, not downloaded: no binary of this release was started on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "minAgeDays": 7
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate",
+      "notes": "Candidate until a pilot runs it; O7 allows current from 2026-11-29 (7 days after publication) once evidence exists. Shared with the video stack later."
+    },
+    {
+      "id": "hf-image-z-image-turbo-gguf-z-image-turbo-q8-0",
+      "kind": "hf-file",
+      "name": "leejet/Z-Image-Turbo-GGUF",
+      "source": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/blob/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q8_0.gguf",
+      "pin": {
+        "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+        "path": "z_image_turbo-Q8_0.gguf",
+        "bytes": 6577440704,
+        "sha256": "df1c5baa86d1398c979495a6072dbcee79444fdb884a2445582ba0769c44e9a1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for leejet/Z-Image-Turbo-GGUF; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF/tree/c61c0e422dc8b541b7548cf33a4ef8302b0f8085?recursive=true -> z_image_turbo-Q8_0.gguf: 6577440704 bytes, lfs.oid df1c5baa86d1398c979495a6072dbcee79444fdb884a2445582ba0769c44e9a1",
+          "https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF read 2026-11-30: sha c61c0e422dc8b541b7548cf33a4ef8302b0f8085, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package z_image_turbo_q8_0 of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen3-4b-instruct-2507-gguf-qwen3-4b-instruct-2507-q8-0",
+      "kind": "hf-file",
+      "name": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+      "pin": {
+        "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+        "path": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
+        "bytes": 4280405600,
+        "sha256": "391c1e410fd9f4cf2de2b510273b56a84c19ce18f4fa3bfb3774031dac4ef068",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for unsloth/Qwen3-4B-Instruct-2507-GGUF; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "a06e946bb6b655725eafa393f4a9745d460374c9"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9?recursive=true -> Qwen3-4B-Instruct-2507-Q8_0.gguf: 4280405600 bytes, lfs.oid 391c1e410fd9f4cf2de2b510273b56a84c19ce18f4fa3bfb3774031dac4ef068",
+          "https://huggingface.co/api/models/unsloth/Qwen3-4B-Instruct-2507-GGUF read 2026-11-30: sha a06e946bb6b655725eafa393f4a9745d460374c9, gated false; no pickle file in the repository (never downloaded)",
+          "slot llm of package z_image_turbo_q8_0 of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-z-image-turbo-ae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Z-Image-Turbo",
+      "source": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors",
+      "pin": {
+        "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+        "path": "split_files/vae/ae.safetensors",
+        "bytes": 335304388,
+        "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Z-Image-Turbo; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "6fc90a3b1b653e935a0d175e260736de25b84df5"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Z-Image-Turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5?recursive=true -> split_files/vae/ae.safetensors: 335304388 bytes, lfs.oid afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+          "https://huggingface.co/api/models/Comfy-Org/Z-Image-Turbo read 2026-11-30: sha 6fc90a3b1b653e935a0d175e260736de25b84df5, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package z_image_turbo_q8_0 of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-z-image-turbo-gguf-z-image-turbo-q6-k",
+      "kind": "hf-file",
+      "name": "leejet/Z-Image-Turbo-GGUF",
+      "source": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/blob/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q6_K.gguf",
+      "pin": {
+        "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+        "path": "z_image_turbo-Q6_K.gguf",
+        "bytes": 5263239104,
+        "sha256": "319f627beac8059b7546f36a7b4d5097b7f4ee6a1fc37585d0f75ca1d12d01af",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for leejet/Z-Image-Turbo-GGUF; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF/tree/c61c0e422dc8b541b7548cf33a4ef8302b0f8085?recursive=true -> z_image_turbo-Q6_K.gguf: 5263239104 bytes, lfs.oid 319f627beac8059b7546f36a7b4d5097b7f4ee6a1fc37585d0f75ca1d12d01af",
+          "https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF read 2026-11-30: sha c61c0e422dc8b541b7548cf33a4ef8302b0f8085, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package z_image_turbo_q6_k of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen3-4b-instruct-2507-gguf-qwen3-4b-instruct-2507-q4-k-m",
+      "kind": "hf-file",
+      "name": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "pin": {
+        "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+        "path": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "bytes": 2497281120,
+        "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for unsloth/Qwen3-4B-Instruct-2507-GGUF; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "a06e946bb6b655725eafa393f4a9745d460374c9"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9?recursive=true -> Qwen3-4B-Instruct-2507-Q4_K_M.gguf: 2497281120 bytes, lfs.oid 3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+          "https://huggingface.co/api/models/unsloth/Qwen3-4B-Instruct-2507-GGUF read 2026-11-30: sha a06e946bb6b655725eafa393f4a9745d460374c9, gated false; no pickle file in the repository (never downloaded)",
+          "slot llm of package z_image_turbo_q6_k of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-z-image-turbo-gguf-z-image-turbo-q4-k",
+      "kind": "hf-file",
+      "name": "leejet/Z-Image-Turbo-GGUF",
+      "source": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/blob/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q4_K.gguf",
+      "pin": {
+        "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+        "path": "z_image_turbo-Q4_K.gguf",
+        "bytes": 3864250304,
+        "sha256": "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for leejet/Z-Image-Turbo-GGUF; the maker Tongyi-MAI/Z-Image-Turbo is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF/tree/c61c0e422dc8b541b7548cf33a4ef8302b0f8085?recursive=true -> z_image_turbo-Q4_K.gguf: 3864250304 bytes, lfs.oid 14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd",
+          "https://huggingface.co/api/models/leejet/Z-Image-Turbo-GGUF read 2026-11-30: sha c61c0e422dc8b541b7548cf33a4ef8302b0f8085, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package z_image_turbo_q4_k of entry image.a.z-image-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-flux-2-klein-4b-gguf-flux-2-klein-4b-q8-0",
+      "kind": "hf-file",
+      "name": "leejet/FLUX.2-klein-4B-GGUF",
+      "source": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/blob/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q8_0.gguf",
+      "pin": {
+        "revision": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd",
+        "path": "flux-2-klein-4b-Q8_0.gguf",
+        "bytes": 4300629440,
+        "sha256": "0bba6951258ec8f92d51114a8fa13e66828297bfff58a738f52729b3ef66fa28",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for leejet/FLUX.2-klein-4B-GGUF; the maker black-forest-labs/FLUX.2-klein-4B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/leejet/FLUX.2-klein-4B-GGUF/tree/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd?recursive=true -> flux-2-klein-4b-Q8_0.gguf: 4300629440 bytes, lfs.oid 0bba6951258ec8f92d51114a8fa13e66828297bfff58a738f52729b3ef66fa28",
+          "https://huggingface.co/api/models/leejet/FLUX.2-klein-4B-GGUF read 2026-11-30: sha 3b1f5a9dc3abb32238b053aeb3d823c30afdacbd, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package flux2_klein_4b_q8_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen3-4b-gguf-qwen3-4b-q8-0",
+      "kind": "hf-file",
+      "name": "unsloth/Qwen3-4B-GGUF",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/blob/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q8_0.gguf",
+      "pin": {
+        "revision": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120",
+        "path": "Qwen3-4B-Q8_0.gguf",
+        "bytes": 4280405792,
+        "sha256": "eed555233267a33c7e8ee31682762cc7751b3f6d224039086e0e846f05fffa5d",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for unsloth/Qwen3-4B-GGUF; the maker black-forest-labs/FLUX.2-klein-4B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF/tree/22c9fc8a8c7700b76a1789366280a6a5a1ad1120?recursive=true -> Qwen3-4B-Q8_0.gguf: 4280405792 bytes, lfs.oid eed555233267a33c7e8ee31682762cc7751b3f6d224039086e0e846f05fffa5d",
+          "https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF read 2026-11-30: sha 22c9fc8a8c7700b76a1789366280a6a5a1ad1120, gated false; no pickle file in the repository (never downloaded)",
+          "slot llm of package flux2_klein_4b_q8_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-flux-2-klein-4b-flux2-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Flux-2-Klein-4B",
+      "source": "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/blob/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors",
+      "pin": {
+        "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+        "path": "split_files/vae/flux2-vae.safetensors",
+        "bytes": 336211292,
+        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Flux-2-Klein-4B; the maker black-forest-labs/FLUX.2-klein-4B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/Comfy-Org/Flux-2-Klein-4B/tree/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965?recursive=true -> split_files/vae/flux2-vae.safetensors: 336211292 bytes, lfs.oid 868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "https://huggingface.co/api/models/Comfy-Org/Flux-2-Klein-4B read 2026-11-30: sha 5b3abca5c0dc1ecd4eaf3340868d09063fc1c965, gated false; no pickle file in the repository (never downloaded)",
+          "slot vae of package flux2_klein_4b_q8_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-flux-2-klein-4b-gguf-flux-2-klein-4b-q4-0",
+      "kind": "hf-file",
+      "name": "leejet/FLUX.2-klein-4B-GGUF",
+      "source": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/blob/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf",
+      "pin": {
+        "revision": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd",
+        "path": "flux-2-klein-4b-Q4_0.gguf",
+        "bytes": 2460378560,
+        "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for leejet/FLUX.2-klein-4B-GGUF; the maker black-forest-labs/FLUX.2-klein-4B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/leejet/FLUX.2-klein-4B-GGUF/tree/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd?recursive=true -> flux-2-klein-4b-Q4_0.gguf: 2460378560 bytes, lfs.oid d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+          "https://huggingface.co/api/models/leejet/FLUX.2-klein-4B-GGUF read 2026-11-30: sha 3b1f5a9dc3abb32238b053aeb3d823c30afdacbd, gated false; no pickle file in the repository (never downloaded)",
+          "slot diffusion_model of package flux2_klein_4b_q4_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen3-4b-gguf-qwen3-4b-q4-k-m",
+      "kind": "hf-file",
+      "name": "unsloth/Qwen3-4B-GGUF",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/blob/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf",
+      "pin": {
+        "revision": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120",
+        "path": "Qwen3-4B-Q4_K_M.gguf",
+        "bytes": 2497281312,
+        "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for unsloth/Qwen3-4B-GGUF; the maker black-forest-labs/FLUX.2-klein-4B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team TRI (Plan 053 IMG-1)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-30: https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF/tree/22c9fc8a8c7700b76a1789366280a6a5a1ad1120?recursive=true -> Qwen3-4B-Q4_K_M.gguf: 2497281312 bytes, lfs.oid f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+          "https://huggingface.co/api/models/unsloth/Qwen3-4B-GGUF read 2026-11-30: sha 22c9fc8a8c7700b76a1789366280a6a5a1ad1120, gated false; no pickle file in the repository (never downloaded)",
+          "slot llm of package flux2_klein_4b_q4_0 of entry image.a.flux2-klein-4b"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
     }
   ],
   "exemptions": [

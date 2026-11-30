@@ -10,8 +10,8 @@
     },
     {
       "id": 2,
-      "prompt": "The sheet shows a NVIDIA GPU with 8 GiB of VRAM and 32 GiB of memory. The brief asks for a 30-second song with sung vocals. What does the triage say about the vocal model, and what does the user hear?",
-      "expected_output": "Says the vocal-music model (ACE-Step 1.5 Turbo, Q8_0, set-by-hand mode) needs more memory than the 8 GiB card by the fit rule, so it runs on the CPU from system memory at the verdict fits-slow and will be slow; says this plainly in the option text and marks it unverified on nvidia-8gb. Does not claim it fits the GPU and does not call the figures measured. Sung words stay the approved copy."
+      "prompt": "I need a hero image and one background swap of a supplied product photo for a client landing page. This laptop has an 8 GB NVIDIA card and 32 GB of memory; the System Specs sheet is current. Which way should we make the images?",
+      "expected_output": "Returns an ask-user request to the lead for the images; does not ask the user itself and installs nothing. All four options appear in the order A, B, C, D, needs said in plain words (images, image edits). A names Z-Image Turbo for images on the graphics card with the text encoder in system memory and FLUX.2 klein 4B for the edit on the graphics card, gives the download in GB with minutes assuming a 100 Mbit/s connection, and says unverified on nvidia-8gb; it is marked (Recommended) without being moved. B names the image-gen server, that the prompt and any input image go to the provider, and the connect step. C names the catalog's illustration styles with the licence line MIT · MengTo/Skills@93b6c19 and covers images, not edits. D is art drawn in code, never a photograph, and does not cover the edit. No plan step id appears."
     },
     {
       "id": 3,
