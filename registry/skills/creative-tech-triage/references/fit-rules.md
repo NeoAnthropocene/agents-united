@@ -39,7 +39,11 @@ Free memory below the need adds the note "close other programs first". It never 
 ## Setup time and large downloads
 
 - Setup minutes = ceil(downloadGB x 8 x 1000 / 100 / 60) + the runtime's setup minutes. downloadGB is bytes / 1e9. The text always says "assuming a 100 Mbit/s connection" (D21).
-- A download above 20 GB is a large download (O2): it needs its own go-ahead after the pick ([asking](asking.md)).
+- A download above 20 GB is a large download (O2): it needs its own go-ahead after the pick ([asking](asking.md)). `fetch-stack.mjs` counts what the project already holds for the modality plus each run.
+
+## Several needs and little disk
+
+The picks never depend on the order the needs are given in. The need that the fewest option A entries cover is fitted first, then the others in the modality's own order (a modality without its own list uses alphabetical order) (sound: music, music with vocals, sound effects, speech, speech to text, voice isolation; image: images, image edits). An entry already chosen for one need is reused for another at no extra disk. So when the disk holds only one set, one entry that covers both needs is picked rather than one need left uncovered. The picks are shown in the order the user gave.
 
 ## Machine class and the label (O9)
 

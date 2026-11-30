@@ -7,6 +7,7 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -29,7 +30,7 @@ export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
 /** D26: pickle formats are never pinned or fetched (the one exception, TripoSR, belongs to the 3D stack and is not allowed here). */
 export const PICKLE_RE = /(\.(ckpt|pt|pth|pkl|pickle)|(^|\/)pytorch_model[^/]*\.bin)$/i;
 /** Runtime archives the fetch unpacks; anything else is refused before a download. */
-export const ARCHIVE_RE = /\.(zip|tar\.gz|tgz|tar\.xz)$/i;
+export const ARCHIVE_RE = /\.(zip|tar\.gz|tgz)$/i;
 /** A path segment Windows would rename (a trailing dot or space), which could hide a pickle suffix. */
 const ALIAS_SEGMENT = /[. ]$/;
 const isDigest = v => typeof v === 'string' && HEX64.test(v);
@@ -195,7 +196,7 @@ export function validateStack(stack) {
     for (const b of runtime.builds) {
       if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
         || !isDigest(b.sha256)) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
-      else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz, .tgz or .tar.xz archive`);
+      else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz or .tgz archive (the script lists it before unpacking)`);
       if (b.minDriver !== undefined && (typeof b.minDriver !== 'string' || !/^\d+(?:\.\d+)*$/.test(b.minDriver))) {
         bad(`runtime ${runtime.id}: minDriver must be a numeric version`);
       }
@@ -216,7 +217,7 @@ export function validateStack(stack) {
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
     else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
-      bad(`entry ${entry.id}: a task is not a ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
+      bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
     if (entry.option === 'C') {
@@ -581,9 +582,341 @@ export function fsDeps() {
     unlink: file => fs.unlinkSync(file),
     hashFile: file => sha256File(file),
     readDir: dir => fs.readdirSync(dir),
+    listArchive: file => listArchive(file),
     isFile: file => safely(() => fs.statSync(file).isFile()) === true,
     isDir: dir => safely(() => fs.statSync(dir).isDirectory()) === true,
   };
+}
+
+// ------------------------------------------------------------------------------------------------ archive listing
+
+/**
+ * Why one archive member could write outside the build folder, or null when its path is plain and relative. Backslashes count as
+ * separators (Windows tools read them so); `.` segments are harmless; a trailing dot or space is a Windows alias and is refused.
+ */
+export function memberProblem(member) {
+  const name = String(member?.name ?? '');
+  if (!['file', 'dir', 'symbolic link', 'hard link'].includes(member?.type)) return `${cleanLabel(name)} is a ${member?.type ?? 'member of unknown type'}`;
+  if (name === '' || /[\x00-\x1f]/.test(name)) return 'a member has an empty or unreadable name';
+  const p = name.replace(/\\/g, '/');
+  if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) return `${cleanLabel(name)} is an absolute path`;
+  const segs = p.split('/').filter((s, i, all) => !(s === '' && i === all.length - 1));
+  if (segs.some(s => s === '..')) return `${cleanLabel(name)} climbs out of the folder`;
+  if (segs.some(s => s === '')) return `${cleanLabel(name)} has an empty segment`;
+  if (segs.some(s => s !== '.' && /[. ]$/.test(s))) return `${cleanLabel(name)} has a segment Windows would rename`;
+  if (member.type !== 'dir' && memberSegments(name).length === 0) return `${cleanLabel(name)} names the folder itself`;
+  return null;
+}
+
+/** A member path as plain segments ("./a//b/" -> ["a", "b"]). */
+const memberSegments = name => String(name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
+/** Paths compare without case: Windows and macOS file systems usually ignore it. */
+const foldKey = segs => segs.join('/').toLowerCase();
+
+/**
+ * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
+ * A link passes only when it cannot make anything land outside the build folder:
+ * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
+ *   folder, does not pass through another link of the archive, and its own path holds no backslash;
+ * - no member is written through a symbolic link (compared without case);
+ * - a hard link names a regular file listed before it.
+ * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
+ */
+export function archiveProblem(members) {
+  if (!Array.isArray(members)) return 'the archive could not be listed';
+  const files = new Set();
+  const symlinks = [];
+  for (const m of members) {
+    const problem = memberProblem(m);
+    if (problem) return problem;
+    const segs = memberSegments(m.name);
+    if (m.type === 'file') files.add(foldKey(segs));
+    if (m.type !== 'symbolic link' && m.type !== 'hard link') continue;
+    const target = String(m.linkname ?? '');
+    if (!target || target.startsWith('/') || /^[A-Za-z]:/.test(target) || /[\\\x00-\x1f]/.test(target)) {
+      return `${cleanLabel(m.name)} is a link to an absolute, empty or unreadable target`;
+    }
+    const parts = target.split('/').filter(s => s !== '' && s !== '.');
+    if (parts.some(s => s !== '..' && /[. ]$/.test(s))) return `${cleanLabel(m.name)} is a link to a name Windows would rename`;
+    if (m.type === 'hard link') {
+      if (!files.has(foldKey(parts))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
+      continue;
+    }
+    if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
+    const resolved = segs.slice(0, -1);
+    for (const part of parts) {
+      if (part === '..') {
+        if (!resolved.length) return `${cleanLabel(m.name)} is a link that points outside the folder`;
+        resolved.pop();
+      } else resolved.push(part);
+    }
+    symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
+  }
+  const linkKeys = new Set(symlinks.map(l => l.key));
+  for (const l of symlinks) {
+    // A target that passes through another link on the way could compose an escape (a/up -> .., a/esc -> up/..).
+    const walk = [...l.parent];
+    for (const part of l.parts) {
+      if (part === '..') walk.pop(); else walk.push(part);
+      if (walk.length && linkKeys.has(foldKey(walk))) return `${cleanLabel(l.name)} is a link whose target passes through another link`;
+    }
+  }
+  for (const m of members) {
+    const key = foldKey(memberSegments(m.name));
+    const through = symlinks.find(l => key !== l.key && key.startsWith(`${l.key}/`));
+    if (through) return `${cleanLabel(m.name)} would be written through the link ${cleanLabel(through.name)}`;
+  }
+  return null;
+}
+
+function readAt(fd, position, length) {
+  const buf = Buffer.alloc(length);
+  const got = fs.readSync(fd, buf, 0, length, position);
+  return buf.subarray(0, got);
+}
+
+const ZIP_TYPES = { 0o040000: 'dir', 0o100000: 'file', 0o120000: 'symbolic link' };
+
+/** The extra fields of a zip entry, by id. */
+function zipExtras(extra) {
+  const out = new Map();
+  for (let e = 0; e + 4 <= extra.length;) {
+    const id = extra.readUInt16LE(e);
+    const len = extra.readUInt16LE(e + 2);
+    out.set(id, extra.subarray(e + 4, e + 4 + len));
+    e += 4 + len;
+  }
+  return out;
+}
+
+/**
+ * List a zip from its central directory. The end record must close the file (its comment reaches the end), the directory must be
+ * read to its last byte, each local header must carry the same name and method, and an Info-ZIP Unicode path (0x7075) must not
+ * name a different path. The type comes from the Unix mode whenever one is set, whatever the "made by" system says.
+ */
+function listZip(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size;
+    const tailLen = Math.min(size, 65557);
+    const tail = readAt(fd, size - tailLen, tailLen);
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i -= 1) {
+      if (tail.readUInt32LE(i) === 0x06054b50 && i + 22 + tail.readUInt16LE(i + 20) === tail.length) { eocd = i; break; }
+    }
+    if (eocd < 0) return { error: 'it is not a readable zip (no end record that closes the file)' };
+    let count = tail.readUInt16LE(eocd + 10);
+    let cdSize = tail.readUInt32LE(eocd + 12);
+    let cdOffset = tail.readUInt32LE(eocd + 16);
+    if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+      const loc = eocd - 20;
+      if (loc < 0 || tail.readUInt32LE(loc) !== 0x07064b50) return { error: 'it is not a readable zip (no zip64 locator)' };
+      const z64 = readAt(fd, Number(tail.readBigUInt64LE(loc + 8)), 56);
+      if (z64.length < 56 || z64.readUInt32LE(0) !== 0x06064b50) return { error: 'it is not a readable zip (no zip64 record)' };
+      count = Number(z64.readBigUInt64LE(32));
+      cdSize = Number(z64.readBigUInt64LE(40));
+      cdOffset = Number(z64.readBigUInt64LE(48));
+    }
+    if (!Number.isSafeInteger(cdOffset + cdSize) || cdOffset + cdSize > size) return { error: 'it is not a readable zip (the directory lies past the end)' };
+    const cd = readAt(fd, cdOffset, cdSize);
+    const members = [];
+    let at = 0;
+    for (let n = 0; n < count; n += 1) {
+      if (at + 46 > cd.length || cd.readUInt32LE(at) !== 0x02014b50) return { error: 'it is not a readable zip (a broken directory entry)' };
+      const method = cd.readUInt16LE(at + 10);
+      const nameLen = cd.readUInt16LE(at + 28);
+      const extraLen = cd.readUInt16LE(at + 30);
+      const commentLen = cd.readUInt16LE(at + 32);
+      if (at + 46 + nameLen + extraLen + commentLen > cd.length) return { error: 'it is not a readable zip (a directory entry runs past the directory)' };
+      const external = cd.readUInt32LE(at + 38);
+      let localOffset = cd.readUInt32LE(at + 42);
+      const name = cd.subarray(at + 46, at + 46 + nameLen).toString('utf8');
+      const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
+      if (localOffset === 0xffffffff && extras.has(0x0001)) {
+        const z = extras.get(0x0001);
+        let p = 0;
+        if (cd.readUInt32LE(at + 24) === 0xffffffff) p += 8;
+        if (cd.readUInt32LE(at + 20) === 0xffffffff) p += 8;
+        localOffset = Number(z.readBigUInt64LE(p));
+      }
+      const unicodePath = extras.get(0x7075);
+      if (unicodePath && unicodePath.length > 5 && unicodePath.subarray(5).toString('utf8') !== name) {
+        return { members: [...members, { name: unicodePath.subarray(5).toString('utf8'), type: 'member whose two names differ' }] };
+      }
+      const mode = (external >>> 16) & 0o170000;
+      const type = mode !== 0 ? (ZIP_TYPES[mode] ?? 'special file') : name.endsWith('/') ? 'dir' : 'file';
+      const lh = readAt(fd, localOffset, 30);
+      if (lh.length < 30 || lh.readUInt32LE(0) !== 0x04034b50) return { error: `it is not a readable zip (no local header for ${cleanLabel(name)})` };
+      const localNameLen = lh.readUInt16LE(26);
+      const localExtraLen = lh.readUInt16LE(28);
+      const localName = readAt(fd, localOffset + 30, localNameLen).toString('utf8');
+      if (localName !== name) return { members: [...members, { name: localName, type: 'member whose two names differ' }] };
+      if (lh.readUInt16LE(8) !== method) return { members: [...members, { name, type: 'member whose two methods differ' }] };
+      const localUnicode = zipExtras(readAt(fd, localOffset + 30 + localNameLen, localExtraLen)).get(0x7075);
+      if (localUnicode && localUnicode.length > 5 && localUnicode.subarray(5).toString('utf8') !== name) {
+        return { members: [...members, { name: localUnicode.subarray(5).toString('utf8'), type: 'member whose two names differ' }] };
+      }
+      if (type === 'symbolic link') {
+        const compressed = cd.readUInt32LE(at + 20);
+        if (compressed > 4096) return { members: [...members, { name, type: 'link with an oversized target' }] };
+        const raw = readAt(fd, localOffset + 30 + localNameLen + localExtraLen, compressed);
+        let data = null;
+        try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
+        if (!data) return { members: [...members, { name, type: 'link stored in an unknown way' }] };
+        members.push({ name, type, linkname: data.toString('utf8') });
+      } else members.push({ name, type });
+      at += 46 + nameLen + extraLen + commentLen;
+    }
+    if (at !== cd.length) return { error: 'it is not a readable zip (the directory holds more than its count says)' };
+    return { members };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+const TAR_TYPES = { '0': 'file', '\0': 'file', '': 'file', '7': 'file', '5': 'dir', '1': 'hard link', '2': 'symbolic link', '3': 'character device', '4': 'block device', '6': 'fifo' };
+
+function tarString(buf, start, len) {
+  const s = buf.subarray(start, start + len);
+  const end = s.indexOf(0);
+  return s.subarray(0, end < 0 ? s.length : end).toString('utf8');
+}
+
+/** The size field: octal, or base-256 when the high bit is set; NaN when it cannot be read. */
+function tarSize(buf) {
+  const field = buf.subarray(124, 136);
+  if (field[0] & 0x80) {
+    let n = 0n;
+    for (let i = 1; i < field.length; i += 1) n = (n << 8n) | BigInt(field[i]);
+    return Number(n);
+  }
+  const s = tarString(buf, 124, 12).trim();
+  if (s === '') return 0;
+  return /^[0-7]+$/.test(s) ? parseInt(s, 8) : NaN;
+}
+
+/** Pax records by byte offsets (lengths count UTF-8 bytes); null when a record is malformed. */
+function paxRecords(buf) {
+  const out = {};
+  let at = 0;
+  while (at < buf.length) {
+    const space = buf.indexOf(0x20, at);
+    if (space < 0) return null;
+    const lenText = buf.subarray(at, space).toString('latin1');
+    if (!/^\d+$/.test(lenText)) return null;
+    const len = Number(lenText);
+    if (len <= space - at + 1 || at + len > buf.length || buf[at + len - 1] !== 0x0a) return null;
+    const rec = buf.subarray(space + 1, at + len - 1).toString('utf8');
+    const eq = rec.indexOf('=');
+    if (eq <= 0) return null;
+    out[rec.slice(0, eq)] = rec.slice(eq + 1);
+    at += len;
+  }
+  return out;
+}
+
+/**
+ * List a gzip'd tar by streaming its headers. Honoured as tar and bsdtar do: the POSIX ustar prefix (only with the exact magic
+ * "ustar\0"), pax `path`, `linkpath` and `size`, GNU long names and long link names. A pax global header that sets a path, a
+ * link path or a size is refused, and so is a size that cannot be read.
+ */
+async function listTarGz(file) {
+  const members = [];
+  let pending = Buffer.alloc(0);
+  let skip = 0;
+  let collect = null;
+  let next = {};
+  let zeros = 0;
+  let broken = null;
+  const handle = header => {
+    if (header.every(b => b === 0)) { zeros += 1; return; }
+    let sum = 0;
+    for (let i = 0; i < 512; i += 1) sum += i >= 148 && i < 156 ? 32 : header[i];
+    const stored = parseInt(tarString(header, 148, 8).trim(), 8);
+    if (stored !== sum) { broken = 'it is not a readable tar (a header checksum is wrong)'; return; }
+    const type = String.fromCharCode(header[156]).replace('\0', '0');
+    const meta = type === 'x' || type === 'g' || type === 'L' || type === 'K';
+    const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
+    if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
+    const blocks = Math.ceil(size / 512) * 512;
+    if (meta) {
+      if (size > 1024 * 1024) { broken = 'it is not a readable tar (an oversized metadata header)'; return; }
+      collect = { type, size, blocks };
+      return;
+    }
+    const posix = header.subarray(257, 263).equals(Buffer.from('ustar\0', 'latin1'));
+    const prefix = posix ? tarString(header, 345, 155) : '';
+    const base = tarString(header, 0, 100);
+    const name = next.path ?? (prefix ? `${prefix}/${base}` : base);
+    const member = { name, type: TAR_TYPES[type] ?? `member of type ${type}` };
+    if (type === '1' || type === '2') member.linkname = next.linkname ?? tarString(header, 157, 100);
+    members.push(member);
+    next = {};
+    skip = blocks;
+  };
+  const feed = chunk => {
+    pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+    for (;;) {
+      if (broken) return;
+      if (skip > 0) {
+        const n = Math.min(skip, pending.length);
+        pending = pending.subarray(n);
+        skip -= n;
+        if (skip > 0) return;
+      }
+      if (collect) {
+        if (pending.length < collect.blocks) return;
+        const data = pending.subarray(0, collect.size);
+        pending = pending.subarray(collect.blocks);
+        if (collect.type === 'x' || collect.type === 'g') {
+          const rec = paxRecords(data);
+          if (!rec) { broken = 'it is not a readable tar (a malformed pax header)'; return; }
+          if (collect.type === 'g') {
+            if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
+          } else {
+            if (rec.path !== undefined) next.path = rec.path;
+            if (rec.linkpath !== undefined) next.linkname = rec.linkpath;
+            if (rec.size !== undefined) {
+              if (!/^\d+$/.test(rec.size)) { broken = 'it is not a readable tar (a pax size cannot be read)'; return; }
+              next.size = Number(rec.size);
+            }
+          }
+        }
+        if (collect.type === 'L') next.path = data.toString('utf8').replace(/\0+$/, '');
+        if (collect.type === 'K') next.linkname = data.toString('utf8').replace(/\0+$/, '');
+        collect = null;
+        continue;
+      }
+      if (pending.length < 512) return;
+      const header = pending.subarray(0, 512);
+      pending = pending.subarray(512);
+      handle(header);
+    }
+  };
+  try {
+    const gunzip = zlib.createGunzip();
+    const stream = fs.createReadStream(file).pipe(gunzip);
+    for await (const chunk of stream) {
+      feed(chunk);
+      if (broken) { stream.destroy(); break; }
+    }
+  } catch {
+    return { error: 'it is not a readable tar.gz' };
+  }
+  if (broken) return { error: broken };
+  if (zeros === 0 && members.length === 0) return { error: 'it is not a readable tar (no members)' };
+  return { members };
+}
+
+/** List every member of a runtime archive with its type; `{ members }` or `{ error }`. Read-only. */
+export async function listArchive(file) {
+  try {
+    if (/\.zip$/i.test(file)) return listZip(file);
+    if (/\.(tar\.gz|tgz)$/i.test(file)) return await listTarGz(file);
+    return { error: 'this kind of archive cannot be listed by the script, so it is never unpacked' };
+  } catch (error) {
+    return { error: `the archive could not be read (${error?.code ?? 'error'})` };
+  }
 }
 
 /** Stream a file through SHA-256; resolves `{ bytes, sha256 }`. */

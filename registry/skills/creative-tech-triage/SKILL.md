@@ -34,7 +34,7 @@ Worked example, sound on a CPU-only laptop: option A is a small model on the pro
 - **Option A does not fit**: one "not suitable on this computer" line with the reason; never hide it.
 - **A timed-out answer is not consent**: install nothing.
 - **A maker repo is gated and no allowed mirror serves it**: the user signs in themselves; follow [hf-access](references/hf-access.md).
-- **`fetch-stack` exit 3**: the snapshot is broken; report it to the lead.
+- **`fetch-stack` exit 3 or 4**: a file did not verify or an archive was unsafe (3), or the run stopped after writing (4, which lists what it kept); report it to the lead.
 - **Anti-patterns**: running `collect`; installing before the pick; a `sudo` command run by the agent; reading, printing or passing a Hugging Face token; a download from a repo outside the allowed list; calling a figure measured.
 
 ## Verification Checklist

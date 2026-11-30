@@ -85,7 +85,8 @@ function setup(t, options = {}) {
     fs.renameSync(from, to);
     if (f.store.has(from)) { f.store.set(to, f.store.get(from)); f.store.delete(from); }
   };
-  const { deps, calls } = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile, rename });
+  const listArchive = async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }); // stand-in archives; real listing: hardening cases
+  const { deps, calls } = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile, rename, listArchive });
   const fetch = (extra = []) => fetchStack.runCli(['--stack', p.stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
   return { ...p, f, deps, calls, fetch };
 }
@@ -478,7 +479,7 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
   const p1 = project(t, { stack: soundStack, record: rec });
   const f1 = fakes(soundStack);
   const rename1 = (from, to) => { fs.renameSync(from, to); if (f1.store.has(from)) { f1.store.set(to, f1.store.get(from)); f1.store.delete(from); } };
-  const d1 = makeDeps(p1.cwd, { run: f1.run, download: f1.download, hashFile: f1.hashFile, rename: rename1 });
+  const d1 = makeDeps(p1.cwd, { run: f1.run, download: f1.download, hashFile: f1.hashFile, rename: rename1, listArchive: async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }) });
   const r1 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', stableId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d1.deps);
   assert.equal(r1.code, 0, r1.err);
   assert.deepEqual(d1.calls.download.map(([u]) => u.split('/').pop()), [
@@ -496,7 +497,7 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
   const p2 = project(t, { stack: soundStack, record: rec });
   const f2 = fakes(soundStack);
   const rename2 = (from, to) => { fs.renameSync(from, to); if (f2.store.has(from)) { f2.store.set(to, f2.store.get(from)); f2.store.delete(from); } };
-  const d2 = makeDeps(p2.cwd, { run: f2.run, download: f2.download, hashFile: f2.hashFile, rename: rename2 });
+  const d2 = makeDeps(p2.cwd, { run: f2.run, download: f2.download, hashFile: f2.hashFile, rename: rename2, listArchive: async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }) });
   const r2 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', aceId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d2.deps);
   assert.equal(r2.code, 0, r2.err);
   assert.deepEqual(d2.calls.download.map(([u]) => u.split('/').pop()), ['audio-v0.9.6-bin-windows-x64-cpu.zip']);
@@ -505,7 +506,7 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
   const p3 = project(t, { stack: soundStack, record: rec });
   const f3 = fakes(soundStack);
   const rename3 = (from, to) => { fs.renameSync(from, to); if (f3.store.has(from)) { f3.store.set(to, f3.store.get(from)); f3.store.delete(from); } };
-  const d3 = makeDeps(p3.cwd, { run: f3.run, download: f3.download, hashFile: f3.hashFile, rename: rename3 });
+  const d3 = makeDeps(p3.cwd, { run: f3.run, download: f3.download, hashFile: f3.hashFile, rename: rename3, listArchive: async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }) });
   const r3 = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', `${stableId},${aceId}`, '--sheet', sheetPath('nvidia-8'), '--runtime'], d3.deps);
   assert.equal(r3.code, 0, r3.err);
   assert.deepEqual(d3.calls.download.map(([u]) => u.split('/').pop()), [
