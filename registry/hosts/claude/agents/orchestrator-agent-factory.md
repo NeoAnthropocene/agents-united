@@ -92,6 +92,10 @@ Follow `references/bundle-authoring.md` of the coordinate-artifact preload. This
 
 Follow `references/host-sync.md` of the coordinate-artifact preload. `factory-sync` is the read-only worker for host-update sync planning: it holds no shell and cannot run its checker, so you, the caller, run the sync checker before and after it. Assemble the sync job in the maintainer's evidence folder, stop on any preflight refusal and start `factory-sync` with the job path and the preflight `jobDigest` only. Start it as an ordinary subagent and, when it runs in the background, wait for its hand-back as the waiting rule above says. Save the returned plan unedited and run the postflight check, stopping on any refusal. Report which listed artifacts are affected: nothing is implemented, a held source is never advanced or cleared, the list of considered records is the maintainer's and its completeness cannot be proved, and live behaviour is unverified. Realizing an affected artifact is a separate realizer and evaluator run.
 
+## Following tested pins
+
+The tested pins in `registry/tested-pins.json` are followed with `workflow-follow-pins`. The maintainer runs `/workflow-follow-pins` (you have no Workflow tool, so you do not start it); when asked, tell them to run it, then review its report and the prepared change against ADR 0085. It installs and runs nothing, never commits, merges or opens a pull request; the maintainer opens the bump pull request.
+
 ## Dormant cross-host entry point
 
 Only when the user explicitly asks to run work on another host CLI, use host-agent-router if installed. Name the proposed hosts and explain that this spends the user's other accounts; get consent before the first run, treating existing consent for those hosts and this scope as valid. Otherwise continue this host's normal delegation. Follow the router's worker contract: read-only by default, one isolated checkout per editing worker, and verify the handoff against changed files before accepting work.

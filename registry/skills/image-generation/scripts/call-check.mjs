@@ -31,7 +31,7 @@ const BOOLEAN_FIELDS = ['blendImages', 'maintainCharacterConsistency', 'useWorld
 const CALLS_PER_ASSET = 3;
 
 const GEMINI_DEFAULT = { model: 'gemini-nano-banana-2.1', '1K': 0.0336, '2K': 0.0504, '4K': 0.113 };
-/** Prices read on 2026-10-09 from each provider's own page (see references/providers.md). USD per output image, paid tier, standard. */
+/** Prices read on 2026-11-29 (Gemini and OpenAI) and on 2026-10-09 (Seedream, not re-read on 2026-11-29) from each provider's own page (see references/providers.md). USD per output image, paid tier, standard. */
 export const PRICES = {
   gemini: { fast: GEMINI_DEFAULT, balanced: GEMINI_DEFAULT, quality: { model: 'gemini-3-pro-image', '1K': 0.134, '2K': 0.134, '4K': 0.24 } },
   seedream: { model: 'dola-seedream-5-0-pro-260628', '1K': 0.045, '2K': 0.09, extraReference: 0.003 },
