@@ -68,6 +68,22 @@ describe('Cline free model fallback after the monthly Pass limit', () => {
     expect(result.ok).toBe(true);
   });
 
+  it.each([
+    ['simple', SIMPLE_PASS, LIGHTNING],
+    ['medium', 'cline-pass/glm-5.3', SUPER_VL],
+  ] as const)('%s on the WSL side: a limit there also jumps to the free model on that side', async (tier, pass, free) => {
+    // Windows is out entirely (the free model too), so the WSL candidate runs; its Pass model hits the limit and its free model answers.
+    const result = await runWithFakeCline(tier, c => c.side === 'windows' || c.model === pass);
+    expect(result.sequence).toEqual([
+      ['cline', 'windows', pass, 'limit'],
+      ['cline', 'windows', free, 'limit'],
+      ['cline', 'wsl', pass, 'limit'],
+      ['cline', 'wsl', free, null],
+    ]);
+    expect(result.attempts[2].reason).toBe(`limit on ${pass}; the tier's free model ${free} runs next on the same host and side`);
+    expect(result.ok).toBe(true);
+  });
+
   it('moves to the other side if the free model also hits a limit', async () => {
     const result = await runWithFakeCline('simple', c => c.side === 'windows');
     expect(result.sequence).toEqual([
