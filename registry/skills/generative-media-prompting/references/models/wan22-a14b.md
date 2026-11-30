@@ -4,7 +4,7 @@ This card also covers Wan 2.2 TI2V-5B, the single dense model for text-to-video 
 
 Modes: [t2v](../modes/t2v.md), [i2v](../modes/i2v.md), [first-last-frame](../modes/first-last-frame.md), [video-edit-vace](../modes/video-edit-vace.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/wan.md, examples/common/common.cpp; flags not confirmed there are marked).
-Stack entry: no stack entry yet; the files are named when the stack adds one.
+Stack entry: creative-tech-triage stack entries `video.a.wan22-t2v-a14b`, `video.a.wan22-i2v-a14b` and `video.a.wan22-ti2v-5b` hold the files and revisions.
 Prompt family: Wan video
 
 ## Prompt

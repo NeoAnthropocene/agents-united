@@ -196,6 +196,22 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
   });
 });
 
+// The "Stack entry" line of each card names, by id, exactly the creative-tech-triage stack entries whose promptGuide is that card.
+describe('card Stack entry lines match the creative-tech-triage stacks', () => {
+  const STACKS = path.resolve('registry/skills/creative-tech-triage/references/stacks');
+  const entries = ['image.json', 'video.json'].flatMap(file =>
+    (JSON.parse(fs.readFileSync(path.join(STACKS, file), 'utf8')) as { entries: Array<{ id: string; promptGuide?: string }> }).entries);
+  it.each(Object.keys(CARDS))('card %s names the stack entries that point at it', card => {
+    const line = /^Stack entry: (.*)$/m.exec(read(path.join(REFS, 'models', `${card}.md`)))?.[1];
+    expect(line, `${card} has a Stack entry line`).toBeDefined();
+    const expected = entries.filter(entry => entry.promptGuide === `${SKILL}/references/models/${card}.md`).map(entry => entry.id).sort();
+    const named = [...line!.matchAll(/`((?:image|video|sound)\.[a-z]\.[^`]+)`/g)].map(match => match[1]).sort();
+    expect(named).toEqual(expected);
+    if (expected.length === 0) expect(line).toMatch(/^no stack entry yet/);
+    else expect(line).not.toMatch(/no stack entry/);
+  });
+});
+
 describe('scripts/check-params.mjs (D49)', () => {
   it('passes a correct Z-Image Turbo command line built from the pinned stack entry', () => {
     const r = check('z-image-turbo', ['-p', 'a red fox in fresh snow', '-W', '1024', '-H', '1024', '--steps', '8', '--cfg-scale', '1']);
