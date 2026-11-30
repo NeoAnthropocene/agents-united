@@ -1,0 +1,13 @@
+import { it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
+
+it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra; fake dependencies only, no network)', () => {
+  const run = spawnSync(process.execPath, [
+    '--test',
+    'tests/skill-scripts/creative-tech-triage.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-fetch.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-probe.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-sound.cases.mjs',
+  ], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  expect(run.status, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n')).toBe(0);
+}, 130000);

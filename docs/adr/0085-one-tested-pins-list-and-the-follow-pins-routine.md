@@ -47,7 +47,7 @@ The [Claude Code reference for `mcp-setup`](../../registry/skills/mcp-setup/refe
    | `git-commit` (outside code repositories pinned by commit) | `commit` (full 40-character lowercase hexadecimal SHA), optional `publishedAt` (valid `YYYY-MM-DD` date) | `commit` |
    | `remote-service` | `readOn` (valid `YYYY-MM-DD` date the changelog or price page was read), optional `changelog` and `pricePage` | None. A remote service cannot be pinned. |
 
-   Plan 053 TRI-2 settles the exact shape of `stackRef`, including how it identifies one row of a stack file, when it adds the first stack file. Until then, an `hf-file` entry uses `revision`, `path`, `bytes` and `sha256`.
+   Plan 053 TRI-2 settled the shape of `stackRef` with the first stack file; [ADR 0088](0088-creative-tech-triage.md) records it. An `hf-file` entry still carries `revision`, `path`, `bytes` and `sha256`; `stackRef` is optional and ties them to one row of a stack file.
 
    Each `usedBy.match` contains the pinned value where one exists. Version strings may carry prerelease suffixes in semver (`0.1.0-beta.20`, `2.0.0-dev.3.10`) or PEP 440 (`0.0.1a7`, `1.0rc1`). Compare versions as exact strings.
 

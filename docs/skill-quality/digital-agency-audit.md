@@ -199,3 +199,35 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 4 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `system-specs` | Chris at Step 0 (collects once); specialists that hold a shell, to run `check` | in-house, original MIT | 27 / 4 | 0.00 | new skill, own words; static checks only | - | original; [ADR 0073](../adr/0073-system-specs-sheet.md) | ADR 0073 |
+
+### Open-source licence audit, 2026-11-30 (Plan 053 GAP-4c)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 6 extra files, templated share 0.00, in-house). The Skill is new and written in its own words; it has had static review only, and its evals are prepared, not run. Defne loads it because the compliance GRC specialist ships in this Bundle.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `oss-license-compliance-audit` | Defne, for an open-source licence audit | in-house, original MIT | 27 / 6 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-4c |
+
+### Control evidence mapping, 2026-11-30 (Plan 053 GAP-3)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 25, 7 extra files, templated share 0.00, in-house). Added by Team PIN while reconciling milestone 2: the Skill is Team GAP's, new and in its own words, with static review only and evals prepared, not run. Defne loads it because the compliance GRC specialist ships in this Bundle.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `compliance-control-evidence-mapping` | Defne, for a control-to-evidence map | in-house, original MIT | 25 / 7 | 0.00 | new skill, own words; static checks only | - | original; ADR 0040 layout and the Plan 053 D18 human-review gate | 053 GAP-3 |
+
+### External Skill catalog, 2026-11-30 (Plan 053 IMG-4)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 24, 21 extra files, templated share 0.00, in-house). Team CAT's catalog joined this Bundle in IMG-4 because its image and video entries name `digital-agency`. The Skill is in-house and in its own words; it indexes outside Skills at pinned commits and copies none of them. It has had static and cross-host review only, and its evals are prepared, not run.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `external-skill-catalog` | the agency specialists, when a job needs an outside Skill (image, video or 3D) | in-house, original MIT | 24 / 21 | 0.00 | keep; index only, licence line and scripts read before running | - | original; [ADR 0086](../adr/0086-an-on-demand-skill-catalog-beside-the-copy-route.md) | 053 CAT-1, IMG-4 |
+
+### Creative tech triage, 2026-11-30 (Plan 053 TRI-2)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 21, 15 extra files, templated share 0.00, in-house). The Skill is new and written in its own words; it had an independent cross-host review and a second review of the fixes, and its evals are prepared, not run. Its scripts are tested with fake dependencies only; no model, runtime or download was run, and every route is **unverified** on real machines (O9 of Plan 053).
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 15 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2 |

@@ -1,0 +1,74 @@
+# Asking the user
+
+One question per modality, put by the lead (D19). The specialist returns it as an `ask-user` request in `Requests for the lead`; the lead asks it word for word. This page is the contract for the question, the answers and the consents.
+
+## The difference from the general `ask-user` rule
+
+The general rule for an `ask-user` request says to list the recommended option first. **The triage does not** (O3). The options stay in the fixed order **A, B, C, D**, and the recommended one is marked with "(Recommended)" in its label. An absent option is skipped and the other letters keep theirs, so "D" always means native coding. The lead asks the options in the order given and moves none. This keeps the same letter on the same thing across modalities and sessions.
+
+## The question
+
+One question, 2 to 4 options:
+
+| Letter | Label the user sees | What is behind it |
+|---|---|---|
+| A | Open models on this computer | The runtime and the models the stack fits to this machine |
+| B | Connected services | A connected server (for sound: ElevenLabs, Fish Audio), or the step to connect one |
+| C | External Skills | Entries of the `external-skill-catalog` Skill, pointed at by id from the stack; shown only when at least one covers a need and the catalog is installed. The card carries each entry's licence line (`<entry id> · <licence> · <repo>@<7-char commit>`) and its caution as the catalog states them, and says when the catalog will ask a separate yes or no for copyleft files |
+| D | Native coding | The bundled helpers; always available |
+
+The user never sees format names (GGUF, Q8_0) or model file names.
+
+## The five consequence fields
+
+Every description is one or two plain sentences and carries:
+
+1. **Setup**: download size in GB, minutes "assuming a 100 Mbit/s connection", and any machine-wide item ("you'll be asked about that separately").
+2. **Money**: free, or the cost with its source; for D, "uses your subscription quota", never a token estimate.
+3. **Quality and control**: the honest limit, and the speed class on this machine ("runs on your processor, so expect minutes per clip").
+4. **Privacy**: what leaves the computer (nothing, or the prompts to a named service).
+5. **Licence**: a short heads-up when conditional (revenue limit, credit line), with "unverified on <machine class>" for A.
+
+## Option texts
+
+- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden.
+- **B**: "Connected services". The description names each service, says what is sent to it, and, when it is not connected, gives "first step: <connect step>" with its time. Until a dated price table exists, the cost line says "no price table yet; see the provider's price page".
+- **C**: only when available; names the Skills, what they install, setup minutes, licence.
+- **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").
+
+## The recommended one
+
+Mark exactly one.
+
+1. **A** when it covers every need on a GPU or Metal (`fits`). On a CPU-only machine, **A** also when it covers every need with `fits` or `fits-slow` (D27).
+2. Else **C**, when available and it covers the needs.
+3. Else **B**, only when a connected service covers a need that no A entry covers.
+4. Else **D**.
+5. Mixed cover: **A** if it covers at least one need and the rest falls back to D; otherwise **D**.
+
+## The consent journey
+
+One flow, in this order. Each answer is written to `media/project.json` under `triage.<modality>`. `fetch-stack.mjs` reads the record and refuses without it.
+
+1. **Use and region, once per project (D22).** `use`: `personal` or `company` (no answer counts as company). `regionEuUkKr`: yes or no (no answer counts as yes). `regionUs` is asked only when a model that excludes the USA would be the pick.
+2. **The A-D question.** Record `pick` and `answeredBy: "user"`. **A timeout is not consent** (D20): an answer that came from a timeout is recorded `answeredBy: "timeout"`, nothing is installed, and the question is asked again or the work waits. The pick approves only project-local installs.
+3. **Licence acceptance for each picked model (D22).** Show the licence in short, link first, then record `licenceAccepted: [{ entry, licence, on }]`. No model is excluded for its licence alone; a company project carries the copyright line.
+4. **Machine-wide items.** One follow-up question lists each item with its command, size and minutes. Record `machineWideApproved`. A `sudo` command is printed for the user to run in their own terminal; the agent never runs it and never handles a password. A tool already installed that passes its check is reused and not listed.
+5. **A large download above 20 GB (O2).** It has its own go-ahead; the pick does not give it. Record `largeDownloadApproved: true`.
+6. **Hugging Face sign-in**, only when a needed repo is gated and no allowed ungated mirror serves it (D24). See [hf-access](hf-access.md). Record `hfLogin: true` and nothing else.
+
+Treat these as one journey, not six unrelated questions: each answer stays tied to what the user approved.
+
+## Example: sound, CPU-only laptop, nothing connected
+
+What `triage.mjs options` prints for the shipped sound stack on the test sheet `cpu-only-16` (16 GiB of memory, no dedicated GPU, `uv` absent), needs `music,sfx`, company use, nothing connected. Every figure is **unverified** on a real machine (O9).
+
+```text
+Question: How should the sound for this project be made?
+A. Open models on this computer (Recommended) - Open models make music with Stable Audio 3 Small running slowly on the processor, sound effects with Stable Audio 3 Small running slowly on the processor; nothing leaves this computer and there is no per-use charge. Setup: about 3.44 GB to download, roughly 8 minutes assuming a 100 Mbit/s connection; uv has to be installed on this computer first (you'll be asked about that separately); licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"; company use: the copyright line is added; unverified on cpu-only.
+B. Connected services - ElevenLabs for sound effects, music make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use; first step: connect ElevenLabs with your own key, about 5 minutes and a restart of the session; cost: no price table yet; see the provider's price page.
+C. External Skills - Skills from the external Skill catalog make music with owoevan/music-production (licence: owoevan/music-production · MIT AND GPL-3.0-or-later AND Apache-2.0 · owoevan-dev/music-skill@431c836; a separate yes or no is asked for its copyleft files before anything is fetched), sound effects with owoevan/sound-effects (licence: owoevan/sound-effects · MIT · owoevan-dev/sfx-skill@56d2136); you add them to the project first, and their own pages state quality, privacy and cost. owoevan/music-production: Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29. owoevan/sound-effects: Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.
+D. Native coding - The bundled helpers take about 10 to 40 minutes in all (a rough estimate); they use your subscription quota with no extra charge, and everything stays on this computer. Quality: Synthesised tones, effects and simple beds: good for placeholders and background beds, not for finished music.
+```
+
+The script prints this as an `ask-user` block of JSON (question, options with label and description) that the specialist hands over to the lead word for word. The user sees options only: no card, note or ask-user field names an internal step, and needs are said in plain words (sound effects, music with vocals, voice isolation). When no catalog entry covers a need, option C is left out, the other options keep their letters, and the reason is in the printed notes.

@@ -127,7 +127,7 @@ describe('the workflow projections of the whole catalog', () => {
   const plan = async (scope: InstallScope, root?: string) =>
     (await ClineProjector.planCompoundProjection(bundle, scope, resolved, REGISTRY, [], false, root)).filter(a => a.kind === 'workflow');
 
-  it('has the eight agency playbooks as the only workflow skills with a supporting file', () => {
+  it('has the eight agency playbooks and workflow-follow-pins as the only workflow skills with a supporting file', () => {
     expect(PLAYBOOKS).toEqual([
       'workflow-agency-3d-production',
       'workflow-agency-ad-creative-sprint',
@@ -137,6 +137,7 @@ describe('the workflow projections of the whole catalog', () => {
       'workflow-agency-full-campaign',
       'workflow-agency-motion-production',
       'workflow-agency-seo-content-engine',
+      'workflow-follow-pins',
     ]);
     expect(WORKFLOW_SKILLS.length).toBeGreaterThan(60);
   });

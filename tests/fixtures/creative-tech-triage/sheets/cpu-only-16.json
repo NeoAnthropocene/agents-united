@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 4,
+  "collectedAt": "2026-11-29T11:00:00Z",
+  "os": {
+    "family": "linux",
+    "environment": "linux",
+    "name": "Ubuntu 24.04.1 LTS",
+    "distribution": "Ubuntu 24.04.1 LTS",
+    "release": "6.8.0-48-generic",
+    "architecture": "x64",
+    "wsl": "not applicable"
+  },
+  "cpu": {
+    "model": "Fake CPU 9000",
+    "logicalCores": 8,
+    "flags": null
+  },
+  "memoryGiB": 16,
+  "freeMemoryGiB": 10,
+  "unifiedMemory": false,
+  "gpus": [
+    {
+      "name": "not determined",
+      "vramGiB": null,
+      "kind": "not determined",
+      "driver": null
+    }
+  ],
+  "gpuBackends": {
+    "cuda": "absent",
+    "rocm": "absent",
+    "vulkan": "absent",
+    "metal": "not applicable"
+  },
+  "freeDiskGiB": 200,
+  "shells": [
+    {
+      "name": "pwsh",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "bash",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "zsh",
+      "status": "absent",
+      "version": null
+    }
+  ],
+  "tools": [
+    {
+      "name": "node",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "npm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "pnpm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "yarn",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "bun",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "deno",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "python",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "pip",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "uv",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "git",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "gh",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "docker",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "docker compose",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "podman",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "kubectl",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "helm",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "terraform",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "az",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "aws",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "gcloud",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "vercel",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "supabase",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "java",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "dotnet",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "go",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "rustc",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cargo",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "ruby",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "php",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "ffmpeg",
+      "status": "present",
+      "version": "6.1.1"
+    },
+    {
+      "name": "claude",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "codex",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cline",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "agy",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "fluidsynth",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "chromium",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "cmake",
+      "status": "absent",
+      "version": null
+    },
+    {
+      "name": "c compiler",
+      "status": "absent",
+      "version": null
+    }
+  ],
+  "comfyui": {
+    "status": "not found",
+    "via": null,
+    "version": null
+  },
+  "addendum": null,
+  "fingerprint": {
+    "hash": "54b419ea0e5c5278d83455cc459cc60ec60814eafb683327d4dd85a96590f303",
+    "parts": {
+      "node": "aa743758",
+      "npm": "ac1f481e",
+      "pnpm": "99bb4551",
+      "yarn": "377cbe40",
+      "bun": "b387ba35",
+      "deno": "126914d3",
+      "python": "a5530530",
+      "pip": "8c73ac66",
+      "uv": "4f1e8a22",
+      "git": "7520d5df",
+      "gh": "b27e7bd2",
+      "docker": "b32b6af1",
+      "docker compose": "c8d2b29e",
+      "podman": "c7b28019",
+      "kubectl": "87cf84de",
+      "helm": "ef981430",
+      "terraform": "f338c055",
+      "az": "5d174e28",
+      "aws": "abd5c3ea",
+      "gcloud": "eaa23515",
+      "vercel": "439e6596",
+      "supabase": "042d4a8f",
+      "java": "df7e181b",
+      "dotnet": "af590f62",
+      "go": "e38c991c",
+      "rustc": "cda0a912",
+      "cargo": "5d4fd5b8",
+      "ruby": "389ace64",
+      "php": "9a67be05",
+      "ffmpeg": "24b410e3",
+      "claude": "1a7ed72c",
+      "codex": "9fd70a4a",
+      "cline": "8345b470",
+      "agy": "b8f0b13a",
+      "fluidsynth": "9ff653af",
+      "chromium": "cedd6387",
+      "cmake": "4e009e73",
+      "c compiler": "bb55092f",
+      "shell pwsh": "bb1e17f7",
+      "shell powershell": "316ba7c2",
+      "shell bash": "48d91e60",
+      "shell zsh": "c99cd07e",
+      "shell cmd": "3e6905fc",
+      "PATH": "98342975",
+      "os release": "7e7dd175",
+      "architecture": "3e24d62b",
+      "memory": "73670802"
+    }
+  }
+}

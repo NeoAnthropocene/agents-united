@@ -4,6 +4,7 @@ import yaml from 'yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InstallEngine } from '../src/core/installer.js';
 import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
+import { renderSkillFallback } from '../src/core/skill-fallback.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0031 addendum — Antigravity skills. A skill is a folder with a `SKILL.md` whose frontmatter documents only `description`
@@ -17,8 +18,10 @@ const registry = path.resolve('registry');
 const lib = path.resolve('host-library/antigravity');
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const skillNames = fs.readdirSync(path.join(registry, 'skills')).filter(name => fs.existsSync(path.join(registry, 'skills', name, 'SKILL.md'))).sort();
+// What Antigravity reads from the store: the registry file, or its rendered copy when it uses the host-neutral keys (ADR 0087, Plan 053 KEY-2).
 const split = (name: string): { meta: Record<string, unknown>; body: string } => {
-  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(read(path.join(registry, 'skills', name, 'SKILL.md')))!;
+  const file = `skills/${name}/SKILL.md`;
+  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(renderSkillFallback(read(path.join(registry, file)), file).content)!;
   return { meta: yaml.parse(match[1]) as Record<string, unknown>, body: match[2] };
 };
 
@@ -136,7 +139,8 @@ describe('the native lane serves the skills of a bundle byte for byte', () => {
     for (const skill of skills) {
       const installed = path.join(agentsDir, 'skills', skill, 'SKILL.md');
       expect(fs.existsSync(installed), skill).toBe(true);
-      expect(read(installed), skill).toBe(read(path.join(registry, 'skills', skill, 'SKILL.md')));
+      const file = `skills/${skill}/SKILL.md`;
+      expect(read(installed), skill).toBe(renderSkillFallback(read(path.join(registry, file)), file).content);
     }
     expect(fs.existsSync(path.join(agentsDir, 'agents', 'code-reviewer.md'))).toBe(true);
   });

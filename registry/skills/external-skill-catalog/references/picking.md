@@ -60,6 +60,21 @@ Prefer the in-house neighbour when it covers the job. Use these hints to find th
 | Author Terraform Stacks. | `entries/cloud.json` | `hashicorp/terraform-stacks` |
 | EAS workflow YAML for Expo builds and deploys. | `entries/mobile.json` | `expo/eas-workflows` |
 
+## `digital-agency`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Vector spot illustration → MengTo style, any machine: empty state, onboarding, 404, blog header, feature spot or marketing card. Pick the style that fits the brief and use one style per page. | `entries/image.json` | `mengto/illustration-<style>` (14 styles: flat, outlined-cartoon, bold-pop, line-interior, flat-with-black, framed-panel, grainy-gouache, ink-sketch, vintage-emblem, halftone-line, one-line, isometric-mono, teal-spot, two-colour-brush) |
+| Wide header, banner, square or portrait version of such an illustration. | `references/svg-illustration-variants.md` | The same entry plus `scripts/check-variant.mjs` |
+| Composed video (titles, captions, data scenes, product films) written as HTML. | `entries/video.json` | `hyperframes/hyperframes` (read `references/hyperframes.md`) or, when Remotion's licence review is done, `remotion-production`. Motion sources: `reelforge/reelforge`, `animated-diagrams/animated-svg`, `hyperframes-motion-library/hyperframes-motion-library`, `saas-motion-kit/saas-motion-video`, `product-launch-motion/product-launch-motion` |
+| Talking-head edit: cut silences, cut flubs, short-form vertical. | `entries/video.json` | `hyperframes-student-kit/cut-silences`, `cut-mistakes`, `short-form-edit` (local Whisper first) |
+| Explainer film, 9:16 reel or browser screen recording from the HTML route. | `entries/video.json` | `mengto/html-explainer-video`, `mengto/html-reel`, `mengto/browser-video-recording` |
+| Previs or first and last frames before a long download or a paid video run. | `entries/video.json` | `blockout/blockout`, or `seedance-camera-control/cinematic-previs` to pick a named camera move |
+| Original instrumental music composed locally (editable notes, sampled instruments, stems, MIDI, game loops, no generation model). | `entries/sound.json` | `owoevan/music-production` (hand stems to `audio-post-production`) |
+| Layered game or app sound effects (editable layers, variants, loops, audition page, engine exports, CPU only). | `entries/sound.json` | `owoevan/sound-effects` |
+
+Photoreal or painterly images are not this route: use `image-creation`. Generated people, avatars, cloud voices and the Seedance step are option B and hidden. The `bfl/` entries and the video entries with a paid service are hidden (paid hosted service) and never offered.
+
 ## `frontend-engineering`
 
 | Job | Domain file | Entry |

@@ -1,0 +1,232 @@
+// Plan 053 TRI-2: the shipped sound stack on the five machine classes of the acceptance (CPU-only 16 GB, NVIDIA 8 GB,
+// NVIDIA 24 GB, Apple silicon 16 GB, AMD) plus a 4 GB NVIDIA card. Deterministic: fixture sheets, fake deps, no network.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { CLASSES, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+
+const SOUND = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.json', import.meta.url));
+
+/** Run `triage options --json` on the shipped sound stack; returns the result and the recorded calls. */
+async function run(t, sheet, need, extra = []) {
+  const { deps, calls } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, '--json', ...extra], deps);
+  assert.equal(out.code, 0, out.err);
+  return { result: JSON.parse(out.out), calls, out: out.out };
+}
+
+/** One line per option: letter, recommended mark, the step mark, and the option A picks. */
+const shape = result => result.options.map(o => o.letter + (o.recommended ? '*' : '') + (o.needsStep ? '(step)' : '')
+  + (o.letter === 'A' ? '[' + o.picks.map(p => `${p.need}:${p.precision}@${p.device}:${p.verdict}`).join(' ') + ']' : ''));
+
+const EXPECTED = {
+  'cpu-only-16': {
+    class: 'cpu-only',
+    'music,sfx': ['A*[music:q8_0@cpu:fits-slow sfx:q8_0@cpu:fits-slow]', 'B(step)', 'C', 'D'],
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:q8_0@cpu:fits-slow isolation:f32@cpu:fits-slow]', 'B(step)', 'D'],
+  },
+  'nvidia-8': {
+    class: 'nvidia-8gb',
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
+    // ACE-Step 1.5 Turbo Q8_0 needs about 8.2 GiB, more than the card: it runs on the processor, said honestly.
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
+  },
+  'nvidia-24': {
+    class: 'nvidia-24gb',
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cuda:fits speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
+  },
+  'apple-silicon-16': {
+    class: 'apple-silicon',
+    'music,sfx': ['A*[music:f16@metal:fits sfx:f16@metal:fits]', 'B(step)', 'C', 'D'],
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@metal:fits speech:bf16@metal:fits isolation:f32@metal:fits]', 'B(step)', 'D'],
+  },
+  'amd-8': {
+    class: 'amd',
+    'music,sfx': ['A*[music:f16@vulkan:fits sfx:f16@vulkan:fits]', 'B(step)', 'C', 'D'],
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@vulkan:fits isolation:f32@vulkan:fits]', 'B(step)', 'D'],
+  },
+  'nvidia-4': {
+    class: 'nvidia-4gb',
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
+    'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
+  },
+};
+
+for (const [sheet, expected] of Object.entries(EXPECTED)) {
+  for (const need of ['music,sfx', 'music-vocals,speech,isolation']) {
+    test(`shipped sound stack on ${sheet}, needs ${need}: the expected option list, A to D in order, no network`, async t => {
+      const { result, calls, out } = await run(t, sheet, need);
+      assert.equal(result.machineClass, expected.class);
+      assert.deepEqual(shape(result), expected[need]);
+      assert.deepEqual(result.options.map(o => o.letter), [...result.options.map(o => o.letter)].sort(), 'fixed order A, B, C, D (O3)');
+      assert.equal(result.options.filter(o => o.recommended).length, 1, 'exactly one recommended option');
+      const a = result.options.find(o => o.letter === 'A');
+      assert.equal(a.verified, false, 'no pilot has run: every route is unverified (O9)');
+      assert.match(a.description, new RegExp(`unverified on ${expected.class}`));
+      assert.match(a.description, /assuming a 100 Mbit\/s connection/);
+      if (need === 'music,sfx') {
+        const c = result.options.find(o => o.letter === 'C');
+        assert.deepEqual(c.catalog.map(x => x.catalogEntry), ['owoevan/music-production', 'owoevan/sound-effects']);
+      } else {
+        assert.ok(result.notes.includes('no external Skill covers music with vocals, speech, voice isolation'), result.notes.join('\n'));
+      }
+      assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+      assert.doesNotMatch(out, /[A-Za-z]:\\\\|\/home\/|\/Users\//, 'no absolute path in the output');
+    });
+  }
+}
+
+test('shipped sound stack: the Stable Audio heads-up names the revenue limit and the credit line in short (D22)', async t => {
+  const { result } = await run(t, 'cpu-only-16', 'music');
+  const a = result.options.find(o => o.letter === 'A');
+  assert.match(a.description, /licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"/);
+  assert.match(a.description, /company use: the copyright line is added/);
+  const ask = result.askUser;
+  assert.ok(ask && ask.options.length >= 2 && ask.options.length <= 4, 'the ask-user block holds 2 to 4 options');
+  assert.match(ask.options[0].label, /\(Recommended\)$/);
+});
+
+test('shipped sound stack: a connected ElevenLabs makes option B available without a step', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx', ['--connected', 'elevenlabs']);
+  const b = result.options.find(o => o.letter === 'B');
+  assert.equal(b.available, true);
+  assert.equal(b.needsStep, null);
+  assert.equal(b.recommended, false, 'B is not recommended while local models cover the needs');
+});
+
+test('shipped sound stack: descriptions have no precision tokens or .mjs names, SFX licence URL is its own, and D omits speech', async t => {
+  const sound = readJson(SOUND);
+  assert.equal(
+    sound.entries.find(e => e.id === 'sound.a.stable-audio-3-small-sfx').licence.url,
+    'https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/main/LICENSE.md',
+  );
+  const d = sound.entries.find(e => e.option === 'D');
+  assert.deepEqual(d.tasks, ['music', 'sfx']);
+  assert.doesNotMatch(d.qualityNote, /speech/i);
+
+  const forbidden = /\b(?:f16|bf16|f32|q8_0|q6_k|q5_k_m|q4_k_m|gguf)\b|\.mjs\b/i;
+  for (const sheet of Object.keys(EXPECTED)) {
+    for (const need of ['music,sfx', 'music-vocals,speech,isolation']) {
+      const { result } = await run(t, sheet, need);
+      for (const o of result.options) assert.doesNotMatch(o.description, forbidden, `${sheet} ${need} ${o.letter}`);
+      for (const o of result.askUser.options) assert.doesNotMatch(o.description, forbidden, `${sheet} ${need} askUser ${o.label}`);
+    }
+  }
+
+  const { result: uncoveredSpeech } = await run(t, 'nvidia-8', 'music-vocals,speech', ['--language', 'de']);
+  const descA = uncoveredSpeech.options.find(o => o.letter === 'A').description;
+  assert.match(descA, /speech is not covered by this option/);
+  assert.doesNotMatch(descA, /speech falls back to option D/);
+});
+
+test('shipped sound stack: minDriver chooses cuda12.4 for driver 560.94 and cuda13.3 for driver 580+, with companion bytes', async t => {
+  const sound = readJson(SOUND);
+  const cuda12 = sound.runtimes[0].builds.find(b => b.variant === 'cuda12.4');
+  const cuda13 = sound.runtimes[0].builds.find(b => b.variant === 'cuda13.3');
+  const musicF16 = sound.entries.find(e => e.id === 'sound.a.stable-audio-3-small-music').packages[0].files[0].bytes;
+
+  const { result: older } = await run(t, 'nvidia-8', 'music');
+  const aOld = older.options.find(o => o.letter === 'A');
+  assert.equal(aOld.setup.downloadBytes, musicF16 + cuda12.bytes + cuda12.companion.bytes);
+
+  const cwd = useDir(t);
+  const sheet580 = readJson(sheetPath('nvidia-8'));
+  sheet580.gpus[0].driver = '580.0';
+  const sheetFile = writeJson(cwd, 'nvidia-580.json', sheet580);
+  const { deps } = makeDeps(cwd);
+  const out = await triage.runCli(['options', '--sheet', sheetFile, '--stack', SOUND, '--need', 'music', '--json'], deps);
+  assert.equal(out.code, 0, out.err);
+  const aNew = JSON.parse(out.out).options.find(o => o.letter === 'A');
+  assert.equal(aNew.setup.downloadBytes, musicF16 + cuda13.bytes + cuda13.companion.bytes);
+});
+
+test('shipped sound stack: Intel Mac uses macos/x64/metal build on cpu with fits-slow', async t => {
+  const { result } = await run(t, 'intel-mac-16', 'music,sfx');
+  assert.equal(result.machineClass, 'cpu-only');
+  assert.equal(result.device, 'cpu');
+  const a = result.options.find(o => o.letter === 'A');
+  assert.equal(a.available, true);
+  assert.deepEqual(a.picks.map(p => `${p.need}:${p.precision}@${p.device}:${p.verdict}`), [
+    'music:q8_0@cpu:fits-slow',
+    'sfx:q8_0@cpu:fits-slow',
+  ]);
+});
+
+// ------------------------------------------------------------------------------------------------ option C and the printed words
+
+const CATALOG_DIR = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
+
+test('shipped sound stack: every option C entry points at a visible sound entry of the catalog and copies none of its text', () => {
+  const catalog = readJson(CATALOG_DIR + 'entries/sound.json');
+  const stack = readJson(SOUND);
+  const cs = stack.entries.filter(e => e.option === 'C');
+  assert.deepEqual(cs.map(e => e.catalog), [
+    { domain: 'sound', entry: 'owoevan/music-production' },
+    { domain: 'sound', entry: 'owoevan/sound-effects' },
+  ]);
+  for (const e of cs) {
+    assert.ok(catalog.entries.some(x => x.id === e.catalog.entry && x.visible === true), e.catalog.entry);
+    assert.deepEqual(Object.keys(e).sort(), ['catalog', 'id', 'label', 'option', 'tasks'], 'no licence, caution or availability copied into the stack');
+  }
+});
+
+test('shipped sound stack: option C carries the licence line and the caution of each catalog entry as the catalog shows them', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx');
+  const c = result.options.find(o => o.letter === 'C');
+  const catalog = readJson(CATALOG_DIR + 'entries/sound.json').entries;
+  const sources = readJson(CATALOG_DIR + 'sources.json').sources;
+  for (const [i, id] of ['owoevan/music-production', 'owoevan/sound-effects'].entries()) {
+    const entry = catalog.find(x => x.id === id);
+    const source = sources[entry.source];
+    const line = id + ' · ' + (entry.licence ?? source.licence) + ' · ' + source.repo + '@' + source.commit.slice(0, 7);
+    assert.equal(c.catalog[i].licenceLine, line);
+    assert.ok(c.description.includes(line), line);
+    assert.equal(c.notes[i], id + ': ' + entry.licenceNote);
+    const caution = entry.licenceNote.slice(entry.licenceNote.indexOf('Caution:'));
+    assert.ok(c.description.includes(id + ': ' + caution), caution);
+  }
+  assert.match(c.description, /MIT AND GPL-3\.0-or-later AND Apache-2\.0/);
+  assert.match(c.description, /a separate yes or no is asked for its copyleft files before anything is fetched/);
+  assert.match(c.description, /days old/);
+  const ask = result.askUser.options.map(o => o.label);
+  assert.deepEqual(ask.map(l => l[0]), ['A', 'B', 'C', 'D']);
+});
+
+// A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256 and GPL-3.0 are not step ids.
+// A need id said raw (sfx, music-vocals, isolation), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
+const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
+const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+
+test('shipped sound stack: no printed card, note or ask-user field names a plan step, on every machine class and need', async t => {
+  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation'];
+  for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
+    for (const need of needSets) {
+      for (const extra of [[], ['--use', 'personal', '--region-us', 'yes', '--connected', 'elevenlabs']]) {
+        const { deps } = makeDeps(useDir(t));
+        const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, ...extra], deps);
+        assert.equal(text.code, 0, text.err);
+        assert.doesNotMatch(text.out, STEP_ID, sheet + ' ' + need + ' (text)');
+        const { result } = await run(t, sheet, need, extra);
+        const said = [...result.notes, ...result.options.flatMap(o => [o.label, o.description, ...o.notes, o.needsStep ?? '']),
+          ...(result.askUser ? [result.askUser.question, ...result.askUser.options.flatMap(o => [o.label, o.description])] : [])].join('\n');
+        assert.doesNotMatch(said, STEP_ID, sheet + ' ' + need + ' (json)');
+        assert.doesNotMatch(said, NEED_ID, sheet + ' ' + need + ': needs in plain words');
+        assert.doesNotMatch(said, /\)\s*\(/, sheet + ' ' + need + ': no doubled bracket');
+      }
+    }
+  }
+  assert.match('see TRI-3', STEP_ID);
+  assert.match('arrive with SND-2', STEP_ID);
+  assert.doesNotMatch('SHA-256 and GPL-3.0-or-later', STEP_ID);
+});
+
+test('shipped sound stack: option A and option D name the needs in plain words', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx');
+  assert.match(result.options[0].description, /^Open models make music with Stable Audio 3 Small on the graphics card, sound effects with Stable Audio 3 Small on the graphics card;/);
+  const cpu = await run(t, 'cpu-only-16', 'music');
+  assert.match(cpu.result.options[0].description, /^Open models make music with Stable Audio 3 Small running slowly on the processor;/);
+  const d = (await run(t, 'nvidia-8', 'music,music-vocals,isolation')).result.options.find(o => o.letter === 'D');
+  assert.match(d.description, /\(covering music; music with vocals, voice isolation (is|are) not covered\)/);
+});

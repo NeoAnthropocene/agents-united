@@ -117,6 +117,150 @@
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
       "cadence": "monthly"
+    },
+    "vercel-ui": {
+      "repo": "vercel-labs/ui",
+      "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "mengto-skills": {
+      "repo": "MengTo/Skills",
+      "commit": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "bfl-skills": {
+      "repo": "black-forest-labs/skills",
+      "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "hyperframes": {
+      "repo": "heygen-com/hyperframes",
+      "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "reelforge": {
+      "repo": "gongnyang/reelforge",
+      "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "animated-diagrams": {
+      "repo": "omkamal/animated-diagrams-skill",
+      "commit": "3de812d90c94baa4f9761684f36c3c322f1fb38c",
+      "readOn": "2026-11-29",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "hyperframes-motion-library": {
+      "repo": "nutllwhy/hyperframes-motion-library",
+      "commit": "98c40ca18f23d7dc021a5d84308ab10599482cff",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "saas-motion-kit": {
+      "repo": "tugrawork-creator/saas-motion-kit",
+      "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "product-launch-motion": {
+      "repo": "AbubakrChan/product-launch-motion",
+      "commit": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "hyperframes-student-kit": {
+      "repo": "nateherkai/hyperframes-student-kit",
+      "commit": "10511e5af86fc47756ea89803b397422e2d89284",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "huashu-design": {
+      "repo": "alchaincyf/huashu-design",
+      "commit": "59065698ad63f87ea1532c126c87f488d4f93fd6",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "design-engineering": {
+      "repo": "AgentsORG/design-engineering",
+      "commit": "a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "seedance-camera-control": {
+      "repo": "sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "commit": "602aa2348b0ae67589ce533fff571adced724811",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "blockout": {
+      "repo": "shrimbly/blockout",
+      "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "music-skill": {
+      "repo": "owoevan-dev/music-skill",
+      "commit": "431c836883dabd5201dc1c0a7d1a9d3e291db629",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "sfx-skill": {
+      "repo": "owoevan-dev/sfx-skill",
+      "commit": "56d2136d2f794402feefa82786bc94a0e02bf73f",
+      "readOn": "2026-11-29",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
     }
   }
 }

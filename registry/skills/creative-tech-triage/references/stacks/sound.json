@@ -1,0 +1,515 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "sound",
+  "readOn": "2026-11-29",
+  "hubVersion": "2.4.0",
+  "runtimes": [
+    {
+      "id": "audio-cpp",
+      "name": "0xShug0/audio.cpp",
+      "pin": "audio-cpp-0-9-6",
+      "tag": "v0.9.6",
+      "commit": "04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
+      "card": "references/runtimes/audio-cpp.md",
+      "licence": "Apache-2.0",
+      "setupMinutes": 3,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "audio-v0.9.6-bin-windows-x64-cpu.zip",
+          "bytes": 35341052,
+          "sha256": "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "variant": "cuda13.3",
+          "minDriver": "580",
+          "note": "The audio.cpp Windows guide asks for an NVIDIA GPU with compute capability 7.5 or newer and driver 580 or newer for the CUDA 13 package.",
+          "companion": {
+            "asset": "audio-v0.9.6-cudart-windows-x64-cuda13.3.zip",
+            "bytes": 575457454,
+            "sha256": "79cb17e005b0f614b2938dc3294c98e80ee9aafd696492ccefb0247faef4aac2"
+          },
+          "asset": "audio-v0.9.6-bin-windows-x64-cuda13.3.zip",
+          "bytes": 282519671,
+          "sha256": "05e3f7ac7753992e57caeeb223af45669a85e4cd56a539f16453cdb3e78ef494"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "variant": "cuda12.4",
+          "note": "Requirements of the CUDA 12.4 package are not stated in the docs read; unverified.",
+          "companion": {
+            "asset": "audio-v0.9.6-cudart-windows-x64-cuda12.4.zip",
+            "bytes": 607273675,
+            "sha256": "283fbf6927021b8e73cd22e6c3c300c2d12adb66361bc1d392401e1ca2759297"
+          },
+          "asset": "audio-v0.9.6-bin-windows-x64-cuda12.4.zip",
+          "bytes": 471249296,
+          "sha256": "ff7783e29b02e9006fa4304b9cdeffa030cd5a184998090f769f0a1d221b2698"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "audio-v0.9.6-bin-windows-x64-vulkan.zip",
+          "bytes": 87148788,
+          "sha256": "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz",
+          "bytes": 70024372,
+          "sha256": "18f6f745c006eaaca3bbe6955ec2de4964bf29a25fab409c46b23616c65a652a"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz",
+          "bytes": 122264103,
+          "sha256": "23cdb1b4466d65d6f03f105c9d84694c6a1616d4788592b3bf64fef1bd003d70"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "asset": "audio-v0.9.6-bin-macos-arm64-metal.tar.gz",
+          "bytes": 40423741,
+          "sha256": "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0"
+        },
+        {
+          "os": "macos",
+          "arch": "x64",
+          "backend": "metal",
+          "asset": "audio-v0.9.6-bin-macos-x64-metal.tar.gz",
+          "bytes": 43083262,
+          "sha256": "a3e082a554a0e2752aabb610dcd30971a4bd1145d5db1e6e41b9f03e26f58c82"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "sound.a.stable-audio-3-small-music",
+      "option": "A",
+      "label": "Stable Audio 3 Small (music)",
+      "tasks": [
+        "music"
+      ],
+      "languages": [
+        "en"
+      ],
+      "runtime": "audio-cpp",
+      "maker": "stabilityai/stable-audio-3-small-music",
+      "makerGated": true,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "stable_audio_3_small_music_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+              "bytes": 2358473088,
+              "sha256": "560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "stable_audio_3_small_music_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+              "bytes": 1683576608,
+              "sha256": "a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Stability AI Community License",
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "url": "https://huggingface.co/stabilityai/stable-audio-3-small-music/blob/main/LICENSE.md",
+        "commercial": "conditional",
+        "condition": "Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show \"Powered by Stability AI\". The Gemma text encoder inside the files falls under the Gemma Terms of Use.",
+        "revenueLimitUsd": 1000000,
+        "credit": "Powered by Stability AI",
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/stable_audio.json; audio-cpp/audio.cpp-gguf @ 260c7cd tree; stabilityai/stable-audio-3-small-music gated \"auto\"",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.stable-audio-3-small-sfx",
+      "option": "A",
+      "label": "Stable Audio 3 Small (sound effects)",
+      "tasks": [
+        "sfx"
+      ],
+      "languages": [
+        "en"
+      ],
+      "runtime": "audio-cpp",
+      "maker": "stabilityai/stable-audio-3-small-sfx",
+      "makerGated": true,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "stable_audio_3_small_sfx_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+              "bytes": 2358472992,
+              "sha256": "0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "stable_audio_3_small_sfx_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+              "bytes": 1683576512,
+              "sha256": "bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Stability AI Community License",
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "url": "https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/main/LICENSE.md",
+        "commercial": "conditional",
+        "condition": "Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show \"Powered by Stability AI\". The Gemma text encoder inside the files falls under the Gemma Terms of Use.",
+        "revenueLimitUsd": 1000000,
+        "credit": "Powered by Stability AI",
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/stable_audio.json; audio-cpp/audio.cpp-gguf @ 260c7cd tree; stabilityai/stable-audio-3-small-sfx gated \"auto\"",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.ace-step-1-5-turbo",
+      "option": "A",
+      "label": "ACE-Step 1.5 Turbo (music with vocals)",
+      "tasks": [
+        "music-vocals"
+      ],
+      "languages": [
+        "any"
+      ],
+      "languageNote": "audio.cpp lists \"50+ languages\" for vocals.",
+      "runtime": "audio-cpp",
+      "maker": "ACE-Step/Ace-Step1.5",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": "dit-only",
+      "packages": [
+        {
+          "id": "ace_step_turbo_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+              "bytes": 6185468096,
+              "sha256": "1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://huggingface.co/ACE-Step/Ace-Step1.5",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/ace_step.json and docs/gguf.md (q8_0 graded \"No (planner sampling can fail)\": run DiT-only); audio-cpp/audio.cpp-gguf @ 260c7cd tree; ACE-Step/Ace-Step1.5 card license mit",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.kokoro-82m",
+      "option": "A",
+      "label": "Kokoro 82M (speech)",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "pt",
+        "zh"
+      ],
+      "languageNote": "audio.cpp model_specs/kokoro_tts.json lists en-us, en-gb, es, fr-fr, hi, it, ja, pt-br, zh.",
+      "runtime": "audio-cpp",
+      "maker": "hexgrad/Kokoro-82M",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "kokoro_82m_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Kokoro-82M-GGUF/kokoro-82m-bf16.gguf",
+              "bytes": 211956384,
+              "sha256": "0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "kokoro_82m_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+              "bytes": 189550976,
+              "sha256": "9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/kokoro_tts.json (no f16 package; voices, config and vocabulary are embedded in the GGUF); audio-cpp/audio.cpp-gguf @ 260c7cd tree; hexgrad/Kokoro-82M card license apache-2.0",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.a.voice-isolator",
+      "option": "A",
+      "label": "Voice Isolator v1 (offline)",
+      "tasks": [
+        "isolation"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "audio-cpp",
+      "maker": "inworld/voice-isolator",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "voice_isolator_safetensors",
+          "precision": "f32",
+          "files": [
+            {
+              "repo": "inworld/voice-isolator",
+              "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+              "path": "denoiser.safetensors",
+              "bytes": 256260128,
+              "sha256": "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+              "gated": false
+            },
+            {
+              "repo": "inworld/voice-isolator",
+              "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+              "path": "denoiser_realtime.safetensors",
+              "bytes": 232780800,
+              "sha256": "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+              "gated": false
+            }
+          ],
+          "omittedFiles": [
+            {
+              "repo": "inworld/voice-isolator",
+              "path": "LICENSE",
+              "reason": "not an LFS file: the Hub API gives no SHA-256"
+            },
+            {
+              "repo": "inworld/voice-isolator",
+              "path": "NOTICE",
+              "reason": "not an LFS file: the Hub API gives no SHA-256"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/LICENSE",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "real-time factor 0.60 to 0.83 on offline clips, one 16-thread Ryzen 9 9950X3D (claimed by audio.cpp docs/models/voice_isolator.md, not run by us)",
+        "gpu": "not measured",
+        "evidence": "claimed"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/voice_isolator.json package voice_isolator_safetensors (the GGUF packages come from Etherll, not allowed); inworld/voice-isolator @ 9b0285b tree",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.b.elevenlabs",
+      "option": "B",
+      "label": "ElevenLabs (online service)",
+      "tasks": [
+        "speech",
+        "sfx",
+        "music",
+        "isolation"
+      ],
+      "server": "elevenlabs",
+      "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "sound.b.fish-audio",
+      "option": "B",
+      "label": "Fish Audio (online service)",
+      "tasks": [
+        "speech"
+      ],
+      "server": "fish-audio",
+      "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "sound.c.music-skill",
+      "option": "C",
+      "label": "music-production (sound banks, no AI model)",
+      "tasks": [
+        "music"
+      ],
+      "catalog": {
+        "domain": "sound",
+        "entry": "owoevan/music-production"
+      }
+    },
+    {
+      "id": "sound.c.sfx-skill",
+      "option": "C",
+      "label": "sound-effects (layered synthesis and samples, no AI model)",
+      "tasks": [
+        "sfx"
+      ],
+      "catalog": {
+        "domain": "sound",
+        "entry": "owoevan/sound-effects"
+      }
+    },
+    {
+      "id": "sound.d.bundled-helpers",
+      "option": "D",
+      "label": "The Bundle helpers (synthesised sound)",
+      "tasks": [
+        "music",
+        "sfx"
+      ],
+      "helpers": [
+        "audio-generation/scripts/synthesize.mjs",
+        "audio-generation/scripts/compose-bed.mjs"
+      ],
+      "qualityNote": "Synthesised tones, effects and simple beds: good for placeholders and background beds, not for finished music.",
+      "minutesPerAsset": {
+        "min": 5,
+        "max": 20,
+        "label": "estimate, not measured"
+      }
+    }
+  ],
+  "notes": [
+    "Every revision is a commit read on 2026-11-29. audio.cpp's own model_specs point at \"main\"; this file pins the commit instead.",
+    "hf runs as: uvx --from huggingface_hub==2.4.0 hf (uploaded to PyPI on 2026-10-29; picked over 2.5.0 of 2026-11-26 because it meets the 14-day minimum age).",
+    "The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.",
+    "Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.",
+    "Commercial status of Stable Audio 3 follows audio.cpp docs/model_licenses.md; the Stability licence text sits behind the Hugging Face gate and was not read.",
+    "Every route is unverified on every machine class: no pilots yet (O9)."
+  ]
+}

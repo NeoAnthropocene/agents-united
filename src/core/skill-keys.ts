@@ -74,12 +74,12 @@ export function validateSkillKeys(meta: Record<string, unknown>, scriptExists?: 
   if (Object.hasOwn(meta, 'activation')) {
     validateList(onlyField(meta.activation, 'paths'), 'activation.paths', (entry, label) => {
       if (singleLine(entry)) {
-        const glob = entry.replace(/^!+/, '');
-        if (glob && glob === glob.trim() && !/^(?:\/|[a-z]:)/i.test(glob) && !glob.includes('\\') && !glob.split('/').includes('..')) {
+        // Antigravity writes the globs as one comma-separated string, and neither Host documents negation; backticks would break the Host note's code spans.
+        if (entry === entry.trim() && !/^(?:\/|[a-z]:)/i.test(entry) && !/[\\,`]/.test(entry) && !entry.startsWith('!') && !entry.split('/').includes('..')) {
           return entry;
         }
       }
-      errors.push(`${label} must be a non-empty, single-line relative glob with forward slashes, no surrounding whitespace, and no .. segment`);
+      errors.push(`${label} must be a non-empty, single-line relative glob with forward slashes, no surrounding whitespace, no .. segment, no comma or backtick, and no leading !`);
       return undefined;
     }, errors);
   }
@@ -109,7 +109,7 @@ export function validateSkillKeys(meta: Record<string, unknown>, scriptExists?: 
   }
 
   if (Object.hasOwn(meta, 'argumentHint')) {
-    if (!singleLine(meta.argumentHint)) errors.push('argumentHint must be a non-empty, single-line string');
+    if (!singleLine(meta.argumentHint) || meta.argumentHint.includes('`')) errors.push('argumentHint must be a non-empty, single-line string without backticks');
     if (!Object.hasOwn(meta, 'arguments')) errors.push('argumentHint requires arguments');
   }
 

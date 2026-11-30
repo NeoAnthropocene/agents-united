@@ -194,6 +194,10 @@ const INVALID_FIELDS: ReadonlyArray<readonly [string, string, unknown]> = [
   ['negated parent path', 'activation', { paths: ['!../secret/**'] }],
   ['multiply negated drive path', 'activation', { paths: ['!!C:/infra/**'] }],
   ['negated absolute path with whitespace', 'activation', { paths: ['! /etc/**'] }],
+  ['relative negated path', 'activation', { paths: ['!infra/**'] }],
+  ['comma in a path', 'activation', { paths: ['src/**,infra/**'] }],
+  ['brace list with a comma', 'activation', { paths: ['src/*.{ts,tsx}'] }],
+  ['backtick in a path', 'activation', { paths: ['src/`x`/**'] }],
   ['wrong tools type', 'tools', 'Bash'],
   ['flat tools.allow', 'tools.allow', [{ script: SCRIPT }]],
   ['unknown tools field', 'tools', { allow: [{ script: SCRIPT }], extra: true }],
@@ -229,6 +233,7 @@ const INVALID_FIELDS: ReadonlyArray<readonly [string, string, unknown]> = [
   ['wrong hint type', 'argumentHint', []],
   ['blank argument hint', 'argumentHint', '  '],
   ['multiline argument hint', 'argumentHint', '<environment>\n<release>'],
+  ['backtick in argument hint', 'argumentHint', '<`environment`>'],
   ['unknown run mode', 'run', 'inline'],
   ['wrong run type', 'run', true],
   ['non-list live context', 'liveContext', 'git status'],
@@ -277,8 +282,8 @@ describe('canonical Skill key validation', () => {
     expect(content).toContain('!`echo $HOME ${HOME} $environment_name`');
   });
 
-  it('preserves relative negated activation globs', () => {
-    expect(frontmatter({ activation: { paths: ['!infra/**'] } }).paths).toEqual(['!infra/**']);
+  it('rejects negated activation globs, which neither Host documents', () => {
+    expect(() => render({ activation: { paths: ['!infra/**'] } })).toThrow(/activation\.paths\[0\]/);
   });
 
   const CONFLICTS = [

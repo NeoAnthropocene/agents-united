@@ -12,7 +12,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
 import type { InstallOptions, LockfileManifest } from '../src/core/types.js';
 
 // Exact reviewed factory declaration, including the P7 coordinator and dormant router companions.
-const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'sync-host'];
+const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'sync-host', 'workflow-follow-pins'];
 
 describe('shipped factory native lifecycle in fresh workspaces', () => {
   let root: string;
@@ -102,11 +102,13 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect([...result.installed.skills].sort()).toEqual(factorySkills);
     const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
     for (const name of factorySkills) {
-      const rel = `.claude/skills/${name}/SKILL.md`;
+      // Plan 053 PIN-2: in the native lane this Skill is installed as its native workflow, in place of the Skill folder.
+      const rel = name === 'workflow-follow-pins' ? `.claude/workflows/${name}.js` : `.claude/skills/${name}/SKILL.md`;
+      if (name === 'workflow-follow-pins') expect(await fs.pathExists(path.join(root, '.claude/skills', name)), name).toBe(false);
       expect(await fs.pathExists(path.join(root, rel)), name).toBe(true);
       expect(lock.projections?.[rel]?.owners, name).toEqual(['agent-factory']);
       expect(lock.projections?.[rel]?.hash, name).toBe(`sha256:${crypto.createHash('sha256').update(await fs.readFile(path.join(root, rel))).digest('hex')}`);
-      expect((await fs.lstat(path.join(root, '.claude/skills', name))).isSymbolicLink(), name).toBe(false);
+      expect((await fs.lstat(path.join(root, name === 'workflow-follow-pins' ? rel : `.claude/skills/${name}`))).isSymbolicLink(), name).toBe(false);
     }
     // Plan 052 step 1: the repo doctor arrives with its script, checks reference and report outline; its evals stay in the source.
     for (const rel of ['scripts/doctor.mjs', 'references/checks.md', 'assets/report.md']) {
@@ -117,6 +119,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     for (const name of factorySkills) {
       expect(await fs.pathExists(path.join(root, '.claude/skills', name, 'SKILL.md')), name).toBe(false);
     }
+    expect(await fs.pathExists(path.join(root, '.claude/workflows/workflow-follow-pins.js'))).toBe(false);
   });
   it.each([
     { fanout: ['cline'] }, { nativeLane: false }, { scope: 'global' as const },

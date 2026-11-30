@@ -70,6 +70,19 @@ function containsToken(haystack, needle) {
   return false;
 }
 
+/** Whether `stackEntry.packages[].files[]` or `stackEntry.files[]` holds a file row matching `entry`. */
+function hasFileRow(stackEntry, entry) {
+  if (!isObject(stackEntry)) return false;
+  const { pin } = entry;
+  const rows = [
+    ...(Array.isArray(stackEntry.files) ? stackEntry.files : []),
+    ...(Array.isArray(stackEntry.packages) ? stackEntry.packages.flatMap(pkg => Array.isArray(pkg?.files) ? pkg.files : []) : []),
+  ];
+  return rows.some(row => isObject(row) && row.repo === entry.name && row.revision === pin.revision && row.path === pin.path
+    && row.bytes === pin.bytes && typeof row.sha256 === 'string' && typeof pin.sha256 === 'string'
+    && row.sha256.toLowerCase() === pin.sha256.toLowerCase());
+}
+
 function validatePin(kind, pin, minAgeDays, check) {
   if (!check(isObject(pin), 'pin must be an object')) return;
   const valueKey = PIN_VALUES[kind];
@@ -90,7 +103,7 @@ function validatePin(kind, pin, minAgeDays, check) {
     }
   }
   if (kind === 'hf-file') {
-    check(!Object.hasOwn(pin, 'stackRef'), 'pin.stackRef is reserved until Plan 053 TRI-2 settles its shape');
+    check(typeof pin.revision === 'string' && /^[0-9a-f]{40}$/.test(pin.revision), 'pin.revision must be 40 lowercase hex characters');
     check(isText(pin.path), 'pin.path must be a non-empty string');
     check(isCount(pin.bytes), 'pin.bytes must be a non-negative integer');
     check(isSha256(pin.sha256), 'pin.sha256 must be a SHA-256 hash');
@@ -138,6 +151,30 @@ export function validateList(list, { root }) {
     check(containsToken(text, match), file + ' is missing match ' + JSON.stringify(match));
   }
 
+  /** An hf-file pin may point at the stack file row it was copied from: the same repo, revision, path, bytes and SHA-256. */
+  function checkStackRef(entry, check) {
+    const ref = entry.pin.stackRef;
+    if (!check(isObject(ref) && Object.keys(ref).every(key => key === 'path' || key === 'entry') && isText(ref.path) && isText(ref.entry),
+      'pin.stackRef must be an object with a path and an entry')) return;
+    if (!check(isRepoPath(ref.path), 'pin.stackRef.path must be repository-relative with forward slashes')) return;
+    let stack;
+    try {
+      const realRoot = fs.realpathSync(root);
+      const realFile = fs.realpathSync(path.join(realRoot, ref.path));
+      if (!check(isInside(realRoot, realFile), 'pin.stackRef.path ' + ref.path + ' must be inside the repository')) return;
+      if (!check(fs.statSync(realFile).isFile(), 'pin.stackRef.path ' + ref.path + ' must be a file')) return;
+      stack = JSON.parse(readText(realFile));
+    } catch {
+      check(false, 'pin.stackRef: cannot read ' + ref.path + ' as JSON');
+      return;
+    }
+    if (!check(isObject(stack) && Array.isArray(stack.entries), 'pin.stackRef: ' + ref.path + ' needs an entries array')) return;
+    const matches = stack.entries.filter(item => isObject(item) && item.id === ref.entry);
+    if (!check(matches.length === 1, 'pin.stackRef: ' + ref.path + ' must have exactly one entry with id ' + ref.entry)) return;
+    check(hasFileRow(matches[0], entry),
+      'pin.stackRef: entry ' + ref.entry + ' in ' + ref.path + ' has no file row matching this pin (repo, revision, path, bytes, sha256)');
+  }
+
   const checkList = checkAt(LIST);
   checkList(list.schema === 'tested-pins/1', 'schema must be tested-pins/1');
   for (const key of Object.keys(list)) {
@@ -156,6 +193,11 @@ export function validateList(list, { root }) {
       const minAgeDays = policy?.minAgeDays;
       if (check(KINDS.includes(entry.kind), 'unknown kind')) validatePin(entry.kind, entry.pin, minAgeDays, check);
       check(STATUSES.includes(entry.status), 'unknown status');
+      if (isObject(entry.pin) && Object.hasOwn(entry.pin, 'stackRef')) {
+        const refOk = check(entry.kind === 'hf-file', 'pin.stackRef is only allowed on hf-file entries')
+          && check(isInUse(entry), 'pin.stackRef is not allowed on held or retired entries');
+        if (refOk) checkStackRef(entry, check);
+      }
       check(isText(entry.name), 'name must be a non-empty string');
       check(isHttps(entry.source), 'source must be an HTTPS URL');
       check(isObject(entry.licence) && isText(entry.licence.spdx), 'licence.spdx must be a non-empty string');

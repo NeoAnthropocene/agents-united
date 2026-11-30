@@ -1,0 +1,144 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Plan 053 3D-4 (D34, ADR 0089 decisions 5 and 7): an opt-in card in `mcp-setup` for the official Blender Lab MCP, kept apart from the
+ * 3D designer. The body is `references/blender-lab.md`. The second block proves the 3D designer's contract and Bundle did not change.
+ */
+
+const SKILL_DIR = path.resolve('registry/skills/mcp-setup');
+const readAt = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const read = (rel: string): string => readAt(path.join(SKILL_DIR, rel));
+const SKILL = (): string => read('SKILL.md');
+const CARD = (): string => read('references/blender-lab.md');
+const CLAUDE = (): string => read('references/claude-code.md');
+const claudeSection = (): string => {
+  const text = CLAUDE();
+  const start = text.indexOf('## The Blender Lab MCP');
+  expect(start, 'heading "## The Blender Lab MCP" in claude-code.md').toBeGreaterThanOrEqual(0);
+  const next = text.indexOf('\n## ', start + 5);
+  return text.slice(start, next < 0 ? undefined : next);
+};
+
+const PIN_TEXT = 'release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases';
+const WARNING = 'will execute LLM generated code in Blender without any guards';
+
+describe('mcp-setup: the Blender Lab MCP card', () => {
+  it('is opt-in only, never suggested by default, never by the 3D designer, never auto-approved', () => {
+    const text = CARD();
+    expect(text).toMatch(/opt-in/i);
+    expect(text).toMatch(/only when the user asks to connect Blender/i);
+    expect(text).toMatch(/never suggested by default/i);
+    expect(text).toMatch(/never by the 3D designer/i);
+    expect(text).toMatch(/never auto-approved/i);
+    expect(text).toMatch(/ADR 0089 decision 7/);
+    expect(text).toMatch(/not part of `agency-3d-production`/);
+  });
+
+  it("quotes Blender's warning as recorded and says it first, with the VM advice", () => {
+    const text = CARD();
+    expect(text).toContain(WARNING);
+    expect(text).toMatch(/virtual machine/i);
+    expect(text).toMatch(/without sensitive data/i);
+    expect(text).toMatch(/lead says this before any step/i);
+    expect(text).toMatch(/recorded 2026-11-03 \/ 2026-11-29, not re-read/);
+    expect(text).toMatch(/Blender 5\.1 or newer/);
+  });
+
+  it('names both routes and leaves download and install to the user', () => {
+    for (const text of [CARD(), claudeSection()]) {
+      expect(text).toContain(PIN_TEXT);
+      expect(text).toContain('.mcpb');
+      expect(text).toContain('blender-mcp');
+    }
+    const text = CARD();
+    expect(text).toMatch(/Claude Desktop[^\n]*"Blender" connector/);
+    expect(text).toMatch(/downloaded and installed by the user, never by the lead/i);
+    expect(text).toMatch(/add-on[^\n]*installed and enabled by the user inside Blender/i);
+    expect(text).toMatch(/exact command line/i);
+    expect(text).toMatch(/no command is guessed/i);
+    for (const line of text.split('\n').filter(l => l.includes('claude mcp add'))) expect(line, line).toContain('--scope project');
+  });
+
+  it('offers no card for the community Blender server and declines a request for it with the reason', () => {
+    const text = CARD();
+    expect(text).toContain('ahujasid/mcp-for-blender');
+    expect(text).toMatch(/not offered/i);
+    expect(text).toMatch(/declined/i);
+    for (const reason of ['GPL-3.0', 'arbitrary Python', 'telemetry', 'curl | sh']) expect(text).toContain(reason);
+  });
+
+  it('holds no credential, vendors nothing and states what is unverified', () => {
+    const text = CARD();
+    expect(text).not.toMatch(/<your-(api-key|token)>|API_KEY|ACCESS_TOKEN|Bearer/);
+    expect(text).toMatch(/no key, token or account/i);
+    expect(text).toContain('GPL-3.0');
+    expect(text).toMatch(/not vendored|never vendored/i);
+    expect(text).toMatch(/read 2026-11-29/);
+    expect(text).toMatch(/Unverified[^\n]*no install or run/i);
+    expect(text).toMatch(/lead never (installs|runs)/i);
+  });
+
+  it('SKILL.md carries a short entry 10 after entry 9 that points to the reference', () => {
+    const skill = SKILL();
+    const nine = skill.indexOf('### 9. Comfy MCP, local');
+    const start = skill.indexOf('### 10. Blender Lab MCP (official, opt-in)');
+    expect(nine).toBeGreaterThanOrEqual(0);
+    expect(start).toBeGreaterThan(nine);
+    const end = skill.indexOf('\n---', start);
+    const entry = skill.slice(start, end).trimEnd().split('\n');
+    expect(entry.length).toBeLessThanOrEqual(6);
+    expect(entry.join('\n')).toContain('references/blender-lab.md');
+  });
+
+  it('has the blender-lab-mcp row in registry/tested-pins.json', () => {
+    const pins = JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8')) as { entries: Array<Record<string, any>> };
+    const row = pins.entries.find(e => e.id === 'blender-lab-mcp');
+    expect(row?.kind).toBe('github-release');
+    expect(row?.name).toBe('lab/blender_mcp');
+    expect(row?.source).toBe('https://projects.blender.org/lab/blender_mcp');
+    expect(row?.pin).toEqual({ tag: 'v1.0.3', commit: '2cea8d566dde07fbac28a61d698909d69724e853', publishedAt: '2026-09-11' });
+    expect(row?.licence.spdx).toBe('GPL-3.0');
+    expect(row?.status).toBe('current');
+    expect(row?.usedBy.map((u: any) => u.match)).toContain(PIN_TEXT);
+  });
+});
+
+describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)', () => {
+  const SKILLS = ['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production', 'audiovisual-review', 'handoff'];
+  const FILES = [
+    'registry/core/subagent-3d-designer.core.md',
+    'registry/core/subagent-3d-designer.contract.json',
+    'registry/hosts/claude/agents/agency-3d-designer.md',
+  ];
+
+  it('keeps the contract exactly', () => {
+    const contract = JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-3d-designer.contract.json'), 'utf8'));
+    expect(contract).toEqual({ definition: 'subagent-3d-designer', workflows: [], skills: SKILLS, hooks: [] });
+  });
+
+  it('keeps the agency-3d-production Bundle without mcp-setup', () => {
+    const bundles = JSON.parse(fs.readFileSync(path.resolve('registry/bundles.json'), 'utf8'));
+    const bundle = (bundles.bundles ?? bundles)['agency-3d-production'];
+    expect(bundle.agents).toEqual(['subagent-3d-designer.md']);
+    // Plan 053 CAT-2 adds the shared external-skill-catalog to every Bundle; it is not Blender wiring.
+    expect(bundle.skills.filter((skill: string) => skill !== 'external-skill-catalog')).toEqual([...SKILLS, 'host-agent-router', 'git-guardrails']);
+    expect(bundle.skills).not.toContain('mcp-setup');
+    expect(bundle.skills.filter((skill: string) => /blender/i.test(skill))).toEqual([]);
+  });
+
+  it('keeps Blender deferred and never mentions the Blender MCP in the designer files', () => {
+    expect(readAt(path.resolve(FILES[0]))).toMatch(/Blender[^\n]*deferred/i);
+    for (const file of FILES) {
+      expect(readAt(path.resolve(file)), file).not.toMatch(/blender_mcp|blender-mcp|mcp__blender|Blender Lab/i);
+    }
+  });
+
+  it('grants the 3D designer agent no Blender tool', () => {
+    const agent = readAt(path.resolve('registry/hosts/claude/agents/agency-3d-designer.md'));
+    const tools = agent.match(/^tools:.*$/m)?.[0] ?? '';
+    expect(tools).not.toBe('');
+    expect(tools).not.toMatch(/mcp__blender/i);
+  });
+});

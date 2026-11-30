@@ -1090,6 +1090,1459 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "comfy-cli",
+      "kind": "pypi",
+      "name": "comfy-cli",
+      "source": "https://pypi.org/project/comfy-cli/",
+      "pin": {
+        "version": "1.26.0",
+        "publishedAt": "2026-11-11"
+      },
+      "licence": {
+        "spdx": "GPL-3.0-only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-cli==1.26.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0 (2026-11-18T01:38:56Z), 1.28.0 (2026-11-18T04:09:19Z) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): comfy-mcp requires comfy-cli>=1.14.0 on PATH"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "current",
+      "notes": "Newest release at least 14 days old on 2026-11-29 (18 days). The uv install form is ours; Comfy's docs use pip."
+    },
+    {
+      "id": "comfy-mcp",
+      "kind": "pypi",
+      "name": "comfy-mcp",
+      "source": "https://pypi.org/project/comfy-mcp/",
+      "pin": {
+        "version": "0.11.0",
+        "publishedAt": "2026-11-16"
+      },
+      "licence": {
+        "spdx": "AGPL-3.0-or-later",
+        "note": "or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/comfy-local.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "uv tool install \"comfy-mcp==0.11.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI read 2026-11-29: 0.11.0 published 2026-11-16T22:31:15Z, licence AGPL-3.0-or-later OR LicenseRef-Comfy-Commercial, Python >=3.10, deps mcp<3,>=2, pydantic>=2, anyio>=4.9, latest then",
+          "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): registration is `claude mcp add comfy-mcp -- comfy-mcp`; the server does not launch ComfyUI",
+          "Comfy docs read 2026-11-29: COMFY_BIN (optional) is the absolute path of comfy when it is not on the client PATH; the docs example is claude mcp add comfy-mcp -e COMFY_BIN=/path/to/venv/bin/comfy -- comfy-mcp"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-11-30",
+      "status": "candidate",
+      "notes": "Candidate: 13 days old on 2026-11-29, below the 14-day minimum age. It may become current on or after 2026-11-30 through workflow-follow-pins."
+    },
+    {
+      "id": "blender-lab-mcp",
+      "kind": "github-release",
+      "name": "lab/blender_mcp",
+      "source": "https://projects.blender.org/lab/blender_mcp",
+      "pin": {
+        "tag": "v1.0.3",
+        "commit": "2cea8d566dde07fbac28a61d698909d69724e853",
+        "publishedAt": "2026-09-11"
+      },
+      "licence": {
+        "spdx": "GPL-3.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/mcp-setup/references/blender-lab.md",
+          "match": "release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases"
+        },
+        {
+          "path": "registry/skills/mcp-setup/references/claude-code.md",
+          "match": "release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Gitea API of projects.blender.org read 2026-11-29: lab/blender_mcp, licence GPL-3.0, default branch main; latest release v1.0.3 published 2026-09-11T09:55:18+02:00 at commit 2cea8d566dde07fbac28a61d698909d69724e853 (earlier v1.0.2, 2026-09-08; v1.0.0, 2026-04-27)",
+          "Readme at v1.0.3 read 2026-11-29: a Blender add-on (addon/blender_mcp_addon/) and an MCP server (mcp/blmcp/, entry point blender-mcp, stdio) talking over a TCP socket; documentation at https://www.blender.org/lab/mcp-server/",
+          "Blender's warning (executes LLM generated code in Blender without any guards) and version requirement (Blender 5.1 or newer) not re-read: blender.org bot challenge; recorded 2026-11-03 / 2026-11-29"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "The host is projects.blender.org (Gitea), not GitHub; kind github-release is the schema's release kind. Assets v1.0.3: blender-1.0.3.mcpb (5,500,672 bytes) and mcp-1.0.3.zip (17,975 bytes); no SHA-256 is published and the assets were not downloaded, so pin.assets is left out. Opt-in card only; not part of the 3D designer or agency-3d-production (ADR 0089)."
+    },
+    {
+      "id": "ui-sdk",
+      "kind": "npm",
+      "name": "@ui-sdk/core",
+      "source": "https://www.npmjs.com/package/@ui-sdk/core",
+      "pin": {
+        "version": "0.1.0-beta.20",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Copyright 2026 Vercel, Inc.; the beta is subject to the Vercel beta terms (upstream README)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/core@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.js"
+        },
+        {
+          "path": "registry/hosts/claude/skills/ui-sdk-on-demand/SKILL.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20/browser/web.css"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "npm pack @ui-sdk/web@0.1.0-beta.20"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/no-build.md",
+          "match": "public/vendor/ui-sdk@0.1.0-beta.20/"
+        },
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/source.md",
+          "match": "@ui-sdk/web@0.1.0-beta.20"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: all six packages (@ui-sdk/core, react, vue, svelte, solid, web) have latest and beta at 0.1.0-beta.20 and no newer version; beta.20 published 2026-11-29 between 12:08 and 12:10 UTC (beta.19 on 2026-11-27); licence Apache-2.0",
+          "Integrity (npm dist.integrity): core sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==; react sha512-5Wko7qSDgKwbg40ynHDCt1VgYo1nZlmHOj+VSJruTOyJqRnvJ3sHUV21Bz6epsgAh0BapCGjpIoc3qdQviJ4ig==; vue sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==; svelte sha512-yTPItvmK97+7cMV6/4epsMj/xzwbNyRgf0G8C8Rm5rmTTN7IPmBSQ/uESUZUve8RQgdQjCRWaFO8lt2WGxiChg==; solid sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==; web sha512-1v5JyC6F2NIQw4epoBu9AvxcSCz1X0CEPtITKEAB8ItxO4UyEvLHmOX4LS659PfO0L1hu4JtObSjqlNNVWDiRg==",
+          "npm provenance attestations present on all six packages; no runtime dependencies; lifecycle scripts only test, build and typecheck (no install hooks)",
+          "GitHub read 2026-11-29: vercel-labs/ui tag @ui-sdk/web@0.1.0-beta.20 points at 308522b1be92bde6d0137a5058ccd264a88e5f57 (committed 2026-11-29T11:35:04Z); main is 12 commits ahead, none touching packages/core/skills/",
+          "Peer floors read: react and react-dom 19 or later with @types/react 19.2.10 or later; vue 3.5 or later; svelte 5.33 or later; solid-js 2 with @solidjs/web 2"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "packages": [
+        "@ui-sdk/react",
+        "@ui-sdk/vue",
+        "@ui-sdk/svelte",
+        "@ui-sdk/solid",
+        "@ui-sdk/web"
+      ],
+      "notes": "Release gate D35: current no earlier than 2026-12-13, after the real-install eval of UI-2."
+    },
+    {
+      "id": "vitest",
+      "kind": "npm",
+      "name": "vitest",
+      "source": "https://www.npmjs.com/package/vitest",
+      "pin": {
+        "version": "5.1.2",
+        "publishedAt": "2026-11-25"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "vitest@5.1.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 4 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "jsdom",
+      "kind": "npm",
+      "name": "jsdom",
+      "source": "https://www.npmjs.com/package/jsdom",
+      "pin": {
+        "version": "31.0.1",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "jsdom@31.0.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 16 days old on 2026-11-29. It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-react",
+      "kind": "npm",
+      "name": "@testing-library/react",
+      "source": "https://www.npmjs.com/package/@testing-library/react",
+      "pin": {
+        "version": "16.3.3",
+        "publishedAt": "2026-08-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/react@16.3.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-dom",
+      "kind": "npm",
+      "name": "@testing-library/dom",
+      "source": "https://www.npmjs.com/package/@testing-library/dom",
+      "pin": {
+        "version": "10.4.2",
+        "publishedAt": "2026-09-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/dom@10.4.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+    },
+    {
+      "id": "testing-library-user-event",
+      "kind": "npm",
+      "name": "@testing-library/user-event",
+      "source": "https://www.npmjs.com/package/@testing-library/user-event",
+      "pin": {
+        "version": "14.6.13",
+        "publishedAt": "2026-11-18"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-sdk-on-demand/references/test-set.md",
+          "match": "@testing-library/user-event@14.6.13"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 11 days old on 2026-11-29, below the 14-day minimum age."
+    },
+    {
+      "id": "vercel-ui",
+      "kind": "git-commit",
+      "name": "vercel-labs/ui",
+      "source": "https://github.com/vercel-labs/ui",
+      "pin": {
+        "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "308522b1be92bde6d0137a5058ccd264a88e5f57"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 at about 22:50 UTC: the release tag of 0.1.0-beta.20 points at this commit (committed 2026-11-29T11:35:04Z, 'chore: version packages (beta)'); the default branch is 12 commits ahead, none touching packages/core/skills/; root licence Apache-2.0 (LICENSE, 11,343 bytes); the catalog entry path packages/core/skills/ui-sdk holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "notes": "Source of external-skill-catalog (Plan 053 UI-1); fetched on demand at this commit, never copied. Moves with the ui-sdk npm entry; release gate D35, not before 2026-12-13."
+    },
+    {
+      "id": "mengto-skills",
+      "kind": "git-commit",
+      "name": "MengTo/Skills",
+      "source": "https://github.com/MengTo/Skills",
+      "pin": {
+        "commit": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "93b6c196a1c0511128a82be7d23ed25f0e7a1d6b"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g",
+          "GitHub API read 2026-11-29 (Plan 053 VID-4): the 10 video catalog entry folders under agent-skills/codex/ (browser-video-recording, video-to-superprompt), agent-skills/media/ (create-ai-avatar, digital-twin, html-explainer-video, html-reel) and agent-skills/video-editing/ (landing-page-to-tutorial, long-video-to-short, making-of-film, room-short-9x16) and their listed fetch, skip and readBeforeRun files exist at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4 and VID-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 24 indexed folders (14 illustration folders under agent-skills/illustration/ and 10 video folders under agent-skills/codex/, agent-skills/media/ and agent-skills/video-editing/)."
+    },
+    {
+      "id": "bfl-skills",
+      "kind": "git-commit",
+      "name": "black-forest-labs/skills",
+      "source": "https://github.com/black-forest-labs/skills",
+      "pin": {
+        "commit": "8907d515b0ac270a988ec7a239add81ee13d6cba",
+        "publishedAt": "2026-08-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "8907d515b0ac270a988ec7a239add81ee13d6cba"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-08-26T22:07:27Z) and equals the default-branch HEAD (master); root licence MIT (LICENSE, Copyright (c) 2026 Black Forest Labs Inc.); both catalog entry paths, skills/bfl-api and skills/flux-image-best-practices, and their fetch and readBeforeRun items are present at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are indexed as hidden video entries (Plan 053 VID-4)."
+    },
+    {
+      "id": "hyperframes",
+      "kind": "git-commit",
+      "name": "heygen-com/hyperframes",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "pin": {
+        "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "c740a5048dc3764bfa0baf5e761d12786a198e54"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit is tag v0.9.106 (committed 2026-11-29); root licence Apache-2.0 (LICENSE); the six catalog entry paths under skills/ and their listed top-level files exist at the commit",
+          "Tag v0.9.107 (9ea9a2c7) was released the same day at 18:53 UTC; the research pin v0.9.106 is kept"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); the maker repository, pinned at tag v0.9.106. Version 0.9.107 exists and is not pinned. The npm CLI pin hyperframes-npm matches this tag."
+    },
+    {
+      "id": "reelforge",
+      "kind": "git-commit",
+      "name": "gongnyang/reelforge",
+      "source": "https://github.com/gongnyang/reelforge",
+      "pin": {
+        "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",
+        "publishedAt": "2026-07-30"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "740bf70dc1f068734e054e922c0a602e50f69ebd"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-07-30) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the entry path skills/reelforge holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "animated-diagrams",
+      "kind": "git-commit",
+      "name": "omkamal/animated-diagrams-skill",
+      "source": "https://github.com/omkamal/animated-diagrams-skill",
+      "pin": {
+        "commit": "3de812d90c94baa4f9761684f36c3c322f1fb38c",
+        "publishedAt": "2026-06-12"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "3de812d90c94baa4f9761684f36c3c322f1fb38c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-06-12) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE, plus NOTICE); the Skill sits at the repository root, whose docs/ and examples/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-motion-library",
+      "kind": "git-commit",
+      "name": "nutllwhy/hyperframes-motion-library",
+      "source": "https://github.com/nutllwhy/hyperframes-motion-library",
+      "pin": {
+        "commit": "98c40ca18f23d7dc021a5d84308ab10599482cff",
+        "publishedAt": "2026-10-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "98c40ca18f23d7dc021a5d84308ab10599482cff"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-28) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root, whose renders/ and redskill-submission/ folders are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "saas-motion-kit",
+      "kind": "git-commit",
+      "name": "tugrawork-creator/saas-motion-kit",
+      "source": "https://github.com/tugrawork-creator/saas-motion-kit",
+      "pin": {
+        "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
+        "publishedAt": "2026-10-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "bc7a414d6b66ceb09dfaa511e6237f382571bc84"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-04) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); the Skill folder .claude/skills/saas-motion-video holds only SKILL.md, and the Python tools sit in tools/ at the repository root"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "product-launch-motion",
+      "kind": "git-commit",
+      "name": "AbubakrChan/product-launch-motion",
+      "source": "https://github.com/AbubakrChan/product-launch-motion",
+      "pin": {
+        "commit": "edbfb105382f21507bad895d8b5f6e0faa67487c",
+        "publishedAt": "2026-10-21"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "edbfb105382f21507bad895d8b5f6e0faa67487c"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-21) equals the default-branch HEAD; root licence MIT (LICENSE, plus NOTICE); version 2 sits at the repository root, and legacy/ and examples/ (24 MB) are skipped"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "hyperframes-student-kit",
+      "kind": "git-commit",
+      "name": "nateherkai/hyperframes-student-kit",
+      "source": "https://github.com/nateherkai/hyperframes-student-kit",
+      "pin": {
+        "commit": "10511e5af86fc47756ea89803b397422e2d89284",
+        "publishedAt": "2026-10-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "10511e5af86fc47756ea89803b397422e2d89284"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-14) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); THIRD_PARTY_NOTICES.md at the repository root; the eight indexed Skills sit under .agents/skills/"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "huashu-design",
+      "kind": "git-commit",
+      "name": "alchaincyf/huashu-design",
+      "source": "https://github.com/alchaincyf/huashu-design",
+      "pin": {
+        "commit": "59065698ad63f87ea1532c126c87f488d4f93fd6",
+        "publishedAt": "2026-11-23"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "59065698ad63f87ea1532c126c87f488d4f93fd6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-23) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root; scripts/cloud/ is paid and skipped; the bundled SFX and BGM state no licence"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "design-engineering",
+      "kind": "git-commit",
+      "name": "AgentsORG/design-engineering",
+      "source": "https://github.com/AgentsORG/design-engineering",
+      "pin": {
+        "commit": "a79af5c5161dfa36a5cf2ab6423528936bc76df3",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "a79af5c5161dfa36a5cf2ab6423528936bc76df3"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-13) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/design-engineering and its listed files exist at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+    },
+    {
+      "id": "seedance-camera-control",
+      "kind": "git-commit",
+      "name": "sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "source": "https://github.com/sirioberati/ai-filmmaking-camera-control-seedance-2-5",
+      "pin": {
+        "commit": "602aa2348b0ae67589ce533fff571adced724811",
+        "publishedAt": "2026-11-07"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "602aa2348b0ae67589ce533fff571adced724811"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-07) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/cinematic-previs holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
+    },
+    {
+      "id": "blockout",
+      "kind": "git-commit",
+      "name": "shrimbly/blockout",
+      "source": "https://github.com/shrimbly/blockout",
+      "pin": {
+        "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
+        "publishedAt": "2026-11-28"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-28) is two commits behind the default-branch HEAD (43db8cdf), which changed only app/viewport.js and test/e2e.mjs; root licence MIT (LICENSE); the entry path skills/blockout holds SKILL.md and references/ at the commit"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); used as a pinned copy inside the project, never as a plugin. A bump also diffs its hooks, .claude/settings.json and package-lock.json."
+    },
+    {
+      "id": "hyperframes-npm",
+      "kind": "npm",
+      "name": "hyperframes",
+      "source": "https://www.npmjs.com/package/hyperframes",
+      "pin": {
+        "version": "0.9.106",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
+          "match": "hyperframes@0.9.106"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
+    },
+    {
+      "id": "music-skill",
+      "kind": "git-commit",
+      "name": "owoevan-dev/music-skill",
+      "source": "https://github.com/owoevan-dev/music-skill",
+      "pin": {
+        "commit": "431c836883dabd5201dc1c0a7d1a9d3e291db629",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT AND GPL-3.0-or-later AND Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "431c836883dabd5201dc1c0a7d1a9d3e291db629"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team GAP (SND-2); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:50 UTC: commit equals tag v0.11.0 (published 2026-11-29T10:35:29Z) and default-branch HEAD (main); root licence MIT (LICENSE); skills/music-production/ holds SKILL.md, LICENSE (MIT), LICENSES/GPL-3.0-or-later.txt, requirements.txt, references/ (92 files), scripts/ (76 files) and assets/ (including assets/sadie2-d1/ Apache-2.0 with NOTICE.txt); SPDX scan found exactly two GPL-3.0-or-later scripts: scripts/surge_host.py and scripts/surgefx_host.py; THIRD_PARTY.md lists FluidSynth, FFmpeg, Surge XT and pedalboard as separate programs"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Holds two GPL-3.0-or-later files (scripts/surge_host.py and scripts/surgefx_host.py), so a bump re-checks SPDX headers across all scripts; repository first commit 2026-11-02 (27 days old at pinning); the pinned v0.11.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
+    },
+    {
+      "id": "sfx-skill",
+      "kind": "git-commit",
+      "name": "owoevan-dev/sfx-skill",
+      "source": "https://github.com/owoevan-dev/sfx-skill",
+      "pin": {
+        "commit": "56d2136d2f794402feefa82786bc94a0e02bf73f",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "56d2136d2f794402feefa82786bc94a0e02bf73f"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Plan 053 Team GAP (SND-2); upstream read by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-11-29 between 23:30 and 23:50 UTC: commit equals tag v0.3.0 (published 2026-11-29T20:48:01Z) and default-branch HEAD (main); MIT throughout (root and skills/sound-effects/ LICENSE, no SPDX header in any script, LICENSES/music-production-MIT.txt); skills/sound-effects/ holds SKILL.md, LICENSE, LICENSES/, requirements.txt, references/ (7 files), scripts/ (60 files), examples/ (8 JSON projects) and assets/; network use only in scripts/sfxlib/fsd50k.py (opt-in FSD50K CC0 download)"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2026-12-29",
+      "status": "current",
+      "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Repository first commit 2026-11-22 (7 days old at pinning); the pinned v0.3.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
+    },
+    {
+      "id": "audio-cpp-0-9-6",
+      "kind": "github-release",
+      "name": "0xShug0/audio.cpp",
+      "source": "https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.6",
+      "pin": {
+        "tag": "v0.9.6",
+        "commit": "04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
+        "publishedAt": "2026-11-21",
+        "assets": [
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cpu.zip",
+            "bytes": 35341052,
+            "sha256": "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cuda13.3.zip",
+            "bytes": 282519671,
+            "sha256": "05e3f7ac7753992e57caeeb223af45669a85e4cd56a539f16453cdb3e78ef494"
+          },
+          {
+            "file": "audio-v0.9.6-cudart-windows-x64-cuda13.3.zip",
+            "bytes": 575457454,
+            "sha256": "79cb17e005b0f614b2938dc3294c98e80ee9aafd696492ccefb0247faef4aac2"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-cuda12.4.zip",
+            "bytes": 471249296,
+            "sha256": "ff7783e29b02e9006fa4304b9cdeffa030cd5a184998090f769f0a1d221b2698"
+          },
+          {
+            "file": "audio-v0.9.6-cudart-windows-x64-cuda12.4.zip",
+            "bytes": 607273675,
+            "sha256": "283fbf6927021b8e73cd22e6c3c300c2d12adb66361bc1d392401e1ca2759297"
+          },
+          {
+            "file": "audio-v0.9.6-bin-windows-x64-vulkan.zip",
+            "bytes": 87148788,
+            "sha256": "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa"
+          },
+          {
+            "file": "audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz",
+            "bytes": 70024372,
+            "sha256": "18f6f745c006eaaca3bbe6955ec2de4964bf29a25fab409c46b23616c65a652a"
+          },
+          {
+            "file": "audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz",
+            "bytes": 122264103,
+            "sha256": "23cdb1b4466d65d6f03f105c9d84694c6a1616d4788592b3bf64fef1bd003d70"
+          },
+          {
+            "file": "audio-v0.9.6-bin-macos-arm64-metal.tar.gz",
+            "bytes": 40423741,
+            "sha256": "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0"
+          },
+          {
+            "file": "audio-v0.9.6-bin-macos-x64-metal.tar.gz",
+            "bytes": 43083262,
+            "sha256": "a3e082a554a0e2752aabb610dcd30971a4bd1145d5db1e6e41b9f03e26f58c82"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The GitHub licence field reads NOASSERTION; the LICENSE file at the tag is Apache License 2.0. Model weights keep their own licences."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "v0.9.6"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md",
+          "match": "v0.9.6"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub releases API read 2026-11-29T22:40Z: v0.9.6 latest, published 2026-11-21T18:12:38Z, not a draft or prerelease, 36 assets; sizes and sha256 are the API digest fields (nothing downloaded)",
+          "GitHub git/ref/tags/v0.9.6 -> annotated tag object cfcdc7af62b5db6168b5bac417ef28d74164fa9c (tagger date 2026-11-21T15:56:01Z, unsigned) -> commit 04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
+          "raw.githubusercontent.com v0.9.6 LICENSE (Apache 2.0 header), README.md, docs/gguf.md, docs/model_manager.md, docs/model_licenses.md, docs/build/windows.md, model_specs/{stable_audio,ace_step,kokoro_tts,voice_isolator}.json read 2026-11-29",
+          "not run, not downloaded: no binary of this release was started on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "notes": "Candidate until a pilot runs it. The pinned assets are the builds named in the sound stack, plus the two Windows CUDA runtime archives."
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-music-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+        "bytes": 2358473088,
+        "sha256": "560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-music"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf: 2358473088 bytes, lfs.oid 560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_music_f16 of entry sound.a.stable-audio-3-small-music"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-music-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+        "bytes": 1683576608,
+        "sha256": "a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-music"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf: 1683576608 bytes, lfs.oid a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_music_q8_0 of entry sound.a.stable-audio-3-small-music"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-sfx-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+        "bytes": 2358472992,
+        "sha256": "0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-sfx"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf: 2358472992 bytes, lfs.oid 0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_sfx_f16 of entry sound.a.stable-audio-3-small-sfx"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-small-sfx-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+        "bytes": 1683576512,
+        "sha256": "bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-small-sfx"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-Stability-AI-Community",
+        "note": "Stability AI Community License; text behind the gate, summarised by audio.cpp docs/model_licenses.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf: 1683576512 bytes, lfs.oid bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package stable_audio_3_small_sfx_q8_0 of entry sound.a.stable-audio-3-small-sfx"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-ace-step-1-5-turbo-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+        "bytes": 6185468096,
+        "sha256": "1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.ace-step-1-5-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/ACE-Step1.5-GGUF?recursive=true -> ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf: 6185468096 bytes, lfs.oid 1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package ace_step_turbo_q8_0 of entry sound.a.ace-step-1-5-turbo"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-kokoro-82m-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF/kokoro-82m-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Kokoro-82M-GGUF/kokoro-82m-bf16.gguf",
+        "bytes": 211956384,
+        "sha256": "0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.kokoro-82m"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-bf16.gguf: 211956384 bytes, lfs.oid 0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package kokoro_82m_bf16 of entry sound.a.kokoro-82m"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-kokoro-82m-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+        "bytes": 189550976,
+        "sha256": "9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.kokoro-82m"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf: 189550976 bytes, lfs.oid 9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
+          "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
+          "package kokoro_82m_q8_0 of entry sound.a.kokoro-82m"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-denoiser",
+      "kind": "hf-file",
+      "name": "inworld/voice-isolator",
+      "source": "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser.safetensors",
+      "pin": {
+        "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+        "path": "denoiser.safetensors",
+        "bytes": 256260128,
+        "sha256": "647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voice-isolator"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser.safetensors: 256260128 bytes, lfs.oid 647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
+          "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-denoiser-realtime",
+      "kind": "hf-file",
+      "name": "inworld/voice-isolator",
+      "source": "https://huggingface.co/inworld/voice-isolator/blob/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970/denoiser_realtime.safetensors",
+      "pin": {
+        "revision": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970",
+        "path": "denoiser_realtime.safetensors",
+        "bytes": 232780800,
+        "sha256": "76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voice-isolator"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "9b0285b3fe8403aa8e2f1dbb2165a80a4294c970"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser_realtime.safetensors: 232780800 bytes, lfs.oid 76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
+          "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-hub-2-4-0",
+      "kind": "pypi",
+      "name": "huggingface_hub",
+      "source": "https://pypi.org/project/huggingface-hub/",
+      "pin": {
+        "version": "2.4.0",
+        "publishedAt": "2026-10-29"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "huggingface_hub==2.4.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/hf-access.md",
+          "match": "huggingface_hub==2.4.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "\"hubVersion\": \"2.4.0\""
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.md",
+          "match": "huggingface_hub==2.4.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-29",
+        "by": "Team TRI (Plan 053 TRI-2), stack worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI JSON API https://pypi.org/pypi/huggingface_hub/json read 2026-11-29T22:45Z: 2.5.0 latest stable (uploaded 2026-11-26, below the 14-day minimum age); 2.4.0 uploaded 2026-10-29T15:30:10Z, licence Apache-2.0, re-read by the lead at https://pypi.org/pypi/huggingface_hub/2.4.0/json on 2026-11-29: not yanked",
+          "not installed and not run: the hf commands used by fetch-stack were not tried"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-06",
+      "status": "candidate",
+      "notes": "Team TRI lead picked 2.4.0 over the newer 2.5.0 because 2.4.0 already meets the 14-day minimum age; candidate until the hf commands are run on a real machine."
     }
   ],
   "exemptions": [

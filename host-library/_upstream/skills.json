@@ -270,6 +270,12 @@
       "recoveredAt": "2026-10-16",
       "skill": "commercial-stock-sourcer"
     },
+    "compliance-control-evidence-mapping": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "compliance-control-evidence-mapping"
+    },
     "component-library-management": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -284,6 +290,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "content-calendar-strategy"
+    },
+    "contract-clause-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "contract-clause-review"
     },
     "conversion-funnel-optimization": {
       "provenance": "in-house",
@@ -300,6 +312,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "copywriting-frameworks"
+    },
+    "creative-tech-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "creative-tech-triage"
     },
     "database-design": {
       "provenance": "in-house",
@@ -847,6 +865,12 @@
       "skill": "maestro-mobile-testing",
       "source": "https://skills.sh/tovimx/maestro-mobile-testing-skill/maestro-mobile-testing"
     },
+    "market-sizing-tam-sam-som": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "market-sizing-tam-sam-som"
+    },
     "marketing-creative-design": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1051,6 +1075,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "onboarding-cro"
     },
+    "oss-license-compliance-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "oss-license-compliance-audit"
+    },
     "paid-acquisition-ppc": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -1127,6 +1157,12 @@
       ],
       "snapshot": true,
       "source": "https://github.com/supabase/agent-skills"
+    },
+    "pr-context-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "pr-context-review"
     },
     "product-launch-playbook": {
       "provenance": "in-house",
@@ -1229,6 +1265,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "receiving-code-review"
+    },
+    "release-preflight": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "release-preflight"
     },
     "remotion-production": {
       "provenance": "in-house",
@@ -1456,6 +1498,12 @@
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
       "skill": "signup-flow-cro"
+    },
+    "slo-error-budget-setup": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "slo-error-budget-setup"
     },
     "social-media-campaign": {
       "provenance": "in-house",
@@ -1775,6 +1823,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "ui-component-spec"
     },
+    "ui-sdk-on-demand": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "ui-sdk-on-demand"
+    },
     "usability-testing-protocol": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
@@ -2083,6 +2137,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "workflow-explain",
       "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-follow-pins": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "workflow-follow-pins"
     },
     "workflow-frontend-audit": {
       "declaredLicence": "MIT",
