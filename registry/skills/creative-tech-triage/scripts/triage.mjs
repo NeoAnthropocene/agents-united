@@ -16,7 +16,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
@@ -25,7 +25,7 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
-export const NEED_NAMES = { music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', isolation: 'voice isolation' };
+export const NEED_NAMES = { music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation' };
 const REGION_NAMES = { eu: 'the EU', uk: 'the UK', kr: 'South Korea', us: 'the USA' };
 
 const gb = bytes => `${round2(bytes / 1e9)} GB`;
@@ -385,7 +385,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs page <stack.json> [--check]
   node triage.mjs help
 
-Needs: ${NEEDS.join(', ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
+Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
 Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
 `;
 
@@ -438,6 +438,9 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const allowed = NEEDS_BY_MODALITY[stack.stack.modality];
+  const foreign = allowed ? needs.filter(n => !allowed.includes(n)) : [];
+  if (foreign.length) return usage(`not a ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
