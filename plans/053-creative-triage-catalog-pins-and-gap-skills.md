@@ -1,6 +1,6 @@
 # Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
 
-Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) are built; see the Log. KEY-5 waits for a decision with the maintainer. Every other step is not built.
+Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) are built; see the Log. KEY-5: a first batch was tried and reverted; the maintainer chose wider globs on 2026-11-30, and the batch lands with milestone 3. Every other step is not built.
 Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them. On 2026-11-30 the maintainer decided that D26 stays as written: no pickle exception for Rakkase (see the Log).
 Base: origin/dev `55bbb700` (#304).
 
@@ -328,7 +328,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The addon matrix (`AGENTS_CI_FULL=1`, 317 tests), `hostlib:verify`, `tested-pins.mjs --check` and the repository check all passed.
   - **The maintainer's decision of 2026-11-30:** D26 stays, with no pickle exception for Rakkase. Rakkase becomes a card and candidate pins, not offered, and lands with SND-1.
   - **Correction to SND-2 (line 209):** at the pinned commit, `music-skill` holds two GPL-3.0-or-later files, not one. The catalog entry says so; line 209 is left as written.
-  - **KEY-5:** a first batch (`terraform-test-patterns` and `react-best-practices`) was tried and reverted after the cross-host review found that both picks fail the selection rule. The next step is a decision with the maintainer, and no KEY-5 change is in this milestone.
+  - **KEY-5:** a first batch (`terraform-test-patterns` and `react-best-practices`) was tried and reverted after the cross-host review found that both picks fail the selection rule. On 2026-11-30 the maintainer chose wider globs: a Skill's globs must cover every file family its own text names, and the Skill's meaning does not change. The gap that remains is written down: a model-only scoped Skill in a session with no matching file. The batch lands with milestone 3; no KEY-5 change is in this milestone.
   - **Unverified:**
     - Every live Host behaviour: the keys on Claude, Cline and Antigravity, the companion rules, and whether Claude's permission matcher accepts the `node` pre-approvals.
     - No model has run any new Skill or eval.
