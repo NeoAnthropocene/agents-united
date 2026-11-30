@@ -22,9 +22,10 @@
 import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
-  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, pickEntry, planWrite, round2,
-  runMain, setupMinutes, splitList, writeAtomic, cleanLabel,
+  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
+  runMain, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences,
 } from './lib.mjs';
+import { fitFor } from './fit-registry.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
 export const UNPACKED_SCHEMA = 'creative-tech-triage-unpacked/1';
@@ -55,10 +56,11 @@ Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a downlo
 4 stopped part-way: some files were written; the message lists what was kept and what was removed.
 `;
 
-/** Whether a repository may be fetched for an entry: the maker's own repository (exactly), the audio.cpp mirror (sound), or an allowed owner. */
+/** Whether a repository may be fetched for an entry: the maker's own repository (exactly), another repository of its makers (exactly), the audio.cpp mirror (sound), or an allowed owner. */
 export function repoAllowed(repo, entry, modality) {
   const owner = ownerOf(repo);
   if (String(repo).toLowerCase() === String(entry.maker).toLowerCase()) return true;
+  if (Array.isArray(entry.makers) && entry.makers.includes(repo)) return true; // each item exactly: no case-folding, no prefix
   if (modality === 'sound' && repo === SOUND_MIRROR) return true;
   return ALLOWED_OWNERS.includes(owner);
 }
@@ -79,7 +81,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     return { pkg, runtime, build: fit.build, diskNeedBytes: 0 };
   }
   if (machine) {
-    const fit = pickEntry(machine, runtime, entry, state);
+    const fit = fitFor(stack.modality)(machine, runtime, entry, state);
     if (fit.verdict === 'no-fit') return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
     if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
     if (fit.pkg) {
@@ -198,8 +200,11 @@ export async function runCli(argv, deps) {
   if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
   const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
   for (const entry of entries) {
-    if (!accepted.some(a => a?.entry === entry.id && a?.licence === entry.licence.name && isValidDate(a?.on))) {
-      return refuse(`D22: the licence of ${entry.label} has not been accepted in the project record`);
+    // One acceptance per entry and licence name: an entry with several makers needs each of its licences accepted.
+    for (const name of new Set(entryLicences(entry).map(l => l.licence.name))) {
+      if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
+        return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
+      }
     }
   }
 
@@ -332,7 +337,7 @@ export async function runCli(argv, deps) {
       gatedCache.set(key, state);
     }
     if (state.gated === false) continue;
-    const isMaker = ownerOf(file.repo) === ownerOf(entry.maker);
+    const isMaker = ownerOf(file.repo) === ownerOf(entry.maker) || (entry.makers ?? []).includes(file.repo);
     if (!isMaker) return refuse(`D23: ${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
     if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${SIGN_IN}`);
   }

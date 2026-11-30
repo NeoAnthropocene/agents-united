@@ -14,7 +14,7 @@ The version is the `huggingface_hub` row of `registry/tested-pins.json`, never "
 
 ## Step 0: is a sign-in needed?
 
-Usually not. Downloads come only from the maker's own repo or an ungated allowed mirror (`leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org`, `timm`, plus `audio-cpp/audio.cpp-gguf` for sound). Right before each download, check live, without signing in:
+Usually not. Downloads come only from the maker's own repo or an ungated allowed mirror (`leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org`, `timm`, plus `audio-cpp/audio.cpp-gguf` for sound). An entry may name several maker repositories in `makers`, each matched exactly as `maker` is, and a repository there is allowed for that entry only. Right before each download, check live, without signing in:
 
 ```text
 hf models info <repo> --revision <sha> --expand gated
