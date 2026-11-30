@@ -432,6 +432,10 @@ describe('pr-context-review Skill', () => {
       expect(fs.readFileSync(SCRIPT, 'utf8')).not.toMatch(/process\.env/);
     });
 
+    it('has no hashbang, so the test import does not depend on Vite transforming a Node CLI on an LF or a CRLF checkout (it is always run as `node pr-context.mjs`)', () => {
+      expect(fs.readFileSync(SCRIPT, 'utf8').startsWith('#!')).toBe(false);
+    });
+
     it('is read-only: no shell, no gh api, no comment, merge, approve or checkout in the script text', () => {
       const src = fs.readFileSync(SCRIPT, 'utf8');
       expect(src).not.toMatch(/\bexec\(/);

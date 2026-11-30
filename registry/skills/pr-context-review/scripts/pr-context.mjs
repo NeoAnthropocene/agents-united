@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Read-only collector for one pull request: metadata and diff, printed as one JSON object.
 // Usage: node pr-context.mjs --pr <number> [--repo <owner/name>]
 // It runs exactly two gh reads (`gh pr view` and `gh pr diff`) with execFileSync, never through a shell.
