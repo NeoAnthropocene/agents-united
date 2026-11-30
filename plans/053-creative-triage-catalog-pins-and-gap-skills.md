@@ -334,7 +334,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - No model has run any new Skill or eval.
     - No model or runtime was downloaded or run, so every fit, speed and size figure is a heuristic, unverified per machine class.
     - The pilots are the maintainer's.
-- **2026-11-30. Milestone 3 built.** Base: milestone 2 (`plan-053/m2-core`, #309). The branch `plan-053/m3-stacks` is for one pull request stacked on #309.
+- **2026-11-30. Milestone 3 built.** Base: milestone 2 (`plan-053/m2-core`, #309). The branch `plan-053/m3-stacks` is for one pull request to `dev`; #309 was merged into `dev` the same morning, so it applies directly.
   - **The steps, and what each adds:**
     - **SND-1:** three speech-recognition entries in the sound stack (Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B), the voice-isolator card and the Rakkase card, with eight `candidate` pin rows.
     - **IMG-1:** the stable-diffusion.cpp runtime card (`master-1117-0d71f96`) and the image stack, with Z-Image Turbo for images and FLUX.2 klein 4B for edits. It adds the image fit rule with the new verdict `fits-offload`, the Q4 floor on processors, and 12 `candidate` pin rows.
