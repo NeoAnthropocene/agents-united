@@ -13,19 +13,19 @@
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
 import {
-  GIB, GPU_BACKENDS, buildBytes, deviceOptions, isCount, isObject, isText, newFileBytes, orderedPackages, packageBytes,
+  ALLOWED_OWNERS, GIB, GPU_BACKENDS, buildBytes, deviceOptions, isCount, isObject, isText, newFileBytes, orderedPackages, packageBytes,
 } from './lib.mjs';
 
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
 export const TOO_SLOW_REASON = 'too-slow';
 /** O1: option A for such a machine is this one line. */
-export const TOO_SLOW_LINE = 'Not suitable on this computer: generated video is too slow without a graphics card or Apple silicon.';
+export const TOO_SLOW_LINE = 'Not suitable on this computer: it is too slow for generated video without a graphics card or Apple silicon.';
 
 /** The reason a machine with a dedicated card but no usable backend for the runtime gets. */
 export const NO_BACKEND_REASON = 'no-backend';
 /** O1: option A for such a machine is this one line (the backends checked fill the brackets). */
 export const noBackendLine = machine => 'Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion.cpp ('
-  + `${[...new Set(machine.gpus.flatMap(g => GPU_BACKENDS[g.vendor] ?? []))].join(', ')}); generated video is too slow on the processor alone.`;
+  + `${(machine.apple ? ['metal'] : [...new Set(machine.gpus.flatMap(g => GPU_BACKENDS[g.vendor] ?? []))]).join(', ')}); generated video is too slow on the processor alone.`;
 
 const largestBytes = pkg => Math.max(...pkg.files.map(f => f.bytes));
 
@@ -40,10 +40,11 @@ const largestBytes = pkg => Math.max(...pkg.files.map(f => f.bytes));
  */
 export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all' } = {}) {
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  // The machine is classified first (review 3): no graphics device option, with or without a runtime build, is one machine-level
+  // reason, never a per-model skip note. A dedicated card or Apple silicon without a usable backend or build: no-backend; the rest: too slow.
   const options = deviceOptions(machine, runtime);
-  if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
   const fast = options.filter(o => o.device !== 'cpu');
-  if (fast.length === 0) return { verdict: 'no-fit', reason: machine.gpus.length > 0 ? NO_BACKEND_REASON : TOO_SLOW_REASON, notes: [] };
+  if (fast.length === 0) return { verdict: 'no-fit', reason: machine.gpus.length > 0 || machine.apple ? NO_BACKEND_REASON : TOO_SLOW_REASON, notes: [] };
   const all = Array.isArray(entry.jobs) ? entry.jobs : [];
   const tried = jobs === 'first' ? (all.length > 1 ? all.slice(0, 1) : [])
     : jobs === 'rest' ? (all.length > 1 ? all.slice(1) : all) : all;
@@ -78,16 +79,49 @@ export const videoWhere = p => (p.device === 'metal'
   ? `on the Apple graphics chip, slowly with this runtime (${p.clip} per clip)`
   : `on the graphics card, idle parts kept in system memory (${p.clip} per clip)`);
 
-/** Validate the video fields of an option A entry (`fit`, `jobs`); pushes error texts through `bad`. */
+const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
+const HEX40 = /^[0-9a-f]{40}$/;
+
+/**
+ * Validate the video fields of an option A entry (`fit`, `jobs`, the files of each package); pushes error texts through `bad`.
+ * An entry is a video entry when it names `fit` or `jobs` or serves a video need.
+ */
 export function validateVideoEntry(entry, bad) {
-  if (entry.fit === undefined) return;
-  if (entry.fit !== 'largest-component') { bad(`entry ${entry.id}: fit must be largest-component`); return; }
-  if (!Array.isArray(entry.jobs) || entry.jobs.length === 0) { bad(`entry ${entry.id}: jobs must be a non-empty list`); return; }
-  for (const job of entry.jobs) {
-    if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
-    if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
-    if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
-      bad(`entry ${entry.id}: ${job.clip}: activationGiB must be a positive number`);
+  const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
+  if (!video) return;
+  if (entry.fit !== 'largest-component') bad(`entry ${entry.id}: fit must be largest-component`);
+  if (!Array.isArray(entry.jobs) || entry.jobs.length === 0) bad(`entry ${entry.id}: jobs must be a non-empty list`);
+  else {
+    for (const job of entry.jobs) {
+      if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
+      if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
+      if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
+        bad(`entry ${entry.id}: ${job.clip}: activationGiB must be a positive number`);
+      }
+    }
+  }
+  if (!Array.isArray(entry.packages)) return;
+  const packages = entry.packages.filter(p => isObject(p) && Array.isArray(p.files));
+  const count = (pkg, slot) => pkg.files.filter(f => isObject(f) && f.slot === slot).length;
+  const twoExperts = packages.some(p => count(p, 'high_noise_diffusion_model') > 0);
+  for (const pkg of packages) {
+    for (const slot of new Set(pkg.files.filter(f => isObject(f) && f.slot !== undefined).map(f => f.slot))) {
+      if (count(pkg, slot) > 1) bad(`entry ${entry.id}: package ${pkg.id} has more than one ${slot} file`);
+    }
+    if (count(pkg, 'diffusion_model') !== 1) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one diffusion_model file`);
+    if (twoExperts) {
+      if (count(pkg, 'high_noise_diffusion_model') !== 1) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one high_noise_diffusion_model file`);
+    }
+    for (const slot of ['t5xxl', 'vae']) {
+      if (count(pkg, slot) === 0) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one ${slot} file`);
+    }
+    for (const f of pkg.files) {
+      if (!isObject(f)) continue;
+      const repo = String(f.repo);
+      const allowed = repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]);
+      if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source`);
+      if (!HEX40.test(String(f.revision))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit (a branch is never fetched)`);
+      if (!/\.(gguf|safetensors)$/.test(String(f.path))) bad(`entry ${entry.id}: ${f.path} must end in .gguf or .safetensors`);
     }
   }
 }

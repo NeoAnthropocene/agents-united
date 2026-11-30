@@ -31,7 +31,7 @@ Every description is one or two plain sentences and carries:
 
 ## Option texts
 
-- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "generated video is too slow without a graphics card or Apple silicon", and option C is the recommended one ([video](video.md)).
+- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "it is too slow for generated video without a graphics card or Apple silicon", and option C is the recommended one ([video](video.md)).
 - **B**: "Connected services". The description names each service, says what is sent to it, and, when it is not connected, gives "first step: <connect step>" with its time. Until a dated price table exists, the cost line says "no price table yet; see the provider's price page".
 - **C**: only when available; names the Skills, what they install, setup minutes, licence.
 - **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").

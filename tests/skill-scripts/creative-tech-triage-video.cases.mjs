@@ -60,7 +60,7 @@ const W21 = 'video.a.wan21-t2v-1.3b';
 const T2V = 'text-to-video';
 const I2V = 'image-to-video';
 const HUB = '2.4.0';
-const TOO_SLOW = 'Not suitable on this computer: generated video is too slow without a graphics card or Apple silicon.';
+const TOO_SLOW = 'Not suitable on this computer: it is too slow for generated video without a graphics card or Apple silicon.';
 
 async function run(t, sheet, need, extra = [], stackFile = VIDEO) {
   const { deps, calls } = makeDeps(useDir(t));
@@ -187,9 +187,14 @@ test('O1: a card too small for every clip is a memory refusal, not the too-slow 
   assert.equal(four.result.options[0].available, false);
   assert.notEqual(four.result.options[0].description, TOO_SLOW);
   assert.match(four.result.options[0].description, /^Not suitable on this computer: does not fit this computer \(memory\)/);
-  const intel = await run(t, 'intel-mac-16', T2V);
-  assert.match(intel.result.options[0].description, /^Not suitable on this computer: .*no runtime build/);
-  assert.equal(intel.result.options.find(o => o.recommended).letter, 'C');
+  // Review finding 3: integrated graphics only (no build for the Intel Mac either) is the too-slow class, one line for any needs.
+  for (const need of [T2V, I2V, `${T2V},${I2V}`]) {
+    const intel = await run(t, 'intel-mac-16', need);
+    assert.equal(intel.result.options[0].description, TOO_SLOW, need);
+    assert.match(intel.result.options[0].description, /too slow for generated video/);
+    assert.deepEqual(intel.result.options[0].notes, [], `${need}: no per-model skip note`);
+    assert.equal(intel.result.options.find(o => o.recommended).letter, 'C');
+  }
   const unknown = await run(t, 'unknown-memory', T2V);
   assert.match(unknown.result.options[0].description, /memory of this computer is not determined/);
 });
@@ -247,6 +252,24 @@ test('VID-1 review 4: a graphics card with no usable backend gets its own one-li
   assert.deepEqual(a.picks, []);
   assert.deepEqual(a.notes, []);
   assert.notEqual(a.description, TOO_SLOW);
+});
+
+test('review 3: a dedicated card with no runtime build for its OS gets the no-backend line once, for any needs, with no per-model notes', async t => {
+  const sheet = readJson(sheetPath('nvidia-8'));
+  // The runtime has no linux CUDA build, and vulkan is absent: the card has no build to run on at all (no device option).
+  sheet.os.family = 'linux';
+  sheet.gpuBackends.cuda = 'present';
+  sheet.gpuBackends.vulkan = 'absent';
+  const file = writeJson(useDir(t), 'no-build.json', sheet);
+  for (const need of [T2V, I2V, `${T2V},${I2V}`]) {
+    const { deps } = makeDeps(useDir(t));
+    const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', need, '--json'], deps);
+    assert.equal(out.code, 0, out.err);
+    const a = JSON.parse(out.out).options[0];
+    assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
+    assert.deepEqual(a.notes, [], need);
+    assert.deepEqual(a.picks, []);
+  }
 });
 
 // ------------------------------------------------------------------------------------------------ the other options
@@ -423,6 +446,28 @@ test('the stack validation refuses a largest-component entry without usable jobs
   assert.equal(mutate(() => {}), '');
 });
 
+test('review 4: a video entry needs fit, valid jobs and exactly one file per slot (both experts for A14B)', () => {
+  const mutate = (id, fn) => { const s = readJson(VIDEO); fn(s.entries.find(e => e.id === id)); return lib.validateStack(s).join(); };
+  assert.match(mutate(A14B_T, e => { delete e.fit; }), /fit must be largest-component/);
+  assert.match(mutate(A14B_T, e => { delete e.fit; delete e.jobs[0].activationGiB; }), /fit must be largest-component/);
+  assert.match(mutate(A14B_T, e => { delete e.jobs[0].activationGiB; }), /activationGiB must be a positive number/);
+  assert.match(mutate(TI2V, e => { e.jobs[0].frames = 1.5; }), /frames must be 4n\+1/);
+  assert.match(mutate(TI2V, e => { e.packages[0].files.push({ ...e.packages[0].files[0] }); }), /more than one diffusion_model file/);
+  assert.match(mutate(TI2V, e => { e.packages[0].files = e.packages[0].files.filter(f => f.slot !== 'vae'); }), /needs exactly one vae file|no vae file/);
+  assert.match(mutate(A14B_T, e => { e.packages[0].files = e.packages[0].files.filter(f => f.slot !== 'high_noise_diffusion_model'); }), /exactly one high_noise_diffusion_model/);
+  assert.match(mutate(A14B_T, e => { e.packages[1].files = e.packages[1].files.filter(f => f.slot !== 'diffusion_model'); }), /exactly one diffusion_model/);
+});
+
+test('review 5: a video file pin needs a 40-character lowercase revision, an allowed source and a gguf or safetensors path', () => {
+  const mutate = fn => { const s = readJson(VIDEO); fn(s.entries.find(e => e.id === TI2V).packages[0].files[0], s); return lib.validateStack(s).join(); };
+  assert.match(mutate(f => { f.revision = 'main'; }), /40-character lowercase/);
+  assert.match(mutate(f => { f.revision = f.revision.toUpperCase(); }), /40-character lowercase/);
+  assert.match(mutate(f => { f.repo = 'someone-else/gguf'; }), /D23: .*someone-else\/gguf.* not from the maker or an allowed source/);
+  assert.match(mutate(f => { f.path = 'model.bin'; }), /\.gguf or \.safetensors/);
+  assert.equal(mutate(f => { f.repo = 'Wan-AI/Wan2.2-TI2V-5B'; }), '', 'the maker repository, exactly');
+  assert.match(mutate(f => { f.repo = 'wan-ai/Wan2.2-TI2V-5B'; }), /not from the maker or an allowed source/);
+});
+
 test('D26: no pickle file in any pinned video file, and the validation refuses one', () => {
   const stack = readJson(VIDEO);
   const paths = packagesOf(stack).flatMap(p => p.files).map(f => f.path);
@@ -501,11 +546,11 @@ function setup(t, options = {}) {
 const downloads = calls => calls.run.filter(([cmd, args]) => cmd === 'uvx' && args.includes('download'));
 const GB = n => Math.round(n / 1e7) / 100;
 
-async function refused(t, options, extra, pattern) {
+async function refused(t, options, extra, pattern, code = 2) {
   const s = setup(t, options);
   const before = listing(s.cwd);
   const res = await s.fetch(extra);
-  assert.equal(res.code, 2, res.out + res.err);
+  assert.equal(res.code, code, res.out + res.err);
   assert.match(res.err, pattern);
   assert.deepEqual(listing(s.cwd), before, 'a refusal writes nothing');
   assert.doesNotMatch(res.err + res.out, LEAK);
@@ -572,10 +617,10 @@ test('D20, D22, D23 and D26 for video: no consent, a licence not accepted, a for
   const foreign = other.entries.find(e => e.id === TI2V).packages[4].files[1];
   // A path of its own, so the target-collision check (dfd733e0) does not fire before D23.
   Object.assign(foreign, { repo: 'someone-else/umt5-xxl-encoder-gguf', path: 'foreign-umt5.gguf' });
-  await refused(t, { project: { stack: other } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: the repository someone-else.umt5-xxl-encoder-gguf is not from the maker or an allowed source/);
+  await refused(t, { project: { stack: other } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: .*someone-else.umt5-xxl-encoder-gguf.* not from the maker or an allowed source/, 1);
   const branch = readJson(VIDEO);
   Object.assign(branch.entries.find(e => e.id === TI2V).packages[4].files[2], { revision: 'main', path: 'branch-vae.safetensors' });
-  await refused(t, { project: { stack: branch } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: .* not pinned to a 40-character commit/);
+  await refused(t, { project: { stack: branch } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: .* not pinned to a 40-character lowercase commit/, 1);
   const pickle = readJson(VIDEO);
   pickle.entries.find(e => e.id === W21).packages[0].files[2].path = 'Wan2.1_VAE.pth';
   const res = await fetchStack.runCli(['--stack', writeJson(useDir(t), 's.json', pickle), '--project', 'proj', '--entry', W21, '--dry-run'], makeDeps(useDir(t)).deps);
