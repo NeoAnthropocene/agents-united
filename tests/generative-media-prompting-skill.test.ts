@@ -144,6 +144,7 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     // PRM-2 review: every web source names its commit or sha (or is the pinned runtime), and the card says what it left out.
     for (const [id, line] of defined) {
       const url = /https:\/\/\S+/.exec(line)?.[0];
+      expect(url, `${id} names no URL`).toBeDefined();
       if (url) expect(/[0-9a-f]{40}/.test(url) || /^https:\/\/(arxiv\.org|docs\.)/.test(url), `${id}: ${url} names no commit or sha`).toBe(true);
     }
     expect(sources, 'a "- Left out:" line').toMatch(/^- Left out: /m);
@@ -158,6 +159,31 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     // Outside the Numbers table, a card states no size, step, cfg, frame or fps number of its own.
     const rest = text().replace(numbers, '').replace(sources, '');
     expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
+  });
+});
+
+// Codex review of PRM-2: each recipe value a card quotes is the value in that recipe's pinned copy, row by row,
+// so swapping the base and Turbo numbers, or citing the wrong recipe, fails.
+describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
+  const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes', RUNTIME_TAG);
+  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale']> = [
+    ['chroma', 'Steps', 'chroma', 'steps'],
+    ['chroma', 'CFG scale', 'chroma', 'cfg_scale'],
+    ['ernie-image', 'Steps, base ERNIE-Image', 'ernie-image', 'steps'],
+    ['ernie-image', 'Steps, ERNIE-Image-Turbo', 'ernie-image-turbo', 'steps'],
+    ['ernie-image', 'CFG scale, base ERNIE-Image', 'ernie-image', 'cfg_scale'],
+    ['ernie-image', 'CFG scale, ERNIE-Image-Turbo', 'ernie-image-turbo', 'cfg_scale'],
+    ['longcat-image', 'Steps', 'longcat-image', 'steps'],
+    ['longcat-image', 'CFG scale', 'longcat-image', 'cfg_scale'],
+  ];
+  it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
+    const value = (JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as { defaults: Record<string, number> }).defaults[key];
+    expect(value, `${recipe}.json defaults.${key}`).toBeDefined();
+    const numbers = section(read(path.join(REFS, 'models', `${card}.md`)), 'Numbers');
+    const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
+    expect(row, `${card} has a "${label}" row`).toBeDefined();
+    const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
+    expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
   });
 });
 

@@ -20,7 +20,7 @@ Ignored on Turbo: the maker's Turbo guidance value and the recipe default are un
 ## Modes and phrasing
 
 - [t2i](../modes/t2i.md): pass `--diffusion-model`, `--llm` (the Ministral text encoder) and `--vae` (the FLUX.2 VAE), plus the size, step count and cfg value for the variant from Numbers. The runtime doc's examples also pass `--offload-to-cpu`, which the runtime's help describes as keeping the weights in RAM to save VRAM [S6].
-- Maker prompt enhancer (`use_pe` in the maker's Diffusers and SGLang examples): the maker says it pairs the model with a lightweight Prompt Enhancer that expands brief inputs into richer structured descriptions. The pinned runtime doc does not mention it and the recipe has no slot for it, so stable-diffusion.cpp does not run it. Do the expansion yourself and show it before batches as the Skill's rules say.
+- Maker prompt enhancer (`use_pe` in the maker's Diffusers and SGLang examples): the maker says it pairs the model with a lightweight Prompt Enhancer that expands brief inputs into richer structured descriptions. The pinned runtime doc does not mention it and the recipe has no slot for it, so do not expect it in the stable-diffusion.cpp workflow. Do the expansion yourself and show it before batches as the Skill's rules say.
 
 ## Styles
 
@@ -29,7 +29,7 @@ Ignored on Turbo: the maker's Turbo guidance value and the recipe default are un
 
 ## Failures and fixes
 
-- Terse prompt, no enhancer: the runtime does not run `use_pe`; expand with shot, placement, light and palette before running.
+- Terse prompt, no enhancer: the runtime doc's workflow shows no `use_pe`; expand with shot, placement, light and palette before running.
 - Unquoted text to render: put exact words in quotation marks with placement.
 - Turbo with a negative prompt: ignored at unit cfg; rewrite exclusions in positive terms.
 - Base settings on Turbo, or the reverse: the two variants have different step and cfg values (see Numbers); take both from the row for the variant in use.

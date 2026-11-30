@@ -10,6 +10,7 @@ Map `image-creation`'s placement ratios (`feed` 4:5, `story` 9:16, `banner` 16:9
 
 - **Frame-rule names:** Wan models (`wan22-a14b`, `wan21-1-3b`) use `4n+1` frames (`frame_step: 4`, `frame_offset: 1` in the pinned Wan recipes `[S4][S5][S6]`; see `models/wan22-a14b.md` and `models/wan21-1-3b.md`). LTX (`ltx25`) uses `8n+1` frames (`frame_step: 8`, `frame_offset: 1` in the pinned LTX recipe `[S7]`; see `models/ltx25.md`).
 - **Always set `--video-frames` and `--fps` explicitly:** In `stable-diffusion.cpp` `master-1117-0d71f96`, leaving `--video-frames` unset uses the library default (`examples/common/common.cpp` `[S1]`), and LTX `--auto-duration` is not implemented (`docs/models/ltx2.md` `[S3]`). The global `--fps` default in `examples/common/common.cpp` is `24` `[S1]` (and `docs/models/wan.md` notes a default of `16` for V2V `--control-video` `[S2]`). Always pass both `--video-frames` and `--fps` explicitly on every video command line, using the values in the model card's Numbers table.
+- Plan 053 (decision D33) runs `ltx25` only through ComfyUI, not `stable-diffusion.cpp`; keep the same `8n+1` frame rule and take sizes from the Numbers table of `models/ltx25.md`.
 
 ## Where to get per-model numbers
 

@@ -512,20 +512,38 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
   });
 
+  // Codex review: every maker-listed ERNIE-Image size passes with no block and no warning.
+  it.each(['1024x1024', '848x1264', '1264x848', '768x1376', '896x1200', '1376x768', '1200x896'])('passes the maker-listed ERNIE-Image size %s with no block and no warning', size => {
+    const [width, height] = size.split('x');
+    const result = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', width!, '-H', height!]);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
   it('warns size-unusual for an ERNIE-Image size that keeps the multiple but is off the maker list, and blocks one off the multiple', () => {
-    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040']).warn).toContain('size-unusual');
-    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '848', '-H', '1264']).warn).not.toContain('size-unusual');
+    const offList = checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040']);
+    expect(offList.block, offList.stdout).toEqual([]);
+    expect(offList.warn, offList.stdout).toEqual(['size-unusual']);
+    // 1000 is a multiple of eight but not of sixteen: a wrong multiple of eight would let it through.
+    expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1000', '-H', '1000']).block).toContain('size-multiple');
     expect(checkModel('ernie-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1030']).block).toContain('size-multiple');
   });
 
-  it('enforces no size multiple on Chroma and LongCat-Image, whose recipes and makers state none', () => {
-    for (const card of ['chroma', 'longcat-image']) expect(checkModel(card, ['-p', 'a lighthouse', '-W', '1000', '-H', '1000']).block, card).toEqual([]);
+  it('enforces no size multiple and no size list on Chroma and LongCat-Image, whose recipes and makers state none', () => {
+    for (const card of ['chroma', 'longcat-image']) {
+      const odd = checkModel(card, ['-p', 'a lighthouse', '-W', '1001', '-H', '999']);
+      expect(odd.block, `${card} ${odd.stdout}`).toEqual([]);
+      expect(odd.warn, `${card} ${odd.stdout}`).toEqual([]);
+    }
   });
 
-  it('keeps the unmapped ERNIE-Image-Turbo recipe copy readable, cited by its card only (the checker does not cover Turbo)', () => {
+  it('does not cover ERNIE-Image-Turbo: the checker rejects its id, and its recipe copy stays readable for the card', () => {
     const turbo = JSON.parse(fs.readFileSync(path.join(RECIPES, 'ernie-image-turbo.json'), 'utf8')) as Recipe;
     expect(turbo.id).toBe('ernie-image-turbo');
     expect(RECIPE_TO_CARD['ernie-image-turbo']).toBeUndefined();
+    const result = checkModel('ernie-image-turbo', ['-p', 'a lighthouse']);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/Unknown model "ernie-image-turbo"/);
   });
 
   it.each(Object.keys(RECIPE_TO_CARD))('checks recipe %s when its size multiple or frame rule is broken (the checker takes the recipe constraints)', id => {
