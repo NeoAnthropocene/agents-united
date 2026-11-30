@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
-import { CLASSES, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { CLASSES, makeDeps, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const SOUND = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.json', import.meta.url));
 
 /** Run `triage options --json` on the shipped sound stack; returns the result and the recorded calls. */
-async function run(t, sheet, need, extra = []) {
+async function run(t, sheet, need, extra = [], stack = SOUND) {
   const { deps, calls } = makeDeps(useDir(t));
-  const out = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, '--json', ...extra], deps);
+  const out = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', stack, '--need', need, '--json', ...extra], deps);
   assert.equal(out.code, 0, out.err);
   return { result: JSON.parse(out.out), calls, out: out.out };
 }
@@ -77,6 +77,47 @@ for (const [sheet, expected] of Object.entries(EXPECTED)) {
     });
   }
 }
+
+const TRANSCRIPTION_SHAPES = {
+  'cpu-only-16': ['A*[transcription:q8_0@cpu:fits-slow]', 'D'],
+  'nvidia-8': ['A*[transcription:f16@cuda:fits]', 'D'],
+  'nvidia-24': ['A*[transcription:f16@cuda:fits]', 'D'],
+  'apple-silicon-16': ['A*[transcription:f16@metal:fits]', 'D'],
+  'amd-8': ['A*[transcription:f16@vulkan:fits]', 'D'],
+};
+
+for (const [sheet, expected] of Object.entries(TRANSCRIPTION_SHAPES)) {
+  test(`shipped sound stack on ${sheet}: speech recognition follows language coverage and the fit rules`, async t => {
+    const cases = [
+      { extra: [], entry: 'sound.a.phonon-2' },
+      { extra: ['--language', 'de'], entry: 'sound.a.parakeet-tdt-0-6b-v3',
+        note: 'Phonon-2: skipped for speech to text, it does not cover the language de' },
+      { extra: ['--language', 'tr'], entry: 'sound.a.qwen3-asr-0-6b' },
+      { extra: ['--language', 'xx'], entry: null,
+        note: 'Phonon-2: skipped for speech to text, it does not cover the language xx' },
+    ];
+    for (const { extra, entry, note } of cases) {
+      const { result, calls } = await run(t, sheet, 'transcription', extra);
+      const a = result.options[0];
+      assert.deepEqual(shape(result), entry ? expected : ['A[]', 'D*']);
+      assert.deepEqual(a.picks.map(p => p.entry), entry ? [entry] : []);
+      if (note) assert.ok(a.notes.includes(note), a.notes.join('\n'));
+      assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+    }
+  });
+}
+
+test('speech recognition skips a personal-use model for company use and offers it for personal use', async t => {
+  const stack = stackPath('transcription-noncommercial');
+  const company = await run(t, 'nvidia-24', 'transcription', ['--use', 'company'], stack);
+  const personal = await run(t, 'nvidia-24', 'transcription', ['--use', 'personal'], stack);
+  assert.deepEqual(company.result.options[0].picks, []);
+  assert.match(company.result.options[0].notes.join('\n'), /skipped for speech to text, licence does not allow company use/);
+  assert.deepEqual(personal.result.options[0].picks.map(p => p.entry), ['sound.a.music-small']);
+  for (const { calls } of [company, personal]) {
+    assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+  }
+});
 
 test('shipped sound stack: the Stable Audio heads-up names the revenue limit and the credit line in short (D22)', async t => {
   const { result } = await run(t, 'cpu-only-16', 'music');
@@ -195,18 +236,22 @@ test('shipped sound stack: option C carries the licence line and the caution of 
 });
 
 // A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256 and GPL-3.0 are not step ids.
-// A need id said raw (sfx, music-vocals, isolation), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
-const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
+// A need id said raw (sfx, music-vocals, isolation, transcription), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
+const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals|transcription)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
 const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
 
 test('shipped sound stack: no printed card, note or ask-user field names a plan step, on every machine class and need', async t => {
-  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation'];
+  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation', 'transcription', 'music,transcription'];
   for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
     for (const need of needSets) {
       for (const extra of [[], ['--use', 'personal', '--region-us', 'yes', '--connected', 'elevenlabs']]) {
         const { deps } = makeDeps(useDir(t));
         const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, ...extra], deps);
         assert.equal(text.code, 0, text.err);
+        if (need.includes('transcription')) {
+          assert.match(text.out, /speech to text/);
+          assert.doesNotMatch(text.out, NEED_ID);
+        }
         assert.doesNotMatch(text.out, STEP_ID, sheet + ' ' + need + ' (text)');
         const { result } = await run(t, sheet, need, extra);
         const said = [...result.notes, ...result.options.flatMap(o => [o.label, o.description, ...o.notes, o.needsStep ?? '']),

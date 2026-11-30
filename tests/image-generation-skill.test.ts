@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { loadCorpus, measureSkill } from '../scripts/skill-quality/measure.ts';
 import { nativeText } from './helpers/native-roles.js';
 
 /**
@@ -536,5 +537,52 @@ describe('the other files that name the skill', () => {
   it('keeps SKILL.md inside the cap of the layout test (6,000 characters, 90 lines)', () => {
     expect(skill().length).toBeLessThanOrEqual(6000);
     expect(skill().split('\n').length).toBeLessThanOrEqual(90);
+  });
+});
+
+describe('the local generation rung', () => {
+  it('routes local generation through creative-tech-triage and its runtime card when installed, keeps the nine rules, recipes, go-ahead and cap, and points to the local provenance template', () => {
+    const s = skill();
+    expect(s).toMatch(/local/i);
+    expect(s).toContain('`creative-tech-triage`');
+    expect(s).toMatch(/only when `creative-tech-triage` is installed/i);
+    expect(s).not.toMatch(/\b(digital-agency|growth-marketing|performance-paid-acquisition)\b/);
+    expect(s).toMatch(/runtime card/i);
+    expect(s).toMatch(/same nine rules/i);
+    expect(s).toMatch(/lead/i);
+    expect(s).toContain('image-creation/assets/provenance-template-local.json');
+  });
+
+  it('adds a local variant to assets/go-ahead-card.md with size, model, local prompt privacy, unverified download/setup and licence line', () => {
+    const card = read('assets/go-ahead-card.md');
+    expect(card).toMatch(/Local generation/i);
+    expect(card).toMatch(/Images:/i);
+    expect(card).toMatch(/Size \/ Ratio:/i);
+    expect(card).toMatch(/Model/i);
+    expect(card).toMatch(/stays on this computer/i);
+    expect(card).toMatch(/download/i);
+    expect(card).toMatch(/setup/i);
+    expect(card).toMatch(/unverified/i);
+    expect(card).toMatch(/licence/i);
+  });
+
+  it('keeps at most 5 evals covering local, hosted and neither in the rung order', () => {
+    const e = JSON.parse(read('evals/evals.json')) as { skill_name: string; evals: Array<{ id: number; prompt: string; expected_output: string }> };
+    expect(e.evals.length).toBeLessThanOrEqual(5);
+    const all = e.evals.map(x => `${x.prompt}\n${x.expected_output}`).join('\n');
+    expect(all).toMatch(/creative-tech-triage.*provenance-template-local\.json/is);
+    expect(all).toMatch(/Gemini/);
+    expect(all).toMatch(/creative-tech-triage.*not installed[\s\S]*placeholder/i);
+  });
+
+  it('records the re-measured image-generation metrics in docs/skill-quality/digital-agency-audit.md', () => {
+    const corpus = loadCorpus(path.resolve('tests/fixtures/skill-boilerplate-corpus.txt'));
+    const m = measureSkill(path.resolve('registry/skills'), SKILL, corpus);
+    const lfSkill = skill();
+    const lines = lfSkill.trimEnd().split('\n').length;
+    const audit = fs.readFileSync(path.resolve('docs/skill-quality/digital-agency-audit.md'), 'utf8');
+    expect(audit).toContain(`${m.lines} / ${m.extraFiles}`);
+    expect(audit).toMatch(new RegExp(`image-generation[^\\n]*${lines} lines[^\\n]*\\d+ characters`));
+    expect(audit).toMatch(/image-generation[^\n]*5 evals/i);
   });
 });

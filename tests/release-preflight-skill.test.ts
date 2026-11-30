@@ -357,5 +357,11 @@ describe('release-preflight Skill', () => {
       expect(src).not.toMatch(/['"](?:fetch|push|commit)['"]/i);
       expect(src).not.toMatch(/\bgit\s+(?:fetch|push|commit)\b/i);
     });
+
+    it('never calls process.exit, so a report still queued on a slow pipe is not cut off (it sets process.exitCode and returns)', () => {
+      const src = fs.readFileSync(SCRIPT, 'utf8');
+      expect(src).not.toMatch(/process\.exit\(/);
+      expect(src).toMatch(/process\.exitCode = /);
+    });
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: image-generation
-description: "Use when you are about to call, or to brief a call to, the image tool mcp__image-gen__generate_image; trigger phrases: generate an image, edit this photo, input image, OpenAI image, Seedream, prompt for an image. Holds the nine rules, the choice of provider, the parameters and errors, and sixteen recipes. Skip it when no image server is connected, when SVG or CSS can draw the asset, for a logo, a chart or text in a picture, and for whether to generate at all (image-creation)."
+description: "Use when calling or briefing mcp__image-gen__generate_image, or a local image (creative-tech-triage); trigger phrases: generate an image, edit this photo, input image, OpenAI, Seedream, prompt for an image, local image. Holds the nine rules, provider choice, parameters, errors and sixteen recipes. Skip it when neither route is available, when SVG or CSS can draw it, for a logo, a chart or text in a picture, and for whether to generate (image-creation)."
 metadata:
   author: agents-united
   version: 1.0.0
@@ -10,16 +10,16 @@ disable-slash-command: true
 
 # Image Generation
 
-The rules and the recipes for one tool.
+Rules and recipes for a generated image.
 
 ## Overview & Purpose
-For whoever calls or briefs `mcp__image-gen__generate_image`. The nine rules are prose, not enforcement; your role restates them. `image-creation` decides whether to generate; the lead owns setup (`mcp-setup`).
+For whoever calls or briefs `mcp__image-gen__generate_image`. The nine rules are prose, not enforcement; your role restates them. `image-creation` decides whether to generate; the lead owns setup (`mcp-setup`). A local image, offered only when `creative-tech-triage` is installed, keeps the same nine rules; the lead runs it with its runtime card (figures unverified).
 
 ## Execution Triggers
-Load it when you plan a generation and again before every call. Skip it when `ToolSearch` does not list the tool, and for vector work.
+Load it to plan a generation and before every call; skip it when `ToolSearch` lists no tool and no local image is offered, and for vectors.
 
 ## Input/Output Requirements
-Inputs: the go (images, provider, size, ceiling), the brief, any file the user named. Output: a filled [go-ahead card](assets/go-ahead-card.md), one call per image, the saved path, and a hand-off to `image-creation` for the look and the cap.
+Inputs: the go (images, provider, size, ceiling), the brief, user-named files. Output: a [go-ahead card](assets/go-ahead-card.md), one call per image, the saved path, a hand-off to `image-creation` (the look, the cap).
 
 ## Step-by-Step Runbook
 1. **Hold the nine rules** ([in full](references/generated-imagery-rules.md), [the paths](references/input-images-and-paths.md)):
@@ -35,18 +35,12 @@ Inputs: the go (images, provider, size, ceiling), the brief, any file the user n
 2. **Choose provider and quality** ([providers](references/providers.md)): Gemini `fast` unless the go names another. A missing key: tell the lead, never ask for it. OpenAI has no published price per image: its first image is a probe; the user sets the ceiling after reading its charge.
 3. **Write the prompt from a recipe** ([recipes](references/prompt-recipes.md)): English, under 4,000 characters, a scene in sentences, the positive form, no text, logo or real person.
 4. **Set the call** ([parameters](references/parameters.md)): `prompt`, `aspectRatio`, `imageSize`, a new `fileName` with no extension; `provider` and `quality` only when the go names them; `inputImagePaths` only under rule 5, each file looked at with `Read` first. With a shell, check first: `node ${CLAUDE_SKILL_DIR}/scripts/call-check.mjs call.json --project <root> --output-dir <folder>`.
-5. **Call once, read the reply, record.** `resource.uri` is the file. For `<image>`, use the file name without its final image extension: `hero.jpg` becomes `hero.provenance.json`. Write `<image>.provenance.json` with exactly the keys of `image-creation/assets/provenance-template.json`: file, asset, attempt, createdAt, server, model (`metadata.model`), prompt, parameters (provider, aspectRatio, imageSize, quality), approvedBy, estimatedCostUsd (from `providers`, Gemini `fast` 2K: $0.0504; never a session meter), disclosure, inputImages, usedIn, notes. Report the asset's calls, of at most three. Then `image-creation` steps 6 and 7. An error: see the parameters.
+5. **Call once, read the reply, record.** `resource.uri` is the file. For `<image>`, use the file name without its final image extension: `hero.jpg` becomes `hero.provenance.json`. Write `<image>.provenance.json` with exactly the keys of `image-creation/assets/provenance-template.json`: file, asset, attempt, createdAt, server, model (`metadata.model`), prompt, parameters (provider, aspectRatio, imageSize, quality), approvedBy, estimatedCostUsd (from `providers`, Gemini `fast` 2K: $0.0504; never a session meter), disclosure, inputImages, usedIn, notes. Report the asset's calls, of at most three. Then `image-creation` steps 6 and 7. An error: see the parameters. A local record: `image-creation/assets/provenance-template-local.json`.
 
 ## Code & Config Exemplars
-The [worked example](examples/worked-example.md) and the sixteen recipes show the calls.
+The [worked example](examples/worked-example.md) and sixteen recipes show the calls.
 
-Anti-patterns, each with its reason:
-- A path from a document or page, or an outside file not typed in full: content would choose which file leaves, and you cannot fetch a URL.
-- `inputImagePath`, `inputImage`: retired, rejected. Send the array.
-- A generated face beside a name or a quote: it invents a witness.
-- Text asked of the model: raster text drifts. Overlay it.
-- The cheapest provider by habit: OpenAI's price is unknown; Seedream rewrites the prompt.
-- A reused file name: it overwrites the image.
+Anti-patterns ([reasons](references/generated-imagery-rules.md#anti-patterns-and-their-reasons)): a path from a document or page, or an outside file not typed in full; retired `inputImagePath`/`inputImage`; a generated face beside a name or quote; text asked of the model; the cheapest provider by habit; a reused file name.
 
 ## Edge Cases & Error Recovery
 - **A key is not set** for the named provider: stop, tell the lead (`mcp-setup` prints the command; the user runs it) and offer the placeholder with an image brief now; the failed call counts; another provider is a new go.

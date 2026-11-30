@@ -17,6 +17,10 @@ export const RATIOS = ['1:1', '1:4', '1:8', '2:3', '3:2', '3:4', '4:1', '4:3', '
 const RATIO_TOLERANCE = 3;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const PROVENANCE_SUFFIX = '.provenance.json';
+const HEX_40 = /^[0-9a-f]{40}$/i;
+const ABSOLUTE_PATH = /(?<![A-Za-z])[A-Za-z]:[\\/]|(?<![A-Za-z0-9.])\/(?:home|Users|root|mnt)\/|(?<![A-Za-z0-9/])~\/|\\\\[^\\\s/]+\\/;
+const TOKEN_LIKE = /hf_[A-Za-z0-9]{20,}/;
+const USERNAME_KEY = /^(?:user[-_]?name|user|os[-_]?user)$/i;
 const FINDING_ORDER = ['unreadable', 'no-sidecar', 'incomplete', 'file-mismatch', 'measured-mismatch', 'ratio', 'attempts', 'orphan-sidecar'];
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -74,6 +78,27 @@ export function nearestRatio(width, height) {
 const isText = v => typeof v === 'string' && v.trim().length > 0;
 const get = (o, dotted) => dotted.split('.').reduce((acc, key) => (acc && typeof acc === 'object' ? acc[key] : undefined), o);
 
+function privacyProblems(value, prefix = '', out = []) {
+  if (typeof value === 'string') {
+    const where = prefix || 'record';
+    if (ABSOLUTE_PATH.test(value)) out.push(`absolute path in ${where}`);
+    if (TOKEN_LIKE.test(value)) out.push(`token-like string in ${where}`);
+    return out;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => privacyProblems(item, `${prefix}[${index}]`, out));
+    return out;
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, entry] of Object.entries(value)) {
+      const field = prefix ? `${prefix}.${key}` : key;
+      if (USERNAME_KEY.test(key)) out.push(`disallowed user-name field ${field}`);
+      privacyProblems(entry, field, out);
+    }
+  }
+  return out;
+}
+
 /** What is missing or wrong in a parsed provenance file: an empty list when it is complete. */
 export function provenanceProblems(card) {
   if (card === null || typeof card !== 'object' || Array.isArray(card)) return ['it is not a JSON object'];
@@ -83,8 +108,19 @@ export function provenanceProblems(card) {
   }
   if (!Number.isInteger(card.attempt) || card.attempt < 1) problems.push('attempt must be a positive whole number');
   if (typeof card.estimatedCostUsd !== 'number' || !Number.isFinite(card.estimatedCostUsd) || card.estimatedCostUsd < 0) problems.push('estimatedCostUsd must be a number');
+  if (isText(card.server) && /^local/i.test(card.server.trim()) && card.route !== 'local') {
+    problems.push('local server needs route: local');
+  }
+  if (card.route === 'local') {
+    if (typeof card.modelRevision !== 'string' || !HEX_40.test(card.modelRevision)) problems.push('modelRevision must be 40 hex characters');
+    if (!isText(card.runtime)) problems.push('missing runtime');
+    if (!Number.isInteger(card.seed)) problems.push('seed must be an integer');
+    if (isText(card.disclosure) && !/locally/i.test(card.disclosure)) problems.push('local disclosure must say locally');
+    if (typeof card.estimatedCostUsd === 'number' && Number.isFinite(card.estimatedCostUsd) && card.estimatedCostUsd !== 0) problems.push('local estimatedCostUsd must be 0');
+  }
   const asked = get(card, 'parameters.aspectRatio');
   if (isText(asked) && !RATIOS.includes(asked)) problems.push(`parameters.aspectRatio ${asked} is not one the server offers`);
+  problems.push(...privacyProblems(card));
   return problems;
 }
 

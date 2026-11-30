@@ -55,7 +55,9 @@ Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29;
 - The Q8_0 package is `ace_step_turbo_q8_0` (6.19 GB). The BF16 package (10.09 GB) is the one for the planner. It is not in the stack. [Hugging Face tree at the pinned revision]
 - Stable Audio 3 Small `q8_0` and 16-bit are both graded "Pass (drift)". [docs/gguf.md]
 - Voice Isolator: audio.cpp's GGUF packages come from `Etherll/voice-isolator-GGUF`, which is not an allowed source. The stack uses the package `voice_isolator_safetensors`, which pins the maker's two checkpoint files (`denoiser.safetensors` and `denoiser_realtime.safetensors`, 489 MB together) at the repository root of `inworld/voice-isolator`, so `fetch-stack` places them directly in the models folder (`media/models/sound`). `LICENSE` and `NOTICE` are left out because the Hub gives no SHA-256 for them; whether audio.cpp needs a sub-folder is **unverified**.
+- The [Voice Isolator card](../models/voice-isolator.md) describes checkpoint modes, streaming latency and the listening hand-off.
 - The ACE-Step XL packages come from `CaptainArni/audio.cpp-gguf`: not allowed, left out.
+- The [Rakkase card](rakkase.md) documents a separate ACE-Step 1.5 Turbo runtime and why the triage does not offer it.
 
 ## Release cadence
 
@@ -73,7 +75,7 @@ Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29;
 ## Unverified
 
 - Nothing in this stack has been run on any machine. Every route is "unverified on <machine class>" until a pilot runs it (O9).
-- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step and Kokoro. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
+- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3 and Qwen3-ASR 0.6B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
 - Whether the Windows CUDA archive needs the separate `cudart` archive. The README says yes; the Windows build guide says the package carries the DLLs.
 - Whether the prebuilt archives contain `audiocpp_model_manager`.
 - Whether hand-placed files (from `hf download`) load as well as manager-installed ones.

@@ -1,6 +1,6 @@
 # Method
 
-The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound is the only filled stack; the same steps will serve image, video and 3D.
+The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound and image are the filled stacks; the same steps will serve video and 3D.
 
 ## Steps
 
@@ -8,7 +8,7 @@ The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 008
 2. **Fill gaps, only the gaps.** If a field the stack needs is unknown in the sheet, run `probe-extra.mjs --sheet <sheet> --fields <list> --by <role> --out media/specs/specs-addendum.json`. It measures only the listed fields that the sheet holds as unknown, and writes an addendum in the `system-specs-addendum/1` format. It never writes the sheet. Then ask the lead, as a request, to run `collect --addendum <file>` (D30). Until the lead merges it, pass `--addendum <file>` to `triage.mjs options`; it overlays only fields the sheet holds as unknown and adds the note "measured by specialist, pending sheet update".
 3. **Triage.** Run `triage.mjs options` with the sheet, the stack, the needs, the answers on use and region, the connected servers, and `--addendum <file>` when an unmerged addendum exists. It prints option cards and one `ask-user` block. Same inputs give the same output.
 4. **Hand the question to the lead (D19).** The specialist returns the `ask-user` request in its report. The lead asks the user word for word. The specialist does not ask the user. See [asking](asking.md).
-5. **Consents, then download (D20).** After the pick and each consent of the journey in [asking](asking.md), run `fetch-stack.mjs` for option A. Nothing is installed or downloaded before that. It checks every file's SHA-256 against the stack.
+5. **Consents, then download (D20).** After the pick and each consent of the journey in [asking](asking.md), run `fetch-stack.mjs` for option A. Nothing is installed or downloaded before that. It checks every file's SHA-256 against the stack, lists each runtime archive before unpacking it, and stops (exit 3) on a file already in the project that does not match, unless the user asks for `--replace-mismatched`. Exit 2 means nothing was written; exit 4 lists what a part-way stop kept and removed ([hf-access](hf-access.md)).
 6. **Smoke test (D29, sound).** In one audio.cpp session: a 5-second warm-up, then a timed 5-second clip, then a timed 10-second clip. Project the time for the whole job from the two timed clips. Stop when the projected time is more than twice the estimate the triage showed, and report the real figures to the lead. This slice ships no script that runs audio.cpp; the specialist runs the runtime's own command. A route not yet run on a real machine of its class stays **unverified** (O9), and a passed smoke test is not a pilot.
 
 ## What the sheet and the stack hold

@@ -5,6 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { loadCorpus, measureSkill } from '../scripts/skill-quality/measure.ts';
 import { nativeText } from './helpers/native-roles.js';
 
 /**
@@ -121,7 +122,7 @@ describe('the runbook teaches a route that is honest, cheap and recorded', () =>
     const r = runbook();
     expect(r).toContain('ToolSearch');
     expect(r).toContain(TOOL);
-    expect(r).toMatch(/Not listed: the placeholder/);
+    expect(r).toMatch(/Hosted not listed and local not offered: the placeholder/);
     expect(r).toMatch(/never install a server, ask for a key or put one in a file/);
   });
 
@@ -326,5 +327,150 @@ describe('the catalog records', () => {
     const prov = JSON.parse(fs.readFileSync(path.resolve('host-library/_upstream/skills.json'), 'utf8')) as { skills: Record<string, { provenance: string }> };
     expect(prov.skills[SKILL]?.provenance).toBe('in-house');
     expect(fs.readFileSync(path.resolve('docs/skill-quality/digital-agency-audit.md'), 'utf8')).toMatch(/\| `image-creation` \| Jamileh/);
+  });
+});
+
+describe('the local generation rung', () => {
+  it('names the local rung in SKILL.md, routes it only through creative-tech-triage when installed, names no bundles, and keeps the go-ahead and two-regeneration cap', () => {
+    const s = skill();
+    expect(s).toMatch(/generated \(local\)|local rung|local generation/i);
+    expect(s).toContain('`creative-tech-triage`');
+    expect(s).toMatch(/only when `creative-tech-triage` is installed/i);
+    expect(s).not.toMatch(/\b(digital-agency|growth-marketing|performance-paid-acquisition)\b/);
+    expect(s).toMatch(/At most two regenerations per asset/);
+    expect(s).toMatch(/download size/i);
+    expect(s).toMatch(/setup time/i);
+    expect(s).toMatch(/unverified/i);
+    expect(s).toMatch(/licence/i);
+    expect(s).toMatch(/stays on this computer/i);
+
+    const d = meta().description.replace(/\s+/g, ' ');
+    expect(d).toMatch(/^Use when /);
+    expect(d.length).toBeLessThanOrEqual(1024);
+    expect(d).toMatch(/local image|local generation/i);
+
+    expect(body()).toContain('assets/provenance-template-local.json');
+    expect(body()).toContain('references/local-rung.md');
+    expect(fs.existsSync(path.join(DIR, 'assets/provenance-template-local.json'))).toBe(true);
+    expect(fs.existsSync(path.join(DIR, 'references/local-rung.md'))).toBe(true);
+  });
+
+  it('orders the ladder as supplied or owned, licensed stock, generated (hosted or local), placeholder, and states when each route is offered', () => {
+    const l = read('references/ladder.md');
+    expect(l).toMatch(/supplied or owned[\s\S]*licensed stock[\s\S]*generated \(hosted or local\)[\s\S]*placeholder/i);
+    expect(l).toContain('`creative-tech-triage`');
+    expect(l).toMatch(/option A/i);
+    expect(l).toMatch(/`image`/);
+    expect(l).toMatch(/licence/i);
+    expect(l).toMatch(/go-ahead/i);
+    expect(l).toMatch(/holds no shell|lead/i);
+    expect(l).toContain(TOOL);
+    expect(l).toMatch(/Choosing between rungs 3 and 4/i);
+    expect(l).toMatch(/Hosted/i);
+    expect(l).toMatch(/Local/i);
+    expect(l).toMatch(/Neither/i);
+  });
+
+  it('documents the no-shell split, $0 cost, unverified figures, cap and provenance in references/local-rung.md', () => {
+    const lr = read('references/local-rung.md');
+    expect(lr).toMatch(/holds no shell/i);
+    expect(lr).toMatch(/Open items/);
+    expect(lr).toMatch(/prompt.*seed.*size|seed/i);
+    expect(lr).toContain('`creative-tech-triage`');
+    expect(lr).toMatch(/option A/i);
+    expect(lr).toMatch(/`Read`/);
+    expect(lr).toMatch(/estimatedCostUsd.*0|\$0/);
+    expect(lr).toMatch(/download size/i);
+    expect(lr).toMatch(/setup time/i);
+    expect(lr).toMatch(/unverified/i);
+    expect(lr).toMatch(/two regenerations/i);
+    expect(lr).toContain('provenance-template-local.json');
+    expect(lr).not.toMatch(/\b(digital-agency|growth-marketing|performance-paid-acquisition)\b/);
+  });
+
+  it('provides assets/provenance-template-local.json with every local field and passes image-check.mjs', () => {
+    const template = JSON.parse(read('assets/provenance-template-local.json')) as Record<string, unknown>;
+    expect(template.route).toBe('local');
+    expect(String(template.server)).toMatch(/^local \(stable-diffusion\.cpp /);
+    expect(String(template.modelRevision)).toMatch(/^[0-9a-f]{40}$/i);
+    expect(typeof template.runtime).toBe('string');
+    expect(String(template.runtime).length).toBeGreaterThan(0);
+    expect(Number.isInteger(template.seed)).toBe(true);
+    expect(typeof template.prompt).toBe('string');
+    const params = template.parameters as Record<string, unknown>;
+    for (const k of ['aspectRatio', 'imageSize', 'width', 'height', 'steps']) expect(params).toHaveProperty(k);
+    expect(typeof template.approvedBy).toBe('string');
+    expect(template.estimatedCostUsd).toBe(0);
+    expect(String(template.disclosure)).toMatch(/^Generated locally with .+; no provider mark\. Platform label:/);
+    expect(template).toHaveProperty('inputImages');
+    expect(template).toHaveProperty('usedIn');
+    expect(template).toHaveProperty('notes');
+
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'au-image-local-template-'));
+    try {
+      const chunk = (type: string, data: Buffer): Buffer => {
+        const len = Buffer.alloc(4);
+        len.writeUInt32BE(data.length);
+        const crc = Buffer.alloc(4);
+        crc.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(type), data])));
+        return Buffer.concat([len, Buffer.from(type), data, crc]);
+      };
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(896, 0);
+      ihdr.writeUInt32BE(1120, 4);
+      ihdr.set([8, 2, 0, 0, 0], 8);
+      const file = String(template.file);
+      fs.writeFileSync(path.join(folder, file), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IEND', Buffer.alloc(0))]));
+      fs.writeFileSync(path.join(folder, file.replace(/\.\w+$/, '.provenance.json')), JSON.stringify(template));
+      const r = spawnSync(process.execPath, [path.join(DIR, 'scripts/image-check.mjs'), folder, '--json'], { encoding: 'utf8' });
+      expect(JSON.parse(r.stdout).findings, r.stdout).toEqual([]);
+      expect(r.status).toBe(0);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('documents the local provenance fields and disclosure wording in references/provenance-and-disclosure.md', () => {
+    const d = read('references/provenance-and-disclosure.md');
+    for (const field of ['route', 'modelRevision', 'runtime', 'seed']) expect(d, field).toContain(`\`${field}\``);
+    expect(d).toMatch(/estimatedCostUsd.*0|0.*estimatedCostUsd/i);
+    expect(d).toContain('no provider mark');
+    expect(d).toContain('provenance-template-local.json');
+  });
+
+  it('keeps at most 5 evals covering local offered, hosted chosen and neither (placeholder)', () => {
+    const e = JSON.parse(read('evals/evals.json')) as { skill_name: string; evals: Array<{ id: number; prompt: string; expected_output: string }> };
+    expect(e.evals.length).toBeLessThanOrEqual(5);
+    const all = e.evals.map(x => `${x.prompt}\n${x.expected_output}`).join('\n');
+    expect(all).toMatch(/creative-tech-triage.*installed[\s\S]*option A/i);
+    expect(all).toMatch(/mcp__image-gen__generate_image/);
+    expect(all).toMatch(/creative-tech-triage.*not installed[\s\S]*placeholder/i);
+  });
+
+  it('records the re-measured image-creation metrics in docs/skill-quality/digital-agency-audit.md', () => {
+    const corpus = loadCorpus(path.resolve('tests/fixtures/skill-boilerplate-corpus.txt'));
+    const m = measureSkill(path.resolve('registry/skills'), SKILL, corpus);
+    const lfSkill = skill();
+    const lines = lfSkill.trimEnd().split('\n').length;
+    expect(lfSkill.length).toBeLessThanOrEqual(6000);
+    expect(lines).toBeLessThanOrEqual(90);
+    const audit = fs.readFileSync(path.resolve('docs/skill-quality/digital-agency-audit.md'), 'utf8');
+    expect(audit).toContain(`${m.lines} / ${m.extraFiles}`);
+    expect(audit).toMatch(new RegExp(`image-creation[^\\n]*${lines} lines[^\\n]*\\d+ characters`));
+    expect(audit).toMatch(/image-creation[^\n]*5 evals/i);
+  });
+});
+
+describe('bundle availability of creative-tech-triage beside image-creation', () => {
+  it('ships image-creation and image-generation without creative-tech-triage in growth-marketing and performance-paid-acquisition, and ships all three in digital-agency', () => {
+    const b = bundles();
+    for (const name of ['growth-marketing', 'performance-paid-acquisition']) {
+      expect(b[name]!.skills, `${name} image-creation`).toContain('image-creation');
+      expect(b[name]!.skills, `${name} image-generation`).toContain('image-generation');
+      expect(b[name]!.skills, `${name} creative-tech-triage`).not.toContain('creative-tech-triage');
+    }
+    for (const s of ['image-creation', 'image-generation', 'creative-tech-triage']) {
+      expect(b['digital-agency']!.skills, `digital-agency ${s}`).toContain(s);
+    }
   });
 });

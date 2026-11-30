@@ -1,7 +1,7 @@
 # Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
 
-Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) is built; see the Log. Every other step is not built.
-Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them.
+Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) are built; see the Log. PRM-1 moves to milestone 4 with VID-1 and 3D-2. Every other step is not built.
+Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them. On 2026-11-30 the maintainer decided that D26 stays as written: no pickle exception for Rakkase (see the Log).
 Base: origin/dev `55bbb700` (#304).
 
 ## Why
@@ -318,3 +318,56 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 - **2026-11-29, later.** The maintainer answered the open decisions: O1 to O4, O7, O8, O10 and O11 settled as recommended; O5 and O6 go to an interview; O9 is owed before TRI-2. The research reports were added under `docs/research/2026-11-skill-gap/` in the same pull request (O8).
 - **2026-11-29, evening.** The interview on the Mac video card and the prompting guide ended after two rounds; the maintainer took every recommendation and confirmed. Recorded as D36 to D51; O5 and O6 are settled, O9 by its default. VID-3, PRM-1 and PRM-2 are no longer gated and have their place in the order of work. The facts about FastMetal in VID-3 were read from the makers' pages that day and are **claimed**, not run.
 - **2026-11-29, night. Milestone 1 built.** Base `c712e045` (#307). Ten steps on the branch `plan-053/m1-foundations`, one pull request to `dev` by the maintainer's instruction of that day (five teams in parallel, one pull request per milestone, in place of "at most three steps in flight" and one pull request per step): PIN-0 (ADR 0085), PIN-1, CAT-0 (ADR 0086), CAT-1, KEY-0 (ADR 0087), KEY-1, TRI-0 (ADR 0088), TRI-1, 3D-0 (ADR 0089) and GAP-1. TRI-0, TRI-1, 3D-0 and GAP-1 were pulled forward from later waves because nothing they depend on was missing. The registry has 222 Skills. Gate on the merged branch: typecheck, the addon matrix (317 tests) and `hostlib:verify` passed; the full suite ran twice with 15,690 passed and the same 7 failed, of which 2 came from this work and are fixed (no provenance record for the two new Skills; the pinned `agent-factory` list in `cli-e2e`), 4 are 30-second timeouts that pass when their files run alone, and 1 (`claude-launcher.test.ts:287`) fails in any checkout under `.claude/worktrees`. The suite was not run a third time after the two fixes; the seven affected files were (281 passed). The five unrelated failures were not compared with a run on an untouched `dev`. **Unverified:** every live Host behaviour of the new keys; every fetch, pick and eval of the catalog (no model ran them); the macOS and Linux probes of `system-specs` outside fixtures (the Windows probe returned sensible schema-4 fields on one NVIDIA machine); all 13 catalog pins are `current` on evidence recorded by the team that pinned them. The staleness rule of PIN-1 turns `tests/tested-pins.test.ts` red after 2027-01-05 unless the list is reviewed.
+- **2026-11-30. Milestone 2 built.** Base: milestone 1 (`plan-053/m1-foundations`, #308). The branch `plan-053/m2-core` holds eighteen steps for one pull request stacked on #308, by the same instruction as milestone 1:
+  - **The steps:** PIN-2 (`workflow-follow-pins`), IMG-5 (the Comfy MCP card), 3D-4 (the Blender Lab MCP card), PRM-3, GAP-2 (`slo-error-budget-setup`), GAP-3 (`compliance-control-evidence-mapping`), GAP-4a (`market-sizing-tam-sam-som`), GAP-4b (`contract-clause-review`), GAP-4c (`oss-license-compliance-audit`), UI-1 (`ui-sdk-on-demand`, build only, no Bundle until UI-2), IMG-4, VID-4, TRI-2 (`creative-tech-triage` with the sound stack), SND-2, KEY-2, KEY-3 (`release-preflight`), KEY-4 (`pr-context-review`) and CAT-2 (the catalog in all 37 Bundles).
+  - **GAP-4d** was decided as a catalog entry only (`entries/research.json`), with no Skill.
+  - **Counts:** the registry has 232 Skills (160 domain, 72 workflow); `full` lists 216; `registry/tested-pins.json` has 66 rows (46 `current`, 20 `candidate`).
+  - **Gate,** on the branch with Team TRI's role-guard fix `9c1fbdfe` merged:
+    - typecheck passed.
+    - The full suite had 16,195 passed, 236 skipped and 9 failed in 8 files. Seven files failed on 30- and 60-second timeouts or on a temporary folder that would not delete: three `agent-factory` package tests, `agent-factory-coordinator-lifecycle`, `contract-check`, `session-guard-scope` and `session-report-package`. All seven passed when run alone with the suite's timeouts. The eighth, `claude-launcher.test.ts:287`, fails in any checkout under `.claude/worktrees`.
+    - The addon matrix (`AGENTS_CI_FULL=1`, 317 tests), `hostlib:verify`, `tested-pins.mjs --check` and the repository check all passed.
+  - **The maintainer's decision of 2026-11-30:** D26 stays, with no pickle exception for Rakkase. Rakkase becomes a card and candidate pins, not offered, and lands with SND-1.
+  - **Correction to SND-2 (line 209):** at the pinned commit, `music-skill` holds two GPL-3.0-or-later files, not one. The catalog entry says so; line 209 is left as written.
+  - **KEY-5:** a first batch (`terraform-test-patterns` and `react-best-practices`) was tried and reverted after the cross-host review found that both picks fail the selection rule. On 2026-11-30 the maintainer chose wider globs: a Skill's globs must cover every file family its own text names, and the Skill's meaning does not change. The gap that remains is written down: a model-only scoped Skill in a session with no matching file. The batch lands with milestone 3; no KEY-5 change is in this milestone.
+  - **Unverified:**
+    - Every live Host behaviour: the keys on Claude, Cline and Antigravity, the companion rules, and whether Claude's permission matcher accepts the `node` pre-approvals.
+    - No model has run any new Skill or eval.
+    - No model or runtime was downloaded or run, so every fit, speed and size figure is a heuristic, unverified per machine class.
+    - The pilots are the maintainer's.
+- **2026-11-30. Milestone 3 built.** Base: milestone 2 (`plan-053/m2-core`, #309). The branch `plan-053/m3-stacks` is for one pull request to `dev`; #309 was merged into `dev` the same morning, so it applies directly.
+  - **The steps, and what each adds:**
+    - **SND-1:** three speech-recognition entries in the sound stack (Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B), the voice-isolator card and the Rakkase card, with eight `candidate` pin rows.
+    - **IMG-1:** the stable-diffusion.cpp runtime card (`master-1117-0d71f96`) and the image stack, with Z-Image Turbo for images and FLUX.2 klein 4B for edits. It adds the image fit rule with the new verdict `fits-offload`, the Q4 floor on processors, and 12 `candidate` pin rows.
+    - **IMG-2:** the "generated (local)" rung in `image-creation` and `image-generation`, with the same go-ahead, the same cap of two regenerations and the same provenance record as the hosted rung. `image-check.mjs` checks the local records.
+    - **3D-1:** `agency-3d-production` gains `system-specs` and `creative-tech-triage`. It also adds `entries/3d.json` (`img2threejs` first, Blockout, Poly Haven as an asset source), the Poly Haven helper in `threejs-scene-production`, and two `candidate` pin rows.
+    - **KEY-5:** one Skill, `terraform-test-patterns`, path-scoped.
+    - **Download script hardening:** the shared `fetch-stack.mjs`, detailed below.
+    - **Also merged:** the `transcription` need (speech to text) in the triage, and `release-preflight` setting `process.exitCode` instead of exiting after a write.
+    - **Moved:** PRM-1 goes to milestone 4 with VID-1 and 3D-2.
+  - **Counts:** still 232 Skills, and `full` lists 216. `registry/tested-pins.json` has 88 rows: 46 `current` and 42 `candidate`.
+  - **Rakkase:** it is a card with candidate pins, not offered: its model set holds a pickle file, and the maintainer kept D26 on 2026-11-30. The gap this leaves: music with vocals on NVIDIA cards with 4 to 7.9 GB falls back to the processor.
+  - **ACE-Step rename:** the ACE-Step model repository moved from `ACE-Step/Ace-Step1.5` to `ACE-Music/Ace-Step1.5`, and the sound stack's maker name follows it.
+  - **KEY-5 closed** under the maintainer's wider-globs rule of 2026-11-30: a Skill's globs cover every file family its own text names.
+    - `terraform-test-patterns` is scoped.
+    - `react-best-practices` stays unscoped, because honest globs would match nearly every frontend file.
+    - ADR 0087 records the rule, the accepted cost (the CI globs load the Skill on any CI workflow edit) and the gap: a model-only scoped Skill cannot be reached in a session with no matching file.
+  - **The hardening of `fetch-stack.mjs`:**
+    - Runtime archives are listed before unpacking. A link inside the build folder is allowed, and every other risky member refuses the whole archive.
+    - Exit code 4 means a stop after writing; exit 2 still means nothing was written.
+    - `--replace-mismatched` replaces a damaged cached file; without it the run stops.
+    - The 20 GB go-ahead counts what the project already holds plus this run.
+    - Needs are fitted most-constrained first.
+    - The script also covers the five findings named in #309. Its 13 review fixes were not reviewed a second time.
+  - **IMG-2 on the way:** its first version cut about 25 rule sentences to fit the layout limit, and two tests outside its own set failed. Both Skills were rebuilt from the milestone 2 text with the local rung added.
+  - **Gate,** on `2e3a42e5`:
+    - typecheck passed.
+    - The full suite had 16,248 passed, 236 skipped and 11 failed in 10 files. Nine failed on timeouts or a busy temporary folder under load, and each passed alone (213 tests). The tenth, `claude-launcher.test.ts:287`, fails in any checkout under `.claude/worktrees`.
+    - The addon matrix (317 tests), `hostlib:verify`, `tested-pins.mjs --check` and the repository check passed.
+    - The triage printed options A to D for the sound and image stacks on a fixture sheet.
+  - **Unverified:**
+    - No model, runtime or archive was downloaded, listed or run, so every fit, size, speed and "works" figure is a heuristic, unverified per machine class.
+    - The real runtime archives have not been through the new listing.
+    - The live Poly Haven API was not called; the fixtures follow the documented shape.
+    - No `img2threejs` run: its runbook calls a script that does not exist at the pin.
+    - Every live Host behaviour of path scoping.
+    - The pilots are the maintainer's.

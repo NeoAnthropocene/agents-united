@@ -263,3 +263,159 @@ describe('the command line', () => {
     }
   });
 });
+
+describe('local provenance records and privacy/secret guards', () => {
+  const localSidecar = (file: string, asset: string, attempt: number, extra: Sidecar = {}, parameters: Sidecar = {}): Sidecar => ({
+    file,
+    asset,
+    attempt,
+    createdAt: '2026-11-30T09:12:00Z',
+    route: 'local',
+    server: 'local (stable-diffusion.cpp master-1117-0d71f96)',
+    model: 'Z-Image Turbo (text to image)',
+    modelRevision: 'c61c0e422dc8b541b7548cf33a4ef8302b0f8085',
+    runtime: 'master-1117-0d71f96',
+    prompt: 'A warm morning photograph of a sleepy dog on a cream sofa, soft window light, 50mm lens, shallow depth of field.',
+    seed: 42,
+    parameters: { aspectRatio: '4:5', imageSize: '1K', width: 816, height: 1024, steps: 8, ...parameters },
+    approvedBy: 'the user: go, one image, local, 4:5',
+    estimatedCostUsd: 0,
+    disclosure: 'Generated locally with Z-Image Turbo (text to image); no provider mark. Platform label: label rule not checked.',
+    inputImages: [],
+    usedIn: ['feed-4x5.svg'],
+    notes: 'Opened with Read.',
+    ...extra,
+  });
+
+  it('accepts a valid local provenance record alongside a hosted record, stamps cleanly, and enforces the 3-attempt cap', () => {
+    put('local-a1.png', png(816, 1024), localSidecar('local-a1.png', 'local-hero', 1));
+    put('hosted-a1.png', png(1856, 2304), sidecar('hosted-a1.png', 'hosted-hero', 1));
+    const { status, report } = json();
+    expect(status).toBe(0);
+    expect(report.findings).toEqual([]);
+    expect(report.calls).toBe(2);
+    expect(report.costUsd).toBeCloseTo(0.0504, 5);
+    expect(run(dir, '--stamp').status).toBe(0);
+
+    for (const n of [2, 3, 4]) put(`local-a${n}.png`, png(816, 1024), localSidecar(`local-a${n}.png`, 'local-hero', Math.min(n, 3)));
+    expect(json().report.findings).toEqual([{ file: 'local-hero', type: 'attempts', detail: expect.stringMatching(/4 images.*cap is 3/) }]);
+  });
+
+  it('rejects a local record lacking 40-hex modelRevision, runtime, integer seed or prompt', () => {
+    const noRev = localSidecar('norev.png', 'norev', 1);
+    delete noRev.modelRevision;
+    put('norev.png', png(816, 1024), noRev);
+    put('shortrev.png', png(816, 1024), localSidecar('shortrev.png', 'shortrev', 1, { modelRevision: 'c61c0e422dc8' }));
+    put('badhex.png', png(816, 1024), localSidecar('badhex.png', 'badhex', 1, { modelRevision: 'g'.repeat(40) }));
+
+    const noRuntime = localSidecar('noruntime.png', 'noruntime', 1);
+    delete noRuntime.runtime;
+    put('noruntime.png', png(816, 1024), noRuntime);
+
+    const noSeed = localSidecar('noseed.png', 'noseed', 1);
+    delete noSeed.seed;
+    put('noseed.png', png(816, 1024), noSeed);
+    put('floatseed.png', png(816, 1024), localSidecar('floatseed.png', 'floatseed', 1, { seed: 42.5 }));
+
+    const noPrompt = localSidecar('noprompt.png', 'noprompt', 1);
+    delete noPrompt.prompt;
+    put('noprompt.png', png(816, 1024), noPrompt);
+
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual([
+      'badhex.png incomplete',
+      'floatseed.png incomplete',
+      'noprompt.png incomplete',
+      'norev.png incomplete',
+      'noruntime.png incomplete',
+      'noseed.png incomplete',
+      'shortrev.png incomplete',
+    ]);
+    expect(report.findings[0]!.detail).toMatch(/modelRevision/);
+    expect(report.findings[1]!.detail).toMatch(/seed/);
+    expect(report.findings[2]!.detail).toMatch(/prompt/);
+    expect(report.findings[3]!.detail).toMatch(/modelRevision/);
+    expect(report.findings[4]!.detail).toMatch(/runtime/);
+    expect(report.findings[5]!.detail).toMatch(/seed/);
+    expect(report.findings[6]!.detail).toMatch(/modelRevision/);
+  });
+
+  it('rejects any record holding an absolute path, a user name field, or a token-like string, while keeping https URLs allowed', () => {
+    put('winpath.png', png(816, 1024), localSidecar('winpath.png', 'winpath', 1, { notes: 'Saved from C:\\Users\\sam\\hero.png' }));
+    put('homepath.png', png(816, 1024), localSidecar('homepath.png', 'homepath', 1, { usedIn: ['/home/sam/site/hero.svg'] }));
+    put('macpath.png', png(1856, 2304), sidecar('macpath.png', 'macpath', 1, { inputImages: [{ path: '/Users/sam/photo.png' }] }));
+    put('uname.png', png(816, 1024), localSidecar('uname.png', 'uname', 1, { userName: 'sam' }));
+    put('nesteduser.png', png(1856, 2304), sidecar('nesteduser.png', 'nesteduser', 1, { meta: { user_name: 'sam' } }));
+    put('hftoken.png', png(816, 1024), localSidecar('hftoken.png', 'hftoken', 1, { notes: `token hf_${'A'.repeat(24)} leaked` }));
+    put('hostedurl.png', png(1856, 2304), sidecar('hostedurl.png', 'hostedurl', 1, { notes: 'Policy https://example.com/policy checked.' }));
+
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual([
+      'hftoken.png incomplete',
+      'homepath.png incomplete',
+      'macpath.png incomplete',
+      'nesteduser.png incomplete',
+      'uname.png incomplete',
+      'winpath.png incomplete',
+    ]);
+    expect(report.findings[0]!.detail).toMatch(/token/i);
+    expect(report.findings[1]!.detail).toMatch(/absolute path/i);
+    expect(report.findings[2]!.detail).toMatch(/absolute path/i);
+    expect(report.findings[3]!.detail).toMatch(/user-name/i);
+    expect(report.findings[4]!.detail).toMatch(/user-name/i);
+    expect(report.findings[5]!.detail).toMatch(/absolute path/i);
+  });
+
+  it('rejects a record whose server starts with local when route is missing or not local', () => {
+    const noRoute = localSidecar('noroute.png', 'noroute', 1);
+    delete noRoute.route;
+    put('noroute.png', png(816, 1024), noRoute);
+    put('wrongroute.png', png(816, 1024), localSidecar('wrongroute.png', 'wrongroute', 1, { route: 'hosted' }));
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual(['noroute.png incomplete', 'wrongroute.png incomplete']);
+    expect(report.findings[0]!.detail).toMatch(/local server needs route: local/);
+    expect(report.findings[1]!.detail).toMatch(/local server needs route: local/);
+  });
+
+  it('requires a local record disclosure to contain locally (case-insensitive)', () => {
+    put('nodisc.png', png(816, 1024), localSidecar('nodisc.png', 'nodisc', 1, {
+      disclosure: 'Generated with Z-Image Turbo (text to image); no provider mark. Platform label: label rule not checked.',
+    }));
+    put('upperdisc.png', png(816, 1024), localSidecar('upperdisc.png', 'upperdisc', 1, {
+      disclosure: 'Generated LOCALLY with Z-Image Turbo (text to image); no provider mark. Platform label: label rule not checked.',
+    }));
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual(['nodisc.png incomplete']);
+    expect(report.findings[0]!.detail).toMatch(/locally/i);
+  });
+
+  it('requires a local record estimatedCostUsd to be exactly 0 while hosted records keep non-zero costs', () => {
+    put('paidlocal.png', png(816, 1024), localSidecar('paidlocal.png', 'paidlocal', 1, { estimatedCostUsd: 0.0504 }));
+    put('hostedok.png', png(1856, 2304), sidecar('hostedok.png', 'hostedok', 1, { estimatedCostUsd: 0.0504 }));
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual(['paidlocal.png incomplete']);
+    expect(report.findings[0]!.detail).toMatch(/estimatedCostUsd.*0/i);
+  });
+
+  it('rejects /root/, /mnt/, ~/ and UNC paths while keeping https URLs allowed', () => {
+    put('rootpath.png', png(816, 1024), localSidecar('rootpath.png', 'rootpath', 1, { notes: 'Saved at /root/work/hero.png' }));
+    put('mntpath.png', png(816, 1024), localSidecar('mntpath.png', 'mntpath', 1, { usedIn: ['/mnt/d/site/hero.svg'] }));
+    put('tildepath.png', png(816, 1024), localSidecar('tildepath.png', 'tildepath', 1, { inputImages: [{ path: '~/Pictures/ref.png' }] }));
+    put('uncpath.png', png(816, 1024), localSidecar('uncpath.png', 'uncpath', 1, { notes: 'Copied from \\\\fileserver\\share\\hero.png' }));
+    put('httpsok.png', png(1856, 2304), sidecar('httpsok.png', 'httpsok', 1, { notes: 'Policy https://example.com/root/policy checked.' }));
+    const { status, report } = json();
+    expect(status).toBe(1);
+    expect(report.findings.map(f => `${f.file} ${f.type}`)).toEqual([
+      'mntpath.png incomplete',
+      'rootpath.png incomplete',
+      'tildepath.png incomplete',
+      'uncpath.png incomplete',
+    ]);
+    for (const f of report.findings) expect(f.detail).toMatch(/absolute path/i);
+  });
+});

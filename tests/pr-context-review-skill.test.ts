@@ -68,12 +68,13 @@ function createFakeGh(diff: string): { gh: string; logFile: string } {
       'const here = path.dirname(fileURLToPath(import.meta.url));',
       'const args = process.argv.slice(2);',
       "fs.appendFileSync(path.join(here, 'calls.log'), JSON.stringify(args) + '\\n');",
-      "if (args[0] !== 'pr') { process.stderr.write('unexpected command'); process.exit(1); }",
-      "if (args[2] === '999') { process.stderr.write('GraphQL: Could not resolve to a PullRequest with the number of 999. (repository.pullRequest) not found'); process.exit(1); }",
-      "if (args[2] === '401') { process.stderr.write('To get started with GitHub CLI, please run:  gh auth login\\n'); process.exit(1); }",
-      "if (args[1] === 'view') { process.stdout.write(" + JSON.stringify(JSON.stringify(FAKE_META)) + '); process.exit(0); }',
-      "if (args[1] === 'diff') { process.stdout.write(fs.readFileSync(path.join(here, 'diff.txt'), 'utf8')); process.exit(0); }",
-      'process.exit(1);',
+      // Never process.exit() after a write: on Linux a pipe write is asynchronous and the exit cuts it short. Set exitCode and let Node drain.
+      "if (args[0] !== 'pr') { process.stderr.write('unexpected command'); process.exitCode = 1; }",
+      "else if (args[2] === '999') { process.stderr.write('GraphQL: Could not resolve to a PullRequest with the number of 999. (repository.pullRequest) not found'); process.exitCode = 1; }",
+      "else if (args[2] === '401') { process.stderr.write('To get started with GitHub CLI, please run:  gh auth login\\n'); process.exitCode = 1; }",
+      "else if (args[1] === 'view') { process.stdout.write(" + JSON.stringify(JSON.stringify(FAKE_META)) + '); process.exitCode = 0; }',
+      "else if (args[1] === 'diff') { process.stdout.write(fs.readFileSync(path.join(here, 'diff.txt'), 'utf8')); process.exitCode = 0; }",
+      'else process.exitCode = 1;',
       '',
     ].join('\n'),
     'utf8',
@@ -430,6 +431,10 @@ describe('pr-context-review Skill', () => {
       expect(res.status).toBe(3);
       expect((JSON.parse(res.stdout) as { error: string }).error).toBe('gh-missing');
       expect(fs.readFileSync(SCRIPT, 'utf8')).not.toMatch(/process\.env/);
+    });
+
+    it('has no hashbang, so the test import does not depend on Vite transforming a Node CLI on an LF or a CRLF checkout (it is always run as `node pr-context.mjs`)', () => {
+      expect(fs.readFileSync(SCRIPT, 'utf8').startsWith('#!')).toBe(false);
     });
 
     it('is read-only: no shell, no gh api, no comment, merge, approve or checkout in the script text', () => {

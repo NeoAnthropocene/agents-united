@@ -4,20 +4,25 @@
  * record, and verify each file's size and SHA-256 against the stack. Node 20+, built-ins only.
  *
  *   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
- *                        [--sheet <json>] [--hub-version <version>]
+ *                        [--sheet <json>] [--hub-version <version>] [--replace-mismatched]
  *
  * Files come from Hugging Face through `uvx --from huggingface_hub==<version> hf download` (the injected runner, an argument
  * array, a timeout). The script never passes or reads a token, never runs `hf auth login`, never installs uv, and refuses a
  * project path that is a link or outside the current folder. `--runtime` downloads the runtime build for this machine from the
- * GitHub release (the injected downloader) and unpacks it with the system `tar`. `--dry-run` prints the plan and touches nothing.
+ * GitHub release (the injected downloader), lists every member of the archive and refuses it whole when one could write outside
+ * the build folder (a link, a special file, an absolute path, a `..` segment), then unpacks it with `tar` or `unzip`.
+ * `--dry-run` prints the plan and touches nothing. A file already in the project that does not match the stack stops the run;
+ * `--replace-mismatched` deletes it and downloads it again. The 20 GB go-ahead counts what the project already holds for the
+ * modality (the manifest and the runtime markers) plus this run.
  * The package of an entry is `--package`, else the fit rules' pick when `--sheet` is given, else the entry's first package.
  *
- * Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify.
+ * Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify,
+ * 4 stopped part-way: some files were written; the message lists what was kept and what was removed.
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
-  isInside, isValidDate, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, pickEntry, planWrite, round2,
+  ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
+  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, pickEntry, planWrite, round2,
   runMain, setupMinutes, splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
 
@@ -38,18 +43,22 @@ const posix = file => file.replace(/\\/g, '/');
 const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
+const unique = items => [...new Set(items)];
+
 const HELP = `fetch-stack: download and verify the files of the picked option A entries.
 
   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
-                       [--sheet <json>] [--hub-version <version>]
+                       [--sheet <json>] [--hub-version <version>] [--replace-mismatched]
 
-Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify.
+A file already in the project that does not match the stack stops the run; --replace-mismatched deletes it and downloads it again.
+Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify,
+4 stopped part-way: some files were written; the message lists what was kept and what was removed.
 `;
 
-/** Whether a repository may be fetched for an entry: the maker's own, the audio.cpp mirror (sound), or an allowed owner. */
+/** Whether a repository may be fetched for an entry: the maker's own repository (exactly), the audio.cpp mirror (sound), or an allowed owner. */
 export function repoAllowed(repo, entry, modality) {
   const owner = ownerOf(repo);
-  if (owner === ownerOf(entry.maker)) return true;
+  if (String(repo).toLowerCase() === String(entry.maker).toLowerCase()) return true;
   if (modality === 'sound' && repo === SOUND_MIRROR) return true;
   return ALLOWED_OWNERS.includes(owner);
 }
@@ -163,6 +172,7 @@ export async function runCli(argv, deps) {
   if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
   const parsed = parseArgv(argv, {
     stack: 'value', project: 'value', entry: 'value', package: 'value', runtime: 'bool', 'dry-run': 'bool', sheet: 'value', 'hub-version': 'value',
+    'replace-mismatched': 'bool',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -209,6 +219,7 @@ export async function runCli(argv, deps) {
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
+    if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
     if (opts.runtime) {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
       const rtKey = `${chosen.runtime.id}\0${chosen.build.asset}`;
@@ -217,6 +228,7 @@ export async function runCli(argv, deps) {
     for (const file of chosen.pkg.files) {
       if (!REPO_RE.test(String(file.repo))) return refuse(`${entry.label}: file.repo is not a valid owner/repo`);
       if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
+      if (isPickle(file.path)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
       if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file });
@@ -226,9 +238,27 @@ export async function runCli(argv, deps) {
   const modelBytes = plan.reduce((sum, p) => sum + p.file.bytes, 0);
   const runtimeBytes = runtimePlans.reduce((sum, rp) => sum + buildBytes(rp.build), 0);
   const totalBytes = modelBytes + runtimeBytes;
-  if (totalBytes > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
+  // O2 over runs: what the project already holds for the modality (manifest files and recorded runtime archives) plus what this
+  // run adds that it does not hold yet. Fetching entries one at a time still meets the go-ahead.
+  const modelsDirEarly = path.join(project.abs, 'media', 'models', stack.modality);
+  const held = heldBytes(deps, project.abs, modelsDirEarly, stack);
+  if (held.error) return refuse(held.error);
+  const fileKey = f => `${f.repo}/${f.path}`;
+  const plannedAssets = runtimePlans.flatMap(rp => [rp.build, ...(rp.build.companion ? [rp.build.companion] : [])]);
+  // Everything held that this run does not touch, plus everything this run plans at its stack size (a replaced file counts at
+  // its new size, a held file is never counted twice).
+  const heldOther = held.bytes
+    - plan.reduce((sum, p) => sum + (held.files.get(fileKey(p.file)) ?? 0), 0)
+    - plannedAssets.reduce((sum, item) => sum + (held.assets.get(item.asset) ?? 0), 0);
+  const runningTotal = heldOther + modelBytes + runtimeBytes;
+  const adds = Math.max(0, runningTotal - held.bytes);
+  if (runningTotal > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
+    if (held.bytes > 0) {
+      return refuse(`O2: the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality} and this run adds ${round2(adds / 1e9)} GB, ${round2(runningTotal / 1e9)} GB in all, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
+    }
     return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
   }
+
   if (machine && Number.isFinite(machine.freeDiskGiB)) {
     const need = modelBytes * 1.2 + runtimeBytes;
     if (need / GIB > machine.freeDiskGiB) return refuse(`free disk is below the ${round2(need / GIB)} GiB these files need`);
@@ -244,6 +274,7 @@ export async function runCli(argv, deps) {
   ]);
   const summary = [
     `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
+    held.bytes > 0 ? `the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality}; with this run ${round2(runningTotal / 1e9)} GB` : null,
     ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path} (${p.file.bytes} bytes)`),
     ...runtimeLines,
   ].filter(Boolean).join('\n');
@@ -254,9 +285,9 @@ export async function runCli(argv, deps) {
 
   const uvxErr = checkExecutable(deps, 'uvx');
   if (uvxErr) return refuse(uvxErr);
-  if (runtimePlans.length) {
-    const tarErr = checkExecutable(deps, 'tar');
-    if (tarErr) return refuse(tarErr);
+  for (const tool of unique(runtimePlans.flatMap(rp => [rp.build, ...(rp.build.companion ? [rp.build.companion] : [])].map(item => unpackTool(rp.build.os, item.asset))))) {
+    const toolErr = checkExecutable(deps, tool);
+    if (toolErr) return refuse(toolErr);
   }
 
   // Verify every destination directory and file path is safe and unlinked before any external call.
@@ -274,6 +305,8 @@ export async function runCli(argv, deps) {
     if (rtRootErr) return refuse(rtRootErr);
     for (const { runtime, build } of runtimePlans) {
       const rtDir = path.join(rtRoot, runtime.id, runtime.tag, buildFolder(build));
+      const inner = linkInside(deps, rtDir);
+      if (inner) return refuse(`the runtime folder holds a link that points outside it (${cleanLabel(inner)}); nothing is unpacked over it`);
       for (const [target, label] of [
         [rtDir, 'runtime'],
         [path.join(rtDir, '.unpacked.json'), 'runtime marker'],
@@ -304,69 +337,229 @@ export async function runCli(argv, deps) {
     if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${SIGN_IN}`);
   }
 
-  // Downloads and verification.
-  const verified = [];
-  let downloaded = 0;
-  for (const { entry, file } of plan) {
+  // A file already in the project that does not match the stack stops the run before anything is written (D23), unless the user
+  // asked for it to be replaced.
+  const replace = opts['replace-mismatched'] === true;
+  const mismatch = (label, got, want) => failed(3, `${label} is already in the project but ${got.nonFile ? 'is not a regular file' : got.unreadable ? 'cannot be read' : `does not match the stack (${got.bytes !== want.bytes ? 'size' : 'sha256'})`}; it was left as it is. Run again with --replace-mismatched to delete it and download it again`);
+  const isMatch = (got, want) => Boolean(got && !got.nonFile && !got.unreadable && got.bytes === want.bytes && got.sha256 === want.sha256.toLowerCase());
+  const cachedModels = new Map();
+  for (const { file } of plan) {
     const target = path.join(modelsDir, ...file.path.split('/'));
     const existing = await hashIfThere(deps, target);
     if (existing?.link) return refuse(`${file.path} is a link; links are not followed`);
-    if (existing && existing.bytes === file.bytes && existing.sha256 === file.sha256.toLowerCase()) {
+    const matches = isMatch(existing, file);
+    if (existing && !matches && (!replace || existing.nonFile)) return mismatch(file.path, existing, file);
+    cachedModels.set(target, { existing, matches });
+  }
+  for (const { runtime, build } of runtimePlans) {
+    const dir = path.join(project.abs, 'media', 'runtimes', runtime.id, runtime.tag, buildFolder(build));
+    for (const item of [build, ...(build.companion ? [build.companion] : [])]) {
+      const have = await hashIfThere(deps, path.join(dir, item.asset));
+      if (have?.link) return refuse(`${item.asset} is a link; links are not followed`);
+      if (have && !isMatch(have, item) && (!replace || have.nonFile)) return mismatch(item.asset, have, item);
+    }
+  }
+
+  // Downloads and verification. From the first write on, a stop is exit 4 and says what was kept and what was removed.
+  const verified = [];
+  const kept = [];
+  const removed = [];
+  let downloaded = 0;
+  let wrote = false;
+  const writeManifest = () => {
+    const manifestFile = path.join(modelsDir, 'manifest.json');
+    const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
+    if (manifestPlan.error) return { error: manifestPlan.error };
+    const keep = held.manifestFiles.filter(f => !verified.some(v => v.repo === f.repo && v.path === f.path));
+    const manifest = { schema: MANIFEST_SCHEMA, modality: stack.modality, files: [...keep, ...verified] };
+    try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
+      return { error: `could not write the manifest (${error?.code ?? 'error'})` };
+    }
+    return { rel: manifestPlan.rel };
+  };
+  const stop = reason => {
+    if (!wrote && !kept.length && !removed.length) return refuse(reason);
+    if (verified.length) writeManifest();
+    return failed(4, `stopped after writing: ${reason}\nkept (verified): ${kept.length ? kept.join(', ') : 'none'}\nremoved: ${removed.length ? removed.join(', ') : 'none'}`);
+  };
+  const failedAfter = message => {
+    return failed(3, kept.length ? `${message}\nkept (verified): ${kept.join(', ')}` : message);
+  };
+  for (const { entry, file } of plan) {
+    const target = path.join(modelsDir, ...file.path.split('/'));
+    const { existing, matches } = cachedModels.get(target);
+    if (matches) {
       verified.push({ entry: entry.id, ...pickFile(file) });
       continue;
     }
-    if (existing) { try { deps.unlink(target); } catch { /* the download below reports a problem */ } }
+    if (existing) {
+      try { deps.unlink(target); } catch { return failedAfter(`could not delete the mismatched ${file.path}`); }
+      wrote = true;
+      removed.push(`${file.path} (did not match, replaced on request)`);
+    }
+    wrote = true; // hf download may create folders or partial files even when it fails
     const run = await deps.run('uvx', ['--from', `huggingface_hub==${hubVersion}`, 'hf', 'download', file.repo, file.path, '--revision', file.revision, '--local-dir', modelsDir], { timeoutMs: DOWNLOAD_TIMEOUT_MS });
-    if (run?.status === 'refused') return refuse(run.reason || 'uvx was refused');
-    if (run?.status !== 'ok' || run.code !== 0) return failed(3, `the download of ${file.path} did not complete (${run?.status ?? 'error'}); nothing else was fetched`);
+    if (run?.status === 'refused') return stop(run.reason || 'uvx was refused');
+    if (run?.status !== 'ok' || run.code !== 0) return failedAfter(`the download of ${file.path} did not complete (${run?.status ?? 'error'}); nothing else was fetched`);
     downloaded += 1;
     const got = await hashIfThere(deps, target);
-    if (got?.link) return refuse(`${file.path} is a link; links are not followed`);
+    if (got?.link) {
+      try { deps.unlink(target); removed.push(`${file.path} (a link)`); } catch { /* reported below */ }
+      return stop(`${file.path} arrived as a link; links are not followed`);
+    }
     if (!got || got.bytes !== file.bytes || got.sha256 !== file.sha256.toLowerCase()) {
       try { deps.unlink(target); } catch { /* already gone */ }
-      return failed(3, `snapshot broken: ${file.path} does not match the stack (${got ? (got.bytes !== file.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`);
+      return failedAfter(`snapshot broken: ${file.path} does not match the stack (${got ? (got.bytes !== file.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`);
     }
     verified.push({ entry: entry.id, ...pickFile(file) });
+    kept.push(file.path);
   }
 
   let runtimeDone = false;
   for (const runtimePlan of runtimePlans) {
-    const done = await fetchRuntime(deps, project.abs, runtimePlan);
-    if (done.refused) return refuse(done.error);
-    if (done.error) return failed(3, done.error);
+    const done = await fetchRuntime(deps, project.abs, runtimePlan, { replace });
+    if (done.wrote) wrote = true;
+    kept.push(...(done.kept ?? []));
+    removed.push(...(done.removed ?? []));
+    if (done.refused) return stop(done.error);
+    if (done.error) {
+      if (verified.length) writeManifest();
+      return failedAfter(done.error);
+    }
     if (done.fetched) runtimeDone = true;
   }
 
   if (downloaded === 0 && !runtimeDone && deps.readText(path.join(modelsDir, 'manifest.json')) !== null) {
     return { code: 1, out: 'nothing to do: every file is already present and verified\n', err: '' };
   }
-  const manifestFile = path.join(modelsDir, 'manifest.json');
-  const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
-  if (manifestPlan.error) return failed(3, manifestPlan.error);
-  const manifest = { schema: MANIFEST_SCHEMA, modality: stack.modality, files: verified };
-  try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
-    return failed(3, `could not write the manifest (${error?.code ?? 'error'})`);
+  const written = writeManifest();
+  if (written.error) return failedAfter(written.error);
+  return { code: 0, out: `done: ${verified.length} file(s) verified (${downloaded} downloaded), manifest ${written.rel}\n`, err: '' };
+}
+
+/**
+ * What the project already holds for the stack's modality: the files its manifest records and the runtime archives its markers
+ * record for this stack's builds. Read-only; an unreadable manifest counts as nothing held.
+ */
+function heldBytes(deps, projectAbs, modelsDir, stack) {
+  const files = new Map();
+  const assets = new Map();
+  let manifestFiles = [];
+  const manifestErr = checkSafePath(deps, projectAbs, path.join(modelsDir, 'manifest.json'), 'manifest');
+  if (manifestErr) return { error: manifestErr };
+  try {
+    const parsed = parseJson(deps.readText(path.join(modelsDir, 'manifest.json')) ?? '');
+    if (parsed?.schema === MANIFEST_SCHEMA && parsed.modality === stack.modality && Array.isArray(parsed.files)) {
+      manifestFiles = parsed.files.filter(f => f && typeof f.repo === 'string' && typeof f.path === 'string' && Number.isSafeInteger(f.bytes) && f.bytes >= 0);
+    }
+  } catch { manifestFiles = []; }
+  for (const f of manifestFiles) files.set(`${f.repo}/${f.path}`, f.bytes);
+  // A verified file kept after a stop (exit 3 writes no manifest) still counts: any stack file at its pinned size is held.
+  for (const f of stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages ?? []).flatMap(p => p.files ?? [])) {
+    const key = `${f.repo}/${f.path}`;
+    if (files.has(key) || typeof f.path !== 'string' || !safeRelative(f.path)) continue;
+    const target = path.join(modelsDir, ...f.path.split('/'));
+    if (checkSafePath(deps, projectAbs, target, f.path)) continue;
+    try {
+      const st = deps.lstat(target);
+      if (st.isFile() && st.size === f.bytes) files.set(key, f.bytes);
+    } catch { /* not there */ }
   }
-  return { code: 0, out: `done: ${verified.length} file(s) verified (${downloaded} downloaded), manifest ${manifestPlan.rel}\n`, err: '' };
+  for (const runtime of stack.runtimes) {
+    for (const build of runtime.builds ?? []) {
+      const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag, buildFolder(build));
+      const markerFile = path.join(dir, '.unpacked.json');
+      const markerErr = checkSafePath(deps, projectAbs, markerFile, 'runtime marker');
+      if (markerErr) return { error: markerErr };
+      let marker = null;
+      try { marker = parseJson(deps.readText(markerFile) ?? ''); } catch { marker = null; }
+      for (const item of [build, ...(build.companion ? [build.companion] : [])]) {
+        if (marker?.schema === UNPACKED_SCHEMA && marker.assets?.[item.asset] === item.sha256.toLowerCase()) { assets.set(item.asset, item.bytes); continue; }
+        // A verified archive kept after a stop has no marker yet: it counts when a regular file of its size is there.
+        try {
+          const st = deps.lstat(path.join(dir, item.asset));
+          if (st.isFile() && st.size === item.bytes) assets.set(item.asset, item.bytes);
+        } catch { /* not there */ }
+      }
+    }
+  }
+  const bytes = [...files.values(), ...assets.values()].reduce((a, b) => a + b, 0);
+  return { files, assets, bytes, manifestFiles };
+}
+
+/**
+ * The first link below `dir` that resolves outside it, or cannot be resolved (a relative path), or null. Links inside the folder
+ * (library links an earlier safe unpack wrote) pass; links are not entered; a tree deeper than 32 levels fails closed.
+ */
+function linkInside(deps, dir) {
+  let root;
+  try { root = deps.realpath(dir); } catch { return null; }
+  const walk = (abs, rel, depth) => {
+    if (depth > 32) return `${rel} (too deep to check)`;
+    let names;
+    try { names = deps.readDir(abs); } catch { return null; }
+    for (const name of names) {
+      const child = path.join(abs, name);
+      const childRel = rel ? `${rel}/${name}` : name;
+      let st;
+      try { st = deps.lstat(child); } catch { continue; }
+      if (st.isSymbolicLink()) {
+        let real = null;
+        try { real = deps.realpath(child); } catch { real = null; }
+        if (!real || !isInside(root, real)) return childRel;
+        continue;
+      }
+      if (st.isDirectory()) {
+        const found = walk(child, childRel, depth + 1);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return walk(dir, '', 0);
 }
 
 const pickFile = f => ({ repo: f.repo, revision: f.revision, path: f.path, bytes: f.bytes, sha256: f.sha256.toLowerCase() });
 
+/** `null` only when the file is absent; `{ link }`, `{ nonFile }` or `{ unreadable }` otherwise, or its size and SHA-256. */
 async function hashIfThere(deps, file) {
   let st;
-  try { st = deps.lstat(file); } catch { return null; }
+  try { st = deps.lstat(file); } catch (error) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || !error?.code ? null : { unreadable: true }; }
   if (st.isSymbolicLink()) return { link: true };
-  if (!st.isFile()) return null;
-  try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return null; }
+  if (!st.isFile()) return { nonFile: true };
+  try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return { unreadable: true }; }
 }
 
-/** Download the runtime build (and companion), verify each, unpack with `tar`, and record `.unpacked.json`. */
+/** The first member that an existing link in `dir` would redirect (a link on the member's own path or on a folder above it). */
+function writesThroughExisting(deps, dir, members) {
+  for (const m of members ?? []) {
+    const segs = String(m.name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
+    let cursor = dir;
+    for (const seg of segs) {
+      cursor = path.join(cursor, seg);
+      let st = null;
+      try { st = deps.lstat(cursor); } catch { break; }
+      if (st.isSymbolicLink()) return m.name;
+    }
+  }
+  return null;
+}
+
+/**
+ * The unpacker for an archive of a build: GNU tar on Linux cannot read a zip, so a Linux zip goes to `unzip`; Windows (System32
+ * bsdtar) and macOS (bsdtar) read zip with `tar`. The build was chosen for this computer, so its `os` is this computer's.
+ */
+export function unpackTool(os, asset) {
+  return /\.zip$/i.test(asset) && os === 'linux' ? 'unzip' : 'tar';
+}
+
+/** Download the runtime build (and companion), verify each, unpack with `tar` or `unzip`, and record `.unpacked.json`. */
 /** One folder per build, named by its asset without the archive extension, so two builds never unpack over each other. */
 function buildFolder(build) {
   return build.asset.replace(/.(zip|tar.gz|tgz|tar.xz)$/i, '');
 }
 
-async function fetchRuntime(deps, projectAbs, { runtime, build }) {
+async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = false } = {}) {
   const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag, buildFolder(build));
   const markerFile = path.join(dir, '.unpacked.json');
   let assetsState = {};
@@ -381,49 +574,76 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }) {
   } catch { assetsState = {}; }
 
   let fetched = false;
+  let wrote = false;
+  const kept = [];
+  const removed = [];
+  const lister = deps.listArchive ?? listArchive;
   const items = [build, ...(build.companion ? [build.companion] : [])];
   for (const item of items) {
     const archive = path.join(dir, item.asset);
     const part = `${archive}.part`;
     const wantSha = item.sha256.toLowerCase();
     const have = await hashIfThere(deps, archive);
-    if (have?.link) return { refused: true, error: `${item.asset} is a link; links are not followed` };
+    if (have?.link) return { refused: true, error: `${item.asset} is a link; links are not followed`, kept, removed };
     const archiveReady = Boolean(have && have.bytes === item.bytes && have.sha256 === wantSha);
     if (archiveReady && assetsState[item.asset] === wantSha) continue;
 
     if (!archiveReady) {
-      if (have) { try { deps.unlink(archive); } catch { /* the download reports a problem */ } }
+      if (have) {
+        if (!replace) return { error: `${item.asset} is already in the project but does not match the stack; it was left as it is. Run again with --replace-mismatched to delete it and download it again`, kept, removed };
+        try { deps.unlink(archive); wrote = true; removed.push(`${item.asset} (did not match, replaced on request)`); } catch { return { error: `could not delete the mismatched ${item.asset}`, kept, removed, wrote }; }
+      }
       try {
         const pst = deps.lstat(part);
-        if (pst.isSymbolicLink()) return { refused: true, error: `${item.asset}.part is a link; links are not followed` };
+        if (pst.isSymbolicLink()) return { refused: true, error: `${item.asset}.part is a link; links are not followed`, kept, removed };
         deps.unlink(part);
       } catch { /* not there */ }
       deps.mkdir(dir);
+      wrote = true;
       const url = `https://github.com/${runtime.name}/releases/download/${runtime.tag}/${item.asset}`;
       try { await deps.download(url, part); } catch {
         try { deps.unlink(part); } catch { /* already gone */ }
-        return { error: `the runtime download did not complete (${item.asset})` };
+        return { error: `the runtime download did not complete (${item.asset})`, kept, removed };
       }
       const got = await hashIfThere(deps, part);
-      if (got?.link) return { refused: true, error: `${item.asset}.part is a link; links are not followed` };
+      if (got?.link) return { refused: true, error: `${item.asset}.part is a link; links are not followed`, kept, removed };
       if (!got || got.bytes !== item.bytes || got.sha256 !== wantSha) {
         try { deps.unlink(part); } catch { /* already gone */ }
-        return { error: `snapshot broken: ${item.asset} does not match the stack (${got ? (got.bytes !== item.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead` };
+        return { error: `snapshot broken: ${item.asset} does not match the stack (${got ? (got.bytes !== item.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`, kept, removed };
       }
       try { deps.rename(part, archive); } catch {
         try { deps.unlink(part); } catch { /* already gone */ }
-        return { error: `could not write ${item.asset}` };
+        return { error: `could not write ${item.asset}`, kept, removed };
       }
+      kept.push(item.asset);
     }
 
-    const tar = await deps.run('tar', ['-xf', archive, '-C', dir], { timeoutMs: UNPACK_TIMEOUT_MS });
-    if (tar?.status === 'refused') return { refused: true, error: tar.reason || 'tar was refused' };
-    if (tar?.status !== 'ok' || tar.code !== 0) return { error: `unpacking ${item.asset} did not complete` };
+    // List before unpacking: one unsafe member refuses the whole archive, which is deleted; nothing is unpacked (finding 1).
+    const listed = await lister(archive);
+    const through = listed?.error ? null : writesThroughExisting(deps, dir, listed?.members);
+    const outside = linkInside(deps, dir);
+    const problem = listed?.error ? `could not be listed (${listed.error})`
+      : archiveProblem(listed?.members) ?? (through ? `${cleanLabel(through)} would be written through a link already in the folder` : null)
+        ?? (outside ? `the folder holds a link that points outside it (${cleanLabel(outside)})` : null);
+    if (problem) {
+      try { deps.unlink(archive); wrote = true; } catch { /* reported in the message */ }
+      const at = kept.indexOf(item.asset);
+      if (at >= 0) kept.splice(at, 1);
+      removed.push(`${item.asset} (unsafe)`);
+      return { error: `${item.asset} holds an unsafe member (${problem}); the archive was removed and nothing was unpacked`, kept, removed, wrote };
+    }
+
+    const tool = unpackTool(build.os, item.asset);
+    const args = tool === 'unzip' ? ['-q', '-o', archive, '-d', dir] : ['-xf', archive, '-C', dir];
+    const tar = await deps.run(tool, args, { timeoutMs: UNPACK_TIMEOUT_MS });
+    if (tar?.status === 'refused') return { refused: true, error: `${tar.reason || `${tool} was refused`}; nothing was unpacked from ${item.asset}`, kept, removed, wrote };
+    wrote = true;
+    if (tar?.status !== 'ok' || tar.code !== 0) return { error: `unpacking ${item.asset} did not complete`, kept, removed, wrote };
     assetsState[item.asset] = wantSha;
     writeAtomic(deps, markerFile, `${JSON.stringify({ schema: UNPACKED_SCHEMA, assets: assetsState }, null, 2)}\n`);
     fetched = true;
   }
-  return { fetched };
+  return { fetched, kept, removed, wrote };
 }
 
 runMain(import.meta.url, runCli);
