@@ -316,7 +316,8 @@ export async function runCli(argv, deps) {
     for (const { runtime, build } of runtimePlans) {
       const rtDir = path.join(rtRoot, runtime.id, runtime.tag, buildFolder(build));
       const inner = linkInside(deps, rtDir);
-      if (inner) return refuse(`the runtime folder holds a link that points outside it (${cleanLabel(inner)}); nothing is unpacked over it`);
+      if (inner.error) return refuse(inner.error);
+      if (inner.link) return refuse(`the runtime folder holds a link that points outside it (${cleanLabel(inner.link)}); nothing is unpacked over it`);
       for (const [target, label] of [
         [rtDir, 'runtime'],
         [path.join(rtDir, '.unpacked.json'), 'runtime marker'],
@@ -503,70 +504,104 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
   return { files, assets, bytes, manifestFiles, manifestValid };
 }
 
-/** Where a link points, as a path relative to the folder the link is in with forward slashes (a junction is stored absolute); null when it cannot be read. */
-function linkTarget(deps, link, folder) {
-  const raw = deps.readLink?.(link);
-  if (typeof raw !== 'string' || raw === '') return null;
-  const rel = path.isAbsolute(raw) ? path.relative(folder, (raw.startsWith('\\\\?\\') ? raw.slice(4) : raw)) : raw;
-  return posix(rel).replace(/\/+$/, '');
+/** Where a link points relative to its containing folder; absolute junctions retain component order. */
+function linkTarget(deps, link, rootDir, linkName) {
+  let raw;
+  try { raw = deps.readLink?.(link); } catch { return { error: 'could not read an existing link target' }; }
+  if (typeof raw !== 'string' || raw === '') return { error: 'could not read an existing link target' };
+  const extendedPrefix = raw.startsWith('\\\\?\\') || raw.startsWith('\\??\\');
+  const target = extendedPrefix ? raw.slice(4) : raw;
+  if (path.win32.isAbsolute(target) || path.isAbsolute(target)) {
+    const base = path.resolve(rootDir);
+    const root = path.win32.parse(base).root;
+    if (!root || path.win32.parse(target).root !== root) return { error: 'an existing absolute link target is not a plain in-folder path' };
+    const components = value => posix(value.slice(root.length)).split('/').filter(part => part !== '' && part !== '.');
+    const baseParts = components(base);
+    const targetParts = components(target);
+    if (targetParts.length < baseParts.length || baseParts.some((part, i) => targetParts[i] !== part)) {
+      return { error: 'an existing absolute link target is not a plain in-folder path' };
+    }
+    const relativeParts = targetParts.slice(baseParts.length);
+    const parentParts = linkName.split('/').slice(0, -1).filter(Boolean);
+    if (relativeParts.length === parentParts.length && relativeParts.every((part, i) => part === parentParts[i])) return { target: '.' };
+    const relative = [...parentParts.map(() => '..'), ...relativeParts].join('/');
+    return { target: relative || '.' };
+  }
+  const relative = posix(raw).replace(/\/+$/, '');
+  return { target: relative || '.' };
 }
 
-/** The links already below `dir` (not entered), as `{ name, target }` relative to it with forward slashes; a tree deeper than 32 levels is not listed past that. */
+/** Existing paths and links under `dir`; any incomplete scan is an error rather than an empty result. */
 function linksIn(deps, dir) {
   const found = [];
-  const walk = (abs, rel, depth) => {
-    if (depth > 32) return;
+  const stack = [{ abs: dir, rel: '', depth: 0 }];
+  let work = 0;
+  while (stack.length) {
+    const { abs, rel, depth } = stack.pop();
     let names;
-    try { names = deps.readDir(abs); } catch { return; }
+    try { names = deps.readDir(abs); } catch { return { links: found, error: `could not be listed: existing directory (${cleanLabel(rel || '.')})` }; }
     for (const name of names) {
+      if (++work > 10000) return { links: found, error: 'existing path scan exceeds the work limit' };
       const child = path.join(abs, name);
       const childRel = rel ? `${rel}/${name}` : name;
       let st;
-      try { st = deps.lstat(child); } catch { continue; }
-      if (st.isSymbolicLink()) found.push({ name: childRel, target: linkTarget(deps, child, abs) });
-      else if (st.isDirectory()) walk(child, childRel, depth + 1);
+      try { st = deps.lstat(child); } catch (error) {
+        if (error?.code === 'ENOENT') continue;
+        return { links: found, error: `could not inspect an existing path (${cleanLabel(childRel)})` };
+      }
+      if (st.isSymbolicLink()) {
+        const target = linkTarget(deps, child, dir, childRel);
+        if (target.error) return { links: found, error: `${target.error} (${cleanLabel(childRel)})` };
+        found.push({ name: childRel, target: target.target });
+      } else {
+        found.push({ name: childRel });
+        if (st.isDirectory()) {
+          if (depth >= 32) return { links: found, error: 'existing directory scan exceeds the depth limit' };
+          stack.push({ abs: child, rel: childRel, depth: depth + 1 });
+        }
+      }
     }
-  };
-  walk(dir, '', 0);
-  return found;
+  }
+  return { links: found, error: null };
 }
 
-/**
- * The first link below `dir` that resolves outside it, or cannot be resolved (a relative path), or null. Links inside the folder
- * (library links an earlier safe unpack wrote) pass; links are not entered; a tree deeper than 32 levels fails closed.
- */
+/** Scan existing links: outside links or an incomplete inspection fail closed; links are never entered. */
 function linkInside(deps, dir) {
   let root;
-  try { root = deps.realpath(dir); } catch { return null; }
-  const walk = (abs, rel, depth) => {
-    if (depth > 32) return `${rel} (too deep to check)`;
+  try { root = deps.realpath(dir); } catch (error) {
+    if (error?.code === 'ENOENT') return { link: null, error: null };
+    return { link: null, error: 'could not resolve the runtime folder for link inspection' };
+  }
+  const stack = [{ abs: dir, rel: '', depth: 0 }];
+  let work = 0;
+  while (stack.length) {
+    const { abs, rel, depth } = stack.pop();
     let names;
-    try { names = deps.readDir(abs); } catch { return null; }
+    try { names = deps.readDir(abs); } catch { return { link: null, error: `could not be listed: existing directory (${cleanLabel(rel || '.')})` }; }
     for (const name of names) {
+      if (++work > 10000) return { link: null, error: 'existing link scan exceeds the work limit' };
       const child = path.join(abs, name);
       const childRel = rel ? `${rel}/${name}` : name;
       let st;
-      try { st = deps.lstat(child); } catch { continue; }
+      try { st = deps.lstat(child); } catch (error) {
+        if (error?.code === 'ENOENT') continue;
+        return { link: null, error: `could not inspect an existing path (${cleanLabel(childRel)})` };
+      }
       if (st.isSymbolicLink()) {
         let real = null;
-        let dangling = false;
-        try { real = deps.realpath(child); } catch (error) { dangling = error?.code === 'ENOENT'; }
-        if (real && isInside(root, real)) continue;
-        // A link whose target is not there yet (the other archive of the build brings it) passes when its target stays inside the folder by name;
-        // archiveProblem then resolves chains and cycles over these links together with the incoming ones.
-        const target = dangling ? linkTarget(deps, child, abs) : null;
-        const lexical = target ? path.relative(dir, path.resolve(abs, target)) : null;
-        if (lexical !== null && lexical !== '..' && !lexical.startsWith(`..${path.sep}`) && !path.isAbsolute(lexical)) continue;
-        return childRel;
+        try { real = deps.realpath(child); } catch (error) {
+          if (error?.code === 'ENOENT') continue;
+          return { link: null, error: `could not resolve an existing link (${cleanLabel(childRel)})` };
+        }
+        if (!isInside(root, real)) return { link: childRel, error: null };
       }
-      if (st.isDirectory()) {
-        const found = walk(child, childRel, depth + 1);
-        if (found) return found;
+      if (st.isDirectory() && !st.isSymbolicLink()) {
+        if (depth >= 32) return { link: null, error: 'existing directory scan exceeds the depth limit' };
+        stack.push({ abs: child, rel: childRel, depth: depth + 1 });
       }
     }
-    return null;
-  };
-  return walk(dir, '', 0);
+  }
+  return { link: null, error: null };
 }
 
 /** A manifest row: the stack's file plus its `target` (the path under media/models/<modality>, forward slashes). */
@@ -586,7 +621,7 @@ const sameRows = (a, b) => a.length === b.length && canonical(a.map(canonical).s
 /** `null` only when the file is absent; `{ link }`, `{ nonFile }` or `{ unreadable }` otherwise, or its size and SHA-256. */
 async function hashIfThere(deps, file) {
   let st;
-  try { st = deps.lstat(file); } catch (error) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || !error?.code ? null : { unreadable: true }; }
+  try { st = deps.lstat(file); } catch (error) { return error?.code === 'ENOENT' ? null : { unreadable: true }; }
   if (st.isSymbolicLink()) return { link: true };
   if (!st.isFile()) return { nonFile: true };
   try { const h = await deps.hashFile(file); return { bytes: h.bytes, sha256: String(h.sha256).toLowerCase() }; } catch { return { unreadable: true }; }
@@ -600,11 +635,14 @@ function writesThroughExisting(deps, dir, members) {
     for (const seg of segs) {
       cursor = path.join(cursor, seg);
       let st = null;
-      try { st = deps.lstat(cursor); } catch { break; }
-      if (st.isSymbolicLink()) return m.name;
+      try { st = deps.lstat(cursor); } catch (error) {
+        if (error?.code === 'ENOENT') break;
+        return { member: null, error: `could not inspect an existing path while checking ${cleanLabel(m.name)}` };
+      }
+      if (st.isSymbolicLink()) return { member: m.name, error: null };
     }
   }
-  return null;
+  return { member: null, error: null };
 }
 
 /** The first incoming symbolic link that would replace a folder already in `dir` (tar would not replace a folder with a link, and which of them wins is not the same everywhere). */
@@ -613,10 +651,13 @@ function linkOverFolder(deps, dir, members) {
     if (m.type !== 'symbolic link') continue;
     const segs = String(m.name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
     try {
-      if (deps.lstat(path.join(dir, ...segs)).isDirectory()) return m.name;
-    } catch { /* not there */ }
+      if (deps.lstat(path.join(dir, ...segs)).isDirectory()) return { member: m.name, error: null };
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue;
+      return { member: null, error: `could not inspect an existing path while checking ${cleanLabel(m.name)}` };
+    }
   }
-  return null;
+  return { member: null, error: null };
 }
 
 /**
@@ -659,6 +700,7 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
     const wantSha = item.sha256.toLowerCase();
     const have = await hashIfThere(deps, archive);
     if (have?.link) return { refused: true, error: `${item.asset} is a link; links are not followed`, kept, removed, wrote };
+    if (have?.unreadable) return { refused: true, error: `could not inspect ${item.asset}`, kept, removed, wrote };
     const archiveReady = Boolean(have && have.bytes === item.bytes && have.sha256 === wantSha);
     if (archiveReady && assetsState[item.asset] === wantSha) continue;
 
@@ -667,11 +709,16 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
         if (!replace) return { error: `${item.asset} is already in the project but does not match the stack; it was left as it is. Run again with --replace-mismatched to delete it and download it again`, kept, removed, wrote };
         try { deps.unlink(archive); wrote = true; removed.push(`${item.asset} (did not match, replaced on request)`); } catch { return { error: `could not delete the mismatched ${item.asset}`, kept, removed, wrote }; }
       }
+      let partStat = null;
       try {
-        const pst = deps.lstat(part);
-        if (pst.isSymbolicLink()) return { refused: true, error: `${item.asset}.part is a link; links are not followed`, kept, removed, wrote };
-        deps.unlink(part);
-      } catch { /* not there */ }
+        partStat = deps.lstat(part);
+      } catch (error) {
+        if (error?.code !== 'ENOENT') return { refused: true, error: `could not inspect ${item.asset}.part`, kept, removed, wrote };
+      }
+      if (partStat?.isSymbolicLink()) return { refused: true, error: `${item.asset}.part is a link; links are not followed`, kept, removed, wrote };
+      if (partStat) {
+        try { deps.unlink(part); } catch { return { error: `could not delete ${item.asset}.part`, kept, removed, wrote }; }
+      }
       deps.mkdir(dir);
       wrote = true;
       const url = `https://github.com/${runtime.name}/releases/download/${runtime.tag}/${item.asset}`;
@@ -681,6 +728,7 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
       }
       const got = await hashIfThere(deps, part);
       if (got?.link) return { refused: true, error: `${item.asset}.part is a link; links are not followed`, kept, removed, wrote };
+      if (got?.unreadable) return { refused: true, error: `could not inspect ${item.asset}.part`, kept, removed, wrote };
       if (!got || got.bytes !== item.bytes || got.sha256 !== wantSha) {
         try { deps.unlink(part); } catch { /* already gone */ }
         return { error: `snapshot broken: ${item.asset} does not match the stack (${got ? (got.bytes !== item.bytes ? 'size' : 'sha256') : 'missing'}); re-read with hf-fit --refresh and tell the lead`, kept, removed, wrote };
@@ -696,12 +744,13 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
     const listed = await lister(archive);
     const through = listed?.error ? null : writesThroughExisting(deps, dir, listed?.members);
     const overFolder = listed?.error ? null : linkOverFolder(deps, dir, listed?.members);
-    const existingLinks = linksIn(deps, dir);
+    const existing = linksIn(deps, dir);
     const outside = linkInside(deps, dir);
     const problem = listed?.error ? `could not be listed (${listed.error})`
-      : archiveProblem(listed?.members, existingLinks) ?? (through ? `${cleanLabel(through)} would be written through a link already in the folder` : null)
-        ?? (overFolder ? `${cleanLabel(overFolder)} is a link over a folder already there` : null)
-        ?? (outside ? `the folder holds a link that points outside it (${cleanLabel(outside)})` : null);
+      : existing.error ?? outside.error ?? through?.error ?? overFolder?.error
+        ?? archiveProblem(listed?.members, existing.links) ?? (through?.member ? `${cleanLabel(through.member)} would be written through a link already in the folder` : null)
+          ?? (overFolder?.member ? `${cleanLabel(overFolder.member)} is a link over a folder already there` : null)
+          ?? (outside.link ? `the folder holds a link that points outside it (${cleanLabel(outside.link)})` : null);
     if (problem) {
       // A refusal, so the run ends through the write-aware stop (exit 4 with what was kept and removed); a removal is recorded only when it happened.
       let gone = false;

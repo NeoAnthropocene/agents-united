@@ -743,14 +743,15 @@ export function fsDeps() {
 // ------------------------------------------------------------------------------------------------ archive listing
 
 /**
- * Why one archive member could write outside the build folder, or null when its path is plain and relative. Backslashes count as
- * separators (Windows tools read them so); `.` segments are harmless; a trailing dot or space is a Windows alias and is refused.
+ * Why one archive member could write outside the build folder, or null when its path is plain and relative. Backslashes are
+ * refused; `.` segments are harmless; a trailing dot or space is a Windows alias and is refused.
  */
 export function memberProblem(member) {
   const name = String(member?.name ?? '');
   if (!['file', 'dir', 'symbolic link', 'hard link'].includes(member?.type)) return `${cleanLabel(name)} is a ${member?.type ?? 'member of unknown type'}`;
   if (name === '' || /[\x00-\x1f]/.test(name)) return 'a member has an empty or unreadable name';
-  const p = name.replace(/\\/g, '/');
+  if (name.includes('\\')) return `${cleanLabel(name)} contains a backslash`;
+  const p = name;
   if (p.startsWith('/') || /^[A-Za-z]:/.test(p)) return `${cleanLabel(name)} is an absolute path`;
   const segs = p.split('/').filter((s, i, all) => !(s === '' && i === all.length - 1));
   if (segs.some(s => s === '..')) return `${cleanLabel(name)} climbs out of the folder`;
@@ -762,32 +763,56 @@ export function memberProblem(member) {
 
 /** A member path as plain segments ("./a//b/" -> ["a", "b"]). */
 const memberSegments = name => String(name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
-/** Paths compare without case: Windows and macOS file systems usually ignore it. */
+/** Folded paths detect name collisions only; actual link resolution uses exact spellings. */
 const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
 
 /**
  * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
  * A link passes only when it cannot make anything land outside the build folder:
  * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
- *   folder once every link on its way is followed (a chain of links is fine, a cycle is not), and its own path holds no backslash;
- * - no member is written through a symbolic link (compared without case);
+ *   folder once every link on its way is followed (a chain of links is fine, a cycle is not);
+ * - no member is written through a symbolic link;
  * - a hard link names a regular file listed before it, spelled exactly (case included);
  * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
- * `existingLinks` are the links already on disk in the build folder (`{ name, target }`, relative to it); they join the link graph, so
- * a chain may run across archives and an existing link that the incoming links would turn outside the folder refuses the archive.
+ * `existingLinks` contains paths already on disk (`{ name, target? }`, with targets relative to each link's parent); these detect
+ * target spelling aliases and known links join the graph, so an existing escape route refuses the archive.
  */
 export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
   const files = new Set();
   const placed = new Map();
   const symlinks = [];
+  const knownNamesByFold = new Map();
+  const collisionNamesByFold = new Map();
+  const registerName = (segs, display) => {
+    for (let i = 1; i <= segs.length; i += 1) {
+      const exact = segs.slice(0, i).join('/');
+      const folded = foldKey(segs.slice(0, i));
+      const earlier = collisionNamesByFold.get(folded);
+      if (earlier && earlier !== exact) return `${cleanLabel(display)} collides with ${cleanLabel(earlier)} by spelling`;
+      collisionNamesByFold.set(folded, exact);
+      if (!knownNamesByFold.has(folded)) knownNamesByFold.set(folded, new Set());
+      knownNamesByFold.get(folded).add(exact);
+    }
+    return null;
+  };
+  const rememberName = segs => {
+    for (let i = 1; i <= segs.length; i += 1) {
+      const exact = segs.slice(0, i).join('/');
+      const folded = foldKey(segs.slice(0, i));
+      if (!knownNamesByFold.has(folded)) knownNamesByFold.set(folded, new Set());
+      knownNamesByFold.get(folded).add(exact);
+    }
+  };
   for (const m of members) {
     const problem = memberProblem(m);
     if (problem) return problem;
     const segs = memberSegments(m.name);
     const exact = segs.join('/');
     const slot = foldKey(segs);
+    const alias = registerName(segs, m.name);
+    if (alias) return alias;
     const before = placed.get(slot);
     if (before && !(before.type === 'dir' && m.type === 'dir' && before.exact === exact)) return `${cleanLabel(m.name)} lands on the same place as an earlier member`;
     placed.set(slot, { type: m.type, exact });
@@ -803,45 +828,89 @@ export function archiveProblem(members, existingLinks = []) {
       if (!files.has(parts.join('/'))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
       continue;
     }
-    if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
-    symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
+    symlinks.push({ name: m.name, key: exact, parent: segs.slice(0, -1), parts });
   }
-  // The combined link graph: the links already in the folder and the archive's own. Each link is resolved component by component,
-  // following any link on the way (a chain such as libfoo.so -> libfoo.so.1 -> libfoo.so.1.2 or a versioned framework is fine), and
-  // must end inside the folder; a cycle or a step above the folder refuses the archive.
+  for (const l of existingLinks) {
+    if (typeof l?.name !== 'string') continue;
+    const problem = memberProblem({ name: l.name, type: 'file' });
+    if (problem) return `an existing path ${problem}`;
+    const segs = memberSegments(l.name);
+    if (typeof l.target === 'string') {
+      const alias = registerName(segs, l.name);
+      if (alias) return alias;
+    } else {
+      rememberName(segs);
+    }
+  }
+
+  // The combined link graph uses exact names; folded keys only detect ambiguous spellings.
   const graph = new Map();
   for (const l of existingLinks) {
-    if (typeof l.target !== 'string' || l.target === '') continue;
+    if (typeof l?.name !== 'string' || typeof l.target !== 'string') continue;
+    if (l.target === '' || /[\\\x00-\x1f]/.test(l.target)) return `${cleanLabel(l.name)} is an existing link with an unreadable target`;
+    const parts = l.target.split('/').filter(s => s !== '' && s !== '.');
+    if (parts.some(s => s !== '..' && /[. ]$/.test(s))) return `${cleanLabel(l.name)} is an existing link to a name Windows would rename`;
     const segs = memberSegments(l.name);
-    if (segs.length) graph.set(foldKey(segs), { name: l.name, parent: segs.slice(0, -1), parts: l.target.replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.') });
+    if (segs.length) graph.set(segs.join('/'), { name: l.name, key: segs.join('/'), parent: segs.slice(0, -1), parts });
   }
   for (const l of symlinks) graph.set(l.key, l);
-  const follow = (parent, parts, visiting) => {
-    let cur = [...parent];
-    for (const part of parts) {
+  const resolved = new Map();
+  let work = 0;
+  const resolve = root => {
+    const active = new Set([root.key]);
+    const stack = [{ link: root, parts: root.parts, index: 0, hops: 1 }];
+    let cur = [...root.parent];
+    while (stack.length) {
+      if (++work > 10000) return { error: 'work limit' };
+      const frame = stack[stack.length - 1];
+      if (frame.index >= frame.parts.length) {
+        resolved.set(frame.link.key, { path: [...cur], hops: frame.hops });
+        active.delete(frame.link.key);
+        stack.pop();
+        if (stack.length) {
+          stack[stack.length - 1].hops += frame.hops;
+          if (stack[stack.length - 1].hops > 40) return { error: 'hop limit' };
+        }
+        continue;
+      }
+      const part = frame.parts[frame.index++];
       if (part === '..') {
-        if (!cur.length) return 'outside';
+        if (!cur.length) return { error: 'outside' };
         cur.pop();
         continue;
       }
       cur.push(part);
-      const key = foldKey(cur);
-      const hit = graph.get(key);
+      const exact = cur.join('/');
+      const aliases = knownNamesByFold.get(foldKey(cur));
+      if (aliases && (aliases.size > 1 || !aliases.has(exact))) return { error: 'spelling' };
+      const hit = graph.get(exact);
       if (!hit) continue;
-      if (visiting.has(key)) return 'cycle';
-      const next = follow(hit.parent, hit.parts, new Set([...visiting, key]));
-      if (typeof next === 'string') return next;
-      cur = next;
+      if (active.has(hit.key)) return { error: 'cycle' };
+      const cached = resolved.get(hit.key);
+      if (cached) {
+        frame.hops += cached.hops;
+        if (frame.hops > 40) return { error: 'hop limit' };
+        cur = [...cached.path];
+        continue;
+      }
+      if (frame.hops >= 40) return { error: 'hop limit' };
+      active.add(hit.key);
+      cur = [...hit.parent];
+      stack.push({ link: hit, parts: hit.parts, index: 0, hops: 1 });
     }
-    return cur;
+    return { path: cur };
   };
-  for (const [key, l] of graph) {
-    const result = follow(l.parent, l.parts, new Set([key]));
-    if (result === 'outside') return `${cleanLabel(l.name)} is a link that points outside the folder`;
-    if (result === 'cycle') return `${cleanLabel(l.name)} is a link in a cycle of links`;
+  for (const link of graph.values()) {
+    if (resolved.has(link.key)) continue;
+    const result = resolve(link);
+    if (result.error === 'outside') return `${cleanLabel(link.name)} is a link that points outside the folder`;
+    if (result.error === 'cycle') return `${cleanLabel(link.name)} is a link in a cycle of links`;
+    if (result.error === 'spelling') return `${cleanLabel(link.name)} is a link to a path that exists only under a different spelling`;
+    if (result.error === 'hop limit') return `${cleanLabel(link.name)} exceeds the link hop limit`;
+    if (result.error === 'work limit') return 'the archive exceeds the link graph work limit';
   }
   for (const m of members) {
-    const key = foldKey(memberSegments(m.name));
+    const key = memberSegments(m.name).join('/');
     const through = symlinks.find(l => key !== l.key && key.startsWith(`${l.key}/`));
     if (through) return `${cleanLabel(m.name)} would be written through the link ${cleanLabel(through.name)}`;
   }

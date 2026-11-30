@@ -734,7 +734,7 @@ test('review 3 (4): a hard link names an exact earlier file, and two members on 
   assert.ok(p([file('bin/x'), file('Bin/X')]), 'case');
   assert.ok(p([file('café'), file('café')]), 'Unicode normalisation');
   assert.match(p([file('a/b'), file('./a/b')]), /lands on the same place/, 'the same path written two ways');
-  assert.match(p([file('a/b'), file('a/B')]), /lands on the same place/, 'the same path in another case');
+  assert.match(p([file('a/b'), file('a/B')]), /lands on the same place|collides .*by spelling/, 'case-folded aliases are refused before the destination collision check');
   assert.match(p([file('a/b'), file('./a//b')]), /empty segment/, 'an empty segment is refused before the duplicate check');
   assert.ok(p([file('x'), { name: 'x/', type: 'dir' }]), 'a file and a folder');
   assert.equal(p([{ name: 'bin/', type: 'dir' }, file('bin/x'), { name: 'bin/', type: 'dir' }]), null, 'a folder listed twice');
@@ -933,7 +933,7 @@ test('Antigravity 6: existing links are resolved with incoming links, and a link
   const sym = (name, linkname) => ({ name, type: 'symbolic link', linkname });
   assert.equal(p([sym('d1/d2', '..')], []), null, 'harmless alone');
   assert.match(p([sym('d1/d2', '..')], [{ name: 'a', target: 'd1/d2/..' }]) ?? '', /outside/, 'a link a -> d1/d2/.. would step above the root');
-  assert.equal(p([sym('d1/d2', '..')], [{ name: 'a', target: 'D1/D2' }]), null, 'compared without case');
+  assert.match(p([sym('d1/d2', '..')], [{ name: 'a', target: 'D1/D2' }]) ?? '', /spelling/i, 'a target cannot resolve through a differently spelled path');
   assert.equal(p([sym('d1/d2', '..')], [{ name: 'sub/b', target: '../d1/d2/x' }]), null, 'a link in a folder');
   assert.equal(p([sym('d1/d2', '..')], [{ name: 'a', target: 'other' }]), null, 'an unrelated link is harmless');
   assert.equal(p([sym('d1/d2', '..')], [{ name: 'a' }]), null, 'a link whose target is not known counts as unrelated for this rule');
@@ -987,6 +987,27 @@ test('Antigravity 6: existing links are resolved with incoming links, and a link
   assert.match(busy.res.err, /could not remove/);
   assert.match(busy.res.err, /removed: none/);
   assert.deepEqual(busy.unpacked, ['main.tar.gz']);
+});
+
+test('runtime link resolution uses exact names, rejects aliases, and bounds iterative walks', () => {
+  const p = (members, links) => lib.archiveProblem(members, links);
+  const file = name => ({ name, type: 'file' });
+  const sym = (name, linkname) => ({ name, type: 'symbolic link', linkname });
+
+  assert.match(p([file('LIB/foo'), sym('current', 'lib/foo')]) ?? '', /spelling|name/i, 'a target cannot borrow a different-spelled archive member');
+  assert.match(p([file('café'), sym('current', 'cafe\u0301')]) ?? '', /spelling|name/i, 'NFC-equivalent spellings are not aliases for lookup');
+  assert.match(p([sym('Lib/current', 'target')], [{ name: 'lib/current', target: 'target' }]) ?? '', /same place|collision|spelling/i, 'archive and existing links cannot fold to different spellings');
+  assert.match(p([file('pkg\\tool'), { name: 'copy', type: 'hard link', linkname: 'pkg/tool' }]) ?? '', /backslash/i, 'a regular member cannot contain a backslash');
+
+  assert.equal(p([
+    file('libfoo.so.1.2'), sym('libfoo.so.1', 'libfoo.so.1.2'), sym('libfoo.so', 'libfoo.so.1'),
+  ]), null, 'a normal chained library link passes');
+  assert.equal(p([file('Versions/A'), sym('Versions/Current', 'A'), sym('Foo', 'Versions/Current')]), null, 'a macOS version link passes');
+
+  const deep = Array.from({ length: 42 }, (_, i) => sym(`l${i}`, i === 41 ? 'end' : `l${i + 1}`));
+  assert.match(p(deep) ?? '', /hop|limit/i, 'a chain beyond the hop limit refuses clearly');
+  const many = Array.from({ length: 10001 }, (_, i) => sym(`l${i}`, 'missing'));
+  assert.match(p(many) ?? '', /work|limit/i, 'total graph work is bounded');
 });
 
 test('Antigravity 7: a target whose first segment is manifest.json or converted.json is reserved, and a stack path is checked as fetch-stack checks it', () => {

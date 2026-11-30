@@ -398,6 +398,97 @@ test('--runtime downloads the build for this machine from the release URL, check
   assert.equal(s.calls.fetch.length, 0);
 });
 
+test('--runtime refuses when an existing-link directory cannot be listed', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  const readDir = s.deps.readDir;
+  s.deps.readDir = target => {
+    if (target === dir) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return readDir(target);
+  };
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not be listed|could not list|could not inspect|unreadable/i);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when it cannot read an existing link target', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  fs.mkdirSync(dir, { recursive: true });
+  try { fs.symlinkSync('missing-target', path.join(dir, 'blocked'), 'file'); }
+  catch { t.skip('this system cannot create a file link'); return; }
+  const readLink = s.deps.readLink;
+  s.deps.readLink = file => {
+    if (path.basename(file) === 'blocked') throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return readLink(file);
+  };
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /link|read|inspect|unreadable/i);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when a link target exists on disk only under another spelling', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  fs.mkdirSync(path.join(dir, 'Lib'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'Lib', 'foo'), 'x');
+  s.deps.listArchive = async () => ({ members: [{ name: 'current', type: 'symbolic link', linkname: 'lib/foo' }] });
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /spelling|name|unsafe member/i);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime refuses when an existing-link scan gets an unexpected lstat error', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  fs.mkdirSync(dir, { recursive: true });
+  const hidden = path.join(dir, 'hidden');
+  fs.writeFileSync(hidden, 'x');
+  const lstat = s.deps.lstat;
+  s.deps.lstat = file => {
+    if (file === hidden) throw Object.assign(new Error('I/O failure'), { code: 'EIO' });
+    return lstat(file);
+  };
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 2, run.err);
+  assert.match(run.err, /could not be listed|could not inspect|unreadable/i);
+  assert.equal(s.calls.fetch.length, 0, 'the preflight inspection failure occurs before downloading');
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime keeps an existing junction to its own containing folder in the link graph', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  fs.mkdirSync(dir, { recursive: true });
+  try { fs.symlinkSync(dir, path.join(dir, 'self'), 'junction'); }
+  catch { t.skip('this system cannot create a directory link'); return; }
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 0, run.err);
+  assert.ok(s.calls.run.some(([cmd]) => cmd === 'tar'));
+});
+
+test('--runtime preserves absolute junction target components around an intervening link', async t => {
+  const s = setup(t);
+  const dir = path.join(s.cwd, 'proj', 'media', 'runtimes', 'rt', 'v1.0.0', 'rt-windows-x64-cuda');
+  fs.mkdirSync(path.join(dir, 'a', 'b'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'a', 'target'), 'actual');
+  fs.writeFileSync(path.join(dir, 'target'), 'lexical');
+  try {
+    fs.symlinkSync(path.join(dir, 'a', 'b'), path.join(dir, 'alias'), 'junction');
+    const absolute = `${path.join(dir, 'alias')}${path.sep}..${path.sep}target`;
+    fs.symlinkSync(absolute, path.join(dir, 'via'), 'file');
+  } catch { t.skip('this system cannot create the required links'); return; }
+  // `via/../../` climbs above the build folder by name, whatever the links resolve to: refusing is the safe answer (lead, review 4).
+  s.deps.listArchive = async () => ({ members: [{ name: 'new', type: 'symbolic link', linkname: 'via/../../' }] });
+  const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /unsafe member/);
+  assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar' || cmd === 'unzip'), 'nothing is unpacked');
+});
+
 test('--runtime with a corrupt archive exits 3, deletes only the archive and never unpacks it', async t => {
   const s = setup(t, { fakes: { runtimeCorrupt: { sha256: '0'.repeat(64) } } });
   const run = await s.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-8'), '--runtime']);
