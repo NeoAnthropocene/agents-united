@@ -222,7 +222,13 @@ describe('E2E Skill Progressive Frontmatter & Depth Validation (Tier 1-4)', () =
         .filter(bundle => bundle.domain?.toLowerCase() !== 'contributor' && bundle.name !== 'full')
         .flatMap(bundle => bundle.skills ?? []));
       const optional3d = new Set(['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production']);
-      const endUserSkillDirs = skillDirs.filter(skill => (!contributorSkills.has(skill) || ordinarySkills.has(skill)) && !optional3d.has(skill));
+      // Named exceptions: built Skills that no Bundle lists yet, each with its reason.
+      const buildOnly = new Map([['ui-sdk-on-demand', 'build only until UI-2 (Plan 053 D35, not before 2026-12-13)']]);
+      for (const [skill, reason] of buildOnly) {
+        expect(skillDirs, `${skill} (${reason}) exists`).toContain(skill);
+        expect(bundles.filter(bundle => (bundle.skills ?? []).includes(skill)), `${skill} is ${reason}, so no Bundle lists it`).toEqual([]);
+      }
+      const endUserSkillDirs = skillDirs.filter(skill => (!contributorSkills.has(skill) || ordinarySkills.has(skill)) && !optional3d.has(skill) && !buildOnly.has(skill));
       for (const skill of optional3d) expect(fullBundleSkills).not.toContain(skill);
 
       // Plan 033: exact end-user inventory; contributor-only directories are

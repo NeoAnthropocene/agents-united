@@ -1,0 +1,415 @@
+#!/usr/bin/env node
+/**
+ * creative-tech-triage: from a system-specs sheet, a stack file and the user's needs, build the option cards A to D and the
+ * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
+ *
+ *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
+ *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--json] [--out <file>]
+ *   node triage.mjs page <stack.json> [--check]      # writes the sibling .md page; --check exits 1 when it differs
+ *
+ * Exit codes: 0 done, 1 an input could not be used (or `page --check` differs), 2 a usage error or a refused --out.
+ * The output holds no clock reading, no user name, home folder or absolute path: the same inputs give the same bytes.
+ */
+import path from 'node:path';
+import {
+  GENERATED_MARK, NEEDS, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
+  splitList, writeAtomic, cleanLabel,
+} from './lib.mjs';
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+const CATALOG_ARRIVES = { sound: 'SND-2' };
+const REGION_NAMES = { eu: 'the EU', uk: 'the UK', kr: 'South Korea', us: 'the USA' };
+
+const gb = bytes => `${round2(bytes / 1e9)} GB`;
+const list = items => items.join(', ');
+const unique = items => [...new Set(items)];
+
+function revenueText(licence) {
+  return Number.isFinite(licence.revenueLimitUsd) ? `free only below USD ${licence.revenueLimitUsd.toLocaleString('en-US')} revenue a year` : null;
+}
+
+/** The short licence heads-up of an entry, or null when its licence needs none. */
+function headsUp(entry) {
+  const l = entry.licence;
+  if (l.commercial === 'yes' && !l.credit) return null;
+  const parts = [];
+  if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
+  if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
+  if (l.commercial === 'no') parts.push('personal use only');
+  if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
+  const said = parts.filter(Boolean);
+  return said.length ? `${l.name}, ${said.join(', and ')}` : null;
+}
+
+/** Pick option A entries for each need; returns the picks and the reasons for skipped entries. */
+function pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs }) {
+  const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
+  const picks = [];
+  const skipped = [];
+  const chosen = new Map();
+  let usedDiskBytes = 0;
+  const buildsCounted = new Set();
+  let askUs = false;
+  let unknownMemory = false;
+  for (const need of needs) {
+    for (const entry of stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need))) {
+      const note = reason => skipped.push(`${entry.label}: skipped for ${need}, ${reason}`);
+      const langs = entry.languages ?? ['any'];
+      if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
+      if (entry.licence.commercial === 'no' && use === 'company') { note('licence does not allow company use'); continue; }
+      const excluded = entry.licence.excludesRegions ?? [];
+      const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
+      if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
+      if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
+      const prior = chosen.get(entry.id);
+      const fit = prior ?? pickEntry(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
+      if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
+      if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }
+      if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
+      if (!prior) {
+        chosen.set(entry.id, fit);
+        usedDiskBytes += fit.diskNeedBytes;
+        buildsCounted.add(fit.build.asset);
+      }
+      picks.push({
+        need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
+        verdict: fit.verdict, downloadBytes: fit.downloadBytes, needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
+        mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
+        runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
+      });
+      break;
+    }
+  }
+  return { picks, skipped, askUs, unknownMemory };
+}
+
+function validPilot(p, machineClass) {
+  if (!isObject(p) || p.machineClass !== machineClass || !isValidDate(p.on)) return false;
+  return isText(p.evidence) || (Array.isArray(p.evidence) && p.evidence.length > 0 && p.evidence.every(isText));
+}
+
+function cardA({ stack, machine, needs, picked, use, dTasks }) {
+  const { picks, skipped, unknownMemory } = picked;
+  const covered = unique(picks.map(p => p.need));
+  const uncovered = needs.filter(n => !covered.includes(n));
+  const entriesById = new Map(stack.entries.map(e => [e.id, e]));
+  const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
+  const packages = new Map(picks.map(p => [p.package, p.downloadBytes]));
+  const builds = new Map(picks.map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
+  const downloadBytes = [...packages.values(), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
+  const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
+  const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
+  const notes = [...skipped];
+  for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
+  const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
+    (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
+  const setup = {
+    downloadBytes, minutes: picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
+    largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
+  };
+  const card = {
+    letter: 'A', label: 'Open models on this computer', available: picks.length > 0, recommended: false, needsStep: null,
+    description: '', picks: picks.map(({ headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
+  };
+  if (!picks.length) {
+    const why = unknownMemory ? 'the total memory of this computer is not determined'
+      : skipped.length ? skipped[0].replace(/^[^:]+: skipped for [^,]+, /, '') : `no free model in the stack covers ${list(needs)}`;
+    card.description = `Not suitable on this computer: ${why}.`;
+    return { card, covered, uncovered };
+  }
+  const what = picks.map(p => `${p.need} with ${p.label} (${p.device === 'cpu' ? 'on the processor, slower' : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`})`);
+  const heads = unique(picks.map(p => p.headsUp).filter(Boolean));
+  const fallbackD = uncovered.filter(n => dTasks.includes(n));
+  const notCovered = uncovered.filter(n => !dTasks.includes(n));
+  const second = [
+    `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
+    machineWide.length ? `${list(machineWide)} has to be installed on this computer first (you'll be asked about that separately)` : null,
+    setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
+    fallbackD.length ? `${list(fallbackD)} ${fallbackD.length > 1 ? 'fall' : 'falls'} back to option D` : null,
+    notCovered.length ? `${list(notCovered)} ${notCovered.length > 1 ? 'are' : 'is'} not covered by this option` : null,
+    heads.length ? `licence heads-up: ${heads.join('; ')}` : null,
+    use === 'company' ? 'company use: the copyright line is added' : null,
+    verified ? null : `unverified on ${machine.machineClass}`,
+  ].filter(Boolean).join('; ');
+  card.description = `Open models make ${list(what)}; nothing leaves this computer and there is no per-use charge. ${second}.`;
+  return { card, covered, uncovered };
+}
+
+function cardB({ stack, needs, connected }) {
+  const names = new Set(connected.map(s => s.toLowerCase()));
+  const services = stack.entries.filter(e => e.option === 'B' && e.tasks.some(t => needs.includes(t))).map(e => ({
+    entry: e.id, label: e.label, server: e.server, connected: names.has(String(e.server).toLowerCase()),
+    covers: e.tasks.filter(t => needs.includes(t)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
+  }));
+  if (!services.length) return null;
+  const ready = services.filter(s => s.connected);
+  const available = ready.length > 0;
+  const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
+  const shownServices = available ? ready : services;
+  const text = shownServices.map(s => `${s.label} (${list(s.covers)})`);
+  const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
+  const card = {
+    letter: 'B', label: 'Connected services', available, recommended: false,
+    needsStep: available ? null : (steps[0] ?? 'connect the service first'),
+    description: '', picks: [], services, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null,
+    notes: services.filter(s => s.costNote).map(s => `${s.label}: ${s.costNote}`),
+  };
+  card.description = `${[
+    `${list(text)} make the sound on the provider's servers, so your text or audio is sent to them and you pay them per use`,
+    available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
+    costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
+  ].filter(Boolean).join('; ')}.`;
+  return card;
+}
+
+function cardC({ stack, needs }) {
+  const entries = stack.entries.filter(e => e.option === 'C' && e.tasks.some(t => needs.includes(t)));
+  const ready = entries.filter(e => e.available === true);
+  if (!ready.length) return null;
+  const covered = unique(ready.flatMap(e => e.tasks.filter(t => needs.includes(t))));
+  return {
+    card: {
+      letter: 'C', label: 'External Skills', available: true, recommended: false, needsStep: null,
+      description: `Catalog Skills (${list(ready.map(e => e.label))}) cover ${list(covered)}; `
+        + 'you add them to the project first, and their own pages state quality, privacy and cost.',
+      picks: [], catalog: ready.map(e => ({ entry: e.id, ...(e.catalog ?? {}) })), setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] },
+      verified: null, notes: [],
+    },
+    coversAll: needs.every(n => covered.includes(n)),
+  };
+}
+
+function minutesRange(entry, count) {
+  const m = entry.minutesPerAsset;
+  const [lo, hi] = Array.isArray(m) ? m : m && typeof m === 'object' ? [m.min, m.max] : [m, m];
+  return Number.isFinite(lo) && Number.isFinite(hi) ? [lo * count, hi * count] : null;
+}
+
+function cardD({ stack, needs }) {
+  const entries = stack.entries.filter(e => e.option === 'D');
+  const first = entries[0];
+  const tasks = unique(entries.flatMap(e => e.tasks ?? []));
+  const covered = needs.filter(n => tasks.includes(n));
+  const uncovered = needs.filter(n => !tasks.includes(n));
+  const range = first && covered.length ? minutesRange(first, covered.length) : null;
+  const helpers = unique(entries.flatMap(e => e.helpers ?? []));
+  const time = range ? ` about ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} minutes in all (a rough estimate)` : ' a few minutes per asset (a rough estimate)';
+  const quality = (first?.qualityNote ?? 'basic, good for placeholders and simple beds').replace(/\.$/, '');
+  const description = covered.length === 0
+    ? `The bundled helpers do not cover ${list(needs)}; they use your subscription quota with no extra charge, and everything stays on this computer. Quality: ${quality}.`
+    : `The bundled helpers${uncovered.length ? ` (covering ${list(covered)}; ${list(uncovered)} is not covered)` : ''} take${time}; they use your subscription quota with no extra charge, `
+      + `and everything stays on this computer. Quality: ${quality}.`;
+  return {
+    card: {
+      letter: 'D', label: 'Native coding', available: true, recommended: false, needsStep: null,
+      description,
+      picks: [], helpers, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null, notes: [],
+    },
+    tasks,
+  };
+}
+
+/** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [] }) {
+  const machine = deriveMachine(sheet);
+  const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
+  const d = cardD({ stack, needs });
+  const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
+  const b = cardB({ stack, needs, connected });
+  const c = cardC({ stack, needs });
+  const notes = [];
+  if (overlaid.length) notes.push(`measured by specialist, pending sheet update: ${overlaid.join(', ')}`);
+  if (!c) notes.push(CATALOG_ARRIVES[stack.modality] ? `external Skills for ${stack.modality} arrive with ${CATALOG_ARRIVES[stack.modality]}` : `no external Skill for ${stack.modality} is available yet`);
+  if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
+  if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
+  if (!a.card.available) notes.push(a.card.description);
+
+  const options = [a.card, b, c?.card, d.card].filter(Boolean);
+  const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
+  const cpuOnly = machine.machineClass === 'cpu-only';
+  const aGood = allFits && picked.picks.every(p => p.verdict === 'fits' || (cpuOnly && p.verdict === 'fits-slow'));
+  const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
+  let recommended = 'D';
+  if (aGood) recommended = 'A';
+  else if (c && c.coversAll) recommended = 'C';
+  else if (bCovers) recommended = 'B';
+  else if (a.card.available) recommended = 'A';
+  for (const o of options) o.recommended = o.letter === recommended;
+
+  const selectable = options.filter(o => o.available || o.needsStep);
+  const asked = options.filter(o => o.letter === 'A' || o.available || o.needsStep);
+  const askUser = selectable.length < 2 ? null : {
+    question: `How should the ${stack.modality} for this project be made?`,
+    options: asked.map(o => ({ label: `${o.letter}. ${o.label}${o.recommended ? ' (Recommended)' : ''}`, description: o.description })),
+  };
+  if (!askUser) notes.push('only the bundled tools remain, so there is nothing to ask');
+
+  const first = picked.picks[0];
+  return {
+    schema: OPTIONS_SCHEMA,
+    machineClass: machine.machineClass,
+    device: first?.device ?? null,
+    options,
+    notes,
+    askUs: picked.askUs,
+    askUser,
+  };
+}
+
+/** Render the options as plain text with the `ask-user` block at the end. */
+export function renderOptions(result) {
+  const lines = [`# creative-tech-triage options (${OPTIONS_SCHEMA})`, '', `Machine class: ${result.machineClass}; device: ${result.device ?? 'none'}`, ''];
+  for (const o of result.options) {
+    lines.push(`${o.letter}. ${o.label}${o.recommended ? ' [recommended]' : ''}${o.available ? '' : o.needsStep ? ` [needs a step: ${o.needsStep}]` : ' [not available]'}`);
+    lines.push(`   ${o.description}`);
+    for (const p of o.picks) lines.push(`   - ${p.need}: ${p.label}, ${p.precision} on ${p.device} (${p.verdict}), needs ${p.needGiB} GiB of ${p.availableGiB} GiB`);
+    for (const n of o.notes) lines.push(`   * ${n}`);
+  }
+  if (result.notes.length) lines.push('', 'Notes:', ...result.notes.map(n => `- ${n}`));
+  if (result.askUs) lines.push('', 'Ask the USA question before relying on this list.');
+  if (result.askUser) lines.push('', '```ask-user', JSON.stringify(result.askUser, null, 2), '```');
+  return `${lines.join('\n')}\n`;
+}
+
+const short = (text, n) => `${String(text).slice(0, n)}...`;
+
+/** Render the stack as the human-readable page (generated, never hand-edited). */
+export function renderStackPage(stack) {
+  const out = [
+    `<!-- ${GENERATED_MARK}: do not edit; run node scripts/triage.mjs page references/stacks/${stack.modality}.json -->`,
+    `# ${stack.modality} stack`, '',
+    `Read on ${stack.readOn ?? 'an unknown date'}. Every route is unverified until a pilot on a machine class is recorded.`, '',
+    '## Runtimes', '',
+  ];
+  for (const r of stack.runtimes) {
+    out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
+      '| OS | Arch | Backend | Asset | Bytes | Companion |', '|---|---|---|---|---|---|');
+    for (const b of r.builds) {
+      const backend = b.minDriver ? `${b.backend} (driver >= ${b.minDriver})` : b.backend;
+      const companion = b.companion ? `${b.companion.asset} (${b.companion.bytes} bytes)` : 'none';
+      out.push(`| ${b.os} | ${b.arch} | ${backend} | ${b.asset} | ${b.bytes} | ${companion} |`);
+    }
+    out.push('');
+  }
+  const section = (title, option, render) => {
+    const entries = stack.entries.filter(e => e.option === option);
+    if (!entries.length) return;
+    out.push(`## ${title}`, '');
+    for (const e of entries) out.push(...render(e));
+  };
+  section('Option A: free models on this computer', 'A', e => {
+    const l = e.licence;
+    const rows = [`### ${e.label} (\`${e.id}\`)`, '',
+      `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. Maker: ${e.maker}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
+      `Licence: ${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`,
+      `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
+      '| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|'];
+    for (const p of e.packages) for (const f of p.files) rows.push(`| ${p.id} | ${p.precision} | ${f.repo} | ${short(f.revision, 12)} | ${f.path} | ${f.bytes} | ${short(f.sha256, 16)} |`);
+    rows.push('');
+    return rows;
+  });
+  section('Option B: online services', 'B', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; server ${e.server}; ${e.connectStep ?? 'no connect step recorded'}.`, '']);
+  section('Option C: external Skills', 'C', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; ${e.available ? 'available' : 'not available yet'}.`, '']);
+  section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
+  if ((stack.notes ?? []).length) out.push('## Notes', '', ...stack.notes.map(n => `- ${n}`), '');
+  return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
+}
+
+const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
+
+  node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
+                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
+                          [--addendum <file>] [--json] [--out <file>]
+  node triage.mjs page <stack.json> [--check]
+  node triage.mjs help
+
+Needs: ${NEEDS.join(', ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
+Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
+`;
+
+const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
+const refuse = message => ({ code: 2, out: '', err: `${message}\n` });
+const fail = message => ({ code: 1, out: '', err: `${message}\n` });
+const YES_NO = ['yes', 'no'];
+
+/** Run the command line against `deps`; returns `{ code, out, err }` and prints nothing itself. */
+export async function runCli(argv, deps) {
+  const [command, ...rest] = argv;
+  if (command === undefined) return usage('missing command');
+  if (['help', '--help', '-h'].includes(command)) return { code: 0, out: HELP, err: '' };
+  if (command === 'page') return runPage(rest, deps);
+  if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
+
+  const parsed = parseArgv(rest, {
+    sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
+    connected: 'value', addendum: 'value', json: 'bool', out: 'value',
+  });
+  if (parsed.error) return usage(parsed.error);
+  const { opts } = parsed;
+  if (parsed.positionals.length) return usage('unexpected argument');
+  if (!opts.sheet || !opts.stack || !opts.need) return usage('--sheet, --stack and --need are required');
+  const needs = unique(splitList(opts.need));
+  const unknown = needs.filter(n => !NEEDS.includes(n));
+  if (!needs.length || unknown.length) return usage(`unknown need: ${unknown.map(cleanLabel).join(', ') || '(none given)'}; use ${NEEDS.join(', ')}`);
+  const use = opts.use ?? 'company';
+  if (!['personal', 'company'].includes(use)) return usage('--use must be personal or company');
+  const regionEuUkKr = opts['region-eu-uk-kr'] ?? 'yes';
+  const regionUs = opts['region-us'] ?? 'unknown';
+  if (!YES_NO.includes(regionEuUkKr)) return usage('--region-eu-uk-kr must be yes or no');
+  if (opts['region-us'] !== undefined && !YES_NO.includes(regionUs)) return usage('--region-us must be yes or no');
+
+  let plan = null;
+  if (opts.out !== undefined) {
+    plan = planWrite(deps, opts.out, OPTIONS_SCHEMA);
+    if (plan.error) return refuse(plan.error);
+  }
+  const cwd = deps.cwd();
+  const sheet = loadSheet(deps, path.resolve(cwd, opts.sheet));
+  if (sheet.error) return fail(sheet.error);
+  let activeSheet = sheet.sheet;
+  let overlaid = [];
+  if (opts.addendum !== undefined) {
+    const merged = loadAndOverlayAddendum(deps, activeSheet, opts.addendum);
+    if (merged.error) return refuse(merged.error);
+    activeSheet = merged.sheet;
+    overlaid = merged.overlaid;
+  }
+  const stack = loadStack(deps, path.resolve(cwd, opts.stack));
+  if (stack.error) return fail(stack.error);
+
+  const result = buildOptions({
+    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
+    connected: splitList(opts.connected), overlaid,
+  });
+  const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
+  if (plan) {
+    try { writeAtomic(deps, plan.file, text); } catch (error) { return fail(`could not write the output (${error?.code ?? 'error'})`); }
+    return { code: 0, out: `options written: ${plan.rel}\n`, err: '' };
+  }
+  return { code: 0, out: text, err: '' };
+}
+
+async function runPage(rest, deps) {
+  const parsed = parseArgv(rest, { check: 'bool' });
+  if (parsed.error) return usage(parsed.error);
+  if (parsed.positionals.length !== 1) return usage('page needs one stack file');
+  const cwd = deps.cwd();
+  const stackFile = path.resolve(cwd, parsed.positionals[0]);
+  const stack = loadStack(deps, stackFile);
+  if (stack.error) return fail(stack.error);
+  const pageFile = stackFile.replace(/\.json$/i, '') + '.md';
+  const text = renderStackPage(stack.stack);
+  const existing = deps.readText(pageFile);
+  if (parsed.opts.check) {
+    const same = existing !== null && existing !== undefined && existing.replace(/\r\n/g, '\n') === text;
+    return same ? { code: 0, out: `page is current: ${shown(cwd, pageFile)}\n`, err: '' }
+      : { code: 1, out: '', err: `page differs from the stack: run node triage.mjs page ${shown(cwd, stackFile)}\n` };
+  }
+  const plan = planWrite(deps, pageFile, GENERATED_MARK, 'page');
+  if (plan.error) return refuse(plan.error);
+  try { writeAtomic(deps, plan.file, text); } catch (error) { return fail(`could not write the page (${error?.code ?? 'error'})`); }
+  return { code: 0, out: `page written: ${plan.rel}\n`, err: '' };
+}
+
+runMain(import.meta.url, runCli);

@@ -97,6 +97,18 @@ ADR 0057's dated catalogue, licence-facts reporting, transcription boundary and 
 IMG-2 adds a “generated (local)” rung beside the hosted rung in `image-creation` and `image-generation`. Both use the same go-ahead, cap and provenance record.
 The existing hosted server, its pin and its providers still apply to the hosted rung.
 
+## What TRI-2 settles
+
+**Team TRI design**, open to the maintainer's review. TRI-2 builds `creative-tech-triage` with the sound stack only.
+
+- **Stack files.** One file per modality, `references/stacks/<modality>.json` in schema `creative-tech-triage-stack/1`, with a page generated from it by `triage.mjs page`. Every option A file is pinned by repository, revision, path, bytes and SHA-256 (D23). The runtime is pinned by release tag, commit and the SHA-256 of each build.
+- **`stackRef` (ADR 0085).** An `hf-file` pin may carry `pin.stackRef: { path, entry }`: a repository-relative stack file and the id of one entry in it. `scripts/tested-pins.mjs` checks that the file exists inside the repository, has exactly one entry with that id, and that the entry holds a file row whose `repo` equals the pin's `name` and whose `revision`, `path`, `bytes` and `sha256` equal the pin's. A test also checks the reverse: every file row of every shipped stack has a pin pointing at it.
+- **Fit rules.** Memory needed is the package size times 1.25 plus 1 GiB. Available memory is the dedicated GPU's VRAM with a backend the runtime has a build for, 65% of unified memory on Apple silicon (D27), or system memory minus 4 GiB on the processor. A model that does not fit the GPU but fits the memory runs on the processor and is labelled slower. On the processor the ladder starts at Q8_0; elsewhere it takes the highest rung that fits (D26). These constants are a starting heuristic and **unverified**.
+- **Option labels** follow D19: "Open models on this computer", "Connected services", "External Skills", "Native coding". The licence heads-up is one short clause: the revenue limit and the credit line.
+- **Option C for sound** is not offered until SND-2 adds its catalog entries; the triage drops it and says why, and B and D keep their letters.
+- **A licence that forbids commercial use** is skipped for company work and offered with a "personal use only" heads-up for personal work. This is the team's reading of D22 together with the research rule; the maintainer should confirm it. No model in the sound stack has such a licence.
+- **Hugging Face CLI version.** The stack names the `huggingface_hub` version (`hubVersion`), pinned in the tested-pins list; `fetch-stack.mjs` refuses to run without it.
+
 ## Consequences
 
 - TRI-0 records the decisions. TRI-1 grows the sheet and adds the merge command. TRI-2 builds `creative-tech-triage` with sound first. TRI-3 adds dated service costs, the Comfy Cloud card and live credit balances shown without storing them. IMG-2 builds the local photograph rung after the image stack in IMG-1.

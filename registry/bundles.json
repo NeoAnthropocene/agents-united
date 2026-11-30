@@ -79,6 +79,7 @@
         "performance-optimization",
         "receiving-code-review",
         "requesting-code-review",
+        "pr-context-review",
         "security-audit",
         "subagent-driven-development",
         "systematic-debugging",
@@ -324,7 +325,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -369,7 +371,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -469,7 +472,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -563,7 +567,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -647,7 +652,8 @@
         "workflow-grill",
         "design-artifact-publishing",
         "host-agent-router",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -686,7 +692,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -719,6 +726,7 @@
         "ci-cd-pipeline-automation",
         "docker-deployment",
         "git-guardrails",
+        "release-preflight",
         "workflow-deploy-staging",
         "workflow-build",
         "workflow-git",
@@ -811,6 +819,7 @@
         "mobile-first-design",
         "workflow-mobile-build",
         "workflow-app-store-release",
+        "release-preflight",
         "react-best-practices",
         "test-driven-development",
         "architecture-design",
@@ -965,7 +974,8 @@
         "property-based-testing",
         "mutation-testing",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1201,11 +1211,13 @@
         "paid-acquisition-ppc",
         "performance-optimization",
         "playwright-best-practices",
+        "pr-context-review",
         "product-launch-playbook",
         "programmatic-seo",
         "rag-vector-pipeline",
         "react-best-practices",
         "receiving-code-review",
+        "release-preflight",
         "replicate-model-inference",
         "requesting-code-review",
         "responsive-design-audit",
@@ -1222,6 +1234,7 @@
         "subagent-driven-development",
         "supabase-backend-architecture",
         "system-specs",
+        "creative-tech-triage",
         "systematic-debugging",
         "technical-documentation",
         "technical-seo-audit",
@@ -1367,7 +1380,8 @@
         "grill-me",
         "handoff",
         "host-agent-router",
-        "mcp-setup"
+        "mcp-setup",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1592,6 +1606,7 @@
         "audiovisual-review",
         "workflow-agency-motion-production",
         "system-specs",
+        "creative-tech-triage",
         "host-agent-router",
         "git-guardrails",
         "external-skill-catalog"
@@ -1615,7 +1630,8 @@
         "handoff",
         "git-guardrails",
         "grill-me",
-        "host-agent-router"
+        "host-agent-router",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1736,7 +1752,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1781,7 +1798,8 @@
         "supply-chain-risk-audit",
         "security-diff-review",
         "host-agent-router",
-        "handoff"
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1826,6 +1844,7 @@
         "supply-chain-risk-audit",
         "variant-analysis",
         "security-diff-review",
+        "pr-context-review",
         "host-agent-router",
         "handoff",
         "external-skill-catalog"
@@ -1995,7 +2014,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "contract-clause-review"
+        "contract-clause-review",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -2123,7 +2143,8 @@
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -2190,7 +2211,8 @@
         "audiovisual-review",
         "handoff",
         "host-agent-router",
-        "git-guardrails"
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"

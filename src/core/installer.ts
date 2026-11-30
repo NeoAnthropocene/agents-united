@@ -21,6 +21,7 @@ import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
+import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 import { isSidecarDir, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, removeOwnedSessionGuard, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -146,6 +147,84 @@ export class InstallEngine {
         if (current && current !== record.hash) throw new Error(`File ${relPath} has user modifications. Use --force to overwrite.`);
       }
     }
+  }
+
+  /**
+   * Preflights Antigravity companion path rule writes and stale cleanups before a Skill folder is deployed,
+   * so any ownership collision or user-modification conflict leaves the Skill and lockfile untouched.
+   */
+  private async planAntigravityCompanion(
+    targetDir: string,
+    skillName: string,
+    activationPaths: string[] | undefined,
+    lockfile: LockfileManifest,
+    force?: boolean,
+  ): Promise<
+    | { action: 'none' }
+    | { action: 'write'; companion: { relPath: string; content: string }; dest: string; unlinkFirst: boolean }
+    | { action: 'remove'; relPath: string; dest: string }
+    | { action: 'drop-record'; relPath: string }
+  > {
+    if (isSidecarDir(targetDir)) return { action: 'none' };
+    const marker = antigravityCompanionMarker(skillName);
+
+    if (activationPaths && activationPaths.length > 0) {
+      const companion = companionPathRule(skillName, activationPaths, 'antigravity');
+      const dest = path.join(targetDir, companion.relPath);
+      const stat = await fs.lstat(dest).catch(() => null);
+      if (!stat) return { action: 'write', companion, dest, unlinkFirst: false };
+      if (stat.isDirectory()) {
+        throw new Error(
+          force
+            ? `File ${companion.relPath} exists and is a directory, not a companion rule managed by agents-united.`
+            : `File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`,
+        );
+      }
+      if (stat.isSymbolicLink()) {
+        if (!force) {
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+        }
+        return { action: 'write', companion, dest, unlinkFirst: true };
+      }
+      if (!stat.isFile()) {
+        throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+      }
+      const record = lockfile.files[companion.relPath];
+      const raw = await fs.readFile(dest);
+      const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+      const isVerified = Boolean(record) && hasMarker;
+      if (!isVerified) {
+        if (!force) {
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+        }
+        return { action: 'write', companion, dest, unlinkFirst: false };
+      }
+      if (!force) {
+        const existingHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
+        if (record.hash !== existingHash) {
+          throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite.`);
+        }
+      }
+      return { action: 'write', companion, dest, unlinkFirst: false };
+    }
+
+    const staleRel = companionPathRule(skillName, [], 'antigravity').relPath;
+    const staleRecord = lockfile.files[staleRel];
+    if (!staleRecord) return { action: 'none' };
+    const staleDest = path.join(targetDir, staleRel);
+    const stat = await fs.lstat(staleDest).catch(() => null);
+    if (!stat) return { action: 'drop-record', relPath: staleRel };
+    if (!stat.isFile()) return { action: 'none' };
+    const raw = await fs.readFile(staleDest);
+    const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+    if (!hasMarker) return { action: 'none' };
+    if (!force) {
+      const staleHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
+      if (staleRecord.hash !== staleHash) {
+        throw new Error(`File ${staleRel} has user modifications. Use --force to overwrite.`);
+      }
+    }
+    return { action: 'remove', relPath: staleRel, dest: staleDest };
   }
 
 /**
@@ -1935,10 +2014,32 @@ export class InstallEngine {
         await this.assertSkillCopyUnmodified(targetDir, dest, lockfile, options.force);
         // Plan 035 — a skill's `evals/` is for the maintainers: a copy leaves it out, and the records below skip it (a link still shows the whole folder).
         const factoryCopy = isBoundFactorySkill(skillName) || skillName === 'realize-artifact' || skillName === 'author-contract' || skillName === 'author-bundle' || skillName === 'evaluate-artifact' || skillName === 'sync-host' || skillName === 'coordinate-artifact';
-        const actualMethod = await this.deployFile(src, dest, factoryCopy ? 'copy' : skillMethod, options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
         const skillFile = path.join(src, 'SKILL.md');
-        if (await fs.pathExists(skillFile)) {
-          const hash = await this.calculateHash(skillFile);
+        const hasSkillFile = await fs.pathExists(skillFile);
+        const sidecar = isSidecarDir(targetDir);
+        // A Claude sidecar store is a private snapshot that Antigravity never reads: keep its existing path untouched (no fallback rendering, no companion).
+        const sourceSkillText = !sidecar && hasSkillFile ? await fs.readFile(skillFile, 'utf8') : undefined;
+        const fallback = sourceSkillText !== undefined
+          ? renderSkillFallback(sourceSkillText, `skills/${skillName}/SKILL.md`)
+          : undefined;
+        const rendersFallback = fallback !== undefined && fallback.features.length > 0;
+        const activationPaths = rendersFallback && sourceSkillText !== undefined
+          ? skillActivationPaths(sourceSkillText)
+          : undefined;
+        const companionPlan = await this.planAntigravityCompanion(targetDir, skillName, activationPaths, lockfile, options.force);
+        const actualMethod = await this.deployFile(src, dest, factoryCopy || rendersFallback ? 'copy' : skillMethod, options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
+        if (hasSkillFile) {
+          let hash: string;
+          if (rendersFallback && fallback) {
+            const destSkillFile = path.join(dest, 'SKILL.md');
+            if ((await fs.lstat(destSkillFile).catch(() => null))?.isSymbolicLink()) {
+              await fs.unlink(destSkillFile);
+            }
+            await fs.writeFile(destSkillFile, fallback.content, 'utf8');
+            hash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(fallback.content, 'utf8')).digest('hex');
+          } else {
+            hash = await this.calculateHash(skillFile);
+          }
           const relPath = this.toPosix(path.relative(targetDir, path.join(subPaths.skillsDir, skillName, 'SKILL.md')));
           const existing = lockfile.files[relPath];
           const existingOwners = existing?.owners ?? [];
@@ -1952,6 +2053,31 @@ export class InstallEngine {
             method: actualMethod,
             installedAt: existing?.installedAt ?? now,
             ...(existing?.projectedTo ? { projectedTo: existing.projectedTo } : {}),
+          };
+        }
+
+        if (companionPlan.action === 'drop-record') {
+          delete lockfile.files[companionPlan.relPath];
+        } else if (companionPlan.action === 'remove') {
+          await fs.unlink(companionPlan.dest);
+          delete lockfile.files[companionPlan.relPath];
+        } else if (companionPlan.action === 'write') {
+          await fs.ensureDir(path.dirname(companionPlan.dest));
+          if (companionPlan.unlinkFirst) await fs.unlink(companionPlan.dest);
+          await fs.writeFile(companionPlan.dest, companionPlan.companion.content, 'utf8');
+          const ruleHash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(companionPlan.companion.content, 'utf8')).digest('hex');
+          const existingRule = lockfile.files[companionPlan.companion.relPath];
+          const existingRuleOwners = existingRule?.owners ?? [];
+          const ruleOwners = resolved.targetBundle
+            ? Array.from(new Set([...existingRuleOwners, resolved.targetBundle]))
+            : existingRuleOwners;
+          lockfile.files[companionPlan.companion.relPath] = {
+            hash: ruleHash,
+            bundle: existingRule?.bundle ?? resolved.targetBundle,
+            owners: ruleOwners,
+            method: 'copy',
+            installedAt: existingRule?.installedAt ?? now,
+            ...(existingRule?.projectedTo ? { projectedTo: existingRule.projectedTo } : {}),
           };
         }
 

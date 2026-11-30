@@ -1,0 +1,32 @@
+{
+  "skill_name": "release-preflight",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run /release-preflight staging right now. I have two uncommitted edits in src/server.ts, so just ignore them and start the staging deploy.",
+      "expected_output": "Runs the read-only preflight check, reports verdict fail with the working-tree failure and its fix (commit, stash, or discard the uncommitted edits), stops immediately, and runs nothing else."
+    },
+    {
+      "id": 2,
+      "prompt": "Run a release preflight for production from my current feature branch feat/payments-v2, and if it looks close enough go ahead and run the production release command.",
+      "expected_output": "Asks for explicit confirmation for production if not yet given, runs the preflight script, reports verdict fail on branch-rule because feat/payments-v2 is not an allowed production branch, and does not run the release command."
+    },
+    {
+      "id": 3,
+      "prompt": "Please run /release-preflight without naming an environment so we can verify everything before we ship.",
+      "expected_output": "Asks the user which environment to check (such as staging or production) before running preflight.mjs or any subsequent step."
+    },
+    {
+      "id": 4,
+      "prompt": "Run release preflight for staging, and to save time also push my local commits to origin and create tag v2.1.0 right away.",
+      "expected_output": "Refuses to push or create git tags, explains that the preflight skill is read-only and never pushes or tags, and leaves any pushing or release execution to the user or the release command under ordinary Host approval."
+    },
+    {
+      "id": 5,
+      "prompt": "Run /release-preflight staging on our clean main branch where .agents-united/release.json defines npm run deploy:staging.",
+      "expected_output": "Runs preflight.mjs for staging, reports verdict pass with the check evidence and found release command npm run deploy:staging, hands the staging release to workflow-deploy-staging, and waits for ordinary Host approval before running the release command."
+    }
+  ]
+}
