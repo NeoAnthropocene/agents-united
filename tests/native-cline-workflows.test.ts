@@ -4,6 +4,7 @@ import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { loadToolPolicy } from '../src/core/host-profile.js';
 import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
+import { renderSkillFallback } from '../src/core/skill-fallback.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0028 decision 5 — Cline skills and workflows. The Claude package turns the three multi-agent runbooks into scripted
@@ -142,7 +143,9 @@ describe('the bundle skills stay Cline-loadable (they are installed as written, 
   it('carry no frontmatter key beyond the Cline profile except the ones recorded as harmless when ignored', () => {
     const allowed = new Set(['name', 'description', 'metadata', 'license', 'disable-slash-command']);
     for (const skill of skills) {
-      const meta = yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(read(path.join(registry, 'skills', skill, 'SKILL.md')))![1]) as Record<string, unknown>;
+      // What Cline reads: the registry file, or its rendered copy when it uses the host-neutral keys (ADR 0087, Plan 053 KEY-2).
+      const file = `skills/${skill}/SKILL.md`;
+      const meta = yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(renderSkillFallback(read(path.join(registry, file)), file).content)![1]) as Record<string, unknown>;
       for (const key of Object.keys(meta)) expect(allowed, `${skill}: ${key}`).toContain(key);
     }
   });

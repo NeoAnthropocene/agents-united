@@ -27,6 +27,7 @@ import type {
 import { hostSections } from './host-sections.js';
 import { isRelativeTarget, rewriteMarkdownLinks } from './markdown-links.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
+import { companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 
 /**
  * What a workflow projection needs to name the supporting files of its skill (ADR 0016 decision 6 amendment). A workflow is one
@@ -236,12 +237,13 @@ export class ClineProjector {
    * Render a Cline SKILL.md preserving frontmatter and placing managed marker after delimiter.
    */
   static renderSkillMd(canonicalContent: string, canonicalRelPath: string): string {
+    const effectiveContent = renderSkillFallback(canonicalContent, canonicalRelPath).content;
     const normCanonical = canonicalRelPath.replace(/\\/g, '/');
     const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${normCanonical} | do not edit -->`;
 
-    const match = canonicalContent.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+    const match = effectiveContent.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
     if (!match) {
-      return `${marker}\n\n${canonicalContent.trim()}`;
+      return `${marker}\n\n${effectiveContent.trim()}`;
     }
 
     const rawYaml = match[1];
@@ -536,6 +538,19 @@ ${workflowSection}${addonSection}
               content: rendered,
               managedMarker: true,
             });
+            if (entryRel === 'SKILL.md') {
+              const activationPaths = skillActivationPaths(content);
+              if (activationPaths && activationPaths.length > 0) {
+                const companion = companionPathRule(skillName, activationPaths, 'cline');
+                artifacts.push({
+                  kind: 'rule',
+                  canonical: canonicalRel,
+                  relPath: companion.relPath,
+                  content: companion.content,
+                  managedMarker: true,
+                });
+              }
+            }
           } else {
             // Auxiliary resource: byte-for-byte copy
             artifacts.push({
