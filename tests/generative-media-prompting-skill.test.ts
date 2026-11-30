@@ -185,6 +185,49 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     expect(ti2v).toMatch(/never `--high-noise-diffusion-model`/);
     expect(card).not.toMatch(/does not check TI2V-5B/);
   });
+  // Codex review of TI2V-5B: each TI2V row quotes its labelled recipe value and cites the recipe's source tag; shift, sizes, frame rule and fps too.
+  describe('the TI2V-5B rows match the pinned wan22-ti2v-5b.json, labelled and with the source tag', () => {
+    type Ti2vRecipe = { size_multiple: number; defaults: Record<string, number>; video_constraints: { frame_step: number; frame_offset: number } };
+    const recipe = JSON.parse(fs.readFileSync(path.join(RECIPES, 'wan22-ti2v-5b.json'), 'utf8')) as Ti2vRecipe;
+    const rowCells = (label: string): { value: string; sources: string } => {
+      const numbers = section(read(path.join(REFS, 'models', 'wan22-a14b.md')), 'Numbers');
+      const row = numbers.split(String.fromCharCode(10)).find(line => line.startsWith(`| ${label} |`));
+      expect(row, `a "${label}" row`).toBeDefined();
+      const cells = row!.split('|').map(cell => cell.trim());
+      return { value: cells[2]!, sources: cells[3]! };
+    };
+    const d = recipe.defaults;
+    it('steps, guidance, shift and frames carry their labels and [S13]', () => {
+      const { value, sources } = rowCells('TI2V-5B steps, guidance, shift');
+      for (const [key, num] of [['steps', d.steps], ['cfg_scale', d.cfg_scale], ['flow_shift', d.flow_shift], ['video_frames', d.video_frames]] as const) {
+        expect(value, key).toContain(`\`${key}: ${num}\``);
+      }
+      expect(value).toContain('`wan22-ti2v-5b.json`');
+      expect(sources).toContain('[S13]');
+    });
+    it('both sizes, the default size and the multiple are the recipe and maker values, with [S13]', () => {
+      const { value, sources } = rowCells('Native sizes (TI2V-5B)');
+      expect(value).toContain(`\`${d.width}x${d.height}\``);
+      expect(value).toContain(`\`${d.height}x${d.width}\``);
+      expect(value).toContain(`\`size_multiple: ${recipe.size_multiple}\``);
+      expect(sources).toContain('[S13]');
+    });
+    it('the frame rule and the frame/fps row match the recipe frame step and offset and the maker 24 fps, citing [S13] and [S9]', () => {
+      const { value, sources } = rowCells('TI2V-5B frames and fps');
+      expect(value).toContain(`\`frame_step: ${recipe.video_constraints.frame_step}\``);
+      expect(value).toContain(`\`frame_offset: ${recipe.video_constraints.frame_offset}\``);
+      expect(value).toContain('`24` fps');
+      expect(sources).toContain('[S13]');
+      expect(sources).toContain('[S9]');
+      const frameRule = rowCells('Frame rule (A14B / TI2V-5B)');
+      expect(frameRule.value).toMatch(/about `5` s on TI2V-5B/);
+      expect(frameRule.sources).toContain('[S13]');
+    });
+    it('labels the generic required-flags row as A14B and points to the TI2V-5B section', () => {
+      expect(rowCells('Required model flags (A14B; TI2V-5B: see its section)').value).toContain('`--high-noise-diffusion-model');
+    });
+  });
+
   it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
     const value = (JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as { defaults: Record<string, number> }).defaults[key];
     expect(value, `${recipe}.json defaults.${key}`).toBeDefined();

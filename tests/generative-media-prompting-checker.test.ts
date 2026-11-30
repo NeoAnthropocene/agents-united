@@ -381,17 +381,23 @@ describe('check-params.mjs block rules and mode inference', () => {
     expect(dashNeg.block).toEqual([]);
   });
 
-  it('handles --flag=value syntax and hyphenated Wan filenames', () => {
+  it('blocks --flag=value tokens (the pinned CLI matches whole option tokens) and handles hyphenated Wan filenames', () => {
     const eqBad = checkModel('wan21-1-3b', [
-      '--mode=vid_gen', '--width=832', '--height=480', '--video-frames=80', '--fps=16',
+      '-M', 'vid_gen', '--width=832', '--height=480', '--video-frames=80', '--fps=16',
     ]);
     expect(eqBad.status).toBe(1);
-    expect(eqBad.block).toContain('frames-rule');
-    expect(eqBad.block).not.toContain('video-mode-missing');
+    expect(eqBad.block).toContain('option-equals-form');
+    expect(eqBad.parsed!.block.filter(item => item.rule === 'option-equals-form')[0]!.message).toMatch(/next argument/);
 
+    const qwenEq = checkModel('qwen-image-edit', [
+      '-p', 'Replace the sign', '-r', 'in.png', '-W', '1328', '-H', '1328', '--model-args=qwen_image_zero_cond_t=true',
+    ], 'edit-single');
+    expect(qwenEq.block).toContain('option-equals-form');
+
+    // A value that contains "=" after a flag is not an option token and passes.
     const qwenOk = checkModel('qwen-image-edit', [
-      '-p', 'Replace the sign', '-r', 'in.png', '--width=1328', '--height=1328',
-      '--model-args=foo=1,qwen_image_zero_cond_t=true',
+      '-p', 'Replace the sign', '-r', 'in.png', '-W', '1328', '-H', '1328',
+      '--model-args', 'foo=1,qwen_image_zero_cond_t=true',
     ]);
     expect(qwenOk.status).toBe(0);
     expect(qwenOk.block).toEqual([]);
@@ -449,7 +455,7 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   'ernie-image': { card: 'ernie-image', extra: [] },
   'longcat-image': { card: 'longcat-image', extra: [] },
   // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
-  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf'] },
+  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf', '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors'] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -503,6 +509,9 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     const recipe = recipes().find(item => item.id === id)!;
     const { card, mode, extra } = RECIPE_TO_CARD[id]!;
     const result = checkModel(card, [...recipeArgs(recipe), ...extra], mode);
+    // An unknown id exits 2 with an empty block list: assert the exit status and the id the checker parsed.
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.parsed?.model, result.stderr).toBe(card);
     expect(result.block, result.stdout).toEqual([]);
   });
 
@@ -587,7 +596,7 @@ describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
   const run = (size: string, frames: string, fps = '24', more: string[] = [], mode = 't2v') => {
     const [width, height] = size.split('x');
     const result = checkModel('wan22-ti2v-5b', ['-M', 'vid_gen', '-p', 'a lighthouse at dusk', '--diffusion-model', 'wan2.2_ti2v_5B.gguf',
-      '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
+      '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors', '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
     // An unknown id exits 2 with empty lists; no assertion below may pass on that.
     expect(result.parsed, result.stderr).not.toBeNull();
     return result;
@@ -621,6 +630,49 @@ describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
     expect(run('1280x704', '121').block).toEqual([]);
     const i2v = run('1280x704', '121', '24', ['-i', 'first.png'], 'i2v');
     expect(i2v.block, i2v.stdout).toEqual([]);
+  });
+
+  describe('model files (pinned common.cpp validate and the recipe slots)', () => {
+    const base = ['-M', 'vid_gen', '-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24'];
+    const files = { model: ['--diffusion-model', 'd.gguf'], t5: ['--t5xxl', 'umt5.gguf'], vae: ['--vae', 'v.safetensors'] };
+    it('passes with the diffusion model, --t5xxl and --vae', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5, ...files.vae]);
+      expect(r.status, r.stdout).toBe(0);
+      expect(r.block).toEqual([]);
+    });
+    it('passes with the full model via -m or --model in place of --diffusion-model, and --tae or --taesd in place of --vae', () => {
+      for (const model of [['-m', 'full.gguf'], ['--model', 'full.gguf']]) {
+        expect(checkModel('wan22-ti2v-5b', [...base, ...model, ...files.t5, ...files.vae]).block).toEqual([]);
+      }
+      for (const tae of [['--tae', 't.safetensors'], ['--taesd', 't.safetensors']]) {
+        expect(checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5, ...tae]).block).toEqual([]);
+      }
+    });
+    it('blocks a missing diffusion model (neither --diffusion-model nor -m/--model)', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.t5, ...files.vae]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['diffusion-model-missing']);
+    });
+    it('blocks a missing --t5xxl', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.vae]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['t5xxl-missing']);
+    });
+    it('blocks a missing --vae with no --tae', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['vae-missing']);
+    });
+    it('leaves other model ids unchanged: Wan 2.1 asks for none of these files', () => {
+      const r = checkModel('wan21-1-3b', ['-M', 'vid_gen', '-p', 'x', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16']);
+      expect(r.block).toEqual([]);
+    });
+  });
+
+  it('gives no fps-unusual for an fps that is not a positive integer (invalid-number already blocks)', () => {
+    const r = run('1280x704', '121', 'banana');
+    expect(r.block).toContain('invalid-number');
+    expect(r.warn).not.toContain('fps-unusual');
   });
 
   it('still requires -M vid_gen', () => {
