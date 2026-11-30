@@ -61,7 +61,7 @@ function makeTempProject(): string {
 function makeRecordingFixtureFetch() {
   const baseFetch = createFixtureFetch(FIXTURE_DIR) as typeof fetch;
   const calls: RecordedCall[] = [];
-  const recordedFetch: typeof fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const recordedFetch: typeof fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     calls.push({ url, userAgent: headers.get('user-agent') });
