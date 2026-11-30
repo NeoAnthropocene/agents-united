@@ -37,3 +37,11 @@ For each image: the file, its rung and why, the provider and model, the number o
 ## When a request breaks a rule
 
 Say which rule, once, and give the way through: a placeholder and an image brief; a real photograph with its rights; a copy of the file in `assets/source/`; the quote with no picture. Do not call the tool "just to see". The hand-offs: a rule the user wants waived goes back to the user in their own words, a label question to the lead or the user, a shell step to the lead.
+
+## Local generation
+
+When `creative-tech-triage` is installed in this install (and offered only when it is installed) and the user picks option A for need `image`, the same nine rules, recipes, prompt rules and cap of two regenerations per asset apply:
+
+- **Go-ahead**: use the local card in [../assets/go-ahead-card.md](../assets/go-ahead-card.md). Local images cost $0 (`estimatedCostUsd: 0`), the prompt stays on this computer, and the card quotes the download size, setup time (marked **unverified** until a maintainer pilot on that machine class) and licence line printed by `creative-tech-triage`.
+- **Execution**: the creative designer writes the prompt, integer seed and placement size under Open items; the lead runs the download and pinned runtime through `creative-tech-triage` and its runtime card (`stable-diffusion.cpp`) after the pick, licence acceptance and go-ahead.
+- **Record**: write `<image>.provenance.json` beside the saved image using `image-creation/assets/provenance-template-local.json` (project-relative paths only, no absolute path, no user-name field, no token-like string).
