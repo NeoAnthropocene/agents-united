@@ -1,0 +1,632 @@
+// Plan 053, hardening of the shared download script after the cross-host review of IMG-1:
+// 1 archives are listed before unpacking and refused whole when a member could write outside the build folder;
+// 2 the 20 GB go-ahead counts what the project already holds for the modality plus this run;
+// 3 a cached file that does not match stops the run unless --replace-mismatched is given;
+// 4 exit 2 means nothing was written; a stop after writing is exit 4 and says what was kept and removed;
+// 5 with little free disk the picks do not depend on the order the needs are given in.
+// Also the wording of option B for one and several services, and the article in "not an image need". No network.
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import { LEAK, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+
+const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url));
+const Z = 'image.a.z-image-turbo';
+const K = 'image.a.flux2-klein-4b';
+const HUB = '2.4.0';
+
+// ------------------------------------------------------------------------------------------------ archive builders
+
+/** A gzip'd tar from `{ name, type, data, linkname, prefix, pax, gnuLong }` entries (ustar headers). */
+function makeTarGz(entries) {
+  const blocks = [];
+  const header = ({ name, type = '0', size = 0, linkname = '', prefix = '' }) => {
+    const h = Buffer.alloc(512);
+    h.write(name.slice(0, 100), 0, 'utf8');
+    h.write('0000644\0', 100);
+    h.write('0000000\0', 108);
+    h.write('0000000\0', 116);
+    h.write(`${size.toString(8).padStart(11, '0')}\0`, 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write(type, 156);
+    h.write(linkname, 157);
+    h.write('ustar\0', 257);
+    h.write('00', 263);
+    h.write(prefix, 345);
+    let sum = 0;
+    for (const b of h) sum += b;
+    h.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
+    return h;
+  };
+  const data = buf => [buf, Buffer.alloc((512 - (buf.length % 512)) % 512)];
+  for (const e of entries) {
+    if (e.pax) {
+      const recs = Object.entries(e.pax).map(([k, v]) => {
+        const body = ` ${k}=${v}\n`;
+        let len = body.length + 2;
+        while (`${len}${body}`.length !== len) len += 1;
+        return `${len}${body}`;
+      }).join('');
+      const buf = Buffer.from(recs);
+      blocks.push(header({ name: 'PaxHeader', type: 'x', size: buf.length }), ...data(buf));
+    }
+    if (e.gnuLong) {
+      const buf = Buffer.from(`${e.gnuLong}\0`);
+      blocks.push(header({ name: '././@LongLink', type: 'L', size: buf.length }), ...data(buf));
+    }
+    const body = Buffer.from(e.data ?? '');
+    blocks.push(header({ ...e, size: body.length }), ...data(body));
+  }
+  blocks.push(Buffer.alloc(1024));
+  return zlib.gzipSync(Buffer.concat(blocks));
+}
+
+/** A stored zip from `{ name, data, unixMode, madeBy, localName }` entries. */
+function makeZip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const e of entries) {
+    const data = Buffer.from(e.data ?? '');
+    const crc = zlib.crc32(data);
+    const name = Buffer.from(e.name);
+    const local = Buffer.from(e.localName ?? e.name);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(local.length, 26);
+    locals.push(lh, local, data);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(((e.madeBy ?? 3) << 8) | 20, 4);
+    ch.writeUInt16LE(20, 6); ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(name.length, 28);
+    ch.writeUInt32LE(((e.unixMode ?? (e.name.endsWith('/') ? 0o40755 : 0o100644)) << 16) >>> 0, 38);
+    ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, name);
+    offset += 30 + local.length + data.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+const SAFE_TAR = [{ name: 'bin/', type: '5' }, { name: 'bin/sd-cli', data: 'x' }, { name: './README.md', data: 'r' }];
+const SAFE_ZIP = [{ name: 'bin/' }, { name: 'bin/sd-cli.exe', data: 'x' }, { name: 'LICENSE', data: 'l', madeBy: 0 }];
+
+function writeArchive(t, name, buf) {
+  const dir = useDir(t);
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, buf);
+  return file;
+}
+
+// ------------------------------------------------------------------------------------------------ 1. listing and member safety
+
+test('1: a safe zip and a safe tar.gz are listed with every member and its type, and pass', async t => {
+  const zip = await lib.listArchive(writeArchive(t, 'a.zip', makeZip(SAFE_ZIP)));
+  assert.deepEqual(zip.members.map(m => [m.name, m.type]), [['bin/', 'dir'], ['bin/sd-cli.exe', 'file'], ['LICENSE', 'file']]);
+  assert.equal(lib.archiveProblem(zip.members), null);
+  const tar = await lib.listArchive(writeArchive(t, 'a.tar.gz', makeTarGz(SAFE_TAR)));
+  assert.deepEqual(tar.members.map(m => [m.name, m.type]), [['bin/', 'dir'], ['bin/sd-cli', 'file'], ['./README.md', 'file']]);
+  assert.equal(lib.archiveProblem(tar.members), null);
+});
+
+const UNSAFE_ZIP = {
+  'a symbolic link': [{ name: 'bin/sd-cli', unixMode: 0o120777, data: '../../../outside' }],
+  'a parent segment': [{ name: '../evil.exe', data: 'x' }],
+  'a parent segment written with backslashes': [{ name: 'bin\\..\\..\\evil.exe', data: 'x', madeBy: 0 }],
+  'an absolute path': [{ name: '/etc/evil', data: 'x' }],
+  'a drive path': [{ name: 'C:/Windows/evil.dll', data: 'x', madeBy: 0 }],
+  'a segment Windows would rename': [{ name: 'bin/evil.exe. ', data: 'x', madeBy: 0 }],
+  'a local name that differs from the directory': [{ name: 'bin/ok', localName: '../evil', data: 'x' }],
+  'a special file': [{ name: 'dev/fifo', unixMode: 0o10644, data: '' }],
+};
+for (const [what, entries] of Object.entries(UNSAFE_ZIP)) {
+  test(`1: a zip with ${what} is refused`, async t => {
+    const listed = await lib.listArchive(writeArchive(t, 'bad.zip', makeZip([...SAFE_ZIP, ...entries])));
+    const problem = listed.error ?? lib.archiveProblem(listed.members);
+    assert.ok(problem, what);
+  });
+}
+
+const UNSAFE_TAR = {
+  'a symbolic link': [{ name: 'bin/sd', type: '2', linkname: '/etc/passwd' }],
+  'a hard link': [{ name: 'bin/sd', type: '1', linkname: '../../outside' }],
+  'a character device': [{ name: 'dev/x', type: '3' }],
+  'a parent segment': [{ name: '../evil', data: 'x' }],
+  'an absolute path': [{ name: '/tmp/evil', data: 'x' }],
+  'a parent segment in the ustar prefix': [{ name: 'evil', prefix: '..', data: 'x' }],
+  'a pax path override': [{ name: 'harmless', pax: { path: '../evil' }, data: 'x' }],
+  'a GNU long name': [{ name: 'harmless', gnuLong: '../../evil', data: 'x' }],
+};
+for (const [what, entries] of Object.entries(UNSAFE_TAR)) {
+  test(`1: a tar.gz with ${what} is refused`, async t => {
+    const listed = await lib.listArchive(writeArchive(t, 'bad.tar.gz', makeTarGz([...SAFE_TAR, ...entries])));
+    const problem = listed.error ?? lib.archiveProblem(listed.members);
+    assert.ok(problem, what);
+  });
+}
+
+test('1: a library link inside the folder passes; a link out of it, an absolute link and a member written through a link do not', async t => {
+  const libLinks = [...SAFE_TAR, { name: 'lib/libggml.so.0', data: 'so' }, { name: 'lib/libggml.so', type: '2', linkname: 'libggml.so.0' },
+    { name: 'lib/libggml.so.1', type: '1', linkname: 'lib/libggml.so.0' }];
+  const okList = await lib.listArchive(writeArchive(t, 'libs.tar.gz', makeTarGz(libLinks)));
+  assert.equal(lib.archiveProblem(okList.members), null);
+  assert.equal(okList.members.find(m => m.name === 'lib/libggml.so').linkname, 'libggml.so.0');
+  const zipLink = await lib.listArchive(writeArchive(t, 'libs.zip', makeZip([...SAFE_ZIP, { name: 'lib/a.dylib', data: 'x' }, { name: 'lib/b.dylib', unixMode: 0o120755, data: 'a.dylib' }])));
+  assert.equal(lib.archiveProblem(zipLink.members), null);
+  const cases = {
+    'up and out': [{ name: 'lib/x', type: '2', linkname: '../../x' }],
+    absolute: [{ name: 'lib/x', type: '2', linkname: '/usr/lib/x' }],
+    'written through': [{ name: 'out', type: '2', linkname: 'bin' }, { name: 'out/payload', data: 'x' }],
+    'hard link to nothing listed': [{ name: 'lib/y', type: '1', linkname: 'lib/missing' }],
+    'pax link path out': [{ name: 'lib/z', type: '2', linkname: 'ok', pax: { linkpath: '../../../etc' } }],
+  };
+  for (const [what, extra] of Object.entries(cases)) {
+    const listed = await lib.listArchive(writeArchive(t, 'l.tar.gz', makeTarGz([...SAFE_TAR, ...extra])));
+    assert.ok(lib.archiveProblem(listed.members), what);
+  }
+});
+
+test('1: a file that is not a readable archive, and a .tar.xz the script cannot list, are errors, never unpacked', async t => {
+  assert.ok((await lib.listArchive(writeArchive(t, 'x.zip', Buffer.from('stand-in')))).error);
+  assert.ok((await lib.listArchive(writeArchive(t, 'x.tar.gz', Buffer.from('stand-in')))).error);
+  assert.match((await lib.listArchive(writeArchive(t, 'x.tar.xz', Buffer.from('x')))).error, /cannot be listed/);
+  assert.equal(lib.ARCHIVE_RE.test('a.tar.xz'), false);
+  assert.equal(lib.ARCHIVE_RE.test('a.zip') && lib.ARCHIVE_RE.test('a.tar.gz') && lib.ARCHIVE_RE.test('a.tgz'), true);
+});
+
+// ------------------------------------------------------------------------------------------------ the fetch harness
+
+const ACCEPT = (entry, licence = 'Apache License 2.0', on = '2026-11-30') => ({ entry, licence, on });
+const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPT(Z), ACCEPT(K)], ...over });
+const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
+
+/**
+ * A project with the image stack (or `stack`), and fakes: `hf download` writes stand-in bytes and remembers the pinned size and
+ * hash (or `corrupt`), `download` writes `archives[asset]` real bytes (or stand-in), the unpackers are recorded, and listing is
+ * the real one unless `list` is given.
+ */
+function setup(t, { record = RECORD(), stack = readJson(IMAGE), archives = {}, corrupt = {}, refuseAt = null, list, platform = 'linux' } = {}) {
+  const cwd = useDir(t);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  writeJson(cwd, 'proj/media/project.json', { triage: { image: record } });
+  const store = new Map();
+  const rows = new Map(stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages).flatMap(p => p.files).map(f => [`${f.repo}/${f.path}`, f]));
+  const unpack = [];
+  let downloads = 0;
+  const run = async (cmd, args, opts) => {
+    assert.ok(Number.isFinite(opts.timeoutMs));
+    if (cmd === 'tar' || cmd === 'unzip') {
+      unpack.push([cmd, ...args]);
+      return refuseAt === 'unpack' ? { status: 'refused', reason: `${cmd} was refused` } : ok();
+    }
+    const at = args.indexOf('hf');
+    if (args[at + 1] === 'models') return ok(JSON.stringify({ id: args[at + 3], gated: false }));
+    downloads += 1;
+    if (refuseAt === downloads) return { status: 'refused', reason: 'uvx was refused' };
+    const [repo, file] = [args[at + 2], args[at + 3]];
+    const row = rows.get(`${repo}/${file}`);
+    const target = path.join(args[at + 7], ...file.split('/'));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, 'stand-in');
+    store.set(target, { bytes: row.bytes, sha256: row.sha256, ...(corrupt[file] ?? {}) });
+    return ok();
+  };
+  const download = async (url, dest) => {
+    const asset = decodeURIComponent(url.split('/').pop());
+    const buf = archives[asset];
+    fs.writeFileSync(dest, buf ?? 'stand-in');
+    if (!buf) {
+      const b = stack.runtimes.flatMap(r => r.builds.flatMap(x => (x.companion ? [x, x.companion] : [x]))).find(x => x.asset === asset);
+      store.set(dest, { bytes: b.bytes, sha256: b.sha256 });
+    }
+  };
+  const hashFile = async file => {
+    if (store.has(file)) return store.get(file);
+    const buf = fs.readFileSync(file);
+    return { bytes: buf.length, sha256: sha(buf) };
+  };
+  const rename = (from, to) => {
+    fs.renameSync(from, to);
+    if (store.has(from)) { store.set(to, store.get(from)); store.delete(from); }
+  };
+  const over = { run, download, hashFile, rename, platform, resolve: cmd => `/fake/bin/${cmd}` };
+  if (list) over.listArchive = list;
+  const { deps, calls } = makeDeps(cwd, over);
+  const fetch = (extra = []) => fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
+  return { cwd, stack, store, unpack, calls, deps, fetch, models: path.join(cwd, 'proj/media/models/image') };
+}
+
+/** The image stack with its Linux CPU build replaced by `buf` (pinned to the real bytes). */
+function withLinuxArchive(buf, asset = 'sd-test-linux-cpu.zip') {
+  const stack = readJson(IMAGE);
+  const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
+  Object.assign(b, { asset, bytes: buf.length, sha256: sha(buf) });
+  return { stack, asset };
+}
+
+test('1: fetch lists a runtime zip before unpacking and refuses an unsafe one whole: exit 3, the archive removed, nothing unpacked', async t => {
+  const bad = makeZip([...SAFE_ZIP, { name: '../../escape.sh', data: 'x' }]);
+  const { stack, asset } = withLinuxArchive(bad);
+  const s = setup(t, { stack, archives: { [asset]: bad } });
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, /holds an unsafe member .*escape\.sh.*nothing was unpacked/);
+  assert.deepEqual(s.unpack, [], 'no unpacker ran');
+  const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/sd-test-linux-cpu');
+  assert.deepEqual(fs.readdirSync(rt), [], 'the archive is removed and no marker is written');
+  assert.doesNotMatch(res.err, LEAK);
+});
+
+test('1: a safe runtime zip is unpacked after its listing, and a tar.gz goes through tar on every system', async t => {
+  const good = makeZip(SAFE_ZIP);
+  const { stack, asset } = withLinuxArchive(good);
+  const s = setup(t, { stack, archives: { [asset]: good } });
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 0, res.out + res.err);
+  assert.deepEqual(s.unpack.map(u => u[0]), ['unzip']);
+  const tgz = makeTarGz(SAFE_TAR);
+  const t2 = withLinuxArchive(tgz, 'sd-test-linux-cpu.tar.gz');
+  const s2 = setup(t, { stack: t2.stack, archives: { [t2.asset]: tgz } });
+  const res2 = await s2.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res2.code, 0, res2.out + res2.err);
+  assert.deepEqual(s2.unpack.map(u => u[0]), ['tar']);
+});
+
+test('1: a link already inside the build folder is refused before anything is downloaded (exit 2)', async t => {
+  const good = makeZip(SAFE_ZIP);
+  const { stack, asset } = withLinuxArchive(good);
+  const s = setup(t, { stack, archives: { [asset]: good } });
+  const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/sd-test-linux-cpu');
+  fs.mkdirSync(path.join(rt, 'bin'), { recursive: true });
+  const outside = useDir(t);
+  fs.symlinkSync(outside, path.join(rt, 'bin', 'lib'), 'junction');
+  const before = listing(s.cwd);
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 2, res.out + res.err);
+  assert.match(res.err, /link/);
+  assert.deepEqual(listing(s.cwd), before);
+  assert.equal(s.calls.download.length, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ 2. the 20 GB go-ahead over several runs
+
+test('2: entries fetched one at a time still need the 20 GB go-ahead once the project holds more than 20 GB for the modality', async t => {
+  const s = setup(t);
+  const first = await s.fetch(['--entry', Z]);
+  assert.equal(first.code, 0, first.err);
+  const manifest = readJson(path.join(s.models, 'manifest.json'));
+  assert.equal(manifest.files.length, 3);
+  const before = listing(s.cwd);
+  const second = await s.fetch(['--entry', K]);
+  assert.equal(second.code, 2, second.out + second.err);
+  assert.match(second.err, /O2: the project already holds 11\.19 GB for image and this run adds 8\.92 GB, 20\.11 GB in all, above 20 GB/);
+  assert.deepEqual(listing(s.cwd), before, 'refused before anything was written');
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { image: RECORD({ largeDownloadApproved: true }) } });
+  const third = await s.fetch(['--entry', K]);
+  assert.equal(third.code, 0, third.err);
+  const merged = readJson(path.join(s.models, 'manifest.json'));
+  assert.deepEqual([...new Set(merged.files.map(f => f.entry))].sort(), [K, Z].sort(), 'the manifest keeps both runs');
+  assert.equal(merged.files.length, 6);
+});
+
+test('2: a file the project already holds is not counted twice, and a dry run states the running total', async t => {
+  const s = setup(t);
+  assert.equal((await s.fetch(['--entry', Z])).code, 0);
+  const again = await s.fetch(['--entry', Z]);
+  assert.equal(again.code, 1, again.err);
+  const dry = await s.fetch(['--entry', K, '--dry-run']);
+  assert.equal(dry.code, 2, 'the dry run applies the same gate');
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { image: RECORD({ largeDownloadApproved: true }) } });
+  const dry2 = await s.fetch(['--entry', K, '--dry-run']);
+  assert.equal(dry2.code, 0, dry2.err);
+  assert.match(dry2.out, /the project already holds 11\.19 GB for image; with this run 20\.11 GB/);
+});
+
+// ------------------------------------------------------------------------------------------------ 3. a cached file that does not match
+
+test('3: a cached model file whose SHA-256 differs stops the run (exit 3) and stays as it is; --replace-mismatched replaces it', async t => {
+  const s = setup(t);
+  const vae = path.join(s.models, 'split_files/vae/ae.safetensors');
+  fs.mkdirSync(path.dirname(vae), { recursive: true });
+  fs.writeFileSync(vae, 'old bytes');
+  const res = await s.fetch(['--entry', Z]);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, /split_files\/vae\/ae\.safetensors is already in the project but does not match the stack \(size\); it was left as it is\. Run again with --replace-mismatched to delete it and download it again/);
+  assert.equal(fs.readFileSync(vae, 'utf8'), 'old bytes');
+  assert.equal(s.calls.run.filter(([c, a]) => c === 'uvx' && a.includes('download')).length, 0, 'nothing was downloaded');
+  const fixed = await s.fetch(['--entry', Z, '--replace-mismatched']);
+  assert.equal(fixed.code, 0, fixed.err);
+  assert.equal(fs.readFileSync(vae, 'utf8'), 'stand-in');
+});
+
+test('3: a cached runtime archive that does not match stops the run too, and is replaced only with --replace-mismatched', async t => {
+  const good = makeZip(SAFE_ZIP);
+  const { stack, asset } = withLinuxArchive(good);
+  const s = setup(t, { stack, archives: { [asset]: good } });
+  const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/sd-test-linux-cpu');
+  fs.mkdirSync(rt, { recursive: true });
+  fs.writeFileSync(path.join(rt, asset), 'tampered');
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, new RegExp(`${asset.replace(/\./g, '\\.')} is already in the project but does not match the stack`));
+  assert.equal(fs.readFileSync(path.join(rt, asset), 'utf8'), 'tampered');
+  const fixed = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime', '--replace-mismatched']);
+  assert.equal(fixed.code, 0, fixed.err);
+});
+
+// ------------------------------------------------------------------------------------------------ 4. exit codes tell the truth
+
+test('4: a refusal after a download is exit 4, keeps the verified files, records them, and says what was kept and removed', async t => {
+  const s = setup(t, { refuseAt: 2 });
+  const res = await s.fetch(['--entry', Z]);
+  assert.equal(res.code, 4, res.out + res.err);
+  assert.match(res.err, /stopped after writing: uvx was refused/);
+  assert.match(res.err, /kept \(verified\): z_image_turbo-Q8_0\.gguf/);
+  assert.match(res.err, /removed: none/);
+  const manifest = readJson(path.join(s.models, 'manifest.json'));
+  assert.deepEqual(manifest.files.map(f => f.path), ['z_image_turbo-Q8_0.gguf']);
+  const help = await fetchStack.runCli(['help'], s.deps);
+  assert.match(help.out, /4 stopped part-way: some files were written; the message lists what was kept and what was removed/);
+});
+
+test('4: a refused unpacker after a verified runtime download is exit 4 and names the archive it kept', async t => {
+  const good = makeZip(SAFE_ZIP);
+  const { stack, asset } = withLinuxArchive(good);
+  const s = setup(t, { stack, archives: { [asset]: good }, refuseAt: 'unpack' });
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 4, res.out + res.err);
+  assert.match(res.err, new RegExp(`kept \\(verified\\): .*${asset.replace(/\./g, '\\.')}`));
+  assert.match(res.err, /nothing was unpacked/);
+});
+
+test('4: every refusal before the first write is exit 2 and leaves the project exactly as it was', async t => {
+  const s = setup(t, { record: RECORD({ answeredBy: 'timeout' }) });
+  const before = listing(s.cwd);
+  const res = await s.fetch(['--entry', Z]);
+  assert.equal(res.code, 2);
+  assert.deepEqual(listing(s.cwd), before);
+});
+
+// ------------------------------------------------------------------------------------------------ 5. the need order
+
+test('5: with little free disk the picks are the same whichever order the needs are given in, shown in the given order', async t => {
+  const dir = useDir(t);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.freeDiskGiB = 11;
+  const sheetFile = writeJson(dir, 'tight.json', sheet);
+  const pick = async need => {
+    const { deps } = makeDeps(useDir(t));
+    const r = await triage.runCli(['options', '--sheet', sheetFile, '--stack', IMAGE, '--need', need, '--json'], deps);
+    assert.equal(r.code, 0, r.err);
+    return JSON.parse(r.out).options[0].picks.map(p => `${p.need}:${p.entry}:${p.precision}`);
+  };
+  const a = await pick('image,image-edit');
+  const b = await pick('image-edit,image');
+  assert.deepEqual(a, [...b].reverse(), 'the same picks, each list in its own given order');
+  assert.equal(a.length, 2, 'both needs are covered');
+  assert.deepEqual(a, [`image:${K}:q4_0`, `image-edit:${K}:q4_0`], 'one klein set covers both when there is no room for two sets');
+});
+
+// ------------------------------------------------------------------------------------------------ wording
+
+test('wording: option B reads as a sentence with one service and with several, for sound and for image', async t => {
+  const one = async (stackFile, need, sheet = 'nvidia-8') => {
+    const { deps } = makeDeps(useDir(t));
+    const r = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', stackFile, '--need', need, '--json', '--catalog', path.join(useDir(t), 'none')], deps);
+    assert.equal(r.code, 0, r.err);
+    return JSON.parse(r.out).options.find(o => o.letter === 'B').description;
+  };
+  assert.match(await one(IMAGE, 'image,image-edit'), /^The image-gen server makes images and image edits on its own servers, so your prompt and any input image are sent to it and you pay it per use;/);
+  assert.match(await one(stackPath('base'), 'music,sfx'), /^ElevenLabs makes music and sound effects on its own servers, so your text or audio is sent to it and you pay it per use;/);
+  assert.match(await one(stackPath('base'), 'speech'), /^ElevenLabs for speech and Fish Audio for speech work on their own servers, so your text or audio is sent to them and you pay them per use;/);
+});
+
+test('wording: a need of another modality reads "not an image need" and "not a sound need"', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const r = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', IMAGE, '--need', 'music'], deps);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /not an image need: music/);
+  const r2 = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', stackPath('base'), '--need', 'image'], deps);
+  assert.match(r2.err, /not a sound need: image/);
+  const s = readJson(IMAGE);
+  s.entries[0].tasks = ['music'];
+  assert.match(lib.validateStack(s).join(), /a task is not an image need/);
+});
+
+// ------------------------------------------------------------------------------------------------ the second review's findings
+
+/** A gzip'd tar from raw 512-byte blocks built by `header` (for headers the builder above does not make). */
+function rawTarGz(blocks) {
+  return zlib.gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+}
+function rawHeader({ name, type = '0', size = 0, linkname = '', magic = 'ustar\0', version = '00', at345 = '' }) {
+  const h = Buffer.alloc(512);
+  h.write(name, 0, 'utf8');
+  h.write('0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+  h.write(`${size.toString(8).padStart(11, '0')}\0`, 124);
+  h.write('00000000000\0', 136); h.write('        ', 148); h.write(type, 156); h.write(linkname, 157);
+  h.write(magic, 257, 'latin1'); h.write(version, 263, 'latin1'); h.write(at345, 345, 'latin1');
+  let sum = 0;
+  for (const b of h) sum += b;
+  h.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
+  return h;
+}
+const pad = buf => [buf, Buffer.alloc((512 - (buf.length % 512)) % 512)];
+const paxBody = records => Buffer.concat(Object.entries(records).map(([k, v]) => {
+  const body = Buffer.from(` ${k}=${v}\n`, 'utf8');
+  let len = body.length + 1;
+  while (Buffer.byteLength(`${len}`) + body.length !== len) len += 1;
+  return Buffer.concat([Buffer.from(`${len}`), body]);
+}));
+
+test('review 2: pax lengths count UTF-8 bytes, so a multi-byte record cannot hide a path after it', async t => {
+  const pax = paxBody({ uname: 'éé', path: '../evil' });
+  const buf = rawTarGz([rawHeader({ name: 'PaxHeader', type: 'x', size: pax.length }), ...pad(pax), rawHeader({ name: 'bin/ok' })]);
+  const listed = await lib.listArchive(writeArchive(t, 'pax.tar.gz', buf));
+  assert.equal(listed.members?.[0]?.name, '../evil');
+  assert.ok(lib.archiveProblem(listed.members));
+});
+
+test('review 2: a pax global header that sets a path or a link path refuses the archive', async t => {
+  const pax = paxBody({ linkpath: '../../outside' });
+  const buf = rawTarGz([rawHeader({ name: 'Global', type: 'g', size: pax.length }), ...pad(pax), rawHeader({ name: 'bin/lib', type: '2', linkname: 'safe' })]);
+  const listed = await lib.listArchive(writeArchive(t, 'g.tar.gz', buf));
+  assert.match(listed.error, /pax global header/);
+});
+
+test('review 2: a GNU long link name and an old GNU header are read as tar reads them', async t => {
+  const longLink = Buffer.from('../../outside\0');
+  const k = rawTarGz([rawHeader({ name: '././@LongLink', type: 'K', size: longLink.length }), ...pad(longLink), rawHeader({ name: 'bin/lib', type: '2', linkname: 'safe' })]);
+  const kl = await lib.listArchive(writeArchive(t, 'k.tar.gz', k));
+  assert.equal(kl.members[0].linkname, '../../outside');
+  assert.ok(lib.archiveProblem(kl.members));
+  // Old GNU magic "ustar  ": bytes 345+ hold times, not a prefix, so "link -> ../outside" sits at the top and escapes.
+  const old = rawTarGz([rawHeader({ name: 'link', type: '2', linkname: '../outside', magic: 'ustar ', version: ' \0', at345: '14567012345\0' })]);
+  const ol = await lib.listArchive(writeArchive(t, 'old.tar.gz', old));
+  assert.equal(ol.members[0].name, 'link');
+  assert.ok(lib.archiveProblem(ol.members));
+});
+
+test('review 2: a zip symlink is seen whatever system made it, and zips that unzip reads differently are refused', async t => {
+  const beos = await lib.listArchive(writeArchive(t, 'b.zip', makeZip([{ name: 'bin/sd', madeBy: 16, unixMode: 0o120777, data: '../../../outside' }])));
+  assert.equal(beos.members[0].type, 'symbolic link');
+  assert.ok(lib.archiveProblem(beos.members));
+  // A zip with a trailing byte after its end record: the end record no longer closes the file.
+  const trailing = Buffer.concat([makeZip(SAFE_ZIP), Buffer.from([0])]);
+  assert.ok((await lib.listArchive(writeArchive(t, 't.zip', trailing))).error);
+  // The directory holds two entries but the count says one.
+  const two = makeZip([{ name: 'bin/ok', data: 'x' }, { name: '../evil.sh', data: 'x' }]);
+  two.writeUInt16LE(1, two.length - 22 + 8);
+  two.writeUInt16LE(1, two.length - 22 + 10);
+  assert.ok((await lib.listArchive(writeArchive(t, 'c.zip', two))).error);
+});
+
+test('review 2: an Info-ZIP Unicode path that names another file refuses the zip', async t => {
+  const zip = makeZip([{ name: 'bin/ok', data: 'x' }]);
+  // Rebuild with a 0x7075 extra field in the central directory entry.
+  const name = Buffer.from('bin/ok');
+  const uni = Buffer.concat([Buffer.from([1]), Buffer.alloc(4), Buffer.from('../../evil.sh')]);
+  const extra = Buffer.concat([Buffer.from([0x75, 0x70]), Buffer.from([uni.length, 0]), uni]);
+  const cdStart = zip.readUInt32LE(zip.length - 22 + 16);
+  const cdLen = zip.readUInt32LE(zip.length - 22 + 12);
+  const ch = Buffer.from(zip.subarray(cdStart, cdStart + 46));
+  ch.writeUInt16LE(extra.length, 30);
+  const cd = Buffer.concat([ch, name, extra]);
+  const end = Buffer.from(zip.subarray(zip.length - 22));
+  end.writeUInt32LE(cd.length, 12);
+  const rebuilt = Buffer.concat([zip.subarray(0, cdStart), cd, end]);
+  assert.notEqual(cdLen, cd.length);
+  const listed = await lib.listArchive(writeArchive(t, 'u.zip', rebuilt));
+  assert.ok(listed.error || lib.archiveProblem(listed.members));
+});
+
+test('review 2: link chains, case-folded paths, backslashes and empty link names are refused', () => {
+  const p = members => lib.archiveProblem(members);
+  assert.ok(p([{ name: 'a/', type: 'dir' }, { name: 'a/up', type: 'symbolic link', linkname: '..' }, { name: 'a/esc', type: 'symbolic link', linkname: 'up/..' }]), 'chain');
+  assert.ok(p([{ name: 'bin/', type: 'dir' }, { name: 'out', type: 'symbolic link', linkname: 'bin' }, { name: 'OUT/payload', type: 'file' }]), 'case');
+  assert.ok(p([{ name: 'a\\b/link', type: 'symbolic link', linkname: '../../outside' }]), 'backslash in the name');
+  assert.ok(p([{ name: 'link', type: 'symbolic link', linkname: 'x\\y/../../outside' }]), 'backslash in the target');
+  assert.ok(p([{ name: './', type: 'symbolic link', linkname: 'x' }]), 'a link that names the folder');
+  assert.ok(p([{ name: 'l', type: 'symbolic link', linkname: 'a\u0001b' }]), 'control character');
+  assert.ok(p([{ name: 'l', type: 'symbolic link', linkname: 'x. ' }]), 'Windows alias');
+  assert.equal(p([{ name: 'lib/a.so.1', type: 'file' }, { name: 'lib/a.so', type: 'symbolic link', linkname: 'a.so.1' }]), null, 'a library link');
+});
+
+test('review 2: a second run over a safe unpack with library links goes ahead; a link out of the folder still refuses', async t => {
+  const good = makeZip(SAFE_ZIP);
+  const { stack, asset } = withLinuxArchive(good);
+  const s = setup(t, { stack, archives: { [asset]: good } });
+  const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/sd-test-linux-cpu');
+  fs.mkdirSync(path.join(rt, 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(rt, 'lib', 'a.so.1'), 'x');
+  let made = true;
+  try { fs.symlinkSync('a.so.1', path.join(rt, 'lib', 'a.so'), 'file'); } catch { made = false; }
+  if (!made) { t.skip('this system cannot make a file link without privileges'); return; }
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 0, res.out + res.err);
+});
+
+test('review 2: a companion archive written through a link the first archive left is refused', async t => {
+  const main = makeTarGz([{ name: 'bin/', type: '5' }, { name: 'lib', type: '2', linkname: 'bin' }]);
+  const companion = makeTarGz([{ name: 'lib/payload', data: 'x' }]);
+  const stack = readJson(IMAGE);
+  const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
+  Object.assign(b, { asset: 'main.tar.gz', bytes: main.length, sha256: sha(main), companion: { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) } });
+  const unpacked = [];
+  const s = setup(t, { stack, archives: { 'main.tar.gz': main, 'comp.tar.gz': companion } });
+  const realRun = s.deps.run;
+  s.deps.run = async (cmd, args, opts) => {
+    if (cmd === 'tar') {
+      // Stand in for tar: create the link the main archive holds.
+      const dir = args[args.indexOf('-C') + 1];
+      if (args[1].endsWith('main.tar.gz')) { fs.mkdirSync(path.join(dir, 'bin'), { recursive: true }); fs.symlinkSync('bin', path.join(dir, 'lib'), 'junction'); }
+      unpacked.push(path.basename(args[1]));
+      return ok();
+    }
+    return realRun(cmd, args, opts);
+  };
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, /comp\.tar\.gz holds an unsafe member .*written through a link already in the folder/);
+  assert.deepEqual(unpacked, ['main.tar.gz']);
+});
+
+test('review 2: a same-size cached file with a different SHA-256 stops the run, and an unreadable one does too', async t => {
+  const s = setup(t);
+  const vae = path.join(s.models, 'split_files/vae/ae.safetensors');
+  fs.mkdirSync(path.dirname(vae), { recursive: true });
+  fs.writeFileSync(vae, 'x');
+  const row = s.stack.entries.find(e => e.id === Z).packages[0].files[2];
+  s.deps.hashFile = async () => ({ bytes: row.bytes, sha256: '0'.repeat(64) });
+  const res = await s.fetch(['--entry', Z]);
+  assert.equal(res.code, 3);
+  assert.match(res.err, /ae\.safetensors is already in the project but does not match the stack \(sha256\)/);
+  s.deps.hashFile = async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); };
+  const res2 = await s.fetch(['--entry', Z]);
+  assert.equal(res2.code, 3);
+  assert.match(res2.err, /cannot be read; it was left as it is/);
+});
+
+test('review 2: the 20 GB total counts the runtime archives recorded in a marker', async t => {
+  const s = setup(t);
+  const stack = s.stack;
+  const cuda = stack.runtimes[0].builds.find(b => b.backend === 'cuda');
+  const dir = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96', cuda.asset.replace(/\.zip$/, ''));
+  writeJson(dir, '.unpacked.json', { schema: fetchStack.UNPACKED_SCHEMA, assets: { [cuda.asset]: cuda.sha256 } });
+  // 0.41 GB of runtime held; with Z (11.19) and klein (8.92) the total passes 20 GB though neither run alone does.
+  assert.equal((await s.fetch(['--entry', Z])).code, 0);
+  const second = await s.fetch(['--entry', K]);
+  assert.equal(second.code, 2);
+  assert.match(second.err, /already holds 11\.61 GB for image and this run adds 8\.92 GB, 20\.52 GB in all/);
+});
+
+test('review 2: a stop after a replaced file is exit 4 and lists what it removed, even when nothing new was kept', async t => {
+  const s = setup(t, { refuseAt: 1 });
+  const target = path.join(s.models, 'z_image_turbo-Q8_0.gguf');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, 'old');
+  const res = await s.fetch(['--entry', Z, '--replace-mismatched']);
+  assert.equal(res.code, 4, res.out + res.err);
+  assert.match(res.err, /removed: z_image_turbo-Q8_0\.gguf \(did not match, replaced on request\)/);
+});
+
+test('review 2: needs of a modality without a list are still fitted in one fixed order', () => {
+  const stack = readJson(IMAGE);
+  stack.modality = 'other';
+  const sheet = readJson(sheetPath('nvidia-8'));
+  const pick = needs => triage.buildOptions({ sheet, stack, needs }).options[0].picks.map(p => `${p.need}:${p.entry}`).sort();
+  assert.deepEqual(pick(['image', 'image-edit']), pick(['image-edit', 'image']));
+});

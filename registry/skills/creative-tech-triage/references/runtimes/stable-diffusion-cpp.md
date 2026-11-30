@@ -33,7 +33,7 @@ Sizes and SHA-256 values are in the stack and in `registry/tested-pins.json`. Th
 
 ## How it is fetched and unpacked
 
-`fetch-stack.mjs --runtime` downloads the build for this computer, and its companion, from `https://github.com/leejet/stable-diffusion.cpp/releases/download/<tag>/<asset>`. It checks size and SHA-256 and unpacks into `media/runtimes/stable-diffusion-cpp/<tag>/<build>/`. Every asset of this release is a zip. Windows and macOS unpack it with their own `tar` (bsdtar reads zip). Linux uses `unzip`, because GNU tar cannot read a zip. A missing `unzip` is reported as a machine-wide item, and the agent never installs it.
+`fetch-stack.mjs --runtime` downloads the build for this computer, and its companion, from `https://github.com/leejet/stable-diffusion.cpp/releases/download/<tag>/<asset>`. It checks size and SHA-256 and unpacks into `media/runtimes/stable-diffusion-cpp/<tag>/<build>/`. Before unpacking, the script lists every member of the archive and refuses it whole when one could land outside the build folder: a link out of the folder or one that another member is written through, a special file, an absolute path, a path with `..` or a name Windows would rename. Every asset of this release is a zip. Windows and macOS unpack it with their own `tar` (bsdtar reads zip). Linux uses `unzip`, because GNU tar cannot read a zip. A missing `unzip` is reported as a machine-wide item, and the agent never installs it.
 
 ## What it does not do
 
