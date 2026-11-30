@@ -569,10 +569,12 @@ test('D20, D22, D23 and D26 for video: no consent, a licence not accepted, a for
   await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D20: .*timeout is not consent/);
   await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(A14B_T)] }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D22: the licence of Wan 2\.2 TI2V-5B/);
   const other = readJson(VIDEO);
-  other.entries.find(e => e.id === TI2V).packages[4].files[1].repo = 'someone-else/umt5-xxl-encoder-gguf';
+  const foreign = other.entries.find(e => e.id === TI2V).packages[4].files[1];
+  // A path of its own, so the target-collision check (dfd733e0) does not fire before D23.
+  Object.assign(foreign, { repo: 'someone-else/umt5-xxl-encoder-gguf', path: 'foreign-umt5.gguf' });
   await refused(t, { project: { stack: other } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: the repository someone-else.umt5-xxl-encoder-gguf is not from the maker or an allowed source/);
   const branch = readJson(VIDEO);
-  branch.entries.find(e => e.id === TI2V).packages[4].files[2].revision = 'main';
+  Object.assign(branch.entries.find(e => e.id === TI2V).packages[4].files[2], { revision: 'main', path: 'branch-vae.safetensors' });
   await refused(t, { project: { stack: branch } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D23: .* not pinned to a 40-character commit/);
   const pickle = readJson(VIDEO);
   pickle.entries.find(e => e.id === W21).packages[0].files[2].path = 'Wan2.1_VAE.pth';

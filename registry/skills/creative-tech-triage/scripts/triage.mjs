@@ -369,13 +369,16 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const cpuOnly = machine.machineClass === 'cpu-only';
   const aGood = allFits && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
+  const dCoversAll = needs.every(n => d.tasks.includes(n));
+  const existingOrder = () => (bCovers ? 'B' : a.card.available ? 'A' : 'D');
   let recommended = 'D';
   if (aGood) recommended = 'A';
-  else if (c && c.coversAll) recommended = 'C';
-  else if (bCovers) recommended = 'B';
-  else if (a.card.available) recommended = 'A';
+  else if (stack.codingFirst === true) {
+    // Coding first (a stack-level flag): A is marked only as a full good fit; otherwise C, then D, when it covers every need.
+    recommended = c && c.coversAll ? 'C' : dCoversAll ? 'D' : existingOrder();
+  } else if (c && c.coversAll) recommended = 'C';
+  else recommended = existingOrder();
   // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.
-  const dCoversAll = needs.every(n => d.tasks.includes(n));
   if (recommended === 'D' && !dCoversAll && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
   for (const o of options) o.recommended = o.letter === recommended;
 

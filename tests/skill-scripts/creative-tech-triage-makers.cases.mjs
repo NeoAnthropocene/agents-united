@@ -9,7 +9,7 @@ import * as triage from '../../registry/skills/creative-tech-triage/scripts/tria
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { FITS, fitFor } from '../../registry/skills/creative-tech-triage/scripts/fit-registry.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
-import { makeDeps, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const DUO = 'sound.a.duo';
 const MIT = 'MIT';
@@ -143,9 +143,28 @@ test('D22: every licence of an entry with several makers must be accepted, by na
 });
 
 test('D22: two repositories under one licence name need that acceptance once', async t => {
-  const same = withEntry(e => { e.licences['otherco/duo-codec'].name = MIT; });
+  const same = withEntry(e => { e.licences['otherco/duo-codec'] = structuredClone(e.licence); });
+  assert.deepEqual(lib.validateStack(same), []);
   const run = await fetchWith(t, [ACCEPT(MIT)], same);
   assert.doesNotMatch(run.err, /D22/);
+  const keyOrder = withEntry(e => { e.licences['otherco/duo-codec'] = Object.fromEntries(Object.entries(structuredClone(e.licence)).reverse()); });
+  assert.deepEqual(lib.validateStack(keyOrder), [], 'the same fields in another order are identical');
+});
+
+test('the validator refuses two licences of one entry that share a name but differ in any field, naming both repositories', () => {
+  const differs = errorsOf(e => { e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), commercial: 'no' }; });
+  assert.equal(differs.length, 1);
+  assert.match(differs[0], /entry sound\.a\.duo: makerco\/duo and otherco\/duo-codec share the licence name MIT but their terms differ/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), url: 'https://example.invalid/other' }; }).join('\n'), /share the licence name MIT/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'] = { ...structuredClone(e.licence), excludesRegions: ['eu'] }; }).join('\n'), /share the licence name MIT/);
+});
+
+test('the validator refuses makers and licences keys that are equal ignoring case, naming both', () => {
+  const dupe = errorsOf(e => { e.makers.push('OtherCo/duo-codec'); e.licences['OtherCo/duo-codec'] = structuredClone(e.licences['otherco/duo-codec']); });
+  assert.match(dupe.join('\n'), /makers lists otherco\/duo-codec and OtherCo\/duo-codec, which are one repository ignoring case/);
+  assert.match(dupe.join('\n'), /licences lists otherco\/duo-codec and OtherCo\/duo-codec, which are one repository ignoring case/);
+  const keysOnly = errorsOf(e => { e.licences['OTHERCO/DUO-CODEC'] = structuredClone(e.licences['otherco/duo-codec']); });
+  assert.match(keysOnly.join('\n'), /licences lists otherco\/duo-codec and OTHERCO\/DUO-CODEC/);
 });
 
 // ------------------------------------------------------------------------------------------------ the stack page
@@ -203,4 +222,313 @@ test('a registered modality fit is the one triage and fetch-stack both call, wit
   assert.doesNotMatch(run.err, /D22/);
   assert.equal(seen.length, before + 1, 'fetch-stack called the registered fit');
   assert.equal(seen.at(-1).entry.id, DUO);
+});
+
+// ------------------------------------------------------------------------------------------------ per-repository folders (Plan 053 3D-2)
+
+const TRIO = 'sound.a.trio';
+const PLAIN = 'sound.a.plain';
+const multiRepo = () => readJson(stackPath('multi-repo'));
+const fileOf = (s, id, i) => s.entries.find(e => e.id === id).packages[0].files[i];
+const SHARED = 'otherco/duo-codec/model.gguf';
+
+test('fileTarget: an entry with makers puts each file under its repository folder, any other entry keeps the plain path', () => {
+  const s = multiRepo();
+  const duo = s.entries[0];
+  const [own, codec] = duo.packages[0].files;
+  const root = path.join('base', 'media', 'models', 'sound');
+  const a = lib.fileTarget(root, duo, own);
+  assert.deepEqual([a.rel, a.abs, a.localDir], ['makerco/duo/model.gguf', path.join(root, 'makerco', 'duo', 'model.gguf'), path.join(root, 'makerco', 'duo')]);
+  const b = lib.fileTarget(root, duo, codec);
+  assert.deepEqual([b.rel, b.localDir], ['otherco/duo-codec/model.gguf', path.join(root, 'otherco', 'duo-codec')]);
+  const plain = s.entries.find(e => e.id === PLAIN);
+  const c = lib.fileTarget(root, plain, plain.packages[0].files[0]);
+  assert.deepEqual([c.rel, c.abs, c.localDir], ['plain.gguf', path.join(root, 'plain.gguf'), root]);
+  const nested = lib.fileTarget(root, plain, { repo: 'leejet/plain', path: 'sub/dir/x.gguf' });
+  assert.equal(nested.rel, 'sub/dir/x.gguf');
+});
+
+function layoutProject(t, s = multiRepo(), over = {}) {
+  const cwd = useDir(t);
+  const file = writeJson(cwd, 'stack.json', s);
+  const accepted = [ACCEPT(MIT), ACCEPT(CODEC), ACCEPT(MIT, '2026-11-29', TRIO), ACCEPT(CODEC, '2026-11-29', TRIO), ACCEPT(MIT, '2026-11-29', PLAIN)];
+  writeJson(cwd, 'proj/media/project.json', { triage: { sound: { pick: 'A', answeredBy: 'user', licenceAccepted: accepted, ...over } } });
+  const models = path.join(cwd, 'proj', 'media', 'models', 'sound');
+  const rows = new Map(s.entries.flatMap(e => e.packages).flatMap(p => p.files).map(f => [`${f.repo}/${f.path}`, f]));
+  const store = new Map();
+  const downloads = [];
+  const real = lib.fsDeps();
+  const { deps, calls } = makeDeps(cwd, {
+    run: async (cmd, args) => {
+      const at = args.indexOf('hf');
+      if (args[at + 1] === 'models') return ok(JSON.stringify({ gated: false }));
+      assert.equal(args[at + 1], 'download');
+      const [repo, name] = [args[at + 2], args[at + 3]];
+      const localDir = args[args.indexOf('--local-dir') + 1];
+      const row = rows.get(`${repo}/${name}`);
+      const target = path.join(localDir, ...name.split('/'));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, 'stand-in');
+      store.set(target, { bytes: row.bytes, sha256: row.sha256 });
+      downloads.push({ repo, name, localDir, target });
+      return ok();
+    },
+    hashFile: async f => store.get(f) ?? real.hashFile(f),
+  });
+  const run = (entries, extra = []) => fetchStack.runCli(['--stack', file, '--project', 'proj', '--entry', entries, '--hub-version', '1.2.3', ...extra], deps);
+  return { cwd, models, run, downloads, calls, store, file };
+}
+
+const manifestOf = models => readJson(path.join(models, 'manifest.json'));
+
+test('fetch: each file of a makers entry lands under its repository folder, hf gets that folder, the manifest row has a target', async t => {
+  const p = layoutProject(t);
+  const run = await p.run(DUO);
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(p.downloads.map(d => [d.repo, d.name, path.relative(p.models, d.localDir).replace(/\\/g, '/')]), [
+    ['makerco/duo', 'model.gguf', 'makerco/duo'],
+    ['otherco/duo-codec', 'model.gguf', 'otherco/duo-codec'],
+  ], 'two repositories, one file name, two folders');
+  assert.ok(fs.existsSync(path.join(p.models, 'makerco', 'duo', 'model.gguf')));
+  assert.ok(fs.existsSync(path.join(p.models, 'otherco', 'duo-codec', 'model.gguf')));
+  assert.ok(!fs.existsSync(path.join(p.models, 'model.gguf')));
+  const rows = manifestOf(p.models).files;
+  assert.deepEqual(rows[0], { entry: DUO, repo: 'makerco/duo', revision: '2'.repeat(40), path: 'model.gguf', target: 'makerco/duo/model.gguf', bytes: 1073741824, sha256: 'd'.repeat(64) });
+  assert.deepEqual(rows.map(r => r.target), ['makerco/duo/model.gguf', SHARED]);
+});
+
+test('fetch: an entry without makers keeps the plain layout, its row target equals its path', async t => {
+  const p = layoutProject(t);
+  const run = await p.run(PLAIN);
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(p.downloads.map(d => d.localDir), [p.models]);
+  assert.ok(fs.existsSync(path.join(p.models, 'plain.gguf')));
+  const [row] = manifestOf(p.models).files;
+  assert.equal(row.target, 'plain.gguf');
+  assert.equal(row.target, row.path);
+});
+
+test('fetch: a file shared by two entries is downloaded once, and each entry has its own manifest row with one target', async t => {
+  const p = layoutProject(t);
+  const run = await p.run(`${DUO},${TRIO}`);
+  assert.equal(run.code, 0, run.err);
+  assert.equal(p.downloads.filter(d => d.repo === 'otherco/duo-codec').length, 1);
+  const rows = manifestOf(p.models).files.filter(r => r.target === SHARED);
+  assert.deepEqual(rows.map(r => r.entry), [DUO, TRIO]);
+  const again = await p.run(`${DUO},${TRIO}`);
+  assert.equal(again.code, 1, 'every target is already present and verified');
+  assert.match(again.out, /nothing to do/);
+});
+
+test('fetch: a file at the target that does not match stops the run; --replace-mismatched deletes it and downloads it again', async t => {
+  const p = layoutProject(t);
+  const there = path.join(p.models, 'makerco', 'duo', 'model.gguf');
+  fs.mkdirSync(path.dirname(there), { recursive: true });
+  fs.writeFileSync(there, 'something else');
+  const stopped = await p.run(DUO);
+  assert.equal(stopped.code, 3);
+  assert.match(stopped.err, /model\.gguf is already in the project but does not match the stack/);
+  assert.equal(p.downloads.length, 0);
+  assert.equal(fs.readFileSync(there, 'utf8'), 'something else');
+  const replaced = await p.run(DUO, ['--replace-mismatched']);
+  assert.equal(replaced.code, 0, replaced.err);
+  assert.equal(fs.readFileSync(there, 'utf8'), 'stand-in');
+});
+
+test('fetch: a link at any folder of the target is refused before any process, and nothing is written through it', async t => {
+  for (const link of ['makerco', 'makerco/duo']) {
+    const p = layoutProject(t);
+    const outside = path.join(p.cwd, 'outside');
+    fs.mkdirSync(outside, { recursive: true });
+    const at = path.join(p.models, ...link.split('/'));
+    fs.mkdirSync(path.dirname(at), { recursive: true });
+    fs.symlinkSync(outside, at, 'junction');
+    const run = await p.run(DUO);
+    assert.equal(run.code, 2, link);
+    assert.match(run.err, /link/);
+    assert.equal(p.calls.run.length, 0);
+    assert.deepEqual(fs.readdirSync(outside), []);
+  }
+});
+
+test('the 20 GB count reads rows by target, and an earlier manifest row without a target counts by its path', async t => {
+  const p = layoutProject(t);
+  writeJson(p.cwd, 'proj/media/models/sound/manifest.json', {
+    schema: 'creative-tech-triage-manifest/1', modality: 'sound',
+    files: [{ entry: 'sound.a.old', repo: 'oldco/old', revision: '5'.repeat(40), path: 'old.gguf', bytes: 19.5e9, sha256: 'a'.repeat(64) }],
+  });
+  const run = await p.run(DUO);
+  assert.equal(run.code, 2);
+  assert.match(run.err, /O2: the project already holds 19\.5 GB for sound/);
+  // A held row at the same target is not counted twice: the file is replaced at its stack size.
+  writeJson(p.cwd, 'proj/media/models/sound/manifest.json', {
+    schema: 'creative-tech-triage-manifest/1', modality: 'sound',
+    files: [{ entry: DUO, repo: 'makerco/duo', revision: '2'.repeat(40), path: 'model.gguf', target: 'makerco/duo/model.gguf', bytes: 19.5e9, sha256: 'd'.repeat(64) }],
+  });
+  const replaced = await p.run(DUO, ['--dry-run']);
+  assert.equal(replaced.code, 0, replaced.err);
+});
+
+test('an earlier manifest without targets is kept as it is when a later run adds rows', async t => {
+  const p = layoutProject(t);
+  const old = { entry: 'sound.a.old', repo: 'oldco/old', revision: '5'.repeat(40), path: 'old.gguf', bytes: 5, sha256: 'a'.repeat(64) };
+  writeJson(p.cwd, 'proj/media/models/sound/manifest.json', { schema: 'creative-tech-triage-manifest/1', modality: 'sound', files: [old] });
+  const run = await p.run(PLAIN);
+  assert.equal(run.code, 0, run.err);
+  const files = manifestOf(p.models).files;
+  assert.deepEqual(files[0], old);
+  assert.equal(files[1].target, 'plain.gguf');
+});
+
+// ------------------------------------------------------------------------------------------------ target collisions
+
+const collisions = s => lib.validateStack(s).filter(e => /target collision/.test(e));
+
+test('the validator accepts several repositories with one file name under makers, and identical files shared by entries and packages', () => {
+  assert.deepEqual(lib.validateStack(multiRepo()), []);
+  const s = multiRepo();
+  const duo = s.entries[0];
+  duo.packages.push({ ...structuredClone(duo.packages[0]), id: 'duo_second' });
+  assert.deepEqual(lib.validateStack(s), [], 'the same package files twice');
+  const upper = multiRepo();
+  fileOf(upper, DUO, 1).sha256 = 'E'.repeat(64);
+  assert.deepEqual(lib.validateStack(upper), [], 'a digest in another case is the same file');
+});
+
+test('the validator refuses two different files on one target, naming both, with or without makers and across entries', () => {
+  const same = multiRepo();
+  const plain = same.entries.find(e => e.id === PLAIN);
+  plain.packages[0].files.push({ repo: 'leejet/other', revision: '6'.repeat(40), path: 'plain.gguf', bytes: 10, sha256: 'f'.repeat(64) });
+  const one = collisions(same);
+  assert.equal(one.length, 1);
+  assert.match(one[0], /sound\.a\.plain\/plain_q8_0 leejet\/plain@444444444444 plain\.gguf and sound\.a\.plain\/plain_q8_0 leejet\/other@666666666666 plain\.gguf .* media\/models\/sound\/plain\.gguf/);
+
+  const across = multiRepo();
+  const second = structuredClone(plain);
+  second.id = 'sound.a.plain2'; second.label = 'Plain Two'; second.maker = 'leejet/plain2';
+  second.packages[0].files = [{ repo: 'leejet/plain2', revision: '7'.repeat(40), path: 'plain.gguf', bytes: 11, sha256: 'a'.repeat(64) }];
+  across.entries.push(second);
+  assert.match(collisions(across)[0], /sound\.a\.plain\/plain_q8_0 .* and sound\.a\.plain2\/plain_q8_0 /);
+
+  const sameRepoOtherRev = multiRepo();
+  fileOf(sameRepoOtherRev, TRIO, 1).revision = '8'.repeat(40);
+  assert.match(collisions(sameRepoOtherRev)[0], /otherco\/duo-codec@333333333333 model\.gguf and sound\.a\.trio\/trio_q8_0 otherco\/duo-codec@888888888888 model\.gguf/);
+  const otherBytes = multiRepo();
+  fileOf(otherBytes, TRIO, 1).bytes += 1;
+  assert.equal(collisions(otherBytes).length, 1);
+});
+
+test('a makers entry and a plain entry collide when the plain path equals the repository folder path', () => {
+  const s = multiRepo();
+  fileOf(s, PLAIN, 0).path = 'makerco/duo/model.gguf';
+  assert.match(collisions(s)[0], /sound\.a\.duo\/duo_q8_0 makerco\/duo@222222222222 model\.gguf and sound\.a\.plain\/plain_q8_0 leejet\/plain@444444444444 makerco\/duo\/model\.gguf are different .*sound\/makerco\/duo\/model\.gguf/);
+});
+
+test('targets compare without case, and after the Windows trailing dot and space rule', () => {
+  const caseS = multiRepo();
+  fileOf(caseS, PLAIN, 0).path = 'Plain.GGUF';
+  const extra = structuredClone(caseS.entries.find(e => e.id === PLAIN));
+  extra.id = 'sound.a.plain3'; extra.maker = 'leejet/plain3';
+  extra.packages[0].files = [{ repo: 'leejet/plain3', revision: '9'.repeat(40), path: 'plain.gguf', bytes: 3, sha256: 'b'.repeat(64) }];
+  caseS.entries.push(extra);
+  assert.equal(collisions(caseS).length, 1, 'Plain.GGUF and plain.gguf');
+
+  const dots = multiRepo();
+  const duo = dots.entries[0];
+  duo.makers.push('otherco/duo-codec.');
+  duo.licences['otherco/duo-codec.'] = { name: 'Example Codec Licence' };
+  duo.packages[0].files.push({ repo: 'otherco/duo-codec.', revision: '3'.repeat(40), path: 'model.gguf', bytes: 7, sha256: 'c'.repeat(64) });
+  assert.equal(collisions(dots).length, 1, 'a repository folder ending in a dot is the folder without it on Windows');
+
+  const upperRepo = multiRepo();
+  const d = upperRepo.entries[0];
+  d.makers.push('OtherCo/Duo-Codec');
+  d.licences['OtherCo/Duo-Codec'] = { name: 'Example Codec Licence' };
+  d.packages[0].files.push({ repo: 'OtherCo/Duo-Codec', revision: '3'.repeat(40), path: 'model.gguf', bytes: 7, sha256: 'c'.repeat(64) });
+  assert.equal(collisions(upperRepo).length, 1, 'repository folders that differ only by case');
+});
+
+test('fetch: a stack with a target collision is refused as a stack error before anything runs', async t => {
+  const s = multiRepo();
+  fileOf(s, TRIO, 1).bytes += 1;
+  const p = layoutProject(t, s);
+  const run = await p.run(DUO);
+  assert.equal(run.code, 1);
+  assert.match(run.err, /target collision/);
+  assert.equal(p.calls.run.length, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ the coding-first mark
+
+const CATALOG_DIR = path.join(path.dirname(stackPath('base')), '..', 'catalog');
+const NO_CATALOG_DIR = path.join(path.dirname(stackPath('base')), '..', 'no-catalog-here');
+const WITH_C = ['--catalog', CATALOG_DIR];
+const cfStack = (edit = () => {}, flag = true) => {
+  const s = readJson(stackPath('coding-first'));
+  if (!flag) delete s.codingFirst;
+  edit(s);
+  return s;
+};
+const dropSfxA = s => { s.entries = s.entries.filter(e => e.id !== 'sound.a.sfx-small'); };
+const dropSfxC = s => { s.entries = s.entries.filter(e => e.id !== 'sound.c.sfx-skill'); };
+const dropAllC = s => { s.entries = s.entries.filter(e => e.option !== 'C'); };
+const partialD = s => { s.entries.find(e => e.option === 'D').tasks = ['music']; };
+
+async function mark(t, s, extra = []) {
+  const cwd = useDir(t);
+  const file = writeJson(cwd, 'stack.json', s);
+  const { deps } = makeDeps(cwd);
+  const catalog = extra.includes('--catalog') ? [] : ['--catalog', NO_CATALOG_DIR];
+  const out = await triage.runCli(['options', '--sheet', sheetPath('nvidia-24'), '--stack', file, '--need', 'music,sfx', '--json', ...catalog, ...extra], deps);
+  assert.equal(out.code, 0, out.err);
+  return JSON.parse(out.out).options.filter(o => o.recommended).map(o => o.letter);
+}
+
+test('codingFirst: A all and D all -> A (even when C covers all)', async t => {
+  assert.deepEqual(await mark(t, cfStack(), WITH_C), ['A']);
+});
+
+test('codingFirst: A partial and D all -> C when C covers every need', async t => {
+  assert.deepEqual(await mark(t, cfStack(dropSfxA), WITH_C), ['C']);
+});
+
+test('codingFirst: A partial and D all -> D when C does not cover every need', async t => {
+  assert.deepEqual(await mark(t, cfStack(dropSfxA)), ['D'], 'no catalog');
+  assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); dropSfxC(s); }), WITH_C), ['D'], 'C covers one need only');
+});
+
+test('codingFirst: A all and D partial -> A', async t => {
+  assert.deepEqual(await mark(t, cfStack(partialD)), ['A']);
+});
+
+test('codingFirst: neither covers all -> C when C covers all', async t => {
+  assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); partialD(s); }), WITH_C), ['C']);
+});
+
+test('codingFirst: neither covers all and no C -> the existing order (B when connected services cover the rest, else partial A, else D)', async t => {
+  const none = () => cfStack(s => { dropSfxA(s); partialD(s); dropAllC(s); });
+  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['B']);
+  assert.deepEqual(await mark(t, none()), ['A']);
+  assert.deepEqual(await mark(t, cfStack(s => { s.entries = s.entries.filter(e => e.option === 'D'); partialD(s); })), ['D']);
+});
+
+test('without the flag nothing changes: C, then B, then partial A, and A all stays A', async t => {
+  assert.deepEqual(await mark(t, cfStack(() => {}, false), WITH_C), ['A']);
+  assert.deepEqual(await mark(t, cfStack(dropSfxA, false), WITH_C), ['C']);
+  assert.deepEqual(await mark(t, cfStack(dropSfxA, false)), ['A'], 'partial A stays the mark where the flag would give D');
+  assert.deepEqual(await mark(t, cfStack(dropSfxA, false), ['--connected', 'elevenlabs']), ['B']);
+  assert.deepEqual(await mark(t, cfStack(dropSfxA, true), ['--connected', 'elevenlabs']), ['D'], 'with the flag D covers all and is marked before B');
+});
+
+test('the validator takes codingFirst only as a boolean', () => {
+  for (const good of [true, false, undefined]) {
+    const s = cfStack();
+    if (good === undefined) delete s.codingFirst; else s.codingFirst = good;
+    assert.deepEqual(lib.validateStack(s), []);
+  }
+  for (const bad of ['true', 1, 0, null, [], {}]) {
+    const s = cfStack();
+    s.codingFirst = bad;
+    assert.deepEqual(lib.validateStack(s), ['codingFirst must be true or false'], JSON.stringify(bad));
+  }
 });
