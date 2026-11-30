@@ -19,7 +19,12 @@ import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, res
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
 export const GENERATED_MARK = 'creative-tech-triage generated';
-export const NEEDS = ['music', 'music-vocals', 'sfx', 'speech', 'isolation'];
+/** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
+export const NEEDS_BY_MODALITY = {
+  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
+};
+/** Every known need, across the modalities. */
+export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -197,6 +202,9 @@ export function validateStack(stack) {
     if (!['A', 'B', 'C', 'D'].includes(entry.option)) bad(`entry ${entry.id}: option must be A, B, C or D`);
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
+    else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
+      bad(`entry ${entry.id}: a task is not a ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
+    }
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
     if (entry.option === 'C' && (!isObject(entry.catalog) || !isText(entry.catalog.domain) || !isText(entry.catalog.entry))) {
       bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry }`);
