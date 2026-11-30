@@ -1,0 +1,143 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "sound",
+  "readOn": "2026-11-29",
+  "runtimes": [
+    {
+      "id": "rt",
+      "name": "example/rt",
+      "pin": "example-rt",
+      "tag": "v1.0.0",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "card": "references/runtimes/rt.md",
+      "licence": "Apache-2.0",
+      "setupMinutes": 3,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-windows-x64-cpu.zip",
+          "bytes": 50000000,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "asset": "rt-windows-x64-cuda.zip",
+          "bytes": 150000000,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-windows-x64-vulkan.zip",
+          "bytes": 60000000,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-linux-x64-cpu.tar.gz",
+          "bytes": 40000000,
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-linux-x64-vulkan.tar.gz",
+          "bytes": 45000000,
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "asset": "rt-macos-arm64-metal.tar.gz",
+          "bytes": 70000000,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Synthetic stack with one entry that has two makers (Plan 053 3D-2 groundwork)."
+  ],
+  "entries": [
+    {
+      "id": "sound.a.duo",
+      "option": "A",
+      "label": "Duo Music",
+      "tasks": [
+        "music"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/duo",
+      "makers": [
+        "makerco/duo",
+        "otherco/duo-codec"
+      ],
+      "makerGated": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "duo_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "makerco/duo",
+              "revision": "2222222222222222222222222222222222222222",
+              "path": "duo-q8_0.gguf",
+              "bytes": 1073741824,
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            },
+            {
+              "repo": "otherco/duo-codec",
+              "revision": "3333333333333333333333333333333333333333",
+              "path": "codec-q8_0.gguf",
+              "bytes": 268435456,
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://example.invalid/mit",
+        "commercial": "yes",
+        "excludesRegions": []
+      },
+      "licences": {
+        "otherco/duo-codec": {
+          "name": "Example Codec Licence",
+          "spdx": "LicenseRef-Codec",
+          "url": "https://example.invalid/codec",
+          "commercial": "conditional",
+          "condition": "free for a small business",
+          "revenueLimitUsd": 500000,
+          "credit": "Codec by Otherco",
+          "excludesRegions": []
+        }
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    }
+  ]
+}

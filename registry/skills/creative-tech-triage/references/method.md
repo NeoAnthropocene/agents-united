@@ -14,7 +14,7 @@ The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 008
 ## What the sheet and the stack hold
 
 - The sheet gives OS, architecture, memory, free memory, GPUs with their kind and VRAM, backends, free disk and tools. The fit rules read only these ([fit-rules](fit-rules.md)).
-- The stack file pins every runtime build and model file by repository, revision, path, size and SHA-256. Each entry carries its licence, its region limits and the label of what has been run.
+- The stack file pins every runtime build and model file by repository, revision, path, size and SHA-256. Each entry carries its licence, its region limits and the label of what has been run. An entry may name several maker repositories (`makers`, with a licence in `licences` for each one besides `maker`); every licence is shown and accepted, and the strictest decides company use.
 - The snapshot is the source. Re-read a repo live only when it is broken ([hf-hardware-fit](hf-hardware-fit.md)).
 
 ## Rules that never change
