@@ -122,8 +122,16 @@ describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)
     const bundles = JSON.parse(fs.readFileSync(path.resolve('registry/bundles.json'), 'utf8'));
     const bundle = (bundles.bundles ?? bundles)['agency-3d-production'];
     expect(bundle.agents).toEqual(['subagent-3d-designer.md']);
-    // Plan 053 CAT-2 adds the shared external-skill-catalog to every Bundle; it is not Blender wiring.
-    expect(bundle.skills.filter((skill: string) => skill !== 'external-skill-catalog')).toEqual([...SKILLS, 'host-agent-router', 'git-guardrails']);
+    // Plan 053 CAT-2 adds external-skill-catalog, and Plan 053 3D-1 adds the two shared Skills
+    // system-specs and creative-tech-triage; none of them is Blender wiring.
+    expect(bundle.skills).toEqual([
+      ...SKILLS,
+      'host-agent-router',
+      'git-guardrails',
+      'external-skill-catalog',
+      'system-specs',
+      'creative-tech-triage',
+    ]);
     expect(bundle.skills).not.toContain('mcp-setup');
     expect(bundle.skills.filter((skill: string) => /blender/i.test(skill))).toEqual([]);
   });

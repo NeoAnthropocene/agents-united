@@ -1,0 +1,11 @@
+{
+  "studio_small": {
+    "name": "Studio Small",
+    "type": 0,
+    "categories": ["studio", "indoor"],
+    "tags": ["studio", "neutral"],
+    "authors": {
+      "Fixture Artist": "All"
+    }
+  }
+}
