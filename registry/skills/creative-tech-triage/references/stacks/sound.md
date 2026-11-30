@@ -1,7 +1,7 @@
 <!-- creative-tech-triage generated: do not edit; run node scripts/triage.mjs page references/stacks/sound.json -->
 # sound stack
 
-Read on 2026-11-29. Every route is unverified until a pilot on a machine class is recorded.
+Read on 2026-11-30. Every route is unverified until a pilot on a machine class is recorded.
 
 ## Runtimes
 
@@ -46,7 +46,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ### ACE-Step 1.5 Turbo (music with vocals) (`sound.a.ace-step-1-5-turbo`)
 
-Tasks: music-vocals. Languages: any. Maker: ACE-Step/Ace-Step1.5. Mode: dit-only.
+Tasks: music-vocals. Languages: any. Maker: ACE-Music/Ace-Step1.5. Mode: dit-only.
 Licence: MIT (MIT), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
@@ -76,6 +76,39 @@ Evidence: verified-listing. Pilots: none (unverified).
 | voice_isolator_safetensors | f32 | inworld/voice-isolator | 9b0285b3fe84... | denoiser.safetensors | 256260128 | 647335a6aeb4dc70... |
 | voice_isolator_safetensors | f32 | inworld/voice-isolator | 9b0285b3fe84... | denoiser_realtime.safetensors | 232780800 | 76598f05523c0669... |
 
+### Phonon-2 (`sound.a.phonon-2`)
+
+Tasks: transcription. Languages: en. Maker: FermionResearch/Phonon-2.
+Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file".
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|
+| phonon_2_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-f16.gguf | 1301737856 | de6e2e26ce1e924f... |
+| phonon_2_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-q8.gguf | 1183640960 | 8245772967def6ed... |
+
+### Parakeet-TDT 0.6B v3 (`sound.a.parakeet-tdt-0-6b-v3`)
+
+Tasks: transcription. Languages: bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl, pt, ro, ru, sk, sl, sv, uk. Maker: nvidia/parakeet-tdt-0.6b-v3.
+Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0)".
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|
+| parakeet_tdt_0_6b_v3_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf | 1255386336 | 1720770887bbb6ae... |
+| parakeet_tdt_0_6b_v3_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf | 915735760 | 6fa498f10f8cb606... |
+
+### Qwen3-ASR 0.6B (`sound.a.qwen3-asr-0-6b`)
+
+Tasks: transcription. Languages: zh, en, yue, ar, de, fr, es, pt, id, it, ko, ru, th, vi, ja, tr, hi, ms, nl, sv, da, fi, pl, cs, fil, fa, el, hu, mk, ro. Maker: Qwen/Qwen3-ASR-0.6B.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|
+| qwen3_asr_0_6b_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf | 1880649568 | 490fefbe91b33e1a... |
+| qwen3_asr_0_6b_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf | 1151279968 | 5c53bbb9a6b2ade8... |
+
 ## Option B: online services
 
 - **ElevenLabs (online service)** (`sound.b.elevenlabs`): speech, sfx, music, isolation; server elevenlabs; connect ElevenLabs with your own key, about 5 minutes and a restart of the session.
@@ -94,7 +127,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Notes
 
-- Every revision is a commit read on 2026-11-29. audio.cpp's own model_specs point at "main"; this file pins the commit instead.
+- Revisions are commits read on 2026-11-29 and 2026-11-30. audio.cpp's own model_specs point at "main"; this file pins the commit instead.
 - hf runs as: uvx --from huggingface_hub==2.4.0 hf (uploaded to PyPI on 2026-10-29; picked over 2.5.0 of 2026-11-26 because it meets the 14-day minimum age).
 - The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.
 - Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.
