@@ -3,7 +3,7 @@ name: host-agent-router
 description: "Use when the user explicitly asks to run, delegate or fan out work on another agent CLI (Cline, Antigravity, Codex, Claude), or which host and side (Windows or WSL) has the most headroom; trigger phrases: host-agent-router, route this task, run this on another host, which host has the most limit, fan out across hosts, use my other CLIs. Skip it for work you can finish in this session, when nobody asked to use other hosts, and inside a routed worker."
 metadata:
   author: agents-united
-  version: 1.2.0
+  version: 1.3.0
   license: MIT
 ---
 
@@ -12,7 +12,7 @@ metadata:
 Run a task where capacity is left: pick the tier, brief the worker, check what came back.
 
 ## Overview & Purpose
-Tries Cline, Antigravity, Codex, Claude in order and, per host, the side (Windows or WSL) with the most headroom. Each tier lists models in order; the first in the account's model list (model pool) runs (Antigravity: Hydrogen / Neon Orchestrator / Carbon+Neon Orchestrator; Codex: `gpt-6.1-terra` & `gpt-6-luna` / `gpt-6.2-sol` / `gpt-6.2-astra`; Cline & Claude: `assets/config.default.json`). Every worker uses one contract, `git-guardrails` and a `handoff` report (`references/worker-contract.md`).
+Tries Cline, Antigravity, Codex, Claude in order and, per host, the side (Windows or WSL) with the most headroom. Each tier lists models in order; the first in the account's model list (model pool) runs (Antigravity: Hydrogen then Sonnet 5.5 / Neon Orchestrator then Sonnet 5.5 / Carbon+Neon Orchestrator; Codex: `gpt-6.1-terra` & `gpt-6-luna` / `gpt-6.2-sol` / `gpt-6.2-astra`; Cline & Claude: `assets/config.default.json`). Every worker uses one contract, `git-guardrails` and a `handoff` report (`references/worker-contract.md`).
 
 ## Execution Triggers
 Load it on the asks in the description; skip it on the skips there. Skip it too when `HOST_AGENT_ROUTER_DEPTH` is set or your instructions begin `[Routed worker`: you are the worker; never route again.

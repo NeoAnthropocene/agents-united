@@ -62,6 +62,14 @@
                 "high": { "label": "Gemini 4 Hydrogen (High)", "model": "gemini-4-hydrogen-high" },
                 "extra": { "label": "Gemini 4 Hydrogen (XHigh)", "model": "gemini-4-hydrogen-xhigh" }
               }
+            },
+            {
+              "label": "Claude Sonnet 5.5 (Low)", "model": "claude-sonnet-5-5-low", "effort": "low",
+              "efforts": {
+                "medium": { "label": "Claude Sonnet 5.5 (Medium)", "model": "claude-sonnet-5-5-medium" },
+                "high": { "label": "Claude Sonnet 5.5 (High)", "model": "claude-sonnet-5-5-high" },
+                "extra": { "label": "Claude Sonnet 5.5 (High)", "model": "claude-sonnet-5-5-high" }
+              }
             }
           ]
         },
@@ -90,6 +98,14 @@
                 "low": { "label": "Gemini 4 Hydrogen (Low)", "model": "gemini-4-hydrogen-low" },
                 "high": { "label": "Gemini 4 Hydrogen (High)", "model": "gemini-4-hydrogen-high" },
                 "extra": { "label": "Gemini 4 Hydrogen (XHigh)", "model": "gemini-4-hydrogen-xhigh" }
+              }
+            },
+            {
+              "label": "Claude Sonnet 5.5 (Medium)", "model": "claude-sonnet-5-5-medium", "effort": "medium",
+              "efforts": {
+                "low": { "label": "Claude Sonnet 5.5 (Low)", "model": "claude-sonnet-5-5-low" },
+                "high": { "label": "Claude Sonnet 5.5 (High)", "model": "claude-sonnet-5-5-high" },
+                "extra": { "label": "Claude Sonnet 5.5 (High)", "model": "claude-sonnet-5-5-high" }
               }
             }
           ]
