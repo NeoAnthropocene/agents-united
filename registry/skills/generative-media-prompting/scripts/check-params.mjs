@@ -1,0 +1,577 @@
+/**
+ * Check stable-diffusion.cpp command-line arguments against model and mode rules (D49).
+ * Runs nothing and reads nothing from disk or the network.
+ *
+ *   node check-params.mjs --model <card id> [--mode <mode id>] -- <sd.cpp args...>
+ */
+import process from 'node:process';
+
+const MODES = Object.freeze(new Set([
+  't2i',
+  'i2i',
+  'inpaint-outpaint',
+  'edit-single',
+  'edit-multi-ref',
+  'control',
+  'upscale',
+  'transparent-rgba',
+  't2v',
+  'i2v',
+  'first-last-frame',
+  'reference-to-video',
+  'video-edit-vace',
+  'speech-to-video',
+  'video-with-audio',
+  'multi-shot',
+]));
+
+const MODELS = Object.freeze({
+  // Card: references/models/z-image-turbo.md (sources there, read 2026-11-30). Guidance 0 for Turbo (maker README), so a negative prompt is ignored.
+  // No size multiple and no size range: the maker states neither for Turbo (the pixel range in its README is for the base model), and the
+  // pinned recipe z-image-turbo.json has no size_multiple.
+  'z-image-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/flux2-klein-4b.md (sources there, read 2026-11-30). Multiple 16 from the pinned recipe flux2-klein-4b.json; minimum side
+  // and the four-megapixel output limit from the BFL docs; guidance 1 (maker card), so a negative prompt is ignored. No bucket list: none is sourced.
+  'flux2-klein-4b': Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: Object.freeze({ minSide: 64, minArea: null, maxArea: 4_000_000 }),
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/qwen-image.md (sources there, read 2026-11-30). Buckets from the maker's model card and README, which disagree on the
+  // four-to-three pair, so both pairs are listed. No size multiple: neither the maker nor the pinned recipe qwen-image.json states one.
+  'qwen-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1328x1328', '1664x928', '928x1664', '1472x1140', '1140x1472', '1472x1104', '1104x1472', '1584x1056', '1056x1584']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/qwen-image-edit.md (sources there, read 2026-11-30). No size multiple or buckets: the maker states neither for edits
+  // (the output follows the first reference).
+  // [S4] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/qwen_image_edit.md, MIT, read 2026-11-30 (the 2511 flag "must be enabled; otherwise, image editing quality will degrade significantly").
+  'qwen-image-edit': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([
+      Object.freeze({
+        key: 'qwen_image_zero_cond_t',
+        value: 'true',
+        message: 'qwen-image-edit is the 2511 release, which needs --model-args qwen_image_zero_cond_t=true; the runtime docs say editing quality degrades significantly without it.',
+      }),
+    ]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/sdxl.md (sources there, read 2026-11-30). Multiple 64 from the pinned recipe sdxl-checkpoint.json and the SDXL paper
+  // (buckets vary height and width in multiples of 64); buckets from the paper's multi-aspect table, as on the card.
+  sdxl: Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 64,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1024x1024', '1152x896', '896x1152', '1216x832', '832x1216', '1344x768', '768x1344', '1536x640', '640x1536']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/wan22-a14b.md | [S5] https://github.com/Wan-Video/Wan2.2, Apache-2.0;
+  // [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/wan.md, MIT, read 2026-11-30; recipes wan22-t2v.json, wan22-i2v.json, wan21-t2v.json (size_multiple 16, frame_step 4, frame_offset 1) in tests/fixtures/sdcpp-recipes/master-1117-0d71f96.
+  // Multiple 16, four buckets, 4n+1 frames rule, and MoE pair (--diffusion-model low-noise, --high-noise-diffusion-model high-noise) are verified.
+  'wan22-a14b': Object.freeze({
+    video: true,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['832x480', '480x832', '1280x720', '720x1280']),
+    sizeRange: null,
+    framesRule: Object.freeze({ mod: 4, rem: 1, label: '4n+1' }),
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: true,
+  }),
+
+  // Card: references/models/wan21-1-3b.md | [S4] https://github.com/Wan-Video/Wan2.1, Apache-2.0;
+  // [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/wan.md, MIT, read 2026-11-30; recipes wan22-t2v.json, wan22-i2v.json, wan21-t2v.json (size_multiple 16, frame_step 4, frame_offset 1) in tests/fixtures/sdcpp-recipes/master-1117-0d71f96.
+  // Multiple 16, 480p buckets (1.3B is stable only at 480p), and 4n+1 frames rule are verified.
+  'wan21-1-3b': Object.freeze({
+    video: true,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['832x480', '480x832']),
+    sizeRange: null,
+    framesRule: Object.freeze({ mod: 4, rem: 1, label: '4n+1' }),
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/ltx25.md | [S6] https://github.com/Lightricks/LTX-2, Apache-2.0;
+  // [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md, MIT, read 2026-11-30; recipe ltx25-dev.json (size_multiple 32, frame_step 8, frame_offset 1) in tests/fixtures/sdcpp-recipes/master-1117-0d71f96.
+  // The pinned runtime docs (docs/models/ltx2.md) give -W 1280 -H 720 as their own example, while the recipe ltx25-dev.json states size_multiple 32, so sizeMultipleSeverity is 'warn' for ltx25.
+  // Multiple 32 and the 8n+1 frame rule from the pinned recipe ltx25-dev.json. No bucket list and no two-stage multiple: neither is sourced.
+  ltx25: Object.freeze({
+    video: true,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'warn',
+    buckets: null,
+    sizeRange: null,
+    framesRule: Object.freeze({ mod: 8, rem: 1, label: '8n+1' }),
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+});
+
+function usageError(message) {
+  process.stderr.write(`Usage: node check-params.mjs --model <card id> [--mode <mode id>] -- <sd.cpp args...>\n${message}\n`);
+  return 2;
+}
+
+function parsePositiveInt(raw) {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function parseCliOptions(optArgs) {
+  let model;
+  let mode;
+  for (let i = 0; i < optArgs.length; i += 1) {
+    const arg = optArgs[i];
+    if (arg === '--model' || arg === '--mode') {
+      if (i + 1 >= optArgs.length) return { error: `Missing value for ${arg}.` };
+      const val = optArgs[i + 1];
+      if (arg === '--model') model = val;
+      else mode = val;
+      i += 1;
+    } else if (arg.startsWith('--model=')) {
+      model = arg.slice('--model='.length);
+    } else if (arg.startsWith('--mode=')) {
+      mode = arg.slice('--mode='.length);
+    } else {
+      return { error: `Unknown option or unexpected argument before --: ${arg}` };
+    }
+  }
+  if (!model) return { error: 'Missing required --model option.' };
+  if (!Object.hasOwn(MODELS, model)) {
+    return { error: `Unknown model "${model}". Expected one of: ${Object.keys(MODELS).join(', ')}.` };
+  }
+  if (mode !== undefined && !MODES.has(mode)) {
+    return { error: `Unknown mode "${mode}". Expected one of: ${[...MODES].join(', ')}.` };
+  }
+  return { model, mode };
+}
+
+const SINGLE_VALUE_FLAGS = new Map([
+  ['-W', 'width'],
+  ['--width', 'width'],
+  ['-H', 'height'],
+  ['--height', 'height'],
+  ['-M', 'sdMode'],
+  ['--mode', 'sdMode'],
+  ['-n', 'negativePrompt'],
+  ['--negative-prompt', 'negativePrompt'],
+  ['-i', 'initImg'],
+  ['--init-img', 'initImg'],
+  ['--end-img', 'endImg'],
+  ['--video-frames', 'videoFrames'],
+  ['--fps', 'fps'],
+  ['--steps', 'steps'],
+  ['--cfg-scale', 'cfgScale'],
+  ['--diffusion-model', 'diffusionModel'],
+  ['--high-noise-diffusion-model', 'highNoiseDiffusionModel'],
+]);
+
+const NUMERIC_VALUE_KEYS = new Set(['width', 'height', 'videoFrames', 'fps', 'steps']);
+
+const NUMERIC_FIELDS = Object.freeze([
+  Object.freeze({ key: 'width', label: '-W/--width' }),
+  Object.freeze({ key: 'height', label: '-H/--height' }),
+  Object.freeze({ key: 'videoFrames', label: '--video-frames' }),
+  Object.freeze({ key: 'fps', label: '--fps' }),
+  Object.freeze({ key: 'steps', label: '--steps' }),
+]);
+
+const ARRAY_VALUE_FLAGS = new Map([
+  ['-r', 'refImages'],
+  ['--ref-image', 'refImages'],
+  ['--model-args', 'modelArgs'],
+]);
+
+function parseSdArgs(sdArgs) {
+  const parsed = {
+    width: undefined,
+    height: undefined,
+    sdMode: undefined,
+    negativePrompt: undefined,
+    initImg: undefined,
+    endImg: undefined,
+    refImages: [],
+    videoFrames: undefined,
+    fps: undefined,
+    steps: undefined,
+    cfgScale: undefined,
+    modelArgs: [],
+    diffusionModel: undefined,
+    highNoiseDiffusionModel: undefined,
+    missingValues: [],
+    missingKeys: new Set(),
+  };
+
+  for (let i = 0; i < sdArgs.length; i += 1) {
+    const arg = sdArgs[i];
+    const eqIndex = arg.indexOf('=');
+    const flag = eqIndex > 0 ? arg.slice(0, eqIndex) : arg;
+    const inlineValue = eqIndex > 0 ? arg.slice(eqIndex + 1) : undefined;
+
+    if (flag === '-p' || flag === '--prompt') {
+      if (inlineValue === undefined) {
+        if (i + 1 >= sdArgs.length) parsed.missingValues.push(flag);
+        else i += 1;
+      }
+      continue;
+    }
+
+    const singleKey = SINGLE_VALUE_FLAGS.get(flag);
+    if (singleKey) {
+      if (inlineValue !== undefined) {
+        if (NUMERIC_VALUE_KEYS.has(singleKey) && inlineValue === '') {
+          parsed.missingValues.push(flag);
+          parsed.missingKeys.add(singleKey);
+        } else {
+          parsed[singleKey] = inlineValue;
+        }
+      } else if (i + 1 >= sdArgs.length) {
+        parsed.missingValues.push(flag);
+        parsed.missingKeys.add(singleKey);
+      } else if (NUMERIC_VALUE_KEYS.has(singleKey) && /^--?[A-Za-z]/.test(sdArgs[i + 1])) {
+        parsed.missingValues.push(flag);
+        parsed.missingKeys.add(singleKey);
+      } else {
+        parsed[singleKey] = sdArgs[i + 1];
+        i += 1;
+      }
+      continue;
+    }
+
+    const arrayKey = ARRAY_VALUE_FLAGS.get(flag);
+    if (arrayKey) {
+      if (inlineValue !== undefined) {
+        parsed[arrayKey].push(inlineValue);
+      } else if (i + 1 >= sdArgs.length) {
+        parsed.missingValues.push(flag);
+        parsed.missingKeys.add(arrayKey);
+      } else {
+        parsed[arrayKey].push(sdArgs[i + 1]);
+        i += 1;
+      }
+    }
+  }
+
+  return parsed;
+}
+
+function nearestMultiplePair(n, multiple) {
+  const down = Math.floor(n / multiple) * multiple;
+  const up = Math.ceil(n / multiple) * multiple;
+  if (down <= 0) return String(up);
+  return `${down} or ${up}`;
+}
+
+function nearestFrameCounts(n, mod, rem) {
+  const offset = (((n - rem) % mod) + mod) % mod;
+  const down = n - offset;
+  const up = down + mod;
+  return down >= 1 ? `${down} or ${up}` : String(up);
+}
+
+function basename(filePath) {
+  const parts = filePath.split(/[\\/]/);
+  return parts[parts.length - 1] ?? filePath;
+}
+
+function hasValue(val) {
+  return typeof val === 'string' && val.trim().length > 0;
+}
+
+function inferMode(spec, parsed) {
+  if (spec.video) {
+    if (hasValue(parsed.endImg)) return 'first-last-frame';
+    if (hasValue(parsed.initImg)) return 'i2v';
+    return 't2v';
+  }
+  const refCount = parsed.refImages.filter(hasValue).length;
+  if (refCount >= 2) return 'edit-multi-ref';
+  if (refCount === 1) return 'edit-single';
+  if (hasValue(parsed.initImg)) return 'i2i';
+  return 't2i';
+}
+
+function checkMissingValues(parsed, block) {
+  for (const flag of parsed.missingValues) {
+    block.push({
+      rule: 'missing-value',
+      message: `Flag ${flag} requires a value.`,
+    });
+  }
+}
+
+function checkNumericFlags(parsed, block) {
+  for (const { key, label } of NUMERIC_FIELDS) {
+    const raw = parsed[key];
+    if (raw !== undefined && parsePositiveInt(raw) === null) {
+      block.push({
+        rule: 'invalid-number',
+        message: `${label} must be a positive integer (got "${raw}").`,
+      });
+    }
+  }
+}
+
+function checkSizeMultiple(spec, parsed, block, warn) {
+  if (spec.sizeMultiple === null) return false;
+  const bad = [];
+  if (parsed.width !== undefined) {
+    const w = parsePositiveInt(parsed.width);
+    if (w !== null && w % spec.sizeMultiple !== 0) {
+      bad.push(`-W ${parsed.width} (nearest: ${nearestMultiplePair(w, spec.sizeMultiple)})`);
+    }
+  }
+  if (parsed.height !== undefined) {
+    const h = parsePositiveInt(parsed.height);
+    if (h !== null && h % spec.sizeMultiple !== 0) {
+      bad.push(`-H ${parsed.height} (nearest: ${nearestMultiplePair(h, spec.sizeMultiple)})`);
+    }
+  }
+  if (bad.length > 0) {
+    const target = (spec.sizeMultipleSeverity ?? 'block') === 'warn' ? warn : block;
+    target.push({
+      rule: 'size-multiple',
+      message: `Width and height must be multiples of ${spec.sizeMultiple}: ${bad.join(', ')}.`,
+    });
+    return true;
+  }
+  return false;
+}
+
+function checkFrames(spec, parsed, block, warn) {
+  if (spec.video && parsed.videoFrames === undefined) {
+    if (!parsed.missingKeys.has('videoFrames')) {
+      warn.push({
+        rule: 'frames-missing',
+        message: "Set --video-frames explicitly (the runtime's default is used otherwise).",
+      });
+    }
+    return;
+  }
+  if (spec.framesRule && parsed.videoFrames !== undefined) {
+    const n = parsePositiveInt(parsed.videoFrames);
+    if (n !== null && (n - spec.framesRule.rem) % spec.framesRule.mod !== 0) {
+      const hint = `nearest valid counts: ${nearestFrameCounts(n, spec.framesRule.mod, spec.framesRule.rem)}`;
+      block.push({
+        rule: 'frames-rule',
+        message: `--video-frames ${parsed.videoFrames} does not follow ${spec.framesRule.label} (${hint}).`,
+      });
+    }
+  }
+}
+
+function checkRequiredModelArgs(spec, parsed, block) {
+  if (spec.requiredModelArgs.length === 0) return;
+  const entries = new Map();
+  for (const entry of parsed.modelArgs) {
+    for (const token of entry.split(/[\s,]+/)) {
+      if (!token) continue;
+      const eq = token.indexOf('=');
+      if (eq > 0) {
+        entries.set(token.slice(0, eq), token.slice(eq + 1));
+      }
+    }
+  }
+  for (const req of spec.requiredModelArgs) {
+    const actual = entries.get(req.key);
+    if (actual === undefined || actual.toLowerCase() !== req.value.toLowerCase()) {
+      block.push({
+        rule: 'required-flag',
+        message: req.message,
+      });
+    }
+  }
+}
+
+function checkWanPair(spec, parsed, block) {
+  if (!spec.requiresWanPair) return;
+  const low = parsed.diffusionModel?.trim() || '';
+  const high = parsed.highNoiseDiffusionModel?.trim() || '';
+  if (!low || !high) {
+    block.push({
+      rule: 'wan-pair-missing',
+      message: 'Wan 2.2 A14B requires both --diffusion-model (low-noise) and --high-noise-diffusion-model (high-noise).',
+    });
+  }
+  const lowBase = low ? basename(low) : '';
+  const highBase = high ? basename(high) : '';
+  const swappedLow = Boolean(lowBase && /high[-_ ]?noise/i.test(lowBase));
+  const swappedHigh = Boolean(highBase && /low[-_ ]?noise/i.test(highBase));
+  if (swappedLow || swappedHigh) {
+    block.push({
+      rule: 'wan-files-swapped',
+      message: 'Wan 2.2 A14B files are swapped: pass the low-noise file to --diffusion-model and the high-noise file to --high-noise-diffusion-model.',
+    });
+  }
+}
+
+function checkVideoAndInputs(spec, mode, parsed, block) {
+  const hasInit = hasValue(parsed.initImg);
+  const hasEnd = hasValue(parsed.endImg);
+  const refCount = parsed.refImages.filter(hasValue).length;
+
+  if (spec.video && parsed.sdMode !== 'vid_gen') {
+    block.push({
+      rule: 'video-mode-missing',
+      message: 'Video models require -M vid_gen.',
+    });
+  }
+  if (mode === 'i2v' && !hasInit) {
+    block.push({
+      rule: 'input-image-missing',
+      message: 'Mode i2v requires a starting image via -i or --init-img.',
+    });
+  } else if (mode === 'first-last-frame' && (!hasInit || !hasEnd)) {
+    const missing = [];
+    if (!hasInit) missing.push('--init-img');
+    if (!hasEnd) missing.push('--end-img');
+    block.push({
+      rule: 'input-image-missing',
+      message: `Mode first-last-frame requires both --init-img and --end-img (missing: ${missing.join(', ')}).`,
+    });
+  } else if ((mode === 'i2i' || mode === 'inpaint-outpaint') && !hasInit) {
+    block.push({
+      rule: 'input-image-missing',
+      message: `Mode ${mode} requires an input image via -i or --init-img.`,
+    });
+  } else if ((mode === 'edit-single' || mode === 'edit-multi-ref') && refCount === 0) {
+    block.push({
+      rule: 'reference-missing',
+      message: `Mode ${mode} requires at least one reference image via -r or --ref-image.`,
+    });
+  }
+}
+
+function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
+  if (parsed.negativePrompt !== undefined && parsed.negativePrompt.trim().length > 0) {
+    const cfgNum = parsed.cfgScale !== undefined && parsed.cfgScale.trim() !== ''
+      ? Number(parsed.cfgScale)
+      : null;
+    if (spec.ignoresNegative) {
+      warn.push({
+        rule: 'negative-ignored',
+        message: 'This distilled model ignores negative prompts according to its model card; describe the wanted state in positive words instead.',
+      });
+    } else if (cfgNum !== null && Number.isFinite(cfgNum) && cfgNum === 1) {
+      warn.push({
+        rule: 'negative-ignored',
+        message: 'Negative prompt is ignored at cfg 1 (--cfg-scale 1); describe the wanted state in positive words instead.',
+      });
+    }
+  }
+
+  if (!hasSizeMultipleError) {
+    const w = parsed.width !== undefined ? parsePositiveInt(parsed.width) : null;
+    const h = parsed.height !== undefined ? parsePositiveInt(parsed.height) : null;
+    if (spec.sizeRange?.minSide != null && ((w !== null && w < spec.sizeRange.minSide) || (h !== null && h < spec.sizeRange.minSide))) {
+      warn.push({
+        rule: 'size-unusual',
+        message: `Size ${parsed.width ?? '?'}x${parsed.height ?? '?'} has a side below the model minimum (${spec.sizeRange.minSide} px).`,
+      });
+    } else if (w !== null && h !== null) {
+      const area = w * h;
+      const key = `${w}x${h}`;
+      if (spec.sizeRange?.minArea != null && area < spec.sizeRange.minArea) {
+        warn.push({
+          rule: 'size-unusual',
+          message: `Size ${key} (${area} px) is below the model area range (min ${spec.sizeRange.minArea} px).`,
+        });
+      } else if (spec.sizeRange?.maxArea != null && area > spec.sizeRange.maxArea) {
+        warn.push({
+          rule: 'size-unusual',
+          message: `Size ${key} (${area} px) exceeds the model area range (max ${spec.sizeRange.maxArea} px).`,
+        });
+      } else if (spec.buckets !== null && !spec.buckets.includes(key)) {
+        warn.push({
+          rule: 'size-unusual',
+          message: `Size ${key} is outside the model's listed buckets (${spec.buckets.join(', ')}).`,
+        });
+      }
+    }
+  }
+
+  if (spec.video && parsed.fps === undefined && !parsed.missingKeys.has('fps')) {
+    warn.push({
+      rule: 'fps-missing',
+      message: 'Video command line omits --fps; set --fps explicitly so playback and control-video decoding stay consistent.',
+    });
+  }
+}
+
+function main(argv) {
+  const sepIndex = argv.indexOf('--');
+  if (sepIndex < 0) {
+    return usageError('Missing "--" separator before stable-diffusion.cpp arguments.');
+  }
+  const options = parseCliOptions(argv.slice(0, sepIndex));
+  if (options.error) {
+    return usageError(options.error);
+  }
+
+  const { model } = options;
+  const spec = MODELS[model];
+  const parsed = parseSdArgs(argv.slice(sepIndex + 1));
+  const mode = options.mode ?? inferMode(spec, parsed);
+
+  const block = [];
+  const warn = [];
+
+  checkMissingValues(parsed, block);
+  checkNumericFlags(parsed, block);
+  const hasSizeMultipleError = checkSizeMultiple(spec, parsed, block, warn);
+  checkFrames(spec, parsed, block, warn);
+  checkRequiredModelArgs(spec, parsed, block);
+  checkWanPair(spec, parsed, block);
+  checkVideoAndInputs(spec, mode, parsed, block);
+  checkWarnings(spec, parsed, hasSizeMultipleError, warn);
+
+  process.stdout.write(`${JSON.stringify({ model, mode, block, warn })}\n`);
+  return block.length > 0 ? 1 : 0;
+}
+
+process.exitCode = main(process.argv.slice(2));
