@@ -61,7 +61,7 @@ The conversion is `scripts/convert-stack.mjs`. It runs the runtime's own `tools/
   - No lock is made on the user's machine. Nothing is installed machine-wide and no `sudo` is used.
   - uv must already be on the machine, and so must a Python it can use (`--no-python-downloads`).
 - The conversion has its own recorded go-ahead after the licences.
-- Disk at the peak counts the originals, the F16 files (the quantizer reads them) and the quantized files.
+- Free disk at the peak counts what the conversion writes, not the originals, which are already on disk and hard-linked: the F16 files (the quantizer reads them), the quantized files, the PyPI wheels, venv and uv cache (a heuristic of three times the wheel size), and the previous set kept during publish, all × 1.1. The 20 GB count adds what the project already holds once per file. The terms are listed in [3d](../3d.md).
 - `convert.py` reads a fixed folder layout: `ckpts/`, `tilarge/ckpts/`, `dinov3/` and `birefnet/`. Its paths come from the `TRELLIS_MODELS` and `TRELLIS_GGUF_OUT` environment variables.
 - On the TRELLIS.2 path it parses safetensors by hand and never calls `torch.load`.
 - A local conversion is not pinned by hash. The first conversion records each converted file's size and SHA-256 as "recorded, not pinned", and later runs compare against that record. After a maintainer pilot in which two conversions agree, the hashes can go into the stack as expected values.

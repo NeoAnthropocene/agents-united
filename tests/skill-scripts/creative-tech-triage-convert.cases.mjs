@@ -239,15 +239,16 @@ test('disk: the sheet must cover the peak; without a sheet the plan says the fre
   assert.match(withSheet.run.out, /free disk 500 GiB/);
 });
 
-test('the peak over 20 GB needs largeDownloadApproved; the peak counts originals, F16 and quantized files x 1.1', async t => {
+test('the peak plus what the project holds over 20 GB needs largeDownloadApproved', async t => {
   const without = recordFor();
   delete without.largeDownloadApproved;
   await refused(t, { record: without }, [], /O2: the conversion peaks at \d+(\.\d+)? GB.*above 20 GB.*largeDownloadApproved/);
   const s = setup(t);
   const entry = s.entry;
   const f16 = entry.packages.find(p => p.id === F16);
-  const peak = (lib.packageBytes(f16) + (await import('../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs')).conversionBytes(entry, f16)) * 1.1;
-  assert.ok(peak > 20e9);
+  // Item 5: the peak counts what this run writes (F16, quantized, 3 x the PyPI download, the previous set); the originals count in what the project holds.
+  const peak = ((await import('../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs')).conversionBytes(entry, f16) + 3 * entry.convert.pypiDownloadBytes) * 1.1;
+  assert.ok(peak + lib.packageBytes(f16) > 20e9);
   assert.match((await s.go(['--dry-run'])).run.out, new RegExp(`${Math.round(peak / 1e7) / 100} GB`));
   // A package that peaks below 20 GB needs no go-ahead: shrink the stack bytes of a small copy.
   const tiny = setup(t, { record: without, editStack: stack => {
@@ -476,9 +477,19 @@ test('a manifest row whose target is not where fileTarget puts that file is refu
   const before = listing(s.cwd);
   const { run, calls } = await s.go();
   assert.equal(run.code, 2, run.out + run.err);
-  assert.match(run.err, /^refused: the manifest gives model\.safetensors an unsafe location; run fetch-stack first/);
+  // Rows are found by entry and target key (item 1), so a row that points elsewhere is no row of this file at all.
+  assert.match(run.err, /^refused: model\.safetensors of ZhengPeng7.BiRefNet is not in the manifest; run fetch-stack first/);
   assert.deepEqual(listing(s.cwd), before);
   assert.equal(calls.run.length + calls.download.length + s.log.runEnv.length + s.log.links.length, 0);
+  // A row on the right target key but spelled another way (case) is found, and refused as an unsafe location.
+  const second = setup(t);
+  const m2 = readJson(second.abs('manifest.json'));
+  const r2 = m2.files.find(r => r.path === 'model.safetensors' && r.repo === 'ZhengPeng7/BiRefNet');
+  r2.target = r2.target.toUpperCase();
+  writeJson(second.models, 'manifest.json', m2);
+  const again = await second.go();
+  assert.equal(again.run.code, 2, again.run.err);
+  assert.match(again.run.err, /^refused: the manifest gives model\.safetensors an unsafe location; run fetch-stack first/);
 });
 
 test('an existing run folder refuses without reuse', async t => {
@@ -749,4 +760,227 @@ test('a previous file that cannot be put back after a failed publish stays in th
   const copy = fs.readdirSync(s.abs('.convert', runs[0]), { recursive: true }).map(String).find(p => p.endsWith(s.names.at(-1)) && p.includes('previous'));
   assert.ok(copy, 'the previous copy is still on disk');
   assert.equal(fs.readFileSync(s.abs('.convert', runs[0], copy), 'utf8'), 'previous last');
+});
+
+// ------------------------------------------------------------------------------------------------ Team TRI review of the script
+
+const fit3d = await import('../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs');
+const round2 = n => Math.round(n * 100) / 100;
+const SCRIPT_SRC = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs', import.meta.url));
+const heldOf = err => Number(/already holds (\d+(?:\.\d+)?) GB/.exec(err)?.[1]);
+const withoutLarge = () => { const r = recordFor(); delete r.largeDownloadApproved; return r; };
+const foreignRow = (over = {}) => ({ entry: 'other.entry', repo: 'x/y', revision: 'r', path: 'z.bin', target: 'x/y/z.bin', bytes: 30e9, sha256: 'a'.repeat(64), ...over });
+
+test('item 1: a row is found by entry id and target key; a decoy row of the same repository and path with another target does not hide it', async t => {
+  const s = setup(t);
+  const manifest = readJson(s.abs('manifest.json'));
+  const first = manifest.files[0];
+  manifest.files.unshift({ ...first, entry: 'other.entry', target: first.path, bytes: 1 });
+  writeJson(s.models, 'manifest.json', manifest);
+  const { run } = await s.go();
+  assert.equal(run.code, 0, run.err);
+  // Rows that belong to another entry only are not this entry's originals.
+  const other = setup(t);
+  const m = readJson(other.abs('manifest.json'));
+  m.files = m.files.map(r => ({ ...r, entry: 'other.entry' }));
+  writeJson(other.models, 'manifest.json', m);
+  const refusal = await other.go();
+  assert.equal(refusal.run.code, 2, refusal.run.err);
+  assert.match(refusal.run.err, /is not in the manifest/);
+});
+
+test('item 1: --delete-originals keeps a file that another entry row still lists, with its rows, and says so in kept:', async t => {
+  const s = setup(t, { record: recordFor({ deleteOriginalsApproved: APPROVED }) });
+  const manifest = readJson(s.abs('manifest.json'));
+  const shared = manifest.files[0];
+  const foreign = { ...shared, entry: 'other.entry', target: shared.target.toUpperCase() };
+  manifest.files.push(foreign);
+  writeJson(s.models, 'manifest.json', manifest);
+  const { run } = await s.go(['--delete-originals']);
+  assert.equal(run.code, 0, run.err);
+  assert.ok(fs.existsSync(s.abs(shared.target)), 'the shared file stays');
+  const rows = readJson(s.abs('manifest.json')).files;
+  assert.ok(rows.some(r => r.entry === T && r.target === shared.target), 'its rows stay');
+  assert.ok(rows.some(r => r.entry === 'other.entry'));
+  assert.equal(rows.filter(r => r.entry === T).length, 1, 'only the rows of really deleted files are dropped');
+  const kept = run.out.split('\n').concat(run.err.split('\n')).find(line => line.startsWith('kept:'));
+  assert.ok(kept?.includes(shared.target), `kept: names the shared file (${kept})`);
+});
+
+test('item 2: layout "as" paths and stage loads refuse a trailing dot or space, a Windows reserved name and a case twin, before the run folder exists', async t => {
+  const twin = n => (n[0] === n[0].toUpperCase() ? n[0].toLowerCase() : n[0].toUpperCase()) + n.slice(1);
+  const asEdits = [
+    [stack => { const f = entryOf(stack).layout.files[0]; f.as = `${f.as}.`; }, /ends in a dot or a space/],
+    [stack => { const f = entryOf(stack).layout.files[0]; f.as = `sub./${f.as}`; }, /ends in a dot or a space/],
+    [stack => { const f = entryOf(stack).layout.files[0]; f.as = `${f.as} `; }, /./],
+    [stack => { entryOf(stack).layout.files[0].as = 'aux/model.safetensors'; }, /Windows reserved name/],
+    [stack => { entryOf(stack).layout.files[0].as = 'Com1.txt'; }, /Windows reserved name/],
+    [stack => { const f = entryOf(stack).layout.files; f[1].as = f[0].as.toUpperCase(); }, /collide/],
+  ];
+  for (const [editStack, pattern] of asEdits) await refused(t, { editStack }, [], pattern);
+  const loadEdits = [
+    [stack => { for (const p of entryOf(stack).packages) p.stages[0].loads[0].name = 'CON.gguf'; }, /Windows reserved name/],
+    [stack => { for (const p of entryOf(stack).packages) p.stages[0].loads[0].name = 'lpt9.gguf'; }, /Windows reserved name/],
+    [stack => { for (const p of entryOf(stack).packages) p.stages[0].loads.push({ ...p.stages[0].loads[0], name: twin(p.stages[0].loads[0].name) }); }, /collide/],
+  ];
+  for (const [editStack, pattern] of loadEdits) await refused(t, { editStack }, [], pattern);
+  // A decomposed and a composed form of one name are twins under NFC; the plain-name rule refuses both anyway.
+  await refused(t, { editStack: stack => { const f = entryOf(stack).layout.files; f[0].as = 'café/a.bin'; f[1].as = 'café/a.bin'; } }, [], /layout/);
+});
+
+test('item 3: an explicit exit 3 becomes 4 when the run folder could not be removed; it stays 3 when everything was removed', async t => {
+  const s = setup(t);
+  const { run } = await s.go([], { fetchBytes: async () => scriptBytes('tools/convert.py').subarray(1), removeTree: () => { throw new Error('busy'); } });
+  assert.equal(run.code, 4, run.err);
+  assert.match(run.err, /could not be removed/);
+  assert.ok(fs.existsSync(s.runDir));
+  const clean = setup(t);
+  const ok3 = await clean.go([], { fetchBytes: async () => scriptBytes('tools/convert.py').subarray(1) });
+  assert.equal(ok3.run.code, 3, ok3.run.err);
+  assert.ok(!fs.existsSync(clean.runDir));
+});
+
+test('item 3: exit 1 (an input could not be loaded) is in the header comment and in HELP, and a bad stack file returns it', async t => {
+  const s = setup(t);
+  const { deps } = s.build();
+  const help = await convertStack.runCli(['help'], deps);
+  assert.match(help.out, /\b1 an input could not be loaded/);
+  assert.match(fs.readFileSync(SCRIPT_SRC, 'utf8').split('*/')[0], /\b1 an input could not be loaded/);
+  assert.equal((await convertStack.runCli(['--stack', 'missing.json', '--project', 'proj', '--entry', T], deps)).code, 1);
+  fs.writeFileSync(path.join(s.cwd, 'bad.json'), '{');
+  assert.equal((await convertStack.runCli(['--stack', 'bad.json', '--project', 'proj', '--entry', T], deps)).code, 1);
+});
+
+test('item 4: the 20 GB count takes each target once, and counts the manifest files, the recorded runtime archives and the other precisions of converted.json', async t => {
+  const own = lib.packageBytes(entryOf(readJson(STACK)).packages[0]);
+  // Two rows with one target count once (case and trailing dots do not make a second target).
+  const dup = setup(t, { record: withoutLarge() });
+  const manifest = readJson(dup.abs('manifest.json'));
+  manifest.files.push(foreignRow(), foreignRow({ target: 'X/Y/Z.bin.' }));
+  writeJson(dup.models, 'manifest.json', manifest);
+  const a = await dup.go();
+  assert.equal(a.run.code, 2, a.run.err);
+  assert.equal(heldOf(a.run.err), round2((own + 30e9) / 1e9), a.run.err);
+  // converted.json: another precision counts, f16 and this precision do not.
+  const rec = setup(t, { record: withoutLarge() });
+  const m2 = readJson(rec.abs('manifest.json'));
+  m2.files.push(foreignRow());
+  writeJson(rec.models, 'manifest.json', m2);
+  const file = bytes => ({ name: 'a.gguf', bytes, sha256: sha('a') });
+  writeJson(rec.models, 'converted.json', { schema: convertStack.CONVERTED_SCHEMA, entry: T, runtimeCommit: rec.stack.runtimes[0].commit,
+    packages: { q4_0: { files: [file(7e9)] }, f16: { files: [file(9e9)] } } });
+  const b = await rec.go();
+  assert.equal(b.run.code, 2, b.run.err);
+  assert.equal(heldOf(b.run.err), round2((own + 30e9 + 7e9) / 1e9), b.run.err);
+  // A runtime archive recorded by its marker counts.
+  const rt = setup(t, { record: withoutLarge() });
+  const m3 = readJson(rt.abs('manifest.json'));
+  m3.files.push(foreignRow());
+  writeJson(rt.models, 'manifest.json', m3);
+  const runtime = rt.stack.runtimes[0];
+  const build = runtime.builds[0];
+  const dir = path.join(rt.project, 'media', 'runtimes', runtime.id, runtime.tag, build.asset.replace(/\.(zip|tar\.gz|tgz|tar\.xz)$/i, ''));
+  writeJson(dir, '.unpacked.json', { schema: 'creative-tech-triage-unpacked/1', assets: { [build.asset]: build.sha256.toLowerCase() } });
+  const c = await rt.go();
+  assert.equal(c.run.code, 2, c.run.err);
+  assert.equal(heldOf(c.run.err), round2((own + 30e9 + build.bytes) / 1e9), c.run.err);
+  assert.match(fs.readFileSync(SCRIPT_SRC, 'utf8'), /follow-up: one shared heldBytes in lib\.mjs \(Team TRI\)/);
+});
+
+test('item 5: the free-disk figure counts what is written (F16, quantized, PyPI x 3, the previous set) and not the originals; each term is stated', async t => {
+  const s = setup(t);
+  const f16 = s.entry.packages.find(p => p.id === F16);
+  const q8 = s.entry.packages.find(p => p.id === Q8);
+  const pypi = s.entry.convert.pypiDownloadBytes;
+  const figure = (pkg, previous = 0) => round2((fit3d.conversionBytes(s.entry, pkg) + 3 * pypi + previous) * 1.1 / 1e9);
+  const a = (await s.go(['--dry-run'])).run.out;
+  assert.match(a, new RegExp(`disk at the peak: ${figure(f16)} GB`));
+  for (const term of [/F16 files/, /PyPI wheels[^\n]*heuristic/, /already on disk/, /previous converted files/]) assert.match(a, term);
+  const b = (await s.go(['--dry-run', '--package', Q8], {}, { sheet: false })).run.out;
+  assert.match(b, new RegExp(`disk at the peak: ${figure(q8)} GB`));
+  assert.match(b, /quantized files/);
+  // The previous set: its size from converted.json when recorded.
+  const rec = setup(t);
+  writeJson(rec.models, 'converted.json', { schema: convertStack.CONVERTED_SCHEMA, entry: T, runtimeCommit: rec.stack.runtimes[0].commit,
+    packages: { f16: { files: [{ name: rec.names[0], bytes: 4e9, sha256: sha('a') }] } } });
+  assert.match((await rec.go(['--dry-run'])).run.out, new RegExp(`disk at the peak: ${figure(f16, 4e9)} GB`));
+  // Else what is on disk.
+  const disk = setup(t);
+  fs.mkdirSync(disk.abs('gguf', 'f16'), { recursive: true });
+  fs.writeFileSync(disk.abs('gguf', 'f16', disk.names[0]), Buffer.alloc(60e6));
+  assert.match((await disk.go(['--dry-run'])).run.out, new RegExp(`disk at the peak: ${figure(f16, 60e6)} GB`));
+  const doc = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/3d.md', import.meta.url)), 'utf8');
+  const section = doc.split('## Getting the files')[1].split('\n## ')[0];
+  for (const term of [/F16 output/, /PyPI/i, /heuristic/, /previous/i, /already on disk/]) assert.match(section, term);
+});
+
+test('item 6: proxy and certificate variables pass, nothing else does', async t => {
+  const names = ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'REQUESTS_CA_BUNDLE'];
+  const extra = { ALL_PROXY: 'x', CURL_CA_BUNDLE: 'x', PIP_CERT: 'x', SSL_CERT_PATH: 'x', HTTPS_PROXY_X: 'x', HF_TOKEN: 'x' };
+  const env = { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])), ...extra };
+  assert.deepEqual(convertStack.allowedEnv(env, 'linux'), { PATH: '/fake/bin', ...Object.fromEntries(names.map(n => [n, `v-${n}`])) });
+  assert.deepEqual(convertStack.allowedEnv({ Https_Proxy: 'p', Path: 'q', ALL_PROXY: 'x' }, 'win32'), { PATH: 'q', HTTPS_PROXY: 'p' });
+  const s = setup(t);
+  const { run } = await s.go([], { env });
+  assert.equal(run.code, 0, run.err);
+  for (const [, , opts] of [...s.log.uv, ...s.log.runEnv]) {
+    for (const n of names) assert.equal(opts.env[n], `v-${n}`);
+    for (const n of Object.keys(extra)) assert.ok(!(n in opts.env), n);
+  }
+});
+
+test('item 7: the originals are hashed again through their links after the converter, and a change stops before publishing', async t => {
+  const s = setup(t);
+  const delegate = s.build().deps.runEnv;
+  const link = path.join(s.runDir, 'input', ...s.entry.layout.files[0].as.split('/'));
+  const { run } = await s.go([], { runEnv: async (cmd, args, opts) => {
+    const ran = await delegate(cmd, args, opts);
+    if (cmd === s.python) s.store.set(link, { ...s.store.get(link), sha256: 'f'.repeat(64) });
+    return ran;
+  } });
+  assert.equal(run.code, 3, run.err);
+  assert.match(run.err, /original[^\n]*changed/);
+  assert.ok(!fs.existsSync(s.abs('gguf')) && !fs.existsSync(s.abs('converted.json')) && !fs.existsSync(s.runDir));
+  // A failed conversion no longer claims the originals are untouched without having looked.
+  const failed = setup(t);
+  const d2 = failed.build().deps.runEnv;
+  const r2 = (await failed.go([], { runEnv: (cmd, args, opts) => (cmd === failed.python ? { status: 'timeout' } : d2(cmd, args, opts)) })).run;
+  assert.equal(r2.code, 4, r2.err);
+  assert.doesNotMatch(r2.err, /untouched/);
+  assert.match(r2.err, /checked again and are unchanged/);
+  assert.match(fs.readFileSync(SCRIPT_SRC, 'utf8'), /imports only json, struct, sys, os, numpy and gguf/);
+});
+
+test('item 8: the default fetcher streams the converter and stops once more than the pinned bytes have arrived', async t => {
+  const s = setup(t);
+  let pulls = 0;
+  let cancelled = false;
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    seen.push(url);
+    return new Response(new ReadableStream({
+      pull(controller) { pulls += 1; if (pulls > 2000) controller.close(); else controller.enqueue(new Uint8Array(16)); },
+      cancel() { cancelled = true; },
+    }), { status: 200 });
+  });
+  const { deps } = s.build();
+  delete deps.fetchBytes;
+  const run = await convertStack.runCli(['--stack', s.stackFile, '--project', 'proj', '--entry', T, '--package', F16], deps);
+  assert.equal(run.code, 3, run.err);
+  assert.match(run.err, /larger than|size/);
+  assert.ok(pulls < 50, `read ${pulls} chunks`);
+  assert.ok(cancelled, 'the body was cancelled');
+  assert.equal(seen.length, 1);
+  assert.ok(!fs.existsSync(s.runDir));
+  // A body of exactly the pinned size passes through.
+  const exact = setup(t);
+  t.mock.method(globalThis, 'fetch', async url => new Response(scriptBytes(entryOf(exact.stack).convert.scripts.find(x => url.endsWith(x.path)).path), { status: 200 }));
+  const { deps: d2 } = exact.build();
+  delete d2.fetchBytes;
+  const good = await convertStack.runCli(['--stack', exact.stackFile, '--project', 'proj', '--entry', T, '--package', F16], d2);
+  assert.equal(good.code, 0, good.err);
+  // The caller passes the pinned byte count.
+  const passed = setup(t);
+  await passed.go();
+  assert.deepEqual(passed.log.fetch.map(([, o]) => o.maxBytes), passed.entry.convert.scripts.map(x => x.bytes));
 });
