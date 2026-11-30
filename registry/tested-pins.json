@@ -4190,6 +4190,366 @@
       },
       "nextReview": "2026-12-30",
       "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-gguf",
+      "kind": "pypi",
+      "name": "gguf",
+      "source": "https://pypi.org/project/gguf/0.19.0/",
+      "pin": {
+        "version": "0.19.0",
+        "publishedAt": "2026-05-06"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 0.19.0: classifier \"MIT License\""
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"0.19.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/gguf/0.19.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-numpy",
+      "kind": "pypi",
+      "name": "numpy",
+      "source": "https://pypi.org/project/numpy/2.2.6/",
+      "pin": {
+        "version": "2.2.6",
+        "publishedAt": "2025-05-17"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 2.2.6: classifier \"BSD License\" and the NumPy copyright text in info.license; wheels bundle further licences (OpenBLAS and others) listed in the wheel"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.2.6\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/numpy/2.2.6/json read 2026-11-30: 55 files, every sha256 copied from urls[].digests into the stack's convert.requirements (55 hashes); requires_python >=3.10",
+          "chosen for the trellis.cpp converter (gguf and its non-extra dependencies); numpy is the newest version that still supports Python 3.10",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-pyyaml",
+      "kind": "pypi",
+      "name": "PyYAML",
+      "source": "https://pypi.org/project/PyYAML/6.0.4/",
+      "pin": {
+        "version": "6.0.4",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 6.0.4: info.license MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"6.0.4\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/PyYAML/6.0.4/json read 2026-11-30: 75 files, every sha256 copied from urls[].digests into the stack's convert.requirements (75 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-requests",
+      "kind": "pypi",
+      "name": "requests",
+      "source": "https://pypi.org/project/requests/2.34.2/",
+      "pin": {
+        "version": "2.34.2",
+        "publishedAt": "2026-05-14"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "read from the PyPI JSON of 2.34.2: info.license Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.34.2\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/requests/2.34.2/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-tqdm",
+      "kind": "pypi",
+      "name": "tqdm",
+      "source": "https://pypi.org/project/tqdm/4.70.1/",
+      "pin": {
+        "version": "4.70.1",
+        "publishedAt": "2026-09-11"
+      },
+      "licence": {
+        "spdx": "MPL-2.0 AND MIT",
+        "note": "read from the PyPI JSON of 4.70.1: info.license MPL-2.0 AND MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"4.70.1\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/tqdm/4.70.1/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.8",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-colorama",
+      "kind": "pypi",
+      "name": "colorama",
+      "source": "https://pypi.org/project/colorama/0.4.6/",
+      "pin": {
+        "version": "0.4.6",
+        "publishedAt": "2022-10-25"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 0.4.6: classifier \"BSD License\"; the project LICENSE.txt is BSD 3-clause (not read here)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"0.4.6\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/colorama/0.4.6/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python !=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-certifi",
+      "kind": "pypi",
+      "name": "certifi",
+      "source": "https://pypi.org/project/certifi/2026.11.20/",
+      "pin": {
+        "version": "2026.11.20",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "MPL-2.0",
+        "note": "read from the PyPI JSON of 2026.11.20: info.license MPL-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2026.11.20\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/certifi/2026.11.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-charset-normalizer",
+      "kind": "pypi",
+      "name": "charset-normalizer",
+      "source": "https://pypi.org/project/charset-normalizer/3.5.3/",
+      "pin": {
+        "version": "3.5.3",
+        "publishedAt": "2026-11-23"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 3.5.3: info.license MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"3.5.3\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/charset-normalizer/3.5.3/json read 2026-11-30: 172 files, every sha256 copied from urls[].digests into the stack's convert.requirements (172 hashes); requires_python >=3.7",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-idna",
+      "kind": "pypi",
+      "name": "idna",
+      "source": "https://pypi.org/project/idna/3.20/",
+      "pin": {
+        "version": "3.20",
+        "publishedAt": "2026-09-17"
+      },
+      "licence": {
+        "spdx": "BSD-3-Clause",
+        "note": "read from the PyPI JSON of 3.20: info.license_expression BSD-3-Clause"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"3.20\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/idna/3.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.9",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "pypi-3d-convert-urllib3",
+      "kind": "pypi",
+      "name": "urllib3",
+      "source": "https://pypi.org/project/urllib3/2.8.0/",
+      "pin": {
+        "version": "2.8.0",
+        "publishedAt": "2026-09-15"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "read from the PyPI JSON of 2.8.0: info.license_expression MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"2.8.0\""
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/urllib3/2.8.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
+          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
+          "not installed, not run: uv was not run on any machine"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-07",
+      "status": "candidate"
     }
   ],
   "exemptions": [

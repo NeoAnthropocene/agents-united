@@ -25,7 +25,7 @@ The runtime behind option A for 3D: a textured mesh made from one photo with Mic
 Sizes and SHA-256 values are in the stack and in `registry/tested-pins.json`. They come from the GitHub releases API digest fields. Nothing was downloaded.
 
 Not pinned:
-- the `cuda12` builds, for Pascal and Volta cards;
+- the `cuda12` builds, for Pascal and Volta cards. The fit rule sends those cards (GTX 10, Titan X or V, Quadro P or GV, Tesla P or V) to the Vulkan build, or offers no option A when Vulkan is absent;
 - the Trellis Studio app packages.
 
 The release has no processor-only build and no macOS build. The README's Apple M5 run was built from source, and building needs a compiler, which is a machine-wide install. So a computer without a supported graphics card, and every Mac, gets no option A.
@@ -34,24 +34,49 @@ The release has no processor-only build and no macOS build. The README's Apple M
 
 The runtime loads GGUF files only. The stack pins the maker's original files: safetensors weights with their `.json` configs, at a 40-character revision, with size and SHA-256 each.
 
-| Files | Repository | Licence |
-|---|---|---|
-| Sparse-structure flow, shape and texture flows (512), shape and texture decoders | `microsoft/TRELLIS.2-4B` | MIT |
-| Sparse-structure decoder (`ss_dec_conv3d_16l8_fp16`) | `microsoft/TRELLIS-image-large` | MIT |
-| DINOv3 image encoder (`model.safetensors`) | `timm/vit_large_patch16_dinov3.lvd1689m` | DINOv3 License (Meta) |
-| BiRefNet cut-out (`model.safetensors`) | `ZhengPeng7/BiRefNet` | MIT |
+| Files | Repository | Why this repository (D23) | Licence |
+|---|---|---|---|
+| Sparse-structure flow, shape and texture flows (512), shape and texture decoders | `microsoft/TRELLIS.2-4B` | The maker's own | MIT |
+| Sparse-structure decoder (`ss_dec_conv3d_16l8_fp16`) | `microsoft/TRELLIS-image-large` | The maker's own; TRELLIS.2 reuses this decoder | MIT |
+| DINOv3 image encoder (`model.safetensors`) | `timm/vit_large_patch16_dinov3.lvd1689m` | An allowed owner (`timm`); Meta's own repository is gated | DINOv3 License (Meta) |
+| BiRefNet cut-out (`model.safetensors`) | `ZhengPeng7/BiRefNet` | The component maker's own (see below) | MIT |
+
+The entry lists all four in `makers`, each with its own licence in `licences`. The card shows one licence line per repository, the user accepts each licence name, and company use follows the strictest (all four allow it).
+
+How BiRefNet's maker was established: its README at the pinned revision names Peng Zheng as first author of the paper (arXiv 2401.03407, "Bilateral Reference for High-Resolution Dichotomous Image Segmentation", CAAI AIR 2024) and links the code at `github.com/ZhengPeng7/BiRefNet`. The Hugging Face account and the GitHub owner are the same handle, `ZhengPeng7`. That is a handle match, not a verified legal name.
 
 No pickle file is pinned. The timm repository also holds a `pytorch_model.bin`, which is a pickle; it is never fetched. The upstream Meta DINOv3 repository is gated, and the timm copy is not. Microsoft's own pipeline uses RMBG-2.0 for the cut-out. That model is gated, under a non-MIT licence, and ships a pickle, so the runtime uses BiRefNet instead.
 
-The DINOv3 License (last updated 2025-08-19) has no commercial or revenue limit and names no excluded region. Anyone passing the weights on must include a copy of the licence. Trade-control and sanctions terms apply, and research publications acknowledge DINOv3. The licence places no limit on what the model outputs.
+The DINOv3 License was read at the pinned revision (`LICENSE.md`, 7503 bytes, last updated August 19, 2025).
+- Section 1a grants a "non-exclusive, worldwide, non-transferable and royalty-free limited license" to use the materials.
+- The text has no commercial-use clause, no revenue limit and no excluded region, so company use is allowed.
+- It asks for a copy of the licence with any weights passed on (1b i) and an acknowledgement in research publications (1b ii).
+- Trade controls apply, and ITAR and prohibited end uses are excluded (1b iii and v).
+- Outputs are not restricted.
 
-The conversion uses the runtime's own `tools/convert.py`, which writes F16, and `tools/quantize_gguf.py`, which writes Q8_0 or Q4_0. Both are pinned by SHA-256 at the pinned commit.
-- They need only `numpy` and `gguf`, and run in a project-local `uv` environment. Nothing is installed machine-wide, and no `sudo` is used.
+The conversion is `scripts/convert-stack.mjs`. It runs the runtime's own `tools/convert.py`, which writes F16, and `tools/quantize_gguf.py`, which writes Q8_0 or Q4_0.
+- Both scripts are fetched at the pinned commit and checked by SHA-256. They are never fetched from a branch.
+- The Python packages are `gguf` 0.19.0 and its dependencies: 10 packages, about 13.6 MB.
+  - They are pinned by version and SHA-256 in the stack (`convert.requirements`), installed with `--require-hashes` into a project-local `uv` environment, and each has a `candidate` tested-pins row.
+  - No lock is made on the user's machine. Nothing is installed machine-wide and no `sudo` is used.
+  - uv must already be on the machine, and so must a Python it can use (`--no-python-downloads`).
+- The conversion has its own recorded go-ahead after the licences.
+- Disk at the peak counts the originals, the F16 files (the quantizer reads them) and the quantized files.
 - `convert.py` reads a fixed folder layout: `ckpts/`, `tilarge/ckpts/`, `dinov3/` and `birefnet/`. Its paths come from the `TRELLIS_MODELS` and `TRELLIS_GGUF_OUT` environment variables.
 - On the TRELLIS.2 path it parses safetensors by hand and never calls `torch.load`.
-- A local conversion is not pinned by hash. The converted files are recorded when they are made.
+- A local conversion is not pinned by hash. The first conversion records each converted file's size and SHA-256 as "recorded, not pinned", and later runs compare against that record. After a maintainer pilot in which two conversions agree, the hashes can go into the stack as expected values.
+- The originals are deleted only on a recorded yes.
 
-**Not built yet:** `fetch-stack.mjs` has no conversion step. It also accepts one maker repository per entry, so it refuses the TRELLIS-image-large and BiRefNet files today. Until both are added, option A for 3D can be offered and chosen, but not fetched. Nothing is half-fetched.
+### A possible alternative: pre-converted files
+
+`ilintar/trellis2-gguf` publishes GGUF files of the same models: f16 at the root, q8 and q4 folders. It is not a source of this stack: the account is not the maker and not on the allowed-owner list (D23). The maintainer could allow it.
+- **What could be verified:** the files, their sizes and LFS SHA-256 at revision `a57397bd`. The repository is ungated. Its card names `microsoft/TRELLIS-image-large` as the source and defers to the source models for the licence. The runtime's own install script downloads from it.
+- **What could not:**
+  - which converter version or settings produced the files;
+  - whether they match a local conversion byte for byte;
+  - who controls the account beyond its name.
+
+The stage sizes in the fit rule are read from these files.
 
 ## Memory: the 3D fit rule
 
@@ -64,9 +89,9 @@ The stages run one after another, so the fit rule in `scripts/fit-3d.mjs` reads 
 | q4_0 | sparse structure | 4.02 GiB |
 
 Where the figures come from:
-- **Stage file sizes:** the converter output published at `ilintar/trellis2-gguf@a57397bd`, which used the same converter.
+- **Stage file sizes:** the GGUF files a third party published at `ilintar/trellis2-gguf@a57397bd`. Which converter made them is unverified.
 - **Working memory: a heuristic.** No per-stage figure is published anywhere. Sparse structure gets 2 GiB, because the runtime README names it as the stage that once needed one large attention allocation. The other stages get 1 GiB each.
-- **One measurement to check against:** the README reports a 512 run on an Apple M5 with 24 GB that peaked at 5.6 GB of process memory. That is below the f16 heuristic.
+- **One measurement to check against:** the README reports a 512 run on an Apple M5 with 24 GB, on Metal, that peaked at 5.6 GB (about 5.2 GiB) of process memory. The f16 heuristic is only about 1 GiB above it, so the margin is thin.
 
 The precision ladder steps down from F16 to Q8_0 to Q4_0 and stops there.
 
