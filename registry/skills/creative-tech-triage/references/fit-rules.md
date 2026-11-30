@@ -36,6 +36,11 @@ If `memoryGiB` is unknown, no fit can be judged: the verdict is `unknown` and th
 
 Free memory below the need adds the note "close other programs first". It never changes the verdict.
 
+## Entry flags and the company-use rule
+
+- `goodFitOnly: true` on a stack entry: the entry is tried only where its fit verdict is a good fit, meaning `fits` or `fits-offload` (a graphics card or the Apple chip). On a machine that would run it only on the processor it is skipped, and the next entry is used. The larger Qwen3-ASR model uses this, so a machine without a good graphics card keeps the smaller one.
+- `commercial: "unclear"` in a licence skips the entry for company requests, with the note "company use not cleared" and the licence condition. A personal request still gets the entry, and its heads-up prints the condition after the licence terms. An unclear licence must carry a condition.
+
 ## Setup time and large downloads
 
 - Setup minutes = ceil(downloadGB x 8 x 1000 / 100 / 60) + the runtime's setup minutes. downloadGB is bytes / 1e9. The text always says "assuming a 100 Mbit/s connection" (D21).

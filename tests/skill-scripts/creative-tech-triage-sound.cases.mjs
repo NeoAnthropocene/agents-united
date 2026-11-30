@@ -1,6 +1,7 @@
 // Plan 053 TRI-2: the shipped sound stack on the five machine classes of the acceptance (CPU-only 16 GB, NVIDIA 8 GB,
 // NVIDIA 24 GB, Apple silicon 16 GB, AMD) plus a 4 GB NVIDIA card. Deterministic: fixture sheets, fake deps, no network.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
@@ -226,7 +227,36 @@ test('shipped sound stack: Phonon-2 is marked unclear, its condition quotes the 
   assert.match(c, /not legal advice/);
   assert.doesNotMatch(c, /CHiME|CC-BY-SA/, 'the CHiME-6 fact stays on the card');
   const { result } = await run(t, 'nvidia-8', 'transcription', ['--use', 'personal']);
-  assert.match(result.options[0].description, /the licence terms are unclear, read them before use: The licence allows company use/);
+  assert.match(result.options[0].description, /the licence terms are unclear, read them before use, and it needs the credit line ".*". The licence allows company use/);
+});
+
+test('shipped sound stack: the Phonon-2 heads-up reads as a comma list, then the condition as its own sentences, for a personal and a company request', async t => {
+  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  const parakeet = readJson(SOUND).entries.find(e => e.id === 'sound.a.parakeet-tdt-0-6b-v3');
+  const condition = phonon.licence.condition;
+  assert.ok(condition.endsWith('.'));
+  const personal = await run(t, 'nvidia-8', 'transcription', ['--use', 'personal']);
+  assert.equal(personal.result.options[0].description,
+    'Open models make speech to text with Phonon-2 on the graphics card; nothing leaves this computer and there is no per-use charge. '
+    + 'Setup: about 2.38 GB to download, roughly 7 minutes assuming a 100 Mbit/s connection; '
+    + `licence heads-up: ${phonon.licence.name}, the licence terms are unclear, read them before use, and it needs the credit line "${phonon.licence.credit}". `
+    + `${condition.slice(0, -1)}; unverified on nvidia-8gb.`);
+  const company = await run(t, 'nvidia-8', 'transcription', ['--use', 'company']);
+  assert.equal(company.result.options[0].description,
+    'Open models make speech to text with Parakeet-TDT 0.6B v3 on the graphics card; nothing leaves this computer and there is no per-use charge. '
+    + 'Setup: about 2.33 GB to download, roughly 7 minutes assuming a 100 Mbit/s connection; '
+    + `licence heads-up: ${parakeet.licence.name}, it needs the credit line "${parakeet.licence.credit}"; company use: the copyright line is added; unverified on nvidia-8gb.`);
+  assert.ok(company.result.options[0].notes.includes(`Phonon-2: skipped for speech to text, company use not cleared: ${condition}`));
+  assert.doesNotMatch(personal.result.options[0].description, /\.[;,]|, The /);
+});
+
+test('the sound page prints the Phonon-2 licence line with the condition as its own sentences, and no other licence line changes', () => {
+  const phonon = readJson(SOUND).entries.find(e => e.id === 'sound.a.phonon-2');
+  const l = phonon.licence;
+  const page = fs.readFileSync(SOUND.replace(/\.json$/, '.md'), 'utf8');
+  assert.ok(page.includes(`Licence: ${l.name} (${l.spdx}), commercial use unclear, credit "${l.credit}". ${l.condition}\n`), 'the unclear line');
+  assert.ok(page.includes('Licence: Apache License 2.0 (Apache-2.0), commercial use yes.\n'));
+  assert.doesNotMatch(page, /commercial use unclear, The /);
 });
 
 test('unclear licence rule is generic: any entry with it is skipped for company use with its own condition in the note', async t => {

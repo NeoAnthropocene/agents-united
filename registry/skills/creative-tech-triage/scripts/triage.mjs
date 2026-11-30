@@ -70,11 +70,14 @@ function headsUp(entry) {
   if (l.commercial === 'yes' && !l.credit) return null;
   const parts = [];
   if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
-  if (l.commercial === 'unclear') parts.push(`the licence terms are unclear, read them before use${l.condition ? `: ${l.condition}` : ''}`);
+  if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
   if (l.commercial === 'no') parts.push('personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
   const said = parts.filter(Boolean);
-  return said.length ? `${l.name}, ${said.join(', and ')}` : null;
+  if (!said.length) return null;
+  // An unclear licence adds its condition as its own sentences after the list; the closing full stop is left to the description.
+  const condition = l.commercial === 'unclear' && l.condition ? ` ${String(l.condition).replace(/\.$/, '')}` : '';
+  return `${l.name}, ${said.join(', and ')}${condition ? `.${condition}` : ''}`;
 }
 
 /** Pick option A entries for each need; returns the picks and the reasons for skipped entries. */
@@ -413,7 +416,7 @@ export function renderStackPage(stack) {
     const l = e.licence;
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. Maker: ${e.maker}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
-      `Licence: ${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.`,
+      `Licence: ${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition && l.commercial !== 'unclear' ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.${l.condition && l.commercial === 'unclear' ? ` ${l.condition}` : ''}`,
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
