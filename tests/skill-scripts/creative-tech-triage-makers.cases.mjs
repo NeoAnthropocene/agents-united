@@ -8,6 +8,7 @@ import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { FITS, fitFor } from '../../registry/skills/creative-tech-triage/scripts/fit-registry.mjs';
+import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { makeDeps, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const DUO = 'sound.a.duo';
@@ -172,12 +173,13 @@ test('the shipped sound and image stack pages are current', async t => {
 
 // ------------------------------------------------------------------------------------------------ the fit registry
 
-test('the fit registry: sound and image use pickEntry, an unregistered modality falls back to it', () => {
+test('the fit registry: sound and image use pickEntry, video pickVideo, an unregistered modality falls back to pickEntry', () => {
   assert.equal(fitFor('sound'), lib.pickEntry);
   assert.equal(fitFor('image'), lib.pickEntry);
   assert.equal(fitFor('unregistered'), lib.pickEntry);
   assert.equal(fitFor('toString'), lib.pickEntry);
-  assert.deepEqual(Object.keys(FITS).sort(), ['image', 'sound']);
+  assert.equal(fitFor('video'), pickVideo);
+  assert.deepEqual(Object.keys(FITS).sort(), ['image', 'sound', 'video']);
 });
 
 test('a registered modality fit is the one triage and fetch-stack both call, with the pickEntry arguments', async t => {
