@@ -4,7 +4,7 @@ Terms understood consistently across local image and video models. `motion-desig
 
 ## Shot sizes
 
-Shared Wan 2.2 and LTX list (LTX: pick one shot size per shot):
+Common shot sizes (pick one shot size per shot for single-shot clips; see `models/wan22-a14b.md` and `models/ltx25.md`):
 
 - `extreme wide`, `wide`, `medium wide`, `medium`, `medium close-up`, `close-up`, `extreme close-up`.
 
@@ -57,4 +57,4 @@ Keep one coherent light logic across the scene or shot:
 
 - Standard tag order: `[quality/meta/year/safety]`, `[subject count]`, `[character]`, `[series]`, `[@artist]`, `[general tags]`.
 - Write tags in lowercase with spaces instead of underscores.
-- For 2D anime in Wan video models, omit live-action cinema camera and lens terms.
+- For 2D anime in Wan video models, omit live-action cinema camera and lens terms (see `models/wan22-a14b.md`).

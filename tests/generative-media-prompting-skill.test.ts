@@ -96,7 +96,22 @@ describe('generative-media-prompting: shape', () => {
       }
     };
     walk(DIR);
-    for (const file of files) expect(read(file), path.relative(DIR, file)).not.toMatch(/via web search|not re-read|not re-checked|fb226da|research thread/i);
+    for (const file of files) expect(read(file), path.relative(DIR, file)).not.toMatch(/via web search|not re-read|not re-checked|fb226da|research thread|read 2026-11-29/i);
+  });
+
+  it('cites, outside the model cards, only the pinned runtime, its recipe copies, or a maker source a card already reads first-hand', () => {
+    const cardUrls = new Set<string>();
+    for (const card of fs.readdirSync(path.join(REFS, 'models'))) {
+      for (const match of read(path.join(REFS, 'models', card)).matchAll(/https:\/\/[^\s,)]+/g)) cardUrls.add(match[0]);
+    }
+    const pinned = /^https:\/\/(raw\.githubusercontent\.com|github\.com)\/leejet\/stable-diffusion\.cpp\/(blob\/|tree\/)?0d71f963af9c94941f4a67e8ea145935651dd756\//;
+    const others = [...REFERENCES.map(file => path.join(REFS, file)), ...MODES.map(mode => path.join(REFS, 'modes', `${mode}.md`))];
+    for (const file of others) {
+      for (const match of read(file).matchAll(/https:\/\/[^\s,)]+/g)) {
+        const url = match[0];
+        expect(pinned.test(url) || cardUrls.has(url), `${path.relative(DIR, file)} cites ${url}`).toBe(true);
+      }
+    }
   });
 
   it('carries no version pin that tested-pins would read as unlisted', () => {

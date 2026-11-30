@@ -11,7 +11,7 @@ Pinned runtime: `stable-diffusion.cpp` tag `master-1117-0d71f96` (commit `0d71f9
 | `t2i` | `--diffusion-model --llm --vae -W -H --steps --cfg-scale --sampling-method --flow-shift -p -n --seed` | Omit `-n` or expect warning when `--cfg-scale 1` | `[S1][S2][S3][S8]` |
 | `i2i` | `-i in.png --strength S` (default `0.75` in `common.cpp`; `0.4` in `docs/models/sd.md` example) | Strength bands not sourced yet | `[S5][S8]` |
 | `inpaint-outpaint` (inpaint) | `-i in.png --mask m.png --strength` | `--mask` takes a mask image; `inpainting_mask_invert` is not available at the pinned tag `master-1117-0d71f96` | `[S5][S8]` |
-| `inpaint-outpaint` (outpaint) | `-r in.png` `[S2][S4][S6]` + Qwen-Edit outpaint prompt template | Supported on `qwen-image-edit` | `[S2][S4][S6]` |
+| `inpaint-outpaint` (outpaint) | `-r in.png` `[S2][S4][S6]` + outpaint prompt (see `models/qwen-image-edit.md`) | Supported on `qwen-image-edit` | `[S2][S4][S6]` |
 | `edit-single` | `-r in.png --img-cfg-scale` | See required model arg below for `qwen-image-edit`; `--ref-image-args` is not present at the pinned tag (removed per `docs/guides/edit.md`) | `[S2][S4][S6][S8]` |
 | `edit-multi-ref` | Repeat `-r` in image 1, 2, ... order; `--llm_vision mmproj.gguf` | `--llm_vision` needed for Qwen 2509 / 2511 | `[S4][S6][S8]` |
 | Inline prompt refs | not available at the pinned tag `master-1117-0d71f96` | Use repeated `-r` for edit references instead | `[S6][S8]` |
@@ -19,7 +19,7 @@ Pinned runtime: `stable-diffusion.cpp` tag `master-1117-0d71f96` (commit `0d71f9
 | LoRA | `--lora-model-dir` + `<lora:name:weight>` in `-p` | Include trigger words from the LoRA card | `[S8][S10]` |
 | High-res fix | `--hires --hires-scale 2.0 --hires-steps N --hires-denoising-strength D --hires-upscaler --hires-upscalers-dir` | `--hires-scale` default `2.0`; `--hires-steps` default `0` (reuses `--steps`); `--hires-denoising-strength` default `0.7` in LTX docs; mostly SD family and LTX spatial upscale | `[S8][S9]` |
 | `upscale` | `-M upscale --upscale-model X.pth --upscale-tile-size 128` | `--upscale-tile-size` default `128`; ESRGAN uses `-M upscale`; SeedVR2 and RelayVSR are documented with DGL scripts | `[S8][S11][S16][S18]` |
-| `transparent-rgba` | Prompt template only (Qwen-Image 2.1, not in first-cut 8 models) | Save output in an alpha-capable format such as PNG or WebP | — |
+| `transparent-rgba` | No special runtime flag in first-cut cards (Qwen-Image 2.1 belongs to PRM-2) | Save output in an alpha-capable format such as PNG or WebP | — |
 
 ## Model-specific required flags (first-cut models)
 

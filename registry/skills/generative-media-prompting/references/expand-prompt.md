@@ -4,6 +4,8 @@
 
 ## Procedure and showing rule
 
+Plan decision D44:
+
 1. Always expand the prompt for natural-language models (`z-image-turbo`, `flux2-klein-4b`, `qwen-image`, `qwen-image-edit`, `wan22-a14b`, `wan21-1-3b`, `ltx25`).
 2. Show the expanded prompt to the user before **every video run** and before **image batches of more than four**. Single images (and image batches of four or fewer) go ahead without pausing for prompt confirmation.
 3. `"Use my prompt as written"` is always possible if the user asks to skip expansion.
@@ -11,53 +13,45 @@
 
 ## Language rule
 
+Plan decision D47:
+
 - Write English prompts by default.
-- A Chinese prompt is only a retry on a model whose maker recommends it (for example Wan 2.1 first-last-frame or Chinese typography in Qwen-Image). Always show the English translation beside it; the retry counts as a normal run under the same go-ahead and regeneration limit.
+- A Chinese prompt is only a retry on a model whose maker recommends it (for example Chinese text rendering on `qwen-image` or `z-image-turbo`; see the model's card). Always show the English translation beside it; the retry counts as a normal run under the same go-ahead and regeneration limit.
 
 ## Per-family expansion rules
 
 ### CLIP tags (`sdxl`)
 
-- Do not expand into long prose sentences. Keep concise comma-separated tags, visual attributes and `(term:weight)` emphasis. See `models/sdxl.md` for limits (token chunk limit not sourced yet).
+- Do not expand into long prose sentences. Keep concise comma-separated tags, visual attributes and `(term:weight)` emphasis. See the Numbers table of `models/sdxl.md` for encoder details.
 
 ### Natural language, cfg 1 (`z-image-turbo`, `flux2-klein-4b`)
 
-- **`z-image-turbo`** (`Tongyi-MAI/Z-Image` README, Apache-2.0 `[S1]`): expand into a detailed, concrete scene description that resolves world knowledge into visible objects, materials, light and framing, up to 512 tokens. The maker's `pe.py` rewriter script was not readable (404), so rely on the README rules.
-- **`flux2-klein-4b`** (paraphrased from `docs.bfl.ai` `[S2]`): expand to 30 to 80 words in positive phrasing only (Subject + Action + Style + Context), stating spatial positions, lighting, colours and background with no abstract quality words.
+- **`z-image-turbo`** (see `models/z-image-turbo.md`): expand into detailed, concrete natural-language sentences covering subject, action, setting, lighting, camera or lens, style and visible physical details, omitting quality buzzwords. See the Numbers table of `models/z-image-turbo.md` for settings.
+- **`flux2-klein-4b`** (see `models/flux2-klein-4b.md`): expand into front-loaded natural-language prose in positive phrasing only (subject, action, style, context), stating spatial positions, lighting, colours and background with no quality buzzwords. Keep within the word range in the Numbers table of `models/flux2-klein-4b.md`.
 
 ### Natural language with cfg (`qwen-image`)
 
-- **`qwen-image`** (`QwenLM/Qwen-Image` `prompt_utils.rewrite`, Apache-2.0 `[S3]`): expand under 200 words covering subject, style, spatial relations and shot framing. Put any rendered text in English double quotes with placement and style, keeping the text's original language. The maker's rewriter appends `", Ultra HD, 4K, cinematic composition."` (omit when brand/client text will be overlaid rather than generated).
+- **`qwen-image`** (see `models/qwen-image.md`): expand within the word limit in the Numbers table of `models/qwen-image.md`, covering subject, style, spatial relations and shot framing. Put any rendered text in English double quotes with placement and style, keeping the text's original language. The maker's English suffix `", Ultra HD, 4K, cinematic composition."` (Qwen-Image, Apache-2.0; see `models/qwen-image.md`) is optional and should be omitted when brand or client text will be overlaid.
 
 ### Instruction edit (`qwen-image-edit`, `flux2-klein-4b` edit)
 
-- **`qwen-image-edit`** (`QwenLM/Qwen-Image` `polish_edit_prompt`, Apache-2.0 `[S3]`): state task type, target, position, quantity and attributes; preserve identity in person edits; place style description last.
-  - Multi-reference pattern (Apache-2.0 `[S3]`): `"Replace the girl of picture 1 with the boy of picture 2, keeping picture 2's background unchanged"`.
-  - Outpaint pattern (Apache-2.0 `[S3]`): `"Extend the image beyond its boundaries using outpainting. The original caption is: ..."`.
-- **`flux2-klein-4b` edit** (paraphrased from `docs.bfl.ai` `[S2]`): name one target, the exact change, and what must remain unchanged.
+- **`qwen-image-edit`** (see `models/qwen-image-edit.md`): state task type, target, position, quantity and visible attributes; preserve identity and unchanged areas in person or scene edits; place style description last.
+  - Multi-reference edits: name each reference by its `-r` position and state what to take or keep from each one (see `models/qwen-image-edit.md`).
+  - Outpainting: state that the image extends beyond its boundaries and carry the original scene description along (see `models/qwen-image-edit.md`).
+- **`flux2-klein-4b` edit** (see `models/flux2-klein-4b.md`): name one unambiguous target, state what changes into what, and list what must remain unchanged.
 
 ### Wan video (`wan22-a14b`, `wan21-1-3b`)
 
-- **`wan22-a14b`** (`Wan-Video/Wan2.2` `T2V_A14B_EN_SYS_PROMPT` and `I2V_A14B_EN_SYS_PROMPT`, Apache-2.0 `[S5]`):
-  - **Text-to-video (60 to 200 words):** put style first, then at most 4 keywords from the maker's lists (time, light source, intensity, tone, light angle, shot size, camera angle, composition), then concrete prose with idle motion and camera action; avoid literary mood phrases.
-  - **Image-to-video (at most 100 words):** describe **only motion and camera**, never re-describe the picture.
-- **`wan21-1-3b`** (`Wan-Video/Wan2.1` `LM_EN_SYS_PROMPT` and `VL_EN_SYS_PROMPT`, Apache-2.0 `[S4]`): 80 to 100 words, simple direct verbs, documentary photo style by default, stating motion and camera.
-- **First-last-frame** (Wan rewriter, Apache-2.0 `[S4]`): describe the change between the two frames, e.g. `"walks in, appears, turns into, camera moves left"`.
+- **`wan22-a14b`** (see `models/wan22-a14b.md`):
+  - **Text-to-video:** put style first, then aesthetic keywords from the maker's lists (time, light source, intensity, tone, light angle, shot size, camera angle, composition), then concrete prose with idle motion and camera action; avoid literary mood phrases. See the Numbers table of `models/wan22-a14b.md` for the keyword cap and prompt-length guidance.
+  - **Image-to-video:** describe **only motion and camera**, never re-describe the starting picture. See the Numbers table of `models/wan22-a14b.md` for the shorter word cap.
+- **`wan21-1-3b`** (see `models/wan21-1-3b.md`): write a natural-language paragraph focused on motion and camera movement, using simple direct verbs and a documentary photo look by default. See the Numbers table of `models/wan21-1-3b.md` for the word range.
+- **First-last-frame** (see `models/wan22-a14b.md`): describe the transition connecting the start and end frames—what enters, transforms and how the camera moves.
 
 ### LTX video with audio (`ltx25`)
 
-- **`ltx25`** (`Lightricks/LTX-2` Gemma enhancer prompts, Apache-2.0 `[S6]`, and paraphrased `docs.ltx.io` `[S7]`):
-  - **Text-to-video:** one chronological paragraph of 150 to 220 words (4 to 8 sentences), with no section labels. Start with the action in objective visual observation, pick exactly one shot size, always state the camera, link beats chronologically (`"Initially... A moment later..."`), and write ambient sound, music and quoted dialogue (with language/accent) in the same paragraph.
-  - **Image-to-video:** the first sentence matches the starting image, followed only by motion, camera and sound.
-  - **First-last-frame:** describe the continuous transition connecting the start and end frames.
-  - **Multi-shot:** keep 2 to 4 shots in one chronological paragraph, name each cut (`"A hard cut transitions to..."`), and re-establish the shot size and lighting after each cut `[S7]`.
-
-## Sources
-
-- [S1] https://github.com/Tongyi-MAI/Z-Image, Apache-2.0, read 2026-11-29
-- [S2] https://docs.bfl.ai, proprietary docs (paraphrased), read 2026-11-29
-- [S3] https://github.com/QwenLM/Qwen-Image, Apache-2.0, read 2026-11-29
-- [S4] https://github.com/Wan-Video/Wan2.1, Apache-2.0, read 2026-11-29
-- [S5] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-29
-- [S6] https://github.com/Lightricks/LTX-2, Apache-2.0, read 2026-11-29
-- [S7] https://docs.ltx.io, proprietary docs (paraphrased), read 2026-11-29
+- **`ltx25`** (see `models/ltx25.md`):
+  - **Text-to-video:** write one flowing, present-tense, chronological paragraph with no section labels, within the sentence range in the Numbers table of `models/ltx25.md`. Open with the action in objective visual observation, establish one shot type, always state the camera, link beats chronologically, and write ambient sound, music and quoted dialogue (with language, tone or accent) in the same paragraph.
+  - **Image-to-video:** make the opening sentence match the starting image, then describe motion, camera and audio chronologically.
+  - **First-last-frame:** describe the continuous transition connecting the start and end frames (see `modes/first-last-frame.md`).
+  - **Multi-shot:** keep the shot count within the range in the Numbers table of `models/ltx25.md` inside one chronological paragraph, name each cut in plain prose, re-establish shot scale, character and lighting after each cut, and state audio continuity across cuts.
