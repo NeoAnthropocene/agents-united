@@ -1,6 +1,6 @@
 # Method
 
-The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound is the only filled stack; the same steps will serve image, video and 3D.
+The procedure a specialist follows. Decisions D19 to D30 of Plan 053 and ADR 0088 govern it. Sound and image are the filled stacks; the same steps will serve video and 3D.
 
 ## Steps
 
