@@ -539,3 +539,81 @@ test('the validator takes codingFirst only as a boolean', () => {
     assert.deepEqual(lib.validateStack(s), ['codingFirst must be true or false'], JSON.stringify(bad));
   }
 });
+
+// ------------------------------------------------------------------------------------------------ the third review's findings
+
+test('review 3 (5): a model file may not take the manifest path or sit under the downloader folder .cache (any case)', async t => {
+  const plainWith = file => { const s = multiRepo(); fileOf(s, PLAIN, 0).path = file; return s; };
+  const reserved = s => lib.validateStack(s).filter(e => /reserved/.test(e));
+  for (const file of ['manifest.json', 'Manifest.JSON', '.cache/x.gguf', '.CACHE/huggingface/x.gguf']) {
+    assert.equal(reserved(plainWith(file)).length, 1, file);
+  }
+  for (const file of ['sub/manifest.json', 'manifest.json.bak', '.cache2/x.gguf', 'sub/.cache/x.gguf']) assert.deepEqual(reserved(plainWith(file)), [], file);
+  const makersWith = file => { const s = multiRepo(); fileOf(s, DUO, 0).path = file; return s; };
+  assert.equal(reserved(makersWith('.cache/huggingface/x')).length, 1, 'hf download keeps its metadata under <local-dir>/.cache');
+  assert.deepEqual(reserved(makersWith('manifest.json')), [], 'a makers target sits in a repository folder, not at the modality root');
+  const p = layoutProject(t, plainWith('manifest.json'));
+  const run = await p.run(PLAIN);
+  assert.equal(run.code, 1);
+  assert.match(run.err, /reserved/);
+  assert.equal(p.calls.run.length, 0);
+});
+
+test('review 3 (6): a maker is the entry\'s own repository, exactly: no case-folding, no owner-only match', () => {
+  const entry = stack().entries[0];
+  for (const repo of ['MAKERCO/DUO', 'makerco/Duo', 'Makerco/duo']) assert.equal(fetchStack.repoAllowed(repo, entry, 'sound'), false, repo);
+  const plain = multiRepo().entries.find(e => e.id === PLAIN);
+  assert.equal(fetchStack.repoAllowed('leejet/plain', plain, 'sound'), true);
+  assert.equal(fetchStack.repoAllowed('Leejet/Plain', plain, 'sound'), false);
+});
+
+test('review 3 (9): separate fetches keep each other\'s manifest rows for a shared target', async t => {
+  const p = layoutProject(t);
+  assert.equal((await p.run(DUO)).code, 0);
+  assert.equal((await p.run(TRIO)).code, 0);
+  const rows = manifestOf(p.models).files;
+  assert.deepEqual(rows.filter(r => r.target === SHARED).map(r => r.entry), [DUO, TRIO], 'both entries own the shared file');
+  assert.equal(rows.length, 4);
+});
+
+test('review 3 (9): a run that downloads nothing but covers a new entry still records that entry\'s rows', async t => {
+  const s = multiRepo();
+  s.entries.find(e => e.id === TRIO).packages[0].files = [fileOf(s, TRIO, 1)];
+  const p = layoutProject(t, s);
+  assert.equal((await p.run(DUO)).code, 0);
+  const second = await p.run(TRIO);
+  assert.equal(second.code, 0, second.out + second.err);
+  assert.deepEqual(manifestOf(p.models).files.filter(r => r.target === SHARED).map(r => r.entry), [DUO, TRIO]);
+  assert.equal(p.downloads.filter(d => d.repo === 'otherco/duo-codec').length, 1, 'the shared file was downloaded once');
+  assert.equal((await p.run(TRIO)).code, 1, 'nothing left to record');
+  assert.equal((await p.run(DUO)).code, 1, 'the order of the rows does not matter');
+});
+
+test('review 3 (10): targets that differ only by Unicode normalisation collide, and the 20 GB count sees them as one file', async () => {
+  const s = multiRepo();
+  fileOf(s, PLAIN, 0).path = 'café.gguf';
+  const extra = structuredClone(s.entries.find(e => e.id === PLAIN));
+  extra.id = 'sound.a.plain4'; extra.maker = 'leejet/plain4';
+  extra.packages[0].files = [{ repo: 'leejet/plain4', revision: '9'.repeat(40), path: 'café.gguf', bytes: 3, sha256: 'b'.repeat(64) }];
+  s.entries.push(extra);
+  assert.equal(collisions(s).length, 1, 'café and cafe + combining acute');
+  const dirs = multiRepo();
+  fileOf(dirs, PLAIN, 0).path = 'café/a.gguf';
+  const second = structuredClone(dirs.entries.find(e => e.id === PLAIN));
+  second.id = 'sound.a.plain5'; second.maker = 'leejet/plain5';
+  second.packages[0].files = [{ repo: 'leejet/plain5', revision: '9'.repeat(40), path: 'café/A.gguf', bytes: 3, sha256: 'b'.repeat(64) }];
+  dirs.entries.push(second);
+  assert.equal(collisions(dirs).length, 1, 'each segment is normalised');
+});
+
+test('review 3 (10): a held row and a planned file that are one destination up to normalisation count once', async t => {
+  const s = multiRepo();
+  fileOf(s, PLAIN, 0).path = 'café.gguf';
+  const p = layoutProject(t, s);
+  writeJson(p.cwd, 'proj/media/models/sound/manifest.json', {
+    schema: 'creative-tech-triage-manifest/1', modality: 'sound',
+    files: [{ entry: 'sound.a.old', repo: 'oldco/old', revision: '5'.repeat(40), path: 'café.gguf', bytes: 19.95e9, sha256: 'a'.repeat(64) }],
+  });
+  const run = await p.run(PLAIN, ['--dry-run']);
+  assert.equal(run.code, 0, run.out + run.err);
+});

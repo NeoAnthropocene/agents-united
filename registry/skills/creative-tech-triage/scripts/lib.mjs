@@ -339,8 +339,11 @@ export function fileTarget(modelsDir, entry, file) {
   return { rel, abs: path.join(modelsDir, ...rel.split('/')), localDir };
 }
 
-/** The collision key of a target: Windows drops a trailing dot or space per segment, and Windows and macOS ignore case. */
-const targetKey = rel => rel.split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/').toLowerCase();
+/**
+ * The collision key of a target: each segment is normalised to NFC (macOS stores names decomposed), Windows drops a trailing dot or
+ * space per segment, and Windows and macOS ignore case.
+ */
+export const targetKey = rel => rel.split('/').map(seg => seg.normalize('NFC').replace(/[. ]+$/, '')).join('/').toLowerCase();
 
 /** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
 const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
@@ -360,6 +363,11 @@ function validateTargets(stack, bad) {
         if (!isObject(f) || !isText(f.repo) || !isText(f.path)) continue;
         const { rel } = fileTarget('', entry, f);
         const key = targetKey(rel);
+        // The manifest sits at the modality root and `hf download` keeps its metadata in <local-dir>/.cache: no model file may land there.
+        if (key === 'manifest.json' || key.split('/')[0] === '.cache' || targetKey(f.path).split('/')[0] === '.cache') {
+          bad(`entry ${entry.id}: ${f.path} lands on a reserved path (the manifest or the downloader's .cache folder)`);
+          continue;
+        }
         const first = seen.get(key);
         if (!first) { seen.set(key, { entry, pkg, file: f, rel }); continue; }
         if (sameFile(first.file, f)) continue;
@@ -737,7 +745,7 @@ export function memberProblem(member) {
 /** A member path as plain segments ("./a//b/" -> ["a", "b"]). */
 const memberSegments = name => String(name).replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.');
 /** Paths compare without case: Windows and macOS file systems usually ignore it. */
-const foldKey = segs => segs.join('/').toLowerCase();
+const foldKey = segs => segs.join('/').normalize('NFC').toLowerCase();
 
 /**
  * The first unsafe member of a listing, as a sentence, or null. Plain files and folders pass the path rules of memberProblem.
@@ -745,18 +753,27 @@ const foldKey = segs => segs.join('/').toLowerCase();
  * - a symbolic link has a relative target with no backslash, no control character and no Windows alias, that stays inside the
  *   folder, does not pass through another link of the archive, and its own path holds no backslash;
  * - no member is written through a symbolic link (compared without case);
- * - a hard link names a regular file listed before it.
+ * - a hard link names a regular file listed before it, spelled exactly (case included);
+ * - no two members land on one destination (compared without case, after NFC normalisation); a folder listed twice, spelled alike, is harmless.
  * Library links such as libggml.so -> libggml.so.0 therefore pass, and a link out of the folder refuses the whole archive.
+ * `existingLinks` are the links already on disk in the build folder (`{ name }`, relative to it); an incoming link may not chain
+ * through one of them either.
  */
-export function archiveProblem(members) {
+export function archiveProblem(members, existingLinks = []) {
   if (!Array.isArray(members)) return 'the archive could not be listed';
   const files = new Set();
+  const placed = new Map();
   const symlinks = [];
   for (const m of members) {
     const problem = memberProblem(m);
     if (problem) return problem;
     const segs = memberSegments(m.name);
-    if (m.type === 'file') files.add(foldKey(segs));
+    const exact = segs.join('/');
+    const slot = foldKey(segs);
+    const before = placed.get(slot);
+    if (before && !(before.type === 'dir' && m.type === 'dir' && before.exact === exact)) return `${cleanLabel(m.name)} lands on the same place as an earlier member`;
+    placed.set(slot, { type: m.type, exact });
+    if (m.type === 'file') files.add(exact);
     if (m.type !== 'symbolic link' && m.type !== 'hard link') continue;
     const target = String(m.linkname ?? '');
     if (!target || target.startsWith('/') || /^[A-Za-z]:/.test(target) || /[\\\x00-\x1f]/.test(target)) {
@@ -765,7 +782,7 @@ export function archiveProblem(members) {
     const parts = target.split('/').filter(s => s !== '' && s !== '.');
     if (parts.some(s => s !== '..' && /[. ]$/.test(s))) return `${cleanLabel(m.name)} is a link to a name Windows would rename`;
     if (m.type === 'hard link') {
-      if (!files.has(foldKey(parts))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
+      if (!files.has(parts.join('/'))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
       continue;
     }
     if (String(m.name).includes('\\')) return `${cleanLabel(m.name)} is a link whose own name holds a backslash`;
@@ -778,7 +795,7 @@ export function archiveProblem(members) {
     }
     symlinks.push({ name: m.name, key: foldKey(segs), parent: segs.slice(0, -1), parts });
   }
-  const linkKeys = new Set(symlinks.map(l => l.key));
+  const linkKeys = new Set([...existingLinks.map(l => foldKey(memberSegments(l.name))), ...symlinks.map(l => l.key)]);
   for (const l of symlinks) {
     // A target that passes through another link on the way could compose an escape (a/up -> .., a/esc -> up/..).
     const walk = [...l.parent];
@@ -799,6 +816,14 @@ function readAt(fd, position, length) {
   const buf = Buffer.alloc(length);
   const got = fs.readSync(fd, buf, 0, length, position);
   return buf.subarray(0, got);
+}
+
+/** A zip name is read as UTF-8 only when the UTF-8 flag (bit 11) is set and the bytes are valid; without the flag only ASCII is accepted (no cp437 guessing). */
+function zipNameReadable(bytes, flags) {
+  if (flags & 0x800) {
+    try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); return true; } catch { return false; }
+  }
+  return !bytes.some(b => b >= 0x80);
 }
 
 const ZIP_TYPES = { 0o040000: 'dir', 0o100000: 'file', 0o120000: 'symbolic link' };
@@ -856,7 +881,9 @@ function listZip(file) {
       if (at + 46 + nameLen + extraLen + commentLen > cd.length) return { error: 'it is not a readable zip (a directory entry runs past the directory)' };
       const external = cd.readUInt32LE(at + 38);
       let localOffset = cd.readUInt32LE(at + 42);
-      const name = cd.subarray(at + 46, at + 46 + nameLen).toString('utf8');
+      const nameBytes = cd.subarray(at + 46, at + 46 + nameLen);
+      const flags = cd.readUInt16LE(at + 8);
+      const name = nameBytes.toString('utf8');
       const extras = zipExtras(cd.subarray(at + 46 + nameLen, at + 46 + nameLen + extraLen));
       if (localOffset === 0xffffffff && extras.has(0x0001)) {
         const z = extras.get(0x0001);
@@ -875,8 +902,10 @@ function listZip(file) {
       if (lh.length < 30 || lh.readUInt32LE(0) !== 0x04034b50) return { error: `it is not a readable zip (no local header for ${cleanLabel(name)})` };
       const localNameLen = lh.readUInt16LE(26);
       const localExtraLen = lh.readUInt16LE(28);
-      const localName = readAt(fd, localOffset + 30, localNameLen).toString('utf8');
-      if (localName !== name) return { members: [...members, { name: localName, type: 'member whose two names differ' }] };
+      const localNameBytes = readAt(fd, localOffset + 30, localNameLen);
+      // Names are compared as raw bytes: two different invalid byte strings would decode to the same text.
+      if (!localNameBytes.equals(nameBytes) || (lh.readUInt16LE(6) & 0x800) !== (flags & 0x800)) return { members: [...members, { name: localNameBytes.toString('utf8'), type: 'member whose two names differ' }] };
+      if (!zipNameReadable(nameBytes, flags)) return { members: [...members, { name, type: 'member whose name is not valid text' }] };
       if (lh.readUInt16LE(8) !== method) return { members: [...members, { name, type: 'member whose two methods differ' }] };
       const localUnicode = zipExtras(readAt(fd, localOffset + 30 + localNameLen, localExtraLen)).get(0x7075);
       if (localUnicode && localUnicode.length > 5 && localUnicode.subarray(5).toString('utf8') !== name) {
@@ -921,6 +950,11 @@ function tarSize(buf) {
   return /^[0-7]+$/.test(s) ? parseInt(s, 8) : NaN;
 }
 
+/** A pax key that names a file or changes how names are read, other than the `path` and `linkpath` this listing applies (GNU sparse, hdrcharset, ...). */
+const paxNameKey = key => key !== 'path' && key !== 'linkpath'
+  && (/^GNU\.sparse\./.test(key) || key === 'hdrcharset' || (!/xattr/i.test(key) && /(^|\.)(path|linkpath|name|filename|realname)$/i.test(key)));
+const PAX_NAME_MESSAGE = 'it uses GNU sparse storage or a pax key that would name a file this listing does not apply';
+
 /** Pax records by byte offsets (lengths count UTF-8 bytes); null when a record is malformed. */
 function paxRecords(buf) {
   const out = {};
@@ -961,6 +995,7 @@ async function listTarGz(file) {
     const stored = parseInt(tarString(header, 148, 8).trim(), 8);
     if (stored !== sum) { broken = 'it is not a readable tar (a header checksum is wrong)'; return; }
     const type = String.fromCharCode(header[156]).replace('\0', '0');
+    if (type === 'S') { broken = PAX_NAME_MESSAGE; return; }
     const meta = type === 'x' || type === 'g' || type === 'L' || type === 'K';
     const size = meta ? tarSize(header) : (next.size ?? tarSize(header));
     if (!Number.isSafeInteger(size) || size < 0) { broken = 'it is not a readable tar (a size cannot be read)'; return; }
@@ -998,8 +1033,10 @@ async function listTarGz(file) {
           const rec = paxRecords(data);
           if (!rec) { broken = 'it is not a readable tar (a malformed pax header)'; return; }
           if (collect.type === 'g') {
+            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
             if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
           } else {
+            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
             if (rec.path !== undefined) next.path = rec.path;
             if (rec.linkpath !== undefined) next.linkname = rec.linkpath;
             if (rec.size !== undefined) {

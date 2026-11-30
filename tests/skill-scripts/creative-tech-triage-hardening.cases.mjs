@@ -77,18 +77,18 @@ function makeZip(entries) {
   for (const e of entries) {
     const data = Buffer.from(e.data ?? '');
     const crc = zlib.crc32(data);
-    const name = Buffer.from(e.name);
-    const local = Buffer.from(e.localName ?? e.name);
+    const name = e.nameBuf ?? Buffer.from(e.name);
+    const local = e.localBuf ?? Buffer.from(e.localName ?? e.name);
     const lh = Buffer.alloc(30);
-    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(e.flags ?? 0, 6); lh.writeUInt32LE(crc, 14);
     lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(local.length, 26);
     locals.push(lh, local, data);
     const ch = Buffer.alloc(46);
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(((e.madeBy ?? 3) << 8) | 20, 4);
-    ch.writeUInt16LE(20, 6); ch.writeUInt32LE(crc, 16);
+    ch.writeUInt16LE(20, 6); ch.writeUInt16LE(e.flags ?? 0, 8); ch.writeUInt32LE(crc, 16);
     ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(name.length, 28);
-    ch.writeUInt32LE(((e.unixMode ?? (e.name.endsWith('/') ? 0o40755 : 0o100644)) << 16) >>> 0, 38);
+    ch.writeUInt32LE(((e.unixMode ?? ((e.name ?? '').endsWith('/') ? 0o40755 : 0o100644)) << 16) >>> 0, 38);
     ch.writeUInt32LE(offset, 42);
     centrals.push(ch, name);
     offset += 30 + local.length + data.length;
@@ -629,4 +629,135 @@ test('review 2: needs of a modality without a list are still fitted in one fixed
   const sheet = readJson(sheetPath('nvidia-8'));
   const pick = needs => triage.buildOptions({ sheet, stack, needs }).options[0].picks.map(p => `${p.need}:${p.entry}`).sort();
   assert.deepEqual(pick(['image', 'image-edit']), pick(['image-edit', 'image']));
+});
+
+// ------------------------------------------------------------------------------------------------ the third review's findings
+
+const refusedList = listed => listed.error ?? lib.archiveProblem(listed.members);
+
+test('review 3 (1): a companion link that chains through a link the main archive left is refused, though it passes alone', async t => {
+  const main = makeTarGz([{ name: 'lib/', type: '5' }, { name: 'lib/x', data: 'x' }, { name: 'alias', type: '2', linkname: 'lib' }]);
+  const companion = makeTarGz([{ name: 'current', type: '2', linkname: 'alias' }]);
+  assert.equal(lib.archiveProblem((await lib.listArchive(writeArchive(t, 'alone.tar.gz', companion))).members), null, 'harmless on its own');
+  const stack = readJson(IMAGE);
+  const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
+  Object.assign(b, { asset: 'main.tar.gz', bytes: main.length, sha256: sha(main), companion: { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) } });
+  const s = setup(t, { stack, archives: { 'main.tar.gz': main, 'comp.tar.gz': companion } });
+  const unpacked = [];
+  const realRun = s.deps.run;
+  s.deps.run = async (cmd, args, opts) => {
+    if (cmd === 'tar') {
+      const dir = args[args.indexOf('-C') + 1];
+      if (args[1].endsWith('main.tar.gz')) { fs.mkdirSync(path.join(dir, 'lib'), { recursive: true }); fs.symlinkSync(path.join(dir, 'lib'), path.join(dir, 'alias'), 'junction'); }
+      unpacked.push(path.basename(args[1]));
+      return ok();
+    }
+    return realRun(cmd, args, opts);
+  };
+  const res = await s.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 3, res.out + res.err);
+  assert.match(res.err, /comp\.tar\.gz holds an unsafe member .*current.*another link/);
+  assert.deepEqual(unpacked, ['main.tar.gz']);
+});
+
+test('review 3 (2): GNU sparse metadata and pax keys that name a file this listing does not apply refuse the archive', async t => {
+  const cases = {
+    'a GNU.sparse.name key': [{ name: 'placeholder', pax: { 'GNU.sparse.name': 'weights.bin' }, data: 'x' }],
+    'a GNU.sparse.major key': [{ name: 'placeholder', pax: { 'GNU.sparse.major': '1', 'GNU.sparse.minor': '0' }, data: 'x' }],
+    'a GNU.sparse.realsize key': [{ name: 'placeholder', pax: { 'GNU.sparse.realsize': '10' }, data: 'x' }],
+    'a hdrcharset key': [{ name: 'placeholder', pax: { hdrcharset: 'BINARY' }, data: 'x' }],
+  };
+  for (const [what, entries] of Object.entries(cases)) {
+    const listed = await lib.listArchive(writeArchive(t, 'sparse.tar.gz', makeTarGz([...SAFE_TAR, ...entries])));
+    assert.match(listed.error ?? '', /sparse|name a file|pax/, what);
+  }
+  const global = paxBody({ 'GNU.sparse.name': 'weights.bin' });
+  const g = rawTarGz([rawHeader({ name: 'Global', type: 'g', size: global.length }), ...pad(global), rawHeader({ name: 'placeholder' })]);
+  assert.match((await lib.listArchive(writeArchive(t, 'g.tar.gz', g))).error ?? '', /sparse|name a file|pax/, 'global');
+  const sparse = await lib.listArchive(writeArchive(t, 's.tar.gz', makeTarGz([...SAFE_TAR, { name: 'big', type: 'S', data: 'x' }])));
+  assert.ok(refusedList(sparse), 'typeflag S');
+  const plain = await lib.listArchive(writeArchive(t, 'p.tar.gz', makeTarGz([...SAFE_TAR, { name: 'placeholder', pax: { uname: 'someone', mtime: '1.5' }, data: 'x' }])));
+  assert.equal(refusedList(plain), null, 'ordinary pax keys still pass');
+});
+
+test('review 3 (3): zip names compare as raw bytes, and a name that is not valid UTF-8 (flag set) or not ASCII (flag unset) is refused', async t => {
+  const list = async entries => lib.listArchive(writeArchive(t, 'n.zip', makeZip([...SAFE_ZIP, ...entries])));
+  const b = bytes => Buffer.from([0x62, ...bytes]);
+  assert.ok(refusedList(await list([{ nameBuf: b([0xff]), localBuf: b([0xfe]), data: 'x' }])), 'ff against fe, flag unset');
+  assert.ok(refusedList(await list([{ nameBuf: b([0xff]), localBuf: b([0xfe]), flags: 0x800, data: 'x' }])), 'ff against fe, flag set');
+  assert.ok(refusedList(await list([{ nameBuf: b([0xff]), localBuf: b([0xff]), flags: 0x800, data: 'x' }])), 'invalid UTF-8 under the UTF-8 flag');
+  assert.ok(refusedList(await list([{ nameBuf: Buffer.from('café'), localBuf: Buffer.from('café'), data: 'x' }])), 'bytes above 0x7f without the flag: no cp437 guess');
+  assert.equal(refusedList(await list([{ nameBuf: Buffer.from('café'), localBuf: Buffer.from('café'), flags: 0x800, data: 'x' }])), null, 'valid UTF-8 under the flag passes');
+});
+
+test('review 3 (4): a hard link names an exact earlier file, and two members on one destination are refused', async t => {
+  const p = members => lib.archiveProblem(members);
+  const file = name => ({ name, type: 'file' });
+  assert.equal(p([file('a'), { name: 'h', type: 'hard link', linkname: 'a' }]), null, 'exact name');
+  assert.ok(p([file('a'), { name: 'h', type: 'hard link', linkname: 'A' }]), 'another case is another file');
+  assert.ok(p([{ name: 'current', type: 'symbolic link', linkname: 'lib/x' }, file('lib/x'), file('current')]), 'a link and a file both named current');
+  assert.ok(p([file('current'), { name: 'current', type: 'symbolic link', linkname: 'lib/x' }]), 'the other order');
+  assert.ok(p([file('bin/x'), file('Bin/X')]), 'case');
+  assert.ok(p([file('café'), file('café')]), 'Unicode normalisation');
+  assert.ok(p([file('a/b'), file('./a//b')]), 'the same path written two ways');
+  assert.ok(p([file('x'), { name: 'x/', type: 'dir' }]), 'a file and a folder');
+  assert.equal(p([{ name: 'bin/', type: 'dir' }, file('bin/x'), { name: 'bin/', type: 'dir' }]), null, 'a folder listed twice');
+  const tar = await lib.listArchive(writeArchive(t, 'd.tar.gz', makeTarGz([...SAFE_TAR, { name: 'lib/y', type: '2', linkname: 'x' }, { name: 'lib/y', data: 'z' }])));
+  assert.ok(refusedList(tar), 'a duplicate in a real tar');
+});
+
+test('review 3 (7): held runtime archives of two folders count by their destination, not by their file name', async t => {
+  const stack = readJson(IMAGE);
+  const rt1 = stack.runtimes[0];
+  const rt2 = structuredClone(rt1);
+  Object.assign(rt2, { id: 'sdcpp-two', name: 'example/sdcpp-two', pin: 'example-sdcpp-two', tag: 'v2' });
+  const marks = [[rt1, 'a'], [rt2, 'b']].map(([rt, ch]) => {
+    rt.builds = [{ os: 'linux', arch: 'x64', backend: 'cpu', asset: 'runtime.zip', bytes: 8e9, sha256: ch.repeat(64) }];
+    return [rt, ch.repeat(64)];
+  });
+  stack.runtimes.push(rt2);
+  const big = stack.entries.find(e => e.id === Z);
+  big.packages[0].files = [{ ...big.packages[0].files[0], path: 'big/model.gguf', bytes: 5e9, sha256: 'c'.repeat(64) }];
+  const s = setup(t, { stack });
+  for (const [rt, digest] of marks) {
+    writeJson(path.join(s.cwd, 'proj/media/runtimes', rt.id, rt.tag, 'runtime'), '.unpacked.json', { schema: fetchStack.UNPACKED_SCHEMA, assets: { 'runtime.zip': digest } });
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const res = await s.fetch(['--entry', Z, '--dry-run']);
+  assert.equal(res.code, 2, res.out + res.err);
+  assert.match(res.err, /O2: the project already holds 16 GB for image and this run adds 5 GB, 21 GB in all/);
+});
+
+test('review 3 (8): a refusal after the main archive was unpacked is exit 4, and a download the runner refuses before writing is exit 2', async t => {
+  const main = makeTarGz([{ name: 'bin/', type: '5' }, { name: 'bin/tool', data: 'x' }]);
+  const companion = makeTarGz([{ name: 'extra/', type: '5' }]);
+  const stack = readJson(IMAGE);
+  const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
+  Object.assign(b, { asset: 'main.tar.gz', bytes: main.length, sha256: sha(main), companion: { asset: 'comp.tar.gz', bytes: companion.length, sha256: sha(companion) } });
+  const s = setup(t, { stack, archives: { 'main.tar.gz': main, 'comp.tar.gz': companion } });
+  const pkg = stack.entries.find(e => e.id === K).packages.at(-1).id;
+  assert.equal((await s.fetch(['--entry', K, '--package', pkg, '--sheet', sheetPath('cpu-only-16')])).code, 0, 'models first');
+  const rt = path.join(s.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/main');
+  fs.mkdirSync(rt, { recursive: true });
+  fs.writeFileSync(path.join(rt, 'main.tar.gz'), main);
+  const realRun = s.deps.run;
+  s.deps.run = async (cmd, args, opts) => {
+    if (cmd === 'tar') {
+      const dir = args[args.indexOf('-C') + 1];
+      fs.mkdirSync(path.join(dir, 'bin'), { recursive: true });
+      fs.symlinkSync(path.join(dir, 'bin'), path.join(dir, 'comp.tar.gz'), 'junction');
+      return ok();
+    }
+    return realRun(cmd, args, opts);
+  };
+  const res = await s.fetch(['--entry', K, '--package', pkg, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(res.code, 4, res.out + res.err);
+  assert.match(res.err, /stopped after writing: comp\.tar\.gz is a link/);
+
+  const refusedFirst = setup(t, { refuseAt: 1 });
+  const before = listing(refusedFirst.cwd);
+  const first = await refusedFirst.fetch(['--entry', Z]);
+  assert.equal(first.code, 2, first.out + first.err);
+  assert.match(first.err, /uvx was refused/);
+  assert.deepEqual(listing(refusedFirst.cwd), before, 'nothing was written');
 });
