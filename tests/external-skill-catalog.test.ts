@@ -21,11 +21,13 @@ interface SourceRow {
   readOn: string;
   licence: string;
   licenceFile: string | null;
-  licenceClass: 'permissive' | 'share-alike' | 'file-level-copyleft' | 'per-skill';
+  licenceClass: 'permissive' | 'share-alike' | 'file-level-copyleft' | 'strong-copyleft' | 'per-skill';
   cadence?: string;
 }
 
 interface CatalogEntry {
+  kind?: string;
+  helper?: string;
   id: string;
   source: string;
   path: string;
@@ -112,7 +114,7 @@ describe('sources.json: the pinned sources of the catalog', () => {
         source.licenceFile === null || (typeof source.licenceFile === 'string' && source.licenceFile.length > 0),
         `${id}: licenceFile is a path or null`,
       ).toBe(true);
-      expect(['permissive', 'share-alike', 'file-level-copyleft', 'per-skill'], `${id}: licenceClass`).toContain(source.licenceClass);
+      expect(['permissive', 'share-alike', 'file-level-copyleft', 'strong-copyleft', 'per-skill'], `${id}: licenceClass`).toContain(source.licenceClass);
     }
   });
 
@@ -120,6 +122,7 @@ describe('sources.json: the pinned sources of the catalog', () => {
     for (const [id, source] of Object.entries(sourcesFile.sources)) {
       if (source.licence.includes('CC-BY-SA-4.0')) expect(source.licenceClass, id).toBe('share-alike');
       if (source.licence.includes('MPL-2.0')) expect(source.licenceClass, id).toBe('file-level-copyleft');
+      if (source.licence === 'AGPL-3.0-only') expect(source.licenceClass, id).toBe('strong-copyleft');
       if (source.repo === 'anthropics/skills') expect(source.licenceClass, id).toBe('per-skill');
     }
   });
@@ -162,6 +165,11 @@ describe('entries/: one file per domain', () => {
       }
       for (const field of ['bundles', 'fetch'] as const) {
         const values = entry[field];
+        if (field === 'fetch' && entry.kind === 'asset-source') {
+          expect(values, `${entry.id}: an asset source fetches no Skill files`).toEqual([]);
+          expect(isNonEmptyTrimmedString(entry.helper), `${entry.id}: name the in-house helper`).toBe(true);
+          continue;
+        }
         expect(
           Array.isArray(values) && values.length > 0 && values.every(value => typeof value === 'string' && value.trim().length > 0),
           `${entry.id}: ${field} is a non-empty array of non-empty strings`,
