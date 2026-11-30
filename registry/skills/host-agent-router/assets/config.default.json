@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "priority": ["cline", "antigravity", "codex", "claude"],
+  "priority": ["cline", "antigravity", "codex", "copilot", "claude"],
   "wslDistro": null,
   "wslNode": null,
   "maxBudgetUsd": null,
@@ -185,6 +185,28 @@
             { "label": "GPT-6.2 Astra", "model": "gpt-6.2-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6.2 Sol", "model": "gpt-6.2-sol", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6 Astra", "model": "gpt-6-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        }
+      }
+    },
+    "copilot": {
+      "requireSandboxForEdit": true,
+      "tiers": {
+        "simple": {
+          "models": [
+            { "label": "Copilot Fusion Standard", "model": "fusion-standard", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        },
+        "medium": {
+          "models": [
+            { "label": "Copilot Fusion High", "model": "fusion-high", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
+            { "label": "Copilot Fusion Standard", "model": "fusion-standard", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
+          ]
+        },
+        "high": {
+          "models": [
+            { "label": "Copilot Fusion Max", "model": "fusion-max", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
+            { "label": "Copilot Fusion High", "model": "fusion-high", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
           ]
         }
       }

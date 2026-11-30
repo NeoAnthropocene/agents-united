@@ -1,7 +1,7 @@
 # The worker contract
 
 One contract for every routed worker, on every host: the rules of the `git-guardrails` skill, then a `handoff` report. The router puts the
-rules in the prompt of every edit run (the same words for all four hosts), uses each host's own controls to enforce what it can, and keeps
+rules in the prompt of every edit run (the same words for every host), uses each host's own controls to enforce what it can, and keeps
 its own record of what changed. A rule in a prompt is a request; a control is enforcement; the record is the check.
 
 ## The rules (from `git-guardrails`, plus staying in place)
@@ -25,9 +25,10 @@ still gets the headings from the prompt. Your reply is the report: write no stat
 | Claude | `--permission-mode acceptEdits`, `--allowedTools Bash(<cmd>:*)` for the listed commands, `--disallowedTools` for the dangerous ones. | `git commit` denied, an allowed command ran, a write outside the working directory refused. |
 | Codex | `-s workspace-write`. On WSL `.git` and everything outside the workspace are read-only. | `git commit`: "Read-only file system" on `.git/index.lock`; outside write refused. The Windows sandbox started in `C:\`, without `node`, so edits go to WSL (`editSide`). |
 | Antigravity | `--mode accept-edits --sandbox` and `--settings` with exact `command(<line>)` allow rules. Anything not allowed is denied, and one denial ends the run with exit 0 and no output. | Rules match an exact command line or a program name; wildcards are ignored. The host-level denial was confirmed by a direct call on 2026-11-13 (called directly, outside the router: allow `command(node --test)`, a prompt to run `whoami`; exit 0, `status` `SUCCESS`, empty `response`, `denied_actions` `{"action":"command","display_name":"Bash"}`, and a stderr line that headless mode cannot prompt for the `command` permission). Through the router it was not reached in three attempts on the second machine (two `git commit` briefs, one `whoami` brief): each time the worker declined from the prompt contract, because the router's note lists the allowed commands. On Windows an allowed `.exe` program also gets a full-path rule (see hosts.md). |
+| Copilot | Read-only: `--available-tools=view,glob,grep` (no shell, edit, create, task, web_fetch, skill or memory tool is offered) with `--deny-tool=write`, `--deny-tool=shell` and `--deny-tool=memory` as a second lock. Edit: `--allow-tool=write`, one `--allow-tool=shell(<rule>)` per allowed line and one `--deny-tool=shell(<rule>)` per denied line (a request with no rule is denied in `-p` mode), `--excluded-tools=task,web_fetch,skill,ask_user`, and `--sandbox` (config `requireSandboxForEdit`, `true` as shipped). The brief travels on stdin, so there is no command line length limit for this host. Never `--allow-all*`, `--yolo`, `--autopilot`, `--trust-folder`, `--share*`, `--assisted-approval` or `--add-dir`. | Not run live. A rule names a program, or a listed tool and its first subcommand, and matches any arguments after it, so a line is granted only when the rule is exactly the line; an allow line Copilot cannot grant skips it (`allow line not grantable on copilot`), a default one is left out with a note (hosts.md, "Copilot"). |
 
 The commands a worker may run are `workerCommands.allow` in the config plus the lead's `--allow-cmd` or `--allow-cmd-file` (its acceptance command, as an exact
-line; a drive path such as `C:/work/x` is the only place a colon is accepted). `workerCommands.deny` feeds Claude's `--disallowedTools` and the Cline hook.
+line; a drive path such as `C:/work/x` is the only place a colon is accepted). `workerCommands.deny` feeds Claude's `--disallowedTools` and the Cline hook, and Copilot's `--deny-tool=shell(...)` rules (its own `hosts.copilot.workerCommands` can replace both lists for Copilot).
 
 An Antigravity edit worker gets its own temp folder outside the user profile when its default one is inside it (the sandbox hides the profile, so the worker could not resolve or walk the default path); the router makes and removes it, `workerTemp` in the config picks the place, and the result's `notes` say which.
 
