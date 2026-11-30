@@ -20,6 +20,7 @@ import {
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, pickEntry, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel,
 } from './lib.mjs';
+import { pickEntry3d } from './fit-3d.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -28,14 +29,16 @@ const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits',
+  '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
-const QUESTION_NOUN = { image: 'images' };
+const QUESTION_NOUN = { image: 'images', '3d': '3D models' };
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** What option B sends out, per modality, with its verb. */
 const SENT_WORDS = {
   sound: 'your text or audio is',
   image: 'your prompt and any input image are',
+  '3d': 'your brief and any reference image are',
 };
 /** "a and b", "a, b and c". */
 const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
@@ -55,7 +58,7 @@ const list = items => items.join(', ');
 const needName = need => NEED_NAMES[need] ?? need;
 const needList = needs => list(needs.map(needName));
 /** True when the named needs take a plural verb ("sound effects are"). */
-const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit'].includes(needs[0]);
+const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit', '3d-scene', '3d-from-image', '3d-realistic'].includes(needs[0]);
 /** A label without its trailing bracket, for a sentence that already says the need: "Stable Audio 3 Small (music)" -> "Stable Audio 3 Small". */
 const bare = label => String(label).replace(/\s*\([^()]*\)$/, '');
 const unique = items => [...new Set(items)];
@@ -105,7 +108,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
       if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
       const prior = chosen.get(entry.id);
-      const fit = prior ?? pickEntry(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
+      const fit = prior ?? (stack.modality === '3d' ? pickEntry3d : pickEntry)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted });
       if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
       if (fit.verdict === 'no-fit') { note(`does not fit this computer (${fit.reason})`); continue; }
       if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }

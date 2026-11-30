@@ -7,7 +7,7 @@
     {
       "id": "trellis-cpp",
       "name": "pwilkin/trellis.cpp",
-      "pin": "trellis-cpp-v0.8.1",
+      "pin": "trellis-cpp-v0-8-1",
       "tag": "v0.8.1",
       "commit": "c0bed38c1578f7e36e3e50c8ff1e38fa0d47583f",
       "card": "references/runtimes/trellis-cpp.md",
