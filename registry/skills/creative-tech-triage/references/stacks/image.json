@@ -1,0 +1,423 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "image",
+  "readOn": "2026-11-30",
+  "hubVersion": "2.4.0",
+  "runtimes": [
+    {
+      "id": "stable-diffusion-cpp",
+      "name": "leejet/stable-diffusion.cpp",
+      "pin": "stable-diffusion-cpp-master-1117-0d71f96",
+      "tag": "master-1117-0d71f96",
+      "commit": "0d71f963af9c94941f4a67e8ea145935651dd756",
+      "card": "references/runtimes/stable-diffusion-cpp.md",
+      "licence": "MIT",
+      "setupMinutes": 2,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "sd-master-0d71f96-bin-win-cpu-x64.zip",
+          "bytes": 19008855,
+          "sha256": "ba3e524523297902c9db1ec0e43e0bcbaf4067b4e053bd899b30c138ff1edda2"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "variant": "cuda12",
+          "note": "The release names no minimum driver for the CUDA 12 build; the CUDA runtime archive of the same release is pinned as its companion.",
+          "companion": {
+            "asset": "cudart-sd-bin-win-cu12-x64.zip",
+            "bytes": 563452046,
+            "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+          },
+          "asset": "sd-master-0d71f96-bin-win-cuda12-x64.zip",
+          "bytes": 413016565,
+          "sha256": "b2db431b50e5c5b87c25b6b52006627eae866193634112f68c57daf7c1c8cb0d"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "sd-master-0d71f96-bin-win-vulkan-x64.zip",
+          "bytes": 30965090,
+          "sha256": "0c11ec33b9c1a636f9f72e2bc537384b6c88cf88cd72c97d53f3d834980f27e8"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "rocm",
+          "variant": "rocm-10.1.0",
+          "asset": "sd-master-0d71f96-bin-win-rocm-10.1.0-x64.zip",
+          "bytes": 284834468,
+          "sha256": "19caa544c530f7454e602c2584a1489e81e2638656d08d09fc39c784bb40a22b"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "note": "Built on Ubuntu 26.04; older distributions are unverified.",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64.zip",
+          "bytes": 30827904,
+          "sha256": "c710c9413aac5b3cab4a2a0260b1e5488d0abd8659254466523d2433c3cba421"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "note": "Built on Ubuntu 26.04; also the route for NVIDIA cards on Linux, since the release has no Linux CUDA build.",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
+          "bytes": 43914377,
+          "sha256": "c2f2e775734b628235062609eaa70ae57ce836902a7107704cdeb87b6b7e91cb"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "rocm",
+          "variant": "rocm-10.1.0",
+          "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
+          "bytes": 323476075,
+          "sha256": "a46c34098f10d72afdef7aab7a809583911f8ec8f173067a96c51c13fe6e80fe"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "note": "Built on macOS 26.7.2; older macOS versions are unverified. There is no Intel Mac build.",
+          "asset": "sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip",
+          "bytes": 39655803,
+          "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "image.a.z-image-turbo",
+      "option": "A",
+      "label": "Z-Image Turbo (text to image)",
+      "tasks": [
+        "image"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "maker": "Tongyi-MAI/Z-Image-Turbo",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "cpuPrefer": "q4_k",
+      "offload": true,
+      "flags": {
+        "diffusion_model": "--diffusion-model",
+        "llm": "--llm",
+        "vae": "--vae"
+      },
+      "steps": 8,
+      "packages": [
+        {
+          "id": "z_image_turbo_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "leejet/Z-Image-Turbo-GGUF",
+              "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+              "path": "z_image_turbo-Q8_0.gguf",
+              "bytes": 6577440704,
+              "sha256": "df1c5baa86d1398c979495a6072dbcee79444fdb884a2445582ba0769c44e9a1",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+              "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+              "path": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
+              "bytes": 4280405600,
+              "sha256": "391c1e410fd9f4cf2de2b510273b56a84c19ce18f4fa3bfb3774031dac4ef068",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/vae/ae.safetensors",
+              "bytes": 335304388,
+              "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "z_image_turbo_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "leejet/Z-Image-Turbo-GGUF",
+              "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+              "path": "z_image_turbo-Q6_K.gguf",
+              "bytes": 5263239104,
+              "sha256": "319f627beac8059b7546f36a7b4d5097b7f4ee6a1fc37585d0f75ca1d12d01af",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+              "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+              "path": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+              "bytes": 2497281120,
+              "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/vae/ae.safetensors",
+              "bytes": 335304388,
+              "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "z_image_turbo_q4_k",
+          "precision": "q4_k",
+          "files": [
+            {
+              "repo": "leejet/Z-Image-Turbo-GGUF",
+              "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+              "path": "z_image_turbo-Q4_K.gguf",
+              "bytes": 3864250304,
+              "sha256": "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+              "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+              "path": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+              "bytes": 2497281120,
+              "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/vae/ae.safetensors",
+              "bytes": 335304388,
+              "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/z_image.md (files and CLI options); Hub API trees of leejet/Z-Image-Turbo-GGUF, unsloth/Qwen3-4B-Instruct-2507-GGUF and Comfy-Org/Z-Image-Turbo at the pinned revisions; Tongyi-MAI/Z-Image-Turbo card licence apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "image.a.flux2-klein-4b",
+      "option": "A",
+      "label": "FLUX.2 klein 4B (image edits)",
+      "tasks": [
+        "image-edit",
+        "image"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "maker": "black-forest-labs/FLUX.2-klein-4B",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "cpuPrefer": "q4_0",
+      "offload": true,
+      "flags": {
+        "diffusion_model": "--diffusion-model",
+        "llm": "--llm",
+        "vae": "--vae",
+        "reference": "-r"
+      },
+      "steps": 4,
+      "packages": [
+        {
+          "id": "flux2_klein_4b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "leejet/FLUX.2-klein-4B-GGUF",
+              "revision": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd",
+              "path": "flux-2-klein-4b-Q8_0.gguf",
+              "bytes": 4300629440,
+              "sha256": "0bba6951258ec8f92d51114a8fa13e66828297bfff58a738f52729b3ef66fa28",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3-4B-GGUF",
+              "revision": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120",
+              "path": "Qwen3-4B-Q8_0.gguf",
+              "bytes": 4280405792,
+              "sha256": "eed555233267a33c7e8ee31682762cc7751b3f6d224039086e0e846f05fffa5d",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Flux-2-Klein-4B",
+              "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+              "path": "split_files/vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "flux2_klein_4b_q4_0",
+          "precision": "q4_0",
+          "files": [
+            {
+              "repo": "leejet/FLUX.2-klein-4B-GGUF",
+              "revision": "3b1f5a9dc3abb32238b053aeb3d823c30afdacbd",
+              "path": "flux-2-klein-4b-Q4_0.gguf",
+              "bytes": 2460378560,
+              "sha256": "d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3-4B-GGUF",
+              "revision": "22c9fc8a8c7700b76a1789366280a6a5a1ad1120",
+              "path": "Qwen3-4B-Q4_K_M.gguf",
+              "bytes": 2497281312,
+              "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Flux-2-Klein-4B",
+              "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+              "path": "split_files/vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/flux2.md (files, CLI options, reference edit); Hub API trees of leejet/FLUX.2-klein-4B-GGUF, unsloth/Qwen3-4B-GGUF and Comfy-Org/Flux-2-Klein-4B at the pinned revisions; black-forest-labs/FLUX.2-klein-4B card licence apache-2.0, ungated",
+        "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "image.b.image-gen",
+      "option": "B",
+      "label": "The image-gen server (Gemini, OpenAI or Seedream)",
+      "tasks": [
+        "image",
+        "image-edit"
+      ],
+      "server": "image-gen",
+      "connectStep": "the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "image.c.illustration-styles",
+      "option": "C",
+      "label": "Illustration style Skills (vector, no AI model)",
+      "tasks": [
+        "image"
+      ],
+      "catalog": {
+        "domain": "image",
+        "entries": [
+          "mengto/illustration-flat",
+          "mengto/illustration-outlined-cartoon",
+          "mengto/illustration-bold-pop",
+          "mengto/illustration-line-interior",
+          "mengto/illustration-flat-with-black",
+          "mengto/illustration-framed-panel",
+          "mengto/illustration-grainy-gouache",
+          "mengto/illustration-ink-sketch",
+          "mengto/illustration-vintage-emblem",
+          "mengto/illustration-halftone-line",
+          "mengto/illustration-one-line",
+          "mengto/illustration-isometric-mono",
+          "mengto/illustration-teal-spot",
+          "mengto/illustration-two-colour-brush"
+        ]
+      }
+    },
+    {
+      "id": "image.d.coded-art",
+      "option": "D",
+      "label": "Art drawn in code (SVG and CSS)",
+      "tasks": [
+        "image"
+      ],
+      "helpers": [],
+      "qualityNote": "Vector art, icons, diagrams and flat illustrations drawn as SVG or CSS; never a photograph.",
+      "minutesPerAsset": {
+        "min": 5,
+        "max": 20,
+        "label": "estimate, not measured"
+      }
+    }
+  ],
+  "notes": [
+    "Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.",
+    "stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), at least 7 days old as O7 asks.",
+    "stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.",
+    "Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.",
+    "On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.",
+    "Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.",
+    "Every route is unverified on every machine class: no pilots yet (O9)."
+  ]
+}
