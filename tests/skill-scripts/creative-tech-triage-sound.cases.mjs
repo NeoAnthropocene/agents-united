@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
-import { makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { CLASSES, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const SOUND = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.json', import.meta.url));
 
@@ -23,33 +23,33 @@ const shape = result => result.options.map(o => o.letter + (o.recommended ? '*' 
 const EXPECTED = {
   'cpu-only-16': {
     class: 'cpu-only',
-    'music,sfx': ['A*[music:q8_0@cpu:fits-slow sfx:q8_0@cpu:fits-slow]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:q8_0@cpu:fits-slow sfx:q8_0@cpu:fits-slow]', 'B(step)', 'C', 'D'],
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:q8_0@cpu:fits-slow isolation:f32@cpu:fits-slow]', 'B(step)', 'D'],
   },
   'nvidia-8': {
     class: 'nvidia-8gb',
-    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
     // ACE-Step 1.5 Turbo Q8_0 needs about 8.2 GiB, more than the card: it runs on the processor, said honestly.
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
   },
   'nvidia-24': {
     class: 'nvidia-24gb',
-    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cuda:fits speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
   },
   'apple-silicon-16': {
     class: 'apple-silicon',
-    'music,sfx': ['A*[music:f16@metal:fits sfx:f16@metal:fits]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:f16@metal:fits sfx:f16@metal:fits]', 'B(step)', 'C', 'D'],
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@metal:fits speech:bf16@metal:fits isolation:f32@metal:fits]', 'B(step)', 'D'],
   },
   'amd-8': {
     class: 'amd',
-    'music,sfx': ['A*[music:f16@vulkan:fits sfx:f16@vulkan:fits]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:f16@vulkan:fits sfx:f16@vulkan:fits]', 'B(step)', 'C', 'D'],
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@vulkan:fits isolation:f32@vulkan:fits]', 'B(step)', 'D'],
   },
   'nvidia-4': {
     class: 'nvidia-4gb',
-    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'D'],
+    'music,sfx': ['A*[music:f16@cuda:fits sfx:f16@cuda:fits]', 'B(step)', 'C', 'D'],
     'music-vocals,speech,isolation': ['A*[music-vocals:q8_0@cpu:fits-slow speech:bf16@cuda:fits isolation:f32@cuda:fits]', 'B(step)', 'D'],
   },
 };
@@ -66,7 +66,12 @@ for (const [sheet, expected] of Object.entries(EXPECTED)) {
       assert.equal(a.verified, false, 'no pilot has run: every route is unverified (O9)');
       assert.match(a.description, new RegExp(`unverified on ${expected.class}`));
       assert.match(a.description, /assuming a 100 Mbit\/s connection/);
-      assert.ok(result.notes.some(n => /SND-2/.test(n)), 'option C for sound is dropped with its reason');
+      if (need === 'music,sfx') {
+        const c = result.options.find(o => o.letter === 'C');
+        assert.deepEqual(c.catalog.map(x => x.catalogEntry), ['owoevan/music-production', 'owoevan/sound-effects']);
+      } else {
+        assert.ok(result.notes.includes('no external Skill covers music with vocals, speech, voice isolation'), result.notes.join('\n'));
+      }
       assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
       assert.doesNotMatch(out, /[A-Za-z]:\\\\|\/home\/|\/Users\//, 'no absolute path in the output');
     });
@@ -147,4 +152,81 @@ test('shipped sound stack: Intel Mac uses macos/x64/metal build on cpu with fits
     'music:q8_0@cpu:fits-slow',
     'sfx:q8_0@cpu:fits-slow',
   ]);
+});
+
+// ------------------------------------------------------------------------------------------------ option C and the printed words
+
+const CATALOG_DIR = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
+
+test('shipped sound stack: every option C entry points at a visible sound entry of the catalog and copies none of its text', () => {
+  const catalog = readJson(CATALOG_DIR + 'entries/sound.json');
+  const stack = readJson(SOUND);
+  const cs = stack.entries.filter(e => e.option === 'C');
+  assert.deepEqual(cs.map(e => e.catalog), [
+    { domain: 'sound', entry: 'owoevan/music-production' },
+    { domain: 'sound', entry: 'owoevan/sound-effects' },
+  ]);
+  for (const e of cs) {
+    assert.ok(catalog.entries.some(x => x.id === e.catalog.entry && x.visible === true), e.catalog.entry);
+    assert.deepEqual(Object.keys(e).sort(), ['catalog', 'id', 'label', 'option', 'tasks'], 'no licence, caution or availability copied into the stack');
+  }
+});
+
+test('shipped sound stack: option C carries the licence line and the caution of each catalog entry as the catalog shows them', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx');
+  const c = result.options.find(o => o.letter === 'C');
+  const catalog = readJson(CATALOG_DIR + 'entries/sound.json').entries;
+  const sources = readJson(CATALOG_DIR + 'sources.json').sources;
+  for (const [i, id] of ['owoevan/music-production', 'owoevan/sound-effects'].entries()) {
+    const entry = catalog.find(x => x.id === id);
+    const source = sources[entry.source];
+    const line = id + ' · ' + (entry.licence ?? source.licence) + ' · ' + source.repo + '@' + source.commit.slice(0, 7);
+    assert.equal(c.catalog[i].licenceLine, line);
+    assert.ok(c.description.includes(line), line);
+    assert.equal(c.notes[i], id + ': ' + entry.licenceNote);
+    const caution = entry.licenceNote.slice(entry.licenceNote.indexOf('Caution:'));
+    assert.ok(c.description.includes(id + ': ' + caution), caution);
+  }
+  assert.match(c.description, /MIT AND GPL-3\.0-or-later AND Apache-2\.0/);
+  assert.match(c.description, /a separate yes or no is asked for its copyleft files before anything is fetched/);
+  assert.match(c.description, /days old/);
+  const ask = result.askUser.options.map(o => o.label);
+  assert.deepEqual(ask.map(l => l[0]), ['A', 'B', 'C', 'D']);
+});
+
+// A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256 and GPL-3.0 are not step ids.
+// A need id said raw (sfx, music-vocals, isolation), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
+const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
+const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+
+test('shipped sound stack: no printed card, note or ask-user field names a plan step, on every machine class and need', async t => {
+  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation'];
+  for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
+    for (const need of needSets) {
+      for (const extra of [[], ['--use', 'personal', '--region-us', 'yes', '--connected', 'elevenlabs']]) {
+        const { deps } = makeDeps(useDir(t));
+        const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', SOUND, '--need', need, ...extra], deps);
+        assert.equal(text.code, 0, text.err);
+        assert.doesNotMatch(text.out, STEP_ID, sheet + ' ' + need + ' (text)');
+        const { result } = await run(t, sheet, need, extra);
+        const said = [...result.notes, ...result.options.flatMap(o => [o.label, o.description, ...o.notes, o.needsStep ?? '']),
+          ...(result.askUser ? [result.askUser.question, ...result.askUser.options.flatMap(o => [o.label, o.description])] : [])].join('\n');
+        assert.doesNotMatch(said, STEP_ID, sheet + ' ' + need + ' (json)');
+        assert.doesNotMatch(said, NEED_ID, sheet + ' ' + need + ': needs in plain words');
+        assert.doesNotMatch(said, /\)\s*\(/, sheet + ' ' + need + ': no doubled bracket');
+      }
+    }
+  }
+  assert.match('see TRI-3', STEP_ID);
+  assert.match('arrive with SND-2', STEP_ID);
+  assert.doesNotMatch('SHA-256 and GPL-3.0-or-later', STEP_ID);
+});
+
+test('shipped sound stack: option A and option D name the needs in plain words', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx');
+  assert.match(result.options[0].description, /^Open models make music with Stable Audio 3 Small on the graphics card, sound effects with Stable Audio 3 Small on the graphics card;/);
+  const cpu = await run(t, 'cpu-only-16', 'music');
+  assert.match(cpu.result.options[0].description, /^Open models make music with Stable Audio 3 Small running slowly on the processor;/);
+  const d = (await run(t, 'nvidia-8', 'music,music-vocals,isolation')).result.options.find(o => o.letter === 'D');
+  assert.match(d.description, /\(covering music; music with vocals, voice isolation (is|are) not covered\)/);
 });

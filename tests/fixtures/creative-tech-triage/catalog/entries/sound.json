@@ -1,0 +1,35 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "sound",
+  "entries": [
+    {
+      "id": "example/music-banks",
+      "source": "banks-music",
+      "path": "skills/music-banks",
+      "visible": true,
+      "option": "C",
+      "licence": "MIT AND GPL-3.0-or-later",
+      "licenceFile": "LICENSE",
+      "licenceClass": "file-level-copyleft",
+      "licenceNote": "MIT except scripts/host.py, which is GPL-3.0-or-later. Caution: the repository is days old and moves fast.",
+      "modality": "sound"
+    },
+    {
+      "id": "example/sfx-banks",
+      "source": "banks-sfx",
+      "path": "skills/sfx-banks",
+      "visible": true,
+      "option": "C",
+      "licenceNote": "MIT. Caution: this pin was taken when the repository was 7 days old.",
+      "modality": "sound"
+    },
+    {
+      "id": "example/hidden-banks",
+      "source": "banks-sfx",
+      "path": "skills/hidden",
+      "visible": false,
+      "option": "C",
+      "modality": "sound"
+    }
+  ]
+}

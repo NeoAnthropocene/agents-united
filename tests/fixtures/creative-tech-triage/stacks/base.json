@@ -391,7 +391,7 @@
       "server": "elevenlabs",
       "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "price table arrives with TRI-3; see the provider's price page"
+      "costNote": "no price table yet; see the provider's price page"
     },
     {
       "id": "sound.b.fish-audio",
@@ -403,7 +403,7 @@
       "server": "fish-audio",
       "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "price table arrives with TRI-3; see the provider's price page"
+      "costNote": "no price table yet; see the provider's price page"
     },
     {
       "id": "sound.c.music-skill",
@@ -412,10 +412,9 @@
       "tasks": [
         "music"
       ],
-      "available": false,
       "catalog": {
         "domain": "sound",
-        "entry": "music-skill"
+        "entry": "example/music-banks"
       }
     },
     {
@@ -425,10 +424,9 @@
       "tasks": [
         "sfx"
       ],
-      "available": false,
       "catalog": {
         "domain": "sound",
-        "entry": "sfx-skill"
+        "entry": "example/sfx-banks"
       }
     },
     {

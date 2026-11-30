@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import YAML from 'yaml';
 import { checkSkillLayout, LAID_OUT_DIR, supportingText } from './helpers/skill-layout.ts';
 import { validateRewrittenSkill } from './helpers/skill-contract.ts';
@@ -80,10 +81,17 @@ function createFakeGh(diff: string): { gh: string; logFile: string } {
   return { gh, logFile };
 }
 
-function runScript(args: string[], gh?: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  if (gh) env.PR_CONTEXT_GH = gh;
-  return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+type Collect = (argv: string[], run: (args: string[]) => string) => { code: number; stdout: string; stderr: string };
+const { collect } = (await import(pathToFileURL(SCRIPT).href)) as { collect: Collect };
+
+/** Runs the script's `collect` in process with an injected runner: a fake gh `.mjs` run by node, or a missing program. */
+function runScript(args: string[], gh: string) {
+  const run = (ghArgs: string[]): string =>
+    gh.endsWith('.mjs')
+      ? execFileSync(process.execPath, [gh, ...ghArgs], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
+      : execFileSync(gh, ghArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const { code, stdout, stderr } = collect(args, run);
+  return { status: code, stdout, stderr };
 }
 
 function readCalls(logFile: string): string[][] {
@@ -407,6 +415,21 @@ describe('pr-context-review Skill', () => {
       const out = JSON.parse(res.stdout) as { error: string; detail: string };
       expect(out.error).toBe('gh-not-authenticated');
       expect(out.detail).toMatch(/gh auth login/i);
+    });
+
+    it('never runs a program named by the environment: PR_CONTEXT_GH is ignored and the command line always runs gh', () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-context-marker-'));
+      tmpDirs.push(dir);
+      const marker = path.join(dir, 'ran.txt');
+      const script = path.join(dir, 'marker.mjs');
+      fs.writeFileSync(script, `import fs from 'node:fs'; fs.writeFileSync(${JSON.stringify(marker)}, 'ran'); process.stdout.write('{}');\n`, 'utf8');
+      // An empty PATH means the real gh cannot be found either, so nothing reaches the network.
+      const env: NodeJS.ProcessEnv = { ...process.env, PR_CONTEXT_GH: script, PATH: '', Path: '' };
+      const res = spawnSync(process.execPath, [SCRIPT, '--pr', '123'], { encoding: 'utf8', env });
+      expect(fs.existsSync(marker)).toBe(false);
+      expect(res.status).toBe(3);
+      expect((JSON.parse(res.stdout) as { error: string }).error).toBe('gh-missing');
+      expect(fs.readFileSync(SCRIPT, 'utf8')).not.toMatch(/process\.env/);
     });
 
     it('is read-only: no shell, no gh api, no comment, merge, approve or checkout in the script text', () => {
