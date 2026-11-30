@@ -400,3 +400,19 @@ test('D34 case 5, neither A nor D covers all but a connected service does: the s
   const notConnected = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
   assert.equal(mark(notConnected.result), 'D', 'not connected: coding first, D even partial');
 });
+
+test('the consent journey in references/asking.md names the conversion go-ahead while the 3D stack has a conversion block', () => {
+  const stack = readJson(STACK);
+  assert.ok(stack.entries.some(e => e.convert), 'the 3D stack converts');
+  const asking = fs.readFileSync(path.join(path.dirname(STACK), '..', 'asking.md'), 'utf8').replace(/\r\n/g, '\n');
+  const journey = asking.slice(asking.indexOf('## The consent journey'), asking.indexOf('\n## ', asking.indexOf('## The consent journey') + 5));
+  assert.match(journey, /convert-stack\.mjs --dry-run/);
+  assert.match(journey, /conversionApproved: { on, answeredBy: "user", convertDigest }/);
+  assert.match(journey, /digest/);
+  assert.match(journey, /timed-out answer is not consent/i);
+  assert.match(journey, /project-local Python environment/);
+  assert.match(journey, /PyPI/);
+  const items = journey.match(/^\d+\. \*\*/gm) ?? [];
+  const count = { 6: 'six', 7: 'seven', 8: 'eight' }[items.length];
+  assert.match(journey, new RegExp(`not ${count} unrelated questions`), 'the closing sentence counts the steps');
+});
