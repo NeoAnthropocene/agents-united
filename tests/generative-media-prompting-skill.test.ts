@@ -42,6 +42,8 @@ const CARDS: Record<string, string> = {
   chroma: 'Chroma',
   'ernie-image': 'ERNIE-Image',
   'longcat-image': 'LongCat-Image',
+  'qwen-image-21': 'Qwen-Image 2.1',
+  'qwen-image-layered': 'Qwen-Image-Layered',
 };
 
 function section(text: string, heading: string): string {
@@ -166,7 +168,7 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
 // so swapping the base and Turbo numbers, or citing the wrong recipe, fails.
 describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
   const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes', RUNTIME_TAG);
-  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale']> = [
+  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale' | 'sampling_method' | 'flow_shift' | 'size_multiple' | 'size' | 'custom_sigmas']> = [
     ['chroma', 'Steps', 'chroma', 'steps'],
     ['chroma', 'CFG scale', 'chroma', 'cfg_scale'],
     ['ernie-image', 'Steps, base ERNIE-Image', 'ernie-image', 'steps'],
@@ -177,6 +179,22 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     ['longcat-image', 'CFG scale', 'longcat-image', 'cfg_scale'],
     ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'steps'],
     ['wan22-a14b', 'TI2V-5B steps, guidance, shift', 'wan22-ti2v-5b', 'cfg_scale'],
+    ['qwen-image-21', 'Steps, base', 'qwen-image-21', 'steps'],
+    ['qwen-image-21', 'Steps, Turbo', 'qwen-image-21-turbo', 'steps'],
+    ['qwen-image-21', 'CFG scale, base', 'qwen-image-21', 'cfg_scale'],
+    ['qwen-image-21', 'CFG scale, Turbo', 'qwen-image-21-turbo', 'cfg_scale'],
+    ['qwen-image-21', 'Sampler, base and Turbo', 'qwen-image-21', 'sampling_method'],
+    ['qwen-image-21', 'Sampler, base and Turbo', 'qwen-image-21-turbo', 'sampling_method'],
+    ['qwen-image-21', 'Size multiple, base and Turbo', 'qwen-image-21', 'size_multiple'],
+    ['qwen-image-21', 'Size multiple, base and Turbo', 'qwen-image-21-turbo', 'size_multiple'],
+    ['qwen-image-21', 'Default size, base and Turbo', 'qwen-image-21', 'size'],
+    ['qwen-image-21', 'Default size, base and Turbo', 'qwen-image-21-turbo', 'size'],
+    ['qwen-image-21', 'Turbo sigma preset', 'qwen-image-21-turbo', 'custom_sigmas'],
+    ['qwen-image-layered', 'Steps', 'qwen-image-layered', 'steps'],
+    ['qwen-image-layered', 'CFG scale', 'qwen-image-layered', 'cfg_scale'],
+    ['qwen-image-layered', 'Sampler', 'qwen-image-layered', 'sampling_method'],
+    ['qwen-image-layered', 'Flow shift', 'qwen-image-layered', 'flow_shift'],
+    ['qwen-image-layered', 'Width and height', 'qwen-image-layered', 'size'],
   ];
   it('the Wan 2.2 card, the VID-1 promptGuide target, has a TI2V-5B section that names its checker id', () => {
     const card = read(path.join(REFS, 'models', 'wan22-a14b.md'));
@@ -229,13 +247,38 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
   });
 
   it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
-    const value = (JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as { defaults: Record<string, number> }).defaults[key];
-    expect(value, `${recipe}.json defaults.${key}`).toBeDefined();
+    const pinned = JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as {
+      size_multiple?: number;
+      defaults: { width?: number; height?: number } & Record<string, number | string | number[] | undefined>;
+    };
+    const defaults = pinned.defaults;
+    const values = {
+      ...defaults,
+      size: defaults.width === undefined || defaults.height === undefined ? undefined : `${defaults.width}x${defaults.height}`,
+      size_multiple: pinned.size_multiple,
+      flow_shift: typeof defaults.flow_shift === 'number' ? defaults.flow_shift.toFixed(1) : undefined,
+      custom_sigmas: Array.isArray(defaults.custom_sigmas)
+        ? defaults.custom_sigmas.map(sigma => Number.isInteger(sigma) ? sigma.toFixed(1) : String(sigma)).join(',')
+        : undefined,
+    };
+    const value = values[key];
+    expect(value, `${recipe}.json ${key}`).toBeDefined();
     const numbers = section(read(path.join(REFS, 'models', `${card}.md`)), 'Numbers');
     const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
     expect(row, `${card} has a "${label}" row`).toBeDefined();
-    const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
-    expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
+    if (card.startsWith('qwen-image-')) {
+      const valueCell = row!.split('|')[2]!;
+      const sources = section(read(path.join(REFS, 'models', `${card}.md`)), 'Sources');
+      const recipeSource = sources.split('\n').find(line => line.includes(`/${recipe}.json (copied from `));
+      expect(recipeSource).toBeDefined();
+      expect(row).toContain(recipeSource!.split(' ')[1]);
+      expect(valueCell).toContain(`\`${String(value)}\``);
+      expect(valueCell).toContain(`\`${recipe}.json\``);
+      expect(valueCell).toContain(key === 'size_multiple' ? 'recipe constraint' : 'recipe default');
+    } else {
+      const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
+      expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
+    }
   });
 });
 

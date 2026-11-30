@@ -210,6 +210,46 @@ const MODELS = Object.freeze({
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
   }),
+
+  // PRM-2 batch 2. Card: references/models/qwen-image-21.md. Both pinned recipes use the same multiple and default size.
+  // Both maker pages list the same buckets. The generic unit-CFG warning applies when guidance is explicitly set to one.
+  'qwen-image-21': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752']),
+    recipeDefaultSize: '1024x1024',
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+  'qwen-image-21-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752']),
+    recipeDefaultSize: '1024x1024',
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/qwen-image-layered.md. The pinned recipe gives no size multiple; the maker gives scalar resolutions.
+  'qwen-image-layered': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
 });
 
 function usageError(message) {
@@ -622,7 +662,7 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
           rule: 'size-unusual',
           message: `Size ${key} (${area} px) exceeds the model area range (max ${spec.sizeRange.maxArea} px).`,
         });
-      } else if (spec.buckets !== null && !spec.buckets.includes(key)) {
+      } else if (spec.buckets !== null && key !== spec.recipeDefaultSize && !spec.buckets.includes(key)) {
         warn.push({
           rule: 'size-unusual',
           message: `Size ${key} is outside the model's listed buckets (${spec.buckets.join(', ')}).`,

@@ -454,6 +454,18 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   chroma: { card: 'chroma', extra: [] },
   'ernie-image': { card: 'ernie-image', extra: [] },
   'longcat-image': { card: 'longcat-image', extra: [] },
+  'qwen-image-21': {
+    card: 'qwen-image-21', mode: 't2i',
+    extra: ['--diffusion-model', 'qwen-base.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'qwen-vae.safetensors'],
+  },
+  'qwen-image-21-turbo': {
+    card: 'qwen-image-21-turbo', mode: 't2i',
+    extra: ['--diffusion-model', 'qwen-turbo.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'qwen-vae.safetensors', '--sigmas', 'qwen-image-2.1-turbo'],
+  },
+  'qwen-image-layered': {
+    card: 'qwen-image-layered', mode: 'edit-single',
+    extra: ['--diffusion-model', 'qwen-layered.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'layered-vae.safetensors', '-r', 'in.png'],
+  },
   // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
   'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf', '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors'] },
 };
@@ -521,6 +533,44 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     const { card } = RECIPE_TO_CARD[id]!;
     expect(checkModel(card, recipeArgs(recipe)).warn).toEqual([]);
     expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo', 'qwen-image-layered'])('accepts %s recipe defaults without warnings and applies guidance-dependent negative warnings', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    const args = [...recipeArgs(recipe), ...extra];
+    const defaults = checkModel(card, args, mode);
+    expect(defaults.status, defaults.stderr).toBe(0);
+    expect(defaults.block).toEqual([]);
+    expect(defaults.warn).toEqual([]);
+
+    const negative = checkModel(card, [...args, '-n', 'blurry'], mode);
+    expect(negative.warn).toEqual(recipe.defaults.cfg_scale === 1 ? ['negative-ignored'] : []);
+
+    const guidedArgs = [...recipeArgs({ ...recipe, defaults: { ...recipe.defaults, cfg_scale: 6 } }), ...extra];
+    expect(checkModel(card, [...guidedArgs, '-n', 'blurry'], mode).warn).toEqual([]);
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('warns only on aligned sizes outside the %s maker list and recipe default', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    const offList = checkModel(card, [...recipeArgs(recipe, { width: 1056 }), ...extra], mode);
+    expect(offList.status, offList.stderr).toBe(0);
+    expect(offList.block).toEqual([]);
+    expect(offList.warn).toEqual(['size-unusual']);
+
+    const listed = checkModel(card, ['-p', 'a lighthouse', '-W', '2400', '-H', '1792', ...extra], mode);
+    expect(listed.status, listed.stderr).toBe(0);
+    expect(listed.block).toEqual([]);
+    expect(listed.warn).toEqual([]);
+  });
+
+  it('accepts custom Layered dimensions without a multiple or bucket warning', () => {
+    const { card, mode, extra } = RECIPE_TO_CARD['qwen-image-layered']!;
+    const odd = checkModel(card, ['-p', 'a lighthouse', '-W', '641', '-H', '799', ...extra], mode);
+    expect(odd.status, odd.stderr).toBe(0);
+    expect(odd.block).toEqual([]);
+    expect(odd.warn).toEqual([]);
   });
 
   // Codex review: every maker-listed ERNIE-Image size passes with no block and no warning.
