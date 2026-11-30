@@ -445,6 +445,9 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   'wan22-i2v': { card: 'wan22-a14b', mode: 'i2v', extra: ['-i', 'first.png', '--diffusion-model', 'wan22_low_noise.gguf', '--high-noise-diffusion-model', 'wan22_high_noise.gguf'] },
   'wan21-t2v': { card: 'wan21-1-3b', mode: 't2v', extra: [] },
   'ltx25-dev': { card: 'ltx25', mode: 't2v', extra: [] },
+  chroma: { card: 'chroma', extra: [] },
+  'ernie-image': { card: 'ernie-image', extra: [] },
+  'longcat-image': { card: 'longcat-image', extra: [] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {

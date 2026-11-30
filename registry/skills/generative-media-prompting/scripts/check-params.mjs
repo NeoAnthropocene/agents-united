@@ -149,6 +149,48 @@ const MODELS = Object.freeze({
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
   }),
+
+  // PRM-2 batch 1. Card: references/models/chroma.md (sources there, read 2026-11-30). No size multiple (the pinned recipe chroma.json has none)
+  // and no buckets (the maker lists none); the negative prompt is used.
+  chroma: Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/ernie-image.md (sources there, read 2026-11-30). The base model only: multiple 16 from the pinned recipe
+  // ernie-image.json; the seven sizes the maker's card lists. ERNIE-Image-Turbo (guidance 1, negative prompt ignored) is not covered.
+  'ernie-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['1024x1024', '848x1264', '1264x848', '768x1376', '1376x768', '896x1200', '1200x896']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
+
+  // Card: references/models/longcat-image.md (sources there, read 2026-11-30). No size multiple (the pinned recipe longcat-image.json has
+  // none) and no bucket list (the maker gives one example size only); the negative prompt is used.
+  'longcat-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+  }),
 });
 
 function usageError(message) {

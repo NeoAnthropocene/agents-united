@@ -38,6 +38,10 @@ const CARDS: Record<string, string> = {
   'wan22-a14b': 'Wan 2.2',
   'wan21-1-3b': 'Wan 2.1 1.3B',
   ltx25: 'LTX-2.5',
+  // PRM-2 batch 1: natural-language text-to-image with a real negative prompt.
+  chroma: 'Chroma',
+  'ernie-image': 'ERNIE-Image',
+  'longcat-image': 'LongCat-Image',
 };
 
 function section(text: string, heading: string): string {
@@ -61,7 +65,7 @@ describe('generative-media-prompting: shape', () => {
     expect(fs.existsSync(path.join(LAID_OUT_DIR, SKILL))).toBe(true);
   });
 
-  it('has the five references, the hosted pointer, all sixteen mode files and the eight cards of D48', () => {
+  it('has the five references, the hosted pointer, all sixteen mode files, the eight cards of D48 and the PRM-2 cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
     expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
     expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(Object.keys(CARDS).map(card => `${card}.md`).sort());
