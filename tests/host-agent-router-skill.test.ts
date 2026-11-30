@@ -1497,6 +1497,7 @@ const AGY_LISTED = [
   'gemini-4-carbon-low', 'gemini-4-carbon-medium', 'gemini-4-carbon-high',
   'gemini-4-hydrogen-low', 'gemini-4-hydrogen-medium', 'gemini-4-hydrogen-high', 'gemini-4-hydrogen-xhigh',
   'claude-opus-5-5-low', 'claude-opus-5-5-medium', 'claude-opus-5-5-high',
+  'claude-sonnet-5-5-low', 'claude-sonnet-5-5-medium', 'claude-sonnet-5-5-high',
   'gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon',
 ]; // `agy models` on 2026-11-28
 
@@ -1504,10 +1505,12 @@ describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
   it('uses Hydrogen Low for simple, Orchestrator (Neon) first for medium, and Orchestrator (Carbon) first for high with Hydrogen XHigh at the tail', () => {
     const t = CFGE.hosts.antigravity!.tiers;
     expect([firstOf(t.simple!).model, firstOf(t.simple!).effort]).toEqual(['gemini-4-hydrogen-low', 'low']);
-    expect(t.simple!.models).toHaveLength(1);
+    expect(t.simple!.models).toHaveLength(2);
+    expect(t.simple!.models!.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5-low', effort: 'low' });
     expect([firstOf(t.medium!).model, firstOf(t.medium!).effort, firstOf(t.medium!).label]).toEqual(['gemini-pro-orchestrator-neon', 'medium', 'Orchestrator (Neon)']);
     expect(firstOf(t.medium!).orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
-    expect(t.medium!.models!.at(-1)).toMatchObject({ model: 'gemini-4-hydrogen-medium', effort: 'medium' });
+    expect(t.medium!.models!.at(-2)).toMatchObject({ model: 'gemini-4-hydrogen-medium', effort: 'medium' });
+    expect(t.medium!.models!.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5-medium', effort: 'medium' });
     expect([firstOf(t.high!).model, firstOf(t.high!).effort, firstOf(t.high!).label]).toEqual(['gemini-pro-orchestrator', 'high', 'Orchestrator (Carbon)']);
     expect(firstOf(t.high!).orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(t.high!.models!.at(-1)).toMatchObject({ model: 'gemini-4-hydrogen-xhigh', effort: 'extra' });
@@ -2008,9 +2011,9 @@ describe('the documents describe the new behaviour in one wording', () => {
     }
   });
 
-  it('SKILL.md is version 1.2.0 and names the new options', () => {
+  it('SKILL.md is version 1.3.0 and names the new options', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.2\.0/);
+    expect(t).toMatch(/version: 1\.3\.0/);
     for (const w of ['--effort', '--skill', 'router.mjs" machine', '--pin-host']) expect(t, w).toContain(w);
   });
 
@@ -2473,7 +2476,7 @@ describe('operator mistakes caught before a worker starts (2026-11-15)', () => {
       expect(t).toContain('--allow-cmd-file');
       expect(t).toMatch(/dry.run[^.\n]*(length|too long)[^.\n]*exact lines/i);
       expect(t).toContain('`too_long`');
-      expect(t).toMatch(/version: 1\.2\.0/);
+      expect(t).toMatch(/version: 1\.3\.0/);
     });
 
     it('the brief guide has an Antigravity paragraph: number every command line, no env var or directory change, the shell is not for reading files', () => {
@@ -2820,7 +2823,7 @@ describe('a temp folder the Antigravity sandbox can use (edit runs, 2026-11-15)'
       const t = doc('SKILL.md');
       expect(t.length).toBeLessThanOrEqual(6000);
       expect(t.split('\n').length).toBeLessThanOrEqual(90);
-      expect(t).toMatch(/version: 1\.2\.0/);
+      expect(t).toMatch(/version: 1\.3\.0/);
     });
   });
 });

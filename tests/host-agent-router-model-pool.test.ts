@@ -211,11 +211,12 @@ describe('the default tiers, as ordered lists', () => {
 
   it('Antigravity: Hydrogen Low for simple, Neon Orchestrator -> Neon -> Hydrogen for medium, Carbon -> Neon -> Opus -> Carbon -> Neon -> Hydrogen for high', async () => {
     expect(await table('antigravity')).toEqual({
-      simple: [['gemini-4-hydrogen-low', undefined, 'low']],
+      simple: [['gemini-4-hydrogen-low', undefined, 'low'], ['claude-sonnet-5-5-low', undefined, 'low']],
       medium: [
         ['gemini-pro-orchestrator-neon', undefined, 'medium'],
         ['gemini-4-neon-medium', undefined, 'medium'],
         ['gemini-4-hydrogen-medium', undefined, 'medium'],
+        ['claude-sonnet-5-5-medium', undefined, 'medium'],
       ],
       high: [
         ['gemini-pro-orchestrator', undefined, 'high'],
@@ -329,11 +330,11 @@ describe('choosing the first entry that is in the pool', () => {
     const agy = await agyFull();
     const agySimple = (await plan('antigravity', 'simple', agy)).selected;
     expect([agySimple.model, agySimple.effort]).toEqual(['gemini-4-hydrogen-low', 'low']);
-    expect(agySimple.alternates).toBeUndefined();
+    expect(agySimple.alternates.map((a: Any) => a.model)).toEqual(['claude-sonnet-5-5-low']);
     const agyMed = (await plan('antigravity', 'medium', agy)).selected;
     expect(agyMed.model).toBe('gemini-pro-orchestrator-neon');
     expect(agyMed.orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
-    expect(agyMed.alternates.map((a: Any) => a.model)).toEqual(['gemini-4-neon-medium', 'gemini-4-hydrogen-medium']);
+    expect(agyMed.alternates.map((a: Any) => a.model)).toEqual(['gemini-4-neon-medium', 'gemini-4-hydrogen-medium', 'claude-sonnet-5-5-medium']);
     const codex = await codexFull();
     const simple = (await plan('codex', 'simple', codex)).selected;
     expect([simple.model, simple.effort]).toEqual(['gpt-6.1-terra', 'medium']);
@@ -600,7 +601,7 @@ describe('quota groups of the Orchestrator entries', () => {
     expect(p.selected.skipped_models).toEqual([{ model: 'gemini-pro-orchestrator', reason: 'headroom 5% below minimum 10%' }]);
   });
 
-  it('when Gemini Models is below the floor, high falls back to Claude Opus 5.5 (3P bucket) and medium skips Antigravity for headroom', async () => {
+  it('when Gemini Models is below the floor, high falls back to Claude Opus 5.5 (3P bucket) and medium to Claude Sonnet 5.5 (same bucket)', async () => {
     const { agyUsageByModel, agyPool, buildPlan } = await lib();
     const pool = agyPool(agyText(AGY_ULTRA));
     const highUsage = agyUsageByModel(usageJson({ gem5h: 0.04 }), await resolvedHigh(), pool, groups);
@@ -615,8 +616,12 @@ describe('quota groups of the Orchestrator entries', () => {
     ]);
     const medUsage = agyUsageByModel(usageJson({ gem5h: 0.04 }), await resolvedMed(), pool, groups);
     const pm = buildPlan(CFG, 'medium', { antigravity: { windows: status({ pool, usage_by_model: medUsage }) } }, 'windows', ['antigravity'], 'read-only');
-    expect(pm.selected).toBeNull();
-    expect(pm.skipped[0].reason).toMatch(/headroom 4% below minimum 10%/);
+    expect(pm.selected.model).toBe('claude-sonnet-5-5-medium');
+    expect(pm.selected.skipped_models).toEqual([
+      { model: 'gemini-pro-orchestrator-neon', reason: 'headroom 4% below minimum 10%' },
+      { model: 'gemini-4-neon-medium', reason: 'headroom 4% below minimum 10%' },
+      { model: 'gemini-4-hydrogen-medium', reason: 'headroom 4% below minimum 10%' },
+    ]);
   });
 
   it('when every bucket of the tier is below the floor, every entry is out and the host is skipped for headroom', async () => {
@@ -1588,9 +1593,9 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.2.0, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.3.0, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.2\.0/);
+    expect(t).toMatch(/version: 1\.3\.0/);
     expect(t).toMatch(/model pool|account's model list/);
     expect(t).toContain('gpt-6.2-astra');
     expect(t).toContain('gpt-6.2-sol');
