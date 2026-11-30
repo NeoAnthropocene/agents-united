@@ -348,7 +348,8 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   if (aGood) recommended = 'A';
   else if (c && c.coversAll) recommended = 'C';
   else if (bCovers) recommended = 'B';
-  else if (a.card.available) recommended = 'A';
+  // A stack marked codingFirst (3D) never marks a partial option A while option D covers every need.
+  else if (a.card.available && !(stack.codingFirst === true && needs.every(n => d.tasks.includes(n)))) recommended = 'A';
   // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.
   const dCoversAll = needs.every(n => d.tasks.includes(n));
   if (recommended === 'D' && !dCoversAll && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';

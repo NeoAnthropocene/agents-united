@@ -204,18 +204,10 @@ test('shipped 3D stack: no printed card, note or ask-user field names a plan ste
 // ------------------------------------------------------------------------------------------------ the refusals of the fetch
 
 const ACCEPT = (entry, licence, on = '2026-11-30') => ({ entry, licence, on });
-const LICENCE = readJson(STACK).entries.find(e => e.id === T).licence.name;
-const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPT(T, LICENCE)], ...over });
+const LICENCES = ['MIT', 'DINOv3 License'];
+const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: LICENCES.map(l => ACCEPT(T, l)), ...over });
 
-/** A 3D stack whose entry keeps only the files the current fetch allows (the maker's own repository and the allowed owners). */
-function allowedOnly() {
-  const stack = readJson(STACK);
-  const e = stack.entries.find(x => x.id === T);
-  for (const p of e.packages) p.files = p.files.filter(f => fetchStack.repoAllowed(f.repo, e, stack.modality));
-  return stack;
-}
-
-function setup(t, { record = RECORD(), stack = allowedOnly(), withRecord = true, gated = {} } = {}) {
+function setup(t, { record = RECORD(), stack = readJson(STACK), withRecord = true, gated = {} } = {}) {
   const cwd = useDir(t);
   const stackFile = writeJson(cwd, 'stack.json', stack);
   if (withRecord) writeJson(cwd, 'proj/media/project.json', { triage: { '3d': record } });
@@ -248,27 +240,98 @@ test('D20 for 3D: no record, a timed-out answer and a pick other than A are refu
   for (const pick of ['B', 'C', 'D']) await refused(t, { record: RECORD({ pick }) }, /D20: the recorded pick is not option A/);
 });
 
-test('D22 for 3D: a licence not accepted by its full name and a date is refused', async t => {
+test('D22 for 3D: each maker licence (MIT and the DINOv3 License) must be accepted by name and date', async t => {
   await refused(t, { record: RECORD({ licenceAccepted: [] }) }, /D22/);
-  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'MIT')] }) }, /D22/);
-  await refused(t, { record: RECORD({ licenceAccepted: [{ entry: T, licence: LICENCE }] }) }, /D22/);
+  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'MIT')] }) }, /D22: the licence DINOv3 License/);
+  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'DINOv3 License')] }) }, /D22: the licence MIT/);
+  await refused(t, { record: RECORD({ licenceAccepted: [{ entry: T, licence: 'MIT' }, ACCEPT(T, 'DINOv3 License')] }) }, /D22/);
 });
 
-test('D23 for 3D: a repository outside the maker and the allowed owners is refused, and today that includes two of the maker files', async t => {
-  const other = allowedOnly();
-  other.entries.find(e => e.id === T).packages.forEach(p => { p.files[0].repo = 'someone-else/TRELLIS.2-4B'; });
-  await refused(t, { stack: other }, /D23: the repository someone-else.TRELLIS\.2-4B is not from the maker or an allowed source/);
-  // The full entry needs microsoft/TRELLIS-image-large and ZhengPeng7/BiRefNet as well; the fetch takes one maker per entry, so
-  // until it accepts several, the shipped entry is refused whole rather than half fetched.
-  await refused(t, { stack: readJson(STACK) }, /D23: the repository (microsoft.TRELLIS-image-large|ZhengPeng7.BiRefNet) is not from the maker/);
+test('D22 for 3D: one licence line per maker repository, the DINOv3 clause quoted, company use allowed by the strictest', () => {
+  const e = readJson(STACK).entries.find(x => x.id === T);
+  assert.deepEqual([e.maker, ...Object.keys(e.licences)].sort(), [...e.makers].sort());
+  const dino = e.licences['timm/vit_large_patch16_dinov3.lvd1689m'];
+  assert.equal(dino.name, 'DINOv3 License');
+  assert.match(dino.condition, /"non-exclusive, worldwide, non-transferable and royalty-free limited license"/);
+  assert.match(dino.condition, /sha256 [0-9a-f]{64}/);
+  assert.ok([e.licence, ...Object.values(e.licences)].every(l => l.commercial === 'yes'));
+  assert.match(e.makersNote, /ZhengPeng7\/BiRefNet is the component maker's own repository: its README at the pinned revision names Peng Zheng/);
 });
 
-test('D23 for 3D: a mirror found gated in the live check stops the run before any file of it is fetched', async t => {
+test('D23 for 3D: every shipped file is from a listed maker or an allowed owner, and a repository outside both is refused', async t => {
+  const stack = readJson(STACK);
+  const e = stack.entries.find(x => x.id === T);
+  for (const f of e.packages.flatMap(p => p.files)) assert.ok(fetchStack.repoAllowed(f.repo, e, stack.modality), f.repo);
+  e.packages.forEach(p => { p.files[0].repo = 'someone-else/TRELLIS.2-4B'; });
+  await refused(t, { stack }, /D23: the repository someone-else.TRELLIS\.2-4B is not from the maker or an allowed source/);
+});
+
+test('D23 for 3D: a repository found gated in the live check stops the run before any file of it is fetched', async t => {
   const s = setup(t, { gated: { 'timm/vit_large_patch16_dinov3.lvd1689m': 'manual' } });
   const res = await s.fetch();
   assert.notEqual(res.code, 0);
   assert.match(res.err, /gated/);
   assert.equal(s.calls.run.filter(([, args]) => args.includes('download')).length, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ cross-model review findings
+
+const machineFrom = (sheet, over = {}, gpu = {}) => {
+  const m = lib.deriveMachine(readJson(sheetPath(sheet)));
+  return { ...m, ...over, gpu: m.gpu ? { ...m.gpu, ...gpu } : m.gpu, gpus: m.gpus.map(g => ({ ...g, ...gpu })) };
+};
+
+test('D34 coding first with mixed needs: a partial option A is never marked while option D covers every need', async t => {
+  for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) {
+    for (const need of ['3d-scene,3d-realistic', '3d-from-image,3d-realistic']) {
+      const { result } = await run(t, sheet, need);
+      assert.equal(result.options.find(o => o.recommended)?.letter, 'D', `${sheet} ${need}`);
+      assert.equal(result.options[0].available, true, 'A still covers the realistic part and stays selectable');
+    }
+  }
+});
+
+test('3D fit rule: a Pascal or Volta card is sent to the Vulkan build, or gets no option A without Vulkan', () => {
+  const stack = readJson(STACK);
+  const [e, runtime] = [stack.entries.find(x => x.id === T), stack.runtimes[0]];
+  const pascal = machineFrom('nvidia-8', {}, { name: 'NVIDIA GeForce GTX 1080' });
+  const fit = fit3d.pickEntry3d(pascal, runtime, e);
+  assert.deepEqual([fit.verdict, fit.device, fit.build.backend], ['fits', 'vulkan', 'vulkan']);
+  const noVulkan = { ...pascal, backends: { ...pascal.backends, vulkan: 'absent' } };
+  assert.equal(fit3d.pickEntry3d(noVulkan, runtime, e).reason, 'no runtime build');
+  const turing = fit3d.pickEntry3d(machineFrom('nvidia-8', {}, { name: 'NVIDIA GeForce RTX 2070' }), runtime, e);
+  assert.equal(turing.device, 'cuda');
+});
+
+test('3D fit rule: the precision steps down to Q8_0 on a 6 GB card and Q4_0 on a 4.5 GB card, never below', () => {
+  const stack = readJson(STACK);
+  const [e, runtime] = [stack.entries.find(x => x.id === T), stack.runtimes[0]];
+  const pick = vram => fit3d.pickEntry3d(machineFrom('nvidia-8', {}, { vramGiB: vram }), runtime, e);
+  assert.deepEqual([pick(6).pkg.precision, pick(6).needGiB], ['q8_0', 4.77]);
+  assert.deepEqual([pick(4.5).pkg.precision, pick(4.5).needGiB], ['q4_0', 4.02]);
+  assert.deepEqual([pick(4).verdict, pick(4).reason], ['no-fit', 'memory']);
+});
+
+test('3D fit rule: disk at the peak counts the originals, the F16 conversion and the quantized files', () => {
+  const e = readJson(STACK).entries.find(x => x.id === T);
+  const [f16, q8] = [e.packages.find(p => p.precision === 'f16'), e.packages.find(p => p.precision === 'q8_0')];
+  assert.equal(fit3d.conversionBytes(e, f16), fit3d.convertedBytes(f16));
+  assert.equal(fit3d.conversionBytes(e, q8), fit3d.convertedBytes(f16) + fit3d.convertedBytes(q8));
+});
+
+test('3D fit rule: malformed entries are refused, not thrown', () => {
+  const good = readJson(STACK).entries.find(x => x.id === T);
+  for (const [mutate, pattern] of [
+    [e => { delete e.packages; }, /packages must be a non-empty list/],
+    [e => { e.packages[0] = null; }, /a package needs its files/],
+    [e => { e.packages[0].stages[0].loads.push({ ...e.packages[0].stages[0].loads[0] }); }, /listed twice/],
+    [e => { e.packages[0].stages[1].loads[0].name = e.packages[0].stages[0].loads[0].name; }, /two different sizes/],
+  ]) {
+    const e = structuredClone(good);
+    mutate(e);
+    assert.match(fit3d.validate3dEntry(e).join('\n'), pattern);
+    assert.equal(fit3d.pickEntry3d(lib.deriveMachine(readJson(sheetPath('nvidia-24'))), readJson(STACK).runtimes[0], e).verdict, 'no-fit');
+  }
 });
 
 // ------------------------------------------------------------------------------------------------ the hand-off to 3d-asset-review

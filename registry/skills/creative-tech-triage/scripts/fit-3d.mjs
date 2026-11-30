@@ -9,8 +9,10 @@
  *   stage need = (bytes of the files the stage loads / GiB) x 1.25 + workGiB
  *   peak need  = the largest stage need + 1 GiB for the runtime itself
  *
- * Disk counts the maker's originals and the converted files together, because the conversion holds both: (originals +
- * converted) x 1.1 plus the runtime build. Devices, precision order and the D26 floor are the shared rules of lib.mjs.
+ * Disk counts what the conversion holds at its peak: the maker's originals, the F16 conversion (the quantizer reads it) and, for
+ * a lower precision, the quantized files: (originals + F16 + quantized) x 1.1 plus the runtime build. Devices, precision order and
+ * the D26 floor are the shared rules of lib.mjs, except that an NVIDIA card older than the runtime's CUDA build (`OLD_NVIDIA`) is
+ * sent to the Vulkan build.
  */
 import { GIB, buildBytes, deviceOptions, isAllowedPrecision, orderedPackages, packageBytes } from './lib.mjs';
 
@@ -22,19 +24,31 @@ const isText = v => typeof v === 'string' && v.trim() !== '';
 const isCount = v => Number.isInteger(v) && v >= 0;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const round2 = n => Math.round(n * 100) / 100;
+/** NVIDIA cards before Turing (Pascal, Volta): the pinned CUDA 13.1 build does not target them. */
+export const OLD_NVIDIA = /\b(?:GTX\s?10\d\d|GT\s?10\d\d|Titan\s?(?:X|Xp|V)\b|Quadro\s?(?:P|GV)\d|Tesla\s?(?:P|V)\d)/i;
 
 /** Problems with the stage data of a 3D option A entry (empty when it is sound). */
 export function validate3dEntry(entry) {
   const errors = [];
   const bad = m => errors.push(`entry ${entry?.id}: ${m}`);
-  for (const pkg of entry?.packages ?? []) {
+  if (!isObject(entry) || !Array.isArray(entry.packages) || entry.packages.length === 0) { bad('packages must be a non-empty list'); return errors; }
+  for (const pkg of entry.packages) {
+    if (!isObject(pkg) || !Array.isArray(pkg.files)) { bad('a package needs its files'); continue; }
     if (!Array.isArray(pkg.stages) || pkg.stages.length === 0) { bad(`package ${pkg.id} needs its stages (the 3D fit rule reads peak memory per stage)`); continue; }
     const ids = new Set();
+    const sizes = new Map();
     for (const s of pkg.stages) {
       if (!isObject(s) || !isText(s.id) || ids.has(s.id)) { bad(`package ${pkg.id}: a stage needs a unique id`); continue; }
       ids.add(s.id);
       if (!Array.isArray(s.loads) || s.loads.length === 0 || !s.loads.every(l => isObject(l) && SAFE_NAME.test(String(l.name)) && isCount(l.bytes) && l.bytes > 0)) {
         bad(`package ${pkg.id}, stage ${s.id}: loads must list converted .gguf files with their bytes`);
+      } else {
+        const names = s.loads.map(l => l.name);
+        if (new Set(names).size !== names.length) bad(`package ${pkg.id}, stage ${s.id}: a file is listed twice`);
+        for (const l of s.loads) {
+          if (sizes.has(l.name) && sizes.get(l.name) !== l.bytes) bad(`package ${pkg.id}: ${l.name} has two different sizes`);
+          sizes.set(l.name, l.bytes);
+        }
       }
       if (!(typeof s.workGiB === 'number' && Number.isFinite(s.workGiB) && s.workGiB >= 0)) bad(`package ${pkg.id}, stage ${s.id}: workGiB must be a number of GiB`);
       if (!(s.source === 'heuristic' || /^https:\/\/\S+$/.test(String(s.source)))) bad(`package ${pkg.id}, stage ${s.id}: source must be a URL or "heuristic"`);
@@ -63,6 +77,24 @@ export function convertedBytes(pkg) {
   return [...seen.values()].reduce((a, b) => a + b, 0);
 }
 
+/** Bytes on disk at the conversion's peak for a package, beyond the originals: F16 always, plus the package itself below F16. */
+export function conversionBytes(entry, pkg) {
+  const f16 = entry.packages.find(p => p.precision === 'f16');
+  const base = f16 ? convertedBytes(f16) : 0;
+  return pkg.precision === 'f16' || !f16 ? convertedBytes(pkg) : base + convertedBytes(pkg);
+}
+
+/** The devices of lib.mjs, with an NVIDIA card older than the CUDA build moved to the Vulkan build (or dropped without one). */
+export function devices3d(machine, runtime) {
+  const old = machine.gpu?.vendor === 'nvidia' && OLD_NVIDIA.test(String(machine.gpu.name));
+  return deviceOptions(machine, runtime).flatMap(o => {
+    if (o.device !== 'cuda' || !old) return [o];
+    const build = machine.backends?.vulkan === 'present'
+      ? runtime.builds.find(b => b.os === o.build.os && b.arch === o.build.arch && b.backend === 'vulkan') : null;
+    return build ? [{ ...o, device: 'vulkan', backend: 'vulkan', build }] : [];
+  });
+}
+
 /**
  * Pick the package for one 3D entry: devices best first, precisions highest first (the D26 floor holds), the peak stage against
  * the device's memory, then the disk. Same result shape as lib.mjs pickEntry, so the triage reads it unchanged.
@@ -70,7 +102,7 @@ export function convertedBytes(pkg) {
 export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   if (validate3dEntry(entry).length) return { verdict: 'no-fit', reason: 'the stack has no valid stage figures', notes: [] };
-  const options = deviceOptions(machine, runtime);
+  const options = devices3d(machine, runtime);
   if (options.length === 0) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
   let diskBlocked = false;
   for (const o of options) {
@@ -79,7 +111,7 @@ export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, builds
       if (peakGiB > o.availableGiB) continue;
       const bytes = packageBytes(pkg);
       const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
-      const diskNeedBytes = (bytes + convertedBytes(pkg)) * DISK_FACTOR + addedBuildBytes;
+      const diskNeedBytes = (bytes + conversionBytes(entry, pkg)) * DISK_FACTOR + addedBuildBytes;
       if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
       const notes = [];
       if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < peakGiB) notes.push('close other programs first');
