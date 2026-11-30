@@ -505,11 +505,18 @@ test('codingFirst: neither covers all -> C when C covers all', async t => {
   assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); partialD(s); }), WITH_C), ['C']);
 });
 
-test('codingFirst: neither covers all and no C -> the existing order (B when connected services cover the rest, else partial A, else D)', async t => {
+test('codingFirst: neither covers all and no C -> D whenever it covers any need, ahead of B and of the partial A', async t => {
+  // The settled last row (orchestrator, 2026-11-30): a text scene plus a realistic model, D lacks one need, no C, no B -> D, not the partial A.
   const none = () => cfStack(s => { dropSfxA(s); partialD(s); dropAllC(s); });
-  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['B']);
-  assert.deepEqual(await mark(t, none()), ['A']);
+  assert.deepEqual(await mark(t, none()), ['D'], 'partial D before partial A');
+  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['D'], 'partial D before connected B');
   assert.deepEqual(await mark(t, cfStack(s => { s.entries = s.entries.filter(e => e.option === 'D'); partialD(s); })), ['D']);
+});
+
+test('codingFirst: neither covers all, no C and D covers no need -> the existing order (B when connected services cover the rest, else partial A)', async t => {
+  const noD = () => cfStack(s => { dropSfxA(s); dropAllC(s); s.entries.find(e => e.option === 'D').tasks = ['speech']; });
+  assert.deepEqual(await mark(t, noD(), ['--connected', 'elevenlabs']), ['B']);
+  assert.deepEqual(await mark(t, noD()), ['A']);
 });
 
 test('without the flag nothing changes: C, then B, then partial A, and A all stays A', async t => {
