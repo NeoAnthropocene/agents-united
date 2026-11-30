@@ -1235,6 +1235,7 @@
         "supabase-backend-architecture",
         "system-specs",
         "creative-tech-triage",
+        "generative-media-prompting",
         "systematic-debugging",
         "technical-documentation",
         "technical-seo-audit",
@@ -1607,6 +1608,7 @@
         "workflow-agency-motion-production",
         "system-specs",
         "creative-tech-triage",
+        "generative-media-prompting",
         "host-agent-router",
         "git-guardrails",
         "external-skill-catalog"

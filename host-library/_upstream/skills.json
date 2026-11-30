@@ -575,6 +575,12 @@
       "source": "https://github.com/anthropics/skills",
       "upstreamLicence": "Apache-2.0"
     },
+    "generative-media-prompting": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-30",
+      "skill": "generative-media-prompting"
+    },
     "generative-ui": {
       "declaredLicence": "Apache-2.0",
       "notes": [

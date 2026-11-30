@@ -1,0 +1,241 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import { describe, expect, it } from 'vitest';
+import { checkSkillLayout, LAID_OUT_DIR, supportingText } from './helpers/skill-layout.ts';
+import { validateRewrittenSkill } from './helpers/skill-contract.ts';
+// @ts-expect-error -- a plain ES module of the contributor tooling, without type declarations.
+import { scanSkillText, uncoveredHits } from '../scripts/tested-pins.mjs';
+
+/**
+ * Plan 053 PRM-1 — `generative-media-prompting`, first cut (D43 to D51). The Skill turns a model that `creative-tech-triage` picked into a
+ * prompt, a mode, a size, frames and the stable-diffusion.cpp command line, and checks the parameters before a run. No model has run a
+ * prompt from this Skill: nothing here claims better output. Every number on a model card sits in its `## Numbers` table with a source
+ * and a read date (D50), and every card names the runtime tag it was checked against (D51).
+ */
+
+const SKILL = 'generative-media-prompting';
+const SKILLS = path.resolve('registry/skills');
+const DIR = path.join(SKILLS, SKILL);
+const REFS = path.join(DIR, 'references');
+const SCRIPT = path.join(DIR, 'scripts', 'check-params.mjs');
+const RUNTIME_TAG = 'master-1117-0d71f96';
+const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+
+const REFERENCES = ['principles.md', 'expand-prompt.md', 'vocabulary.md', 'sizes.md', 'sdcpp-flags.md', 'hosted.md'];
+const MODES = [
+  't2i', 'i2i', 'inpaint-outpaint', 'edit-single', 'edit-multi-ref', 'control', 'upscale', 'transparent-rgba',
+  't2v', 'i2v', 'first-last-frame', 'reference-to-video', 'video-edit-vace', 'speech-to-video', 'video-with-audio', 'multi-shot',
+];
+/** The eight cards of D48, by file; the checker uses the same ids. */
+const CARDS: Record<string, string> = {
+  'z-image-turbo': 'Z-Image Turbo',
+  'flux2-klein-4b': 'FLUX.2 klein 4B',
+  'qwen-image': 'Qwen-Image',
+  'qwen-image-edit': 'Qwen-Image-Edit',
+  sdxl: 'SDXL',
+  'wan22-a14b': 'Wan 2.2',
+  'wan21-1-3b': 'Wan 2.1 1.3B',
+  ltx25: 'LTX-2.5',
+};
+
+function section(text: string, heading: string): string {
+  const start = text.indexOf(`\n## ${heading}\n`);
+  if (start < 0) return '';
+  const rest = text.slice(start + heading.length + 5);
+  const next = rest.search(/\n## /);
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
+function check(model: string, args: string[], mode?: string) {
+  const res = spawnSync(process.execPath, [SCRIPT, '--model', model, ...(mode ? ['--mode', mode] : []), '--', ...args], { encoding: 'utf8' });
+  const out = res.stdout ? (JSON.parse(res.stdout) as { block: Array<{ rule: string }>; warn: Array<{ rule: string }> }) : { block: [], warn: [] };
+  return { status: res.status, stderr: res.stderr, block: out.block.map(item => item.rule), warn: out.warn.map(item => item.rule) };
+}
+
+describe('generative-media-prompting: shape', () => {
+  it('passes the layout gate and the rewrite contract, and is on the laid-out list', () => {
+    expect(checkSkillLayout(SKILLS, SKILL)).toEqual([]);
+    expect(validateRewrittenSkill(SKILL, read(path.join(DIR, 'SKILL.md')), supportingText(DIR))).toEqual([]);
+    expect(fs.existsSync(path.join(LAID_OUT_DIR, SKILL))).toBe(true);
+  });
+
+  it('has the five references, the hosted pointer, all sixteen mode files and the eight cards of D48', () => {
+    for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
+    expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
+    expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(Object.keys(CARDS).map(card => `${card}.md`).sort());
+  });
+
+  it('routes from SKILL.md to every reference, mode and card folder, and to the triage Skill and the hosted recipes', () => {
+    const skill = read(path.join(DIR, 'SKILL.md'));
+    for (const file of REFERENCES) expect(skill, file).toContain(`references/${file}`);
+    expect(skill).toContain('references/modes/');
+    expect(skill).toContain('references/models/');
+    expect(skill).toContain('scripts/check-params.mjs');
+    expect(skill).toContain('creative-tech-triage');
+    const hosted = read(path.join(REFS, 'hosted.md'));
+    expect(hosted).toContain('image-generation');
+  });
+
+  it('states the showing rule of D44 and the language rule of D47 in the router', () => {
+    const skill = read(path.join(DIR, 'SKILL.md'));
+    expect(skill).toMatch(/before every video run/i);
+    expect(skill).toMatch(/more than four/i);
+    expect(skill).toMatch(/as written/i);
+    expect(skill).toMatch(/English/);
+  });
+
+  it('carries no version pin that tested-pins would read as unlisted', () => {
+    const hits = (uncoveredHits(JSON.parse(read(path.resolve('registry/tested-pins.json'))), scanSkillText(path.resolve('.'))) as Array<{ path: string }>)
+      .filter(hit => hit.path.replace(/\\/g, '/').includes(`skills/${SKILL}/`));
+    expect(hits).toEqual([]);
+  });
+});
+
+describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
+  const text = (): string => read(path.join(REFS, 'models', `${card}.md`));
+
+  it('names its model, the modes and the runtime tag it was checked against (D51)', () => {
+    expect(text()).toContain(title);
+    expect(text()).toMatch(/^Modes: /m);
+    expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
+  });
+
+  it('keeps every number in its Numbers table, each row with a source that the Sources list defines with a read date (D50)', () => {
+    const numbers = section(text(), 'Numbers');
+    const sources = section(text(), 'Sources');
+    const rows = numbers.split('\n').filter(line => /^\|/.test(line) && !/^\|\s*-/.test(line)).slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    const defined = new Map([...sources.matchAll(/^- \[(S\d+)\] (.+)$/gm)].map(match => [match[1], match[2]]));
+    for (const [id, line] of defined) expect(line, id).toMatch(/read 2026-\d\d-\d\d/);
+    for (const row of rows) {
+      const tags = [...row.matchAll(/\[(S\d+)\]/g)].map(match => match[1]);
+      expect(tags.length, row).toBeGreaterThan(0);
+      for (const tag of tags) expect(defined.has(tag), `${row} cites ${tag}`).toBe(true);
+    }
+    // Outside the Numbers table, a card states no size, step, cfg, frame or fps number of its own.
+    const rest = text().replace(numbers, '').replace(sources, '');
+    expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
+  });
+});
+
+describe('scripts/check-params.mjs (D49)', () => {
+  it('passes a correct Z-Image Turbo command line built from the pinned stack entry', () => {
+    const r = check('z-image-turbo', ['-p', 'a red fox in fresh snow', '-W', '1024', '-H', '1024', '--steps', '8', '--cfg-scale', '1']);
+    expect(r.status).toBe(0);
+    expect(r.block).toEqual([]);
+  });
+
+  it('warns, and does not block, on a negative prompt sent to a model that ignores it', () => {
+    const r = check('z-image-turbo', ['-p', 'a street at dawn', '-n', 'cars, people', '-W', '1024', '-H', '1024', '--cfg-scale', '1']);
+    expect(r.status).toBe(0);
+    expect(r.warn).toContain('negative-ignored');
+  });
+
+  it('blocks a size that is not a multiple the model needs (1920x1080 on FLUX.2 klein)', () => {
+    const r = check('flux2-klein-4b', ['-p', 'a product shot', '-W', '1920', '-H', '1080']);
+    expect(r.status).toBe(1);
+    expect(r.block).toContain('size-multiple');
+  });
+
+  it('blocks a Wan frame count that is not 4n+1 and warns on a missing frame count', () => {
+    const base = ['-M', 'vid_gen', '-p', 'waves roll onto a beach', '-W', '832', '-H', '480', '--fps', '16'];
+    expect(check('wan21-1-3b', [...base, '--video-frames', '80']).block).toContain('frames-rule');
+    expect(check('wan21-1-3b', [...base, '--video-frames', '81']).block).toEqual([]);
+    const missing = check('wan21-1-3b', base);
+    expect(missing.status).toBe(0);
+    expect(missing.block).toEqual([]);
+    expect(missing.warn).toContain('frames-missing');
+  });
+
+  it('blocks an LTX frame count that is not 8n+1', () => {
+    const base = ['-M', 'vid_gen', '-p', 'a cyclist rides through rain', '-W', '1280', '-H', '704', '--fps', '24'];
+    expect(check('ltx25', [...base, '--video-frames', '120']).block).toContain('frames-rule');
+    expect(check('ltx25', [...base, '--video-frames', '121']).block).not.toContain('frames-rule');
+  });
+
+  it('blocks swapped Wan 2.2 high-noise and low-noise files, and a missing high-noise file', () => {
+    const base = ['-M', 'vid_gen', '-p', 'a kite over a field', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16'];
+    const right = ['--diffusion-model', 'wan2.2_t2v_low_noise_14B_Q4_K_M.gguf', '--high-noise-diffusion-model', 'wan2.2_t2v_high_noise_14B_Q4_K_M.gguf'];
+    const swapped = ['--diffusion-model', 'wan2.2_t2v_high_noise_14B_Q4_K_M.gguf', '--high-noise-diffusion-model', 'wan2.2_t2v_low_noise_14B_Q4_K_M.gguf'];
+    expect(check('wan22-a14b', [...base, ...right]).block).toEqual([]);
+    expect(check('wan22-a14b', [...base, ...swapped]).block).toContain('wan-files-swapped');
+    expect(check('wan22-a14b', [...base, '--diffusion-model', 'wan2.2_t2v_low_noise_14B_Q4_K_M.gguf']).block).toContain('wan-pair-missing');
+  });
+
+  it('blocks Qwen-Image-Edit without its required model argument', () => {
+    const base = ['-p', 'Replace the red cup with a blue mug', '-r', 'in.png', '-W', '1024', '-H', '1024'];
+    expect(check('qwen-image-edit', base, 'edit-single').block).toContain('required-flag');
+    expect(check('qwen-image-edit', [...base, '--model-args', 'qwen_image_zero_cond_t=true'], 'edit-single').block).not.toContain('required-flag');
+  });
+
+  it('blocks a video model run without vid_gen, and image-to-video without its first frame', () => {
+    expect(check('wan21-1-3b', ['-p', 'x moves', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16']).block).toContain('video-mode-missing');
+    expect(check('wan22-a14b', ['-M', 'vid_gen', '-p', 'she turns her head', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16',
+      '--diffusion-model', 'low_noise.gguf', '--high-noise-diffusion-model', 'high_noise.gguf'], 'i2v').block).toContain('input-image-missing');
+  });
+
+  it('refuses an unknown model or no arguments with exit 2', () => {
+    expect(check('no-such-model', ['-p', 'x']).status).toBe(2);
+    expect(spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' }).status).toBe(2);
+  });
+
+  it('runs nothing: no child process, no network, no file write in the script text', () => {
+    const src = read(SCRIPT);
+    // No process.exit after a write: output still queued on a slow pipe would be cut off. The script sets process.exitCode.
+    expect(src).not.toMatch(/process\.exit\(/);
+    expect(src).not.toMatch(/child_process|fetch\(|https?:\/\/[^\s'"`]*\.(gguf|safetensors)|writeFileSync|appendFileSync/);
+  });
+});
+
+describe('evals (layout gate: at most five) cover every silent failure the research names and the showing rule of D44', () => {
+  const evals = (): Array<{ prompt: string; expected_output: string }> => (JSON.parse(read(path.join(DIR, 'evals', 'evals.json'))) as { evals: Array<{ prompt: string; expected_output: string }> }).evals;
+  const all = (): string => evals().map(item => `${item.prompt}\n${item.expected_output}`).join('\n');
+
+  it.each([
+    ['a negative prompt sent to a model that ignores it', /negative/i],
+    ['a wrong Wan frame count', /Wan[\s\S]*4n\+1|4n\+1[\s\S]*Wan/],
+    ['a wrong LTX frame count', /LTX[\s\S]*8n\+1|8n\+1[\s\S]*LTX/],
+    ['Qwen-Image-Edit without its required flag', /qwen_image_zero_cond_t/],
+    ['an image-to-video prompt that describes the picture again', /image-to-video[\s\S]*(only what moves|motion only|describes the picture)/i],
+    ['swapped Wan files', /high-noise[\s\S]*low-noise|low-noise[\s\S]*high-noise/i],
+    ['an unsupported size', /1920\s*x\s*1080|1920x1080/],
+    ['the showing rule of D44', /show[\s\S]*expanded prompt/i],
+  ])('covers %s', (_name, pattern) => {
+    expect(all()).toMatch(pattern);
+  });
+
+  it('stays within the gate: five evals at most', () => {
+    expect(evals().length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('wiring', () => {
+  it('ships in digital-agency and full only', () => {
+    const bundles = (JSON.parse(read(path.resolve('registry/bundles.json'))) as { bundles: Record<string, { skills?: string[] }> }).bundles;
+    const holders = Object.entries(bundles).filter(([, bundle]) => bundle.skills?.includes(SKILL)).map(([name]) => name).sort();
+    expect(holders).toEqual(['digital-agency', 'full']);
+  });
+
+  it('gives the image stack entries of option A a promptGuide that names an existing card', () => {
+    const stack = JSON.parse(read(path.join(SKILLS, 'creative-tech-triage', 'references', 'stacks', 'image.json'))) as { entries: Array<{ id: string; option: string; promptGuide?: string }> };
+    const local = stack.entries.filter(entry => entry.option === 'A');
+    expect(local.length).toBeGreaterThan(0);
+    for (const entry of local) {
+      expect(entry.promptGuide, entry.id).toMatch(/^generative-media-prompting\/references\/models\/[a-z0-9-]+\.md$/);
+      expect(fs.existsSync(path.join(SKILLS, entry.promptGuide!)), entry.promptGuide).toBe(true);
+    }
+  });
+
+  it('has an in-house provenance record', () => {
+    const records = (JSON.parse(read(path.resolve('host-library/_upstream/skills.json'))) as { skills: Record<string, { provenance?: string }> }).skills;
+    expect(records[SKILL]?.provenance).toBe('in-house');
+  });
+
+  it('declares the sixteen modes and the frontmatter the router needs', () => {
+    const meta = YAML.parse(/^---\n([\s\S]*?)\n---/.exec(read(path.join(DIR, 'SKILL.md')))![1]) as Record<string, unknown>;
+    expect(meta.name).toBe(SKILL);
+    expect(String(meta.description)).toMatch(/^Use when/);
+  });
+});

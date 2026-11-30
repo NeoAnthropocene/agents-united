@@ -1,0 +1,58 @@
+# Wan 2.2 A14B
+
+Modes: [t2v](../modes/t2v.md), [i2v](../modes/i2v.md), [first-last-frame](../modes/first-last-frame.md), [video-edit-vace](../modes/video-edit-vace.md)
+Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/wan.md, examples/common/common.cpp; flags not confirmed there are marked).
+Stack entry: no stack entry yet; the files are named when the stack adds one.
+Prompt family: Wan video
+
+## Prompt
+
+Because stable-diffusion.cpp sends the prompt as typed without running the maker's LLM rewriter, expand short prompts yourself using the maker's `T2V_A14B_EN_SYS_PROMPT` and `I2V_A14B_EN_SYS_PROMPT` rules (Apache-2.0). For text-to-video, place style first, then at most four aesthetic keywords from the maker's fixed lists (time, light source, intensity, tone, light angle, shot size, camera angle, composition), followed by concrete prose within the word range in Numbers. Add idle motion so scenes do not freeze, omit literary mood phrases and quality buzzwords, and always state the camera movement (or "the camera remains static") with one main move per clip. Skip cinema camera terms for 2D anime styles. Use English by default (D47); retry in Chinese only where the maker recommends it, and show the English translation.
+
+## Negative prompt
+
+Active: Wan 2.2 uses classifier-free guidance above unit scale (see Numbers). The maker's default Chinese negative prompt (`sample_neg_prompt`, Apache-2.0) is used with English prompts too: `"色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"`.
+
+## Modes and phrasing
+
+- [t2v](../modes/t2v.md): pass `-M vid_gen`, low-noise file in `--diffusion-model`, high-noise file in `--high-noise-diffusion-model`, `--t5xxl` (flag read at fb226da, not re-checked at master-1117-0d71f96), `--vae`, `--video-frames`, and `--fps` from Numbers; use style-first prose.
+- [i2v](../modes/i2v.md): pass `-i first.png` with I2V-A14B (or TI2V-5B); describe only subject motion and camera movement within the shorter word cap in Numbers, without re-describing the picture.
+- [first-last-frame](../modes/first-last-frame.md): pass `--init-img a.png --end-img b.png` via the I2V experts; describe the change between frames ("walks in, appears, turns into, camera moves left").
+- [video-edit-vace](../modes/video-edit-vace.md): with Wan 2.2 VACE-Fun A14B, pass `--control-video dir/` (plus `--vae-tiling` on memory-constrained cards); `--vace-strength` and DGL masks (flag read at fb226da, not re-checked at master-1117-0d71f96); describe the output video rather than instructions.
+- Note: TI2V-5B uses its own frame rate, clip length, sizes, and grid multiple (see Numbers); speech-to-video uses the separate S2V-14B checkpoint.
+
+## Styles
+
+- Strong (maker claim): cinematic live-action video trained on aesthetic labels, English and Chinese text inside video, and 2D or anime when cinema terms are omitted.
+- Weak: freezes without explicit idle motion; abstract mood phrases weaken adherence.
+
+## Failures and fixes
+
+- Swapped MoE files (`--diffusion-model` takes the low-noise checkpoint and `--high-noise-diffusion-model` takes the high-noise checkpoint) or missing high-noise file: silent failure, blocked by `check-params.mjs`.
+- Frame count not matching `4n+1` or omitted `--video-frames` (in sd.cpp, unset `--video-frames` uses the library default): always set `--video-frames` and `--fps` explicitly from Numbers.
+- Missing `-M vid_gen` or missing `-i` in image-to-video: blocked by `check-params.mjs`.
+- Re-describing the static input image in image-to-video: causes stiff motion; state only motion and camera.
+- Wrong pixel grid multiple: A14B and TI2V-5B use different multiples (see Numbers).
+
+## Numbers
+
+| Setting | Value | Source |
+|---|---|---|
+| Frame rule (A14B / TI2V-5B) | `4n+1` (confirmed by `frame_step: 4`, `frame_offset: 1` in `wan22-t2v.json` and `wan22-i2v.json`; `81` frames = `5` s typical on A14B, `33` frames in `docs/models/wan.md` and recipes; `121` frames = `5` s on TI2V-5B, `33` frames in `docs/models/wan.md` example) | [S1] [S2] [S3] [S4] |
+| FPS | `16` fps (A14B; confirmed in `wan22-t2v.json` and `wan22-i2v.json`; `common.cpp` global default is `24`, so pass `--fps` explicitly); `24` fps (TI2V-5B) | [S2] [S3] [S4] [S5] |
+| Native sizes (A14B) | `832x480`, `480x832` (`docs/models/wan.md` examples), `1280x720` (recipe defaults), `720x1280`; multiple `16` (confirmed by `size_multiple: 16` in `wan22-t2v.json` and `wan22-i2v.json`) | [S1] [S2] [S3] [S4] |
+| Native sizes (TI2V-5B) | `1280x704`, `704x1280` ("720p" is `704`; `docs/models/wan.md` example uses `-W 480 -H 832`); multiple `32` | [S1] [S2] |
+| Steps | `40` (`sample_steps` in maker A14B configs); `docs/models/wan.md` examples use `--steps 10 --high-noise-steps 8` (changed from `10` at `fb226da`); `wan22-t2v.json` and `wan22-i2v.json` default to `steps: 20` with `high_noise_steps: -1` (splits `--steps` at `--moe-boundary`) | [S1] [S2] [S3] [S4] |
+| CFG / guide scale | `(3.0, 4.0)` T2V-A14B and `(3.5, 3.5)` I2V-A14B in maker configs; `docs/models/wan.md` uses `--cfg-scale 3.5` (A14B T2V/I2V/FLF2V) and `--cfg-scale 6.0` (TI2V-5B); recipes default to `cfg_scale: 3` (T2V) and `3.5` (I2V) | [S1] [S2] [S3] [S4] |
+| Sampler / flow shift / boundary | `--sampling-method euler` (`docs/models/wan.md`, recipes, `common.cpp`); `sample_shift`: `12.0` (T2V-A14B, matches `wan22-t2v.json`), `5.0` (I2V-A14B, matches `wan22-i2v.json`), `--flow-shift 3.0` in `docs/models/wan.md` examples; `--moe-boundary`: `0.875` (T2V, `common.cpp` default and `wan22-t2v.json`), `0.900` (I2V, `wan22-i2v.json`) | [S1] [S2] [S3] [S4] [S5] |
+| Required model flags | `-M vid_gen`, `--diffusion-model <low-noise>`, `--high-noise-diffusion-model <high-noise>`, `--vae`, `--video-frames`, `--fps` (I2V adds `-i`; FLF2V uses `--init-img`, `--end-img`; VACE adds `--control-video`, `--vae-tiling`); `--t5xxl` and `--vace-strength` (flags read at fb226da, not re-checked at master-1117-0d71f96) | [S1] [S5] [S6] |
+| Prompt word guidance | `60` to `200` words (T2V, at most `4` aesthetic keywords); at most `100` words (I2V, motion only) | [S2] |
+
+## Sources
+
+- [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/wan.md, MIT, read 2026-11-30
+- [S2] https://github.com/Wan-Video/Wan2.2, Apache-2.0, read 2026-11-30 (via web search; sizes, frame rules, rewriter rules and sample_neg_prompt also read 2026-11-29 in research thread)
+- [S3] tests/fixtures/sdcpp-recipes/master-1117-0d71f96/wan22-t2v.json (copied from https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/wan22-t2v.json), MIT, read 2026-11-30
+- [S4] tests/fixtures/sdcpp-recipes/master-1117-0d71f96/wan22-i2v.json (copied from https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/wan22-i2v.json), MIT, read 2026-11-30
+- [S5] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
+- [S6] https://github.com/leejet/stable-diffusion.cpp/blob/fb226da/docs/models/wan.md, MIT, read 2026-11-29 (research thread, not re-read)

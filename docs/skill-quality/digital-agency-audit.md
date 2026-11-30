@@ -231,3 +231,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 21, 15
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `creative-tech-triage` | the Sound Designer first (later the creative, motion and 3D designers), to choose a media route; Chris for its asking reference | in-house, original MIT | 21 / 19 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0088](../adr/0088-creative-tech-triage.md) | 053 TRI-2, IMG-1 |
+
+### Generative media prompting, 2026-11-30 (Plan 053 PRM-1)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 33 extra files, templated share 0.00, in-house). The Skill is new and written in its own words from first-party sources (makers' repositories and model cards, the pinned stable-diffusion.cpp docs and recipes); every number on a model card carries its source and read date. No model has run a prompt from it, so nothing is claimed about output quality; static checks, the checker's script tests and a review of the checker only.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `generative-media-prompting` | the creative and motion designers, after `creative-tech-triage` has picked a local image or video model | in-house, original MIT | 27 / 33 | 0.00 | new skill, own words; static checks and script tests only | - | original; research `docs/research/2026-11-skill-gap/media-prompting-guide-research.md` | 053 PRM-1 |
