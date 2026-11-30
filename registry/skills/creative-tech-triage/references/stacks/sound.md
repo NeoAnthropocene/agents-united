@@ -79,7 +79,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 ### Phonon-2 (`sound.a.phonon-2`)
 
 Tasks: transcription. Languages: en. Maker: FermionResearch/Phonon-2.
-Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file".
+Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file". Fermion's NOTICE file (FermionResearch/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30) says the training audio includes SPGISpeech, "used under Kensho's public terms". The kensho/spgispeech dataset card (read 2026-11-30) says "The Content is provided for academic research purposes and internal use only" and forbids derivative works without Kensho's consent. This is a doubt about the upstream data terms. Nobody here has asked Fermion or Kensho. This is not legal advice.
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
@@ -97,6 +97,17 @@ Evidence: verified-listing. Pilots: none (unverified).
 |---|---|---|---|---|---|---|
 | parakeet_tdt_0_6b_v3_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf | 1255386336 | 1720770887bbb6ae... |
 | parakeet_tdt_0_6b_v3_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf | 915735760 | 6fa498f10f8cb606... |
+
+### Qwen3-ASR 1.7B (`sound.a.qwen3-asr-1-7b`)
+
+Tasks: transcription. Languages: zh, en, yue, ar, de, fr, es, pt, id, it, ko, ru, th, vi, ja, tr, hi, ms, nl, sv, da, fi, pl, cs, fil, fa, el, hu, mk, ro. Maker: Qwen/Qwen3-ASR-1.7B.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|
+| qwen3_asr_1_7b_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf | 4087660800 | 59baf62f2454a1b4... |
+| qwen3_asr_1_7b_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf | 2473017600 | 3bc2462eca3a3a8f... |
 
 ### Qwen3-ASR 0.6B (`sound.a.qwen3-asr-0-6b`)
 

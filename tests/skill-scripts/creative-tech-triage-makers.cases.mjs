@@ -617,3 +617,21 @@ test('review 3 (10): a held row and a planned file that are one destination up t
   const run = await p.run(PLAIN, ['--dry-run']);
   assert.equal(run.code, 0, run.out + run.err);
 });
+
+test('each maker licence may carry a note: printed on the card and page, and refused when empty', async t => {
+  const s = withEntry(e => {
+    e.licence = { ...e.licence, note: 'First maker note.' };
+    e.licences['otherco/duo-codec'] = { ...e.licences['otherco/duo-codec'], note: 'Second maker note.' };
+  });
+  assert.deepEqual(lib.validateStack(s), []);
+  const a = (await options(t, s, ['--use', 'company'])).options.find(o => o.letter === 'A');
+  assert.equal(a.picks.length, 1);
+  assert.match(a.description, /licence heads-up: makerco\/duo: MIT\. First maker note; otherco\/duo-codec: Example Codec Licence, free only below USD 500,000 revenue a year, and it needs the credit line "Codec by Otherco"\. Second maker note; company use: the copyright line is added/);
+  assert.doesNotMatch(a.description, /\.[.;]/);
+  const page = triage.renderStackPage(s);
+  assert.match(page, /^Licence: MIT \(MIT\), commercial use yes\. First maker note\.$/m);
+  assert.match(page, /^Licence of otherco\/duo-codec: Example Codec Licence \(LicenseRef-Codec\), commercial use conditional, free for a small business, revenue limit USD 500000, credit "Codec by Otherco"\. Second maker note\.$/m);
+  assert.match(errorsOf(e => { e.licence.note = ''; }).join('\n'), /entry sound\.a\.duo: the licence note of makerco\/duo must be non-empty text/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'].note = '   '; }).join('\n'), /entry sound\.a\.duo: the licence note of otherco\/duo-codec must be non-empty text/);
+  assert.match(errorsOf(e => { e.licences['otherco/duo-codec'].note = 42; }).join('\n'), /entry sound\.a\.duo: the licence note of otherco\/duo-codec must be non-empty text/);
+});
