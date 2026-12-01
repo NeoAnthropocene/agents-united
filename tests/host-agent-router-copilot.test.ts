@@ -454,7 +454,7 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       // The ONLY differences from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`)
       // and Cline `medium` a fifth (Nemotron 3.5 Super VL (free), `nvidia/nemotron-3.5-super-vl:free`), so the Cline candidate of a `simple` or a `medium`
       // plan (and `selected`, which is that candidate) has one more alternate, last in the tier and with the same effort mapping as the one before it.
-      // `high` plans, every other host, key and byte are the 1.3.0 ones.
+      // That entry is marked `free: true` (1.5.0: a limit on a paid Cline model goes to it). `high` plans, every other host, key and byte are the 1.3.0 ones.
       const expected = JSON.parse(JSON.stringify(was)) as Any;
       const added: Record<string, [string, string]> = {
         simple: ['nvidia/nemotron-3.5-lightning-free', 'Nemotron 3.5 Lightning Free'],
@@ -463,7 +463,7 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       if (added[tier]) {
         let patched = 0;
         for (const c of [expected.selected, ...expected.candidates]) {
-          if (c?.host === 'cline' && c.alternates) { c.alternates.push({ ...c.alternates.at(-1), model: added[tier][0], label: added[tier][1] }); patched++; }
+          if (c?.host === 'cline' && c.alternates) { const { model: _m, effort, label: _l, ...rest } = c.alternates.at(-1); c.alternates.push({ model: added[tier][0], effort, label: added[tier][1], free: true, ...rest }); patched++; }
         }
         expect(patched, key).toBe(2); // the candidate and `selected`
       }
@@ -1164,9 +1164,9 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
 // ------------------------------------------------------------------------------------------------ the documents
 
 describe('the documents', () => {
-  it('SKILL.md is 1.4.0, names Copilot and stays inside the layout gate', () => {
+  it('SKILL.md is 1.5.0, names Copilot and stays inside the layout gate', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.4\.0/);
+    expect(t).toMatch(/version: 1.5.0/);
     expect(t).toMatch(/^description: "Use when /m);
     expect(t).toContain('Cline, Antigravity, Codex, Copilot, Claude');
     expect(t).toContain('headroom (Cline, Copilot: unknown)');

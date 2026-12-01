@@ -25,13 +25,13 @@ describe('Cline simple: Nemotron 3.5 Lightning Free is the last entry', () => {
   it('pins the new entry, the length of simple, and leaves medium and high as they were', () => {
     const simple = CFG.hosts.cline.tiers.simple.models;
     expect(simple).toHaveLength(4);
-    expect(simple.at(-1)).toEqual({ label: 'Nemotron 3.5 Lightning Free', model: NEMOTRON, effort: 'medium', efforts: EFFORTS });
+    expect(simple.at(-1)).toEqual({ label: 'Nemotron 3.5 Lightning Free', model: NEMOTRON, free: true, effort: 'medium', efforts: EFFORTS });
     expect(models('simple')).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash', NEMOTRON]);
     // the same efforts map as every other Cline entry
     for (const t of ['simple', 'medium', 'high']) for (const m of CFG.hosts.cline.tiers[t].models) expect(m.efforts, `${t} ${m.model}`).toEqual(EFFORTS);
     expect(models('medium')).toEqual(['cline-pass/glm-5.3', 'cline-pass/qwen3.8-max', 'cline-pass/deepseek-v4-pro', 'cline-pass/minimax-m3.1-flash', SUPERVL]);
     expect(CFG.hosts.cline.tiers.medium.models).toHaveLength(5);
-    expect(CFG.hosts.cline.tiers.medium.models.at(-1)).toEqual({ label: 'Nemotron 3.5 Super VL (free)', model: SUPERVL, effort: 'medium', efforts: EFFORTS });
+    expect(CFG.hosts.cline.tiers.medium.models.at(-1)).toEqual({ label: 'Nemotron 3.5 Super VL (free)', model: SUPERVL, free: true, effort: 'medium', efforts: EFFORTS });
     expect(models('high')).toEqual(['cline-pass/kimi-k3.1-pro', 'cline-pass/deepseek-v4-pro', 'cline-pass/qwen3.8-max', 'cline-pass/glm-5.3']); // high unchanged
     expect(CFG.hosts.cline.tiers.high.models).toHaveLength(4);
     expect(models('simple').slice(0, 3)).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash']);

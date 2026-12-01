@@ -484,6 +484,7 @@ function validateTier(where, t, effortInModel) {
     if (e.model !== undefined && !nonEmpty(e.model) && nonEmpty(e.displayName)) errs.push(`${where}: entry ${n}: model must be a non-empty string`);
     if (e.fixedEffort !== undefined && typeof e.fixedEffort !== 'boolean') errs.push(`${where}: entry ${n}: fixedEffort must be true or false`);
     else if (e.fixedEffort === true && !effortInModel) errs.push(`${where}: entry ${n}: fixedEffort is only for a host whose effort is part of the model name (${where.split('/')[0]} takes its effort as a command-line flag); give the entry an effort instead`);
+    if (e.free !== undefined && typeof e.free !== 'boolean') errs.push(`${where}: entry ${n}: free must be true or false`);
     if (e.orchestrator !== undefined) errs.push(...validateOrchestrator(`${where}: entry ${n}`, e.orchestrator, effortInModel));
     const eff = e.effort === undefined ? (e.fixedEffort === true ? 'fixed' : (t.effort ?? 'medium')) : e.effort;
     if (!(typeof eff === 'string' && WORD.test(eff))) errs.push(`${where}: entry ${n} needs an effort (lowercase letters)`);
@@ -649,6 +650,7 @@ export function resolveEntry(entry, host, tier, effort, selector) {
     ...(entry.quotaGroups ? { quotaGroups: entry.quotaGroups } : {}),
     ...(isPlain(entry.orchestrator) ? { orchestrator: structuredClone(entry.orchestrator) } : {}),
     ...(entry.fixedEffort ? { fixed: true } : {}),
+    ...(entry.free === true ? { free: true } : {}),
   };
   // An Orchestrator with fixedEffort has a fixed configuration: no effort changes it, and the plan says so.
   if (entry.fixedEffort) {
@@ -992,7 +994,7 @@ function pickModels({ host, tier, pairs, pool, st, min, flagEffort, asked }) {
     if (usage?.replaced_groups?.length) notes.push(`your quotaGroups rule replaces this model's groups (${usage.replaced_groups.join(' and ')}); headroom is read from ${(usage.groups ?? []).join(' and ')} only, so their quota is not checked`);
     if (usage?.unknown) notes.push(`headroom unknown (${usage.unknown}); the model runs`);
     const quota = notes.length ? { quota_note: notes.join('; ') } : {};
-    accepted.push({ model, effort: r.effort, label: r.label ?? model, ...(r.orchestrator ? { orchestrator: r.orchestrator } : {}), ...(r.note ? { effort_note: r.note } : {}), ...(poolNote ? { pool_note: poolNote } : {}), ...quota, usage, binding: b });
+    accepted.push({ model, effort: r.effort, label: r.label ?? model, ...(r.free === true ? { free: true } : {}), ...(r.orchestrator ? { orchestrator: r.orchestrator } : {}), ...(r.note ? { effort_note: r.note } : {}), ...(poolNote ? { pool_note: poolNote } : {}), ...quota, usage, binding: b });
   }
   if (accepted.length) {
     const [chosen, ...rest] = accepted;
@@ -2519,6 +2521,13 @@ export async function runAttempts({ cands, access, cwd, tryOne, snap = snapshotT
       const { alternates, orchestrator: _orch, effort_note: _note, quota_note: _quota, pool_note: _pool, binding_pct: _b, five_hour_pct: _f, weekly_pct: _w, ...same } = c;
       const [next, ...rest] = alternates;
       queue.splice(i + 1, 0, { ...same, ...next, alternates: rest });
+    }
+    // A limit on a paid model of a host skips to the first entry marked free in the same tier, on the same host and side, before any other host runs.
+    else if (failure === 'limit' && c.alternates?.some(a => a.free === true)) {
+      const { alternates, orchestrator: _orch, effort_note: _note, quota_note: _quota, pool_note: _pool, binding_pct: _b, five_hour_pct: _f, weekly_pct: _w, ...same } = c;
+      const k = alternates.findIndex(a => a.free === true);
+      att.reason = `limit on ${c.model}; the tier's free model ${alternates[k].model} runs next on the same host and side`;
+      queue.splice(i + 1, 0, { ...same, ...alternates[k], alternates: alternates.slice(k + 1) });
     }
   }
   return { attempts, last, stopped, changed: guard ? diffSnapshots(start, end, classify) : null };
