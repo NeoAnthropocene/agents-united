@@ -49,6 +49,94 @@ Official documentation retrieved **2026-10-24**; authored 2026-10-25. These are 
 - Account/billing: BytePlus ModelArk account, enabled regional model/endpoint, its quota and current billing. ByteDance/Seedance model branding alone does not identify the provider or account. This research verified no suitable official generation MCP for this path; a whole Volcengine marketplace is not an official generation server.
 - Sources: [official create task](https://docs.byteplus.com/docs/modelark/create-video-generation-task-api), [official get task](https://docs.byteplus.com/en/docs/modelark/get-video-generation-task-api), [official base URL/auth](https://docs.byteplus.com/en/docs/modelark/base-url-and-authentication). [Offline-shaped video job](../examples/byteplus-video-job.json) uses the model ID in the retrieved create example; account entitlement, parameter acceptance and actual output remain **unverified**.
 
+## Comfy Cloud — hosted MCP
+
+- Hosted MCP address: `https://cloud.comfy.org/mcp`. Use the server name `comfy-cloud` for triage.
+- Auth/setup: add the remote HTTP server and sign in with the user's Comfy account through OAuth.
+- Capability: run image and video workflows. Check which workflows the connected tools offer before submitting a job.
+- Account/billing: new users who sign up with Google or GitHub get 5 free Standard runs, then need a paid plan. Running a workflow spends credits on active GPU time and Partner Nodes. The docs list `get_billing_status` (credit balance, tier and billing link), but it is off by default and hidden until billing reconciliation ships, so most connections will not expose it. For spend, the docs point to `get_usage_report` or `get_billing_activity`; read a balance through `get_billing_status` only when the connected server exposes it.
+- Sources: [Comfy MCP documentation](https://docs.comfy.org/agent-tools/mcp), [Comfy Cloud pricing](https://comfy.org/pricing/).
+
+## Dated costs (read 2026-12-01)
+
+Use the price for the selected route and billing account. When figures are older than 90 days, show their read date and say “check the provider's page”.
+
+### ElevenLabs
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Free plan | USD 0/month for 10,000 credits/month. No commercial licence. | <https://elevenlabs.io/pricing> |
+| Starter plan | USD 6/month for 30,000 credits/month. Includes a commercial licence. | <https://elevenlabs.io/pricing> |
+| Creator plan | USD 22/month for 121,000 credits/month. | <https://elevenlabs.io/pricing> |
+| Pro plan | USD 99/month for 600,000 credits/month. | <https://elevenlabs.io/pricing> |
+| Scale plan | USD 299/month for 1.8 million credits/month. | <https://elevenlabs.io/pricing> |
+| Business plan | USD 990/month for 6 million credits/month. | <https://elevenlabs.io/pricing> |
+| Text to Speech API, Eleven v4, v3 and Multilingual v2 | USD 0.08 per 1,000 characters. | <https://elevenlabs.io/pricing/api> |
+| Text to Speech API, Eleven v4 Turbo, v3 Conversational, Flash and Turbo | USD 0.04 per 1,000 characters. | <https://elevenlabs.io/pricing/api> |
+| Eleven Music API | USD 0.15/minute plus USD 1.50 per finetune. | <https://elevenlabs.io/pricing/api> |
+| Sound Effects, Voice Changer and Voice Isolator APIs | USD 0.12/minute each. | <https://elevenlabs.io/pricing/api> |
+
+### Fish Audio
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Free Tier | USD 0/month for 8,000 credits/month. | <https://fish.audio/plan/> |
+| Plus | USD 15/month for 250,000 credits/month; first-year 50% off offer shown on 2026-12-01: USD 5.50/month billed at USD 66 annually. Commercial use allowed. | <https://fish.audio/plan/> |
+| Pro | USD 100/month for 2,000,000 credits/month; first-year 50% off offer shown on 2026-12-01: USD 37.50/month billed at USD 450 annually. | <https://fish.audio/plan/> |
+| drama-3 API | List price USD 50 per million UTF-8 bytes. The USD 10 launch price ended 2026-12-01 at 08:00 UTC. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+| s2.1-pro API | USD 15 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+| s2.1-pro-free API | USD 0 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+| s2-pro API | USD 15 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+| s1 API | USD 15 per million UTF-8 bytes. Deprecated, retiring 2026-12-31. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+
+### Kie
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Pay as you go | About USD 0.005 per credit. No subscription. Credits never expire. | <https://kie.ai/pricing> |
+| Top-up | USD 1,250 adds 10% in credits. | <https://kie.ai/pricing> |
+| Suno Generate Music | 12 credits per request, about USD 0.06. | <https://kie.ai/suno-api> |
+
+### Higgsfield
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Starter | USD 19/month for 270 credits/month. Commercial use allowed. | <https://higgsfield.ai/blog/higgsfield-pricing-explained> |
+| Plus | USD 59/month for 1,200 credits/month. | <https://higgsfield.ai/blog/higgsfield-pricing-explained> |
+| Ultra | From USD 129/month. The listed monthly pools are 3,000, 6,000 and 9,000 credits. | <https://higgsfield.ai/blog/higgsfield-pricing-explained> |
+
+### Kling API
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Kling 3.0, 720p without native audio | 0.6 Units/second (USD 0.084/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+| Kling 3.0, 1080p without native audio | 0.8 Units/second (USD 0.112/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+| Kling 3.0, 720p with native audio | 0.9 Units/second (USD 0.126/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+| Kling 3.0, 1080p with native audio | 1.2 Units/second (USD 0.168/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+| Kling 3.0 Turbo, 720p with native audio | 0.8 Units/second (USD 0.112/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+| Kling 3.0 Turbo, 1080p with native audio | 1.0 Unit/second (USD 0.14/second). | <https://kling.ai/document-api/pricing/base/video.md> |
+
+### Comfy Cloud
+
+| Plan or use | Price and unit | Source |
+|---|---|---|
+| Free | USD 0 for 5 Standard runs for new users signing up with Google or GitHub. A paid plan is needed afterwards. | <https://comfy.org/pricing/> |
+| Standard | USD 20/month or USD 192/year (USD 16/month), with 50,400 credits/year on the annual plan. | <https://comfy.org/pricing/> |
+| Creator | USD 35/month or USD 336/year (USD 28/month), with 88,800 credits/year on the annual plan. | <https://comfy.org/pricing/> |
+| Pro | USD 100/month or USD 960/year (USD 80/month), with 253,200 credits/year on the annual plan. Up to 1 hour per run. | <https://comfy.org/pricing/> |
+| Team | USD 700/month. Included credits were not read. | <https://comfy.org/pricing/> |
+
+Comfy Cloud refills monthly plans each month and grants annual credits up front. Active GPU time and Partner Nodes spend credits while the job runs.
+
+Image services have their own [dated price table](../../image-generation/references/providers.md), read 2026-11-29 for Gemini and OpenAI and 2026-10-09 for Seedream.
+
+### Not read
+
+- Kling consumer plans and credit packs.
+- Higgsfield credits per video. The charge depends on the selected model.
+- Fish Audio and Kie balance endpoints.
+- Whether a particular connected Comfy Cloud server exposes the documented `get_billing_status` tool.
+
 ## Shared exit and fallback
 
 Registration, authentication, tool discovery, execution and local review are five separate results. If a selected service/tool/model is unavailable, Chris offers supplied/recorded audio, deterministic simple synthesis, native motion, editable Remotion or licensed stock via `commercial-stock-sourcer` as appropriate. Obtain a route decision before changing providers, uploading or installing. No silent fallback, automatic batching or blind retry after a possibly charged request.

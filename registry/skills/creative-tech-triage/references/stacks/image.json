@@ -368,7 +368,20 @@
       "server": "image-gen",
       "connectStep": "the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "no price table yet; see the provider's price page"
+      "costNote": "See image-generation/references/providers.md for image prices (read 2026-11-29, Seedream last read 2026-10-09)"
+    },
+    {
+      "id": "image.b.comfy-cloud",
+      "option": "B",
+      "label": "Comfy Cloud",
+      "tasks": [
+        "image",
+        "image-edit"
+      ],
+      "server": "comfy-cloud",
+      "connectStep": "the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session",
+      "cost": null,
+      "costNote": "Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing)"
     },
     {
       "id": "image.c.illustration-styles",

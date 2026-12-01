@@ -335,7 +335,9 @@ test('fetch for image: the dry run lists every file with its pinned revision and
 test('shipped image stack: option B says what goes to the provider for images, not for sound', async t => {
   const { result } = await run(t, 'nvidia-8', 'image');
   const b = result.options.find(o => o.letter === 'B');
-  assert.match(b.description, /^The image-gen server makes images on its own servers, so your prompt and any input image are sent to it and you pay it per use;/);
+  assert.match(b.description, /^The image-gen server for images and Comfy Cloud for images work on their own servers, so your prompt and any input image are sent to them and you pay them per use;/);
+  assert.match(b.description, /the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session/);
+  assert.match(b.description, /the lead adds the Comfy Cloud server \(https:\/\/cloud\.comfy\.org\/mcp\) and you sign in with your Comfy account, then restart the session/);
   assert.doesNotMatch(b.description, /sound|audio/);
 });
 

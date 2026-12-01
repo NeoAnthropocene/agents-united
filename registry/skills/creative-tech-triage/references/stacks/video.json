@@ -920,7 +920,7 @@
       "server": "higgsfield",
       "connectStep": "the lead adds the Higgsfield server (https://mcp.higgsfield.ai/mcp) and you sign in with your Higgsfield account, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "no price table yet; see the provider's price page"
+      "costNote": "Starter USD 19 a month for 270 credits; credits per video depend on the model (read 2026-12-01, higgsfield.ai/blog/higgsfield-pricing-explained)"
     },
     {
       "id": "video.b.kling",
@@ -933,7 +933,20 @@
       "server": "klingai",
       "connectStep": "the lead adds the Kling server (https://kling.ai/mcp) and you sign in with your Kling account, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "no price table yet; see the provider's price page"
+      "costNote": "Kling 3.0 API at 720p without native audio USD 0.084 per second; consumer plan prices were not read (read 2026-12-01, kling.ai/document-api/pricing/base/video.md)"
+    },
+    {
+      "id": "video.b.comfy-cloud",
+      "option": "B",
+      "label": "Comfy Cloud",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "server": "comfy-cloud",
+      "connectStep": "the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session",
+      "cost": null,
+      "costNote": "Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing)"
     },
     {
       "id": "video.c.composed-motion",

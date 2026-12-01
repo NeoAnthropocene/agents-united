@@ -11,13 +11,13 @@
  *   node triage.mjs page <stack.json> [--check]      # writes the sibling .md page; --check exits 1 when it differs
  *
  * Exit codes: 0 done, 1 an input could not be used (or `page --check` differs), 2 a usage error or a refused --out.
- * The output holds no clock reading, no user name, home folder or absolute path: the same inputs give the same bytes.
+ * The UTC day determines whether a price needs rechecking. A live balance is shown only on stdout.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
@@ -25,6 +25,7 @@ import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
+const STACK_DIR = fileURLToPath(new URL('../references/stacks/', import.meta.url));
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
 export const NEED_NAMES = {
@@ -221,18 +222,34 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   return { card, covered, uncovered };
 }
 
-function cardB({ stack, needs, connected }) {
+/** A note may quote several read dates, as the image services do. Compare whole UTC days. */
+function datedCostNote(note, today) {
+  if (!isText(note)) return null;
+  const dayMs = 86400000;
+  const cutoff = (Math.floor(today / dayMs) - 90) * dayMs;
+  for (const [, date] of note.matchAll(/\bread (\d{4}-\d{2}-\d{2})\b/g)) {
+    if (Date.parse(date) < cutoff) return `${note}, check the provider's page`;
+  }
+  return note;
+}
+
+function cardB({ stack, needs, connected, balances, today }) {
   const names = new Set(connected.map(s => s.toLowerCase()));
   const services = stack.entries.filter(e => e.option === 'B' && e.tasks.some(t => needs.includes(t))).map(e => ({
     entry: e.id, label: e.label, server: e.server, connected: names.has(String(e.server).toLowerCase()),
-    covers: needs.filter(n => e.tasks.includes(n)), connectStep: e.connectStep ?? null, costNote: e.costNote ?? null,
+    covers: needs.filter(n => e.tasks.includes(n)), connectStep: e.connectStep ?? null, costNote: datedCostNote(e.costNote, today),
   }));
   if (!services.length) return null;
   const ready = services.filter(s => s.connected);
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
   const shownServices = available ? ready : services;
-  const costNotes = unique(shownServices.map(s => s.costNote).filter(Boolean));
+  const costNotes = shownServices.map(s => {
+    const balance = balances.get(s.entry);
+    const remaining = balance ? `you have ${balance} left` : s.connected && 'the balance could not be read';
+    const details = [s.costNote, remaining].filter(Boolean).join(', ');
+    return shownServices.length > 1 && details ? `${bare(s.label)}: ${details}` : details;
+  }).filter(Boolean);
   const card = {
     letter: 'B', label: 'Connected services', available, recommended: false,
     needsStep: available ? null : (steps[0] ?? 'connect the service first'),
@@ -241,7 +258,7 @@ function cardB({ stack, needs, connected }) {
   };
   card.description = `${[
     serviceSentence(shownServices, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound),
-    available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
+    available ? 'already connected' : `first step${steps.length > 1 ? 's' : ''}: ${steps.join('; ') || 'connect the service'}`,
     costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
   ].filter(Boolean).join('; ')}.`;
   return card;
@@ -355,12 +372,12 @@ function cardD({ stack, needs }) {
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [], catalog = null }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
   const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
-  const b = cardB({ stack, needs, connected });
+  const b = cardB({ stack, needs, connected, balances, today });
   const cResult = cardC({ stack, needs, catalog });
   const c = cResult.card ? cResult : null;
   const notes = [];
@@ -473,7 +490,7 @@ export function renderStackPage(stack) {
     rows.push('');
     return rows;
   });
-  section('Option B: online services', 'B', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; server ${e.server}; ${e.connectStep ?? 'no connect step recorded'}.`, '']);
+  section('Option B: online services', 'B', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; server ${e.server}; ${e.connectStep ?? 'no connect step recorded'}.${e.costNote ? ` Cost: ${e.costNote}.` : ''}`, '']);
   section('Option C: external Skills', 'C', e => [Array.isArray(e.catalog?.entries)
     ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entries ${list(e.catalog.entries.map(id => `\`${id}\``))} in external-skill-catalog entries/${e.catalog.domain}.json, which holds their licence lines and cautions.`
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
@@ -487,6 +504,8 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--json] [--out <file>]
+                          [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
+  node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
   node triage.mjs help
 
@@ -505,11 +524,12 @@ export async function runCli(argv, deps) {
   if (command === undefined) return usage('missing command');
   if (['help', '--help', '-h'].includes(command)) return { code: 0, out: HELP, err: '' };
   if (command === 'page') return runPage(rest, deps);
+  if (command === 'balance') return runBalance(rest, deps);
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', addendum: 'value', catalog: 'value', json: 'bool', out: 'value',
+    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -527,6 +547,7 @@ export async function runCli(argv, deps) {
 
   let plan = null;
   if (opts.out !== undefined) {
+    if (opts.balance) return refuse('a live balance is shown only in the question: omit --out');
     plan = planWrite(deps, opts.out, OPTIONS_SCHEMA);
     if (plan.error) return refuse(plan.error);
   }
@@ -543,13 +564,24 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const connected = splitList(opts.connected);
+  const balances = new Map();
+  for (const [assignment, unit] of opts.balance ?? []) {
+    const parts = /^([^=]+)=(-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)$/.exec(assignment);
+    const service = parts && stack.stack.entries.find(e => e.id === parts[1] && e.option === 'B');
+    if (!service || !/^[\p{L}]+(?:[ -][\p{L}]+)*$/u.test(unit)) return usage('--balance needs an option B entryId=<amount> and a unit');
+    const amount = Number(parts[2].replace(/,/g, ''));
+    if (!Number.isFinite(amount) || amount < 0 || parts[2].startsWith('-')) return usage('--balance amount must be a finite non-negative number');
+    if (balances.has(service.id)) return usage('give one balance per service');
+    balances.set(service.id, `${parts[2]} ${unit}`);
+  }
   const allowed = NEEDS_BY_MODALITY[stack.stack.modality];
   const foreign = allowed ? needs.filter(n => !allowed.includes(n)) : [];
   if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
-    connected: splitList(opts.connected), overlaid,
+    connected, balances, today: deps.now?.(), overlaid,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
@@ -558,6 +590,43 @@ export async function runCli(argv, deps) {
     return { code: 0, out: `options written: ${plan.rel}\n`, err: '' };
   }
   return { code: 0, out: text, err: '' };
+}
+
+async function runBalance(rest, deps) {
+  const { opts, positionals, error } = parseArgv(rest, { entry: 'value', stack: 'value' });
+  if (error || positionals.length || !opts.entry) return usage('balance needs --entry <entryId> and optionally --stack <json>');
+  const files = opts.stack ? [path.resolve(deps.cwd(), opts.stack)] : Object.keys(NEEDS_BY_MODALITY).map(m => path.join(STACK_DIR, m + '.json'));
+  const readers = [];
+  for (const file of files) {
+    const loaded = loadStack(deps, file);
+    if (loaded.error) return fail(loaded.error);
+    readers.push(...loaded.stack.entries.filter(e => e.option === 'B' && e.balance));
+  }
+  const entry = readers.find(e => e.id === opts.entry);
+  if (!entry) return refuse(`Entries with a balance reader: ${readers.map(e => e.id).join(', ') || 'none'}`);
+  const { method, url, keyHeader, keyEnv, fields } = entry.balance;
+  const profile = BALANCE_PROFILES[entry.server];
+  const key = deps.env[keyEnv];
+  if (!key) return fail(`the balance could not be read: ${keyEnv} is missing`);
+  const visibleKey = typeof key === 'string' ? /^[\x21-\x7e]+$/.exec(key) : null;
+  if (!visibleKey || visibleKey[0] !== key) return fail('the balance could not be read: API key contains unsupported characters');
+  const unread = () => fail('the balance could not be read');
+  try {
+    const response = await deps.fetch(url, { method, headers: { [keyHeader]: key }, redirect: 'error', signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return unread();
+    const data = await response.json();
+    const used = data?.[fields.used];
+    const limit = data?.[fields.limit];
+    if (![used, limit].every(n => Number.isSafeInteger(n) && n >= 0)) return unread();
+    const reset = data[fields.reset];
+    if (reset != null && (!Number.isSafeInteger(reset) || reset < 0)) return unread();
+    const date = reset == null ? '' : `, resets ${new Date(reset * 1000).toISOString().slice(0, 10)}`;
+    const remaining = used > limit ? `${used - limit} ${profile.unit} over the limit` : `${limit - used} ${profile.unit} left`;
+    return { code: 0, out: `${entry.label}: ${remaining}${date}\n`, err: '' };
+  } catch {
+    // Transport and parser messages may quote request headers or provider response bodies.
+    return unread();
+  }
 }
 
 async function runPage(rest, deps) {

@@ -30,6 +30,18 @@ export const NEEDS_BY_MODALITY = {
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
+/** Read-only API balance profiles; each names the one environment variable it reads; stack data cannot redefine the request, its fields or the variable. */
+export const BALANCE_PROFILES = Object.freeze({
+  elevenlabs: Object.freeze({
+    method: 'GET',
+    url: 'https://api.elevenlabs.io/v1/user/subscription',
+    keyHeader: 'xi-api-key',
+    keyEnv: 'ELEVENLABS_API_KEY',
+    fields: Object.freeze({ used: 'character_count', limit: 'character_limit', reset: 'next_character_count_reset_unix' }),
+    source: 'https://elevenlabs.io/docs/api-reference/user/subscription/get',
+    unit: 'characters',
+  }),
+});
 /** D26: pickle formats are never pinned or fetched (the one exception, TripoSR, belongs to the 3D stack and is not allowed here). */
 export const PICKLE_RE = /(\.(ckpt|pt|pth|pkl|pickle)|(^|\/)pytorch_model[^/]*\.bin)$/i;
 /** Runtime archives the fetch unpacks; anything else is refused before a download. */
@@ -74,19 +86,24 @@ export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, is
 
 // ------------------------------------------------------------------------------------------------ arguments
 
-/** Parse `argv` against `spec` ({ name: 'value' | 'bool' }); returns `{ opts, positionals }` or `{ error }`. */
+/** Parse value flags, booleans and repeatable pairs of values. */
 export function parseArgv(argv, spec) {
   const opts = {};
   const positionals = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { positionals.push(a); continue; }
-    const kind = spec[a.slice(2)];
-    if (!kind) return { error: `unknown option "${cleanLabel(a)}"` };
+    const name = a.slice(2);
+    if (!Object.hasOwn(spec, name)) return { error: `unknown option "${cleanLabel(a)}"` };
+    const kind = spec[name];
     if (kind === 'bool') { opts[a.slice(2)] = true; continue; }
     const value = argv[++i];
     if (value === undefined || value.startsWith('--')) return { error: `${a} needs a value` };
-    opts[a.slice(2)] = value;
+    if (kind === 'pair') {
+      const unit = argv[++i];
+      if (!unit || unit.startsWith('--')) return { error: `${a} needs a value and a unit` };
+      (opts[name] ??= []).push([value, unit]);
+    } else opts[name] = value;
   }
   return { opts, positionals };
 }
@@ -230,6 +247,7 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
+    if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
       const has = key => isObject(c) && Object.hasOwn(c, key);
@@ -240,6 +258,35 @@ export function validateStack(stack) {
   }
   validateTargets(stack, bad);
   return errors;
+}
+
+function httpsOnHost(value, host) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.host === host && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+/** A stack can describe the request, but cannot choose where a provider credential may be sent. */
+function validateBalance(entry, bad) {
+  const b = entry.balance;
+  const profile = Object.hasOwn(BALANCE_PROFILES, entry.server) ? BALANCE_PROFILES[entry.server] : null;
+  const keyEnvMatch = typeof b?.keyEnv === 'string' ? /^[A-Z][A-Z0-9_]*_API_KEY$/.exec(b.keyEnv) : null;
+  if (entry.option !== 'B' || !profile || !isObject(b)
+    || Object.keys(b).sort().join(',') !== 'fields,keyEnv,keyHeader,method,readOn,source,url'
+    || b.method !== profile.method || b.url !== profile.url || b.keyHeader !== profile.keyHeader
+    || !keyEnvMatch || keyEnvMatch[0] !== b.keyEnv || b.keyEnv !== profile.keyEnv
+    || b.source !== profile.source || !isValidDate(b.readOn)) {
+    bad(`entry ${entry.id}: invalid balance provider, request, credential or dated source`);
+    return;
+  }
+  if (!isObject(b.fields) || Object.keys(b.fields).sort().join(',') !== 'limit,reset,used'
+    || ['used', 'limit', 'reset'].some(field => b.fields[field] !== profile.fields[field])) {
+    bad(`entry ${entry.id}: balance fields do not match a known provider profile`);
+  }
 }
 
 /**
