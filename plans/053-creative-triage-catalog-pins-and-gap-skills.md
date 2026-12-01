@@ -441,3 +441,17 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Review:** Codex (gpt-6.2-astra, read-only, high), 8 findings: 7 fixed, 1 declined. The last commit, which pins the key variable, had no separate review.
   - **Gate:** typecheck, the addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (157) and the repository check passed. The triage cases passed on Windows and in WSL (516 each), and the four pages are current. The full suite had 16,591 passed and 7 failed, all known: six on load, each passing alone, and `claude-launcher.test.ts:287`.
   - **Unverified:** no live balance was read and no live call was made. Every live Host behaviour.
+- **2026-12-01. IMG-3 and KEY-5 batch 2 done.** The branch `plan-053/img-3-mflux-helpers` is stacked on #316 (TRI-3).
+  - **IMG-3:**
+    - the mflux runtime card (0.24.0, wheel pinned by SHA-256) and two mflux image entries for Apple silicon, both held;
+    - the helper card (`references/helpers.md`), and a held status for entries and helper records;
+    - 17 new `candidate` pin rows, for 174 rows in all.
+  - **Why the mflux entries are held:** they are fully pinned, but there is no way yet to choose mflux in the A-to-D flow, and no mflux smoke command; that is a follow-up slice. Real-ESRGAN-ncnn-vulkan and SeedVR2 are held too.
+  - **KEY-5 batch 2:** `terraform-style-guide` and `maestro-mobile-testing` are path-scoped. `postgres-best-practices` was dropped after the review, and 19 others are left out.
+  - **The maintainer's decisions of 2026-12-01:**
+    - Real-ESRGAN: "Keep it held".
+    - The tokenizer read: "Allow the read". The three files (19,304 bytes) were read anonymously, and nothing was run.
+    - The prompting cards: "Allow an index file". It is not built yet; it is Team KEY's next job.
+  - **At integration,** 4 prompting tests failed because the mflux entries had no `promptGuide`. Team PIN fixed it.
+  - **Gate:** typecheck, the addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (174) and the repository check passed. The triage cases passed on Windows and in WSL (523 each), and the four pages are current. The full suite had 16,595 passed and 9 failed, all known: seven on load, each passing alone, and `claude-launcher.test.ts:287`.
+  - **Unverified:** nothing was installed or run, and no Mac ran anything. Whether any Host holds a scoped Skill back from its start-of-session listing.

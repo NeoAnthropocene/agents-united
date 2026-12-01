@@ -5921,6 +5921,10 @@
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
           "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
         }
       ],
       "checked": {
@@ -6336,6 +6340,668 @@
         "minAgeDays": 14
       },
       "nextReview": "2026-12-07",
+      "status": "candidate"
+    },
+    {
+      "id": "mflux-0-24-0",
+      "kind": "pypi",
+      "name": "mflux",
+      "source": "https://pypi.org/project/mflux/0.24.0/",
+      "pin": {
+        "version": "0.24.0",
+        "publishedAt": "2026-10-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/mflux.md",
+          "match": "version 0.24.0"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "v.0.24.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI listing read 2026-12-01 for version 0.24.0: mflux-0.24.0-py3-none-any.whl, 1735010 bytes, SHA-256 682368f04a1b2b0871144a8d57b7f7866e84dd0fd2bc3a765d1d57918e21237e; Python >=3.11."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-08",
+      "status": "candidate",
+      "notes": "The wheel is pinned. Dependencies are not pinned by hash here. The runtime has no local pilot."
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-text-encoder-model-00001-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/text_encoder/model-00001-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "text_encoder/model-00001-of-00003.safetensors",
+        "bytes": 3957900840,
+        "sha256": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: text_encoder/model-00001-of-00003.safetensors, 3957900840 bytes, SHA-256 328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-text-encoder-model-00002-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/text_encoder/model-00002-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "text_encoder/model-00002-of-00003.safetensors",
+        "bytes": 3987450520,
+        "sha256": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: text_encoder/model-00002-of-00003.safetensors, 3987450520 bytes, SHA-256 6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-text-encoder-model-00003-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/text_encoder/model-00003-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "text_encoder/model-00003-of-00003.safetensors",
+        "bytes": 99630640,
+        "sha256": "7ca841ee75b9c61267c0c6148fd8d096d3d21b6d3e161256a9b878154f91fc52",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: text_encoder/model-00003-of-00003.safetensors, 99630640 bytes, SHA-256 7ca841ee75b9c61267c0c6148fd8d096d3d21b6d3e161256a9b878154f91fc52; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-tokenizer-tokenizer-json",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/tokenizer/tokenizer.json",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "tokenizer/tokenizer.json",
+        "bytes": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: tokenizer/tokenizer.json, 11422654 bytes, SHA-256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 9732,
+        "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: tokenizer/tokenizer_config.json, 9732 bytes, SHA-256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101; size and git blob id 417d038a63fa3de29cfde265caedae14d1a58d92 matched the Hugging Face listing; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-transformer-diffusion-pytorch-model-00001-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+        "bytes": 9973693184,
+        "sha256": "95facd593e2549e8252acb571c653d57f7ddb7f1060d4e81712f152555a88804",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: transformer/diffusion_pytorch_model-00001-of-00003.safetensors, 9973693184 bytes, SHA-256 95facd593e2549e8252acb571c653d57f7ddb7f1060d4e81712f152555a88804; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-transformer-diffusion-pytorch-model-00002-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+        "bytes": 9973714824,
+        "sha256": "a4bbe43ee184a1fb5af4b412d27555f532893bdc3165b1149e304ed82b5d7015",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: transformer/diffusion_pytorch_model-00002-of-00003.safetensors, 9973714824 bytes, SHA-256 a4bbe43ee184a1fb5af4b412d27555f532893bdc3165b1149e304ed82b5d7015; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-transformer-diffusion-pytorch-model-00003-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/transformer/diffusion_pytorch_model-00003-of-00003.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "transformer/diffusion_pytorch_model-00003-of-00003.safetensors",
+        "bytes": 4672282880,
+        "sha256": "aba4e37a590e63210878160a718d916d80398f4e1f78ab6c9b2b2a00d92769fa",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: transformer/diffusion_pytorch_model-00003-of-00003.safetensors, 4672282880 bytes, SHA-256 aba4e37a590e63210878160a718d916d80398f4e1f78ab6c9b2b2a00d92769fa; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-z-image-turbo-vae-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 167666902,
+        "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: vae/diffusion_pytorch_model.safetensors, 167666902 bytes, SHA-256 f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-text-encoder-model-00001-of-00002-safetensors",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/text_encoder/model-00001-of-00002.safetensors",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "text_encoder/model-00001-of-00002.safetensors",
+        "bytes": 4967215360,
+        "sha256": "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: text_encoder/model-00001-of-00002.safetensors, 4967215360 bytes, SHA-256 8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-text-encoder-model-00002-of-00002-safetensors",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/text_encoder/model-00002-of-00002.safetensors",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "text_encoder/model-00002-of-00002.safetensors",
+        "bytes": 3077766632,
+        "sha256": "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: text_encoder/model-00002-of-00002.safetensors, 3077766632 bytes, SHA-256 82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-tokenizer-tokenizer-json",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/tokenizer/tokenizer.json",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "tokenizer/tokenizer.json",
+        "bytes": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/tokenizer.json, 11422654 bytes, SHA-256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 5404,
+        "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/tokenizer_config.json, 5404 bytes, SHA-256 443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0; size and git blob id ddaf69808214a44fdd26d3785b66c1367c78277a matched the Hugging Face listing; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-tokenizer-chat-template-jinja",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/tokenizer/chat_template.jinja",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "tokenizer/chat_template.jinja",
+        "bytes": 4168,
+        "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/chat_template.jinja, 4168 bytes, SHA-256 a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8; size and git blob id 01be9b307daa2d425f7c168c9fb145a286e0afb4 matched the Hugging Face listing; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-transformer-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/transformer/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "transformer/diffusion_pytorch_model.safetensors",
+        "bytes": 7751109744,
+        "sha256": "9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: transformer/diffusion_pytorch_model.safetensors, 7751109744 bytes, SHA-256 9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-vae-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 168120878,
+        "sha256": "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: vae/diffusion_pytorch_model.safetensors, 168120878 bytes, SHA-256 ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
       "status": "candidate"
     }
   ],

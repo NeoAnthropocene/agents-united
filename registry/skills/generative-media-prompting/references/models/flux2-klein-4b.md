@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md), [i2i](../modes/i2i.md), [edit-single](../modes/edit-single.md), [edit-multi-ref](../modes/edit-multi-ref.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/flux2.md, docs/guides/edit.md, docs/models/sd.md, examples/common/common.cpp; flags not confirmed there are marked).
-Stack entry: creative-tech-triage stack entry `image.a.flux2-klein-4b` holds the files and revisions.
+Stack entry: creative-tech-triage stack entry `image.a.flux2-klein-4b` holds the files and revisions; `image.a.mflux-flux2-klein-4b` (mflux on Apple silicon, held) names this card for its prompt rules.
 Prompt family: natural language without negative
 
 ## Prompt

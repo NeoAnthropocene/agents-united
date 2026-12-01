@@ -91,6 +91,26 @@
           "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
         }
       ]
+    },
+    {
+      "id": "mflux",
+      "name": "filipstrand/mflux",
+      "pin": "mflux-0-24-0",
+      "tag": "v.0.24.0",
+      "card": "references/runtimes/mflux.md",
+      "licence": "MIT",
+      "setupMinutes": 2,
+      "builds": [
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "kind": "pypi-wheel",
+          "asset": "mflux-0.24.0-py3-none-any.whl",
+          "bytes": 1735010,
+          "sha256": "682368f04a1b2b0871144a8d57b7f7866e84dd0fd2bc3a765d1d57918e21237e"
+        }
+      ]
     }
   ],
   "entries": [
@@ -424,15 +444,259 @@
         "max": 20,
         "label": "estimate, not measured"
       }
+    },
+    {
+      "id": "image.a.mflux-z-image-turbo",
+      "option": "A",
+      "label": "Z-Image Turbo with mflux",
+      "tasks": [
+        "image"
+      ],
+      "runtime": "mflux",
+      "alternative": "Faster option on Apple silicon (heuristic)",
+      "status": "held",
+      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
+      "maker": "Tongyi-MAI/Z-Image-Turbo",
+      "makers": [
+        "Tongyi-MAI/Z-Image-Turbo"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "commercial": "yes",
+        "condition": "Owner listing at f332072aa78be7aecdf3ee76d5c247082da564a6 read 2026-12-01."
+      },
+      "packages": [
+        {
+          "id": "mflux_z_image_turbo",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "text_encoder/model-00001-of-00003.safetensors",
+              "bytes": 3957900840,
+              "sha256": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "text_encoder/model-00002-of-00003.safetensors",
+              "bytes": 3987450520,
+              "sha256": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "text_encoder/model-00003-of-00003.safetensors",
+              "bytes": 99630640,
+              "sha256": "7ca841ee75b9c61267c0c6148fd8d096d3d21b6d3e161256a9b878154f91fc52"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 9732,
+              "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+              "gated": false
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+              "bytes": 9973693184,
+              "sha256": "95facd593e2549e8252acb571c653d57f7ddb7f1060d4e81712f152555a88804"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+              "bytes": 9973714824,
+              "sha256": "a4bbe43ee184a1fb5af4b412d27555f532893bdc3165b1149e304ed82b5d7015"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "transformer/diffusion_pytorch_model-00003-of-00003.safetensors",
+              "bytes": 4672282880,
+              "sha256": "aba4e37a590e63210878160a718d916d80398f4e1f78ab6c9b2b2a00d92769fa"
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "vae/diffusion_pytorch_model.safetensors",
+              "bytes": 167666902,
+              "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob 417d038a63fa3de29cfde265caedae14d1a58d92. Nothing was run on a Mac.",
+        "readOn": "2026-12-01"
+      },
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md"
+    },
+    {
+      "id": "image.a.mflux-flux2-klein-4b",
+      "option": "A",
+      "label": "FLUX.2 klein 4B with mflux",
+      "tasks": [
+        "image-edit",
+        "image"
+      ],
+      "runtime": "mflux",
+      "alternative": "Faster option on Apple silicon (heuristic)",
+      "status": "held",
+      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
+      "maker": "black-forest-labs/FLUX.2-klein-4B",
+      "makers": [
+        "black-forest-labs/FLUX.2-klein-4B"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "commercial": "yes",
+        "condition": "Owner listing at e7b7dc27f91deacad38e78976d1f2b499d76a294 read 2026-12-01."
+      },
+      "packages": [
+        {
+          "id": "mflux_flux2_klein_4b",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "text_encoder/model-00001-of-00002.safetensors",
+              "bytes": 4967215360,
+              "sha256": "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea"
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "text_encoder/model-00002-of-00002.safetensors",
+              "bytes": 3077766632,
+              "sha256": "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07"
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 5404,
+              "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+              "gated": false
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "tokenizer/chat_template.jinja",
+              "bytes": 4168,
+              "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+              "gated": false
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "transformer/diffusion_pytorch_model.safetensors",
+              "bytes": 7751109744,
+              "sha256": "9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e"
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "vae/diffusion_pytorch_model.safetensors",
+              "bytes": 168120878,
+              "sha256": "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04"
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob ddaf69808214a44fdd26d3785b66c1367c78277a and tokenizer/chat_template.jinja blob 01be9b307daa2d425f7c168c9fb145a286e0afb4. Nothing was run on a Mac.",
+        "readOn": "2026-12-01"
+      },
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/flux2-klein-4b.md"
     }
   ],
   "notes": [
     "Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.",
-    "stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), at least 7 days old as O7 asks.",
+    "stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), after the seven-day minimum.",
     "stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.",
     "Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.",
     "On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.",
     "Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.",
-    "Every route is unverified on every machine class: no pilots yet (O9)."
+    "Every route is unverified on every machine class: no pilots yet."
+  ],
+  "helpers": [
+    {
+      "task": "background-removal",
+      "label": "BiRefNet",
+      "status": "candidate",
+      "source": "ZhengPeng7/BiRefNet",
+      "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+      "readOn": "2026-11-30",
+      "files": [
+        {
+          "path": "model.safetensors",
+          "bytes": 444473596,
+          "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "Real-ESRGAN-ncnn-vulkan",
+      "status": "held",
+      "source": "xinntao/Real-ESRGAN-ncnn-vulkan",
+      "revision": "v0.2.0",
+      "readOn": "2026-12-01",
+      "holdReason": "The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.",
+      "files": [
+        {
+          "path": "realesrgan-ncnn-vulkan-v0.2.0-macos.zip",
+          "bytes": 8532236
+        },
+        {
+          "path": "realesrgan-ncnn-vulkan-v0.2.0-ubuntu.zip",
+          "bytes": 3654741
+        },
+        {
+          "path": "realesrgan-ncnn-vulkan-v0.2.0-windows.zip",
+          "bytes": 2159606
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 through mflux",
+      "status": "held",
+      "source": "ByteDance-Seed/SeedVR2-3B",
+      "revision": "37255ff8cccfb01071b87f635a5948ca8d53117c",
+      "readOn": "2026-12-01",
+      "holdReason": "mflux uses a conversion outside the approved sources. The maker provides only pickle weights and embeddings.",
+      "files": []
+    }
   ]
 }

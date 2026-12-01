@@ -445,10 +445,10 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   assert.deepEqual(stack.entries.find(e => e.id === W21).packages.map(p => p.precision), ['f16', 'f16']);
 });
 
-test('shipped video stack: one runtime pin, the same as the image stack; the flags and prompt guides are those of the pinned doc', () => {
+test('shipped video stack: one runtime pin shared with the image stack, with the flags and prompt guides of the pinned doc', () => {
   const stack = readJson(VIDEO);
   const image = readJson(IMAGE);
-  assert.deepEqual(stack.runtimes, image.runtimes);
+  assert.deepEqual(stack.runtimes, image.runtimes.filter(r => r.id === 'stable-diffusion-cpp'));
   assert.equal(stack.runtimes.length, 1);
   for (const e of stack.entries.filter(x => x.option === 'A')) {
     assert.equal(e.flags.diffusion_model, '--diffusion-model');

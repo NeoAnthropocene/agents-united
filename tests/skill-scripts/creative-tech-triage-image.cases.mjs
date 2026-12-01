@@ -139,7 +139,9 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
   assert.deepEqual(lib.validateStack(stack), []);
   for (const e of stack.entries.filter(x => x.option === 'A')) {
     for (const p of e.packages) {
-      assert.deepEqual(p.files.map(f => f.slot).sort(), ['diffusion_model', 'llm', 'vae'], p.id);
+      if (e.runtime === 'stable-diffusion-cpp') {
+        assert.deepEqual(p.files.map(f => f.slot).sort(), ['diffusion_model', 'llm', 'vae'], p.id);
+      }
       for (const f of p.files) {
         assert.match(f.revision, /^[0-9a-f]{40}$/);
         assert.match(f.sha256, /^[0-9a-f]{64}$/);
@@ -154,7 +156,7 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
 test('D26: no pickle file in any pinned image file, and the validation refuses one', () => {
   const stack = readJson(IMAGE);
   const paths = stack.entries.flatMap(e => e.packages ?? []).flatMap(p => p.files).map(f => f.path);
-  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p)), paths.join());
+  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p) || /^tokenizer\/(tokenizer\.json|tokenizer_config\.json|chat_template\.jinja)$/.test(p)), paths.join());
   for (const bad of ['model.ckpt', 'weights.pt', 'x/RealESRGAN_x4plus.pth', 'pytorch_model.bin', 'a.pkl', 'b.pickle']) {
     const broken = readJson(IMAGE);
     broken.entries[0].packages[0].files[0].path = bad;
@@ -406,4 +408,76 @@ test('review: the offload recipe keeps the VAE on the processor too, as the fit 
   const text = fs.readFileSync(IMAGE.replace(/stacks[\/]image\.json$/, 'image.md'), 'utf8');
   assert.match(text, /--clip-on-cpu --vae-on-cpu --vae-tiling/);
   assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
+});
+
+test('mflux entries are held, keep the default picks, and do not change other machine sheets', async t => {
+  const stack = readJson(IMAGE);
+  const mflux = stack.entries.filter(e => e.runtime === 'mflux');
+  assert.deepEqual(mflux.map(e => e.id), ['image.a.mflux-z-image-turbo', 'image.a.mflux-flux2-klein-4b']);
+  assert.ok(mflux.every(e => e.status === 'held' && /option flow/i.test(e.holdReason)));
+
+  const apple = await run(t, 'apple-silicon-16', 'image,image-edit');
+  assert.deepEqual(apple.result.options[0].picks.map(p => p.entry), [Z, K]);
+  for (const sheet of ['cpu-only-16', 'nvidia-4', 'nvidia-8', 'nvidia-24', 'amd-8']) {
+    const { result } = await run(t, sheet, 'image,image-edit');
+    assert.doesNotMatch(JSON.stringify(result), /mflux/, sheet);
+  }
+
+  for (const { id } of mflux) {
+    await refused(t, {}, ['--entry', id, '--dry-run'], /a held entry cannot be fetched/);
+  }
+
+  const alternative = structuredClone(stack.entries.find(e => e.id === Z));
+  Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)!' });
+  stack.entries.unshift(alternative);
+  const stackFile = writeJson(useDir(t), 'alternative.json', stack);
+  for (const sheet of Object.keys(EXPECTED)) {
+    const { result } = await run(t, sheet, 'image,image-edit', [], stackFile);
+    const a = result.options[0];
+    assert.deepEqual(a.picks.map(p => p.entry), [Z, K], sheet);
+    if (sheet === 'apple-silicon-16') {
+      assert.ok(a.description.includes('Faster option (heuristic)! Open models make images with mflux fit fixture'));
+      assert.doesNotMatch(a.description, /!\./);
+    } else assert.doesNotMatch(JSON.stringify(result), /mflux/);
+  }
+});
+
+test('the faster alternative is not offered when no default option A entry fits', async t => {
+  const stack = readJson(IMAGE);
+  const alternative = structuredClone(stack.entries.find(e => e.id === Z));
+  Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)' });
+  stack.entries = [alternative, ...stack.entries.filter(e => e.option !== 'A')];
+  const { result } = await run(t, 'apple-silicon-16', 'image,image-edit', [], writeJson(useDir(t), 'alternative-without-default.json', stack));
+  assert.ok(!result.options[0].description.includes('Faster option (heuristic)'));
+});
+
+test('the shipped helper catalog picks BiRefNet and offers no upscaler', async t => {
+  const { deps, calls } = makeDeps(useDir(t));
+  const result = await triage.runCli(['helpers', IMAGE], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Background removal: BiRefNet/);
+  assert.match(result.out, /No upscaler is offered/);
+  assert.doesNotMatch(result.out, /Real-ESRGAN|SeedVR2|RMBG/);
+  assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+});
+
+test('helper status controls availability and an offered release needs every asset digest', async t => {
+  const stack = readJson(IMAGE);
+  const upscaler = {
+    task: 'upscaling', label: 'Fixture upscaler', status: 'held', holdReason: 'Missing release hashes',
+    source: 'fixture/upscaler', revision: 'a'.repeat(40), readOn: '2026-12-01',
+    files: [{ path: 'fixture.zip', bytes: 42 }],
+  };
+  stack.helpers = [upscaler];
+  assert.deepEqual(lib.validateStack(stack), []);
+  const { deps } = makeDeps(useDir(t));
+  const stackFile = () => writeJson(useDir(t), 'helper.json', stack);
+  assert.match((await triage.runCli(['helpers', stackFile()], deps)).out, /No upscaler is offered/);
+  upscaler.status = 'candidate';
+  assert.match(lib.validateStack(stack).join(), /sha256/);
+  upscaler.files[0].sha256 = 'a'.repeat(64);
+  upscaler.revision = 'main';
+  assert.match(lib.validateStack(stack).join(), /revision/);
+  upscaler.revision = 'a'.repeat(40);
+  assert.match((await triage.runCli(['helpers', stackFile()], deps)).out, /Upscaling: Fixture upscaler/);
 });

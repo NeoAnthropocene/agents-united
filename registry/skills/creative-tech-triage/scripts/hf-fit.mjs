@@ -25,7 +25,7 @@ const REF = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 export function fitTable(sheet, stack) {
   const machine = deriveMachine(sheet);
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
-  const entries = stack.entries.filter(e => e.option === 'A').map(entry => ({
+  const entries = stack.entries.filter(e => e.option === 'A' && e.status !== 'held').map(entry => ({
     id: entry.id,
     packages: entry.packages.map(pkg => {
       const fit = fitPackage(machine, runtimes.get(entry.runtime), entry, pkg);

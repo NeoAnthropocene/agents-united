@@ -8,7 +8,7 @@ import { validateSkillKeys } from '../src/core/skill-keys.ts';
 import { checkSkillLayout, LAID_OUT_DIR } from './helpers/skill-layout.ts';
 
 /**
- * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batch 1. The maintainer's rule of 2026-11-30: a
+ * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batches 1 and 2. The maintainer's rule of 2026-11-30: a
  * Skill is scoped only when its globs cover every file family its own description, triggers and examples name, and its meaning is not
  * changed to fit (a model-only Skill stays model-only). What remains, recorded in ADR 0087's consequences: with no matching file in play
  * (an empty project, pure planning) a model-only scoped Skill cannot be reached. Only the frontmatter changes: the Claude projection's body is
@@ -32,6 +32,29 @@ const BATCH: Record<string, string[]> = {
     '.github/workflows/*.yaml', // the same, the other extension GitHub Actions reads
     '.gitlab-ci.yml', // references/ci-cd.md "## GitLab CI"
   ],
+  'terraform-style-guide': [
+    '**/*.tf', // SKILL.md:62 "Formatted HCL" output (main.tf, variables.tf and other module files)
+    '**/.tflint.hcl', // SKILL.md:57 "An existing style or lint config wins over this guide"; tflint at :48
+    '**/*.tfstate', // references/style-conventions.md:275, "Never commit"
+    '**/*.tfstate.backup', // references/style-conventions.md:275, state backups
+    '**/.terraform/**', // references/style-conventions.md:276, Terraform's working directory
+    '**/*.tfplan', // references/style-conventions.md:277, saved plans
+    '**/*.tfvars', // references/style-conventions.md:278, variable files
+    '**/.terraform.lock.hcl', // references/style-conventions.md:282, dependency lock file
+    '**/.checkov.yaml', // SKILL.md:48 checkov, SKILL.md:57 "An existing style or lint config wins": Checkov's config file
+    '**/.checkov.yml', // the same, the other extension Checkov reads
+    '**/trivy.yaml', // SKILL.md:48 trivy, SKILL.md:57: Trivy's config file
+  ],
+  'maestro-mobile-testing': [
+    '.maestro/**/*.yaml', // SKILL.md:33 "Create `.maestro/` directory containing YAML test flow files"
+    '.maestro/**/*.yml', // same YAML flow family, alternate extension
+    '.maestro/*.yaml', // SKILL.md:33 auth_flow.yaml and checkout_flow.yaml at the flow directory root
+    '.maestro/*.yml', // same root-level flow family, alternate extension
+    '**/.maestro/**/*.yaml', // SKILL.md:33 in an app folder of a monorepo (apps/mobile/.maestro/)
+    '**/.maestro/**/*.yml', // the same, alternate extension
+    '**/.maestro/*.yaml', // the same, flows at the nested flow directory root
+    '**/.maestro/*.yml', // the same, alternate extension
+  ],
 };
 
 const read = (name: string): string => fs.readFileSync(path.join(SKILLS, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -40,7 +63,7 @@ const split = (raw: string): { meta: Record<string, unknown>; body: string } => 
   return { meta: YAML.parse(match[1]) as Record<string, unknown>, body: match[2] };
 };
 
-describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5 batch 1, wide globs)', (name, globs) => {
+describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5)', (name, globs) => {
   const canonical = `skills/${name}/SKILL.md`;
 
   it('declares exactly these activation.paths and no other host-neutral key, keeps disable-slash-command, and passes the key validator (and the layout gate once laid out)', () => {
@@ -70,7 +93,9 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5 batch 1, wide gl
     expect(features).toEqual(['activation.paths']);
     expect(content).toContain('## Host notes');
     expect(split(content).meta.activation).toBeUndefined();
-    for (const glob of globs) expect(content).toContain(glob);
+    // The note names the globs in order, each in backticks: compare the exact list, so a glob that is a prefix of another cannot hide a missing one.
+    const noteLine = content.split('\n').find(line => line.includes(`\`${globs[0]}\``))!;
+    expect([...noteLine.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(g => globs.includes(g) || /[*]/.test(g))).toEqual(globs);
     const cline = companionPathRule(name, globs, 'cline');
     expect(cline.relPath).toBe(`.cline/rules/skill-${name}-activation.md`);
     expect(YAML.parse(/^---\n([\s\S]*?)\n---/.exec(cline.content)![1])).toEqual({ paths: globs });
