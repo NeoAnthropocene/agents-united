@@ -29,6 +29,7 @@ import {
 } from './lib.mjs';
 import { pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
+import { COMFY_INSTALL } from './fit-comfy-video.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
 export const UNPACKED_SCHEMA = 'creative-tech-triage-unpacked/1';
@@ -73,7 +74,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     const pkg = entry.packages.find(p => p.id === packageId);
     if (!pkg) return { error: `the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(packageId)}` };
     if (!machine) return { pkg, runtime, build: null, diskNeedBytes: 0 };
-    const fit = entry.fit === 'largest-component' ? pickVideo(machine, runtime, entry, { packageId }) : fitPackage(machine, runtime, entry, pkg);
+    const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) : fitPackage(machine, runtime, entry, pkg);
     if (fit.verdict === 'no-fit') {
       if (fit.reason === 'disk') return { error: `free disk is below the ${round2((packageBytes(pkg) * 1.2) / GIB)} GiB these files need` };
       return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
@@ -87,7 +88,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
     if (fit.pkg) {
       state.usedDiskBytes += fit.diskNeedBytes;
-      state.buildsCounted.add(fit.build.asset);
+      if (fit.build) state.buildsCounted.add(fit.build.asset);
       return { pkg: fit.pkg, runtime, build: fit.build };
     }
   }
@@ -188,6 +189,8 @@ export async function runCli(argv, deps) {
   const ids = [...new Set(splitList(opts.entry))];
   const entries = ids.map(id => stack.entries.find(e => e.id === id));
   if (!ids.length || entries.some(e => !e || e.option !== 'A')) return refuse('every --entry must be an option A entry of the stack');
+  const heldEntry = entries.find(e => e.status === 'held');
+  if (heldEntry) return refuse(`${heldEntry.label} is held: ${heldEntry.holdReason}`);
   if (opts.package && entries.length !== 1) return usage('--package needs exactly one --entry');
 
   const project = projectPath(deps, opts.project);
@@ -207,6 +210,7 @@ export async function runCli(argv, deps) {
         return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
+    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`D24: ${entry.label} requires a sign-in. ${SIGN_IN}`);
   }
 
   let machine = null;
@@ -224,11 +228,15 @@ export async function runCli(argv, deps) {
   const runtimePlansMap = new Map();
   const fitState = { usedDiskBytes: 0, buildsCounted: new Set() };
   for (const entry of entries) {
+    if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
+    if (entry.runtime === 'comfyui' && !machine.comfyui && !(Array.isArray(record.machineWideApproved) && record.machineWideApproved.includes('ComfyUI Desktop'))) {
+      return refuse(`needs a step: ${COMFY_INSTALL}; ask for the separate machine-wide approval`);
+    }
     if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
-    if (opts.runtime) {
+    if (opts.runtime && chosen.runtime.delivery !== 'user-managed') {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
       const rtKey = `${chosen.runtime.id}\0${chosen.build.asset}`;
       if (!runtimePlansMap.has(rtKey)) runtimePlansMap.set(rtKey, { runtime: chosen.runtime, build: chosen.build });

@@ -91,6 +91,16 @@
           "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
         }
       ]
+    },
+    {
+      "id": "comfyui",
+      "name": "Comfy-Org/ComfyUI",
+      "delivery": "user-managed",
+      "commit": "d9e719ead762b978bab04d22b25b089e5ba03dbb",
+      "licence": "GPL-3.0",
+      "downloadPage": "https://comfy.org/download",
+      "readOn": "2026-12-01",
+      "builds": []
     }
   ],
   "entries": [
@@ -910,6 +920,89 @@
       }
     },
     {
+      "id": "video.a.ltx25.int8-comfy",
+      "option": "A",
+      "label": "LTX-2.5 (synced audio)",
+      "tasks": [
+        "video-with-audio"
+      ],
+      "runtime": "comfyui",
+      "maker": "Lightricks/LTX-2.5",
+      "makerGated": "auto",
+      "needsSignIn": true,
+      "status": "held",
+      "holdReason": "The anonymous maker listing masks the SHA-256 values for the distilled int8 transformer, Gemma encoder, video VAE, audio VAE and optional spatial upscaler.",
+      "audioOut": "source-only",
+      "promptGuide": "generative-media-prompting/references/models/ltx25.md",
+      "fit": "comfy-int8",
+      "fitHeuristic": {
+        "recommendedVramGiB": 24,
+        "minimumVramGiB": 16,
+        "offloadFileMultiplier": 1.1,
+        "offloadReserveGiB": 4,
+        "source": "https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md#6-how-a-video-stack-is-judged-against-the-sheet-additions-to-fit-rulesmd",
+        "readOn": "2026-12-01"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "e7cd011d4ded3411c2f481200544f0be6fdc962e",
+        "templates": [
+          "templates/video_ltx2_5_t2v.json",
+          "templates/video_ltx2_5_i2v.json"
+        ],
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/video/ltx/ltx-2-5",
+        "makerSource": "https://github.com/Lightricks/ComfyUI-LTXVideo",
+        "readOn": "2026-12-01"
+      },
+      "packages": [],
+      "licence": {
+        "name": "LTX-2.x Community License Agreement",
+        "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/main/LICENSE-2_x",
+        "commercial": "conditional",
+        "revenueLimitUsd": 10000000,
+        "condition": "For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control.",
+        "quote": "annual revenues of at least $10,000,000",
+        "readOn": "2026-12-01"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "masked-digests",
+        "readOn": "2026-12-01",
+        "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+        "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5",
+        "files": [
+          {
+            "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+            "bytes": 21504034224,
+            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/diffusion_models"
+          },
+          {
+            "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+            "bytes": 15372969374,
+            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/text_encoders"
+          },
+          {
+            "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+            "bytes": 364866540,
+            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/vae"
+          },
+          {
+            "path": "vae/ltx-2.5-video-vae-bf16.safetensors",
+            "bytes": 1472223346,
+            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/vae"
+          },
+          {
+            "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+            "bytes": 995778752,
+            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/latent_upscale_models",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
       "id": "video.b.higgsfield",
       "option": "B",
       "label": "Higgsfield (hosted video generation)",
@@ -941,7 +1034,8 @@
       "label": "Comfy Cloud",
       "tasks": [
         "text-to-video",
-        "image-to-video"
+        "image-to-video",
+        "video-with-audio"
       ],
       "server": "comfy-cloud",
       "connectStep": "the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session",

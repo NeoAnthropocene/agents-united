@@ -22,6 +22,7 @@ import {
   splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
+import { COMFY_INSTALL } from './fit-comfy-video.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -33,6 +34,7 @@ export const NEED_NAMES = {
   image: 'images', 'image-edit': 'image edits',
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
+  'video-with-audio': 'video with synced sound',
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
 const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips' };
@@ -107,7 +109,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
   // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
   // order the needs were given.
-  const covering = need => stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need)).length;
+  const covering = need => stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && e.tasks.includes(need)).length;
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
@@ -121,6 +123,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       for (const entry of entries) {
         // A skip is said once, on the last pass.
         const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
+        if (entry.status === 'held') { note(`held: ${entry.holdReason}`); continue; }
         const langs = entry.languages ?? ['any'];
         if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
         const licences = entryLicences(entry).map(x => x.licence);
@@ -144,7 +147,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
         if (!prior) {
           chosen.set(entry.id, fit);
           usedDiskBytes += fit.diskNeedBytes;
-          buildsCounted.add(fit.build.asset);
+          if (fit.build) buildsCounted.add(fit.build.asset);
           for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
         }
         picks.push({
@@ -152,7 +155,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
           needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
           mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-          runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
+          runtime: entry.runtime, build: fit.build?.asset ?? null, buildBytes: fit.build ? buildBytes(fit.build) : 0,
           ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames, fps: fit.fps, ...(fit.makerSize === false ? { makerSize: false } : {}) }),
         });
         done = true;
@@ -176,20 +179,23 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const uncovered = needs.filter(n => !covered.includes(n));
   const entriesById = new Map(stack.entries.map(e => [e.id, e]));
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
-  const builds = new Map(picks.map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
+  const builds = new Map(picks.filter(p => p.build).map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
   const downloadBytes = [...picks.map(p => p.addedBytes), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
+  const comfy = picks.some(p => p.runtime === 'comfyui');
+  const installComfy = comfy && !machine.comfyui;
+  if (installComfy) machineWide.push('ComfyUI Desktop');
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
-    downloadBytes, minutes: picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
+    downloadBytes, minutes: installComfy ? null : picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
     largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
   };
   const card = {
-    letter: 'A', label: 'Open models on this computer', available: picks.length > 0, recommended: false, needsStep: null,
+    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy, recommended: false, needsStep: installComfy ? COMFY_INSTALL : null,
     description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
   if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
@@ -200,7 +206,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const where = p => p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
+  const where = p => p.runtime === 'comfyui' ? `in ComfyUI on the NVIDIA card${p.verdict === 'fits-offload' ? ', with idle parts in system memory' : ''}`
+    : p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
     : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
       : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
   const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${where(p)}`);
@@ -208,8 +215,11 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
-    `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
-    machineWide.length ? `${list(machineWide)} has to be installed on this computer first (you'll be asked about that separately)` : null,
+    comfy ? `Estimated download: about ${gb(downloadBytes)} from the pinned file sizes` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
+    installComfy ? `needs a step: ${COMFY_INSTALL} (you'll be asked separately)` : null,
+    machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
+    ...unique(picks.filter(p => entriesById.get(p.entry).needsSignIn).map(p =>
+      `you need a free Hugging Face account: agree to the terms at https://huggingface.co/${entriesById.get(p.entry).maker} and type hf auth login in your own terminal; the agent never handles the token`)),
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
     fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
@@ -385,7 +395,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   if (!c) notes.push(cResult.reason);
   if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
   if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
-  if (!a.card.available) notes.push(a.card.description);
+  if (!a.card.available && !a.card.needsStep) notes.push(a.card.description);
 
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
@@ -456,6 +466,10 @@ export function renderStackPage(stack) {
   ];
   const slots = stack.entries.some(e => (e.packages ?? []).some(p => (p.files ?? []).some(f => f.slot !== undefined)));
   for (const r of stack.runtimes) {
+    if (r.delivery === 'user-managed') {
+      out.push(`### ${r.name} (${r.id})`, '', `User-managed runtime. Reference commit ${r.commit}, licence ${r.licence}. Desktop install size and time unverified. [Download page](${r.downloadPage}), read ${r.readOn}.`, '');
+      continue;
+    }
     out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
       '| OS | Arch | Backend | Asset | Bytes | Companion |', '|---|---|---|---|---|---|');
     for (const b of r.builds) {
@@ -476,6 +490,7 @@ export function renderStackPage(stack) {
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
+      ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots

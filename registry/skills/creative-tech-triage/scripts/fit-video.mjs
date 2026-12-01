@@ -12,6 +12,7 @@
  *   Apple silicon:             largest x 1.25 + allowance <= 65% of unified memory, and sum <= memory - 4 GiB; slow with this runtime.
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
+import { pickComfyVideo, validateComfyVideo } from './fit-comfy-video.mjs';
 import {
   ALLOWED_OWNERS, GIB, GPU_BACKENDS, buildBytes, deviceOptions, isCount, isObject, isText, newFileBytes, orderedPackages, packageBytes,
 } from './lib.mjs';
@@ -39,6 +40,7 @@ const largestBytes = pkg => Math.max(...pkg.files.map(f => f.bytes));
  * 'first' for every entry, then 'rest' (fit-registry.mjs), so the largest clip wins across entries before any smaller clip.
  */
 export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all' } = {}) {
+  if (entry.runtime === 'comfyui') return pickComfyVideo(machine, entry, { usedDiskBytes, filesCounted, packageId });
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   // The machine is classified first (review 3): no graphics device option, with or without a runtime build, is one machine-level
   // reason, never a per-model skip note. A dedicated card or Apple silicon without a usable backend or build: no-backend; the rest: too slow.
@@ -90,6 +92,7 @@ const HEX40 = /^[0-9a-f]{40}$/;
  * An entry is a video entry when it names `fit` or `jobs` or serves a video need.
  */
 export function validateVideoEntry(entry, bad) {
+  if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8') return validateComfyVideo(entry, bad);
   const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
   if (!video) return;
   if (entry.fit !== 'largest-component') bad(`entry ${entry.id}: fit must be largest-component`);
