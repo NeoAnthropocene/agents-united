@@ -7003,6 +7003,506 @@
       },
       "nextReview": "2027-01-01",
       "status": "candidate"
+    },
+    {
+      "id": "seedvr2-7b-fp16",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_7b_fp16.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "diffusion_models/seedvr2_7b_fp16.safetensors",
+        "bytes": 16480583960,
+        "sha256": "2742ca6fee63bc5cc1773f426dd4b07b78cad27f51c9ea5cd42b035e6b592252"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "seedvr2-7b-fp8",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_7b_fp8_e4m3fn.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "diffusion_models/seedvr2_7b_fp8_e4m3fn.safetensors",
+        "bytes": 8240979248,
+        "sha256": "5065e77d647dd553d9090a81e20d6de590d931a61df79d785e008433926ee418"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "seedvr2-3b-fp16",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_3b_fp16.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "diffusion_models/seedvr2_3b_fp16.safetensors",
+        "bytes": 6784268336,
+        "sha256": "98669fd2c06df5eca88baf68cd5c478775c8e61fc110e598c52b350145ea2660"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "seedvr2-3b-int8-convrot",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+        "bytes": 3458259704,
+        "sha256": "c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "seedvr2-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/vae/seedvr2_ema_vae_fp16.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+        "bytes": 501324814,
+        "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-int8-convrot",
+      "kind": "hf-file",
+      "name": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
+      "source": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/blob/3d159c9842944eb509e954cc718c5ec83f88df15/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+      "pin": {
+        "revision": "3d159c9842944eb509e954cc718c5ec83f88df15",
+        "path": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+        "bytes": 4002479920,
+        "sha256": "0235bdb16fa3c6c1169975b247f70f52127ceecae76b58399955a2172ddaf084"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "3d159c9842944eb509e954cc718c5ec83f88df15"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/revision/3d159c9842944eb509e954cc718c5ec83f88df15?blobs=true records an ungated mit listing.",
+          "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/blob/3d159c9842944eb509e954cc718c5ec83f88df15/SHA256SUMS agrees with the listed LFS SHA-256."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-model-index",
+      "kind": "hf-file",
+      "name": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "source": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/blob/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2/model_index.json",
+      "pin": {
+        "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2",
+        "path": "model_index.json",
+        "bytes": 477,
+        "sha256": "30b0f0c5820935680b243b3b1e388cc57db06f2cfa2d41f091ebcb99b29bbab7"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/kandinskylab/Kandinsky-ImageSR-2.0/revision/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2?blobs=true records an ungated mit listing.",
+          "SHA-256 of exact public config bytes confirmed against Git blob 2f1b409d86847c7ecfb43880267024e32adba164 and listed byte count."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-transformer-config",
+      "kind": "hf-file",
+      "name": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "source": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/blob/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2/transformer/config.json",
+      "pin": {
+        "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2",
+        "path": "transformer/config.json",
+        "bytes": 737,
+        "sha256": "6ea93df1a9e2279ca858862bbe1b03b1c3fa4568c1c26961022005b0b550bf9f"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/kandinskylab/Kandinsky-ImageSR-2.0/revision/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2?blobs=true records an ungated mit listing.",
+          "SHA-256 of exact public config bytes confirmed against Git blob 09b4489bf3ce8af391cbf184c2b8888c3d56f2ec and listed byte count."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-vae-config",
+      "kind": "hf-file",
+      "name": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "source": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/blob/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2/vae/config.json",
+      "pin": {
+        "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2",
+        "path": "vae/config.json",
+        "bytes": 824,
+        "sha256": "d37d708148a6d63f00080f2e9ab67904de8a52cb75b2601b1ca9dbd3674850a1"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/kandinskylab/Kandinsky-ImageSR-2.0/revision/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2?blobs=true records an ungated mit listing.",
+          "SHA-256 of exact public config bytes confirmed against Git blob 3666d1d35f884cdcea30f125f4963a030793ec25 and listed byte count."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-vae",
+      "kind": "hf-file",
+      "name": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "source": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/blob/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 167666902,
+        "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/kandinskylab/Kandinsky-ImageSR-2.0/revision/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2?blobs=true records an ungated mit listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "kandinsky-imagesr-comfyui-node",
+      "kind": "git-commit",
+      "name": "kandinskylab/kandinsky-image-sr",
+      "source": "https://github.com/kandinskylab/kandinsky-image-sr/tree/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui",
+      "pin": {
+        "commit": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/LICENSE is MIT, as is the root LICENSE.",
+          "The node loads a local ConvRot file with a local base bundle containing three configs and the VAE."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "comfy-kitchen-0-2-42",
+      "kind": "pypi",
+      "name": "comfy-kitchen",
+      "source": "https://pypi.org/project/comfy-kitchen/0.2.42/",
+      "pin": {
+        "version": "0.2.42",
+        "publishedAt": "2026-11-21",
+        "assets": [
+          {
+            "file": "comfy_kitchen-0.2.42-cp310-cp310-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+            "bytes": 40573851,
+            "sha256": "6adabf781eca4bd4d683ede53bce3925ef66fd09a8c71bf976732f1c8c8eb970"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "bytes": 77410635,
+            "sha256": "3d5a9e2dbc061b0704e7e77ee47832b785a959e346372e8f39aed058ccb00c34"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp310-cp310-win_amd64.whl",
+            "bytes": 73161625,
+            "sha256": "0192b8aec8465305e4e3af9b49d04d2d377fb5dbd261ada4277c7bd9510d4ddf"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+            "bytes": 40573418,
+            "sha256": "4c7b90d1df4288961178b703b1628607686533e2b0a91fb3a548f275eb380fd1"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "bytes": 77410039,
+            "sha256": "4a7772d1d753a91f0205faae41ae583b352b53058fb739355e796a7b857df953"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp311-cp311-win_amd64.whl",
+            "bytes": 73160991,
+            "sha256": "ce583c920dffa8aeb977290f056d533a23c92a4db3188f96d9692299ca252242"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+            "bytes": 40569115,
+            "sha256": "d948a87f8e75271dfbc7a260340788c11600b947fc30ccd105564cc3b2db4381"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "bytes": 77402708,
+            "sha256": "7cb5fb389a7ade85cadfcd5d90792bed97a76f111d8c57884066e1bddf19535d"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp312-abi3-win_amd64.whl",
+            "bytes": 73170599,
+            "sha256": "dd4aaffca31e3998001fb3682cbd6d735b274fea79304d37ddec28061eeb62b0"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-cp312-abi3-win_arm64.whl",
+            "bytes": 18605653,
+            "sha256": "a8406c7fc7a8b725bcdbd81a8a4f6894e3cd7df11b67fba3a5006255d5c73ee6"
+          },
+          {
+            "file": "comfy_kitchen-0.2.42-py3-none-any.whl",
+            "bytes": 278089,
+            "sha256": "20f4668e02291161495b71ab3568d38dbbbaafd6915fac7ea5a11fa6aa83051b"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "Comfy Kitchen version 0.2.42"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/comfy-kitchen/0.2.42/json lists the wheel bytes and SHA-256 values.",
+          "https://github.com/Comfy-Org/comfy-kitchen/blob/v0.2.42/LICENSE is Apache-2.0. Tag v0.2.42 points to 6022b48b7e39fdd31f0124de268a8267af46d4e0."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-08",
+      "status": "candidate",
+      "notes": "Candidate below the 14-day minimum age for a current PyPI pin on the read date. Installation and wheel selection are manual."
+    },
+    {
+      "id": "comfyui-seedvr2-0-46-0",
+      "kind": "git-commit",
+      "name": "Comfy-Org/ComfyUI",
+      "source": "https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.0",
+      "pin": {
+        "commit": "a277b5bf213e8a44fa34817b7770b54f86ef4cea"
+      },
+      "licence": {
+        "spdx": "GPL-3.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a277b5bf213e8a44fa34817b7770b54f86ef4cea"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://github.com/Comfy-Org/ComfyUI/blob/v0.46.0/LICENSE",
+          "Native SeedVR2 support is recorded in the upstream docs and pull request 14424. Version 0.46.0 is the shown install target."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
     }
   ],
   "exemptions": [

@@ -216,9 +216,16 @@ function validateHelpers(helpers, bad) {
       continue;
     }
     validateStatus(helper, bad);
+    if (helper.lane !== undefined && (helper.task !== 'upscaling' || !['comfyui', 'stable-diffusion-cpp'].includes(helper.lane))) {
+      bad(`helper ${helper.label}: invalid upscaler lane`);
+    }
+    if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
+      bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
+    }
     if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
       !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)
+      || ((f.source !== undefined || f.revision !== undefined) && (!REPO_RE.test(f.source ?? '') || !HEX40.test(f.revision ?? '')))
       || ((helper.status !== 'held' || f.sha256 !== undefined) && !isDigest(f.sha256)))) {
       bad(`helper ${helper.label}: files need a safe path, bytes and a sha256 before offering`);
     }
@@ -525,6 +532,26 @@ export function deriveMachine(sheet) {
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
   };
+}
+
+const COMFYUI_GPU_BACKENDS = { nvidia: 'cuda', amd: 'rocm' };
+
+/** The first fitting ComfyUI variant from each source. Catalog order is the preference order. */
+export function fitComfyHelpers(helpers, sheet) {
+  const machine = deriveMachine(sheet);
+  if (!Number.isFinite(machine.memoryGiB)) return [];
+  const gpu = machine.gpus.find(g => machine.backends[COMFYUI_GPU_BACKENDS[g.vendor]] === 'present');
+  const cuda = machine.backends.cuda === 'present' ? machine.gpus.find(g => g.vendor === 'nvidia') : null;
+  const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
+  const fitting = [];
+  for (const helper of helpers) {
+    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || fitting.some(h => h.source === helper.source)) continue;
+    const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
+    if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
+    if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;
+    fitting.push(helper);
+  }
+  return fitting;
 }
 
 const buildFor = (runtime, machine, backend, driver = null) =>

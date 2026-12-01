@@ -451,14 +451,53 @@ test('the faster alternative is not offered when no default option A entry fits'
   assert.ok(!result.options[0].description.includes('Faster option (heuristic)'));
 });
 
-test('the shipped helper catalog picks BiRefNet and offers no upscaler', async t => {
-  const { deps, calls } = makeDeps(useDir(t));
-  const result = await triage.runCli(['helpers', IMAGE], deps);
-  assert.equal(result.code, 0, result.err);
-  assert.match(result.out, /Background removal: BiRefNet/);
-  assert.match(result.out, /No upscaler is offered/);
-  assert.doesNotMatch(result.out, /Real-ESRGAN|SeedVR2|RMBG/);
+test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show its install step', async t => {
+  const dir = useDir(t);
+  const { deps, calls } = makeDeps(dir);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  const check = async (extra, expected) => {
+    const result = await triage.runCli(['helpers', IMAGE, ...extra], deps);
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /Background removal: BiRefNet/);
+    assert.match(result.out, expected);
+    assert.doesNotMatch(result.out, /Real-ESRGAN|RMBG/);
+    return result.out;
+  };
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  const without = ['--sheet', writeJson(dir, 'without-comfy.json', sheet)];
+  await check([], /No upscaler is offered/);
+  await check(without, /No upscaler is offered/);
+  assert.match(await check([...without, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/), /SeedVR2 3B INT8/);
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
+  const withComfy = ['--sheet', writeJson(dir, 'with-comfy.json', sheet)];
+  const found = await check(withComfy, /Upscaling: SeedVR2 3B INT8.*ComfyUI/);
+  assert.match(found, /Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+  assert.doesNotMatch(found, /Install ComfyUI/);
+  sheet.comfyui.version = '0.27.0';
+  const outdated = ['--sheet', writeJson(dir, 'outdated-comfy.json', sheet)];
+  await check(outdated, /No upscaler is offered/);
+  await check([...outdated, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/);
   assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+});
+
+test('the ComfyUI helper picks by the image fit rule and the stack page still lists the stable-diffusion.cpp hold', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  for (const [fixture, expected, vramGiB] of [
+    ['nvidia-4', /No upscaler is offered/],
+    ['nvidia-8', /SeedVR2 3B INT8/],
+    ['nvidia-8', /SeedVR2 3B FP16/, 10],
+    ['nvidia-12', /SeedVR2 7B FP8/],
+    ['nvidia-24', /SeedVR2 7B FP16/],
+  ]) {
+    const sheet = readJson(sheetPath(fixture));
+    sheet.comfyui = { status: 'found', via: 'desktop app', version: null };
+    if (vramGiB) sheet.gpus[0].vramGiB = vramGiB;
+    const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, fixture + '.json', sheet)], deps);
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, expected);
+  }
+  assert.match(triage.renderStackPage(readJson(IMAGE)), /Real-ESRGAN-ncnn-vulkan[^\n]*stable-diffusion\.cpp[^\n]*Held:[^\n]*SHA-256/);
 });
 
 test('helper status controls availability and an offered release needs every asset digest', async t => {

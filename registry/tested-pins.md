@@ -43,6 +43,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | comfy-cli | comfy-cli | 1.26.0 | current | GPL-3.0-only | 2026-11-11 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
+| comfy-kitchen-0-2-42 | comfy-kitchen | 0.2.42 | candidate | Apache-2.0 | 2026-11-21 | 2026-12-01 | 2026-12-08 | registry/skills/creative-tech-triage/references/helpers.md |
 | comfy-mcp | comfy-mcp | 0.11.0 | candidate | AGPL-3.0-or-later (or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored) | 2026-11-16 | 2026-11-29 | 2026-11-30 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
 | hf-hub-2-4-0 | huggingface_hub | 2.4.0 | candidate | Apache-2.0 | 2026-10-29 | 2026-11-29 | 2026-12-06 | registry/skills/creative-tech-triage/references/stacks/sound.json<br>registry/skills/creative-tech-triage/references/hf-access.md<br>registry/skills/creative-tech-triage/references/stacks/sound.md<br>registry/skills/creative-tech-triage/references/stacks/image.json<br>registry/skills/creative-tech-triage/references/stacks/video.json<br>registry/skills/creative-tech-triage/references/stacks/3d.json |
 | markitdown-mcp | markitdown-mcp | 0.0.1a7 | current | MIT | 2026-09-14 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/claude-code.md |
@@ -162,6 +163,16 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q5-k-m | QuantStack/Wan2.2-TI2V-5B-GGUF | 57437632ddd08bdcbd1508c866aa22e126ed51d2 | candidate | Apache-2.0 (Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated) |  | 2026-11-30 | 2026-12-30 | registry/skills/creative-tech-triage/references/stacks/video.json |
 | hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q6-k | QuantStack/Wan2.2-TI2V-5B-GGUF | 57437632ddd08bdcbd1508c866aa22e126ed51d2 | candidate | Apache-2.0 (Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated) |  | 2026-11-30 | 2026-12-30 | registry/skills/creative-tech-triage/references/stacks/video.json |
 | hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q8-0 | QuantStack/Wan2.2-TI2V-5B-GGUF | 57437632ddd08bdcbd1508c866aa22e126ed51d2 | candidate | Apache-2.0 (Hub card licence apache-2.0 for QuantStack/Wan2.2-TI2V-5B-GGUF (all original licensing terms remain in effect); the maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated) |  | 2026-11-30 | 2026-12-30 | registry/skills/creative-tech-triage/references/stacks/video.json |
+| kandinsky-imagesr-int8-convrot | kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot | 3d159c9842944eb509e954cc718c5ec83f88df15 | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| kandinsky-imagesr-model-index | kandinskylab/Kandinsky-ImageSR-2.0 | 2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2 | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| kandinsky-imagesr-transformer-config | kandinskylab/Kandinsky-ImageSR-2.0 | 2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2 | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| kandinsky-imagesr-vae | kandinskylab/Kandinsky-ImageSR-2.0 | 2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2 | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| kandinsky-imagesr-vae-config | kandinskylab/Kandinsky-ImageSR-2.0 | 2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2 | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-3b-fp16 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-3b-int8-convrot | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-7b-fp16 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-7b-fp8 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-vae | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 
 ## git-commit
 
@@ -174,6 +185,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | bfl-skills | black-forest-labs/skills | 8907d515b0ac270a988ec7a239add81ee13d6cba | current | MIT | 2026-08-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | blockout | shrimbly/blockout | e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0 | current | MIT | 2026-11-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | cloudflare-skills | cloudflare/skills | ff191de7d903788eceaf516a514ae7d3b56b924a | current | Apache-2.0 | 2026-11-24 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| comfyui-seedvr2-0-46-0 | Comfy-Org/ComfyUI | a277b5bf213e8a44fa34817b7770b54f86ef4cea | candidate | GPL-3.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | design-engineering | AgentsORG/design-engineering | a79af5c5161dfa36a5cf2ab6423528936bc76df3 | current | MIT | 2026-11-13 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | expo-skills | expo/skills | 8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2 | current | MIT | 2026-11-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | grafana-skills | grafana/skills | 8fb72a527961f05e708f53d2a0500709e12d7970 | current | Apache-2.0 | 2026-10-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
@@ -184,6 +196,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | hyperframes-motion-library | nutllwhy/hyperframes-motion-library | 98c40ca18f23d7dc021a5d84308ab10599482cff | current | MIT | 2026-10-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes-student-kit | nateherkai/hyperframes-student-kit | 10511e5af86fc47756ea89803b397422e2d89284 | current | MIT | 2026-10-14 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | img2threejs | img2threejs/img2threejs | 0c0c49bc168e648dbaf9c8c080474de0b3a941b6 | candidate | Apache-2.0 | 2026-11-05 | 2026-11-30 | 2026-12-30 | registry/skills/external-skill-catalog/sources.json |
+| kandinsky-imagesr-comfyui-node | kandinskylab/kandinsky-image-sr | ef545de25a07f03b6dc2cc533b13ac73245fdb2d | candidate | MIT |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | marketingskills | coreyhaines31/marketingskills | 2bf95edb4ebd37198ab7fd18b99ba95c2145ec64 | current | MIT | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mattpocock-skills | mattpocock/skills | 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777 | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mengto-skills | MengTo/Skills | 93b6c196a1c0511128a82be7d23ed25f0e7a1d6b | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |

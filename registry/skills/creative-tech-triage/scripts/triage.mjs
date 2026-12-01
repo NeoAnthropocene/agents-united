@@ -19,7 +19,7 @@ import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, 
 import {
   BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey,
+  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers,
 } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
@@ -459,9 +459,20 @@ const short = (text, n) => `${String(text).slice(0, n)}...`;
 
 const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Upscaling' };
 
-function renderHelperPicks(helpers) {
+const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
+const comfyInstall = 'Install ComfyUI version 0.46.0 (GPL-3.0).';
+
+function renderHelperPicks(helpers, sheet, allowComfyInstall) {
+  const [major, minor] = (sheet?.comfyui.version ?? '').split('.').map(Number);
+  const comfyFound = sheet?.comfyui.status === 'found' &&
+    (sheet.comfyui.version === null || major > 0 || minor >= 28);
+  const comfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
   return Object.entries(helperTasks).map(([task, title]) => {
-    const picked = helpers.find(h => h.task === task && h.status === 'candidate');
+    if (task === 'upscaling' && comfyPicks.length) {
+      const setup = comfyFound ? '' : `${comfyInstall} `;
+      return `${title}: ${list(comfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${setup}See the helper card for use.`;
+    }
+    const picked = helpers.find(h => h.task === task && h.status === 'candidate' && h.lane !== 'comfyui');
     return picked ? `${title}: ${picked.label}. See the helper card for use.`
       : task === 'upscaling' ? 'No upscaler is offered.' : 'No background remover is offered.';
   });
@@ -519,9 +530,14 @@ export function renderStackPage(stack) {
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
   if (stack.helpers?.length) {
-    out.push('## Image helpers', '', ...renderHelperPicks(stack.helpers), '');
+    const [background, upscale] = renderHelperPicks(stack.helpers);
+    const hasComfyCandidates = stack.helpers.some(h => h.lane === 'comfyui' && h.status === 'candidate');
+    out.push('## Image helpers', '', background, hasComfyCandidates
+      ? 'ComfyUI upscaling picks depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
+      : upscale, '');
     for (const h of stack.helpers) {
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
     }
     out.push('');
   }
@@ -537,7 +553,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
-  node triage.mjs helpers <stack.json>
+  node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install]
   node triage.mjs help
 
 Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
@@ -557,10 +573,15 @@ export async function runCli(argv, deps) {
   if (command === 'page') return runPage(rest, deps);
   if (command === 'balance') return runBalance(rest, deps);
   if (command === 'helpers') {
-    if (rest.length !== 1) return usage('helpers needs one stack file');
-    const loaded = loadStack(deps, path.resolve(deps.cwd(), rest[0]));
+    const parsed = parseArgv(rest, { sheet: 'value', 'allow-comfyui-install': 'bool' });
+    if (parsed.error) return usage(parsed.error);
+    if (parsed.positionals.length !== 1) return usage('helpers needs one stack file');
+    const loaded = loadStack(deps, path.resolve(deps.cwd(), parsed.positionals[0]));
     if (loaded.error) return fail(loaded.error);
-    return { code: 0, out: renderHelperPicks(loaded.stack.helpers ?? []).join('\n') + '\n', err: '' };
+    const specs = parsed.opts.sheet ? loadSheet(deps, path.resolve(deps.cwd(), parsed.opts.sheet)) : {};
+    if (specs.error) return fail(specs.error);
+    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install']);
+    return { code: 0, out: picks.join('\n') + '\n', err: '' };
   }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
 
