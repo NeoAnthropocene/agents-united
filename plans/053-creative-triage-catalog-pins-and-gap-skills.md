@@ -405,3 +405,25 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Every live Host behaviour.
     - No model has run a prompt from the prompting guide.
     - The pilots are the maintainer's.
+- **2026-12-01. Follow-ups after milestones 1 to 4** (#308 to #313 merged). The branch `plan-053/followup-reviews-sound-prm2` is cut from `dev` at `57453463`, for one pull request.
+  - **The pieces:**
+    - **Sound refresh:** Qwen3-ASR 1.7B with `goodFitOnly`. Phonon 2.5 is held until the runtime can load it, and the Parakeet source is unchanged.
+    - **Archive-listing fixes:** after two Codex reviews (8 findings, 7 fixed; then 5 on the link resolver, all fixed), and a break-and-watch of 15 pieces.
+    - **Conversion-script fixes:** 6 Codex findings declined in full, plus the PATH half of a seventh; the rest fixed.
+    - **Checker and PRM-2 batch 2:** the TI2V-5B checker review fixes, and PRM-2 batch 2 (Qwen-Image 2.1 with Turbo, Qwen-Image-Layered).
+    - **Dictated wording:** the `goodFitOnly` skip note reads "it is offered only where it fits well, and here it would run slowly".
+  - **The maintainer's decisions:**
+    - Phonon-2 keeps company use, with a printed licence note ("Keep with a note").
+    - The stop point for Claude's weekly limit is now 95%.
+  - **Counts:** 233 Skills, and `full` lists 217. `registry/tested-pins.json` has 157 rows.
+  - **Integration:** batch 2 failed `npm run typecheck` (TS7053 in its test file), although it was reported clean. The integrator made a typing-only fix.
+  - **Gate:**
+    - The addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (157), the repository check, 505 script cases and four current stack pages passed.
+    - The full suite had 16,580 passed and 10 failed in 8 files: seven on load, each passing alone (374 tests), and the known `claude-launcher.test.ts:287`.
+    - Typecheck passes after the fix.
+  - **Unverified:**
+    - No real archive was listed, and no uv, Python or conversion ran.
+    - A backslash in an archive member name now refuses the archive.
+    - The existing-folder scan refuses above 10,000 entries.
+    - Every live Host behaviour.
+    - The pilots are the maintainer's.

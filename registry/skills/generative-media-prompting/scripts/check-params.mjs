@@ -122,7 +122,7 @@ const MODELS = Object.freeze({
   // Card: references/models/wan22-a14b.md, section "TI2V-5B" (the VID-1 stack's promptGuide target).
   // [S9] https://raw.githubusercontent.com/Wan-Video/Wan2.2/1ea34ff48f87168174e12956e200b1d908b1c5ff/wan/configs/wan_ti2v_5B.py (sample_fps, vae_stride times patch_size);
   // [S12] .../wan/configs/__init__.py SUPPORTED_SIZES for ti2v-5B; recipe wan22-ti2v-5b.json (size_multiple 32, frame_step 4, frame_offset 1).
-  // One dense model: no high-noise file. A size off the grid fails (block); a size off the maker's two sizes or a rate other than the maker's warns.
+  // One dense model: no high-noise file. A size off the grid is blocked (the recipe's size_multiple); a size off the maker's two sizes or a rate other than the maker's inference default warns.
   'wan22-ti2v-5b': Object.freeze({
     video: true,
     ignoresNegative: false,
@@ -133,6 +133,8 @@ const MODELS = Object.freeze({
     framesRule: Object.freeze({ mod: 4, rem: 1, label: '4n+1' }),
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
+    // Pinned common.cpp validate() wants a model or a diffusion model; recipe wan22-ti2v-5b.json requires t5xxl and one of vae or tae.
+    requiredFiles: Object.freeze(['model', 't5xxl', 'vae-or-tae']),
     fps: 24,
   }),
 
@@ -208,6 +210,52 @@ const MODELS = Object.freeze({
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
   }),
+
+  // PRM-2 batch 2. Card: references/models/qwen-image-21.md. Both pinned recipes use the same multiple and default size.
+  // Both maker pages list the same buckets. The generic unit-CFG warning applies when guidance is explicitly set to one.
+  'qwen-image-21': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752']),
+    recipeDefaultSize: '1024x1024',
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+  }),
+  'qwen-image-21-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 32,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752']),
+    recipeDefaultSize: '1024x1024',
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    requiresTurboSigmas: true,
+  }),
+
+  // Card: references/models/qwen-image-layered.md. The pinned recipe gives no size multiple; the maker gives scalar resolutions.
+  'qwen-image-layered': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae']),
+    requiresSourceRef: true,
+    layerCountFlag: true,
+  }),
 });
 
 function usageError(message) {
@@ -267,6 +315,15 @@ const SINGLE_VALUE_FLAGS = new Map([
   ['--steps', 'steps'],
   ['--cfg-scale', 'cfgScale'],
   ['--diffusion-model', 'diffusionModel'],
+  ['-m', 'modelPath'],
+  ['--model', 'modelPath'],
+  ['--t5xxl', 't5xxl'],
+  ['--vae', 'vae'],
+  ['--llm', 'llm'],
+  ['--sigmas', 'sigmas'],
+  ['--qwen-image-layers', 'qwenImageLayers'],
+  ['--tae', 'tae'],
+  ['--taesd', 'tae'],
   ['--high-noise-diffusion-model', 'highNoiseDiffusionModel'],
 ]);
 
@@ -302,34 +359,36 @@ function parseSdArgs(sdArgs) {
     modelArgs: [],
     diffusionModel: undefined,
     highNoiseDiffusionModel: undefined,
+    modelPath: undefined,
+    t5xxl: undefined,
+    vae: undefined,
+    tae: undefined,
+    llm: undefined,
+    sigmas: undefined,
+    qwenImageLayers: undefined,
+    equalsForms: [],
     missingValues: [],
     missingKeys: new Set(),
   };
 
   for (let i = 0; i < sdArgs.length; i += 1) {
     const arg = sdArgs[i];
-    const eqIndex = arg.indexOf('=');
-    const flag = eqIndex > 0 ? arg.slice(0, eqIndex) : arg;
-    const inlineValue = eqIndex > 0 ? arg.slice(eqIndex + 1) : undefined;
+    // The pinned CLI matches whole option tokens, so --name=value is an unknown argument there.
+    if (arg.startsWith('--') && arg.includes('=')) {
+      parsed.equalsForms.push(arg);
+      continue;
+    }
+    const flag = arg;
 
     if (flag === '-p' || flag === '--prompt') {
-      if (inlineValue === undefined) {
-        if (i + 1 >= sdArgs.length) parsed.missingValues.push(flag);
-        else i += 1;
-      }
+      if (i + 1 >= sdArgs.length) parsed.missingValues.push(flag);
+      else i += 1;
       continue;
     }
 
     const singleKey = SINGLE_VALUE_FLAGS.get(flag);
     if (singleKey) {
-      if (inlineValue !== undefined) {
-        if (NUMERIC_VALUE_KEYS.has(singleKey) && inlineValue === '') {
-          parsed.missingValues.push(flag);
-          parsed.missingKeys.add(singleKey);
-        } else {
-          parsed[singleKey] = inlineValue;
-        }
-      } else if (i + 1 >= sdArgs.length) {
+      if (i + 1 >= sdArgs.length) {
         parsed.missingValues.push(flag);
         parsed.missingKeys.add(singleKey);
       } else if (NUMERIC_VALUE_KEYS.has(singleKey) && /^--?[A-Za-z]/.test(sdArgs[i + 1])) {
@@ -344,9 +403,7 @@ function parseSdArgs(sdArgs) {
 
     const arrayKey = ARRAY_VALUE_FLAGS.get(flag);
     if (arrayKey) {
-      if (inlineValue !== undefined) {
-        parsed[arrayKey].push(inlineValue);
-      } else if (i + 1 >= sdArgs.length) {
+      if (i + 1 >= sdArgs.length) {
         parsed.missingValues.push(flag);
         parsed.missingKeys.add(arrayKey);
       } else {
@@ -400,6 +457,71 @@ function checkMissingValues(parsed, block) {
     block.push({
       rule: 'missing-value',
       message: `Flag ${flag} requires a value.`,
+    });
+  }
+}
+
+function checkEqualsForms(parsed, block) {
+  for (const token of parsed.equalsForms) {
+    const name = token.slice(0, token.indexOf('='));
+    block.push({
+      rule: 'option-equals-form',
+      message: `${token} is not read by the pinned CLI, which matches whole option tokens; pass the value as the next argument (${name} <value>).`,
+    });
+  }
+}
+
+function checkRequiredFiles(spec, parsed, block) {
+  const want = spec.requiredFiles ?? [];
+  if (want.includes('model') && !hasValue(parsed.diffusionModel) && !hasValue(parsed.modelPath) && !parsed.missingKeys.has('diffusionModel') && !parsed.missingKeys.has('modelPath')) {
+    block.push({
+      rule: 'diffusion-model-missing',
+      message: 'Pass the model file with --diffusion-model (or the full model with -m/--model); the CLI stops without one.',
+    });
+  }
+  if (want.includes('t5xxl') && !hasValue(parsed.t5xxl) && !parsed.missingKeys.has('t5xxl')) {
+    block.push({
+      rule: 't5xxl-missing',
+      message: 'Pass the UMT5-XXL text encoder with --t5xxl; the pinned recipe lists it as required.',
+    });
+  }
+  if (want.includes('vae-or-tae') && !hasValue(parsed.vae) && !hasValue(parsed.tae) && !parsed.missingKeys.has('vae') && !parsed.missingKeys.has('tae')) {
+    block.push({
+      rule: 'vae-missing',
+      message: 'Pass the VAE file with --vae (or --tae); the pinned recipe requires one of them.',
+    });
+  }
+  if (want.includes('vae') && !hasValue(parsed.vae) && !parsed.missingKeys.has('vae')) {
+    block.push({
+      rule: 'vae-missing',
+      message: 'Pass the VAE file with --vae; the pinned recipe lists the dedicated VAE slot as required and --tae does not fill it.',
+    });
+  }
+  if (want.includes('llm') && !hasValue(parsed.llm) && !parsed.missingKeys.has('llm')) {
+    block.push({
+      rule: 'llm-missing',
+      message: 'Pass the Qwen2.5-VL text encoder with --llm; the pinned recipe lists it as required.',
+    });
+  }
+}
+
+function checkQwenInputs(spec, parsed, block) {
+  if (spec.requiresTurboSigmas && !hasValue(parsed.sigmas) && !parsed.missingKeys.has('sigmas')) {
+    block.push({
+      rule: 'turbo-sigmas-missing',
+      message: 'The runtime doc says to select the Turbo\'s fixed sigma schedule with --sigmas qwen-image-2.1-turbo (an explicit comma list also works).',
+    });
+  }
+  if (spec.requiresSourceRef && !parsed.refImages.some(ref => hasValue(ref) && !ref.trim().startsWith('-'))) {
+    block.push({
+      rule: 'reference-missing',
+      message: 'This model decomposes a given image and needs a source image in every mode: pass -r or --ref-image with a file path.',
+    });
+  }
+  if (spec.layerCountFlag && parsed.qwenImageLayers !== undefined && parsePositiveInt(parsed.qwenImageLayers) === null) {
+    block.push({
+      rule: 'invalid-number',
+      message: `--qwen-image-layers must be a positive integer (got "${parsed.qwenImageLayers}").`,
     });
   }
 }
@@ -585,7 +707,7 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
           rule: 'size-unusual',
           message: `Size ${key} (${area} px) exceeds the model area range (max ${spec.sizeRange.maxArea} px).`,
         });
-      } else if (spec.buckets !== null && !spec.buckets.includes(key)) {
+      } else if (spec.buckets !== null && key !== spec.recipeDefaultSize && !spec.buckets.includes(key)) {
         warn.push({
           rule: 'size-unusual',
           message: `Size ${key} is outside the model's listed buckets (${spec.buckets.join(', ')}).`,
@@ -594,10 +716,10 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
     }
   }
 
-  if (spec.fps !== undefined && parsed.fps !== undefined && Number(parsed.fps) !== spec.fps) {
+  if (spec.fps !== undefined && parsePositiveInt(parsed.fps) !== null && Number(parsed.fps) !== spec.fps) {
     warn.push({
       rule: 'fps-unusual',
-      message: `--fps ${parsed.fps} differs from the maker's ${spec.fps} fps; the clip plays at a different speed and length than the model was trained for.`,
+      message: `--fps ${parsed.fps} differs from the maker's inference default of ${spec.fps} fps (sample_fps); the clip plays at a different speed and length than the maker's default.`,
     });
   }
 
@@ -628,7 +750,10 @@ function main(argv) {
   const warn = [];
 
   checkMissingValues(parsed, block);
+  checkEqualsForms(parsed, block);
   checkNumericFlags(parsed, block);
+  checkRequiredFiles(spec, parsed, block);
+  checkQwenInputs(spec, parsed, block);
   const hasSizeMultipleError = checkSizeMultiple(spec, parsed, block, warn);
   checkFrames(spec, parsed, block, warn);
   checkRequiredModelArgs(spec, parsed, block);

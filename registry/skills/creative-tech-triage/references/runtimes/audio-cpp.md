@@ -55,9 +55,41 @@ Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29;
 - The Q8_0 package is `ace_step_turbo_q8_0` (6.19 GB). The BF16 package (10.09 GB) is the one for the planner. It is not in the stack. [Hugging Face tree at the pinned revision]
 - Stable Audio 3 Small `q8_0` and 16-bit are both graded "Pass (drift)". [docs/gguf.md]
 - Voice Isolator: audio.cpp's GGUF packages come from `Etherll/voice-isolator-GGUF`, which is not an allowed source. The stack uses the package `voice_isolator_safetensors`, which pins the maker's two checkpoint files (`denoiser.safetensors` and `denoiser_realtime.safetensors`, 489 MB together) at the repository root of `inworld/voice-isolator`, so `fetch-stack` places them directly in the models folder (`media/models/sound`). `LICENSE` and `NOTICE` are left out because the Hub gives no SHA-256 for them; whether audio.cpp needs a sub-folder is **unverified**.
+- Parakeet-TDT 0.6B v3: the maker repository nvidia/parakeet-tdt-0.6b-v3 (revision 541d1f99c6b0c3cd0b11a95167540bb8edefd82b, read 2026-11-30) holds `model.safetensors` (2,508,311,120 bytes, F32), a `.nemo` file and a q8_0 GGUF made for another runtime (NeMo-Speech.cpp). The stack uses the mirror's converted files because the maker's GGUF is not shown to load in the pinned audio.cpp, the `.nemo` file is pickle-based (not pinned, because of the rule against pickle files), and audio.cpp's own docs at the v0.9.6 tag say it can load the safetensors file, but that has not been run here; it is 2.5 GB at F32 against the mirror's smaller converted files.
+- Phonon-2.5: Phonon-2.5 (25 languages) and Phonon-2.5-English exist at FermionResearch/Phonon-2.5 (revision 2af4bb8ccceb66a8ce06c4081bb968f1802c1e58, read 2026-11-30), in the maker's own formats (`.fsq` and `.bps.tar.zst`) that the pinned runtime has no model spec for. They are held until the runtime or the mirror supports them. Adding 2.5 would change which model the language pick chooses. audio.cpp v0.9.6 (2026-11-21) is the newest of 27 releases (GitHub API, all pages, read 2026-11-30). Its main branch at head dbbf1c35e602426c2a6809e6c0d21ebfc1975410 (2026-11-30) has no Phonon-2.5 model spec; the "Phonon 40M" packages added there belong to a different model, Gradium Phonon, a text-to-speech model.
+- Phonon-2 NOTICE file: at FermionResearch/Phonon-2 revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef the NOTICE file says the training audio includes CHiME-6, "distributed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC-BY-SA-4.0)", and SPGISpeech, "used under Kensho's public terms". The same text is in Phonon-2.5 at revision 2af4bb8ccceb66a8ce06c4081bb968f1802c1e58. Both were read 2026-11-30.
+- Qwen3-ASR comes in two sizes; the section "Qwen3-ASR, the 0.6B and 1.7B sizes" below says how the triage chooses between them.
 - The [Voice Isolator card](../models/voice-isolator.md) describes checkpoint modes, streaming latency and the listening hand-off.
 - The ACE-Step XL packages come from `CaptainArni/audio.cpp-gguf`: not allowed, left out.
 - The [Rakkase card](rakkase.md) documents a separate ACE-Step 1.5 Turbo runtime and why the triage does not offer it.
+
+## Qwen3-ASR, the 0.6B and 1.7B sizes
+
+Qwen3-ASR turns speech into text in 30 languages. The sound stack offers two sizes, both through audio.cpp, both Apache-2.0. The language list and the note about Chinese dialects are the same for both.
+
+### The two sizes
+
+| Model | Maker repository | Files in the stack | Memory needed (GiB) |
+|---|---|---|---|
+| Qwen3-ASR 0.6B | Qwen/Qwen3-ASR-0.6B (revision 5eb144179a02acc5e5ba31e748d22b0cf3e303b0, unchanged on 2026-11-30) | 16-bit 1.88 GB, Q8_0 1.15 GB | 3.19 and 2.34 |
+| Qwen3-ASR 1.7B | Qwen/Qwen3-ASR-1.7B (revision 7278e1e70fe206f11671096ffdd38061171dd6e5, read 2026-11-30, ungated, safetensors shards) | 16-bit 4.09 GB, Q8_0 2.47 GB | 5.76 and 3.88 |
+
+Memory needed is the file size x 1.25 + 1 GiB (see [fit rules](../fit-rules.md)). The files come from the mirror `audio-cpp/audio.cpp-gguf` at revision 260c7cdefe0c7508190235869deae079782dd5e4 (read 2026-11-30).
+
+### Which one the triage picks
+
+- The language pick comes first, where it fits. Phonon-2 is the pick for English or when no language is given, for both company and personal requests, with an upstream training data note on the option card and stack page. Parakeet-TDT 0.6B v3 is picked for the 25 European languages it covers, and Qwen3-ASR for every other language in the list.
+- Inside Qwen3-ASR the 1.7B model is tried first, but only where it fits on a graphics card or the Apple chip. On a machine that would run it only on the processor, the 0.6B model is picked as before. The stack marks this with the entry flag `goodFitOnly`.
+- Worked on the fixture machines: a 4 GB NVIDIA card runs the 1.7B Q8_0 file (3.88 of 4 GiB); 8 GB and 24 GB NVIDIA cards, a 16 GB Apple silicon Mac (10.4 GiB available) and an 8 GB AMD card through Vulkan run the 1.7B 16-bit file; a 16 GB machine without a graphics card keeps the 0.6B Q8_0 file on the processor.
+- Nothing has run on any machine, so every route is unverified. Speed is not measured for either size.
+
+### Repackaged copies are not newer versions
+
+Qwen/Qwen3-ASR-0.6B-hf and Qwen/Qwen3-ASR-1.7B-hf are repackagings of the same models for the Transformers library, not newer versions (read 2026-11-30). The mirror's 0.6B file was built from Qwen/Qwen3-ASR-0.6B (revision 5eb144179a02acc5e5ba31e748d22b0cf3e303b0, unchanged on 2026-11-30). The mirror's own card names Qwen/Qwen3-ASR-1.7B-hf as the base of its 1.7B file (read 2026-11-30). The stack names Qwen/Qwen3-ASR-1.7B as the maker and takes the licence from that repository's card.
+
+### Not pinned
+
+Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack does not pin.
 
 ## Release cadence
 
@@ -75,7 +107,7 @@ Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29;
 ## Unverified
 
 - Nothing in this stack has been run on any machine. Every route is "unverified on <machine class>" until a pilot runs it (O9).
-- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3 and Qwen3-ASR 0.6B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
+- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B and Qwen3-ASR 1.7B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
 - Whether the Windows CUDA archive needs the separate `cudart` archive. The README says yes; the Windows build guide says the package carries the DLLs.
 - Whether the prebuilt archives contain `audiocpp_model_manager`.
 - Whether hand-placed files (from `hf download`) load as well as manager-installed ones.

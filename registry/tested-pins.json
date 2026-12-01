@@ -2812,6 +2812,88 @@
       "status": "candidate"
     },
     {
+      "id": "hf-sound-qwen3-asr-1-7b-f16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf",
+        "bytes": 4087660800,
+        "sha256": "59baf62f2454a1b4d1d9ffed730dbf1d0bce28ed6fec30897de17f9d6d452fc3",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-asr-1-7b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN worker (Claude Sonnet 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30 at revision 260c7cdefe0c7508190235869deae079782dd5e4: Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf, 4087660800 bytes, lfs.oid 59baf62f2454a1b4d1d9ffed730dbf1d0bce28ed6fec30897de17f9d6d452fc3",
+          "Maker card licence Apache-2.0 at the pinned revision (Qwen/Qwen3-ASR-1.7B at 7278e1e70fe206f11671096ffdd38061171dd6e5, ungated, read 2026-11-30): https://huggingface.co/Qwen/Qwen3-ASR-1.7B/blob/7278e1e70fe206f11671096ffdd38061171dd6e5/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-asr-1-7b-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "bytes": 2473017600,
+        "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-asr-1-7b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-11-30",
+        "by": "Plan 053 Team PIN worker (Claude Sonnet 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hugging Face API tree read 2026-11-30 at revision 260c7cdefe0c7508190235869deae079782dd5e4: Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf, 2473017600 bytes, lfs.oid 3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+          "Maker card licence Apache-2.0 at the pinned revision (Qwen/Qwen3-ASR-1.7B at 7278e1e70fe206f11671096ffdd38061171dd6e5, ungated, read 2026-11-30): https://huggingface.co/Qwen/Qwen3-ASR-1.7B/blob/7278e1e70fe206f11671096ffdd38061171dd6e5/README.md",
+          "audio-cpp/audio.cpp-gguf is the allowed sound mirror and is ungated.",
+          "GGUF, no pickle file"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2026-12-30",
+      "status": "candidate"
+    },
+    {
       "id": "rakkase",
       "kind": "git-commit",
       "name": "alexturkey/rakkase",

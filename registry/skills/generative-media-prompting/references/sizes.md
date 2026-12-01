@@ -27,6 +27,8 @@ Map `image-creation`'s placement ratios (`feed` 4:5, `story` 9:16, `banner` 16:9
 | `chroma` | image | See the Numbers table of `models/chroma.md` |
 | `ernie-image` | image | See the Numbers table of `models/ernie-image.md` |
 | `longcat-image` | image | See the Numbers table of `models/longcat-image.md` |
+| `qwen-image-21` | image | See the Numbers table of `models/qwen-image-21.md` |
+| `qwen-image-layered` | image | See the Numbers table of `models/qwen-image-layered.md` |
 
 ## Sources
 

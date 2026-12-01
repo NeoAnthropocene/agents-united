@@ -381,17 +381,23 @@ describe('check-params.mjs block rules and mode inference', () => {
     expect(dashNeg.block).toEqual([]);
   });
 
-  it('handles --flag=value syntax and hyphenated Wan filenames', () => {
+  it('blocks --flag=value tokens (the pinned CLI matches whole option tokens) and handles hyphenated Wan filenames', () => {
     const eqBad = checkModel('wan21-1-3b', [
-      '--mode=vid_gen', '--width=832', '--height=480', '--video-frames=80', '--fps=16',
+      '-M', 'vid_gen', '--width=832', '--height=480', '--video-frames=80', '--fps=16',
     ]);
     expect(eqBad.status).toBe(1);
-    expect(eqBad.block).toContain('frames-rule');
-    expect(eqBad.block).not.toContain('video-mode-missing');
+    expect(eqBad.block).toContain('option-equals-form');
+    expect(eqBad.parsed!.block.filter(item => item.rule === 'option-equals-form')[0]!.message).toMatch(/next argument/);
 
+    const qwenEq = checkModel('qwen-image-edit', [
+      '-p', 'Replace the sign', '-r', 'in.png', '-W', '1328', '-H', '1328', '--model-args=qwen_image_zero_cond_t=true',
+    ], 'edit-single');
+    expect(qwenEq.block).toContain('option-equals-form');
+
+    // A value that contains "=" after a flag is not an option token and passes.
     const qwenOk = checkModel('qwen-image-edit', [
-      '-p', 'Replace the sign', '-r', 'in.png', '--width=1328', '--height=1328',
-      '--model-args=foo=1,qwen_image_zero_cond_t=true',
+      '-p', 'Replace the sign', '-r', 'in.png', '-W', '1328', '-H', '1328',
+      '--model-args', 'foo=1,qwen_image_zero_cond_t=true',
     ]);
     expect(qwenOk.status).toBe(0);
     expect(qwenOk.block).toEqual([]);
@@ -448,8 +454,20 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   chroma: { card: 'chroma', extra: [] },
   'ernie-image': { card: 'ernie-image', extra: [] },
   'longcat-image': { card: 'longcat-image', extra: [] },
+  'qwen-image-21': {
+    card: 'qwen-image-21', mode: 't2i',
+    extra: ['--diffusion-model', 'qwen-base.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'qwen-vae.safetensors'],
+  },
+  'qwen-image-21-turbo': {
+    card: 'qwen-image-21-turbo', mode: 't2i',
+    extra: ['--diffusion-model', 'qwen-turbo.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'qwen-vae.safetensors', '--sigmas', 'qwen-image-2.1-turbo'],
+  },
+  'qwen-image-layered': {
+    card: 'qwen-image-layered', mode: 'edit-single',
+    extra: ['--diffusion-model', 'qwen-layered.gguf', '--llm', 'qwen-vl.gguf', '--vae', 'layered-vae.safetensors', '-r', 'in.png'],
+  },
   // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
-  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf'] },
+  'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf', '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors'] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -503,6 +521,9 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     const recipe = recipes().find(item => item.id === id)!;
     const { card, mode, extra } = RECIPE_TO_CARD[id]!;
     const result = checkModel(card, [...recipeArgs(recipe), ...extra], mode);
+    // An unknown id exits 2 with an empty block list: assert the exit status and the id the checker parsed.
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.parsed?.model, result.stderr).toBe(card);
     expect(result.block, result.stdout).toEqual([]);
   });
 
@@ -512,6 +533,44 @@ describe('check-params.mjs against the pinned runtime recipes (master-1117-0d71f
     const { card } = RECIPE_TO_CARD[id]!;
     expect(checkModel(card, recipeArgs(recipe)).warn).toEqual([]);
     expect(checkModel(card, [...recipeArgs(recipe), '-n', 'blurry, low quality']).warn).not.toContain('negative-ignored');
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo', 'qwen-image-layered'])('accepts %s recipe defaults without warnings and applies guidance-dependent negative warnings', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    const args = [...recipeArgs(recipe), ...extra];
+    const defaults = checkModel(card, args, mode);
+    expect(defaults.status, defaults.stderr).toBe(0);
+    expect(defaults.block).toEqual([]);
+    expect(defaults.warn).toEqual([]);
+
+    const negative = checkModel(card, [...args, '-n', 'blurry'], mode);
+    expect(negative.warn).toEqual(recipe.defaults.cfg_scale === 1 ? ['negative-ignored'] : []);
+
+    const guidedArgs = [...recipeArgs({ ...recipe, defaults: { ...recipe.defaults, cfg_scale: 6 } }), ...extra];
+    expect(checkModel(card, [...guidedArgs, '-n', 'blurry'], mode).warn).toEqual([]);
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('warns only on aligned sizes outside the %s maker list and recipe default', id => {
+    const recipe = recipes().find(item => item.id === id)!;
+    const { card, mode, extra } = RECIPE_TO_CARD[id]!;
+    const offList = checkModel(card, [...recipeArgs(recipe, { width: 1056 }), ...extra], mode);
+    expect(offList.status, offList.stderr).toBe(0);
+    expect(offList.block).toEqual([]);
+    expect(offList.warn).toEqual(['size-unusual']);
+
+    const listed = checkModel(card, ['-p', 'a lighthouse', '-W', '2400', '-H', '1792', ...extra], mode);
+    expect(listed.status, listed.stderr).toBe(0);
+    expect(listed.block).toEqual([]);
+    expect(listed.warn).toEqual([]);
+  });
+
+  it('accepts custom Layered dimensions without a multiple or bucket warning', () => {
+    const { card, mode, extra } = RECIPE_TO_CARD['qwen-image-layered']!;
+    const odd = checkModel(card, ['-p', 'a lighthouse', '-W', '641', '-H', '799', ...extra], mode);
+    expect(odd.status, odd.stderr).toBe(0);
+    expect(odd.block).toEqual([]);
+    expect(odd.warn).toEqual([]);
   });
 
   // Codex review: every maker-listed ERNIE-Image size passes with no block and no warning.
@@ -587,7 +646,7 @@ describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
   const run = (size: string, frames: string, fps = '24', more: string[] = [], mode = 't2v') => {
     const [width, height] = size.split('x');
     const result = checkModel('wan22-ti2v-5b', ['-M', 'vid_gen', '-p', 'a lighthouse at dusk', '--diffusion-model', 'wan2.2_ti2v_5B.gguf',
-      '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
+      '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors', '-W', width!, '-H', height!, '--video-frames', frames, '--fps', fps, ...more], mode);
     // An unknown id exits 2 with empty lists; no assertion below may pass on that.
     expect(result.parsed, result.stderr).not.toBeNull();
     return result;
@@ -623,9 +682,138 @@ describe('check-params.mjs: Wan 2.2 TI2V-5B', () => {
     expect(i2v.block, i2v.stdout).toEqual([]);
   });
 
+  describe('model files (pinned common.cpp validate and the recipe slots)', () => {
+    const base = ['-M', 'vid_gen', '-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24'];
+    const files = { model: ['--diffusion-model', 'd.gguf'], t5: ['--t5xxl', 'umt5.gguf'], vae: ['--vae', 'v.safetensors'] };
+    it('passes with the diffusion model, --t5xxl and --vae', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5, ...files.vae]);
+      expect(r.status, r.stdout).toBe(0);
+      expect(r.block).toEqual([]);
+    });
+    it('passes with the full model via -m or --model in place of --diffusion-model, and --tae or --taesd in place of --vae', () => {
+      for (const model of [['-m', 'full.gguf'], ['--model', 'full.gguf']]) {
+        expect(checkModel('wan22-ti2v-5b', [...base, ...model, ...files.t5, ...files.vae]).block).toEqual([]);
+      }
+      for (const tae of [['--tae', 't.safetensors'], ['--taesd', 't.safetensors']]) {
+        expect(checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5, ...tae]).block).toEqual([]);
+      }
+    });
+    it('blocks a missing diffusion model (neither --diffusion-model nor -m/--model)', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.t5, ...files.vae]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['diffusion-model-missing']);
+    });
+    it('blocks a missing --t5xxl', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.vae]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['t5xxl-missing']);
+    });
+    it('blocks a missing --vae with no --tae', () => {
+      const r = checkModel('wan22-ti2v-5b', [...base, ...files.model, ...files.t5]);
+      expect(r.status).toBe(1);
+      expect(r.block).toEqual(['vae-missing']);
+    });
+    it('leaves other model ids unchanged: Wan 2.1 asks for none of these files', () => {
+      const r = checkModel('wan21-1-3b', ['-M', 'vid_gen', '-p', 'x', '-W', '832', '-H', '480', '--video-frames', '81', '--fps', '16']);
+      expect(r.block).toEqual([]);
+    });
+  });
+
+  it('gives no fps-unusual for an fps that is not a positive integer (invalid-number already blocks)', () => {
+    const r = run('1280x704', '121', 'banana');
+    expect(r.block).toContain('invalid-number');
+    expect(r.warn).not.toContain('fps-unusual');
+  });
+
   it('still requires -M vid_gen', () => {
     const result = checkModel('wan22-ti2v-5b', ['-p', 'x', '-W', '1280', '-H', '704', '--video-frames', '121', '--fps', '24']);
     expect(result.status).toBe(1);
     expect(result.block).toContain('video-mode-missing');
+  });
+});
+
+describe('check-params.mjs on the Qwen-Image 2.1 and Layered required inputs (PRM-2 batch 2 review)', () => {
+  const dm = ['--diffusion-model', 'qwen.gguf'];
+  const llm = ['--llm', 'qwen-vl.gguf'];
+  const vae = ['--vae', 'qwen-vae.safetensors'];
+  const sigmas = ['--sigmas', 'qwen-image-2.1-turbo'];
+  const base = ['-p', 'a lighthouse', '-W', '1024', '-H', '1024'];
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('%s passes with --tae in place of --vae, and -m in place of --diffusion-model', id => {
+    const extra = id === 'qwen-image-21-turbo' ? sigmas : [];
+    expect(checkModel(id, [...base, ...dm, ...llm, '--tae', 'taesd.safetensors', ...extra], 't2i').block).toEqual([]);
+    expect(checkModel(id, [...base, '-m', 'qwen.gguf', ...llm, ...vae, ...extra], 't2i').block).toEqual([]);
+  });
+
+  it.each(['qwen-image-21', 'qwen-image-21-turbo'])('%s blocks a missing diffusion model, a missing --llm and a missing --vae each on its own', id => {
+    const extra = id === 'qwen-image-21-turbo' ? sigmas : [];
+    expect(checkModel(id, [...base, ...llm, ...vae, ...extra], 't2i').block).toEqual(['diffusion-model-missing']);
+    expect(checkModel(id, [...base, ...dm, ...vae, ...extra], 't2i').block).toEqual(['llm-missing']);
+    expect(checkModel(id, [...base, ...dm, ...llm, ...extra], 't2i').block).toEqual(['vae-missing']);
+  });
+
+  it('qwen-image-layered blocks a missing diffusion model, a missing --llm and a missing --vae each on its own', () => {
+    const ref = ['-r', 'in.png'];
+    expect(checkModel('qwen-image-layered', [...base, ...llm, ...vae, ...ref], 'edit-single').block).toEqual(['diffusion-model-missing']);
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...vae, ...ref], 'edit-single').block).toEqual(['llm-missing']);
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...llm, ...ref], 'edit-single').block).toEqual(['vae-missing']);
+    // Layered lists the dedicated VAE slot only: --tae does not stand in for it.
+    expect(checkModel('qwen-image-layered', [...base, ...dm, ...llm, '--tae', 't.safetensors', ...ref], 'edit-single').block).toEqual(['vae-missing']);
+  });
+
+  describe('qwen-image-layered source image', () => {
+    const files = [...dm, ...llm, ...vae];
+    it('blocks --mode transparent-rgba with -i only', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-i', 'in.png'], 'transparent-rgba').block).toEqual(['reference-missing']);
+    });
+    it('blocks with no --mode and no -r (the mode would be inferred as i2i)', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-i', 'in.png']).block).toEqual(['reference-missing']);
+      expect(checkModel('qwen-image-layered', [...base, ...files]).block).toEqual(['reference-missing']);
+    });
+    it('blocks -r whose value is the next flag', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-r', '--steps', '8'], 'edit-single').block).toContain('reference-missing');
+    });
+    it('passes with -r or --ref-image and a real path, in any mode', () => {
+      expect(checkModel('qwen-image-layered', [...base, ...files, '-r', 'in.png']).block).toEqual([]);
+      expect(checkModel('qwen-image-layered', [...base, ...files, '--ref-image', 'in.png'], 'transparent-rgba').block).toEqual([]);
+    });
+  });
+
+  describe('schedules and counts', () => {
+    const t2 = [...base, ...dm, ...llm, ...vae];
+    it('blocks qwen-image-21-turbo without --sigmas, naming the preset', () => {
+      const r = checkModel('qwen-image-21-turbo', [...t2, '--steps', '8'], 't2i');
+      expect(r.block).toEqual(['turbo-sigmas-missing']);
+      expect(r.parsed?.block[0]?.message).toContain('--sigmas qwen-image-2.1-turbo');
+    });
+    it('accepts the preset or an explicit comma list on qwen-image-21-turbo', () => {
+      expect(checkModel('qwen-image-21-turbo', [...t2, ...sigmas], 't2i').block).toEqual([]);
+      expect(checkModel('qwen-image-21-turbo', [...t2, '--sigmas', '1.0,0.9,0.5,0.0'], 't2i').block).toEqual([]);
+    });
+    it('does not ask qwen-image-21 for --sigmas', () => {
+      expect(checkModel('qwen-image-21', t2, 't2i').block).toEqual([]);
+    });
+    it('blocks a --qwen-image-layers that is not a positive integer, and accepts one that is', () => {
+      const lay = [...base, ...dm, ...llm, ...vae, '-r', 'in.png'];
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', 'abc'], 'edit-single').block).toEqual(['invalid-number']);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '0'], 'edit-single').block).toEqual(['invalid-number']);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '4'], 'edit-single').block).toEqual([]);
+      expect(checkModel('qwen-image-layered', [...lay, '--qwen-image-layers', '4'], 'edit-single').warn).toEqual([]);
+    });
+  });
+
+  describe('qwen-image-21 maker sizes', () => {
+    const files = [...dm, ...llm, ...vae];
+    it.each(['2048x2048', '2400x1792', '1792x2400', '2528x1696', '1696x2528', '2752x1536', '1536x2752'])('gives no size-unusual for the maker size %s', size => {
+      const [w, h] = size.split('x');
+      const r = checkModel('qwen-image-21', ['-p', 'a lighthouse', '-W', w!, '-H', h!, ...files], 't2i');
+      expect(r.block, r.stdout).toEqual([]);
+      expect(r.warn, r.stdout).toEqual([]);
+    });
+    it('warns size-unusual for a size on the multiple but off the list', () => {
+      const r = checkModel('qwen-image-21', ['-p', 'a lighthouse', '-W', '2400', '-H', '1824', ...files], 't2i');
+      expect(r.block).toEqual([]);
+      expect(r.warn).toEqual(['size-unusual']);
+    });
   });
 });

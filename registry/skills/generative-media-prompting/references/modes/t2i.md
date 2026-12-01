@@ -1,7 +1,7 @@
 # Text-to-image (`t2i`)
 
 Use when: generating a new image from a text prompt with no input image.
-Cards that support it: [z-image-turbo](../models/z-image-turbo.md), [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image](../models/qwen-image.md), [sdxl](../models/sdxl.md), [chroma](../models/chroma.md), [ernie-image](../models/ernie-image.md), [longcat-image](../models/longcat-image.md).
+Cards that support it: [z-image-turbo](../models/z-image-turbo.md), [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image](../models/qwen-image.md), [sdxl](../models/sdxl.md), [chroma](../models/chroma.md), [ernie-image](../models/ernie-image.md), [longcat-image](../models/longcat-image.md), [qwen-image-21](../models/qwen-image-21.md).
 
 ## How to phrase it
 - Match the text encoder: tag lists for CLIP on `sdxl`; full natural-language sentences for LLM or VL encoders on `z-image-turbo`, `flux2-klein-4b`, `qwen-image`, `chroma`, `ernie-image` and `longcat-image` (see the model's card).
