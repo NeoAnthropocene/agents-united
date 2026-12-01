@@ -30,6 +30,7 @@ interface CheckOutput {
 }
 
 interface StackEntry {
+  runtime?: string;
   id: string;
   option: string;
   flags?: Record<string, string>;
@@ -62,7 +63,8 @@ function checkModel(model: string, sdArgs: string[], mode?: string) {
 
 describe('check-params.mjs against Option A image stack entries', () => {
   const stack = JSON.parse(fs.readFileSync(IMAGE_STACK, 'utf8')) as { entries: StackEntry[] };
-  const optionA = stack.entries.filter(entry => entry.option === 'A');
+  // mflux entries name the same prompt cards but take no stable-diffusion.cpp command line.
+  const optionA = stack.entries.filter(entry => entry.option === 'A' && entry.runtime !== 'mflux');
 
   it('finds both Option A image entries', () => {
     expect(optionA.map(entry => entry.id)).toEqual(['image.a.z-image-turbo', 'image.a.flux2-klein-4b']);

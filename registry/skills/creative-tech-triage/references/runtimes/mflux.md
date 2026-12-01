@@ -79,3 +79,7 @@ Before these can be offered:
 - Use plain wording, without internal identifiers, in fetch refusal texts.
 
 Nothing was run on a Mac; no model files or wheel were downloaded or run. Initial load, peak memory, quantization and inference speed on Apple silicon are unverified. Every fit and speed figure is a heuristic.
+
+## Prompt cards
+
+The two mflux entries name the prompt cards of the same models, generative-media-prompting/references/models/z-image-turbo.md and flux2-klein-4b.md. Those cards carry the prompt rules for each model. The runtime flags written on them are stable-diffusion.cpp's, not mflux's.

@@ -532,7 +532,8 @@
         "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob 417d038a63fa3de29cfde265caedae14d1a58d92. Nothing was run on a Mac.",
         "readOn": "2026-12-01"
       },
-      "pilots": []
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md"
     },
     {
       "id": "image.a.mflux-flux2-klein-4b",
@@ -622,7 +623,8 @@
         "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob ddaf69808214a44fdd26d3785b66c1367c78277a and tokenizer/chat_template.jinja blob 01be9b307daa2d425f7c168c9fb145a286e0afb4. Nothing was run on a Mac.",
         "readOn": "2026-12-01"
       },
-      "pilots": []
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/flux2-klein-4b.md"
     }
   ],
   "notes": [
