@@ -54,7 +54,7 @@ Official documentation retrieved **2026-10-24**; authored 2026-10-25. These are 
 - Hosted MCP address: `https://cloud.comfy.org/mcp`. Use the server name `comfy-cloud` for triage.
 - Auth/setup: add the remote HTTP server and sign in with the user's Comfy account through OAuth.
 - Capability: run image and video workflows. Check which workflows the connected tools offer before submitting a job.
-- Account/billing: new users who sign up with Google or GitHub get 5 free Standard runs, then need a paid plan. Running a workflow spends credits on active GPU time and Partner Nodes. No balance tool was found in the documentation read.
+- Account/billing: new users who sign up with Google or GitHub get 5 free Standard runs, then need a paid plan. Running a workflow spends credits on active GPU time and Partner Nodes. The docs list `get_billing_status` (credit balance, tier and billing link), but it is off by default and hidden until billing reconciliation ships, so most connections will not expose it. For spend, the docs point to `get_usage_report` or `get_billing_activity`; read a balance through `get_billing_status` only when the connected server exposes it.
 - Sources: [Comfy MCP documentation](https://docs.comfy.org/agent-tools/mcp), [Comfy Cloud pricing](https://comfy.org/pricing/).
 
 ## Dated costs (read 2026-12-01)
@@ -81,9 +81,9 @@ Use the price for the selected route and billing account. When figures are older
 | Plan or use | Price and unit | Source |
 |---|---|---|
 | Free Tier | USD 0/month for 8,000 credits/month. | <https://fish.audio/plan/> |
-| Plus | USD 15/month for 250,000 credits/month. First-year offer USD 5.50/month billed at USD 66 annually. Commercial use allowed. | <https://fish.audio/plan/> |
-| Pro | USD 100/month for 2,000,000 credits/month. First-year offer USD 37.50/month billed at USD 450 annually. | <https://fish.audio/plan/> |
-| drama-3 API | USD 50 per million UTF-8 bytes. The USD 10 launch price ended 2026-11-30. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
+| Plus | USD 15/month for 250,000 credits/month; first-year 50% off offer shown on 2026-12-01: USD 5.50/month billed at USD 66 annually. Commercial use allowed. | <https://fish.audio/plan/> |
+| Pro | USD 100/month for 2,000,000 credits/month; first-year 50% off offer shown on 2026-12-01: USD 37.50/month billed at USD 450 annually. | <https://fish.audio/plan/> |
+| drama-3 API | List price USD 50 per million UTF-8 bytes. The USD 10 launch price ended 2026-12-01 at 08:00 UTC. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
 | s2.1-pro API | USD 15 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
 | s2.1-pro-free API | USD 0 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
 | s2-pro API | USD 15 per million UTF-8 bytes. | <https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits> |
@@ -135,7 +135,7 @@ Image services have their own [dated price table](../../image-generation/referen
 - Kling consumer plans and credit packs.
 - Higgsfield credits per video. The charge depends on the selected model.
 - Fish Audio and Kie balance endpoints.
-- Any Comfy Cloud balance tool or endpoint.
+- Whether a particular connected Comfy Cloud server exposes the documented `get_billing_status` tool.
 
 ## Shared exit and fallback
 

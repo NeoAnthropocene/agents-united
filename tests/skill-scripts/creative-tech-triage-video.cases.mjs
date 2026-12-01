@@ -337,7 +337,8 @@ test('option B names the hosted services and says what is sent; option D is comp
   const { result } = await run(t, 'nvidia-8', T2V);
   const b = result.options.find(o => o.letter === 'B');
   assert.match(b.description, /^Higgsfield for video from a text prompt, Kling for video from a text prompt and Comfy Cloud for video from a text prompt work on their own servers, so your prompt and any input image are sent to them and you pay them per use;/);
-  assert.doesNotMatch(b.description.split(';')[0], /sound|audio/);
+  assert.match(b.description, /without native audio/);
+  assert.doesNotMatch(b.description.replace('without native audio', ''), /\b(?:sound|audio)\b/i);
   assert.deepEqual(b.services.map(s => s.server), ['higgsfield', 'klingai', 'comfy-cloud']);
   const d = result.options.find(o => o.letter === 'D');
   assert.match(d.description, /Quality: composed motion, not photoreal footage/);

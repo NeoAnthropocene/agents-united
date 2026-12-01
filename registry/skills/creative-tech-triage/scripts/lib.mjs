@@ -30,6 +30,17 @@ export const NEEDS_BY_MODALITY = {
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
+/** Read-only API balance profiles; stack data may name a credential but cannot redefine a request or its fields. */
+export const BALANCE_PROFILES = Object.freeze({
+  elevenlabs: Object.freeze({
+    method: 'GET',
+    url: 'https://api.elevenlabs.io/v1/user/subscription',
+    keyHeader: 'xi-api-key',
+    fields: Object.freeze({ used: 'character_count', limit: 'character_limit', reset: 'next_character_count_reset_unix' }),
+    source: 'https://elevenlabs.io/docs/api-reference/user/subscription/get',
+    unit: 'characters',
+  }),
+});
 /** D26: pickle formats are never pinned or fetched (the one exception, TripoSR, belongs to the 3D stack and is not allowed here). */
 export const PICKLE_RE = /(\.(ckpt|pt|pth|pkl|pickle)|(^|\/)pytorch_model[^/]*\.bin)$/i;
 /** Runtime archives the fetch unpacks; anything else is refused before a download. */
@@ -261,15 +272,19 @@ function httpsOnHost(value, host) {
 /** A stack can describe the request, but cannot choose where a provider credential may be sent. */
 function validateBalance(entry, bad) {
   const b = entry.balance;
-  if (entry.option !== 'B' || entry.server !== 'elevenlabs' || !isObject(b) || b.method !== 'GET'
-    || b.keyEnv !== 'ELEVENLABS_API_KEY' || b.keyHeader !== 'xi-api-key'
-    || !httpsOnHost(b.url, 'api.elevenlabs.io') || !httpsOnHost(b.source, 'elevenlabs.io') || !isValidDate(b.readOn)) {
+  const profile = Object.hasOwn(BALANCE_PROFILES, entry.server) ? BALANCE_PROFILES[entry.server] : null;
+  const keyEnvMatch = typeof b?.keyEnv === 'string' ? /^[A-Z][A-Z0-9_]*_API_KEY$/.exec(b.keyEnv) : null;
+  if (entry.option !== 'B' || !profile || !isObject(b)
+    || Object.keys(b).sort().join(',') !== 'fields,keyEnv,keyHeader,method,readOn,source,url'
+    || b.method !== profile.method || b.url !== profile.url || b.keyHeader !== profile.keyHeader
+    || !keyEnvMatch || keyEnvMatch[0] !== b.keyEnv
+    || b.source !== profile.source || !isValidDate(b.readOn)) {
     bad(`entry ${entry.id}: invalid balance provider, request, credential or dated source`);
     return;
   }
-  if (!isObject(b.fields) || !['used', 'limit', 'reset'].every(field =>
-    typeof b.fields[field] === 'string' && /^[a-z][a-z0-9_]*$/i.test(b.fields[field]))) {
-    bad(`entry ${entry.id}: balance fields must name the used, limit and reset properties`);
+  if (!isObject(b.fields) || Object.keys(b.fields).sort().join(',') !== 'limit,reset,used'
+    || ['used', 'limit', 'reset'].some(field => b.fields[field] !== profile.fields[field])) {
+    bad(`entry ${entry.id}: balance fields do not match a known provider profile`);
   }
 }
 

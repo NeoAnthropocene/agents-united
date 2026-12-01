@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
@@ -258,7 +258,7 @@ function cardB({ stack, needs, connected, balances, today }) {
   };
   card.description = `${[
     serviceSentence(shownServices, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound),
-    available ? 'already connected' : `first step: ${steps[0] ?? 'connect the service'}`,
+    available ? 'already connected' : `first step${steps.length > 1 ? 's' : ''}: ${steps.join('; ') || 'connect the service'}`,
     costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
   ].filter(Boolean).join('; ')}.`;
   return card;
@@ -570,6 +570,8 @@ export async function runCli(argv, deps) {
     const parts = /^([^=]+)=(-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)$/.exec(assignment);
     const service = parts && stack.stack.entries.find(e => e.id === parts[1] && e.option === 'B');
     if (!service || !/^[\p{L}]+(?:[ -][\p{L}]+)*$/u.test(unit)) return usage('--balance needs an option B entryId=<amount> and a unit');
+    const amount = Number(parts[2].replace(/,/g, ''));
+    if (!Number.isFinite(amount) || amount < 0 || parts[2].startsWith('-')) return usage('--balance amount must be a finite non-negative number');
     if (balances.has(service.id)) return usage('give one balance per service');
     balances.set(service.id, `${parts[2]} ${unit}`);
   }
@@ -603,8 +605,11 @@ async function runBalance(rest, deps) {
   const entry = readers.find(e => e.id === opts.entry);
   if (!entry) return refuse(`Entries with a balance reader: ${readers.map(e => e.id).join(', ') || 'none'}`);
   const { method, url, keyHeader, keyEnv, fields } = entry.balance;
+  const profile = BALANCE_PROFILES[entry.server];
   const key = deps.env[keyEnv];
   if (!key) return fail(`the balance could not be read: ${keyEnv} is missing`);
+  const visibleKey = typeof key === 'string' ? /^[\x21-\x7e]+$/.exec(key) : null;
+  if (!visibleKey || visibleKey[0] !== key) return fail('the balance could not be read: API key contains unsupported characters');
   const unread = () => fail('the balance could not be read');
   try {
     const response = await deps.fetch(url, { method, headers: { [keyHeader]: key }, redirect: 'error', signal: AbortSignal.timeout(10000) });
@@ -616,7 +621,8 @@ async function runBalance(rest, deps) {
     const reset = data[fields.reset];
     if (reset != null && (!Number.isSafeInteger(reset) || reset < 0)) return unread();
     const date = reset == null ? '' : `, resets ${new Date(reset * 1000).toISOString().slice(0, 10)}`;
-    return { code: 0, out: `${entry.label}: ${limit - used} of ${limit} left${date}\n`, err: '' };
+    const remaining = used > limit ? `${used - limit} ${profile.unit} over the limit` : `${limit - used} ${profile.unit} left`;
+    return { code: 0, out: `${entry.label}: ${remaining}${date}\n`, err: '' };
   } catch {
     // Transport and parser messages may quote request headers or provider response bodies.
     return unread();

@@ -46,6 +46,13 @@ test('the dated reference has per-service sources, the Comfy Cloud card and the 
   assert.match(costs, /Not read/);
   assert.match(costs, /90 days/);
   assert.match(costs, /image-generation\/references\/providers.md/);
+  assert.match(page, /first-year 50% off offer shown on 2026-12-01/);
+  assert.match(page, /ended 2026-12-01 at 08:00 UTC/);
+  assert.match(page, /\| Plus \| USD 15\/month[^|]*first-year 50% off offer shown on 2026-12-01: USD 5\.50\/month billed at USD 66 annually/);
+  assert.match(page, /\| Pro \| USD 100\/month[^|]*first-year 50% off offer shown on 2026-12-01: USD 37\.50\/month billed at USD 450 annually/);
+  assert.match(page, /\| drama-3 API \| List price USD 50 per million UTF-8 bytes\. The USD 10 launch price ended 2026-12-01 at 08:00 UTC/);
+  assert.match(page, /get_billing_status.*off by default and hidden until billing reconciliation ships, so most connections will not expose it/);
+  assert.match(page, /get_usage_report.*get_billing_activity`?; read a balance through `get_billing_status` only when the connected server exposes it/);
 });
 
 test('each shipped B has a dated cost or image price reference, and only ElevenLabs has a balance reader', () => {
@@ -60,9 +67,15 @@ test('each shipped B has a dated cost or image price reference, and only ElevenL
       const comfy = stack.entries.find(e => e.id === modality + '.b.comfy-cloud');
       assert.equal(comfy.label, 'Comfy Cloud');
       assert.match(comfy.connectStep, /https:\/\/cloud\.comfy\.org\/mcp/);
+      assert.equal(comfy.costNote, 'Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing)');
       assert.deepEqual(comfy.tasks, modality === 'image' ? ['image', 'image-edit'] : ['text-to-video', 'image-to-video']);
     }
   }
+  const soundStack = readJson(sound);
+  assert.equal(soundStack.entries.find(e => e.id === eleven).costNote,
+    'Starter USD 6 a month for 30k credits (elevenlabs.io/pricing); API: text to speech USD 0.08 per 1,000 characters, music USD 0.15 per minute, sound effects USD 0.12 per minute (elevenlabs.io/pricing/api); read 2026-12-01');
+  assert.equal(soundStack.entries.find(e => e.id === fish).costNote,
+    'Plus USD 15 a month for 250,000 credits (fish.audio/plan); API s2.1-pro USD 15 per million UTF-8 bytes (docs.fish.audio pricing page); read 2026-12-01');
   assert.deepEqual(readers, [eleven]);
 });
 
@@ -76,7 +89,7 @@ test('the question pairs each connected service with its own price and balance, 
   const partial = question(await runCli([...args, ...values.slice(0, 3)], deps));
   assert.match(partial, /Fish Audio: Plus USD 15[^]*?the balance could not be read/);
   const priced = question(await runCli([...options, ...values.slice(0, 3)], deps));
-  assert.match(priced, /first step:.*you have 12,345 characters left/);
+  assert.match(priced, /first steps?:.*you have 12,345 characters left/);
   assert.doesNotMatch(question(await runCli(options, deps)), /balance could not be read|you have/);
   const saved = await runCli([...args, ...values, '--out', 'options.json'], deps);
   assert.equal(saved.code, 2);
@@ -84,9 +97,13 @@ test('the question pairs each connected service with its own price and balance, 
   assert.equal(calls.fetch.length, 0);
 });
 
-test('invalid balances and unknown entry ids are usage errors', async t => {
+test('invalid balances, negative or non-finite amounts, and non-option-B entries are usage errors', async t => {
   const { deps } = readOnly(t);
-  for (const args of [[eleven + '=many', 'credits'], [eleven + '=10'], ['unknown=10', 'credits']]) {
+  for (const args of [
+    [eleven + '=many', 'credits'], [eleven + '=10'], ['unknown=10', 'credits'],
+    [fish + '=-1', 'credits'], [fish + '=-0', 'credits'], [fish + '=' + '9'.repeat(400), 'credits'],
+    ['sound.c.music-skill=10', 'credits'], ['image.b.comfy-cloud=10', 'credits'],
+  ]) {
     assert.equal((await runCli([...options, '--connected', 'elevenlabs', '--balance', ...args], deps)).code, 2);
   }
 });
@@ -104,14 +121,19 @@ test('the price warning starts on the 91st day and preserves the read date', asy
   assert.match(question(image), /Seedream last read 2026-10-09.*check the provider's page/);
 });
 
-test('the balance command makes one authenticated GET, reports remaining characters and the optional UTC reset', async t => {
-  for (const reset of [null, 1798761600]) {
+test('the balance command makes one authenticated GET, reports character units, zero and over-limit usage', async t => {
+  for (const { used, expected, reset } of [
+    { used: 7, expected: '5 characters left', reset: null },
+    { used: 7, expected: '5 characters left', reset: 1798761600 },
+    { used: 12, expected: '0 characters left', reset: null },
+    { used: 14, expected: '2 characters over the limit', reset: null },
+  ]) {
     const { deps, calls } = readOnly(t, { env: { ELEVENLABS_API_KEY: fakeKey }, fetch: async () => ({
-      ok: true, json: async () => ({ character_count: 7, character_limit: 12, next_character_count_reset_unix: reset }),
+      ok: true, json: async () => ({ character_count: used, character_limit: 12, next_character_count_reset_unix: reset }),
     }) });
     const run = await runCli(balance, deps);
     assert.equal(run.code, 0, run.err);
-    assert.match(run.out, /^ElevenLabs \(online service\): 5 of 12 left/);
+    assert.match(run.out, new RegExp(`^ElevenLabs \\(online service\\): ${expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     assert.equal(run.out.includes('2027-01-01'), reset !== null);
     assert.ok(!(run.out + run.err).includes(fakeKey));
     assert.equal(calls.fetch.length, 1);
@@ -120,6 +142,17 @@ test('the balance command makes one authenticated GET, reports remaining charact
     assert.equal(request.method, 'GET');
     assert.equal(request.headers['xi-api-key'], fakeKey);
     assert.equal(request.redirect, 'error');
+  }
+});
+
+test('the balance reader refuses credentials outside visible ASCII before fetching and never echoes them', async t => {
+  for (const key of [fakeKey + '\n', fakeKey + ' ', fakeKey + 'é']) {
+    const { deps, calls } = readOnly(t, { env: { ELEVENLABS_API_KEY: key } });
+    const run = await runCli(balance, deps);
+    assert.equal(run.code, 1);
+    assert.equal(calls.fetch.length, 0);
+    assert.ok(!(run.out + run.err).includes(key));
+    assert.ok(!(run.out + run.err).includes(fakeKey));
   }
 });
 
@@ -157,15 +190,22 @@ test('stack validation ties the read-only request and credential to the provider
   for (const change of [
     e => { e.option = 'D'; }, e => { e.balance.method = 'POST'; },
     e => { e.balance.url = 'http://api.elevenlabs.io/v1/user/subscription'; },
+    e => { e.balance.url = 'https://api.elevenlabs.io/v1/user/subscription?include=secret'; },
     e => { e.balance.url = 'blob:https://api.elevenlabs.io/test'; },
     e => { e.balance.url = 'https://api.elevenlabs.io.example.com/'; },
     e => { e.balance.url = 'https://name@api.elevenlabs.io/'; },
-    e => { e.balance.keyEnv = 'ANOTHER_API_KEY'; }, e => { e.balance.keyHeader = ''; },
+    e => { e.balance.keyEnv = 'PATH'; }, e => { e.balance.keyEnv = 'ELEVENLABS_API_KEY\n'; },
+    e => { e.balance.keyEnv = ['ELEVENLABS_API_KEY']; }, e => { e.balance.keyHeader = ''; },
     e => { delete e.balance.fields.used; }, e => { e.balance.fields.limit = []; },
+    e => { e.balance.fields.used = 'character_limit'; },
+    e => { e.balance.fields.reset = 'character_count'; },
     e => { e.balance.readOn = '2026-11-31'; }, e => { delete e.balance.source; },
   ]) {
     const stack = readJson(sound);
     change(stack.entries.find(e => e.id === eleven));
     assert.match(validateStack(stack).join(), /balance/);
   }
+  const alternateKeyEnv = readJson(sound);
+  alternateKeyEnv.entries.find(e => e.id === eleven).balance.keyEnv = 'CUSTOM_ELEVENLABS_API_KEY';
+  assert.deepEqual(validateStack(alternateKeyEnv), []);
 });

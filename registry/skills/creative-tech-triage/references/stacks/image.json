@@ -381,7 +381,7 @@
       "server": "comfy-cloud",
       "connectStep": "the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session",
       "cost": null,
-      "costNote": "Standard USD 20 a month; billed in credits for active GPU time; 5 free runs for new users (read 2026-12-01, comfy.org/pricing)"
+      "costNote": "Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing)"
     },
     {
       "id": "image.c.illustration-styles",

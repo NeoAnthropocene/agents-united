@@ -32,7 +32,7 @@ Every description is one or two plain sentences and carries:
 ## Option texts
 
 - **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "it is too slow for generated video without a graphics card or Apple silicon", and option C is the recommended one ([video](video.md)).
-- **B**: "Connected services". Give each service's dated cost, what it receives and any connection step. Show the live balance only in the question, never in the sheet or `media/project.json`, and say “the balance could not be read” for a connected service if the lead supplies no figure. [Dated costs](../../mcp-setup/references/media-providers.md#dated-costs-read-2026-12-01)
+- **B**: "Connected services". Give each service's dated cost, what it receives and any connection step. Show a live balance only in the option text and question; the scripts never save it. Say “the balance could not be read” for a connected service if the lead supplies no figure. [Dated costs](../../mcp-setup/references/media-providers.md#dated-costs-read-2026-12-01)
 - **C**: only when available; names the Skills, what they install, setup minutes, licence.
 - **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").
 

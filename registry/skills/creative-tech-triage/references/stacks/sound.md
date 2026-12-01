@@ -122,9 +122,9 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Option B: online services
 
-- **ElevenLabs (online service)** (`sound.b.elevenlabs`): speech, sfx, music, isolation; server elevenlabs; connect ElevenLabs with your own key, about 5 minutes and a restart of the session. Cost: Starter USD 6 a month for 30k credits; API text to speech on Eleven v4, v3 and Multilingual v2 USD 0.08 per 1,000 characters (read 2026-12-01, elevenlabs.io/pricing).
+- **ElevenLabs (online service)** (`sound.b.elevenlabs`): speech, sfx, music, isolation; server elevenlabs; connect ElevenLabs with your own key, about 5 minutes and a restart of the session. Cost: Starter USD 6 a month for 30k credits (elevenlabs.io/pricing); API: text to speech USD 0.08 per 1,000 characters, music USD 0.15 per minute, sound effects USD 0.12 per minute (elevenlabs.io/pricing/api); read 2026-12-01.
 
-- **Fish Audio (online service)** (`sound.b.fish-audio`): speech; server fish-audio; connect Fish Audio with your own key, about 5 minutes and a restart of the session. Cost: Plus USD 15 a month for 250,000 credits; separate s2.1-pro API USD 15 per million UTF-8 bytes (read 2026-12-01, fish.audio/plan/).
+- **Fish Audio (online service)** (`sound.b.fish-audio`): speech; server fish-audio; connect Fish Audio with your own key, about 5 minutes and a restart of the session. Cost: Plus USD 15 a month for 250,000 credits (fish.audio/plan); API s2.1-pro USD 15 per million UTF-8 bytes (docs.fish.audio pricing page); read 2026-12-01.
 
 ## Option C: external Skills
 
