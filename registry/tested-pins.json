@@ -6537,6 +6537,45 @@
       "status": "candidate"
     },
     {
+      "id": "hf-image-mflux-z-image-turbo-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "Tongyi-MAI/Z-Image-Turbo",
+      "source": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/blob/f332072aa78be7aecdf3ee76d5c247082da564a6/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 9732,
+        "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-z-image-turbo"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "f332072aa78be7aecdf3ee76d5c247082da564a6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at f332072aa78be7aecdf3ee76d5c247082da564a6: tokenizer/tokenizer_config.json, 9732 bytes, SHA-256 d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101; size and git blob id 417d038a63fa3de29cfde265caedae14d1a58d92 matched the Hugging Face listing; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
       "id": "hf-image-mflux-z-image-turbo-transformer-diffusion-pytorch-model-00001-of-00003-safetensors",
       "kind": "hf-file",
       "name": "Tongyi-MAI/Z-Image-Turbo",
@@ -6801,6 +6840,84 @@
         "method": "upstream-evidence",
         "evidence": [
           "Owner listing read 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/tokenizer.json, 11422654 bytes, SHA-256 aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 5404,
+        "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/tokenizer_config.json, 5404 bytes, SHA-256 443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0; size and git blob id ddaf69808214a44fdd26d3785b66c1367c78277a matched the Hugging Face listing; ungated, Apache-2.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-mflux-flux2-klein-4b-tokenizer-chat-template-jinja",
+      "kind": "hf-file",
+      "name": "black-forest-labs/FLUX.2-klein-4B",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/blob/e7b7dc27f91deacad38e78976d1f2b499d76a294/tokenizer/chat_template.jinja",
+      "pin": {
+        "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+        "path": "tokenizer/chat_template.jinja",
+        "bytes": 4168,
+        "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.mflux-flux2-klein-4b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "e7b7dc27f91deacad38e78976d1f2b499d76a294"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Tokenizer sidecar read once on 2026-12-01 at e7b7dc27f91deacad38e78976d1f2b499d76a294: tokenizer/chat_template.jinja, 4168 bytes, SHA-256 a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8; size and git blob id 01be9b307daa2d425f7c168c9fb145a286e0afb4 matched the Hugging Face listing; ungated, Apache-2.0."
         ]
       },
       "policy": {

@@ -156,7 +156,7 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
 test('D26: no pickle file in any pinned image file, and the validation refuses one', () => {
   const stack = readJson(IMAGE);
   const paths = stack.entries.flatMap(e => e.packages ?? []).flatMap(p => p.files).map(f => f.path);
-  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p) || p === 'tokenizer/tokenizer.json'), paths.join());
+  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p) || /^tokenizer\/(tokenizer\.json|tokenizer_config\.json|chat_template\.jinja)$/.test(p)), paths.join());
   for (const bad of ['model.ckpt', 'weights.pt', 'x/RealESRGAN_x4plus.pth', 'pytorch_model.bin', 'a.pkl', 'b.pickle']) {
     const broken = readJson(IMAGE);
     broken.entries[0].packages[0].files[0].path = bad;
@@ -410,14 +410,22 @@ test('review: the offload recipe keeps the VAE on the processor too, as the fit 
   assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
 });
 
-test('Apple silicon can show a faster local alternative alongside the default without changing other machines', async t => {
+test('mflux entries are held, keep the default picks, and do not change other machine sheets', async t => {
   const stack = readJson(IMAGE);
-  const held = stack.entries.filter(e => e.runtime === 'mflux');
-  assert.equal(held.length, 2);
-  assert.ok(held.every(e => e.status === 'held' && e.holdReason.includes('SHA-256')));
-  const { result: shipped } = await run(t, 'apple-silicon-16', 'image,image-edit');
-  assert.doesNotMatch(shipped.options[0].description, /mflux/);
-  await refused(t, {}, ['--entry', held[0].id, '--dry-run'], /held entry cannot be fetched/);
+  const mflux = stack.entries.filter(e => e.runtime === 'mflux');
+  assert.deepEqual(mflux.map(e => e.id), ['image.a.mflux-z-image-turbo', 'image.a.mflux-flux2-klein-4b']);
+  assert.ok(mflux.every(e => e.status === 'held' && /option flow/i.test(e.holdReason)));
+
+  const apple = await run(t, 'apple-silicon-16', 'image,image-edit');
+  assert.deepEqual(apple.result.options[0].picks.map(p => p.entry), [Z, K]);
+  for (const sheet of ['cpu-only-16', 'nvidia-4', 'nvidia-8', 'nvidia-24', 'amd-8']) {
+    const { result } = await run(t, sheet, 'image,image-edit');
+    assert.doesNotMatch(JSON.stringify(result), /mflux/, sheet);
+  }
+
+  for (const { id } of mflux) {
+    await refused(t, {}, ['--entry', id, '--dry-run'], /a held entry cannot be fetched/);
+  }
 
   const alternative = structuredClone(stack.entries.find(e => e.id === Z));
   Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)!' });

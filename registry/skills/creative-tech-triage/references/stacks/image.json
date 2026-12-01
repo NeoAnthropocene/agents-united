@@ -455,7 +455,7 @@
       "runtime": "mflux",
       "alternative": "Faster option on Apple silicon (heuristic)",
       "status": "held",
-      "holdReason": "The pinned folder is incomplete. The owner listing gives no SHA-256 for the tokenizer configuration needed for local prompt formatting.",
+      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
       "maker": "Tongyi-MAI/Z-Image-Turbo",
       "makers": [
         "Tongyi-MAI/Z-Image-Turbo"
@@ -504,6 +504,14 @@
             {
               "repo": "Tongyi-MAI/Z-Image-Turbo",
               "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 9732,
+              "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+              "gated": false
+            },
+            {
+              "repo": "Tongyi-MAI/Z-Image-Turbo",
+              "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
               "path": "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
               "bytes": 9973693184,
               "sha256": "95facd593e2549e8252acb571c653d57f7ddb7f1060d4e81712f152555a88804"
@@ -533,9 +541,12 @@
         }
       ],
       "evidence": {
-        "status": "partial folder"
+        "status": "verified-listing",
+        "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob 417d038a63fa3de29cfde265caedae14d1a58d92. Nothing was run on a Mac.",
+        "readOn": "2026-12-01"
       },
-      "pilots": []
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md"
     },
     {
       "id": "image.a.mflux-flux2-klein-4b",
@@ -548,7 +559,7 @@
       "runtime": "mflux",
       "alternative": "Faster option on Apple silicon (heuristic)",
       "status": "held",
-      "holdReason": "The pinned folder is incomplete. The owner listing gives no SHA-256 for the tokenizer configuration and chat template.",
+      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
       "maker": "black-forest-labs/FLUX.2-klein-4B",
       "makers": [
         "black-forest-labs/FLUX.2-klein-4B"
@@ -590,6 +601,22 @@
             {
               "repo": "black-forest-labs/FLUX.2-klein-4B",
               "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 5404,
+              "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+              "gated": false
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+              "path": "tokenizer/chat_template.jinja",
+              "bytes": 4168,
+              "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+              "gated": false
+            },
+            {
+              "repo": "black-forest-labs/FLUX.2-klein-4B",
+              "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
               "path": "transformer/diffusion_pytorch_model.safetensors",
               "bytes": 7751109744,
               "sha256": "9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e"
@@ -605,9 +632,12 @@
         }
       ],
       "evidence": {
-        "status": "partial folder"
+        "status": "verified-listing",
+        "source": "Tokenizer sidecars were read once on 2026-12-01 and matched by size and git blob id against the Hugging Face listing: tokenizer/tokenizer_config.json blob ddaf69808214a44fdd26d3785b66c1367c78277a and tokenizer/chat_template.jinja blob 01be9b307daa2d425f7c168c9fb145a286e0afb4. Nothing was run on a Mac.",
+        "readOn": "2026-12-01"
       },
-      "pilots": []
+      "pilots": [],
+      "promptGuide": "generative-media-prompting/references/models/flux2-klein-4b.md"
     }
   ],
   "notes": [
