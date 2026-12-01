@@ -530,6 +530,8 @@ export function deriveMachine(sheet) {
     comfyui: sheet.comfyui?.status === 'found' || sheet.tools.some(t => t.name.toLowerCase() === 'comfyui' && t.status === 'present'),
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
+    // A dedicated NVIDIA card whose memory the sheet could not read is dropped from `gpus`; the ComfyUI fit says "unknown" for it.
+    nvidiaVramUnknown: !apple && gpus.some(g => g.kind === 'dedicated' && !Number.isFinite(g.vramGiB) && VENDORS[0][1].test(g.name)),
   };
 }
 

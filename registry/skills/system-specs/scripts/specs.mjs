@@ -800,12 +800,17 @@ function decodeSheet(x, schema) {
   const toolNames = legacy ? TOOL_NAMES_V3 : TOOL_NAMES;
   if (!Array.isArray(x.tools) || !x.tools.every(t => sameKeys(t, ['name', 'status', 'version']) && validReading(t))) return null;
   // Some sheets declare ComfyUI as an additional tool alongside the standard probes.
-  const standardTools = legacy ? x.tools : x.tools.filter(t => t.name?.toLowerCase() !== 'comfyui');
+  const standardTools = legacy ? x.tools : x.tools.filter(t => t.name !== 'comfyui');
   if (x.tools.length - standardTools.length > 1 || standardTools.length !== toolNames.length
     || !standardTools.every((t, i) => t.name === toolNames[i])) return null;
   if (!legacy && (!validCpuFlags(x.cpu.flags) || !validFreeMemory(x.freeMemoryGiB) || !validUnifiedMemory(x.unifiedMemory)
     || !sameKeys(x.gpuBackends, BACKENDS) || !BACKENDS.every(name => BACKEND_STATES.has(x.gpuBackends[name]))
     || !validComfyUi(x.comfyui) || !validAddendumMetadata(x.addendum))) return null;
+  if (!legacy) {
+    const comfyTool = x.tools.find(t => t.name === 'comfyui');
+    const matchingStatus = { present: 'found', absent: 'not found', 'not determined': 'not determined' };
+    if (comfyTool && matchingStatus[comfyTool.status] !== x.comfyui.status) return null;
+  }
   // The sheet fields that the fingerprint hashes must agree with it.
   if (fingerprint.parts.memory !== shortHash(`memory|${x.memoryGiB}`) || fingerprint.parts.architecture !== shortHash(`architecture|${o.architecture}`)) return null;
   const entry = e => ({ name: e.name, status: e.status, version: e.version });

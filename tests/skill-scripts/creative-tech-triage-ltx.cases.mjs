@@ -59,6 +59,25 @@ test('candidate pins match the two-stage distilled workflow and the gated maker 
   assert.match(validateStack(stack).join(), /hold.*custom node/i);
 });
 
+test('conditional ComfyUI licences require a pinned URL, quote, and finite revenue limit', () => {
+  const stack = readJson(video);
+  const entry = find(stack);
+  assert.deepEqual(validateStack(stack), []);
+
+  const unpinned = structuredClone(stack);
+  find(unpinned).licence.url = 'https://github.com/Lightricks/LTX-2/tree/main/LICENSE-2_x';
+  assert.notDeepEqual(validateStack(unpinned), []);
+
+  for (const licence of [
+    { ...entry.licence, quote: undefined },
+    { ...entry.licence, revenueLimitUsd: Infinity },
+  ]) {
+    const invalid = structuredClone(stack);
+    find(invalid).licence = licence;
+    assert.notDeepEqual(validateStack(invalid), []);
+  }
+});
+
 for (const name of sheets) {
   test(`${name}: present or absent, ordinary video keeps its Wan pick and synced audio follows the local fit`, async t => {
     const cwd = useDir(t);
@@ -107,16 +126,40 @@ test('offload fits at 16 GiB with enough RAM and a sheet tool or probe can estab
   assert.deepEqual(card().picks, []);
 });
 
+test('ComfyUI fit is unknown when NVIDIA VRAM is unknown', () => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.gpus[0].vramGiB = null;
+  sheet.comfyui = found;
+  const fit = fitTable(sheet, readJson(video)).entries.find(e => e.id === id).packages[0];
+  assert.equal(fit.verdict, 'unknown');
+  assert.equal(fit.reason, 'memory unknown');
+});
+
+test('ComfyUI fit uses the NVIDIA card with the most VRAM', () => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.gpus = [
+    { ...sheet.gpus[0], name: 'NVIDIA GeForce RTX 4070', vramGiB: 12 },
+    { ...sheet.gpus[0], name: 'NVIDIA GeForce RTX 4090', vramGiB: 24 },
+  ];
+  sheet.comfyui = found;
+  const fit = fitTable(sheet, readJson(video)).entries.find(e => e.id === id).packages[0];
+  assert.equal(fit.availableGiB, 24);
+  assert.equal(fit.verdict, 'fits');
+});
+
 test('options CLI accepts a declared ComfyUI tool on an otherwise valid sheet', async t => {
   const cwd = useDir(t);
   const sheet = readJson(sheetPath('nvidia-24'));
-  sheet.tools.push({ name: 'ComfyUI', status: 'present', version: null });
+  // The extra reading must be named exactly `comfyui` and agree with the sheet's comfyui field (review of lane A).
+  sheet.comfyui = found;
+  sheet.tools.push({ name: 'comfyui', status: 'present', version: null });
   const { deps } = makeDeps(cwd);
   const options = async () => runCli(['options', '--sheet', writeJson(cwd, 'tools.json', sheet), '--stack', video, '--need', need, '--json'], deps);
   const result = await options();
   assert.equal(result.code, 0, result.err);
   assert.equal(JSON.parse(result.out).options[0].needsStep, null);
   sheet.tools.pop();
+  sheet.comfyui = { status: 'not found', via: null, version: null };
   sheet.os.family = 'linux';
   const linux = await options();
   assert.equal(linux.code, 0, linux.err);

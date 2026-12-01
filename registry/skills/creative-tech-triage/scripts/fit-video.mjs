@@ -138,10 +138,15 @@ export const comfyInstallName = machine => machine.family === 'windows' ? 'Comfy
 function pickComfyVideo(machine, entry, { packageId = null, usedDiskBytes = 0, filesCounted = new Set() } = {}) {
   const no = reason => ({ verdict: 'no-fit', reason, notes: [] });
   if (entry.status === 'held') return no('held');
-  const gpu = machine.gpus.find(g => g.vendor === 'nvidia');
-  if (!gpu && !machine.apple && !machine.gpus.length) return no(TOO_SLOW_REASON);
-  if (machine.family === 'macos' || !gpu || machine.backends.cuda !== 'present') return no('requires NVIDIA CUDA');
+  const nvidiaGpus = machine.gpus.filter(g => g.vendor === 'nvidia');
+  const gpu = nvidiaGpus.reduce((largest, candidate) => candidate.vramGiB > (largest?.vramGiB ?? -Infinity) ? candidate : largest, null);
+  if (!nvidiaGpus.length && machine.nvidiaVramUnknown && machine.family !== 'macos' && machine.backends.cuda === 'present') {
+    return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  }
+  if (!nvidiaGpus.length && !machine.apple && !machine.gpus.length) return no(TOO_SLOW_REASON);
+  if (machine.family === 'macos' || !nvidiaGpus.length || machine.backends.cuda !== 'present') return no('requires NVIDIA CUDA');
   if (!machine.comfyui && machine.family !== 'linux' && !(machine.family === 'windows' && machine.arch === 'x64')) return no('ComfyUI Desktop unavailable for this system');
+  if (nvidiaGpus.some(g => !Number.isFinite(g.vramGiB))) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   const h = entry.fitHeuristic;
   const availableGiB = gpu.vramGiB;
   if (availableGiB < h.minimumVramGiB) return no('memory');
@@ -172,6 +177,11 @@ function validateComfyVideo(entry, bad) {
   if (entry.needsSignIn !== true || entry.makerGated !== 'auto') problem('the gated LTX model requires sign-in');
   if (!isText(entry.evidence?.status) || !entry.evidence?.source?.startsWith?.('https://') || !isValidDate(entry.evidence?.readOn)) {
     problem('the download budget needs a dated listing and its evidence');
+  }
+  if (entry.licence?.commercial === 'conditional'
+    && (!isText(entry.licence.url) || !entry.licence.url.startsWith('https://') || !/\/[0-9a-f]{40}(?:\/|$)/.test(entry.licence.url)
+      || !isText(entry.licence.quote) || !Number.isFinite(entry.licence.revenueLimitUsd))) {
+    problem('the conditional commercial licence needs a pinned source, quote, and finite revenue limit');
   }
   if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
     || entry.workflow.customNodes.some(n => !isText(n?.name) || !isText(n?.owner) || !HEX40.test(n?.revision ?? '') || !isText(n?.licence)))) {
