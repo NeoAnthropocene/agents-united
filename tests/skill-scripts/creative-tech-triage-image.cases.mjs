@@ -408,11 +408,11 @@ test('review: the offload recipe keeps the VAE on the processor too, as the fit 
   assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
 });
 
-test('mflux entries are selectable, keep the default picks, and do not change other machine sheets', async t => {
+test('mflux entries are held, keep the default picks, and do not change other machine sheets', async t => {
   const stack = readJson(IMAGE);
   const mflux = stack.entries.filter(e => e.runtime === 'mflux');
   assert.deepEqual(mflux.map(e => e.id), ['image.a.mflux-z-image-turbo', 'image.a.mflux-flux2-klein-4b']);
-  assert.ok(mflux.every(e => e.status !== 'held' && !e.holdReason));
+  assert.ok(mflux.every(e => e.status === 'held' && /option flow/i.test(e.holdReason)));
 
   const apple = await run(t, 'apple-silicon-16', 'image,image-edit');
   assert.deepEqual(apple.result.options[0].picks.map(p => p.entry), [Z, K]);
@@ -421,18 +421,8 @@ test('mflux entries are selectable, keep the default picks, and do not change ot
     assert.doesNotMatch(JSON.stringify(result), /mflux/, sheet);
   }
 
-  for (const [id, repo, revision, paths] of [
-    ['image.a.mflux-z-image-turbo', 'Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json']],
-    ['image.a.mflux-flux2-klein-4b', 'black-forest-labs/FLUX.2-klein-4B', 'e7b7dc27f91deacad38e78976d1f2b499d76a294', ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'tokenizer/chat_template.jinja']],
-  ]) {
-    const s = setup(t, { project: { record: RECORD({ largeDownloadApproved: true, licenceAccepted: [ACCEPT(id)] }) } });
-    const dryRun = await s.fetch(['--entry', id, '--dry-run']);
-    assert.equal(dryRun.code, 0, dryRun.err);
-    assert.match(dryRun.out, /dry run, nothing was touched or run/);
-    assert.ok(dryRun.out.includes(`${repo}@${revision.slice(0, 12)}`));
-    const entry = stack.entries.find(e => e.id === id);
-    for (const file of entry.packages[0].files) assert.ok(dryRun.out.includes(file.path), `${id} dry run lists ${file.path}`);
-    for (const file of paths) assert.ok(dryRun.out.includes(file), `${id} dry run lists ${file}`);
+  for (const { id } of mflux) {
+    await refused(t, {}, ['--entry', id, '--dry-run'], /a held entry cannot be fetched/);
   }
 
   const alternative = structuredClone(stack.entries.find(e => e.id === Z));
