@@ -205,7 +205,21 @@ test('stack validation ties the read-only request and credential to the provider
     change(stack.entries.find(e => e.id === eleven));
     assert.match(validateStack(stack).join(), /balance/);
   }
-  const alternateKeyEnv = readJson(sound);
-  alternateKeyEnv.entries.find(e => e.id === eleven).balance.keyEnv = 'CUSTOM_ELEVENLABS_API_KEY';
-  assert.deepEqual(validateStack(alternateKeyEnv), []);
+  // The profile names the one variable it reads: another *_API_KEY would send that service's key to ElevenLabs.
+  for (const other of ['CUSTOM_ELEVENLABS_API_KEY', 'OPENAI_API_KEY']) {
+    const alternateKeyEnv = readJson(sound);
+    alternateKeyEnv.entries.find(e => e.id === eleven).balance.keyEnv = other;
+    assert.match(validateStack(alternateKeyEnv).join(), /balance/, other);
+  }
+});
+
+test('a custom stack naming another key variable is refused and makes no request', async t => {
+  const { deps, calls } = readOnly(t, { env: { ELEVENLABS_API_KEY: fakeKey, OPENAI_API_KEY: 'synthetic-other-service-value' } });
+  const custom = readJson(sound);
+  custom.entries.find(e => e.id === eleven).balance.keyEnv = 'OPENAI_API_KEY';
+  const file = writeJson(useDir(t), 'custom-stack.json', custom);
+  const run = await runCli([...balance, '--stack', file], deps);
+  assert.notEqual(run.code, 0);
+  assert.equal(calls.fetch.length, 0, 'no request is made');
+  assert.doesNotMatch(run.out + run.err, /synthetic-other-service-value|synthetic-balance-test-value/);
 });

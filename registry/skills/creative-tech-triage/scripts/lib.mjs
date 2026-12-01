@@ -30,12 +30,13 @@ export const NEEDS_BY_MODALITY = {
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
-/** Read-only API balance profiles; stack data may name a credential but cannot redefine a request or its fields. */
+/** Read-only API balance profiles; each names the one environment variable it reads; stack data cannot redefine the request, its fields or the variable. */
 export const BALANCE_PROFILES = Object.freeze({
   elevenlabs: Object.freeze({
     method: 'GET',
     url: 'https://api.elevenlabs.io/v1/user/subscription',
     keyHeader: 'xi-api-key',
+    keyEnv: 'ELEVENLABS_API_KEY',
     fields: Object.freeze({ used: 'character_count', limit: 'character_limit', reset: 'next_character_count_reset_unix' }),
     source: 'https://elevenlabs.io/docs/api-reference/user/subscription/get',
     unit: 'characters',
@@ -277,7 +278,7 @@ function validateBalance(entry, bad) {
   if (entry.option !== 'B' || !profile || !isObject(b)
     || Object.keys(b).sort().join(',') !== 'fields,keyEnv,keyHeader,method,readOn,source,url'
     || b.method !== profile.method || b.url !== profile.url || b.keyHeader !== profile.keyHeader
-    || !keyEnvMatch || keyEnvMatch[0] !== b.keyEnv
+    || !keyEnvMatch || keyEnvMatch[0] !== b.keyEnv || b.keyEnv !== profile.keyEnv
     || b.source !== profile.source || !isValidDate(b.readOn)) {
     bad(`entry ${entry.id}: invalid balance provider, request, credential or dated source`);
     return;
