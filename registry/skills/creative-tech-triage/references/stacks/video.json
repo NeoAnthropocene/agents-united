@@ -1,7 +1,7 @@
 {
   "schema": "creative-tech-triage-stack/1",
   "modality": "video",
-  "readOn": "2026-11-30",
+  "readOn": "2026-12-01",
   "hubVersion": "2.4.0",
   "runtimes": [
     {
@@ -100,7 +100,8 @@
       "licence": "GPL-3.0",
       "downloadPage": "https://comfy.org/download",
       "readOn": "2026-12-01",
-      "builds": []
+      "builds": [],
+      "pin": "comfyui-user-managed"
     }
   ],
   "entries": [
@@ -930,8 +931,7 @@
       "maker": "Lightricks/LTX-2.5",
       "makerGated": "auto",
       "needsSignIn": true,
-      "status": "held",
-      "holdReason": "The anonymous maker listing masks the SHA-256 values for the distilled int8 transformer, Gemma encoder, video VAE, audio VAE and optional spatial upscaler.",
+      "status": "candidate",
       "audioOut": "source-only",
       "promptGuide": "generative-media-prompting/references/models/ltx25.md",
       "fit": "comfy-int8",
@@ -953,53 +953,79 @@
         "licence": "MIT",
         "customNodes": [],
         "source": "https://docs.comfy.org/tutorials/video/ltx/ltx-2-5",
-        "makerSource": "https://github.com/Lightricks/ComfyUI-LTXVideo",
-        "readOn": "2026-12-01"
+        "makerSource": "https://docs.ltx.io/open-source-model/integration-tools/comfy-ui",
+        "readOn": "2026-12-01",
+        "configuration": "Two-stage T2V or I2V with prompt enhancement off. Both pinned graphs use only comfy-core nodes and frontend MarkdownNote annotations."
       },
-      "packages": [],
+      "packages": [
+        {
+          "id": "ltx25_distilled_int8_comfy",
+          "precision": "int8-convrot",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "Lightricks/LTX-2.5",
+              "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+              "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
+              "bytes": 21504034224,
+              "sha256": "c4279eeff115cbeaca494bd2183e7d768c38fe85a184dc6afbb7159157c44334",
+              "gated": "auto"
+            },
+            {
+              "slot": "llm",
+              "repo": "Lightricks/LTX-2.5",
+              "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+              "bytes": 15372969374,
+              "sha256": "6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f",
+              "gated": "auto"
+            },
+            {
+              "slot": "vae",
+              "repo": "Lightricks/LTX-2.5",
+              "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+              "path": "vae/ltx-2.5-video-vae-bf16.safetensors",
+              "bytes": 1472223346,
+              "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
+              "gated": "auto"
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "Lightricks/LTX-2.5",
+              "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": "auto"
+            },
+            {
+              "slot": "upscaler",
+              "repo": "Lightricks/LTX-2.5",
+              "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
+              "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+              "bytes": 995778752,
+              "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
+              "gated": "auto"
+            }
+          ]
+        }
+      ],
       "licence": {
         "name": "LTX-2.x Community License Agreement",
-        "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/main/LICENSE-2_x",
+        "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x",
         "commercial": "conditional",
         "revenueLimitUsd": 10000000,
+        "revenueUse": "commercial",
         "condition": "For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control.",
         "quote": "annual revenues of at least $10,000,000",
-        "readOn": "2026-12-01"
+        "readOn": "2026-12-01",
+        "spdx": "LicenseRef-LTX-2x-Community"
       },
       "pilots": [],
       "evidence": {
-        "status": "masked-digests",
-        "readOn": "2026-12-01",
-        "revision": "69ecadd4932572caf956135d41cbcdbd697aa442",
-        "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5",
-        "files": [
-          {
-            "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors",
-            "bytes": 21504034224,
-            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/diffusion_models"
-          },
-          {
-            "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
-            "bytes": 15372969374,
-            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/text_encoders"
-          },
-          {
-            "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
-            "bytes": 364866540,
-            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/vae"
-          },
-          {
-            "path": "vae/ltx-2.5-video-vae-bf16.safetensors",
-            "bytes": 1472223346,
-            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/vae"
-          },
-          {
-            "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
-            "bytes": 995778752,
-            "source": "https://huggingface.co/api/models/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442/latent_upscale_models",
-            "optional": true
-          }
-        ]
+        "status": "sizes and SHA-256 from the maintainer's signed-in listing of the gated repository, read 2026-12-01 at revision 69ecadd4...; not downloaded, not verified against the bytes",
+        "source": "https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442",
+        "readOn": "2026-12-01"
       }
     },
     {
@@ -1086,14 +1112,14 @@
     }
   ],
   "notes": [
-    "Every revision is a commit read on 2026-11-30 through the Hub API; every pinned repository was ungated on that day and holds no pickle file. The maker repositories (Wan-AI) hold .pth pickle files and are not a download source.",
-    "stable-diffusion.cpp is the same runtime pin as the image stack (master-1117-0d71f96); video runs through its vid_gen mode with --offload-to-cpu always on, and --vae-tiling below 16 GB of card memory.",
+    "Every Wan revision is a commit read on 2026-11-30 through the Hub API; every pinned Wan source was ungated on that day and holds no pickle file. The maker repositories (Wan-AI) hold .pth pickle files and are not a download source.",
+    "stable-diffusion.cpp is the same runtime pin as the image stack (master-1117-0d71f96); Wan runs through its vid_gen mode with --offload-to-cpu always on, and --vae-tiling below 16 GB of card memory.",
     "Fit (a heuristic, to be tuned by smoke tests): a graphics card needs the largest single file x 1.25 + an allowance for the clip (one expert counts for the two-expert A14B) and system memory needs the files x 1.1 + 4 GiB; Apple silicon needs the same against 65% of its memory and runs slowly with this runtime. The allowances are estimates: 720p about 5 s 5 GiB, 480p about 5 s 3 GiB, 480p about 2 s 2 GiB. Each job is a clip size, largest first.",
     "A processor alone is never tried: it is too slow for generated video without a graphics card or Apple silicon, so option A is one not-suitable line and option C is the way there.",
     "Frame counts follow 4n+1 (81 frames about 5 s at 16 fps for A14B; 121 about 5 s at 24 fps for TI2V-5B; 33 about 2 s at 16 fps for 1.3B), as the prompt cards state; the sd.cpp page does not state the rule.",
     "Every job carries its frame rate (fps) next to its frame count. Each is the maker's sample_fps: 16 for Wan 2.2 A14B (wan/configs/shared_config.py in Wan-Video/Wan2.2 at commit 1ea34ff48f87168174e12956e200b1d908b1c5ff, read by Team KEY), 24 for TI2V-5B (wan/configs/wan_ti2v_5B.py, same commit, also frame_num 121), 16 for Wan 2.1 1.3B (wan/configs/shared_config.py in Wan-Video/Wan2.1 at commit 9737cba9c1c3c4d04b33fcad41c111989865d315). stable-diffusion.cpp takes them as --video-frames and --fps (examples/common/common.cpp at the pinned commit, whose --fps default of 24 is wrong for the 16 fps models, so the rate is always passed).",
     "The TI2V-5B job 832×480, about 2 s is marked makerSize false: the maker's SUPPORTED_SIZES for ti2v-5B (wan/configs/__init__.py at Wan2.2 commit 1ea34ff48f87168174e12956e200b1d908b1c5ff) lists only 1280×704 and 704×1280, and only the stable-diffusion.cpp example uses 480×832. Option A says so wherever that job is offered: the size is smaller than the maker supports, so quality may be lower (unverified).",
-    "Every set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.",
+    "Every Wan set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.",
     "The sets share files (the umt5 text encoder and the Wan 2.1 VAE), which the project holds once.",
     "Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilots yet."
   ]

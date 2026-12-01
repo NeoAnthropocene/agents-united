@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/z_image.md, examples/common/common.cpp; flags not confirmed there are marked).
-Stack entry: creative-tech-triage stack entry `image.a.z-image-turbo` holds the files and revisions.
+Stack entry: creative-tech-triage stack entry `image.a.z-image-turbo` holds the files and revisions; `image.a.mflux-z-image-turbo` (mflux on Apple silicon, held) names this card for its prompt rules.
 Prompt family: natural language without negative
 
 ## Prompt

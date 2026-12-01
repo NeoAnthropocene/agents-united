@@ -15,14 +15,13 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey,
 } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
-import { COMFY_INSTALL } from './fit-comfy-video.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
@@ -83,7 +82,9 @@ function headsUp(entry) {
 function licenceHeadsUp(l) {
   if (l.commercial === 'yes' && !l.credit && !isText(l.note)) return null;
   const parts = [];
-  if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
+  if (l.commercial === 'conditional' && l.revenueUse === 'commercial' && Number.isFinite(l.revenueLimitUsd)) {
+    parts.push(`annual revenue threshold USD ${l.revenueLimitUsd.toLocaleString('en-US')}. ${l.condition}`);
+  } else if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
   if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
   if (l.commercial === 'no') parts.push('personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
@@ -115,7 +116,8 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
   const passes = passesFor(stack.modality);
   for (const need of fitOrder) {
-    const entries = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    const matches = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    const entries = matches.some(e => e.status !== 'held') ? matches.filter(e => e.status !== 'held') : matches;
     const reasons = new Map();
     let done = false;
     for (const [passAt, pass] of passes.entries()) {
@@ -183,19 +185,20 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const downloadBytes = [...picks.map(p => p.addedBytes), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
-  const comfy = picks.some(p => p.runtime === 'comfyui');
+  const comfy = picks.find(p => p.runtime === 'comfyui');
+  const evidence = comfy && entriesById.get(comfy.entry).evidence;
   const installComfy = comfy && !machine.comfyui;
-  if (installComfy) machineWide.push('ComfyUI Desktop');
+  if (installComfy) machineWide.push(comfyInstallName(machine));
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
-    downloadBytes, minutes: installComfy ? null : picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
+    downloadBytes, minutes: comfy ? null : picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
     largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
   };
   const card = {
-    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy, recommended: false, needsStep: installComfy ? COMFY_INSTALL : null,
+    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy, recommended: false, needsStep: installComfy ? `install ${comfyInstallName(machine)}` : null,
     description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
   if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
@@ -215,8 +218,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
-    comfy ? `Estimated download: about ${gb(downloadBytes)} from the pinned file sizes` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
-    installComfy ? `needs a step: ${COMFY_INSTALL} (you'll be asked separately)` : null,
+    comfy ? `Download heuristic: about ${gb(downloadBytes)} from the pinned file sizes (${evidence.source}, read ${evidence.readOn})` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
+    installComfy ? `needs a step: install ${comfyInstallName(machine)} (you'll be asked separately)` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
     ...unique(picks.filter(p => entriesById.get(p.entry).needsSignIn).map(p =>
       `you need a free Hugging Face account: agree to the terms at https://huggingface.co/${entriesById.get(p.entry).maker} and type hf auth login in your own terminal; the agent never handles the token`)),
@@ -384,9 +387,20 @@ function cardD({ stack, needs }) {
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
-  const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
+  const active = stack.entries.filter(e => e.status !== 'held');
+  const alternatives = active.filter(e => e.alternative);
+  stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
+  const context = { machine, needs, language, use, regionEuUkKr, regionUs };
+  const picked = pickModels({ ...context, stack });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
+  for (const label of unique(alternatives.map(e => e.alternative))) {
+    const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
+    const alternatePicks = pickModels({ ...context, stack: alternateStack });
+    if (!picked.picks.length || !alternatePicks.picks.length) continue;
+    const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
+    a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
+  }
   const b = cardB({ stack, needs, connected, balances, today });
   const cResult = cardC({ stack, needs, catalog });
   const c = cResult.card ? cResult : null;
@@ -456,6 +470,16 @@ export function renderOptions(result) {
 
 const short = (text, n) => `${String(text).slice(0, n)}...`;
 
+const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Upscaling' };
+
+function renderHelperPicks(helpers) {
+  return Object.entries(helperTasks).map(([task, title]) => {
+    const picked = helpers.find(h => h.task === task && h.status === 'candidate');
+    return picked ? `${title}: ${picked.label}. See the helper card for use.`
+      : task === 'upscaling' ? 'No upscaler is offered.' : 'No background remover is offered.';
+  });
+}
+
 /** Render the stack as the human-readable page (generated, never hand-edited). */
 export function renderStackPage(stack) {
   const out = [
@@ -490,8 +514,10 @@ export function renderStackPage(stack) {
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
-      ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
+      ...(e.alternative ? [e.alternative + '.'] : []),
+      ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
+      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates). Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url}), read ${e.licence.readOn}.`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
@@ -510,6 +536,13 @@ export function renderStackPage(stack) {
     ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entries ${list(e.catalog.entries.map(id => `\`${id}\``))} in external-skill-catalog entries/${e.catalog.domain}.json, which holds their licence lines and cautions.`
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
+  if (stack.helpers?.length) {
+    out.push('## Image helpers', '', ...renderHelperPicks(stack.helpers), '');
+    for (const h of stack.helpers) {
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+    }
+    out.push('');
+  }
   if ((stack.notes ?? []).length) out.push('## Notes', '', ...stack.notes.map(n => `- ${n}`), '');
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
 }
@@ -522,6 +555,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
+  node triage.mjs helpers <stack.json>
   node triage.mjs help
 
 Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
@@ -540,6 +574,12 @@ export async function runCli(argv, deps) {
   if (['help', '--help', '-h'].includes(command)) return { code: 0, out: HELP, err: '' };
   if (command === 'page') return runPage(rest, deps);
   if (command === 'balance') return runBalance(rest, deps);
+  if (command === 'helpers') {
+    if (rest.length !== 1) return usage('helpers needs one stack file');
+    const loaded = loadStack(deps, path.resolve(deps.cwd(), rest[0]));
+    if (loaded.error) return fail(loaded.error);
+    return { code: 0, out: renderHelperPicks(loaded.stack.helpers ?? []).join('\n') + '\n', err: '' };
+  }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
 
   const parsed = parseArgv(rest, {

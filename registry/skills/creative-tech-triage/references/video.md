@@ -1,6 +1,6 @@
 # Video: the fit rule, the licence card and the smoke test
 
-The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Its runtime is [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md), the same pinned tag as image, so there is no second runtime pin. Needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9).
+The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Wan shares its [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md) pin with image. Wan needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9).
 
 ## The default set (D33)
 
@@ -10,7 +10,17 @@ The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/v
 | Both needs on a mid-size card or a Mac | Wan 2.2 TI2V 5B | One model does both needs. 720p at 24 fps. |
 | The smallest cards | Wan 2.1 T2V 1.3B | Text to video only. 480p at 16 fps. |
 
-Each package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. LTX-2.5, HunyuanVideo 1.5 and the MiniMax family are not in this stack.
+Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the MiniMax family are not in this stack.
+
+## LTX-2.5 (ComfyUI)
+
+For `video-with-audio`, use the pinned native Text-to-Video or Image-to-Video template with prompt enhancement off. Both graphs use ComfyUI core nodes and built-in Markdown notes. No custom node pack is required. Register the project's `media/models/video` as an extra model path after approval. Keep the generated soundtrack as source material for the Sound Designer. [Maker's integration guide](https://docs.ltx.io/open-source-model/integration-tools/comfy-ui) and [pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates), read 2026-12-01.
+
+Use a found ComfyUI install (sheet tool or read-only probe), or show the install step and ask separately. This lane requires NVIDIA CUDA and excludes Mac, AMD and CPU-only systems. **Fit heuristic, unverified:** 24 GiB VRAM recommended. From 16 GiB up to 24 GiB, enable offloading and budget system RAM at 1.1 times the sum of the files plus 4 GiB (about 44.68 GiB here). Below 16 GiB the lane is unavailable. The five-file download budget is about 39.71 GB, a heuristic that triggers the separate go-ahead above 20 GB. [Fit research, section 6](https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md) and [pinned listing](https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442), read 2026-12-01.
+
+Show the LTX-2.x Community License Agreement and ask for acceptance. Commercial use at or above USD 10,000,000 annual revenue requires a paid licence, counting entities under common control. The user needs a free Hugging Face account, agrees on the model page and types `hf auth login` in their own terminal. The agent records only the sign-in answer. [Pinned licence, sections 1.6 and 2.1-2.2](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x), read 2026-12-01. [Hugging Face access](hf-access.md).
+
+**Bounded smoke test, unverified and not run.** After consent and file verification, use a fitting NVIDIA machine. Queue one hand clap in the T2V template at its fixed five-second default. Use its smallest supported landscape preset, keep the prompt enhancer off, and save under `media/specs/`. State the class estimate before queuing. Stop if progress projects more than twice that estimate or at the existing 20-minute video cap, whichever comes first. Check visible motion, audible impact and synchronisation, record elapsed time and peak memory if available, then stop. [Pinned T2V settings](https://github.com/Comfy-Org/workflow_templates/blob/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates/video_ltx2_5_t2v.json) and [video timing heuristics, section 7](https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md), read 2026-12-01.
 
 ## The fit rule (a heuristic)
 
@@ -63,11 +73,11 @@ A download above 20 GB needs its own go-ahead after the pick. For video the coun
 | Wan 2.1 T2V 1.3B (Wan-AI) | Apache License 2.0 | yes | none |
 | stable-diffusion.cpp (leejet) | MIT | yes | The runtime's licence. The weights keep their own. |
 
-The Wan models allow company use. The licence is shown and accepted first (D22) and recorded as in [image](image.md). A model whose licence forbids company use is skipped for company work and offered for personal work with "personal use only". A mirror does not change the licence. Files come from the ungated mirrors named in the stack (`QuantStack`, `city96`, `Comfy-Org`), pinned by revision, size and SHA-256, and never a pickle (D26).
+The Wan models allow company use. The licence is shown and accepted first (D22) and recorded as in [image](image.md). A model whose licence forbids company use is skipped for company work and offered for personal work with "personal use only". A mirror does not change the licence. Wan files come from the ungated mirrors named in the stack (`QuantStack`, `city96`, `Comfy-Org`), pinned by revision, size and SHA-256, and never a pickle (D26).
 
 ## Prompting
 
-Each stack entry's `promptGuide` names the card to open before writing the prompt: `generative-media-prompting/references/models/wan22-a14b.md` for A14B and the 5B model (the 5B figures are in its table), and `wan21-1-3b.md` for the 1.3B model. They give the frame rule (4n + 1 frames), the size multiples and the sampler settings.
+Each Wan entry's `promptGuide` names the card to open before writing the prompt: `generative-media-prompting/references/models/wan22-a14b.md` for A14B and the 5B model (the 5B figures are in its table), and `wan21-1-3b.md` for the 1.3B model. They give the frame rule (4n + 1 frames), the size multiples and the sampler settings.
 
 ## The smoke test (D29)
 

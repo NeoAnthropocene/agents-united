@@ -253,7 +253,7 @@ test('O1: a card too small for every clip is a memory refusal, not the too-slow 
     assert.equal(intel.result.options[0].description, TOO_SLOW, need);
     assert.match(intel.result.options[0].description, /too slow for generated video/);
     assert.deepEqual(intel.result.options[0].notes, [], `${need}: no per-model skip note`);
-    assert.equal(intel.result.options.find(o => o.recommended).letter, 'C');
+    assert.equal(intel.result.options.find(o => o.recommended).letter, need === 'video-with-audio' ? 'B' : 'C');
   }
   const unknown = await run(t, 'unknown-memory', T2V);
   assert.match(unknown.result.options[0].description, /memory of this computer is not determined/);
@@ -326,8 +326,12 @@ test('review 3: a dedicated card with no runtime build for its OS gets the no-ba
     const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', need, '--json'], deps);
     assert.equal(out.code, 0, out.err);
     const a = JSON.parse(out.out).options[0];
-    assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
-    assert.deepEqual(a.notes, [], need);
+    if (need === 'video-with-audio') {
+      assert.match(a.description, /memory/); // CUDA is present, but the ComfyUI package cannot fit.
+    } else {
+      assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
+      assert.deepEqual(a.notes, [], need);
+    }
     assert.deepEqual(a.picks, []);
   }
 });
@@ -375,7 +379,7 @@ test('a C pointer to another domain is not resolved', async t => {
 });
 
 // A plan step id, a decision id or a plan or ADR number; SHA-256 and GPL-3.0 are not step ids.
-const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+const STEP_ID = /\b(?!SHA-|LTX-2\.x Community License Agreement\b)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
 const NEED_ID = /(?<![\w/.-])(?:text-to-video|image-to-video|video-with-audio)(?![\w/.-])/;
 
 test('no printed card, note or ask-user field names a plan step or a raw need id, on every machine class and video need', async t => {
@@ -450,7 +454,7 @@ test('shipped video stack: Wan shares the image runtime pin and flags; ComfyUI i
   const stack = readJson(VIDEO);
   const image = readJson(IMAGE);
   assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui']);
-  assert.deepEqual(stack.runtimes[0], image.runtimes[0]);
+  assert.deepEqual(stack.runtimes[0], image.runtimes.find(r => r.id === 'stable-diffusion-cpp'));
   assert.equal(stack.runtimes[1].delivery, 'user-managed');
   for (const e of wanEntries(stack)) {
     assert.equal(e.flags.diffusion_model, '--diffusion-model');

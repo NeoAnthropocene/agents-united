@@ -95,7 +95,7 @@ These are inputs to the ADR steps. An ADR may refine the wording; it should not 
 
 - **D31. Sound.** Runtime audio.cpp. Default set: Stable Audio 3 Small (music and effects), ACE-Step 1.5 Turbo, Kokoro 82M, and the Voice Isolator from its maker's own files. Rakkase is the option A route for Windows with an NVIDIA card of 4 to 7 GB. Speech recognition: Phonon-2 (English), Parakeet-TDT 0.6B v3 (25 European languages), Qwen3-ASR 0.6B as the fallback. `music-skill` and `sfx-skill` are option C.
 - **D32. Image.** Runtime stable-diffusion.cpp, shared with video. Z-Image Turbo is the default generator and FLUX.2 klein 4B the default editor. On Apple silicon the default is stable-diffusion.cpp, with mflux as the faster option. The fourteen MengTo illustration Skills are option C.
-- **D33. Video.** Wan 2.2 is the default, Wan 2.1 1.3B for the weakest GPUs. LTX-2.5 only through ComfyUI, with a Hugging Face sign-in and the revenue heads-up. HunyuanVideo 1.5 only when the region answer is "no"; the MiniMax-H3 family only outside the EU, UK, South Korea and USA. CPU-only machines are told generated video is too slow and get option C recommended. HyperFrames is option C beside Remotion.
+- **D33. Video.** Wan 2.2 is the default, Wan 2.1 1.3B for the weakest GPUs. LTX-2.5 uses both lanes (amended 2026-12-01): prefer ComfyUI where found, otherwise stable-diffusion.cpp. The ComfyUI install may be offered as a separate user-approved step under D28. Both lanes require the Hugging Face sign-in and revenue heads-up. HunyuanVideo 1.5 only when the region answer is "no"; the MiniMax-H3 family only outside the EU, UK, South Korea and USA. CPU-only machines are told generated video is too slow and get option C recommended. HyperFrames is option C beside Remotion.
 - **D34. 3D.** ADR 0062's deferred routes reopen route by route: A yes, C yes, B later with one service first, Blender still deferred for the 3D designer. Coding comes first: route C (`img2threejs`) when there is a reference image, route D (Three.js) for text briefs; route A only for realistic or organic shapes from a photo, photo-matched textures, batches, or after a rejected coded draft. Native route A is trellis.cpp; the Python tier is TripoSR, SF3D and TripoSG. Poly Haven is an asset source through a small helper script, with no MCP and no key. Blockout is a route C tool when the brief has camera moves or a video hand-off. The official Blender Lab MCP is an opt-in `mcp-setup` card, separate from the 3D designer.
 
 **UI SDK**
@@ -441,3 +441,19 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Review:** Codex (gpt-6.2-astra, read-only, high), 8 findings: 7 fixed, 1 declined. The last commit, which pins the key variable, had no separate review.
   - **Gate:** typecheck, the addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (157) and the repository check passed. The triage cases passed on Windows and in WSL (516 each), and the four pages are current. The full suite had 16,591 passed and 7 failed, all known: six on load, each passing alone, and `claude-launcher.test.ts:287`.
   - **Unverified:** no live balance was read and no live call was made. Every live Host behaviour.
+- **2026-12-01. IMG-3 and KEY-5 batch 2 done.** The branch `plan-053/img-3-mflux-helpers` is stacked on #316 (TRI-3).
+  - **IMG-3:**
+    - the mflux runtime card (0.24.0, wheel pinned by SHA-256) and two mflux image entries for Apple silicon, both held;
+    - the helper card (`references/helpers.md`), and a held status for entries and helper records;
+    - 17 new `candidate` pin rows, for 174 rows in all.
+  - **Why the mflux entries are held:** they are fully pinned, but there is no way yet to choose mflux in the A-to-D flow, and no mflux smoke command; that is a follow-up slice. Real-ESRGAN-ncnn-vulkan and SeedVR2 are held too.
+  - **KEY-5 batch 2:** `terraform-style-guide` and `maestro-mobile-testing` are path-scoped. `postgres-best-practices` was dropped after the review, and 19 others are left out.
+  - **The maintainer's decisions of 2026-12-01:**
+    - Real-ESRGAN: "Keep it held".
+    - The tokenizer read: "Allow the read". The three files (19,304 bytes) were read anonymously, and nothing was run.
+    - The prompting cards: "Allow an index file". It is not built yet; it is Team KEY's next job.
+  - **At integration,** 4 prompting tests failed because the mflux entries had no `promptGuide`. Team PIN fixed it.
+  - **Gate:** typecheck, the addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (174) and the repository check passed. The triage cases passed on Windows and in WSL (523 each), and the four pages are current. The full suite had 16,595 passed and 9 failed, all known: seven on load, each passing alone, and `claude-launcher.test.ts:287`.
+  - **Unverified:** nothing was installed or run, and no Mac ran anything. Whether any Host holds a scoped Skill back from its start-of-session listing.
+
+- **2026-12-01. VID-2 lane A.** The ComfyUI route for synced audio uses five gated maker files and the native two-stage templates. Pins are candidates and the bounded smoke test is unverified. D33 now also calls for a stable-diffusion.cpp fallback in a separate slice.

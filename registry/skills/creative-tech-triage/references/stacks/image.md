@@ -20,6 +20,14 @@ Tag master-1117-0d71f96, commit 0d71f963af9c..., licence MIT, about 2 minutes of
 | linux | x64 | rocm | sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip | 323476075 | none |
 | macos | arm64 | metal | sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip | 39655803 | none |
 
+### filipstrand/mflux (mflux)
+
+Tag v.0.24.0, commit unknown, licence MIT, about 2 minutes of setup.
+
+| OS | Arch | Backend | Asset | Bytes | Companion |
+|---|---|---|---|---|---|
+| macos | arm64 | metal | mflux-0.24.0-py3-none-any.whl | 1735010 | none |
+
 ## Option A: free models on this computer
 
 ### Z-Image Turbo (text to image) (`image.a.z-image-turbo`)
@@ -55,6 +63,44 @@ Evidence: verified-listing. Pilots: none (unverified).
 | flux2_klein_4b_q4_0 | q4_0 | llm | unsloth/Qwen3-4B-GGUF | 22c9fc8a8c77... | Qwen3-4B-Q4_K_M.gguf | 2497281312 | f6f8517777098610... |
 | flux2_klein_4b_q4_0 | q4_0 | vae | Comfy-Org/Flux-2-Klein-4B | 5b3abca5c0dc... | split_files/vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
 
+### Z-Image Turbo with mflux (`image.a.mflux-z-image-turbo`)
+
+Tasks: image. Languages: any. Makers: Tongyi-MAI/Z-Image-Turbo.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at f332072aa78be7aecdf3ee76d5c247082da564a6 read 2026-12-01..
+Faster option on Apple silicon (heuristic).
+Held: The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | text_encoder/model-00001-of-00003.safetensors | 3957900840 | 328a91d3122359d5... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | text_encoder/model-00002-of-00003.safetensors | 3987450520 | 6cd087b316306a68... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | text_encoder/model-00003-of-00003.safetensors | 99630640 | 7ca841ee75b9c612... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | tokenizer/tokenizer.json | 11422654 | aeb13307a71acd8f... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | tokenizer/tokenizer_config.json | 9732 | d5d09f07b48c3086... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00001-of-00003.safetensors | 9973693184 | 95facd593e2549e8... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00002-of-00003.safetensors | 9973714824 | a4bbe43ee184a1fb... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00003-of-00003.safetensors | 4672282880 | aba4e37a590e6321... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | vae/diffusion_pytorch_model.safetensors | 167666902 | f5b59a26851551b6... |
+
+### FLUX.2 klein 4B with mflux (`image.a.mflux-flux2-klein-4b`)
+
+Tasks: image-edit, image. Languages: any. Makers: black-forest-labs/FLUX.2-klein-4B.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at e7b7dc27f91deacad38e78976d1f2b499d76a294 read 2026-12-01..
+Faster option on Apple silicon (heuristic).
+Held: The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | text_encoder/model-00001-of-00002.safetensors | 4967215360 | 8c0506e7f4936fa7... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | text_encoder/model-00002-of-00002.safetensors | 3077766632 | 82f2bd839378541b... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/tokenizer.json | 11422654 | aeb13307a71acd8f... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/tokenizer_config.json | 5404 | 443bfa629eb16387... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/chat_template.jinja | 4168 | a55ee1b1660128b7... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | transformer/diffusion_pytorch_model.safetensors | 7751109744 | 9f29f9edcfdae452... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | vae/diffusion_pytorch_model.safetensors | 168120878 | ca70d2202afe6415... |
+
 ## Option B: online services
 
 - **The image-gen server (Gemini, OpenAI or Seedream)** (`image.b.image-gen`): image, image-edit; server image-gen; the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session. Cost: See image-generation/references/providers.md for image prices (read 2026-11-29, Seedream last read 2026-10-09).
@@ -69,12 +115,21 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 - **Art drawn in code (SVG and CSS)** (`image.d.coded-art`): image; helpers .
 
+## Image helpers
+
+Background removal: BiRefNet. See the helper card for use.
+No upscaler is offered.
+
+- **BiRefNet** (ZhengPeng7/BiRefNet, e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4, read 2026-11-30).
+- **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). Held: The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.
+- **SeedVR2 through mflux** (ByteDance-Seed/SeedVR2-3B, 37255ff8cccfb01071b87f635a5948ca8d53117c, read 2026-12-01). Held: mflux uses a conversion outside the approved sources. The maker provides only pickle weights and embeddings.
+
 ## Notes
 
 - Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.
-- stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), at least 7 days old as O7 asks.
+- stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), after the seven-day minimum.
 - stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.
 - Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.
 - On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.
 - Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.
-- Every route is unverified on every machine class: no pilots yet (O9).
+- Every route is unverified on every machine class: no pilots yet.

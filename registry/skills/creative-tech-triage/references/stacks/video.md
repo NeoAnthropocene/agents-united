@@ -1,7 +1,7 @@
 <!-- creative-tech-triage generated: do not edit; run node scripts/triage.mjs page references/stacks/video.json -->
 # video stack
 
-Read on 2026-11-30. Every route is unverified until a pilot on a machine class is recorded.
+Read on 2026-12-01. Every route is unverified until a pilot on a machine class is recorded.
 
 ## Runtimes
 
@@ -19,6 +19,10 @@ Tag master-1117-0d71f96, commit 0d71f963af9c..., licence MIT, about 2 minutes of
 | linux | x64 | vulkan | sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip | 43914377 | none |
 | linux | x64 | rocm | sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip | 323476075 | none |
 | macos | arm64 | metal | sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip | 39655803 | none |
+
+### Comfy-Org/ComfyUI (comfyui)
+
+User-managed runtime. Reference commit d9e719ead762b978bab04d22b25b089e5ba03dbb, licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
 
 ## Option A: free models on this computer
 
@@ -111,13 +115,28 @@ Evidence: verified-listing. Pilots: none (unverified).
 | wan21_t2v_1_3b_umt5_q4_k_m | f16 | t5xxl | city96/umt5-xxl-encoder-gguf | b535255bee98... | umt5-xxl-encoder-Q4_K_M.gguf | 3655145312 | 17cf97a5bbbc60a6... |
 | wan21_t2v_1_3b_umt5_q4_k_m | f16 | vae | Comfy-Org/Wan-2.1 | d6258323e18f... | split_files/vae/wan_2.1_vae.safetensors | 253815318 | 2fc39d31359a4b0a... |
 
+### LTX-2.5 (synced audio) (`video.a.ltx25.int8-comfy`)
+
+Tasks: video-with-audio. Languages: any. Maker: Lightricks/LTX-2.5 (gated).
+Licence: LTX-2.x Community License Agreement (LicenseRef-LTX-2x-Community), commercial use conditional, For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control., revenue limit USD 10000000.
+Workflow: Two-stage T2V or I2V with prompt enhancement off. Both pinned graphs use only comfy-core nodes and frontend MarkdownNote annotations. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442), read 2026-12-01. [Licence](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x), read 2026-12-01.
+Evidence: sizes and SHA-256 from the maintainer's signed-in listing of the gated repository, read 2026-12-01 at revision 69ecadd4...; not downloaded, not verified against the bytes. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| ltx25_distilled_int8_comfy | int8-convrot | diffusion_model | Lightricks/LTX-2.5 | 69ecadd49325... | diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors | 21504034224 | c4279eeff115cbea... |
+| ltx25_distilled_int8_comfy | int8-convrot | llm | Lightricks/LTX-2.5 | 69ecadd49325... | text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors | 15372969374 | 6ce688a0aa98a5fa... |
+| ltx25_distilled_int8_comfy | int8-convrot | vae | Lightricks/LTX-2.5 | 69ecadd49325... | vae/ltx-2.5-video-vae-bf16.safetensors | 1472223346 | 847e14ca7f3355de... |
+| ltx25_distilled_int8_comfy | int8-convrot | audio_vae | Lightricks/LTX-2.5 | 69ecadd49325... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
+| ltx25_distilled_int8_comfy | int8-convrot | upscaler | Lightricks/LTX-2.5 | 69ecadd49325... | latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors | 995778752 | eb5a71fe4068ee87... |
+
 ## Option B: online services
 
 - **Higgsfield (hosted video generation)** (`video.b.higgsfield`): text-to-video, image-to-video; server higgsfield; the lead adds the Higgsfield server (https://mcp.higgsfield.ai/mcp) and you sign in with your Higgsfield account, about 5 minutes and a restart of the session. Cost: Starter USD 19 a month for 270 credits; credits per video depend on the model (read 2026-12-01, higgsfield.ai/blog/higgsfield-pricing-explained).
 
 - **Kling (hosted video generation)** (`video.b.kling`): text-to-video, image-to-video; server klingai; the lead adds the Kling server (https://kling.ai/mcp) and you sign in with your Kling account, about 5 minutes and a restart of the session. Cost: Kling 3.0 API at 720p without native audio USD 0.084 per second; consumer plan prices were not read (read 2026-12-01, kling.ai/document-api/pricing/base/video.md).
 
-- **Comfy Cloud** (`video.b.comfy-cloud`): text-to-video, image-to-video; server comfy-cloud; the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session. Cost: Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing).
+- **Comfy Cloud** (`video.b.comfy-cloud`): text-to-video, image-to-video, video-with-audio; server comfy-cloud; the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session. Cost: Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing).
 
 ## Option C: external Skills
 
@@ -129,13 +148,13 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Notes
 
-- Every revision is a commit read on 2026-11-30 through the Hub API; every pinned repository was ungated on that day and holds no pickle file. The maker repositories (Wan-AI) hold .pth pickle files and are not a download source.
-- stable-diffusion.cpp is the same runtime pin as the image stack (master-1117-0d71f96); video runs through its vid_gen mode with --offload-to-cpu always on, and --vae-tiling below 16 GB of card memory.
+- Every Wan revision is a commit read on 2026-11-30 through the Hub API; every pinned Wan source was ungated on that day and holds no pickle file. The maker repositories (Wan-AI) hold .pth pickle files and are not a download source.
+- stable-diffusion.cpp is the same runtime pin as the image stack (master-1117-0d71f96); Wan runs through its vid_gen mode with --offload-to-cpu always on, and --vae-tiling below 16 GB of card memory.
 - Fit (a heuristic, to be tuned by smoke tests): a graphics card needs the largest single file x 1.25 + an allowance for the clip (one expert counts for the two-expert A14B) and system memory needs the files x 1.1 + 4 GiB; Apple silicon needs the same against 65% of its memory and runs slowly with this runtime. The allowances are estimates: 720p about 5 s 5 GiB, 480p about 5 s 3 GiB, 480p about 2 s 2 GiB. Each job is a clip size, largest first.
 - A processor alone is never tried: it is too slow for generated video without a graphics card or Apple silicon, so option A is one not-suitable line and option C is the way there.
 - Frame counts follow 4n+1 (81 frames about 5 s at 16 fps for A14B; 121 about 5 s at 24 fps for TI2V-5B; 33 about 2 s at 16 fps for 1.3B), as the prompt cards state; the sd.cpp page does not state the rule.
 - Every job carries its frame rate (fps) next to its frame count. Each is the maker's sample_fps: 16 for Wan 2.2 A14B (wan/configs/shared_config.py in Wan-Video/Wan2.2 at commit 1ea34ff48f87168174e12956e200b1d908b1c5ff, read by Team KEY), 24 for TI2V-5B (wan/configs/wan_ti2v_5B.py, same commit, also frame_num 121), 16 for Wan 2.1 1.3B (wan/configs/shared_config.py in Wan-Video/Wan2.1 at commit 9737cba9c1c3c4d04b33fcad41c111989865d315). stable-diffusion.cpp takes them as --video-frames and --fps (examples/common/common.cpp at the pinned commit, whose --fps default of 24 is wrong for the 16 fps models, so the rate is always passed).
 - The TI2V-5B job 832×480, about 2 s is marked makerSize false: the maker's SUPPORTED_SIZES for ti2v-5B (wan/configs/__init__.py at Wan2.2 commit 1ea34ff48f87168174e12956e200b1d908b1c5ff) lists only 1280×704 and 704×1280, and only the stable-diffusion.cpp example uses 480×832. Option A says so wherever that job is offered: the size is smaller than the maker supports, so quality may be lower (unverified).
-- Every set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.
+- Every Wan set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.
 - The sets share files (the umt5 text encoder and the Wan 2.1 VAE), which the project holds once.
 - Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilots yet.

@@ -1,5 +1,5 @@
 /**
- * creative-tech-triage, the video fit: the rule for entries with `fit: "largest-component"` (references/stacks/video.json).
+ * Video fit for Wan (largest component) and LTX-2.5 (the ComfyUI entry's sourced VRAM and offload thresholds).
  * Node 20+, built-ins only, ESM. Nothing here reads a file, runs a process or touches the network.
  *
  * Video does not fit the image rule (all files loaded together): the text encoder, the sampler and the VAE decode run one after
@@ -12,9 +12,8 @@
  *   Apple silicon:             largest x 1.25 + allowance <= 65% of unified memory, and sum <= memory - 4 GiB; slow with this runtime.
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
-import { pickComfyVideo, validateComfyVideo } from './fit-comfy-video.mjs';
 import {
-  ALLOWED_OWNERS, GIB, GPU_BACKENDS, buildBytes, deviceOptions, isCount, isObject, isText, newFileBytes, orderedPackages, packageBytes,
+  ALLOWED_OWNERS, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes,
 } from './lib.mjs';
 
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
@@ -85,7 +84,6 @@ export const videoWhere = p => (p.device === 'metal'
 export const belowMakerSentence = (p, name) => `the clip size ${String(p.clip).split(',')[0]} is smaller than the sizes the maker of ${name} supports, so quality may be lower (unverified)`;
 
 const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
-const HEX40 = /^[0-9a-f]{40}$/;
 
 /**
  * Validate the video fields of an option A entry (`fit`, `jobs`, the files of each package); pushes error texts through `bad`.
@@ -131,5 +129,62 @@ export function validateVideoEntry(entry, bad) {
       if (!HEX40.test(String(f.revision))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit (a branch is never fetched)`);
       if (!/\.(gguf|safetensors)$/.test(String(f.path))) bad(`entry ${entry.id}: ${f.path} must end in .gguf or .safetensors`);
     }
+  }
+}
+
+export const comfyInstallName = machine => machine.family === 'windows' ? 'ComfyUI Desktop' : 'ComfyUI';
+
+/** Comfy Desktop is user-managed. No archive or installation time is part of the fit. */
+function pickComfyVideo(machine, entry, { packageId = null, usedDiskBytes = 0, filesCounted = new Set() } = {}) {
+  const no = reason => ({ verdict: 'no-fit', reason, notes: [] });
+  if (entry.status === 'held') return no('held');
+  const gpu = machine.gpus.find(g => g.vendor === 'nvidia');
+  if (!gpu && !machine.apple && !machine.gpus.length) return no(TOO_SLOW_REASON);
+  if (machine.family === 'macos' || !gpu || machine.backends.cuda !== 'present') return no('requires NVIDIA CUDA');
+  if (!machine.comfyui && machine.family !== 'linux' && !(machine.family === 'windows' && machine.arch === 'x64')) return no('ComfyUI Desktop unavailable for this system');
+  const h = entry.fitHeuristic;
+  const availableGiB = gpu.vramGiB;
+  if (availableGiB < h.minimumVramGiB) return no('memory');
+  const offload = availableGiB < h.recommendedVramGiB;
+  const pkg = entry.packages.find(p => packageId === null || p.id === packageId);
+  if (!pkg) return no('missing package');
+  const downloadBytes = packageBytes(pkg);
+  if (offload && !Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  if (offload && downloadBytes / GIB * h.offloadFileMultiplier + h.offloadReserveGiB > machine.memoryGiB) return no('memory');
+  const addedFileBytes = newFileBytes(pkg, filesCounted);
+  const diskNeedBytes = addedFileBytes * 1.2;
+  if (Number.isFinite(machine.freeDiskGiB) && usedDiskBytes + diskNeedBytes > machine.freeDiskGiB * GIB) return no('disk');
+  return {
+    verdict: offload ? 'fits-offload' : 'fits', device: 'cuda', pkg, build: null,
+    needGiB: offload ? h.minimumVramGiB : h.recommendedVramGiB, availableGiB, addedFileBytes, downloadBytes, diskNeedBytes,
+    notes: [`NVIDIA fit and download budget are heuristics, unverified. Fit source (read ${h.readOn}): ${h.source}`],
+  };
+}
+
+function validateComfyVideo(entry, bad) {
+  const problem = msg => bad(`entry ${entry.id}: ${msg}`);
+  const h = entry.fitHeuristic;
+  if (!isObject(h) || ![h.minimumVramGiB, h.recommendedVramGiB, h.offloadFileMultiplier, h.offloadReserveGiB]
+    .every(v => Number.isFinite(v) && v > 0) || h.minimumVramGiB > h.recommendedVramGiB || !isText(h.source) || !h.source.startsWith('https://') || !isValidDate(h.readOn)) {
+    problem('the ComfyUI fit needs sourced thresholds and offload allowances');
+  }
+  if (entry.fit !== 'comfy-int8' || entry.runtime !== 'comfyui') problem('comfy-int8 requires the ComfyUI runtime');
+  if (entry.needsSignIn !== true || entry.makerGated !== 'auto') problem('the gated LTX model requires sign-in');
+  if (!isText(entry.evidence?.status) || !entry.evidence?.source?.startsWith?.('https://') || !isValidDate(entry.evidence?.readOn)) {
+    problem('the download budget needs a dated listing and its evidence');
+  }
+  if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
+    || entry.workflow.customNodes.some(n => !isText(n?.name) || !isText(n?.owner) || !HEX40.test(n?.revision ?? '') || !isText(n?.licence)))) {
+    problem('hold this workflow until it and all required custom node packs are pinned and licensed');
+  }
+  for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
+    if (!Array.isArray(pkg?.files)) continue;
+    const requiredSlots = ['diffusion_model', 'llm', 'vae', 'audio_vae', 'upscaler'];
+    if (pkg.files.length !== requiredSlots.length) problem('pin only the five files needed for the two-stage workflow');
+    for (const slot of requiredSlots) {
+      if (pkg.files.filter(f => f?.slot === slot).length !== 1) problem(`needs exactly one ${slot} file`);
+    }
+    if (pkg.precision !== 'int8-convrot' || pkg.files.some(f => f?.repo !== entry.maker || f.gated !== entry.makerGated || !HEX40.test(f?.revision ?? '')
+      || !f?.path?.endsWith?.('.safetensors'))) problem('requires maker safetensors pinned at a full commit');
   }
 }

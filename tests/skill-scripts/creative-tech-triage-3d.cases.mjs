@@ -10,6 +10,7 @@ import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs
 import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import * as convertStack from '../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs';
 import { CLASSES, LEAK, listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const STACK = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url));
@@ -238,6 +239,18 @@ test('D20 for 3D: no record, a timed-out answer and a pick other than A are refu
   await refused(t, { withRecord: false }, /D20/);
   await refused(t, { record: RECORD({ answeredBy: 'timeout' }) }, /D20: .*timeout is not consent/);
   for (const pick of ['B', 'C', 'D']) await refused(t, { record: RECORD({ pick }) }, /D20: the recorded pick is not option A/);
+});
+
+test('convert-stack refuses an explicitly selected held 3D entry with its reason', async t => {
+  const stack = readJson(STACK);
+  const entry = stack.entries.find(e => e.id === T);
+  entry.status = 'held';
+  entry.holdReason = 'The conversion source is not approved.';
+  const stackFile = writeJson(useDir(t), 'held-stack.json', stack);
+  const { deps } = makeDeps(useDir(t));
+  const result = await convertStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', T, '--dry-run'], deps);
+  assert.equal(result.code, 2);
+  assert.match(result.err, /held.*The conversion source is not approved/);
 });
 
 test('D22 for 3D: each maker licence (MIT and the DINOv3 License) must be accepted by name and date', async t => {

@@ -798,8 +798,11 @@ function decodeSheet(x, schema) {
   if (!Array.isArray(x.shells) || x.shells.length > SHELL_NAMES.size
     || !Array.from(x.shells).every(s => sameKeys(s, ['name', 'status', 'version']) && SHELL_NAMES.has(s.name) && validReading(s))) return null;
   const toolNames = legacy ? TOOL_NAMES_V3 : TOOL_NAMES;
-  if (!Array.isArray(x.tools) || x.tools.length !== toolNames.length
-    || !Array.from(x.tools).every((t, i) => sameKeys(t, ['name', 'status', 'version']) && t.name === toolNames[i] && validReading(t))) return null;
+  if (!Array.isArray(x.tools) || !x.tools.every(t => sameKeys(t, ['name', 'status', 'version']) && validReading(t))) return null;
+  // Some sheets declare ComfyUI as an additional tool alongside the standard probes.
+  const standardTools = legacy ? x.tools : x.tools.filter(t => t.name?.toLowerCase() !== 'comfyui');
+  if (x.tools.length - standardTools.length > 1 || standardTools.length !== toolNames.length
+    || !standardTools.every((t, i) => t.name === toolNames[i])) return null;
   if (!legacy && (!validCpuFlags(x.cpu.flags) || !validFreeMemory(x.freeMemoryGiB) || !validUnifiedMemory(x.unifiedMemory)
     || !sameKeys(x.gpuBackends, BACKENDS) || !BACKENDS.every(name => BACKEND_STATES.has(x.gpuBackends[name]))
     || !validComfyUi(x.comfyui) || !validAddendumMetadata(x.addendum))) return null;
