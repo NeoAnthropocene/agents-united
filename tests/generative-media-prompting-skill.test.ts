@@ -261,7 +261,7 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
         ? defaults.custom_sigmas.map(sigma => Number.isInteger(sigma) ? sigma.toFixed(1) : String(sigma)).join(',')
         : undefined,
     };
-    const value = values[key];
+    const value = (values as Record<string, unknown>)[key];
     expect(value, `${recipe}.json ${key}`).toBeDefined();
     const numbers = section(read(path.join(REFS, 'models', `${card}.md`)), 'Numbers');
     const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
