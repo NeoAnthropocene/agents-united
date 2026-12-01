@@ -5,6 +5,19 @@ description: Writing and reviewing Terraform HCL to HashiCorp's style
   for_each over count, version pinning and secure defaults. Use when
   generating new Terraform, reviewing a Terraform change, or tidying an
   existing configuration before it grows.
+activation:
+  paths:
+    - '**/*.tf'
+    - '**/.tflint.hcl'
+    - '**/*.tfstate'
+    - '**/*.tfstate.backup'
+    - '**/.terraform/**'
+    - '**/*.tfplan'
+    - '**/*.tfvars'
+    - '**/.terraform.lock.hcl'
+    - '**/.checkov.yaml'
+    - '**/.checkov.yml'
+    - '**/trivy.yaml'
 metadata:
   author: HashiCorp / agents-united
   version: 1.0.0
