@@ -113,9 +113,11 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Option B: online services
 
-- **Higgsfield (hosted video generation)** (`video.b.higgsfield`): text-to-video, image-to-video; server higgsfield; the lead adds the Higgsfield server (https://mcp.higgsfield.ai/mcp) and you sign in with your Higgsfield account, about 5 minutes and a restart of the session.
+- **Higgsfield (hosted video generation)** (`video.b.higgsfield`): text-to-video, image-to-video; server higgsfield; the lead adds the Higgsfield server (https://mcp.higgsfield.ai/mcp) and you sign in with your Higgsfield account, about 5 minutes and a restart of the session. Cost: Starter USD 19 a month for 270 credits; credits per video depend on the model (read 2026-12-01, higgsfield.ai/blog/higgsfield-pricing-explained).
 
-- **Kling (hosted video generation)** (`video.b.kling`): text-to-video, image-to-video; server klingai; the lead adds the Kling server (https://kling.ai/mcp) and you sign in with your Kling account, about 5 minutes and a restart of the session.
+- **Kling (hosted video generation)** (`video.b.kling`): text-to-video, image-to-video; server klingai; the lead adds the Kling server (https://kling.ai/mcp) and you sign in with your Kling account, about 5 minutes and a restart of the session. Cost: Kling 3.0 API at 720p without native audio USD 0.084 per second; consumer plan prices were not read (read 2026-12-01, kling.ai/document-api/pricing/base/video.md).
+
+- **Comfy Cloud** (`video.b.comfy-cloud`): text-to-video, image-to-video; server comfy-cloud; the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session. Cost: Standard USD 20 a month; billed in credits for active GPU time; 5 free runs for new users (read 2026-12-01, comfy.org/pricing).
 
 ## Option C: external Skills
 

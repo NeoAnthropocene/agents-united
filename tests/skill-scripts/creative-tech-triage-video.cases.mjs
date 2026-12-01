@@ -336,9 +336,9 @@ test('review 3: a dedicated card with no runtime build for its OS gets the no-ba
 test('option B names the hosted services and says what is sent; option D is composed motion, not photoreal footage', async t => {
   const { result } = await run(t, 'nvidia-8', T2V);
   const b = result.options.find(o => o.letter === 'B');
-  assert.match(b.description, /^Higgsfield for video from a text prompt and Kling for video from a text prompt work on their own servers, so your prompt and any input image are sent to them and you pay them per use;/);
-  assert.doesNotMatch(b.description, /sound|audio/);
-  assert.deepEqual(b.services.map(s => s.server), ['higgsfield', 'klingai']);
+  assert.match(b.description, /^Higgsfield for video from a text prompt, Kling for video from a text prompt and Comfy Cloud for video from a text prompt work on their own servers, so your prompt and any input image are sent to them and you pay them per use;/);
+  assert.doesNotMatch(b.description.split(';')[0], /sound|audio/);
+  assert.deepEqual(b.services.map(s => s.server), ['higgsfield', 'klingai', 'comfy-cloud']);
   const d = result.options.find(o => o.letter === 'D');
   assert.match(d.description, /Quality: composed motion, not photoreal footage/);
   const connected = await run(t, 'cpu-only-16', T2V, ['--connected', 'higgsfield']);

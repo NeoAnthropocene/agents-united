@@ -801,7 +801,20 @@
       "server": "elevenlabs",
       "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "no price table yet; see the provider's price page"
+      "costNote": "Starter USD 6 a month for 30k credits; API text to speech on Eleven v4, v3 and Multilingual v2 USD 0.08 per 1,000 characters (read 2026-12-01, elevenlabs.io/pricing)",
+      "balance": {
+        "method": "GET",
+        "url": "https://api.elevenlabs.io/v1/user/subscription",
+        "keyHeader": "xi-api-key",
+        "keyEnv": "ELEVENLABS_API_KEY",
+        "fields": {
+          "used": "character_count",
+          "limit": "character_limit",
+          "reset": "next_character_count_reset_unix"
+        },
+        "source": "https://elevenlabs.io/docs/api-reference/user/subscription/get",
+        "readOn": "2026-12-01"
+      }
     },
     {
       "id": "sound.b.fish-audio",
@@ -813,7 +826,7 @@
       "server": "fish-audio",
       "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
       "cost": null,
-      "costNote": "no price table yet; see the provider's price page"
+      "costNote": "Plus USD 15 a month for 250,000 credits; separate s2.1-pro API USD 15 per million UTF-8 bytes (read 2026-12-01, fish.audio/plan/)"
     },
     {
       "id": "sound.c.music-skill",

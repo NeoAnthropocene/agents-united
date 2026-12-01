@@ -5,6 +5,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
   const run = spawnSync(process.execPath, [
     '--test',
     'tests/skill-scripts/creative-tech-triage.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-costs.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-fetch.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-probe.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-sound.cases.mjs',

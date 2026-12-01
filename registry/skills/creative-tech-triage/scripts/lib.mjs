@@ -74,19 +74,24 @@ export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, is
 
 // ------------------------------------------------------------------------------------------------ arguments
 
-/** Parse `argv` against `spec` ({ name: 'value' | 'bool' }); returns `{ opts, positionals }` or `{ error }`. */
+/** Parse value flags, booleans and repeatable pairs of values. */
 export function parseArgv(argv, spec) {
   const opts = {};
   const positionals = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { positionals.push(a); continue; }
-    const kind = spec[a.slice(2)];
-    if (!kind) return { error: `unknown option "${cleanLabel(a)}"` };
+    const name = a.slice(2);
+    if (!Object.hasOwn(spec, name)) return { error: `unknown option "${cleanLabel(a)}"` };
+    const kind = spec[name];
     if (kind === 'bool') { opts[a.slice(2)] = true; continue; }
     const value = argv[++i];
     if (value === undefined || value.startsWith('--')) return { error: `${a} needs a value` };
-    opts[a.slice(2)] = value;
+    if (kind === 'pair') {
+      const unit = argv[++i];
+      if (!unit || unit.startsWith('--')) return { error: `${a} needs a value and a unit` };
+      (opts[name] ??= []).push([value, unit]);
+    } else opts[name] = value;
   }
   return { opts, positionals };
 }
@@ -230,6 +235,7 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
     if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
+    if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
       const has = key => isObject(c) && Object.hasOwn(c, key);
@@ -240,6 +246,31 @@ export function validateStack(stack) {
   }
   validateTargets(stack, bad);
   return errors;
+}
+
+function httpsOnHost(value, host) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.host === host && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+/** A stack can describe the request, but cannot choose where a provider credential may be sent. */
+function validateBalance(entry, bad) {
+  const b = entry.balance;
+  if (entry.option !== 'B' || entry.server !== 'elevenlabs' || !isObject(b) || b.method !== 'GET'
+    || b.keyEnv !== 'ELEVENLABS_API_KEY' || b.keyHeader !== 'xi-api-key'
+    || !httpsOnHost(b.url, 'api.elevenlabs.io') || !httpsOnHost(b.source, 'elevenlabs.io') || !isValidDate(b.readOn)) {
+    bad(`entry ${entry.id}: invalid balance provider, request, credential or dated source`);
+    return;
+  }
+  if (!isObject(b.fields) || !['used', 'limit', 'reset'].every(field =>
+    typeof b.fields[field] === 'string' && /^[a-z][a-z0-9_]*$/i.test(b.fields[field]))) {
+    bad(`entry ${entry.id}: balance fields must name the used, limit and reset properties`);
+  }
 }
 
 /**

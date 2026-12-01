@@ -57,7 +57,9 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 ## Option B: online services
 
-- **The image-gen server (Gemini, OpenAI or Seedream)** (`image.b.image-gen`): image, image-edit; server image-gen; the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session.
+- **The image-gen server (Gemini, OpenAI or Seedream)** (`image.b.image-gen`): image, image-edit; server image-gen; the lead adds the image-gen server with your own provider key, about 5 minutes and a restart of the session. Cost: See image-generation/references/providers.md for image prices (read 2026-11-29, Seedream last read 2026-10-09).
+
+- **Comfy Cloud** (`image.b.comfy-cloud`): image, image-edit; server comfy-cloud; the lead adds the Comfy Cloud server (https://cloud.comfy.org/mcp) and you sign in with your Comfy account, then restart the session. Cost: Standard USD 20 a month; billed in credits for active GPU time; 5 free runs for new users (read 2026-12-01, comfy.org/pricing).
 
 ## Option C: external Skills
 

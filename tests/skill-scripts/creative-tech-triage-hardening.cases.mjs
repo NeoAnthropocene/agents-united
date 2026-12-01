@@ -437,7 +437,7 @@ test('wording: option B reads as a sentence with one service and with several, f
     assert.equal(r.code, 0, r.err);
     return JSON.parse(r.out).options.find(o => o.letter === 'B').description;
   };
-  assert.match(await one(IMAGE, 'image,image-edit'), /^The image-gen server makes images and image edits on its own servers, so your prompt and any input image are sent to it and you pay it per use;/);
+  assert.match(await one(IMAGE, 'image,image-edit'), /^The image-gen server for images and image edits and Comfy Cloud for images and image edits work on their own servers, so your prompt and any input image are sent to them and you pay them per use;/);
   assert.match(await one(stackPath('base'), 'music,sfx'), /^ElevenLabs makes music and sound effects on its own servers, so your text or audio is sent to it and you pay it per use;/);
   assert.match(await one(stackPath('base'), 'speech'), /^ElevenLabs for speech and Fish Audio for speech work on their own servers, so your text or audio is sent to them and you pay them per use;/);
 });
