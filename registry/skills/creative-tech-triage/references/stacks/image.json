@@ -1,7 +1,7 @@
 {
   "schema": "creative-tech-triage-stack/1",
   "modality": "image",
-  "readOn": "2026-11-30",
+  "readOn": "2026-12-01",
   "hubVersion": "2.4.0",
   "runtimes": [
     {
@@ -815,6 +815,48 @@
           "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
           "source": "kandinskylab/Kandinsky-ImageSR-2.0",
           "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 3B INT8 ConvRot",
+      "lane": "stable-diffusion-cpp",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+          "bytes": 3458259704,
+          "sha256": "c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 7B Sharp INT8",
+      "lane": "stable-diffusion-cpp",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors",
+          "bytes": 8334897976,
+          "sha256": "db48be2f1cc7e36b01a2aa529810f5d9c6a971edd29be225cf1b0eb18d51c366"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
         }
       ]
     }

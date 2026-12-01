@@ -172,6 +172,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | seedvr2-3b-int8-convrot | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | seedvr2-7b-fp16 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | seedvr2-7b-fp8 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| seedvr2-7b-sharp-int8-convrot | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | seedvr2-vae | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 
 ## git-commit

@@ -7141,6 +7141,40 @@
       "status": "candidate"
     },
     {
+      "id": "seedvr2-7b-sharp-int8-convrot",
+      "kind": "hf-file",
+      "name": "Comfy-Org/SeedVR2",
+      "source": "https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors",
+      "pin": {
+        "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+        "path": "diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors",
+        "bytes": 8334897976,
+        "sha256": "db48be2f1cc7e36b01a2aa529810f5d9c6a971edd29be225cf1b0eb18d51c366"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-01",
+        "by": "Catalog worker",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/SeedVR2/revision/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce?blobs=true records an ungated apache-2.0 listing."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-01",
+      "status": "candidate"
+    },
+    {
       "id": "seedvr2-vae",
       "kind": "hf-file",
       "name": "Comfy-Org/SeedVR2",

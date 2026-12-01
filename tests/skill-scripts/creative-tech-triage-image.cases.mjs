@@ -466,21 +466,46 @@ test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show i
   sheet.comfyui = { status: 'not found', via: null, version: null };
   const without = ['--sheet', writeJson(dir, 'without-comfy.json', sheet)];
   await check([], /No upscaler is offered/);
-  await check(without, /No upscaler is offered/);
+  await check(without, /SeedVR2 3B INT8 ConvRot.*stable-diffusion\.cpp/);
   assert.match(await check([...without, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/), /SeedVR2 3B INT8/);
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
   const withComfy = ['--sheet', writeJson(dir, 'with-comfy.json', sheet)];
   const found = await check(withComfy, /Upscaling: SeedVR2 3B INT8.*ComfyUI/);
   assert.match(found, /Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+  assert.doesNotMatch(found, /stable-diffusion\.cpp/);
   assert.doesNotMatch(found, /Install ComfyUI/);
   sheet.comfyui.version = '0.27.0';
   const outdated = ['--sheet', writeJson(dir, 'outdated-comfy.json', sheet)];
-  await check(outdated, /No upscaler is offered/);
+  await check(outdated, /SeedVR2 3B INT8 ConvRot.*stable-diffusion\.cpp/);
   await check([...outdated, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/);
   assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
 });
 
-test('the ComfyUI helper picks by the image fit rule and the stack page still lists the stable-diffusion.cpp hold', async t => {
+test('stable-diffusion.cpp offers only fitting SeedVR2 variants when ComfyUI is absent, without changing image picks', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'nvidia-no-comfy.json', sheet)], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Upscaling: SeedVR2 3B INT8 ConvRot with stable-diffusion\.cpp/);
+  assert.doesNotMatch(result.out, /7B Sharp|Real-ESRGAN/);
+
+  const large = readJson(sheetPath('nvidia-24'));
+  large.comfyui = { status: 'not found', via: null, version: null };
+  const roomy = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'nvidia-24-no-comfy.json', large)], deps);
+  assert.equal(roomy.code, 0, roomy.err);
+  assert.match(roomy.out, /SeedVR2 3B INT8 ConvRot.*SeedVR2 7B Sharp INT8/);
+
+  const { result: picks } = await run(t, 'nvidia-8', 'image,image-edit');
+  assert.deepEqual(shape(picks), EXPECTED['nvidia-8'].both);
+  const card = fs.readFileSync(IMAGE.replace(/stacks[\\/]image\.json$/, 'helpers.md'), 'utf8');
+  assert.ok(card.includes('.\\bin\\Release\\sd-cli.exe -M dgl --script ..\\docs\\dgl\\seedvr2\\seedvr2-3b-image-upscale.dgl --check'));
+  assert.ok(card.includes('./bin/sd-cli -M dgl --script ../docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl --check'));
+  assert.match(card, /Nothing was run here/);
+});
+
+test('the ComfyUI helper picks first, and unsupported Metal is explained while Real-ESRGAN stays held', async t => {
   const dir = useDir(t);
   const { deps } = makeDeps(dir);
   for (const [fixture, expected, vramGiB] of [
@@ -497,26 +522,39 @@ test('the ComfyUI helper picks by the image fit rule and the stack page still li
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, expected);
   }
-  assert.match(triage.renderStackPage(readJson(IMAGE)), /Real-ESRGAN-ncnn-vulkan[^\n]*stable-diffusion\.cpp[^\n]*Held:[^\n]*SHA-256/);
+  const mac = readJson(sheetPath('apple-silicon-16'));
+  mac.comfyui = { status: 'not found', via: null, version: null };
+  const notMetal = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'mac-no-comfy.json', mac)], deps);
+  assert.equal(notMetal.code, 0, notMetal.err);
+  assert.match(notMetal.out, /not offered here.*Metal/i);
+  assert.doesNotMatch(notMetal.out, /^Upscaling: SeedVR2/m);
+
+  const page = triage.renderStackPage(readJson(IMAGE));
+  assert.match(page, /Real-ESRGAN-ncnn-vulkan[^\n]*stable-diffusion\.cpp[^\n]*Held:[^\n]*SHA-256/);
+  assert.match(page, /SeedVR2 3B INT8 ConvRot[^\n]*stable-diffusion\.cpp lane/);
+  assert.match(page, /A supported ComfyUI is used first/);
 });
 
 test('helper status controls availability and an offered release needs every asset digest', async t => {
   const stack = readJson(IMAGE);
   const upscaler = {
-    task: 'upscaling', label: 'Fixture upscaler', status: 'held', holdReason: 'Missing release hashes',
+    task: 'upscaling', lane: 'stable-diffusion-cpp', label: 'Fixture upscaler', status: 'held', holdReason: 'Missing release hashes',
     source: 'fixture/upscaler', revision: 'a'.repeat(40), readOn: '2026-12-01',
     files: [{ path: 'fixture.zip', bytes: 42 }],
   };
   stack.helpers = [upscaler];
   assert.deepEqual(lib.validateStack(stack), []);
-  const { deps } = makeDeps(useDir(t));
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheetFile = writeJson(dir, 'nvidia-8.json', readJson(sheetPath('nvidia-8')));
   const stackFile = () => writeJson(useDir(t), 'helper.json', stack);
   assert.match((await triage.runCli(['helpers', stackFile()], deps)).out, /No upscaler is offered/);
+  assert.match((await triage.runCli(['helpers', stackFile(), '--sheet', sheetFile], deps)).out, /Upscaling: not offered here/);
   upscaler.status = 'candidate';
   assert.match(lib.validateStack(stack).join(), /sha256/);
   upscaler.files[0].sha256 = 'a'.repeat(64);
   upscaler.revision = 'main';
   assert.match(lib.validateStack(stack).join(), /revision/);
   upscaler.revision = 'a'.repeat(40);
-  assert.match((await triage.runCli(['helpers', stackFile()], deps)).out, /Upscaling: Fixture upscaler/);
+  assert.match((await triage.runCli(['helpers', stackFile(), '--sheet', sheetFile], deps)).out, /Upscaling: Fixture upscaler/);
 });

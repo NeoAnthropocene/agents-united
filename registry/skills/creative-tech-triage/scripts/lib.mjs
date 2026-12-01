@@ -554,6 +554,22 @@ export function fitComfyHelpers(helpers, sheet) {
   return fitting;
 }
 
+/** SeedVR2 on stable-diffusion.cpp uses the matching pinned build and the image memory and disk heuristics. */
+export function fitStableDiffusionHelpers(helpers, sheet, runtime) {
+  const machine = deriveMachine(sheet);
+  if (!Number.isFinite(machine.memoryGiB) || machine.family === 'macos') return [];
+  const options = deviceOptions(machine, runtime).filter(option => option.backend !== 'metal' && option.backend !== 'cpu'); // graphics builds only: the doc reports tests on Vulkan
+  const fitting = [];
+  for (const helper of helpers) {
+    if (helper.status !== 'candidate' || helper.lane !== 'stable-diffusion-cpp') continue;
+    const fits = options.some(option => memoryNeedGiB(helper) <= option.availableGiB &&
+      (!Number.isFinite(machine.freeDiskGiB) ||
+        (packageBytes(helper) * 1.2 + buildBytes(option.build)) / GIB <= machine.freeDiskGiB));
+    if (fits) fitting.push(helper);
+  }
+  return fitting;
+}
+
 const buildFor = (runtime, machine, backend, driver = null) =>
   runtime.builds.find(b => b.os === machine.family && b.arch === machine.arch && b.backend === backend && buildAllowedForDriver(b, driver)) ?? null;
 

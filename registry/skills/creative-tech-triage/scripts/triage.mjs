@@ -19,7 +19,7 @@ import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, 
 import {
   BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers,
+  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers,
 } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
@@ -462,19 +462,33 @@ const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Up
 const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
 const comfyInstall = 'Install ComfyUI version 0.46.0 (GPL-3.0).';
 
-function renderHelperPicks(helpers, sheet, allowComfyInstall) {
+function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
   const [major, minor] = (sheet?.comfyui.version ?? '').split('.').map(Number);
   const comfyFound = sheet?.comfyui.status === 'found' &&
     (sheet.comfyui.version === null || major > 0 || minor >= 28);
   const comfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
+  const stableRuntime = runtimes.find(runtime => runtime.id === 'stable-diffusion-cpp');
+  const stablePicks = sheet && !comfyFound && stableRuntime
+    ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
   return Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'upscaling' && comfyPicks.length) {
       const setup = comfyFound ? '' : `${comfyInstall} `;
       return `${title}: ${list(comfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${setup}See the helper card for use.`;
     }
+    if (task === 'upscaling' && stablePicks.length) {
+      return `${title}: ${list(stablePicks.map(h => h.label))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
+    }
+    if (task === 'upscaling' && sheet && !comfyFound && sheet.os.family === 'macos') {
+      return 'Upscaling: not offered here on Mac; the documentation reports SeedVR2 testing on Vulkan, not Metal. See the helper card for details.';
+    }
+    if (task === 'upscaling' && sheet && !comfyFound) {
+      return 'Upscaling: not offered here: no matching supported graphics build and memory fit this computer.';
+    }
+    if (task === 'upscaling') return sheet
+      ? 'No upscaler is offered: no supported build and memory fit this computer.'
+      : 'No upscaler is offered without a machine sheet.';
     const picked = helpers.find(h => h.task === task && h.status === 'candidate' && h.lane !== 'comfyui');
-    return picked ? `${title}: ${picked.label}. See the helper card for use.`
-      : task === 'upscaling' ? 'No upscaler is offered.' : 'No background remover is offered.';
+    return picked ? `${title}: ${picked.label}. See the helper card for use.` : 'No background remover is offered.';
   });
 }
 
@@ -532,8 +546,11 @@ export function renderStackPage(stack) {
   if (stack.helpers?.length) {
     const [background, upscale] = renderHelperPicks(stack.helpers);
     const hasComfyCandidates = stack.helpers.some(h => h.lane === 'comfyui' && h.status === 'candidate');
+    const hasStableCandidates = stack.helpers.some(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate');
     out.push('## Image helpers', '', background, hasComfyCandidates
-      ? 'ComfyUI upscaling picks depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
+      ? hasStableCandidates
+        ? 'A supported ComfyUI is used first; when none is found, stable-diffusion.cpp offers SeedVR2 where the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.'
+        : 'ComfyUI upscaling picks depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
       : upscale, '');
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
@@ -580,7 +597,7 @@ export async function runCli(argv, deps) {
     if (loaded.error) return fail(loaded.error);
     const specs = parsed.opts.sheet ? loadSheet(deps, path.resolve(deps.cwd(), parsed.opts.sheet)) : {};
     if (specs.error) return fail(specs.error);
-    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install']);
+    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes);
     return { code: 0, out: picks.join('\n') + '\n', err: '' };
   }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);

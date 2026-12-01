@@ -16,7 +16,7 @@ RMBG-2.0 is never used. Its repository is gated, uses a non-MIT licence, and shi
 
 ### ComfyUI lane
 
-The lookup uses the sheet's ComfyUI detection and the graphics hardware. If ComfyUI is missing, its presence is unknown, or its known version predates native SeedVR2 support, use `--allow-comfyui-install` only after the user agrees to see an install step. The lookup is read-only. The install step names `comfyanonymous/ComfyUI` (now `Comfy-Org/ComfyUI`), tag `v0.46.0`, commit `a277b5bf213e8a44fa34817b7770b54f86ef4cea`, GPL-3.0. That commit is a candidate pin. Desktop installers, runtime archives and general Python dependencies are outside the pin. If the sheet found ComfyUI without a version, check the installed version and native nodes before using the offer. Native SeedVR2 shipped in version 0.28.0. Read 2026-12-01. [Install target](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.0) · [Licence](https://github.com/Comfy-Org/ComfyUI/blob/v0.46.0/LICENSE) · [Native support](https://github.com/Comfy-Org/ComfyUI/pull/14424)
+The lookup uses the sheet's ComfyUI detection and graphics hardware. A supported ComfyUI is the first lane; if it is found but no ComfyUI helper fits, no stable-diffusion.cpp fallback is shown. When ComfyUI is missing, unknown or too old, the lookup offers stable-diffusion.cpp SeedVR2 where its pinned graphics build and memory fit. `--allow-comfyui-install` shows an install step only after the user agrees to see it. The lookup is read-only. The install step names `comfyanonymous/ComfyUI` (now `Comfy-Org/ComfyUI`), tag `v0.46.0`, commit `a277b5bf213e8a44fa34817b7770b54f86ef4cea`, GPL-3.0. That commit is a candidate pin. Desktop installers, runtime archives and general Python dependencies are outside the pin. If the sheet found ComfyUI without a version, check the installed version and native nodes before using the offer. Native SeedVR2 shipped in version 0.28.0. Read 2026-12-01. [Install target](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.0) · [Licence](https://github.com/Comfy-Org/ComfyUI/blob/v0.46.0/LICENSE) · [Native support](https://github.com/Comfy-Org/ComfyUI/pull/14424)
 
 **SeedVR2.** The Comfy-Org card says “Repackaged model files for ComfyUI.” Its front matter says “license: apache-2.0” and lists `ByteDance-Seed/SeedVR2-3B` and `ByteDance-Seed/SeedVR2-7B` as its base models. Both originals also say Apache-2.0 and supply pickle checkpoints. Use the ungated Comfy-Org safetensors at revision `a31b4bb015e3c4c5e0f518cfbe071c808e3929ce`. Put the selected diffusion model and the shared VAE under `ComfyUI/models/`, keeping the listed subfolders. In ComfyUI use the built-in SeedVR2 workflow, which uses the regular diffusion and VAE loaders and the native SeedVR2 preprocessing, conditioning and postprocessing nodes. Read 2026-12-01. [Mirror card](https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/README.md) · [Original 3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B/tree/37255ff8cccfb01071b87f635a5948ca8d53117c) · [Original 7B](https://huggingface.co/ByteDance-Seed/SeedVR2-7B/tree/eb0c4281d41ba3767d4f14370f0e37e9e9180c16) · [Native workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/utility/seedvr2.mdx)
 
@@ -45,6 +45,30 @@ Use Comfy Kitchen version 0.2.42 for Kandinsky. The loader uses its quantized te
 
 ### stable-diffusion.cpp lane
 
+**SeedVR2.** Upstream says, “Support is experimental.” Source: `docs/models/seedvr2.md` at commit `0d71f963af9c94941f4a67e8ea145935651dd756`, read 2026-12-01. It describes image and video upscaling through DGL scripts; the video path processes frame windows. The DGL workflow was tested with 3B and 7B Sharp on Vulkan. That does not establish image quality or throughput on every backend. Nothing was run here.
+
+Use `diffusion_models/seedvr2_3b_int8_convrot.safetensors` or `diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors`, with the shared `vae/seedvr2_ema_vae_fp16.safetensors`. The files are pinned to Comfy-Org/SeedVR2 revision `a31b4bb015e3c4c5e0f518cfbe071c808e3929ce`.
+
+The helper lookup offers SeedVR2 through stable-diffusion.cpp when ComfyUI is not found and the pinned build and memory fit. It offers 3B INT8 ConvRot where it fits, and 7B Sharp INT8 only where its larger memory requirement fits. These fit figures are heuristics, not measurements. The fit rule counts the diffusion model and shared VAE together, multiplies their size by 1.25 and adds 1 GiB; known free disk must hold 1.2 times the files and the runtime build.
+
+The documentation identifies Vulkan as tested, including Vulkan builds for AMD and NVIDIA. CUDA, ROCm and CPU are not named as tested, so the lookup only offers them when a pinned build matches the machine sheet and the fit rule allows it. A processor-only fit is unverified. On Mac, stable-diffusion.cpp uses Metal, which the documentation does not support for SeedVR2; it is not offered here. Nothing in this entry claims that untested backends produce acceptable quality or throughput.
+
+The smoke check is the upstream image example at [the pinned script path](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl). The script itself is not included here. Run from the build directory:
+
+**Windows (PowerShell)**
+
+```powershell
+.\bin\Release\sd-cli.exe -M dgl --script ..\docs\dgl\seedvr2\seedvr2-3b-image-upscale.dgl --check
+```
+
+**Linux**
+
+```sh
+./bin/sd-cli -M dgl --script ../docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl --check
+```
+
+The documentation says `--check` validates syntax and types without loading weights. The commands and all model/backend behavior are unverified here.
+
 **Real-ESRGAN-ncnn-vulkan.** This upscaler is held pending archive hashes. [The owner release](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/v0.2.0) lists tag `v0.2.0`, published 2022-04-24. The [licence at that tag](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/v0.2.0/LICENSE) is MIT. The release and licence were read 2026-12-01. The release is from 2022-04-24; no maximum age is set for it. The hold rests on the missing SHA-256 values for the archives, and recording one would require a download.
 
 | Asset at `v0.2.0` | Bytes |
@@ -53,4 +77,4 @@ Use Comfy Kitchen version 0.2.42 for Kandinsky. The loader uses its quantized te
 | `realesrgan-ncnn-vulkan-v0.2.0-ubuntu.zip` | 3654741 |
 | `realesrgan-ncnn-vulkan-v0.2.0-windows.zip` | 2159606 |
 
-**SeedVR2 support in the pinned build.** The stable-diffusion.cpp release `master-1117-0d71f96` points to commit `0d71f963af9c94941f4a67e8ea145935651dd756`. Its documentation and DGL example load the Comfy-Org 3B INT8 model and shared VAE directly. Its source defines a SeedVR2 runner. The helper lookup offers SeedVR2 through ComfyUI. A stable-diffusion.cpp DGL route is a separate decision for the lead. Read 2026-12-01. [Pinned documentation](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/seedvr2.md) · [Image DGL example](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl) · [Runner](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/seedvr2.cpp)
+**SeedVR2 support in the pinned build.** The stable-diffusion.cpp release `master-1117-0d71f96` points to commit `0d71f963af9c94941f4a67e8ea145935651dd756`. Its documentation and DGL example load the Comfy-Org 3B INT8 model and shared VAE directly. Its source defines a SeedVR2 runner. The helper lookup uses ComfyUI when a supported version is found; otherwise it offers the stable-diffusion.cpp route where the pinned graphics build and memory fit. Read 2026-12-01. [Pinned documentation](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/seedvr2.md) · [Image DGL example](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl) · [Runner](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/seedvr2.cpp)
