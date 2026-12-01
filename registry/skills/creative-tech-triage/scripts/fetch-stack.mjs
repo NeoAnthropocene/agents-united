@@ -188,6 +188,7 @@ export async function runCli(argv, deps) {
   const ids = [...new Set(splitList(opts.entry))];
   const entries = ids.map(id => stack.entries.find(e => e.id === id));
   if (!ids.length || entries.some(e => !e || e.option !== 'A')) return refuse('every --entry must be an option A entry of the stack');
+  if (entries.some(e => e.status === 'held')) return refuse('a held entry cannot be fetched');
   if (opts.package && entries.length !== 1) return usage('--package needs exactly one --entry');
 
   const project = projectPath(deps, opts.project);
@@ -230,6 +231,7 @@ export async function runCli(argv, deps) {
     if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
     if (opts.runtime) {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
+      if (chosen.build.kind === 'pypi-wheel') return refuse('a PyPI wheel needs the separate project environment described on its runtime card');
       const rtKey = `${chosen.runtime.id}\0${chosen.build.asset}`;
       if (!runtimePlansMap.has(rtKey)) runtimePlansMap.set(rtKey, { runtime: chosen.runtime, build: chosen.build });
     }

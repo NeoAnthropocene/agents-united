@@ -1034,3 +1034,26 @@ test('the stack validation refuses an entry task that is not a need of its modal
   free.entries[0].tasks = ['anything'];
   assert.doesNotMatch(lib.validateStack(free).join(), /is not a/, 'a modality without a need list is not checked');
 });
+
+test('a held stack entry or helper needs a non-empty reason', () => {
+  const stack = readJson(stackPath('base'));
+  stack.entries[0].status = 'held';
+  assert.match(lib.validateStack(stack).join(), /held.*reason/i);
+  stack.entries[0].holdReason = 'Missing evidence';
+  stack.helpers = [{
+    task: 'upscaling', label: 'Fixture', status: 'held',
+    source: 'fixture/upscaler', revision: 'v1.0.0', readOn: '2026-12-01',
+    files: [{ path: 'fixture.zip', bytes: 42 }],
+  }];
+  assert.match(lib.validateStack(stack).join(), /held.*reason/i);
+});
+
+test('a held entry with a working package is never picked', async t => {
+  const stackFile = derived(useDir(t), 'held', stack => {
+    Object.assign(stack.entries.find(e => e.option === 'A' && e.tasks.includes('music')), {
+      status: 'held', holdReason: 'Missing evidence',
+    });
+  });
+  const { result } = await options(t, 'nvidia-24', 'base', [], NEEDS, { stackFile });
+  assert.equal(card(result, 'A').picks.some(p => p.need === 'music'), false);
+});

@@ -564,6 +564,8 @@ describe('tested pins enforcement', () => {
       const missingBuilds: string[] = [];
       for (const { file, json } of shippedStacks) {
         for (const rt of json.runtimes ?? []) {
+          // A Python runtime installed from PyPI (mflux) is pinned by its in-use pypi row and has no release assets.
+          if (inUse.some(p => p.kind === 'pypi' && (p as unknown as { id: string }).id === rt.pin)) continue;
           const pin = inUse.find(p => p.kind === 'github-release' && (p as unknown as { id: string }).id === rt.pin);
           if (!pin) { missingBuilds.push(`${file} runtime ${rt.id}: missing in-use github-release pin ${rt.pin}`); continue; }
           const assets = pin.pin.assets ?? [];

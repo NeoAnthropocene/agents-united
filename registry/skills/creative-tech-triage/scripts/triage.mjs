@@ -357,9 +357,20 @@ function cardD({ stack, needs }) {
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
-  const picked = pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs });
+  const active = stack.entries.filter(e => e.status !== 'held');
+  const alternatives = active.filter(e => e.alternative);
+  stack = { ...stack, entries: active.filter(e => !e.alternative) };
+  const context = { machine, needs, language, use, regionEuUkKr, regionUs };
+  const picked = pickModels({ ...context, stack });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
+  for (const label of unique(alternatives.map(e => e.alternative))) {
+    const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
+    const alternatePicks = pickModels({ ...context, stack: alternateStack });
+    if (!alternatePicks.picks.length) continue;
+    const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
+    a.card.description += ` ${label}. ${alternate.description}`;
+  }
   const b = cardB({ stack, needs, connected });
   const cResult = cardC({ stack, needs, catalog });
   const c = cResult.card ? cResult : null;
@@ -429,6 +440,16 @@ export function renderOptions(result) {
 
 const short = (text, n) => `${String(text).slice(0, n)}...`;
 
+const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Upscaling' };
+
+function renderHelperPicks(helpers) {
+  return Object.entries(helperTasks).map(([task, title]) => {
+    const picked = helpers.find(h => h.task === task && h.status === 'candidate');
+    return picked ? `${title}: ${picked.label}. See the helper card for use.`
+      : task === 'upscaling' ? 'No upscaler is offered.' : 'No background remover is offered.';
+  });
+}
+
 /** Render the stack as the human-readable page (generated, never hand-edited). */
 export function renderStackPage(stack) {
   const out = [
@@ -460,6 +481,8 @@ export function renderStackPage(stack) {
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
+      ...(e.alternative ? [e.alternative + '.'] : []),
+      ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
@@ -478,6 +501,13 @@ export function renderStackPage(stack) {
     ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entries ${list(e.catalog.entries.map(id => `\`${id}\``))} in external-skill-catalog entries/${e.catalog.domain}.json, which holds their licence lines and cautions.`
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
+  if (stack.helpers?.length) {
+    out.push('## Image helpers', '', ...renderHelperPicks(stack.helpers), '');
+    for (const h of stack.helpers) {
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+    }
+    out.push('');
+  }
   if ((stack.notes ?? []).length) out.push('## Notes', '', ...stack.notes.map(n => `- ${n}`), '');
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
 }
@@ -488,6 +518,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--json] [--out <file>]
   node triage.mjs page <stack.json> [--check]
+  node triage.mjs helpers <stack.json>
   node triage.mjs help
 
 Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
@@ -505,6 +536,12 @@ export async function runCli(argv, deps) {
   if (command === undefined) return usage('missing command');
   if (['help', '--help', '-h'].includes(command)) return { code: 0, out: HELP, err: '' };
   if (command === 'page') return runPage(rest, deps);
+  if (command === 'helpers') {
+    if (rest.length !== 1) return usage('helpers needs one stack file');
+    const loaded = loadStack(deps, path.resolve(deps.cwd(), rest[0]));
+    if (loaded.error) return fail(loaded.error);
+    return { code: 0, out: renderHelperPicks(loaded.stack.helpers ?? []).join('\n') + '\n', err: '' };
+  }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
 
   const parsed = parseArgv(rest, {

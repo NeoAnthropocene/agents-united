@@ -184,6 +184,29 @@ export function writeAtomic(deps, file, text) {
 
 // ------------------------------------------------------------------------------------------------ the stack
 
+function validateStatus(record, bad) {
+  if (record.status !== undefined && !['candidate', 'held'].includes(record.status)) bad('status must be candidate or held');
+  if (record.status === 'held' && !isText(record.holdReason)) bad('a held record needs a reason');
+}
+
+function validateHelpers(helpers, bad) {
+  if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
+  for (const helper of helpers) {
+    if (!isObject(helper) || !['background-removal', 'upscaling'].includes(helper.task) || !isText(helper.label)
+      || !REPO_RE.test(helper.source ?? '') || !isSafeSegment(helper.revision) || !isValidDate(helper.readOn)
+      || !['candidate', 'held'].includes(helper.status) || !Array.isArray(helper.files)) {
+      bad('a helper needs a task, label, source, revision, read date, status and file list');
+      continue;
+    }
+    validateStatus(helper, bad);
+    if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
+      !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)
+      || ((helper.status !== 'held' || f.sha256 !== undefined) && !isDigest(f.sha256)))) {
+      bad(`helper ${helper.label}: files need a safe path, bytes and a sha256 before offering`);
+    }
+  }
+}
+
 /** Validate the stack file shape (schema `creative-tech-triage-stack/1`); returns a list of error texts. */
 export function validateStack(stack) {
   const errors = [];
@@ -195,6 +218,7 @@ export function validateStack(stack) {
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
   if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
   if (errors.length) return errors;
+  if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad);
   const runtimes = new Set();
   for (const runtime of stack.runtimes) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
@@ -206,7 +230,9 @@ export function validateStack(stack) {
     for (const b of runtime.builds) {
       if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
         || !isDigest(b.sha256)) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
-      else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz or .tgz archive (the script lists it before unpacking)`);
+      else if (b.kind === 'pypi-wheel') {
+        if (!b.asset.endsWith('.whl') || b.companion) bad(`runtime ${runtime.id}: a PyPI build needs a wheel and no companion`);
+      } else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz or .tgz archive (the script lists it before unpacking)`);
       if (b.minDriver !== undefined && (typeof b.minDriver !== 'string' || !/^\d+(?:\.\d+)*$/.test(b.minDriver))) {
         bad(`runtime ${runtime.id}: minDriver must be a numeric version`);
       }
@@ -225,6 +251,10 @@ export function validateStack(stack) {
     ids.add(entry.id);
     if (!['A', 'B', 'C', 'D'].includes(entry.option)) bad(`entry ${entry.id}: option must be A, B, C or D`);
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
+    validateStatus(entry, message => bad(`entry ${entry.id}: ${message}`));
+    if (entry.alternative !== undefined && (entry.option !== 'A' || !isText(entry.alternative))) {
+      bad(`entry ${entry.id}: alternative must be a non-empty label on an option A entry`);
+    }
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
     else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
