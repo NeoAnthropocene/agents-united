@@ -837,6 +837,13 @@ export function archiveProblem(members, existingLinks = []) {
       if (!files.has(parts.join('/'))) return `${cleanLabel(m.name)} is a hard link to a file not listed before it`;
       continue;
     }
+    // By name, before any link is followed: Windows resolves `..` in a target lexically, POSIX after following links. A target
+    // that climbs above the build folder by name is refused on every platform, whatever the links on the way resolve to.
+    let depth = segs.length - 1;
+    for (const s of parts) {
+      depth += s === '..' ? -1 : 1;
+      if (depth < 0) return `${cleanLabel(m.name)} is a link whose target climbs above the folder by name`;
+    }
     symlinks.push({ name: m.name, key: exact, parent: segs.slice(0, -1), parts });
   }
   for (const l of existingLinks) {
