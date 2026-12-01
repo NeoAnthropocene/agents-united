@@ -156,7 +156,7 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
 test('D26: no pickle file in any pinned image file, and the validation refuses one', () => {
   const stack = readJson(IMAGE);
   const paths = stack.entries.flatMap(e => e.packages ?? []).flatMap(p => p.files).map(f => f.path);
-  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p) || p === 'tokenizer/tokenizer.json'), paths.join());
+  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p) || /^tokenizer\/(tokenizer\.json|tokenizer_config\.json|chat_template\.jinja)$/.test(p)), paths.join());
   for (const bad of ['model.ckpt', 'weights.pt', 'x/RealESRGAN_x4plus.pth', 'pytorch_model.bin', 'a.pkl', 'b.pickle']) {
     const broken = readJson(IMAGE);
     broken.entries[0].packages[0].files[0].path = bad;
@@ -408,14 +408,32 @@ test('review: the offload recipe keeps the VAE on the processor too, as the fit 
   assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
 });
 
-test('Apple silicon can show a faster local alternative alongside the default without changing other machines', async t => {
+test('mflux entries are selectable, keep the default picks, and do not change other machine sheets', async t => {
   const stack = readJson(IMAGE);
-  const held = stack.entries.filter(e => e.runtime === 'mflux');
-  assert.equal(held.length, 2);
-  assert.ok(held.every(e => e.status === 'held' && e.holdReason.includes('SHA-256')));
-  const { result: shipped } = await run(t, 'apple-silicon-16', 'image,image-edit');
-  assert.doesNotMatch(shipped.options[0].description, /mflux/);
-  await refused(t, {}, ['--entry', held[0].id, '--dry-run'], /held entry cannot be fetched/);
+  const mflux = stack.entries.filter(e => e.runtime === 'mflux');
+  assert.deepEqual(mflux.map(e => e.id), ['image.a.mflux-z-image-turbo', 'image.a.mflux-flux2-klein-4b']);
+  assert.ok(mflux.every(e => e.status !== 'held' && !e.holdReason));
+
+  const apple = await run(t, 'apple-silicon-16', 'image,image-edit');
+  assert.deepEqual(apple.result.options[0].picks.map(p => p.entry), [Z, K]);
+  for (const sheet of ['cpu-only-16', 'nvidia-4', 'nvidia-8', 'nvidia-24', 'amd-8']) {
+    const { result } = await run(t, sheet, 'image,image-edit');
+    assert.doesNotMatch(JSON.stringify(result), /mflux/, sheet);
+  }
+
+  for (const [id, repo, revision, paths] of [
+    ['image.a.mflux-z-image-turbo', 'Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json']],
+    ['image.a.mflux-flux2-klein-4b', 'black-forest-labs/FLUX.2-klein-4B', 'e7b7dc27f91deacad38e78976d1f2b499d76a294', ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'tokenizer/chat_template.jinja']],
+  ]) {
+    const s = setup(t, { project: { record: RECORD({ largeDownloadApproved: true, licenceAccepted: [ACCEPT(id)] }) } });
+    const dryRun = await s.fetch(['--entry', id, '--dry-run']);
+    assert.equal(dryRun.code, 0, dryRun.err);
+    assert.match(dryRun.out, /dry run, nothing was touched or run/);
+    assert.ok(dryRun.out.includes(`${repo}@${revision.slice(0, 12)}`));
+    const entry = stack.entries.find(e => e.id === id);
+    for (const file of entry.packages[0].files) assert.ok(dryRun.out.includes(file.path), `${id} dry run lists ${file.path}`);
+    for (const file of paths) assert.ok(dryRun.out.includes(file), `${id} dry run lists ${file}`);
+  }
 
   const alternative = structuredClone(stack.entries.find(e => e.id === Z));
   Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)!' });

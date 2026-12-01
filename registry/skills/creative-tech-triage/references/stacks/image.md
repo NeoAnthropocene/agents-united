@@ -68,8 +68,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 Tasks: image. Languages: any. Makers: Tongyi-MAI/Z-Image-Turbo.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at f332072aa78be7aecdf3ee76d5c247082da564a6 read 2026-12-01..
 Faster option on Apple silicon (heuristic).
-Held: The pinned folder is incomplete. The owner listing gives no SHA-256 for the tokenizer configuration needed for local prompt formatting.
-Evidence: partial folder. Pilots: none (unverified).
+Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
 |---|---|---|---|---|---|---|---|
@@ -77,6 +76,7 @@ Evidence: partial folder. Pilots: none (unverified).
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | text_encoder/model-00002-of-00003.safetensors | 3987450520 | 6cd087b316306a68... |
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | text_encoder/model-00003-of-00003.safetensors | 99630640 | 7ca841ee75b9c612... |
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | tokenizer/tokenizer.json | 11422654 | aeb13307a71acd8f... |
+| mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | tokenizer/tokenizer_config.json | 9732 | d5d09f07b48c3086... |
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00001-of-00003.safetensors | 9973693184 | 95facd593e2549e8... |
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00002-of-00003.safetensors | 9973714824 | a4bbe43ee184a1fb... |
 | mflux_z_image_turbo | bf16 | - | Tongyi-MAI/Z-Image-Turbo | f332072aa78b... | transformer/diffusion_pytorch_model-00003-of-00003.safetensors | 4672282880 | aba4e37a590e6321... |
@@ -87,14 +87,15 @@ Evidence: partial folder. Pilots: none (unverified).
 Tasks: image-edit, image. Languages: any. Makers: black-forest-labs/FLUX.2-klein-4B.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at e7b7dc27f91deacad38e78976d1f2b499d76a294 read 2026-12-01..
 Faster option on Apple silicon (heuristic).
-Held: The pinned folder is incomplete. The owner listing gives no SHA-256 for the tokenizer configuration and chat template.
-Evidence: partial folder. Pilots: none (unverified).
+Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
 |---|---|---|---|---|---|---|---|
 | mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | text_encoder/model-00001-of-00002.safetensors | 4967215360 | 8c0506e7f4936fa7... |
 | mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | text_encoder/model-00002-of-00002.safetensors | 3077766632 | 82f2bd839378541b... |
 | mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/tokenizer.json | 11422654 | aeb13307a71acd8f... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/tokenizer_config.json | 5404 | 443bfa629eb16387... |
+| mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | tokenizer/chat_template.jinja | 4168 | a55ee1b1660128b7... |
 | mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | transformer/diffusion_pytorch_model.safetensors | 7751109744 | 9f29f9edcfdae452... |
 | mflux_flux2_klein_4b | bf16 | - | black-forest-labs/FLUX.2-klein-4B | e7b7dc27f91d... | vae/diffusion_pytorch_model.safetensors | 168120878 | ca70d2202afe6415... |
 

@@ -1,6 +1,6 @@
 # Image: the fit rule, the licence card and the smoke test
 
-The image stack is [stacks/image.json](stacks/image.json), readable as [stacks/image.md](stacks/image.md) (generated). Its default runtime is [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md), including on Apple silicon. Needs: `image` (text to image) and `image-edit` (an edit of a supplied picture). The user reads them as "images" and "image edits". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class.
+The image stack is [stacks/image.json](stacks/image.json), readable as [stacks/image.md](stacks/image.md) (generated). Its default runtime is [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md), including on Apple silicon; both mflux entries are now selectable there as the faster option. Needs: `image` (text to image) and `image-edit` (an edit of a supplied picture). The user reads them as "images" and "image edits". No model was run on a Mac. Every fit and speed figure here is a heuristic, **unverified** until a pilot runs on the machine class.
 
 ## The default set
 
@@ -9,7 +9,7 @@ The image stack is [stacks/image.json](stacks/image.json), readable as [stacks/i
 | Images | Z-Image Turbo, 8 steps | Default generator. Apache-2.0, ungated. |
 | Image edits (and images when Z-Image Turbo does not fit) | FLUX.2 klein 4B, 4 steps, reference edit with `-r` | Default editor. Apache-2.0, ungated. |
 
-Each package is three files loaded together, each in its own slot: the diffusion model (`--diffusion-model`), the text encoder (`--llm`) and the VAE (`--vae`). The two models use different text encoders and VAEs, so a job that needs both downloads both sets. Option C points at the 14 illustration style Skills of the catalog (vector art, no model). Option D is art drawn in code (SVG and CSS), never a photograph. The [mflux card](runtimes/mflux.md) covers the intended faster option on Apple silicon. The speed comparison is a heuristic. Both mflux entries are held pending file hashes. See the [helper card](helpers.md) for background removal and upscaling.
+Each stable-diffusion.cpp package is three files loaded together, each in its own slot: the diffusion model (`--diffusion-model`), the text encoder (`--llm`) and the VAE (`--vae`). The two models use different text encoders and VAEs, so a job that needs both downloads both sets. Option C points at the 14 illustration style Skills of the catalog (vector art, no model). Option D is art drawn in code (SVG and CSS), never a photograph. The [mflux card](runtimes/mflux.md) covers the faster option on Apple silicon; its speed comparison is a heuristic. On 2026-12-01, three tokenizer sidecars totaling 19,304 bytes were read once. Their sizes and git blob ids matched the Hugging Face listings at revisions `f332072aa78be7aecdf3ee76d5c247082da564a6` and `e7b7dc27f91deacad38e78976d1f2b499d76a294`. Nothing was run on a Mac. See the [helper card](helpers.md) for background removal and upscaling.
 
 ## The fit rule
 

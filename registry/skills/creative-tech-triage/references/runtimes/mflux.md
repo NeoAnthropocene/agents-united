@@ -1,6 +1,6 @@
 # Runtime card: mflux
 
-mflux uses MLX. This Skill covers Apple silicon only. stable-diffusion.cpp stays the default on Apple silicon. mflux is the intended faster option. That speed comparison is a heuristic and is unverified. Both mflux model folders are held until the missing file hashes can be recorded.
+mflux uses MLX. This Skill covers Apple silicon only. stable-diffusion.cpp stays the default on Apple silicon, and both mflux entries are now selectable as the faster option. The speed comparison is a heuristic and has not been measured.
 
 | Field | Value |
 |---|---|
@@ -53,7 +53,7 @@ fsspec>=2026.6.0
 
 ## Model folders
 
-The [image stack](../stacks/image.md) lists the available file digests from both makers' owner listings, read 2026-12-01. Both repositories were ungated and tagged Apache-2.0.
+The [image stack](../stacks/image.md) lists the available file digests from both makers' owner listings, read 2026-12-01. Both repositories were ungated and tagged Apache-2.0. The three tokenizer sidecars (`tokenizer/tokenizer_config.json` for each model and `tokenizer/chat_template.jinja` for FLUX.2 klein 4B) total 19,304 bytes. They were read once on 2026-12-01; their sizes and git blob ids matched the Hugging Face listings at the pinned revisions above.
 
 | Model | Maker repository and revision |
 |---|---|
@@ -62,8 +62,8 @@ The [image stack](../stacks/image.md) lists the available file digests from both
 
 Keep the layout under each model's own directory. In each folder, the complete set of `transformer/*.safetensors` provides the diffusion weights, `text_encoder/*.safetensors` encodes the prompt, and `vae/diffusion_pytorch_model.safetensors` handles image latents. `tokenizer/tokenizer.json` contains the fast tokenizer data. For FLUX.2 klein 4B, use the transformer in its subdirectory. The root safetensors is another copy of the transformer in a different layout. No pickle files are part of either folder.
 
-The tagged [Z-Image definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/z_image/weights/z_image_weight_definition.py) and [FLUX.2 definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/flux2/weights/flux2_weight_definition.py) both enable chat templates. The [tokenizer loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/tokenizer/tokenizer_loader.py) loads from the local tokenizer directory. The supplied listings have no SHA-256 for `tokenizer/tokenizer_config.json` in either repository or for FLUX.2's `tokenizer/chat_template.jinja`. These files identify and configure the tokenizer and supply prompt formatting. The tagged [weight loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/weights/loading/weight_loader.py) can enumerate local safetensors shards. The need for any further small files, including FLUX.2's tokenizer sidecars, is unverified until a complete local load. The candidate digests cover only the listed files.
+The tagged [Z-Image definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/z_image/weights/z_image_weight_definition.py) and [FLUX.2 definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/flux2/weights/flux2_weight_definition.py) both enable chat templates. The [tokenizer loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/tokenizer/tokenizer_loader.py) loads from the local tokenizer directory. These files identify and configure the tokenizer and supply prompt formatting. The tagged [weight loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/weights/loading/weight_loader.py) can enumerate local safetensors shards. The need for any further small files is unverified until a complete local load. The pinned files cover only the listed files.
 
 Once a complete compatible set is pinned and cleared, the lead uses `fetch-stack.mjs` to verify the model files under `media/models/image/<owner>/<model>/`. Pass the resulting existing filesystem directory to mflux as its model path. Set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for inference and stop if any local file is missing. Inference must never use a Hub identifier or fetch from `main`. The wheel belongs in the project Python environment. The archive downloader fetches only the model files for this route.
 
-No model files or wheel were downloaded or run here. Initial load, peak memory, quantization and inference speed on Apple silicon are unverified.
+Nothing was run on a Mac; no model files or wheel were downloaded or run. Initial load, peak memory, quantization and inference speed on Apple silicon are unverified. Every fit and speed figure is a heuristic.
