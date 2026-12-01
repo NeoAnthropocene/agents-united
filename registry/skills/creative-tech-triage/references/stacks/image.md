@@ -121,12 +121,12 @@ Background removal: BiRefNet. See the helper card for use.
 A supported ComfyUI is used first; when none is found, stable-diffusion.cpp offers SeedVR2 where the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.
 
 - **BiRefNet** (ZhengPeng7/BiRefNet, e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4, read 2026-11-30).
-- **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). stable-diffusion.cpp lane. Held: The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.
+- **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). stable-diffusion.cpp lane. Held: GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.
 - **SeedVR2 7B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
 - **SeedVR2 7B FP8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
 - **SeedVR2 3B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
 - **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
-- **Kandinsky ImageSR 2.0 INT8 ConvRot** (kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot, 3d159c9842944eb509e954cc718c5ec83f88df15, read 2026-12-01). ComfyUI lane.
+- **Kandinsky ImageSR 2.0 INT8 ConvRot** (kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot, 3d159c9842944eb509e954cc718c5ec83f88df15, read 2026-12-01). ComfyUI lane. Held: Its loader needs Comfy Kitchen version 0.2.42, but ComfyUI version 0.46.0 pins Comfy Kitchen at exactly version 0.2.41 in its requirements.txt (read 2026-12-01), so installing the newer wheel would break ComfyUI's own requirement.
 - **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
 - **SeedVR2 7B Sharp INT8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
 

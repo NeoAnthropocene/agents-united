@@ -471,7 +471,8 @@ test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show i
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
   const withComfy = ['--sheet', writeJson(dir, 'with-comfy.json', sheet)];
   const found = await check(withComfy, /Upscaling: SeedVR2 3B INT8.*ComfyUI/);
-  assert.match(found, /Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+  assert.doesNotMatch(found, /Upscaling:[^\n]*Kandinsky/);
+  assert.match(triage.renderStackPage(readJson(IMAGE)), /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:[^\n]*Comfy Kitchen/);
   assert.doesNotMatch(found, /stable-diffusion\.cpp/);
   assert.doesNotMatch(found, /Install ComfyUI/);
   sheet.comfyui.version = '0.27.0';

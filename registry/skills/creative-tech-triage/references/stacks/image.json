@@ -672,7 +672,7 @@
       "source": "xinntao/Real-ESRGAN-ncnn-vulkan",
       "revision": "v0.2.0",
       "readOn": "2026-12-01",
-      "holdReason": "The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.",
+      "holdReason": "GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.",
       "files": [
         {
           "path": "realesrgan-ncnn-vulkan-v0.2.0-macos.zip",
@@ -777,7 +777,7 @@
       "task": "upscaling",
       "label": "Kandinsky ImageSR 2.0 INT8 ConvRot",
       "lane": "comfyui",
-      "status": "candidate",
+      "status": "held",
       "source": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
       "revision": "3d159c9842944eb509e954cc718c5ec83f88df15",
       "readOn": "2026-12-01",
@@ -816,7 +816,8 @@
           "source": "kandinskylab/Kandinsky-ImageSR-2.0",
           "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
         }
-      ]
+      ],
+      "holdReason": "Its loader needs Comfy Kitchen version 0.2.42, but ComfyUI version 0.46.0 pins Comfy Kitchen at exactly version 0.2.41 in its requirements.txt (read 2026-12-01), so installing the newer wheel would break ComfyUI's own requirement."
     },
     {
       "task": "upscaling",
