@@ -415,10 +415,10 @@ test('shipped sound stack: option C carries the licence line and the caution of 
   assert.deepEqual(ask.map(l => l[0]), ['A', 'B', 'C', 'D']);
 });
 
-// A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256 and GPL-3.0 are not step ids.
+// A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256, UTF-8 and GPL-3.0 are not step ids.
 // A need id said raw (sfx, music-vocals, isolation, transcription), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
 const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals|transcription)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
-const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+const STEP_ID = /\b(?!SHA-|UTF-8\b)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
 
 test('shipped sound stack: no printed card, note or ask-user field names a plan step, on every machine class and need', async t => {
   const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation', 'transcription', 'music,transcription'];
@@ -444,7 +444,7 @@ test('shipped sound stack: no printed card, note or ask-user field names a plan 
   }
   assert.match('see TRI-3', STEP_ID);
   assert.match('arrive with SND-2', STEP_ID);
-  assert.doesNotMatch('SHA-256 and GPL-3.0-or-later', STEP_ID);
+  assert.doesNotMatch('SHA-256, UTF-8 and GPL-3.0-or-later', STEP_ID);
 });
 
 test('shipped sound stack: option A and option D name the needs in plain words', async t => {

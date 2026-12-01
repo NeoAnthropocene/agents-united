@@ -427,3 +427,17 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The existing-folder scan refuses above 10,000 entries.
     - Every live Host behaviour.
     - The pilots are the maintainer's.
+- **2026-12-01. TRI-3 done** (option B facts). The branch `plan-053/tri-3-option-b-facts` is cut from `dev` at `d7a6d58c` (#314 and #315 merged).
+  - **What it adds:**
+    - a dated provider cost table in `mcp-setup/references/media-providers.md`: ElevenLabs, Fish Audio, Kie, Higgsfield, Kling and Comfy Cloud, with the image services as a pointer;
+    - the figures in the sound, image and video stacks;
+    - option B showing a balance the lead supplies (`--balance`, stdout only, refused with `--out`);
+    - one balance reader, for ElevenLabs only, with its request and key variable pinned in code.
+  - **What it leaves out, because it was not read:**
+    - Kling's consumer plans;
+    - Higgsfield's credits per video;
+    - balance endpoints for Fish and Kie.
+  - **Prices:** every price was read on 2026-12-01 from the provider's own page.
+  - **Review:** Codex (gpt-6.2-astra, read-only, high), 8 findings: 7 fixed, 1 declined. The last commit, which pins the key variable, had no separate review.
+  - **Gate:** typecheck, the addon matrix, `hostlib:verify`, `tested-pins.mjs --check` (157) and the repository check passed. The triage cases passed on Windows and in WSL (516 each), and the four pages are current. The full suite had 16,591 passed and 7 failed, all known: six on load, each passing alone, and `claude-launcher.test.ts:287`.
+  - **Unverified:** no live balance was read and no live call was made. Every live Host behaviour.

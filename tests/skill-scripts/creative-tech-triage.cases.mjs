@@ -820,11 +820,12 @@ test('partial C is not recommended, B includes costNote, and A distinguishes D f
   const cwd = useDir(t);
   const cPartial = derived(cwd, 'c-partial', stack => {
     stack.entries = stack.entries.filter(e => e.option !== 'A');
+    stack.entries.find(e => e.id === 'sound.b.elevenlabs').costNote = 'fixture service price';
   });
   const resC = await options(t, 'nvidia-8', 'x', ['--catalog', CATALOG], 'music,speech', { stackFile: cPartial, cwd });
   assert.ok(card(resC.result, 'C'));
   assert.deepEqual(recommended(resC.result), ['D']);
-  assert.match(card(resC.result, 'B').description, /no price table yet; see the provider's price page/);
+  assert.match(card(resC.result, 'B').description, /fixture service price/);
 
   const dSubset = derived(cwd, 'd-subset', stack => {
     stack.entries = stack.entries.filter(e => e.id !== 'sound.a.sfx-small' && e.id !== 'sound.a.speech-82m');
