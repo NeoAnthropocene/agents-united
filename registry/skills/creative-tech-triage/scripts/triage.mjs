@@ -367,9 +367,9 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   for (const label of unique(alternatives.map(e => e.alternative))) {
     const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
     const alternatePicks = pickModels({ ...context, stack: alternateStack });
-    if (!alternatePicks.picks.length) continue;
+    if (!picked.picks.length || !alternatePicks.picks.length) continue;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
-    a.card.description += ` ${label}. ${alternate.description}`;
+    a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
   }
   const b = cardB({ stack, needs, connected });
   const cResult = cardC({ stack, needs, catalog });

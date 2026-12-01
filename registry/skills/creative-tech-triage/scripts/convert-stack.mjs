@@ -436,6 +436,7 @@ async function runInner(argv, deps, state) {
 
   // 1. The entry, its convert block and the package.
   const entry = stack.entries.find(e => e.id === opts.entry);
+  if (entry?.status === 'held') return refuse(`${cleanLabel(entry.id)} is held: ${cleanLabel(entry.holdReason)}`);
   if (stack.modality !== '3d' || !entry || entry.option !== 'A' || !isObject(entry.convert)) {
     return refuse('--entry must be an option A entry of the 3D stack that has a convert block');
   }

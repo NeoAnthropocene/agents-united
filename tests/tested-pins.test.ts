@@ -507,10 +507,21 @@ describe('tested pins enforcement', () => {
       const dirs = fs.readdirSync(path.join(ROOT, 'registry/skills'), { withFileTypes: true }).filter(d => d.isDirectory())
         .map(d => `registry/skills/${d.name}/references/stacks`).filter(d => fs.existsSync(path.join(ROOT, d)));
       type PinEntry = {
-        kind: string; status: string; name: string;
+        id?: string; kind: string; status: string; name: string;
         pin: {
-          tag?: string; stackRef?: { path: string; entry: string }; path?: string;
+          tag?: string; version?: string; stackRef?: { path: string; entry: string }; path?: string;
           assets?: { file: string; bytes: number; sha256: string }[];
+        };
+      };
+      type RuntimeBuild = {
+        kind?: string; asset: string; bytes: number; sha256: string;
+        companion?: { asset: string; bytes: number; sha256: string };
+      };
+      type ShippedStack = {
+        file: string;
+        json: {
+          runtimes?: { id: string; pin?: string; builds?: RuntimeBuild[] }[];
+          entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[];
         };
       };
       const pins = list().entries as unknown as PinEntry[];
@@ -541,7 +552,7 @@ describe('tested pins enforcement', () => {
         return missing;
       };
 
-      const shippedStacks: { file: string; json: { runtimes?: { id: string; pin?: string; builds?: { asset: string; bytes: number; sha256: string; companion?: { asset: string; bytes: number; sha256: string } }[] }[]; entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[] } }[] = [];
+      const shippedStacks: ShippedStack[] = [];
       for (const dir of dirs) {
         for (const name of fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.json'))) {
           const file = `${dir}/${name}`;
@@ -560,24 +571,57 @@ describe('tested pins enforcement', () => {
       );
       expect(heldOnly).toEqual([`${STACK_PATH} sound.a.one ${FILE.repo} ${FILE.path}`]);
 
-      // Every runtime build asset and companion in every shipped stack matches the github-release pin named by runtime.pin
-      const missingBuilds: string[] = [];
-      for (const { file, json } of shippedStacks) {
-        for (const rt of json.runtimes ?? []) {
-          // A Python runtime installed from PyPI (mflux) is pinned by its in-use pypi row and has no release assets.
-          if (inUse.some(p => p.kind === 'pypi' && (p as unknown as { id: string }).id === rt.pin)) continue;
-          const pin = inUse.find(p => p.kind === 'github-release' && (p as unknown as { id: string }).id === rt.pin);
-          if (!pin) { missingBuilds.push(`${file} runtime ${rt.id}: missing in-use github-release pin ${rt.pin}`); continue; }
-          const assets = pin.pin.assets ?? [];
-          for (const b of rt.builds ?? []) {
-            for (const item of [b, ...(b.companion ? [b.companion] : [])]) {
-              const found = assets.find(a => a.file === item.asset && a.bytes === item.bytes && a.sha256.toLowerCase() === item.sha256.toLowerCase());
-              if (!found) missingBuilds.push(`${file} runtime ${rt.id}: asset ${item.asset} missing or mismatched in pin ${rt.pin}`);
+      // Every runtime build asset and companion in every shipped stack matches the pin named by runtime.pin.
+      const checkRuntimeBuilds = (stacks: ShippedStack[]): string[] => {
+        const missingBuilds: string[] = [];
+        for (const { file, json } of stacks) {
+          for (const rt of json.runtimes ?? []) {
+            const pypiPin = inUse.find(p => p.kind === 'pypi' && p.id === rt.pin);
+            if (pypiPin) {
+              const builds = rt.builds ?? [];
+              const version = pypiPin.pin.version;
+              if (!version || builds.length === 0 || !builds.every(b =>
+                b.kind === 'pypi-wheel' && b.asset.includes(version) && /^[0-9a-f]{64}$/i.test(b.sha256)
+                && Number.isInteger(b.bytes) && b.bytes > 0)) {
+                missingBuilds.push(`${file} runtime ${rt.id}: missing or mismatched in-use pypi pin ${rt.pin}`);
+              }
+              continue;
+            }
+            const pin = inUse.find(p => p.kind === 'github-release' && p.id === rt.pin);
+            if (!pin) { missingBuilds.push(`${file} runtime ${rt.id}: missing in-use github-release pin ${rt.pin}`); continue; }
+            const assets = pin.pin.assets ?? [];
+            for (const b of rt.builds ?? []) {
+              for (const item of [b, ...(b.companion ? [b.companion] : [])]) {
+                const found = assets.find(a => a.file === item.asset && a.bytes === item.bytes && a.sha256.toLowerCase() === item.sha256.toLowerCase());
+                if (!found) missingBuilds.push(`${file} runtime ${rt.id}: asset ${item.asset} missing or mismatched in pin ${rt.pin}`);
+              }
             }
           }
         }
-      }
+        return missingBuilds;
+      };
+      const missingBuilds = checkRuntimeBuilds(shippedStacks);
       expect(missingBuilds, `runtime build/companion pin mismatches:\n${missingBuilds.join('\n')}`).toEqual([]);
+
+      const pypiStack = structuredClone(shippedStacks.find(s => s.json.runtimes?.some(rt =>
+        inUse.some(p => p.kind === 'pypi' && p.id === rt.pin)))!);
+      const pypiRuntime = pypiStack.json.runtimes!.find(rt =>
+        inUse.some(p => p.kind === 'pypi' && p.id === rt.pin))!;
+      const badBuilds: ((build: RuntimeBuild) => void)[] = [
+        build => { build.kind = 'archive'; },
+        build => { build.asset = 'mflux.whl'; },
+        build => { build.sha256 = 'not-a-digest'; },
+        build => { build.bytes = 0; },
+        build => { build.bytes = 1.5; },
+      ];
+      for (const makeBad of badBuilds) {
+        const invalid = structuredClone(pypiStack);
+        makeBad(invalid.json.runtimes!.find(rt => rt.id === pypiRuntime.id)!.builds![0]);
+        expect(checkRuntimeBuilds([invalid])).toEqual([expect.stringContaining('missing or mismatched in-use pypi pin')]);
+      }
+      const noBuilds = structuredClone(pypiStack);
+      noBuilds.json.runtimes!.find(rt => rt.id === pypiRuntime.id)!.builds = [];
+      expect(checkRuntimeBuilds([noBuilds])).toEqual([expect.stringContaining('missing or mismatched in-use pypi pin')]);
     });
   });
 

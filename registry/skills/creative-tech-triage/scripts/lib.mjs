@@ -199,6 +199,7 @@ function validateHelpers(helpers, bad) {
       continue;
     }
     validateStatus(helper, bad);
+    if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
       !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)
       || ((helper.status !== 'held' || f.sha256 !== undefined) && !isDigest(f.sha256)))) {

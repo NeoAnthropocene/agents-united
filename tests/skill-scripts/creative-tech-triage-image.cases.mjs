@@ -418,16 +418,27 @@ test('Apple silicon can show a faster local alternative alongside the default wi
   await refused(t, {}, ['--entry', held[0].id, '--dry-run'], /held entry cannot be fetched/);
 
   const alternative = structuredClone(stack.entries.find(e => e.id === Z));
-  Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)' });
+  Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)!' });
   stack.entries.unshift(alternative);
   const stackFile = writeJson(useDir(t), 'alternative.json', stack);
   for (const sheet of Object.keys(EXPECTED)) {
     const { result } = await run(t, sheet, 'image,image-edit', [], stackFile);
     const a = result.options[0];
     assert.deepEqual(a.picks.map(p => p.entry), [Z, K], sheet);
-    if (sheet === 'apple-silicon-16') assert.match(a.description, /Faster option \(heuristic\).*mflux fit fixture/);
-    else assert.doesNotMatch(JSON.stringify(result), /mflux/);
+    if (sheet === 'apple-silicon-16') {
+      assert.ok(a.description.includes('Faster option (heuristic)! Open models make images with mflux fit fixture'));
+      assert.doesNotMatch(a.description, /!\./);
+    } else assert.doesNotMatch(JSON.stringify(result), /mflux/);
   }
+});
+
+test('the faster alternative is not offered when no default option A entry fits', async t => {
+  const stack = readJson(IMAGE);
+  const alternative = structuredClone(stack.entries.find(e => e.id === Z));
+  Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)' });
+  stack.entries = [alternative, ...stack.entries.filter(e => e.option !== 'A')];
+  const { result } = await run(t, 'apple-silicon-16', 'image,image-edit', [], writeJson(useDir(t), 'alternative-without-default.json', stack));
+  assert.ok(!result.options[0].description.includes('Faster option (heuristic)'));
 });
 
 test('the shipped helper catalog picks BiRefNet and offers no upscaler', async t => {
@@ -444,7 +455,7 @@ test('helper status controls availability and an offered release needs every ass
   const stack = readJson(IMAGE);
   const upscaler = {
     task: 'upscaling', label: 'Fixture upscaler', status: 'held', holdReason: 'Missing release hashes',
-    source: 'fixture/upscaler', revision: 'v1.0.0', readOn: '2026-12-01',
+    source: 'fixture/upscaler', revision: 'a'.repeat(40), readOn: '2026-12-01',
     files: [{ path: 'fixture.zip', bytes: 42 }],
   };
   stack.helpers = [upscaler];
@@ -455,5 +466,8 @@ test('helper status controls availability and an offered release needs every ass
   upscaler.status = 'candidate';
   assert.match(lib.validateStack(stack).join(), /sha256/);
   upscaler.files[0].sha256 = 'a'.repeat(64);
+  upscaler.revision = 'main';
+  assert.match(lib.validateStack(stack).join(), /revision/);
+  upscaler.revision = 'a'.repeat(40);
   assert.match((await triage.runCli(['helpers', stackFile()], deps)).out, /Upscaling: Fixture upscaler/);
 });

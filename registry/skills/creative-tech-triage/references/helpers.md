@@ -14,9 +14,9 @@ RMBG-2.0 is never used. Its repository is gated, uses a non-MIT licence, and shi
 
 ## Upscaling
 
-No upscaler is offered while these records are held. The generated stack page and helper lookup show the offer status from the same data.
+Neither held upscaler is offered; today the card offers no upscaler. The generated stack page and helper lookup show the offer status from the same data.
 
-**Real-ESRGAN-ncnn-vulkan.** This is the chosen upscaler. Its hold is on pinning. [The owner release](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/v0.2.0) lists tag `v0.2.0`, published 2022-04-24. The [licence at that tag](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/v0.2.0/LICENSE) is MIT. The release and licence were read 2026-12-01. The release is past the pin-age gate for this helper. The listing gives no SHA-256 for the archives, and recording one would require a download.
+**Real-ESRGAN-ncnn-vulkan.** This is the chosen upscaler. Its hold is on pinning. [The owner release](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/v0.2.0) lists tag `v0.2.0`, published 2022-04-24. The [licence at that tag](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/v0.2.0/LICENSE) is MIT. The release and licence were read 2026-12-01. The release is from 2022-04-24; no maximum age is set for it. The hold rests on the missing SHA-256 values for the archives, and recording one would require a download.
 
 | Asset at `v0.2.0` | Bytes |
 |---|---:|
