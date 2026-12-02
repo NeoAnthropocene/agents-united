@@ -40,6 +40,7 @@ export const isLtxSdcpp = entry => entry.id === 'video.a.ltx25.sdcpp';
  * 'first' for every entry, then 'rest' (fit-registry.mjs), so the largest clip wins across entries before any smaller clip.
  */
 export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all' } = {}) {
+  if (entry.status === 'held') return { verdict: 'no-fit', reason: 'held', notes: [] };
   if (entry.runtime === 'comfyui') return pickComfyVideo(machine, entry, { usedDiskBytes, filesCounted, packageId });
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   // The machine is classified first (review 3): no graphics device option, with or without a runtime build, is one machine-level
@@ -179,6 +180,12 @@ function pickComfyVideo(machine, entry, { packageId = null, usedDiskBytes = 0, f
 function validateLtxAccess(entry, bad) {
   if (entry.needsSignIn !== true || entry.makerGated !== 'auto') bad(`entry ${entry.id}: the gated LTX model requires sign-in`);
   const licence = entry.licence;
+  const modelCardUrl = licence?.modelCard?.url;
+  if (!isText(licence?.modelCard?.gateNotice)
+    || !isText(modelCardUrl)
+    || !/^https:\/\/huggingface\.co\/(?:[^/?#]+\/)+[0-9a-f]{40}(?:\/[^?#]*)?(?:[?#].*)?$/.test(modelCardUrl)) {
+    bad(`entry ${entry.id}: the gated LTX model card needs a contact-sharing notice and a pinned Hugging Face URL`);
+  }
   if (licence?.commercial !== 'conditional' || !isText(licence.url) || !licence.url.startsWith('https://')
     || !/\/[0-9a-f]{40}(?:\/|$)/.test(licence.url) || !isText(licence.quote) || !Number.isFinite(licence.revenueLimitUsd)) {
     bad(`entry ${entry.id}: the conditional commercial licence needs a pinned source, quote, and finite revenue limit`);

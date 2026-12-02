@@ -17,7 +17,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
-import { validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { deriveMachine, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
 import { listing, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
@@ -92,7 +93,21 @@ test('sd.cpp keeps the maker gate and conditional licence when loading a stack b
   assert.match(validateStack(stack).join(), /pinned.*licence|licence.*pinned/);
 });
 
-test('sd.cpp fit uses the encoder and total bytes, while a found ComfyUI stays first', () => {
+test('LTX validation requires the gate notice and a pinned Hugging Face model card', () => {
+  const stack = readJson(video);
+  assert.deepEqual(validateStack(stack), []);
+
+  for (const edit of [
+    entry => { delete entry.licence.modelCard.gateNotice; },
+    entry => { entry.licence.modelCard.url = 'https://huggingface.co/Lightricks/LTX-2.5/blob/main/README.md'; },
+  ]) {
+    const invalid = structuredClone(stack);
+    edit(find(invalid));
+    assert.notDeepEqual(validateStack(invalid), []);
+  }
+});
+
+test('sd.cpp stays a primary fallback when found ComfyUI is held and an alternative when it fits', () => {
   const sheet = readJson(sheetPath('nvidia-24'));
   sheet.gpus[0].vramGiB = 48;
   const stack = readJson(video);
@@ -118,10 +133,27 @@ test('sd.cpp fit uses the encoder and total bytes, while a found ComfyUI stays f
   assert.ok(table().packages.every(p => p.verdict === 'no-fit'));
   sheet.gpus[0].vramGiB = 48;
   sheet.comfyui = found;
+  const comfyEntry = stack.entries.find(e => e.id === id);
+  comfyEntry.status = 'held';
+  comfyEntry.holdReason = 'test hold';
+  result = options();
+  assert.deepEqual(result.options[0].picks.map(p => p.entry), [sdId]);
+  assert.doesNotMatch(result.options[0].description, /Alternative for synced audio/);
+  comfyEntry.status = 'candidate';
+  delete comfyEntry.holdReason;
   result = options();
   assert.deepEqual(result.options[0].picks.map(p => p.entry), [id]);
+  assert.equal(result.options[0].picks.some(p => p.entry === sdId), false);
   assert.match(result.options[0].description, /alternative.*experimental/i);
   checkNotice(result.askUser.options[0].description);
+});
+
+test('pickVideo refuses a held sd.cpp entry directly', () => {
+  const stack = readJson(video);
+  const entry = { ...stack.entries.find(e => e.id === sdId), status: 'held', holdReason: 'test hold' };
+  const machine = deriveMachine(readJson(sheetPath('nvidia-24')));
+  const runtime = stack.runtimes.find(r => r.id === entry.runtime);
+  assert.deepEqual(pickVideo(machine, runtime, entry), { verdict: 'no-fit', reason: 'held', notes: [] });
 });
 
 test('the documented macOS route fits sufficient unified memory, AMD is outside the LTX guide', () => {

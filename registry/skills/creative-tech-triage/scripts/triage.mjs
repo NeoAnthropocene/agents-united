@@ -396,17 +396,17 @@ function cardD({ stack, needs }) {
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
-  if (machine.comfyui && stack.modality === 'video') {
-    stack = { ...stack, entries: stack.entries.map(e => isLtxSdcpp(e) ? { ...e, alternative: 'Alternative for synced audio' } : e) };
-  }
   const active = stack.entries.filter(e => e.status !== 'held');
-  const alternatives = active.filter(e => e.alternative);
+  const comfyAlternatives = machine.comfyui && stack.modality === 'video'
+    ? active.filter(isLtxSdcpp).map(e => ({ ...e, alternative: 'Alternative for synced audio' })) : [];
+  const alternatives = [...active.filter(e => e.alternative), ...comfyAlternatives];
   stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
   const context = { machine, needs, language, use, regionEuUkKr, regionUs };
   const picked = pickModels({ ...context, stack });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   for (const label of unique(alternatives.map(e => e.alternative))) {
+    if (comfyAlternatives.some(e => e.alternative === label) && !picked.picks.some(p => p.runtime === 'comfyui')) continue;
     const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
     const alternatePicks = pickModels({ ...context, stack: alternateStack });
     if (!picked.picks.length || !alternatePicks.picks.length) continue;
