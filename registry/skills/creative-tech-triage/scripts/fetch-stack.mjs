@@ -23,7 +23,7 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
+  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
   runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
@@ -119,6 +119,42 @@ function checkExecutable(deps, cmd) {
     return `${cmd} resolved to a .cmd/.bat script; batch shims are refused`;
   }
   return null;
+}
+
+async function matchingConversion(deps, projectAbs, modelsDir, entry, pkg, convertedFiles) {
+  const conv = entry.encoderConversion;
+  if (!conv) return { record: null };
+  const input = pkg.files.find(file => file.slot === conv.slot);
+  if (!input) return { error: `the ${entry.label} conversion input is missing from its package` };
+  const output = fileTarget(modelsDir, entry, { ...input, path: conv.outputPath });
+  const rel = posix(path.relative(modelsDir, output.abs));
+  const record = convertedFiles.find(item => item.path === rel
+    && Number.isSafeInteger(item.bytes) && item.bytes > 0
+    && HEX64.test(item.sha256)
+    && typeof item.convertedAt === 'string' && Number.isFinite(Date.parse(item.convertedAt)));
+  if (!record) return { record: null, output, rel };
+  const pathError = checkSafePath(deps, projectAbs, output.abs, 'converted encoder');
+  if (pathError) return { record: null, output, rel };
+  const actual = await hashIfThere(deps, output.abs);
+  if (!actual || actual.unreadable || actual.nonFile) return { record: null, output, rel };
+  if (actual.bytes !== record.bytes || actual.sha256 !== record.sha256.toLowerCase()) return { record: null, output, rel };
+  return { record, output, rel };
+}
+
+function runtimeBinary(projectAbs, runtime, build) {
+  const dir = path.join(projectAbs, 'media', 'runtimes', runtime.id, runtime.tag, buildFolder(build));
+  return { dir, binary: path.join(dir, build.os === 'windows' ? 'sd-cli.exe' : 'sd-cli') };
+}
+
+function runtimeBuildPresent(deps, projectAbs, runtime, build) {
+  const { dir, binary } = runtimeBinary(projectAbs, runtime, build);
+  try {
+    const marker = parseJson(deps.readText(path.join(dir, '.unpacked.json')) ?? '');
+    const stat = deps.lstat(binary);
+    return marker?.schema === UNPACKED_SCHEMA
+      && marker.assets?.[build.asset] === build.sha256.toLowerCase()
+      && stat.isFile() && !stat.isSymbolicLink();
+  } catch { return false; }
 }
 
 /** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
@@ -221,16 +257,23 @@ export async function runCli(argv, deps) {
   if (opts.runtime && !machine) return refuse('--runtime needs --sheet to choose the build for this computer');
 
   const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
+  const held = heldBytes(deps, project.abs, modelsDir, stack);
+  if (held.error) return refuse(held.error);
 
   // The plan: one package per entry and runtime builds derived from the picked fits.
   const plan = [];
   const conversionPlans = [];
   const runtimePlansMap = new Map();
-  const fitState = { usedDiskBytes: 0, buildsCounted: new Set() };
+  const fitState = { usedDiskBytes: 0, buildsCounted: new Set(), recordedEncoderBytes: null };
   for (const entry of entries) {
     if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
     if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
+    const priorConversion = entry.encoderConversion
+      ? await matchingConversion(deps, project.abs, modelsDir, entry, entry.packages[0], held.convertedFiles)
+      : { record: null };
+    if (priorConversion.error) return refuse(priorConversion.error);
+    fitState.recordedEncoderBytes = priorConversion.record?.bytes ?? null;
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
     if (entry.runtime === 'comfyui' && !machine.comfyui && !(Array.isArray(record.machineWideApproved) && record.machineWideApproved.includes(comfyInstallName(machine)))) {
@@ -259,10 +302,12 @@ export async function runCli(argv, deps) {
         const outputTarget = fileTarget(modelsDir, entry, { ...inputFile, path: conv.outputPath });
         const inputRel = posix(path.relative(path.resolve(cwd), inputTarget.abs));
         const outputRel = posix(path.relative(path.resolve(cwd), outputTarget.abs));
-        const estimatedBytes = encoderStagedBytes(entry, chosen.pkg) ?? conv.estimatedBytes;
-        const command = `sd-cli ${conv.mode} -m ${inputRel} --type ${conv.type} -o ${outputRel}`;
+        const estimatedBytes = encoderStagedBytes(entry, chosen.pkg, priorConversion.record?.bytes) ?? conv.estimatedBytes;
+        const command = `sd-cli ${conv.mode} -m ${inputTarget.abs} --type ${conv.type} -o ${outputTarget.abs}`;
         conversionPlans.push({
-          entry, conv, inputRel, inputBytes: inputFile.bytes, outputRel, outputAbs: outputTarget.abs, estimatedBytes, command,
+          entry, conv, runtime: chosen.runtime, build: chosen.build, inputRel, inputAbs: inputTarget.abs, inputBytes: inputFile.bytes,
+          outputRel, outputAbs: outputTarget.abs, modelRel: posix(path.relative(modelsDir, outputTarget.abs)), estimatedBytes, command,
+          existingRecord: priorConversion.record ?? null,
         });
       }
     }
@@ -277,8 +322,6 @@ export async function runCli(argv, deps) {
   const budgetSource = comfy ? ` Download budget heuristic from ${comfy.evidence.source}, read ${comfy.evidence.readOn}.` : '';
   // O2 over runs: what the project already holds for the modality (manifest files and recorded runtime archives) plus what this
   // run adds that it does not hold yet. Fetching entries one at a time still meets the go-ahead.
-  const held = heldBytes(deps, project.abs, modelsDir, stack);
-  if (held.error) return refuse(held.error);
   const fileKey = targetKey;
   // Held and planned archives are keyed by their full destination under the project, never by the file name alone.
   const plannedAssets = runtimePlans.flatMap(rp => [rp.build, ...(rp.build.companion ? [rp.build.companion] : [])].map(item => assetKey(project.abs, rp.runtime, rp.build, item)));
@@ -313,7 +356,7 @@ export async function runCli(argv, deps) {
     `- local encoder conversion (${cp.entry.id}, one-time, pinned runtime binary only, no fetched code):`,
     `    - input: ${cp.inputRel} (${cp.inputBytes} bytes)`,
     `    - command: ${cp.command}`,
-    `    - output: ${cp.outputRel} (estimated ${round2(cp.estimatedBytes / 1e9)} GB / ${cp.estimatedBytes} bytes; upper estimate ceil(bf16 x ${cp.conv.upperEstimateFactor}), recorded with path, bytes and SHA-256 in manifest at first conversion, not pinned)`,
+    `    - output: ${cp.outputRel} (${cp.existingRecord ? `recorded ${cp.estimatedBytes} bytes` : `estimated ${round2(cp.estimatedBytes / 1e9)} GB / ${cp.estimatedBytes} bytes; assumed upper estimate ceil(bf16 x ${cp.conv.upperEstimateFactor})`}, recorded with path, bytes and SHA-256 in manifest at first conversion, not pinned)`,
     `    - consent: requires ${cp.conv.consentKey}: true in media/project.json before running`,
   ]);
   const summary = [
@@ -325,12 +368,6 @@ export async function runCli(argv, deps) {
     ...conversionLines,
   ].filter(Boolean).join('\n');
   if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${summary}\n`, err: '' };
-
-  for (const cp of conversionPlans) {
-    if (record[cp.conv.consentKey] !== true) {
-      return refuse(`local text encoder conversion for ${cp.entry.label} needs its own go-ahead (${cp.conv.consentKey}); run --dry-run to inspect the conversion plan first`);
-    }
-  }
 
   const hubVersion = opts['hub-version'] ?? stack.hubVersion;
   if (!hubVersion || !VERSION.test(String(hubVersion))) return refuse('the huggingface_hub version to use is missing: pass --hub-version with the tested pin');
@@ -348,7 +385,6 @@ export async function runCli(argv, deps) {
     [path.join(modelsDir, 'manifest.json'), 'manifest'],
     ...plan.map(({ file, target }) => [target.abs, file.path]),
     ...plan.map(({ file, target }) => [target.localDir, file.repo]),
-    ...conversionPlans.map(cp => [cp.outputAbs, cp.conv.outputPath]),
   ]) {
     const err = checkSafePath(deps, project.abs, target, label);
     if (err) return refuse(err);
@@ -422,6 +458,7 @@ export async function runCli(argv, deps) {
   let wrote = false;
   // Rows merge by (entry, target): another entry's row for a shared target stays, this run's row for the same entry replaces the old one.
   const mergedRows = () => [...held.manifestFiles.filter(f => !verified.some(v => sameSlot(f, v))), ...verified];
+  let convertedRows = [...held.convertedFiles];
   const writeManifest = () => {
     const manifestFile = path.join(modelsDir, 'manifest.json');
     const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
@@ -430,7 +467,7 @@ export async function runCli(argv, deps) {
       schema: MANIFEST_SCHEMA,
       modality: stack.modality,
       files: mergedRows(),
-      ...(held.convertedFiles?.length ? { converted: held.convertedFiles } : {}),
+      ...(convertedRows.length ? { converted: convertedRows } : {}),
     };
     try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
       return { error: `could not write the manifest (${error?.code ?? 'error'})` };
@@ -491,12 +528,79 @@ export async function runCli(argv, deps) {
     if (done.fetched) runtimeDone = true;
   }
 
-  if (downloaded === 0 && !runtimeDone && deps.readText(path.join(modelsDir, 'manifest.json')) !== null && (!held.manifestValid || sameRows(mergedRows(), held.manifestFiles))) {
+  const pendingConversions = [];
+  let converted = false;
+  for (const cp of conversionPlans) {
+    if (cp.existingRecord) continue;
+    if (record[cp.conv.consentKey] !== true) {
+      pendingConversions.push(cp);
+      continue;
+    }
+    if (!cp.runtime || !cp.build) {
+      return stop(`the pinned runtime build for ${cp.entry.label} is not present; re-run with --runtime before its approved conversion`);
+    }
+    const { binary } = runtimeBinary(project.abs, cp.runtime, cp.build);
+    const runtimePathError = checkSafePath(deps, project.abs, binary, 'pinned runtime executable');
+    if (runtimePathError) return stop(runtimePathError);
+    if (!runtimeBuildPresent(deps, project.abs, cp.runtime, cp.build)) {
+      return stop(`the pinned runtime build for ${cp.entry.label} is not present; re-run with --runtime before its approved conversion`);
+    }
+    const binaryErr = checkExecutable(deps, binary);
+    if (binaryErr) return stop(binaryErr);
+    const outputPathError = checkSafePath(deps, project.abs, cp.outputAbs, 'converted encoder');
+    if (outputPathError) return stop(outputPathError);
+    const oldOutput = await hashIfThere(deps, cp.outputAbs);
+    if (oldOutput?.link) return stop('the converted encoder output is a link; links are not followed');
+    if (oldOutput && (oldOutput.nonFile || oldOutput.unreadable)) return stop('the existing converted encoder output cannot be safely inspected');
+    if (oldOutput && !replace) return stop('an unrecorded or mismatched converted encoder already exists; inspect it or re-run with --replace-mismatched');
+    if (oldOutput) {
+      try { deps.unlink(cp.outputAbs); } catch { return stop('could not remove the unrecorded or mismatched converted encoder'); }
+      wrote = true;
+      removed.push(`${cp.modelRel} (unrecorded or mismatched conversion, replaced on request)`);
+    }
+
+    const args = ['-M', 'convert', '-m', cp.inputAbs, '--type', cp.conv.type, '-o', cp.outputAbs];
+    wrote = true;
+    const run = await deps.run(binary, args, { timeoutMs: DOWNLOAD_TIMEOUT_MS });
+    if (run?.status !== 'ok' || run.code !== 0) {
+      const partial = await hashIfThere(deps, cp.outputAbs);
+      if (partial?.link) return stop(`the conversion output became a link after the conversion failed; it was left untouched`);
+      if (partial && !partial.nonFile && !partial.unreadable) {
+        try { deps.unlink(cp.outputAbs); removed.push(`${cp.modelRel} (incomplete conversion)`); } catch { /* the stop reports the remaining output */ }
+      }
+      return stop(`the local encoder conversion did not complete (${run?.status ?? 'error'}); no converted file was recorded`);
+    }
+    const output = await hashIfThere(deps, cp.outputAbs);
+    if (output?.link) return stop('the converted encoder output is a link; links are not followed');
+    if (!output || output.nonFile || output.unreadable || !Number.isSafeInteger(output.bytes) || output.bytes <= 0 || !HEX64.test(output.sha256)) {
+      if (output && !output.nonFile && !output.unreadable) {
+        try { deps.unlink(cp.outputAbs); removed.push(`${cp.modelRel} (invalid conversion output)`); } catch { /* the stop reports the remaining output */ }
+      }
+      return stop('the local encoder conversion produced no readable, non-empty file; nothing was recorded');
+    }
+    const row = {
+      path: cp.modelRel,
+      bytes: output.bytes,
+      sha256: output.sha256.toLowerCase(),
+      convertedAt: new Date(deps.now?.() ?? Date.now()).toISOString(),
+    };
+    convertedRows = [...convertedRows.filter(item => item.path !== row.path), row];
+    kept.push(`${cp.modelRel} (converted)`);
+    converted = true;
+  }
+
+  if (downloaded === 0 && !runtimeDone && !converted && deps.readText(path.join(modelsDir, 'manifest.json')) !== null && (!held.manifestValid || sameRows(mergedRows(), held.manifestFiles))) {
+    if (pendingConversions.length) {
+      return { code: 1, out: `nothing to download; local encoder conversion is still to be approved (${pendingConversions.map(cp => cp.conv.consentKey).join(', ')})\n`, err: '' };
+    }
     return { code: 1, out: 'nothing to do: every file is already present and verified\n', err: '' };
   }
   const written = writeManifest();
   if (written.error) return failedAfter(written.error);
-  return { code: 0, out: `done: ${verified.length} file(s) verified (${downloaded} downloaded), manifest ${written.rel}\n`, err: '' };
+  const conversionNote = pendingConversions.length
+    ? `local encoder conversion is still to be approved (${pendingConversions.map(cp => cp.conv.consentKey).join(', ')})`
+    : null;
+  return { code: 0, out: `done: ${verified.length} file(s) verified (${downloaded} downloaded), manifest ${written.rel}${conversionNote ? `\n${conversionNote}` : ''}\n`, err: '' };
 }
 
 /**

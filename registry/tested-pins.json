@@ -7365,46 +7365,6 @@
       "status": "candidate"
     },
     {
-      "id": "hf-video-ltx25-sdcpp-q4-k-m",
-      "kind": "hf-file",
-      "name": "unsloth/LTX-2.5-GGUF",
-      "source": "https://huggingface.co/unsloth/LTX-2.5-GGUF/blob/ac3c540c6025903784336e99b2dc179385c4c3b7/ltx-2.5-22b-dev-Q4_K_M.gguf",
-      "pin": {
-        "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-        "path": "ltx-2.5-22b-dev-Q4_K_M.gguf",
-        "bytes": 13584703872,
-        "sha256": "29eee663a51f49981ecdcc40a4191b0a37b69d24544e863eedc05f7f2bca3f74",
-        "stackRef": {
-          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
-          "entry": "video.a.ltx25.sdcpp"
-        }
-      },
-      "licence": {
-        "spdx": "LicenseRef-LTX-2x-Community",
-        "note": "https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x"
-      },
-      "usedBy": [
-        {
-          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
-          "match": "ac3c540c6025903784336e99b2dc179385c4c3b7"
-        }
-      ],
-      "checked": {
-        "on": "2026-12-02",
-        "by": "Team TRI (Plan 053 VID-2)",
-        "method": "upstream-evidence",
-        "evidence": [
-          "https://huggingface.co/api/models/unsloth/LTX-2.5-GGUF/tree/ac3c540c6025903784336e99b2dc179385c4c3b7?recursive=true",
-          "Anonymous, ungated owner listing. Size and SHA-256 are the LFS size and OID. No file downloaded."
-        ]
-      },
-      "policy": {
-        "cadence": "monthly"
-      },
-      "nextReview": "2027-01-02",
-      "status": "candidate"
-    },
-    {
       "id": "hf-video-ltx25-sdcpp-llm",
       "kind": "hf-file",
       "name": "unsloth/LTX-2.5-GGUF",

@@ -157,10 +157,6 @@ Evidence: Anonymous owner listing. File sizes and SHA-256 come from lfs.size and
 | ltx25_dev_ud_q4_k_xl | ud-q4_k_xl | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
 | ltx25_dev_ud_q4_k_xl | ud-q4_k_xl | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
 | ltx25_dev_ud_q4_k_xl | ud-q4_k_xl | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
-| ltx25_dev_q4_k_m | q4_k_m | diffusion_model | unsloth/LTX-2.5-GGUF | ac3c540c6025... | ltx-2.5-22b-dev-Q4_K_M.gguf | 13584703872 | 29eee663a51f4998... |
-| ltx25_dev_q4_k_m | q4_k_m | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
-| ltx25_dev_q4_k_m | q4_k_m | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
-| ltx25_dev_q4_k_m | q4_k_m | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
 
 ## Option B: online services
 

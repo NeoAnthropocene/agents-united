@@ -1261,48 +1261,6 @@
               "gated": false
             }
           ]
-        },
-        {
-          "id": "ltx25_dev_q4_k_m",
-          "precision": "q4_k_m",
-          "files": [
-            {
-              "slot": "diffusion_model",
-              "repo": "unsloth/LTX-2.5-GGUF",
-              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-              "path": "ltx-2.5-22b-dev-Q4_K_M.gguf",
-              "bytes": 13584703872,
-              "sha256": "29eee663a51f49981ecdcc40a4191b0a37b69d24544e863eedc05f7f2bca3f74",
-              "gated": false
-            },
-            {
-              "slot": "llm",
-              "repo": "unsloth/LTX-2.5-GGUF",
-              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
-              "bytes": 26263858182,
-              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
-              "gated": false
-            },
-            {
-              "slot": "vae",
-              "repo": "unsloth/LTX-2.5-GGUF",
-              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
-              "bytes": 1452269922,
-              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
-              "gated": false
-            },
-            {
-              "slot": "audio_vae",
-              "repo": "unsloth/LTX-2.5-GGUF",
-              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
-              "bytes": 364866540,
-              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
-              "gated": false
-            }
-          ]
         }
       ],
       "licence": {

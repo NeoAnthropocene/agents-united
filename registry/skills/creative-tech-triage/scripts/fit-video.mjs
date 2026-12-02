@@ -4,7 +4,7 @@
  *
  * Video does not fit the image rule (all files loaded together): the text encoder, the sampler and the VAE decode run one after
  * another and stable-diffusion.cpp keeps idle parts in system memory (`--offload-to-cpu`, always on; `--vae-tiling` below 16 GB of
- * card memory). So the card holds the largest single file (for the two-expert Wan 2.2 A14B, one expert) times 1.25 plus an
+ * card memory). The card holds the largest staged part (including the estimated or recorded converted encoder) x 1.25 plus an
  * activation allowance that depends on the clip. The allowance table is a HEURISTIC taken from the research estimate, to be tuned by
  * smoke tests; its one measured point is a single claimed run (Wan 2.1 1.3B Q4, 832x480, 65 frames, 7.1 GiB peak).
  *
@@ -118,6 +118,7 @@ export function validateVideoEntry(entry, bad) {
   const ltx = isLtxSdcpp(entry);
   if (ltx || entry.runtime === 'comfyui') validateLtxAccess(entry, bad);
   if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8') return validateComfyVideo(entry, bad);
+  if (ltx && entry.encoderConversion === undefined) bad(`entry ${entry.id}: LTX stable-diffusion.cpp requires an encoderConversion block`);
   const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
   if (!video) return;
   if (entry.fit !== 'largest-component') bad(`entry ${entry.id}: fit must be largest-component`);
@@ -166,9 +167,15 @@ export function validateVideoEntry(entry, bad) {
       || !Array.isArray(c.documentedTypes) || !c.documentedTypes.includes(c.type)
       || !safeRelative(c.outputPath) || !String(c.outputPath).endsWith('.gguf')
       || typeof c.upperEstimateFactor !== 'number' || !Number.isFinite(c.upperEstimateFactor) || c.upperEstimateFactor <= 0.53125 || c.upperEstimateFactor >= 1
+      || !Number.isSafeInteger(c.estimatedBytes) || c.estimatedBytes <= 0
       || c.consentKey !== 'encoderConversionApproved'
       || !isText(c.source) || !c.source.startsWith('https://')) {
       bad(`entry ${entry.id}: encoderConversion must name slot llm, -M convert, documented type q8_0, a safe .gguf outputPath, an upperEstimateFactor in (0.53125, 1), consentKey encoderConversionApproved and an HTTPS source`);
+    }
+    const bf16Bytes = isObject(c) ? packages[0]?.files.find(f => isObject(f) && f.slot === c.slot)?.bytes : undefined;
+    if (Number.isSafeInteger(bf16Bytes) && Number.isFinite(c?.upperEstimateFactor)
+      && Number.isSafeInteger(c.estimatedBytes) && c.estimatedBytes !== Math.ceil(bf16Bytes * c.upperEstimateFactor)) {
+      bad(`entry ${entry.id}: encoderConversion estimatedBytes must equal ceil(BF16 bytes x upperEstimateFactor)`);
     }
   }
 }
