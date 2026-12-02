@@ -3,11 +3,13 @@
 // first on a processor), the four options, and the D20 and D22 to D24 refusals for image entries. Fixture sheets, fake deps,
 // no network.
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import * as specs from '../../registry/skills/system-specs/scripts/specs.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { CLASSES, LEAK, listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
@@ -489,7 +491,7 @@ test('stable-diffusion.cpp offers only fitting SeedVR2 variants when ComfyUI is 
   sheet.comfyui = { status: 'not found', via: null, version: null };
   const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'nvidia-no-comfy.json', sheet)], deps);
   assert.equal(result.code, 0, result.err);
-  assert.match(result.out, /Upscaling: SeedVR2 3B INT8 ConvRot with stable-diffusion\.cpp/);
+  assert.match(result.out, /Upscaling: SeedVR2 3B INT8 ConvRot \(CUDA build\) with stable-diffusion\.cpp/);
   assert.doesNotMatch(result.out, /7B Sharp|Real-ESRGAN/);
 
   const large = readJson(sheetPath('nvidia-24'));
@@ -504,6 +506,37 @@ test('stable-diffusion.cpp offers only fitting SeedVR2 variants when ComfyUI is 
   assert.ok(card.includes('.\\bin\\Release\\sd-cli.exe -M dgl --script ..\\docs\\dgl\\seedvr2\\seedvr2-3b-image-upscale.dgl --check'));
   assert.ok(card.includes('./bin/sd-cli -M dgl --script ../docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl --check'));
   assert.match(card, /Nothing was run here/);
+});
+
+test('stable-diffusion.cpp never offers SeedVR2 on a CPU-only sheet, even with ample system memory', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = readJson(sheetPath('cpu-only-16'));
+  sheet.memoryGiB = 64;
+  sheet.freeMemoryGiB = 60;
+  sheet.fingerprint.parts.memory = crypto.createHash('sha256').update('memory|64').digest('hex').slice(0, 8);
+  sheet.fingerprint.hash = specs.fingerprintHash(sheet.fingerprint.parts);
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  assert.ok(specs.validateSheet(sheet), 'the modified fixture remains a valid system-specs sheet');
+  const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'cpu-no-comfy.json', sheet)], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Upscaling: not offered here: no matching supported graphics build and memory fit this computer/);
+  assert.doesNotMatch(result.out, /Upscaling: SeedVR2 .*stable-diffusion\.cpp/);
+});
+
+test('stable-diffusion.cpp tries Vulkan when CUDA needs more disk, and names the selected build', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.freeDiskGiB = 5;
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  assert.ok(specs.validateSheet(sheet), 'the modified fixture remains a valid system-specs sheet');
+  assert.equal(sheet.gpuBackends.cuda, 'present');
+  assert.equal(sheet.gpuBackends.vulkan, 'present');
+  assert.equal(sheet.gpus[0].vramGiB, 8);
+  const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'nvidia-dual-backend.json', sheet)], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Upscaling: SeedVR2 3B INT8 ConvRot \(Vulkan build\) with stable-diffusion\.cpp \(fit heuristic, unverified\)/);
 });
 
 test('the ComfyUI helper picks first, and unsupported Metal is explained while Real-ESRGAN stays held', async t => {

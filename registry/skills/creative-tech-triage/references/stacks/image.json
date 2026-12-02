@@ -817,7 +817,7 @@
           "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
         }
       ],
-      "holdReason": "Its loader needs Comfy Kitchen version 0.2.42, but ComfyUI version 0.46.0 pins Comfy Kitchen at exactly version 0.2.41 in its requirements.txt (read 2026-12-01), so installing the newer wheel would break ComfyUI's own requirement."
+      "holdReason": "The pinned install route uses ComfyUI version 0.46.0, which pins Comfy Kitchen version 0.2.41. ComfyUI tag v0.47.0 (2026-12-01) pins Comfy Kitchen version 0.2.42, so moving the ComfyUI pin to v0.47.0 would lift the hold. That move is not made here, and integration on v0.47.0 is unverified."
     },
     {
       "task": "upscaling",

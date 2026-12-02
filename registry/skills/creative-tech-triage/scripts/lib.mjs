@@ -558,14 +558,23 @@ export function fitComfyHelpers(helpers, sheet) {
 export function fitStableDiffusionHelpers(helpers, sheet, runtime) {
   const machine = deriveMachine(sheet);
   if (!Number.isFinite(machine.memoryGiB) || machine.family === 'macos') return [];
-  const options = deviceOptions(machine, runtime).filter(option => option.backend !== 'metal' && option.backend !== 'cpu'); // graphics builds only: the doc reports tests on Vulkan
+  const options = deviceOptions(machine, runtime).filter(option => option.backend !== 'metal' && option.backend !== 'cpu');
+  for (const gpu of machine.gpus) {
+    for (const backend of GPU_BACKENDS[gpu.vendor]) {
+      if (backend === 'cpu' || backend === 'metal' || machine.backends[backend] !== 'present') continue;
+      const build = buildFor(runtime, machine, backend, gpu.driver);
+      if (build && !options.some(option => option.build === build && option.availableGiB === gpu.vramGiB)) {
+        options.push({ device: backend, backend, build, availableGiB: gpu.vramGiB });
+      }
+    }
+  }
   const fitting = [];
   for (const helper of helpers) {
     if (helper.status !== 'candidate' || helper.lane !== 'stable-diffusion-cpp') continue;
-    const fits = options.some(option => memoryNeedGiB(helper) <= option.availableGiB &&
+    const option = options.find(option => memoryNeedGiB(helper) <= option.availableGiB &&
       (!Number.isFinite(machine.freeDiskGiB) ||
         (packageBytes(helper) * 1.2 + buildBytes(option.build)) / GIB <= machine.freeDiskGiB));
-    if (fits) fitting.push(helper);
+    if (option) fitting.push({ ...helper, buildBackend: option.backend });
   }
   return fitting;
 }

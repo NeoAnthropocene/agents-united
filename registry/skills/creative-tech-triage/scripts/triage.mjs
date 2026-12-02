@@ -460,6 +460,7 @@ const short = (text, n) => `${String(text).slice(0, n)}...`;
 const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Upscaling' };
 
 const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
+const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
 const comfyInstall = 'Install ComfyUI version 0.46.0 (GPL-3.0).';
 
 function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
@@ -476,7 +477,7 @@ function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
       return `${title}: ${list(comfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${setup}See the helper card for use.`;
     }
     if (task === 'upscaling' && stablePicks.length) {
-      return `${title}: ${list(stablePicks.map(h => h.label))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
+      return `${title}: ${list(stablePicks.map(h => `${h.label} (${helperBuildNames[h.buildBackend]} build)`))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
     }
     if (task === 'upscaling' && sheet && !comfyFound && sheet.os.family === 'macos') {
       return 'Upscaling: not offered here on Mac; the documentation reports SeedVR2 testing on Vulkan, not Metal. See the helper card for details.';
