@@ -7,9 +7,9 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { buildOptions, renderHelperPicks, renderStackPage, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
-import { deriveMachine, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { COMFY_INSTALL_STEP, comfyuiVersion, deriveMachine, hasComfyui, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
 import { listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
@@ -431,7 +431,7 @@ for (const name of sheets) {
       assert.equal(a.setup.downloadBytes, 39709872236);
       assert.match(a.description, /heuristic.*2026-12-01/);
       assert.equal(a.available, present);
-      assert.equal(a.needsStep, present ? null : 'install ComfyUI Desktop');
+      assert.equal(a.needsStep, present ? null : `${COMFY_INSTALL_STEP} On Windows the Desktop build is that release.`);
       assert.match(a.description, /free Hugging Face account.*agree.*hf auth login/i);
       checkNotice(a.description);
       assert.match(a.description, /USD 10,000,000/);
@@ -497,7 +497,7 @@ test('options CLI accepts a declared ComfyUI tool on an otherwise valid sheet', 
   sheet.gpus[0].vramGiB = 16;
   const linux = await options();
   assert.equal(linux.code, 0, linux.err);
-  assert.equal(JSON.parse(linux.out).options[0].needsStep, 'install ComfyUI');
+  assert.equal(JSON.parse(linux.out).options[0].needsStep, COMFY_INSTALL_STEP);
 });
 
 test('a held node, licence, sign-in, fit, install and large-download gates all precede fetch', async t => {
@@ -539,7 +539,8 @@ test('a held node, licence, sign-in, fit, install and large-download gates all p
   await check(video, present, { largeDownloadApproved: false }, /largeDownloadApproved/);
   await check(video, null, {}, /--sheet/);
   for (const name of sheets.slice(1)) await check(video, sheetPath(name), {}, /does not fit/);
-  await check(video, sheetPath('nvidia-24'), {}, /install ComfyUI Desktop/);
+  await check(video, sheetPath('nvidia-24'), {}, /Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\. On Windows the Desktop build is that release\./);
+  await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI'] }, null);
   await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI Desktop'] }, null);
   await check(video, present, {}, null);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
@@ -639,4 +640,160 @@ test('the card uses plain words while video.md holds the offload smoke recipe, c
   assert.match(doc, /retail "24 GB" card is 22\.35 GiB.*does not reach the 23\.x GiB rows/i);
   assert.match(doc, /UD-Q4_K_XL.*35\.01 GiB/);
   assert.match(doc, /`--offload-to-cpu` is passed on every platform.*gains nothing in unified memory/i);
+});
+
+test('ComfyUI runtime uses the comfyui-core unpinned exception with no commit or builds and renders without Reference commit', () => {
+  const stack = readJson(video);
+  const rt = stack.runtimes.find(r => r.id === 'comfyui');
+  assert.equal(rt.delivery, 'user-managed');
+  assert.equal(rt.pin, 'comfyui-core');
+  assert.equal(rt.commit, undefined);
+  assert.equal(rt.tag, undefined);
+  assert.deepEqual(rt.builds, []);
+  const entry = find(stack);
+  assert.match(entry.workflow.revision, /^[0-9a-f]{40}$/);
+
+  for (const edit of [
+    r => { r.commit = 'd9e719ead762b978bab04d22b25b089e5ba03dbb'; },
+    r => { r.tag = 'v0.47.0'; },
+    r => { r.pin = 'comfyui-user-managed'; },
+    r => { delete r.pin; },
+    r => { r.builds = [{ os: 'linux', arch: 'x64', backend: 'cuda', asset: 'comfy.zip', bytes: 1, sha256: 'a'.repeat(64) }]; },
+  ]) {
+    const mutated = structuredClone(stack);
+    edit(mutated.runtimes.find(r => r.id === 'comfyui'));
+    assert.notDeepEqual(validateStack(mutated), []);
+  }
+
+  const page = renderStackPage(stack);
+  assert.match(page, /User-managed runtime: current ComfyUI release \(no version pin\), licence GPL-3\.0\./);
+  assert.doesNotMatch(page, /Reference commit/i);
+  assert.doesNotMatch(page, /d9e719/);
+});
+
+test('hasComfyui and comfyuiVersion detect ComfyUI from sheet.tools alone across both video and helper lanes', () => {
+  assert.equal(hasComfyui(null), false);
+  assert.equal(hasComfyui({}), false);
+  assert.equal(comfyuiVersion(null), null);
+  assert.equal(hasComfyui({ comfyui: { status: 'found', via: 'folder', version: '0.47.0' }, tools: [] }), true);
+  assert.equal(comfyuiVersion({ comfyui: { status: 'found', via: 'folder', version: '0.47.0' }, tools: [] }), '0.47.0');
+  assert.equal(hasComfyui({ comfyui: { status: 'not found', via: null, version: null }, tools: [{ name: 'comfyui', status: 'present', version: '0.47.0' }] }), true);
+  assert.equal(comfyuiVersion({ comfyui: { status: 'not found', via: null, version: null }, tools: [{ name: 'comfyui', status: 'present', version: '0.47.0' }] }), '0.47.0');
+  assert.equal(hasComfyui({ tools: [{ name: 'ComfyUI', status: 'present', version: null }] }), true);
+  assert.equal(comfyuiVersion({ tools: [{ name: 'ComfyUI', status: 'present', version: null }] }), null);
+  assert.equal(hasComfyui({ tools: [{ name: 'comfyui', status: 'absent', version: '0.47.0' }] }), false);
+  assert.equal(comfyuiVersion({ tools: [{ name: 'comfyui', status: 'absent', version: '0.47.0' }] }), null);
+
+  const imageStack = readJson(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url)));
+  const videoStack = readJson(video);
+  for (const omitField of [false, true]) {
+    const sheet = readJson(sheetPath('nvidia-24'));
+    if (omitField) delete sheet.comfyui;
+    else sheet.comfyui = { status: 'not found', via: null, version: null };
+    sheet.tools.push({ name: 'comfyui', status: 'present', version: '0.47.0' });
+
+    const machine = deriveMachine(sheet);
+    assert.equal(machine.comfyui, true);
+    assert.equal(machine.comfyuiVersion, '0.47.0');
+
+    const videoCard = buildOptions({ sheet, stack: videoStack, needs: [need] }).options[0];
+    assert.equal(videoCard.picks[0].entry, id);
+    assert.equal(videoCard.available, true);
+    assert.equal(videoCard.needsStep, null);
+
+    const helperOut = renderHelperPicks(imageStack.helpers, sheet, false, imageStack.runtimes).join('\n');
+    assert.match(helperOut, /Upscaling: SeedVR2 [^,]+, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+    assert.doesNotMatch(helperOut, /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+  }
+});
+
+test('video ComfyUI lane uses shared install wording, validates minComfyui floors, and emits update ComfyUI steps', async t => {
+  const winSheet = readJson(sheetPath('nvidia-16'));
+  winSheet.memoryGiB = 45;
+  const winCard = buildOptions({ sheet: winSheet, stack: readJson(video), needs: [need] }).options[0];
+  assert.equal(winCard.picks[0].entry, id);
+  assert.equal(winCard.available, false);
+  assert.equal(winCard.needsStep, `${COMFY_INSTALL_STEP} On Windows the Desktop build is that release.`);
+  assert.ok(winCard.setup.machineWide.includes('ComfyUI'));
+  assert.match(winCard.description, /needs a step: Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\. On Windows the Desktop build is that release\. You'll be asked separately/);
+  assert.doesNotMatch(winCard.description, /\)\s*\(/);
+
+  const linuxSheet = readJson(sheetPath('nvidia-16'));
+  linuxSheet.memoryGiB = 45;
+  linuxSheet.os.family = 'linux';
+  const linuxCard = buildOptions({ sheet: linuxSheet, stack: readJson(video), needs: [need] }).options[0];
+  assert.equal(linuxCard.needsStep, COMFY_INSTALL_STEP);
+  assert.doesNotMatch(linuxCard.needsStep, /Windows/);
+
+  const validFloored = readJson(video);
+  const comfyEntry = find(validFloored);
+  comfyEntry.minComfyui = '>=0.28.0';
+  comfyEntry.minComfyuiReason = 'requires ComfyUI version 0.28.0 or newer';
+  assert.deepEqual(validateStack(validFloored), []);
+  assert.match(renderStackPage(validFloored), /Floor: ComfyUI version 0\.28\.0 or newer \(requires ComfyUI version 0\.28\.0 or newer\)\./);
+
+  const badFormat = readJson(video);
+  find(badFormat).minComfyui = '0.28.0';
+  find(badFormat).minComfyuiReason = 'reason';
+  assert.match(validateStack(badFormat).join(), /minComfyui/);
+
+  const missingReason = readJson(video);
+  find(missingReason).minComfyui = '>=0.28.0';
+  assert.match(validateStack(missingReason).join(), /minComfyuiReason/);
+
+  const reasonWithoutFloor = readJson(video);
+  find(reasonWithoutFloor).minComfyuiReason = 'reason';
+  assert.match(validateStack(reasonWithoutFloor).join(), /minComfyuiReason/);
+
+  const wrongRuntime = readJson(video);
+  wrongRuntime.entries.find(e => e.id === sdId).minComfyui = '>=0.28.0';
+  wrongRuntime.entries.find(e => e.id === sdId).minComfyuiReason = 'reason';
+  assert.match(validateStack(wrongRuntime).join(), /minComfyui/);
+
+  const olderSheet = readJson(sheetPath('nvidia-24'));
+  olderSheet.comfyui = { status: 'found', via: 'folder', version: '0.27.0' };
+  const olderCard = buildOptions({ sheet: olderSheet, stack: validFloored, needs: [need] }).options[0];
+  assert.equal(olderCard.picks[0].entry, id);
+  assert.equal(olderCard.available, false);
+  assert.equal(olderCard.needsStep, 'update ComfyUI (found version 0.27.0): requires ComfyUI version 0.28.0 or newer');
+  assert.match(olderCard.description, /needs a step: update ComfyUI \(found version 0\.27\.0\): requires ComfyUI version 0\.28\.0 or newer/);
+
+  const unreadableSheet = readJson(sheetPath('nvidia-24'));
+  unreadableSheet.comfyui = { status: 'found', via: 'folder', version: null };
+  const unreadableCard = buildOptions({ sheet: unreadableSheet, stack: validFloored, needs: [need] }).options[0];
+  assert.equal(unreadableCard.available, false);
+  assert.equal(unreadableCard.needsStep, 'update ComfyUI (installed version could not be read): requires ComfyUI version 0.28.0 or newer');
+
+  const readySheet = readJson(sheetPath('nvidia-24'));
+  readySheet.comfyui = { status: 'found', via: 'folder', version: '0.28.0' };
+  const readyCard = buildOptions({ sheet: readySheet, stack: validFloored, needs: [need] }).options[0];
+  assert.equal(readyCard.available, true);
+  assert.equal(readyCard.needsStep, null);
+
+  const cwd = useDir(t);
+  const { deps } = makeDeps(cwd);
+  const flooredPath = writeJson(cwd, 'floored-video.json', validFloored);
+  writeJson(cwd, 'proj/media/project.json', { triage: { video: {
+    pick: 'A', answeredBy: 'user', use: 'company', hfLogin: true, largeDownloadApproved: true,
+    licenceAccepted: [{ entry: id, licence: comfyEntry.licence.name, on: '2026-12-01' }],
+  } } });
+  const runFetch = async (name, sheet) => fetchStack([
+    '--project', 'proj', '--entry', id, '--stack', flooredPath, '--dry-run', '--sheet', writeJson(cwd, name, sheet),
+  ], deps);
+
+  const olderFetch = await runFetch('older.json', olderSheet);
+  assert.equal(olderFetch.code, 2);
+  assert.match(olderFetch.err, /update ComfyUI \(found version 0\.27\.0\): requires ComfyUI version 0\.28\.0 or newer/);
+
+  const unreadableFetch = await runFetch('unreadable.json', unreadableSheet);
+  assert.equal(unreadableFetch.code, 2);
+  assert.match(unreadableFetch.err, /update ComfyUI \(installed version could not be read\): requires ComfyUI version 0\.28\.0 or newer/);
+
+  const readyFetch = await runFetch('ready.json', readySheet);
+  assert.equal(readyFetch.code, 0, readyFetch.err);
+
+  assert.equal(find(readJson(video)).minComfyui, undefined);
+  const videoDoc = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url), 'utf8');
+  assert.ok(videoDoc.includes(COMFY_INSTALL_STEP));
+  assert.match(videoDoc, /no minimum ComfyUI version floor is recorded for LTX-2\.5/i);
 });

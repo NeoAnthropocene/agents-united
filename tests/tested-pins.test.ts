@@ -53,6 +53,11 @@ describe('the shared tested pins', () => {
     expect(comfy?.pin.reason?.trim().length).toBeGreaterThan(0);
     expect(comfy?.pin.risk?.trim().length).toBeGreaterThan(0);
     expect(entries.some(entry => entry.id === 'comfyui-seedvr2-0-46-0')).toBe(false);
+    expect(entries.some(entry => entry.id === 'comfyui-user-managed')).toBe(false);
+    expect(entries.filter(entry => entry.name === 'Comfy-Org/ComfyUI')).toHaveLength(1);
+    const usedPaths = (list().entries.find(entry => entry.id === 'comfyui-core')?.usedBy ?? []).map(u => u.path);
+    expect(usedPaths).toContain('registry/skills/creative-tech-triage/references/stacks/video.json');
+    expect(usedPaths).toContain('registry/skills/creative-tech-triage/references/video.md');
   });
 
   it.each([
@@ -536,7 +541,7 @@ describe('tested pins enforcement', () => {
       type ShippedStack = {
         file: string;
         json: {
-          runtimes?: { id: string; name?: string; pin?: string; commit?: string; delivery?: string; builds?: RuntimeBuild[] }[];
+          runtimes?: { id: string; name?: string; pin?: string; commit?: string; tag?: string; delivery?: string; builds?: RuntimeBuild[] }[];
           entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[];
         };
       };
@@ -593,9 +598,9 @@ describe('tested pins enforcement', () => {
         for (const { file, json } of stacks) {
           for (const rt of json.runtimes ?? []) {
             if (rt.id === 'comfyui' && rt.delivery === 'user-managed') {
-              const reference = inUse.find(p => p.kind === 'git-commit' && p.id === rt.pin && p.name === rt.name);
-              if (!reference || reference.pin.commit !== rt.commit || rt.builds?.length !== 0) {
-                missingBuilds.push(`${file} runtime ${rt.id}: missing or mismatched user-managed reference ${rt.pin}`);
+              const reference = inUse.find(p => p.kind === 'unpinned-exception' && p.id === rt.pin && p.name === rt.name);
+              if (!reference || rt.commit !== undefined || rt.tag !== undefined || rt.builds?.length !== 0) {
+                missingBuilds.push(`${file} runtime ${rt.id}: missing or mismatched unpinned user-managed reference ${rt.pin}`);
               }
               continue;
             }

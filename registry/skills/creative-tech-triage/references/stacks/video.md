@@ -22,7 +22,7 @@ Tag master-1117-0d71f96, commit 0d71f963af9c..., licence MIT, about 2 minutes of
 
 ### Comfy-Org/ComfyUI (comfyui)
 
-User-managed runtime. Reference commit d9e719ead762b978bab04d22b25b089e5ba03dbb, licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
+User-managed runtime: current ComfyUI release (no version pin), licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
 
 ## Option A: free models on this computer
 

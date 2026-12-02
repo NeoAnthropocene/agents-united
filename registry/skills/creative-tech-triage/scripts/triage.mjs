@@ -15,12 +15,13 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, deriveMachine, fileTarget, isInside, isObject, isText, isValidDate, parseJson, safeRelative,
+  BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice,
 } from './lib.mjs';
+export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -191,9 +192,15 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
   const comfy = picks.find(p => p.runtime === 'comfyui');
-  const evidence = comfy && entriesById.get(comfy.entry).evidence;
-  const installComfy = comfy && !machine.comfyui;
-  if (installComfy) machineWide.push(comfyInstallName(machine));
+  const comfyEntry = comfy ? entriesById.get(comfy.entry) : null;
+  const evidence = comfyEntry?.evidence;
+  const installComfy = Boolean(comfy && !machine.comfyui);
+  const updateComfy = Boolean(comfy && machine.comfyui && comfyEntry?.minComfyui
+    && !meetsVersionFloor(machine.comfyuiVersion, comfyEntry.minComfyui));
+  const comfyVersionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
+  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${comfyEntry.minComfyuiReason}` : null;
+  const comfyStep = installComfy ? comfyInstallText(machine) : comfyUpdateStep;
+  if (installComfy) machineWide.push('ComfyUI');
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
@@ -203,7 +210,7 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
   };
   const card = {
-    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy, recommended: false, needsStep: installComfy ? `install ${comfyInstallName(machine)}` : null,
+    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy && !updateComfy, recommended: false, needsStep: comfyStep,
     description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
   if (!picks.length && picked.noBackend) {
@@ -227,7 +234,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
     comfy ? `Download heuristic: about ${gb(downloadBytes)} from the pinned file sizes (${evidence.source}, read ${evidence.readOn})` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
-    installComfy ? `needs a step: install ${comfyInstallName(machine)} (you'll be asked separately)` : null,
+    installComfy ? `needs a step: ${comfyInstallText(machine)} You'll be asked separately` : null,
+    updateComfy ? `needs a step: ${comfyUpdateStep}` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
       `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
@@ -493,26 +501,10 @@ const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Up
 
 const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
 const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
-const comfyInstall = 'Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).';
 
-export function meetsVersionFloor(version, floor) {
-  if (!isText(floor)) return true;
-  if (!isText(version)) return false;
-  const trimmed = version.trim();
-  if (!/^\d+(?:\.\d+)*$/.test(trimmed)) return false;
-  const req = floor.replace(/^>=/, '').split('.').map(Number);
-  const have = trimmed.split('.').map(Number);
-  if (req.some(Number.isNaN) || have.some(Number.isNaN)) return false;
-  for (let i = 0; i < Math.max(req.length, have.length); i += 1) {
-    const delta = (have[i] ?? 0) - (req[i] ?? 0);
-    if (delta !== 0) return delta > 0;
-  }
-  return true;
-}
-
-function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
-  const comfyFound = sheet?.comfyui?.status === 'found';
-  const comfyVersion = comfyFound ? sheet.comfyui.version : null;
+export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
+  const comfyFound = hasComfyui(sheet);
+  const comfyVersion = comfyuiVersion(sheet);
   const hardwareComfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
   const readyComfyPicks = comfyFound
     ? hardwareComfyPicks.filter(h => meetsVersionFloor(comfyVersion, h.minComfyui))
@@ -526,7 +518,7 @@ function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
   return Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'upscaling' && hardwareComfyPicks.length) {
       if (!comfyFound) {
-        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${comfyInstall} See the helper card for use.`;
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${COMFY_INSTALL_STEP} See the helper card for use.`;
       }
       if (!blockedComfyPicks.length) {
         return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). See the helper card for use.`;
@@ -566,7 +558,7 @@ export function renderStackPage(stack) {
   const slots = stack.entries.some(e => (e.packages ?? []).some(p => (p.files ?? []).some(f => f.slot !== undefined)));
   for (const r of stack.runtimes) {
     if (r.delivery === 'user-managed') {
-      out.push(`### ${r.name} (${r.id})`, '', `User-managed runtime. Reference commit ${r.commit}, licence ${r.licence}. Desktop install size and time unverified. [Download page](${r.downloadPage}), read ${r.readOn}.`, '');
+      out.push(`### ${r.name} (${r.id})`, '', `User-managed runtime: current ComfyUI release (no version pin), licence ${r.licence}. Desktop install size and time unverified. [Download page](${r.downloadPage}), read ${r.readOn}.`, '');
       continue;
     }
     out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
@@ -594,7 +586,7 @@ export function renderStackPage(stack) {
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
-      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates). Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url}), read ${e.licence.readOn}.`] : []),
+      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url}), read ${e.licence.readOn}.`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']

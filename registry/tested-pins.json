@@ -7725,7 +7725,15 @@
           "match": "Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0)."
         },
         {
-          "path": "registry/skills/creative-tech-triage/scripts/triage.mjs",
+          "path": "registry/skills/creative-tech-triage/scripts/lib.mjs",
+          "match": "Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0)."
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "\"pin\": \"comfyui-core\""
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/video.md",
           "match": "Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0)."
         }
       ],
@@ -8022,37 +8030,6 @@
         "cadence": "monthly"
       },
       "nextReview": "2027-01-02",
-      "status": "candidate"
-    },
-    {
-      "id": "comfyui-user-managed",
-      "kind": "git-commit",
-      "name": "Comfy-Org/ComfyUI",
-      "source": "https://github.com/Comfy-Org/ComfyUI/tree/d9e719ead762b978bab04d22b25b089e5ba03dbb",
-      "pin": {
-        "commit": "d9e719ead762b978bab04d22b25b089e5ba03dbb"
-      },
-      "licence": {
-        "spdx": "GPL-3.0"
-      },
-      "usedBy": [
-        {
-          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
-          "match": "d9e719ead762b978bab04d22b25b089e5ba03dbb"
-        }
-      ],
-      "checked": {
-        "on": "2026-12-01",
-        "by": "Team TRI (Plan 053 VID-2)",
-        "method": "upstream-evidence",
-        "evidence": [
-          "User-managed runtime reference; read 2026-12-01. https://github.com/Comfy-Org/ComfyUI/blob/d9e719ead762b978bab04d22b25b089e5ba03dbb/LICENSE"
-        ]
-      },
-      "policy": {
-        "cadence": "monthly"
-      },
-      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {

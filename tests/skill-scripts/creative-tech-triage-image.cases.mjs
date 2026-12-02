@@ -680,3 +680,24 @@ test('apple silicon with found ComfyUI 0.46.0 offers SeedVR2 without a CUDA-only
   assert.doesNotMatch(result.out, /update ComfyUI/);
   assert.doesNotMatch(result.out, /stable-diffusion\.cpp/);
 });
+
+test('helper lane detects ComfyUI when recorded only in sheet.tools (with or without a readable version)', () => {
+  const stack = readJson(IMAGE);
+
+  for (const omitField of [false, true]) {
+    const sheet = readJson(sheetPath('nvidia-8'));
+    if (omitField) delete sheet.comfyui;
+    else sheet.comfyui = { status: 'not found', via: null, version: null };
+    sheet.tools.push({ name: 'comfyui', status: 'present', version: '0.47.0' });
+    const out = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes).join('\n');
+    assert.match(out, /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+    assert.doesNotMatch(out, /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+  }
+
+  const unreadable = readJson(sheetPath('nvidia-8'));
+  delete unreadable.comfyui;
+  unreadable.tools.push({ name: 'ComfyUI', status: 'present', version: null });
+  const blocked = triage.renderHelperPicks(stack.helpers, unreadable, false, stack.runtimes).join('\n');
+  assert.match(blocked, /Step: update ComfyUI \(installed version could not be read\):/);
+  assert.doesNotMatch(blocked, /Install the current ComfyUI release|stable-diffusion\.cpp/);
+});

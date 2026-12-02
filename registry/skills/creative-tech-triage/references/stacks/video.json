@@ -96,12 +96,11 @@
       "id": "comfyui",
       "name": "Comfy-Org/ComfyUI",
       "delivery": "user-managed",
-      "commit": "d9e719ead762b978bab04d22b25b089e5ba03dbb",
       "licence": "GPL-3.0",
       "downloadPage": "https://comfy.org/download",
       "readOn": "2026-12-01",
       "builds": [],
-      "pin": "comfyui-user-managed"
+      "pin": "comfyui-core"
     }
   ],
   "entries": [

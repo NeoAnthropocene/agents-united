@@ -23,8 +23,8 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
-  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
+  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, fitPackage,
+  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
   runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
@@ -276,8 +276,14 @@ export async function runCli(argv, deps) {
     fitState.recordedEncoderBytes = priorConversion.record?.bytes ?? null;
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
-    if (entry.runtime === 'comfyui' && !machine.comfyui && !(Array.isArray(record.machineWideApproved) && record.machineWideApproved.includes(comfyInstallName(machine)))) {
-      return refuse(`needs a step: install ${comfyInstallName(machine)}; ask for the separate machine-wide approval`);
+    const comfyApproved = Array.isArray(record.machineWideApproved)
+      && (record.machineWideApproved.includes('ComfyUI') || record.machineWideApproved.includes(comfyInstallName(machine)));
+    if (entry.runtime === 'comfyui' && !machine.comfyui && !comfyApproved) {
+      return refuse(`needs a step: ${comfyInstallText(machine)} Ask for the separate machine-wide approval`);
+    }
+    if (entry.runtime === 'comfyui' && machine.comfyui && entry.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui)) {
+      const versionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
+      return refuse(`needs a step: update ComfyUI (${versionState}): ${entry.minComfyuiReason}`);
     }
     if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
     if (opts.runtime && chosen.runtime.delivery !== 'user-managed') {

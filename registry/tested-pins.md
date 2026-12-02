@@ -198,7 +198,6 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | bfl-skills | black-forest-labs/skills | 8907d515b0ac270a988ec7a239add81ee13d6cba | current | MIT | 2026-08-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | blockout | shrimbly/blockout | e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0 | current | MIT | 2026-11-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | cloudflare-skills | cloudflare/skills | ff191de7d903788eceaf516a514ae7d3b56b924a | current | Apache-2.0 | 2026-11-24 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
-| comfyui-user-managed | Comfy-Org/ComfyUI | d9e719ead762b978bab04d22b25b089e5ba03dbb | candidate | GPL-3.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/stacks/video.json |
 | design-engineering | AgentsORG/design-engineering | a79af5c5161dfa36a5cf2ab6423528936bc76df3 | current | MIT | 2026-11-13 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | expo-skills | expo/skills | 8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2 | current | MIT | 2026-11-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | grafana-skills | grafana/skills | 8fb72a527961f05e708f53d2a0500709e12d7970 | current | Apache-2.0 | 2026-10-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
@@ -232,7 +231,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 
 | Id | Name | Decision date | Status | Licence | Reason | Accepted risk | Checked on | Next review | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| comfyui-core | Comfy-Org/ComfyUI | 2026-12-02 | current | GPL-3.0 | ComfyUI core is highly active and tested on each commit; pinning one core version cannot satisfy every custom node's needs. | A ComfyUI core update may break a custom node. | 2026-12-02 | 2027-01-02 | registry/skills/creative-tech-triage/references/helpers.md<br>registry/skills/creative-tech-triage/scripts/triage.mjs |
+| comfyui-core | Comfy-Org/ComfyUI | 2026-12-02 | current | GPL-3.0 | ComfyUI core is highly active and tested on each commit; pinning one core version cannot satisfy every custom node's needs. | A ComfyUI core update may break a custom node. | 2026-12-02 | 2027-01-02 | registry/skills/creative-tech-triage/references/helpers.md<br>registry/skills/creative-tech-triage/scripts/lib.mjs<br>registry/skills/creative-tech-triage/references/stacks/video.json<br>registry/skills/creative-tech-triage/references/video.md |
 
 ## Exemptions
 
