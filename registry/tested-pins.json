@@ -7865,15 +7865,15 @@
       "status": "candidate"
     },
     {
-      "id": "hf-video-ltx25-sdcpp-q4-k-m",
+      "id": "hf-video-ltx25-sdcpp-ud-q4-k-xl",
       "kind": "hf-file",
       "name": "unsloth/LTX-2.5-GGUF",
-      "source": "https://huggingface.co/unsloth/LTX-2.5-GGUF/blob/ac3c540c6025903784336e99b2dc179385c4c3b7/ltx-2.5-22b-dev-Q4_K_M.gguf",
+      "source": "https://huggingface.co/unsloth/LTX-2.5-GGUF/blob/ac3c540c6025903784336e99b2dc179385c4c3b7/ltx-2.5-22b-dev-UD-Q4_K_XL.gguf",
       "pin": {
         "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
-        "path": "ltx-2.5-22b-dev-Q4_K_M.gguf",
-        "bytes": 13584703872,
-        "sha256": "29eee663a51f49981ecdcc40a4191b0a37b69d24544e863eedc05f7f2bca3f74",
+        "path": "ltx-2.5-22b-dev-UD-Q4_K_XL.gguf",
+        "bytes": 14000234880,
+        "sha256": "3a21f3e8172ac01096e915030139ecbbd1aacc762e232cdb0cd4346c0f7cd9ab",
         "stackRef": {
           "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
           "entry": "video.a.ltx25.sdcpp"

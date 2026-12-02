@@ -26,11 +26,53 @@ When you click “Agree and Access”, Hugging Face shares your contact details 
 
 ## LTX-2.5 in stable-diffusion.cpp (experimental)
 
-For synced sound, prefer a found ComfyUI. Without it, try the sd.cpp route before offering a ComfyUI install. At the pinned commit the loader detects `VERSION_LTXAV` and registers its video runner. The dev example loads four files for a single-stage clip with audio. It uses `-M vid_gen`, the dev GGUF transformer, the LTX-specific Gemma 4 encoder with projection, the convolutional video VAE and the audio VAE. Use the stack's file slots with `--offload-to-cpu`. The upstream example uses 1280 × 720, 121 frames at 24 fps and WebM output. [Loader, lines 582–589](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model_loader.cpp), [runner, lines 19–25 and 33–44](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/ltxav.cpp) and [model guide, lines 24–28 and 374–418](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md).
+For synced sound, prefer a found ComfyUI. Without it, try the sd.cpp route before offering a ComfyUI install. At the pinned commit (`0d71f963af9c94941f4a67e8ea145935651dd756`), the loader detects `VERSION_LTXAV` and registers its video runner. The stack uses the `dev` checkpoint rather than `distilled`, following the pinned guide's LTX-2.5 single-stage `dev` recipe (`-M vid_gen`, `--cfg-scale 3.0`, `--sampling-method euler`, `--video-frames 121`, `--fps 24`, `--offload-to-cpu`, `-o ...webm`). Four files are loaded at inference: the `dev` GGUF transformer (`--diffusion-model`), the locally quantized LTX-specific Gemma 4 12B encoder with bundled projection (`--llm ...gemma4-12b-with-proj-ltx-2.5-Q8_0.gguf`, no separate `--embeddings-connectors`), the convolutional video VAE (`--vae ...ltx-2.5-video-vae-conv-bf16.safetensors`), and the audio VAE (`--audio-vae ...ltx-2.5-audio-vae-bf16.safetensors`). [Loader, lines 582–589](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model_loader.cpp), [runner, lines 19–25 and 33–44](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/ltxav.cpp) and [model guide](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md).
 
-All four transformer rungs (Q8_0, Q6_K, Q5_K_M and Q4_K_M) share the same BF16 encoder and VAEs. Unsloth's mirror is ungated. Both routes follow the maker's sign-in and licence step above. The guide includes Windows and Linux/macOS examples. This route covers NVIDIA and Apple silicon with Metal. AMD remains unverified and is excluded because the LTX guide gives no AMD-specific support. [Pinned Unsloth listing](https://huggingface.co/api/models/unsloth/LTX-2.5-GGUF/tree/ac3c540c6025903784336e99b2dc179385c4c3b7?recursive=true), read 2026-12-02.
+**Guide limits (pinned commit):**
+- Google's stock Gemma 4 is not a substitute for `gemma4-12b-with-proj-ltx-2.5-bf16.safetensors` (projection is bundled in).
+- The convolutional video VAE (`ltx-2.5-video-vae-conv-bf16.safetensors`) is required; the default diffusion decoder (`ltx-2.5-video-vae-bf16.safetensors`) is not implemented.
+- The duration head (`--auto-duration`) is not implemented; always pass `--video-frames` explicitly.
 
-**Fit heuristic, unverified.** The 26,263,858,182-byte text encoder is the largest file on every rung. At 720p, its size in GiB × 1.25 + 5 gives 35.58 GiB of graphics memory. The system RAM budget ranges from 46.69 GiB for Q4 (rounded up) to 56.11 GiB for Q8. The maintainer reports that 16 GB VRAM may work with small quantizations, offloading and reduced frame size or length, calls 24 GB realistic and recommends 32 GB for more headroom. They cite at least 32 GB system RAM and prefer 64 GB for offload. A user reported quality limits on longer clips. These reports do not establish a fit for the pinned BF16 encoder.
+**Local text encoder conversion (one-time, separate go-ahead).** The pinned Unsloth listing provides the text encoder only in BF16 (`26,263,858,182` bytes). `fetch-stack.mjs --dry-run` prints the conversion plan. A real run downloads the model files with their own approvals; only with `encoderConversionApproved: true` and the pinned runtime build available does it run the conversion once with that build's `sd-cli` (no fetched conversion code runs):
+
+```text
+sd-cli -M convert -m media/models/video/unsloth/LTX-2.5-GGUF/text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors --type q8_0 -o media/models/video/unsloth/LTX-2.5-GGUF/text_encoders/gemma4-12b-with-proj-ltx-2.5-Q8_0.gguf
+```
+
+The pinned `docs/models/ltx2.md` documents only `--type q8_0` for this LTX-2.5 text encoder conversion, so only `q8_0` is offered here. After the first successful conversion, its path, byte count, SHA-256 and conversion time are recorded in `manifest.json`; the output is not pinned.
+
+**Rungs, Unsloth quality claims, and D26 floor.** Four transformer rungs are pinned from the ungated `unsloth/LTX-2.5-GGUF` listing (sharing the BF16 encoder and VAEs). Below are the metrics reported on Unsloth's model card as **Unsloth's claim** (averaged vs BF16, unverified here; [Unsloth model card](https://huggingface.co/unsloth/LTX-2.5-GGUF/blob/ac3c540c6025903784336e99b2dc179385c4c3b7/README.md)):
+
+| Rung | Size (GB) | LPIPS (lower better) | PSNR dB (higher better) | Status |
+|---|---|---|---|---|
+| `Q8_0` | 22.78 | 0.169 | 23.4 | Offered |
+| `Q6_K` | 17.81 | 0.180 | 21.2 | Offered |
+| `Q5_K_M` | 15.63 | 0.208 | 20.1 | Offered |
+| `UD-Q4_K_XL` | 14.00 | 0.183 | 21.4 | Offered (Unsloth's claimed recommendation for most cards) |
+| `UD-Q3_K_XL` / `Q3_K_M` / `UD-Q2_K_XL` (9.50 GB) / `Q2_K` | — | `UD-Q2_K_XL`: 0.354 | `UD-Q2_K_XL`: 16.6 | **not offered: below D26's Q4 floor** (Unsloth recommends `UD-Q2_K_XL` for small cards as Unsloth's claim) |
+
+`Q4_K_M` is not offered: it needs the same card memory as `UD-Q4_K_XL`, while Unsloth's own table rates it near Q2 quality.
+
+Both routes follow the maker's sign-in and licence step above. The guide includes Windows and Linux/macOS examples. `--offload-to-cpu` is passed on every platform, including Mac examples; it gains nothing in unified memory. This route covers NVIDIA and Apple silicon with Metal; AMD remains unverified and is excluded because the LTX guide gives no AMD-specific support. [Pinned Unsloth listing](https://huggingface.co/api/models/unsloth/LTX-2.5-GGUF/tree/ac3c540c6025903784336e99b2dc179385c4c3b7?recursive=true), read 2026-12-02.
+
+**Fit heuristic, unverified.** Before the first local encoder conversion is recorded, its staged size uses an assumed upper bound, not a measured size: `ceil(26,263,858,182 × 0.55) = 14,445,122,001` bytes (`13.45 GiB` / `14.45 GB`). The factor 0.55 is an assumption above Q8_0's `34/64` (`0.53125`) weight block ratio to allow for non-quantized tensors kept at 16/32 bits and GGUF metadata/alignment overhead; it is not measured. BF16 stays on disk during inference. With `--offload-to-cpu`, the card holds `largest staged GiB × 1.25 + activation allowance` (`3 GiB` at 480p, `5 GiB` at 720p) and system RAM holds `sum staged GiB × 1.1 + 4 GiB`:
+
+The card sizes below are the nominal fixture sizes in GiB. A retail "24 GB" card is 22.35 GiB, so it does not reach the 23.x GiB rows.
+
+| Rung | 480p VRAM (GiB) | 720p VRAM (GiB) | System RAM (GiB) | Qualifies on 64 GiB RAM | Qualifies on 32 GiB RAM |
+|---|---|---|---|---|---|
+| `Q8_0` | 29.52 | 31.52 | 44.00 | 32, 48 GiB (480p & 720p) | None |
+| `Q6_K` | 23.73 | 25.73 | 38.90 | 24 GiB (480p only); 32, 48 GiB (480p & 720p) | None |
+| `Q5_K_M` | 21.20 | 23.20 | 36.67 | 24, 32, 48 GiB (480p & 720p) | None |
+| `UD-Q4_K_XL` | 19.82 | 21.82 | 35.01 GiB | 24, 32, 48 GiB (480p & 720p) | None |
+
+8, 12, and 16 GiB VRAM cards do not qualify for any rung under this heuristic (even 480p needs `19.82 GiB` VRAM and `35.01 GiB` RAM). Upstream claim (unverified here): the maintainer reports that 16 GB VRAM may work with small quantizations, offloading and reduced frame size or length, calls 24 GB realistic and recommends 32 GB for more headroom, citing at least 32 GB system RAM and preferring 64 GB for offload; a user reported quality limits on longer clips.
+
+**Run and bounded smoke recipe (D29, GPU or Mac only, unverified and not run).** Full `dev` run uses 1280 × 720, 121 frames at 24 fps with `--offload-to-cpu`. Bounded smoke test uses one 33-frame clip at 832 × 480 and 24 fps, capped at 20 minutes and written under `media/specs/`:
+
+```text
+sd-cli -M vid_gen --diffusion-model media/models/video/unsloth/LTX-2.5-GGUF/ltx-2.5-22b-dev-UD-Q4_K_XL.gguf --vae media/models/video/unsloth/LTX-2.5-GGUF/vae/ltx-2.5-video-vae-conv-bf16.safetensors --audio-vae media/models/video/unsloth/LTX-2.5-GGUF/vae/ltx-2.5-audio-vae-bf16.safetensors --llm media/models/video/unsloth/LTX-2.5-GGUF/text_encoders/gemma4-12b-with-proj-ltx-2.5-Q8_0.gguf -p "<one plain test prompt with sound>" --cfg-scale 3.0 --sampling-method euler -W 832 -H 480 --video-frames 33 --fps 24 --offload-to-cpu -o media/specs/smoke-ltx.webm
+```
 
 ## The fit rule (a heuristic)
 

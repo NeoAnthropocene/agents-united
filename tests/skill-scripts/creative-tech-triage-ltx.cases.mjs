@@ -1,17 +1,9 @@
-// Hand-worked option lists for synced audio (A local, B Comfy Cloud connect step, D coding;
-// * recommended, D cannot supply synced footage). Each row is ComfyUI present / absent.
-// nvidia-24:        A* B D / A*(install step) B D
-// nvidia-16:        A(empty) B* D / same (32 GiB system memory; parked files need about 44.68 GiB)
-// nvidia-8:         A(empty) B* D / same
-// apple-silicon-16: A(empty) B* D / same
-// amd-8:            A(empty) B* D / same
-// cpu-only-16:      A(empty) B* D / same
-// A 16 GiB CUDA card with sufficient RAM fits with offload. Ordinary video still picks Wan.
-// None of the six sheets fits sd.cpp: the 26,263,858,182-byte encoder alone needs
-// 30.58 GiB before the 5 GiB clip allowance. At 48 GiB VRAM / 64 GiB RAM:
-// A*(ComfyUI) B D when present, A*(experimental sd.cpp Q8_0) B D when absent.
 // Fit heuristic, read 2026-12-01: https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md
 // Package budget from https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442 (read 2026-12-01).
+import { fingerprintHash } from '../../registry/skills/system-specs/scripts/specs.mjs';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +12,7 @@ import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage
 import { deriveMachine, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
-import { listing, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const video = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/video.json', import.meta.url));
 const id = 'video.a.ltx25.int8-comfy';
@@ -43,6 +35,75 @@ function checkNotice(text) {
   if (text.includes('Agree to the terms')) assert.ok(text.indexOf('opt out') < text.indexOf('Agree to the terms'));
 }
 
+function makeLtxFetchDeps(cwd, { conversionStatus = 'ok' } = {}) {
+  const stack = readJson(video);
+  const entry = stack.entries.find(e => e.id === sdId);
+  const runtime = stack.runtimes.find(r => r.id === entry.runtime);
+  const expected = new Map();
+  const bytesOnDisk = Buffer.from('fake fixture bytes');
+  for (const file of entry.packages[0].files) {
+    const target = path.join(cwd, 'proj', 'media', 'models', 'video', file.repo, ...file.path.split('/'));
+    expected.set(target, { bytes: file.bytes, sha256: file.sha256 });
+  }
+  const assets = new Map();
+  for (const build of runtime.builds) {
+    for (const item of [build, ...(build.companion ? [build.companion] : [])]) assets.set(item.asset, item);
+  }
+  const outputRel = path.join(entry.packages[0].files.find(file => file.slot === 'llm').repo, ...entry.encoderConversion.outputPath.split('/'));
+  const outputAbs = path.join(cwd, 'proj', 'media', 'models', 'video', outputRel);
+  const converted = Buffer.from('converted fixture');
+  const convertedHash = crypto.createHash('sha256').update(converted).digest('hex');
+  const { deps, calls } = makeDeps(cwd, {
+    resolve: () => null,
+    listArchive: async () => ({ members: [] }),
+    hashFile: async file => {
+      const archive = file.endsWith('.part') ? file.slice(0, -5) : file;
+      const found = expected.get(file) ?? expected.get(archive);
+      if (!found) throw new Error('test fixture has no hash for this file');
+      return found;
+    },
+    download: async (url, dest) => {
+      const item = assets.get(path.basename(new URL(url).pathname));
+      assert.ok(item, `unexpected runtime asset ${path.basename(dest)}`);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, bytesOnDisk);
+      expected.set(dest, { bytes: item.bytes, sha256: item.sha256 });
+      expected.set(dest.slice(0, -5), { bytes: item.bytes, sha256: item.sha256 });
+    },
+    run: async (cmd, args) => {
+      if (cmd === 'uvx' && args.includes('info')) return ok('{"gated":false}');
+      if (cmd === 'uvx' && args.includes('download')) {
+        const file = entry.packages[0].files.find(candidate => candidate.path === args[5]);
+        assert.ok(file, `unexpected model path ${args[5]}`);
+        const localDir = args[args.indexOf('--local-dir') + 1];
+        const target = path.join(localDir, ...file.path.split('/'));
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, bytesOnDisk);
+        expected.set(target, { bytes: file.bytes, sha256: file.sha256 });
+        return ok();
+      }
+      if (cmd === 'unzip' || cmd === 'tar') {
+        const dirFlag = cmd === 'unzip' ? '-d' : '-C';
+        const runtimeDir = args[args.indexOf(dirFlag) + 1];
+        fs.mkdirSync(runtimeDir, { recursive: true });
+        fs.writeFileSync(path.join(runtimeDir, 'sd-cli'), 'fake runtime');
+        fs.writeFileSync(path.join(runtimeDir, 'sd-cli.exe'), 'fake runtime');
+        return ok();
+      }
+      if (cmd.endsWith('sd-cli') || cmd.endsWith('sd-cli.exe')) {
+        if (conversionStatus !== 'ok') return { status: conversionStatus, code: 1 };
+        const output = args[args.indexOf('-o') + 1];
+        fs.mkdirSync(path.dirname(output), { recursive: true });
+        fs.writeFileSync(output, converted);
+        expected.set(output, { bytes: converted.length, sha256: convertedHash });
+        return ok();
+      }
+      assert.fail(`unexpected command ${cmd}`);
+    },
+  });
+  return { deps, calls, outputAbs, outputRel: outputRel.replace(/\\/g, '/'), converted, convertedHash };
+}
+
 test('both LTX routes cite the pinned model card and the immutable commercial licence', () => {
   for (const entry of readJson(video).entries.filter(e => [id, sdId].includes(e.id))) {
     const { modelCard, url } = entry.licence;
@@ -62,8 +123,8 @@ test('sd.cpp uses four ungated Unsloth GGUF rungs, projected Gemma 4, conv video
   assert.equal(entry.status, 'candidate');
   assert.equal(entry.fit, 'largest-component');
   assert.equal(entry.needsSignIn, true);
-  assert.deepEqual(entry.packages.map(p => p.precision), ['q8_0', 'q6_k', 'q5_k_m', 'q4_k_m']);
-  const sizes = [22779666816, 17806270848, 15631524224, 13584703872];
+  assert.deepEqual(entry.packages.map(p => p.precision), ['q8_0', 'q6_k', 'q5_k_m', 'ud-q4_k_xl']);
+  const sizes = [22779666816, 17806270848, 15631524224, 14000234880];
   for (const [i, pkg] of entry.packages.entries()) {
     assert.deepEqual(pkg.files.map(f => [f.slot, f.path, f.bytes]), [
       ['diffusion_model', `ltx-2.5-22b-dev-${pkg.precision.toUpperCase()}.gguf`, sizes[i]],
@@ -78,9 +139,22 @@ test('sd.cpp uses four ungated Unsloth GGUF rungs, projected Gemma 4, conv video
       assert.match(f.sha256, /^[a-f0-9]{64}$/);
     }
   }
+  const pins = JSON.parse(fs.readFileSync(new URL('../../registry/tested-pins.json', import.meta.url), 'utf8'));
+  assert.equal(pins.entries.some(pin => pin.id === 'hf-video-ltx25-sdcpp-q4-k-m'), false);
   assert.deepEqual(validateStack(stack), []);
   entry.packages[0].files[0].repo = 'city96/LTX-2.5-GGUF';
   assert.match(validateStack(stack).join(), /unsloth\/LTX-2.5-GGUF/);
+});
+
+test('sd.cpp requires an encoder conversion block whose estimate matches the stored factor', () => {
+  const stack = readJson(video);
+  const entry = stack.entries.find(e => e.id === sdId);
+  assert.deepEqual(validateStack(stack), []);
+  delete entry.encoderConversion;
+  assert.match(validateStack(stack).join(), /encoderConversion/);
+  entry.encoderConversion = readJson(video).entries.find(e => e.id === sdId).encoderConversion;
+  entry.encoderConversion.estimatedBytes += 1;
+  assert.match(validateStack(stack).join(), /estimatedBytes/);
 });
 
 test('sd.cpp keeps the maker gate and conditional licence when loading a stack by path', () => {
@@ -116,10 +190,10 @@ test('sd.cpp stays a primary fallback when found ComfyUI is held and an alternat
   let result = options();
   const card = result.options[0];
   assert.equal(card.picks[0].entry, sdId);
-  assert.equal(card.picks[0].needGiB, 35.58);
+  assert.equal(card.picks[0].needGiB, 31.52);
   assert.equal(card.picks[0].downloadBytes, 50860661460);
   assert.equal(card.picks[0].precision, 'q8_0');
-  assert.equal(table().packages[0].needGiB, 35.58);
+  assert.equal(table().packages[0].needGiB, 31.52);
   assert.equal(card.recommended, true);
   assert.equal(card.needsStep, null);
   assert.match(card.description, /experimental/i);
@@ -127,9 +201,11 @@ test('sd.cpp stays a primary fallback when found ComfyUI is held and an alternat
   assert.match(card.description, /USD 10,000,000/);
   checkNotice(card.description);
   checkNotice(result.askUser.options[0].description);
-  sheet.memoryGiB = 48;
-  assert.equal(options().options[0].picks[0].precision, 'q4_k_m');
-  sheet.gpus[0].vramGiB = 35;
+  sheet.memoryGiB = 35;
+  assert.equal(options().options[0].picks.some(p => p.entry === sdId), false);
+  sheet.memoryGiB = 36;
+  assert.equal(options().options[0].picks[0].precision, 'ud-q4_k_xl');
+  sheet.gpus[0].vramGiB = 15;
   assert.ok(table().packages.every(p => p.verdict === 'no-fit'));
   sheet.gpus[0].vramGiB = 48;
   sheet.comfyui = found;
@@ -193,12 +269,94 @@ test('sd.cpp dry-run requires a fitting sheet and plans the same package as the 
   const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--dry-run'];
   assert.match((await fetchStack(args, deps)).err, /--sheet/);
   const dryRun = () => fetchStack([...args, '--sheet', writeJson(cwd, 'sheet.json', sheet)], deps);
+  sheet.gpus[0].vramGiB = 12;
   assert.match((await dryRun()).err, /does not fit/);
   sheet.gpus[0].vramGiB = 48;
   const result = await dryRun();
   assert.equal(result.code, 0, result.err);
   assert.match(result.out, /50\.86 GB/);
+  assert.match(result.out, /sd-cli -M convert -m [^\n]*gemma4-12b-with-proj-ltx-2\.5-bf16\.safetensors --type q8_0 -o [^\n]*gemma4-12b-with-proj-ltx-2\.5-Q8_0\.gguf/);
+  assert.match(result.out, /14\.45 GB/);
+  assert.match(result.out, /encoderConversionApproved/);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+  const realArgs = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet)];
+  const unapproved = makeLtxFetchDeps(cwd);
+  const permittedDownloads = await fetchStack([...realArgs, '--runtime'], unapproved.deps);
+  assert.equal(permittedDownloads.code, 0, permittedDownloads.err);
+  assert.match(permittedDownloads.out, /conversion.*still.*approved/i);
+  assert.ok(unapproved.calls.run.some(([, args]) => args.includes('download')));
+  assert.equal(unapproved.calls.run.filter(([cmd]) => /sd-cli(?:\.exe)?$/.test(cmd)).length, 0);
+});
+
+test('fetch-stack runs one approved conversion with the pinned runtime and skips its matching manifest record', async t => {
+  const cwd = useDir(t);
+  const stack = readJson(video);
+  const entry = stack.entries.find(e => e.id === sdId);
+  const licence = entry.licence.name;
+  const record = { pick: 'A', answeredBy: 'user', hfLogin: true, largeDownloadApproved: true,
+    encoderConversionApproved: true, licenceAccepted: [{ entry: sdId, licence, on: '2026-12-02' }] };
+  writeJson(cwd, 'proj/media/project.json', { triage: { video: record } });
+  const harness = makeLtxFetchDeps(cwd);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.os.family = 'linux';
+  sheet.gpus[0].vramGiB = 48;
+  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet), '--runtime'];
+  const inputFile = entry.packages[0].files.find(f => f.slot === 'llm');
+  const input = path.join(cwd, 'proj', 'media', 'models', 'video', inputFile.repo, ...inputFile.path.split('/'));
+  const plan = await fetchStack([...args, '--dry-run'], harness.deps);
+  assert.equal(plan.code, 0, plan.err);
+  assert.ok(plan.out.includes(`-m ${input} --type q8_0 -o ${harness.outputAbs}`));
+  const result = await fetchStack(args, harness.deps);
+  assert.equal(result.code, 0, result.err);
+  const conversions = harness.calls.run.filter(([cmd]) => /sd-cli(?:\.exe)?$/.test(cmd));
+  assert.equal(conversions.length, 1);
+  assert.deepEqual(conversions[0][1], ['-M', 'convert', '-m', input, '--type', 'q8_0', '-o', harness.outputAbs]);
+  const manifest = readJson(path.join(cwd, 'proj/media/models/video/manifest.json'));
+  assert.deepEqual(manifest.converted, [{
+    path: harness.outputRel,
+    bytes: harness.converted.length,
+    sha256: harness.convertedHash,
+    convertedAt: '2026-11-29T12:00:00.000Z',
+  }]);
+
+  const rerun = await fetchStack(args, harness.deps);
+  assert.equal(rerun.code, 1, rerun.err);
+  assert.equal(harness.calls.run.filter(([cmd]) => /sd-cli(?:\.exe)?$/.test(cmd)).length, 1);
+});
+
+test('fetch-stack reports an approved conversion failure as exit 4 after the model downloads', async t => {
+  const cwd = useDir(t);
+  const entry = readJson(video).entries.find(e => e.id === sdId);
+  writeJson(cwd, 'proj/media/project.json', { triage: { video: {
+    pick: 'A', answeredBy: 'user', hfLogin: true, largeDownloadApproved: true, encoderConversionApproved: true,
+    licenceAccepted: [{ entry: sdId, licence: entry.licence.name, on: '2026-12-02' }],
+  } } });
+  const harness = makeLtxFetchDeps(cwd, { conversionStatus: 'error' });
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.os.family = 'linux';
+  sheet.gpus[0].vramGiB = 48;
+  const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', sheetFile, '--runtime'];
+  const result = await fetchStack(args, harness.deps);
+  assert.equal(result.code, 4);
+  assert.match(result.err, /stopped after writing:.*conversion/i);
+  assert.ok(harness.calls.run.some(([, args]) => args.includes('download')));
+  assert.equal(harness.calls.run.filter(([cmd]) => /sd-cli(?:\.exe)?$/.test(cmd)).length, 1);
+  assert.equal(readJson(path.join(cwd, 'proj/media/models/video/manifest.json')).converted, undefined);
+  const rec = readJson(path.join(cwd, 'proj/media/project.json'));
+  rec.triage.video.encoderConversionApproved = false;
+  writeJson(cwd, 'proj/media/project.json', rec);
+  const gatedStop = makeDeps(cwd, {
+    run: async cmd => {
+      assert.notEqual(cmd, 'sd-cli');
+      return { status: 'refused', reason: 'reached gated check past encoder consent' };
+    },
+  });
+  const allowed = await fetchStack(args.filter(arg => arg !== '--runtime'), gatedStop.deps);
+  assert.equal(allowed.code, 2);
+  assert.match(allowed.err, /reached gated check past encoder consent/);
+  assert.equal(gatedStop.calls.run.length, 1);
+  assert.equal(gatedStop.calls.run[0][0], 'uvx');
 });
 
 test('candidate pins match the two-stage distilled workflow and the gated maker listing', () => {
@@ -262,14 +420,14 @@ for (const name of sheets) {
       const res = await runCli(['options', '--sheet', input, '--stack', video, '--need', need, '--json'], deps);
       assert.equal(res.code, 0, res.err);
       const { options } = JSON.parse(res.out);
-      assert.ok(fitTable(sheet, readJson(video)).entries.find(e => e.id === sdId).packages.every(p => p.verdict === 'no-fit'));
+      assert.equal(fitTable(sheet, readJson(video)).entries.find(e => e.id === sdId).packages.some(p => p.verdict !== 'no-fit'), name === 'nvidia-24');
       assert.deepEqual(options.map(x => x.letter + (x.recommended ? '*' : '')),
         name === 'nvidia-24' ? ['A*', 'B', 'D'] : ['A', 'B*', 'D']);
       const regular = buildOptions({ sheet, stack: readJson(video), needs: ['text-to-video'] });
       assert.ok(regular.options[0].picks.every(p => p.entry !== id));
       const a = options[0];
-      assert.equal(a.picks[0]?.entry, name === 'nvidia-24' ? id : undefined);
-      if (name !== 'nvidia-24') continue;
+      assert.equal(a.picks[0]?.entry, name === 'nvidia-24' ? (present ? id : sdId) : undefined);
+      if (name !== 'nvidia-24' || !present) continue;
       assert.equal(a.setup.downloadBytes, 39709872236);
       assert.match(a.description, /heuristic.*2026-12-01/);
       assert.equal(a.available, present);
@@ -336,6 +494,7 @@ test('options CLI accepts a declared ComfyUI tool on an otherwise valid sheet', 
   sheet.tools.pop();
   sheet.comfyui = { status: 'not found', via: null, version: null };
   sheet.os.family = 'linux';
+  sheet.gpus[0].vramGiB = 16;
   const linux = await options();
   assert.equal(linux.code, 0, linux.err);
   assert.equal(JSON.parse(linux.out).options[0].needsStep, 'install ComfyUI');
@@ -384,4 +543,100 @@ test('a held node, licence, sign-in, fit, install and large-download gates all p
   await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI Desktop'] }, null);
   await check(video, present, {}, null);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+});
+
+// 121 frames at 24 fps. Q8, Q6, Q5 and UD-Q4 staged VRAM (GiB, largest staged part x 1.25 + A), respectively:
+// 480p (A=3): 29.52, 23.73, 21.20, 19.82. 720p (A=5): 31.52, 25.73, 23.20, 21.82.
+// RAM (sum staged x 1.1 + 4 GiB): 44.00, 38.90, 36.67, 35.01.
+// Q8_0 encoder upper estimate: ceil(26,263,858,182 * 0.55) = 14,445,122,001 bytes (13.45 GiB). BF16 stays on disk.
+// Each string contains the indices of ALL fitting transformers, in the order above.
+test('staged LTX fit on dedicated NVIDIA cards, by resolution, transformer, and RAM', () => {
+  const stack = readJson(video);
+  const entry = stack.entries.find(e => e.id === sdId);
+  const runtime = stack.runtimes.find(r => r.id === entry.runtime);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  for (const [vram, small, large] of [[8,'',''], [12,'',''], [16,'',''], [24,'123','23'],
+    [32,'0123','0123'], [48,'0123','0123']]) {
+    for (const ram of [32, 64]) {
+      sheet.gpus[0].vramGiB = vram;
+      sheet.memoryGiB = ram;
+      for (const [jobs, expected] of [['rest', small], ['first', large]]) {
+        const actual = entry.packages.flatMap((p, i) => {
+          const fit = pickVideo(deriveMachine(sheet), runtime, entry, { jobs, packageId: p.id });
+          return fit.verdict === 'fits-offload' ? [i] : [];
+        });
+        assert.equal(actual.join(''), ram === 32 ? '' : expected, [vram, ram, jobs].join('/'));
+      }
+    }
+  }
+});
+
+test('triage fits with a matching recorded encoder size from the project manifest', async t => {
+  const cwd = useDir(t);
+  const entry = readJson(video).entries.find(e => e.id === sdId);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.os.family = 'linux';
+  sheet.memoryGiB = 35;
+  // A changed memory figure needs its fingerprint part, or the sheet is not valid.
+  sheet.fingerprint.parts.memory = crypto.createHash('sha256').update(`memory|${sheet.memoryGiB}`).digest('hex').slice(0, 8);
+  sheet.fingerprint.hash = fingerprintHash(sheet.fingerprint.parts);
+  sheet.gpus[0].vramGiB = 48;
+  const recordedBytes = 12 * 1024 ** 3;
+  const outputRel = `${entry.packages[0].files.find(file => file.slot === 'llm').repo}/${entry.encoderConversion.outputPath}`;
+  const output = path.join(cwd, 'proj', 'media', 'models', 'video', ...outputRel.split('/'));
+  const payload = Buffer.from('converted test');
+  const sha256 = crypto.createHash('sha256').update(payload).digest('hex');
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, payload);
+  writeJson(cwd, 'proj/media/models/video/manifest.json', {
+    schema: 'creative-tech-triage-manifest/1', modality: 'video', files: [], converted: [{
+    path: outputRel, bytes: recordedBytes, sha256, convertedAt: '2026-12-02T00:00:00.000Z',
+    }],
+  });
+  const { deps } = makeDeps(cwd, {
+    hashFile: async file => {
+      if (file !== output) throw new Error('unexpected hash');
+      return { bytes: recordedBytes, sha256 };
+    },
+  });
+  const result = await runCli(['options', '--sheet', writeJson(cwd, 'sheet.json', sheet), '--stack', video, '--need', need,
+    '--project', 'proj', '--json'], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.equal(JSON.parse(result.out).options[0].picks[0].precision, 'ud-q4_k_xl');
+});
+
+test('the card uses plain words while video.md holds the offload smoke recipe, conversion command, and metrics', () => {
+  const stack = readJson(video);
+  const result = buildOptions({ sheet: readJson(sheetPath('nvidia-24')), stack, needs: [need] });
+  const card = result.options[0];
+  const askDesc = result.askUser.options[0].description;
+  for (const text of [card.description, askDesc]) {
+    for (const pattern of [/one-time local conversion of the text encoder, about 14\.45 GB/, /with its own go-ahead/i,
+      /estimate/i, /experimental/i, /automatic duration is not supported/i, /convolutional video decoder/i,
+      /model-specific text encoder/i]) {
+      assert.match(text, pattern);
+    }
+    for (const forbidden of [/\bGGUF\b/i, /\bsafetensors\b/i, /\b(?:UD-)?Q[2-8]_[0-9A-Z_]+\b/, /\bbf16\b/i,
+      /--[a-z-]+/, /-M\s+convert/, /gemma4-12b/i, /ltx-2\.5-22b/i]) {
+      assert.doesNotMatch(text, forbidden);
+    }
+  }
+  const doc = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url), 'utf8');
+  assert.match(doc, /sd-cli -M vid_gen [^\n]*--offload-to-cpu[^\n]*smoke-ltx\.webm/);
+  assert.match(doc, /--llm [^\s]*gemma4-12b-with-proj-ltx-2\.5-Q8_0\.gguf/);
+  assert.match(doc, /-M convert -m \S*bf16\.safetensors --type q8_0 -o /);
+  assert.match(doc, /LPIPS/);
+  assert.match(doc, /PSNR/);
+  assert.match(doc, /0\.183/);
+  assert.match(doc, /21\.4/);
+  assert.match(doc, /0\.55/);
+  assert.match(doc, /assumed upper bound, not a measured size.*0\.55/i);
+  assert.match(doc, /14,445,122,001/);
+  assert.match(doc, /not offered: below D26's Q4 floor/);
+  assert.doesNotMatch(doc, /general quantization guide documents `--type` values/);
+  assert.match(doc, /only `--type q8_0`/);
+  assert.match(doc, /nominal fixture sizes in GiB/i);
+  assert.match(doc, /retail "24 GB" card is 22\.35 GiB.*does not reach the 23\.x GiB rows/i);
+  assert.match(doc, /UD-Q4_K_XL.*35\.01 GiB/);
+  assert.match(doc, /`--offload-to-cpu` is passed on every platform.*gains nothing in unified memory/i);
 });

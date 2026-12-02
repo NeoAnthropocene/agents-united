@@ -3,7 +3,7 @@
  * creative-tech-triage: from a system-specs sheet, a stack file and the user's needs, build the option cards A to D and the
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
- *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
+ *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
  *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
@@ -15,9 +15,9 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, deriveMachine, fileTarget, isInside, isObject, isText, isValidDate, parseJson, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice,
 } from './lib.mjs';
@@ -95,7 +95,7 @@ function licenceHeadsUp(l) {
 }
 
 /** Pick option A entries for each need; returns the picks and the reasons for skipped entries. */
-function pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs }) {
+function pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs, recordedEncoderBytes = null }) {
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
   const picks = [];
   const skipped = [];
@@ -137,7 +137,10 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
         if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
         if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
         const prior = chosen.get(entry.id);
-        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted, filesCounted, ...pass });
+        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, {
+          usedDiskBytes, buildsCounted, filesCounted, ...pass,
+          ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
+        });
         if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
         if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
         if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
@@ -228,8 +231,12 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
       `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.encoderConversion).map(e => {
+      const convBytes = encoderStagedBytes(e, e.packages[0]) ?? e.encoderConversion.estimatedBytes;
+      return `a one-time local conversion of the text encoder, about ${gb(convBytes)} (an estimate), with its own go-ahead; only the pinned runtime runs`;
+    })),
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(isLtxSdcpp).map(e =>
-      `experimental route. Fit is a heuristic based on the largest pinned component. ${e.hardwareNote}`)),
+      `experimental route. Fit is a heuristic based on the largest staged part with idle parts kept in system memory. Requires the model-specific text encoder and convolutional video decoder; automatic duration is not supported so clip length is set explicitly. ${e.hardwareNote}`)),
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
     fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
@@ -394,7 +401,7 @@ function cardD({ stack, needs }) {
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
   const machine = deriveMachine(sheet);
   const active = stack.entries.filter(e => e.status !== 'held');
   const comfyAlternatives = machine.comfyui && stack.modality === 'video'
@@ -402,7 +409,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const alternatives = [...active.filter(e => e.alternative), ...comfyAlternatives];
   stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
   const context = { machine, needs, language, use, regionEuUkKr, regionUs };
-  const picked = pickModels({ ...context, stack });
+  const picked = pickModels({ ...context, stack, recordedEncoderBytes });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   for (const label of unique(alternatives.map(e => e.alternative))) {
@@ -626,11 +633,64 @@ export function renderStackPage(stack) {
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
 }
 
+async function loadRecordedEncoderBytes(deps, cwd, projectInput, stack) {
+  const entry = stack.entries.find(isLtxSdcpp);
+  if (!entry?.encoderConversion) return { bytes: null };
+  const project = path.resolve(cwd, projectInput);
+  if (!isInside(cwd, project)) return { error: 'the project folder must stay inside the current folder' };
+  const modelsDir = path.join(project, 'media', 'models', stack.modality);
+  const manifestFile = path.join(modelsDir, 'manifest.json');
+  let cursor = path.resolve(cwd);
+  for (const part of path.relative(cursor, manifestFile).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if (deps.lstat(cursor).isSymbolicLink()) return { error: 'the project manifest path is, or sits below, a link; links are not followed' };
+    } catch (error) {
+      if (error?.code !== 'ENOENT') return { error: 'could not inspect the project manifest path' };
+    }
+  }
+  const text = deps.readText(manifestFile);
+  if (text === null || text === undefined) return { bytes: null };
+  let manifest;
+  try { manifest = parseJson(text); } catch { return { error: 'the video model manifest is not valid JSON' }; }
+  if (manifest?.schema !== 'creative-tech-triage-manifest/1' || manifest.modality !== stack.modality) return { error: 'the video model manifest is not a valid video manifest' };
+  if (!Array.isArray(manifest.converted)) return { bytes: null };
+  const input = entry.packages[0]?.files.find(file => file.slot === entry.encoderConversion.slot);
+  if (!input) return { error: 'the LTX encoder conversion input is missing from the stack' };
+  const output = fileTarget(modelsDir, entry, { ...input, path: entry.encoderConversion.outputPath });
+  const expectedPath = path.relative(modelsDir, output.abs).replace(/\\/g, '/');
+  const record = manifest.converted.find(item => item?.path === expectedPath && Number.isSafeInteger(item.bytes) && item.bytes > 0
+    && typeof item.sha256 === 'string' && HEX64.test(item.sha256)
+    && typeof item.convertedAt === 'string' && Number.isFinite(Date.parse(item.convertedAt)));
+  if (!record || !safeRelative(record.path)) return { bytes: null };
+  if (!isInside(cwd, output.abs)) return { error: 'the recorded converted encoder path must stay inside the current folder' };
+  cursor = path.resolve(cwd);
+  for (const part of path.relative(cursor, output.abs).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if (deps.lstat(cursor).isSymbolicLink()) return { error: 'the recorded converted encoder path is, or sits below, a link; links are not followed' };
+    } catch (error) {
+      return error?.code === 'ENOENT' ? { bytes: null } : { error: 'could not inspect the recorded converted encoder path' };
+    }
+  }
+  let stat;
+  try { stat = deps.lstat(output.abs); } catch (error) {
+    return error?.code === 'ENOENT' ? { bytes: null } : { error: 'could not inspect the recorded converted encoder' };
+  }
+  if (stat.isSymbolicLink()) return { error: 'the recorded converted encoder is a link; links are not followed' };
+  if (!stat.isFile()) return { bytes: null };
+  try {
+    const actual = await deps.hashFile(output.abs);
+    return actual.bytes === record.bytes && String(actual.sha256).toLowerCase() === record.sha256.toLowerCase()
+      ? { bytes: record.bytes } : { bytes: null };
+  } catch { return { error: 'could not verify the recorded converted encoder' }; }
+}
+
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
-                          [--addendum <file>] [--catalog <dir>] [--json] [--out <file>]
+                          [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
@@ -668,7 +728,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', json: 'bool', out: 'value',
+    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -703,6 +763,9 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const recorded = opts.project === undefined ? { bytes: null }
+    : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
+  if (recorded.error) return refuse(recorded.error);
   const connected = splitList(opts.connected);
   const balances = new Map();
   for (const [assignment, unit] of opts.balance ?? []) {
@@ -720,7 +783,7 @@ export async function runCli(argv, deps) {
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
-    connected, balances, today: deps.now?.(), overlaid,
+    connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
