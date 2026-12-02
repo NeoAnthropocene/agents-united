@@ -39,6 +39,22 @@ describe('the shared tested pins', () => {
     ]));
   });
 
+  it('records ComfyUI core as an unpinned exception with date, reason and accepted risk', () => {
+    const entries = list().entries as unknown as {
+      id: string; kind: string; name: string; status: string;
+      pin: { date?: string; reason?: string; risk?: string };
+    }[];
+    const comfy = entries.find(entry => entry.id === 'comfyui-core');
+    expect(comfy).toBeDefined();
+    expect(comfy?.kind).toBe('unpinned-exception');
+    expect(comfy?.name).toBe('Comfy-Org/ComfyUI');
+    expect(comfy?.status).toBe('current');
+    expect(comfy?.pin.date).toBe('2026-12-02');
+    expect(comfy?.pin.reason?.trim().length).toBeGreaterThan(0);
+    expect(comfy?.pin.risk?.trim().length).toBeGreaterThan(0);
+    expect(entries.some(entry => entry.id === 'comfyui-seedvr2-0-46-0')).toBe(false);
+  });
+
   it.each([
     ['react-19-0-0', 'references/runtime.md', '| `react`, `react-dom` | `19.0.0` each |'],
     ['react-19-0-0', 'scripts/project.mjs', "react: '19.0.0', 'react-dom': '19.0.0'"],
@@ -695,6 +711,83 @@ describe('tested pins enforcement', () => {
     ]);
     expect(validateList({ ...pins, entries: [{ ...entries[0], notes: 'Release refused.' }] },
       { root: ROOT })).toEqual([]);
+  });
+
+  describe('unpinned-exception entries', () => {
+    const INSTALL_TEXT = 'Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).';
+    function exceptionFixture(pinOver: Record<string, unknown> = {}, entryOver: Record<string, unknown> = {}) {
+      const base = fixture().entries[0];
+      return {
+        schema: 'tested-pins/1',
+        entries: [{
+          ...base,
+          id: 'comfyui-core',
+          kind: 'unpinned-exception',
+          name: 'Comfy-Org/ComfyUI',
+          source: 'https://github.com/Comfy-Org/ComfyUI/releases',
+          pin: {
+            date: '2026-12-02',
+            reason: 'Highly active project tested on each commit; one version pin cannot satisfy every custom node.',
+            risk: 'A core update may break a custom node.',
+            ...pinOver,
+          },
+          licence: { spdx: 'GPL-3.0' },
+          usedBy: [{ path: SKILL, match: INSTALL_TEXT }],
+          policy: { cadence: 'monthly' },
+          nextReview: '2027-01-02',
+          status: 'current',
+          ...entryOver,
+        }],
+        exemptions: [],
+      };
+    }
+
+    it('accepts a valid unpinned-exception row and renders its date, reason and risk', () => {
+      withSkillFile(SKILL, INSTALL_TEXT, root => {
+        const pins = exceptionFixture();
+        expect(validateList(pins, { root })).toEqual([]);
+        const page = renderPage(pins);
+        expect(page).toContain('## unpinned-exception');
+        expect(page).toContain('| comfyui-core | Comfy-Org/ComfyUI | 2026-12-02 | current | GPL-3.0 | Highly active project');
+        expect(page).toContain('A core update may break a custom node.');
+      });
+    });
+
+    it('refuses a malformed unpinned-exception row (missing or invalid date, reason, risk, extra pin key, wrong cadence, or empty usedBy)', () => {
+      withSkillFile(SKILL, INSTALL_TEXT, root => {
+        const missingDate = exceptionFixture();
+        delete (missingDate.entries[0].pin as Record<string, unknown>).date;
+        expect(validateList(missingDate, { root })).toEqual([expect.stringContaining('pin.date')]);
+
+        expect(validateList(exceptionFixture({ date: '2026-02-30' }), { root })).toEqual([expect.stringContaining('pin.date')]);
+        expect(validateList(exceptionFixture({ reason: '  ' }), { root })).toEqual([expect.stringContaining('pin.reason')]);
+        expect(validateList(exceptionFixture({ risk: '' }), { root })).toEqual([expect.stringContaining('pin.risk')]);
+        expect(validateList(exceptionFixture({ version: '0.46.0' }), { root })).toEqual([expect.stringContaining('unknown pin key version')]);
+        expect(validateList(exceptionFixture({ commit: 'a'.repeat(40) }), { root })).toEqual([expect.stringContaining('unknown pin key commit')]);
+        expect(validateList(exceptionFixture({}, { id: 'some-node', name: 'someone/some-node' }), { root })).toEqual([
+          expect.stringContaining('unpinned-exception is allowed only for comfyui-core'),
+        ]);
+        expect(validateList(exceptionFixture({}, { policy: { cadence: 'weekly' } }), { root })).toEqual([
+          expect.stringContaining('policy.cadence must be monthly'),
+        ]);
+        expect(validateList(exceptionFixture({}, { usedBy: [] }), { root })).toEqual([
+          expect.stringContaining('current entries must have at least one usedBy'),
+        ]);
+      });
+    });
+
+    it('keeps the two-way match honest: an unpinned-exception does not cover a version pin string and still checks usedBy in Skill text', () => {
+      withSkillFile(SKILL, 'Install ComfyUI@0.46.0 or ComfyUI==0.46.0.', root => {
+        const pins = exceptionFixture();
+        expect(uncoveredHits(pins, scanSkillText(root))).toEqual([
+          { path: SKILL, name: 'ComfyUI', version: '0.46.0', text: 'ComfyUI@0.46.0' },
+          { path: SKILL, name: 'ComfyUI', version: '0.46.0', text: 'ComfyUI==0.46.0' },
+        ]);
+        expect(validateList(pins, { root })).toEqual([
+          expect.stringContaining(`missing match ${JSON.stringify(INSTALL_TEXT)}`),
+        ]);
+      });
+    });
   });
 });
 

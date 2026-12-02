@@ -462,25 +462,35 @@ test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show i
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, /Background removal: BiRefNet/);
     assert.match(result.out, expected);
+    assert.doesNotMatch(result.out, STEP_ID);
     assert.doesNotMatch(result.out, /Real-ESRGAN|RMBG/);
+    assert.doesNotMatch(result.out, STEP_ID);
     return result.out;
   };
   sheet.comfyui = { status: 'not found', via: null, version: null };
   const without = ['--sheet', writeJson(dir, 'without-comfy.json', sheet)];
   await check([], /No upscaler is offered/);
   await check(without, /SeedVR2 3B INT8 ConvRot.*stable-diffusion\.cpp/);
-  assert.match(await check([...without, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/), /SeedVR2 3B INT8/);
+  const installedOffer = await check([...without, '--allow-comfyui-install'], /Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\./);
+  assert.match(installedOffer, /SeedVR2 3B INT8 ConvRot.*Kandinsky ImageSR 2\.0 INT8 ConvRot.*ComfyUI/);
+  assert.doesNotMatch(installedOffer, /Install ComfyUI version|0\.46\.0|0\.47\.0/);
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
   const withComfy = ['--sheet', writeJson(dir, 'with-comfy.json', sheet)];
   const found = await check(withComfy, /Upscaling: SeedVR2 3B INT8.*ComfyUI/);
-  assert.doesNotMatch(found, /Upscaling:[^\n]*Kandinsky/);
-  assert.match(triage.renderStackPage(readJson(IMAGE)), /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:[^\n]*Comfy Kitchen/);
+  assert.doesNotMatch(found, /Upscaling:[^.]*Kandinsky/);
+  assert.match(found, /Step: update ComfyUI \(found version 0\.46\.0\) to also offer Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
+  sheet.comfyui.version = '0.47.0';
+  const meetsAll = await check(['--sheet', writeJson(dir, 'with-comfy-047.json', sheet)], /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+  assert.doesNotMatch(meetsAll, /stable-diffusion\.cpp|Install the current ComfyUI|update ComfyUI/);
   assert.doesNotMatch(found, /stable-diffusion\.cpp/);
-  assert.doesNotMatch(found, /Install ComfyUI/);
+  assert.doesNotMatch(found, /Install the current ComfyUI/);
   sheet.comfyui.version = '0.27.0';
   const outdated = ['--sheet', writeJson(dir, 'outdated-comfy.json', sheet)];
-  await check(outdated, /SeedVR2 3B INT8 ConvRot.*stable-diffusion\.cpp/);
-  await check([...outdated, '--allow-comfyui-install'], /Install ComfyUI version 0\.46\.0/);
+  const outdatedOut = await check(outdated, /Step: update ComfyUI \(found version 0\.27\.0\)/);
+  assert.match(outdatedOut, /SeedVR2 3B INT8 ConvRot \(built-in SeedVR2 requires ComfyUI version 0\.28\.0 or newer\)/);
+  assert.match(outdatedOut, /Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
+  const outdatedInstallOut = await check([...outdated, '--allow-comfyui-install'], /Step: update ComfyUI \(found version 0\.27\.0\)/);
+  assert.doesNotMatch(outdatedInstallOut, /Install the current ComfyUI/);
   assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
 });
 
@@ -544,17 +554,29 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
   const { deps } = makeDeps(dir);
   for (const [fixture, expected, vramGiB] of [
     ['nvidia-4', /No upscaler is offered/],
-    ['nvidia-8', /SeedVR2 3B INT8/],
-    ['nvidia-8', /SeedVR2 3B FP16/, 10],
-    ['nvidia-12', /SeedVR2 7B FP8/],
-    ['nvidia-24', /SeedVR2 7B FP16/],
+    ['nvidia-8', /SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot/],
+    ['nvidia-8', /SeedVR2 3B FP16, Kandinsky ImageSR 2\.0 INT8 ConvRot/, 10],
+    ['nvidia-12', /SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot/],
+    ['nvidia-24', /SeedVR2 7B FP16, Kandinsky ImageSR 2\.0 INT8 ConvRot/],
   ]) {
     const sheet = readJson(sheetPath(fixture));
     sheet.comfyui = { status: 'found', via: 'desktop app', version: null };
     if (vramGiB) sheet.gpus[0].vramGiB = vramGiB;
     const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, fixture + '.json', sheet)], deps);
     assert.equal(result.code, 0, result.err);
+    if (fixture !== 'nvidia-4') {
+      assert.match(result.out, /Step: update ComfyUI \(installed version could not be read\)/);
+      assert.match(result.out, /built-in SeedVR2 requires ComfyUI version 0\.28\.0 or newer/);
+      assert.match(result.out, /requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer/);
+    }
+    sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+    const known = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, fixture + '-047.json', sheet)], deps);
+    assert.equal(known.code, 0, known.err);
+    assert.match(known.out, expected);
+    assert.doesNotMatch(known.out, /update ComfyUI/);
+    assert.equal(result.code, 0, result.err);
     assert.match(result.out, expected);
+    assert.doesNotMatch(result.out, STEP_ID);
   }
   const mac = readJson(sheetPath('apple-silicon-16'));
   mac.comfyui = { status: 'not found', via: null, version: null };
@@ -565,6 +587,9 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
 
   const page = triage.renderStackPage(readJson(IMAGE));
   assert.match(page, /Real-ESRGAN-ncnn-vulkan[^\n]*stable-diffusion\.cpp[^\n]*Held:[^\n]*SHA-256/);
+  assert.doesNotMatch(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:/);
+  assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\./);
+  assert.match(page, /SeedVR2 7B FP16[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.28\.0 or newer\./);
   assert.match(page, /SeedVR2 3B INT8 ConvRot[^\n]*stable-diffusion\.cpp lane/);
   assert.match(page, /A supported ComfyUI is used first/);
 });
@@ -591,4 +616,19 @@ test('helper status controls availability and an offered release needs every ass
   assert.match(lib.validateStack(stack).join(), /revision/);
   upscaler.revision = 'a'.repeat(40);
   assert.match((await triage.runCli(['helpers', stackFile(), '--sheet', sheetFile], deps)).out, /Upscaling: Fixture upscaler/);
+});
+
+
+test('stack validation checks ComfyUI floor format and reason when present', () => {
+  const badFloor = readJson(IMAGE);
+  badFloor.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot').minComfyui = '0.47.0';
+  assert.match(lib.validateStack(badFloor).join(), /minComfyui/);
+
+  const missingReason = readJson(IMAGE);
+  delete missingReason.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot').minComfyuiReason;
+  assert.match(lib.validateStack(missingReason).join(), /minComfyuiReason/);
+
+  const wrongLane = readJson(IMAGE);
+  wrongLane.helpers.find(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate').minComfyui = '>=0.28.0';
+  assert.match(lib.validateStack(wrongLane).join(), /minComfyui/);
 });

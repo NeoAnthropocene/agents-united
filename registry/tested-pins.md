@@ -186,7 +186,6 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | bfl-skills | black-forest-labs/skills | 8907d515b0ac270a988ec7a239add81ee13d6cba | current | MIT | 2026-08-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | blockout | shrimbly/blockout | e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0 | current | MIT | 2026-11-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | cloudflare-skills | cloudflare/skills | ff191de7d903788eceaf516a514ae7d3b56b924a | current | Apache-2.0 | 2026-11-24 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
-| comfyui-seedvr2-0-46-0 | Comfy-Org/ComfyUI | a277b5bf213e8a44fa34817b7770b54f86ef4cea | candidate | GPL-3.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | design-engineering | AgentsORG/design-engineering | a79af5c5161dfa36a5cf2ab6423528936bc76df3 | current | MIT | 2026-11-13 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | expo-skills | expo/skills | 8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2 | current | MIT | 2026-11-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | grafana-skills | grafana/skills | 8fb72a527961f05e708f53d2a0500709e12d7970 | current | Apache-2.0 | 2026-10-27 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
@@ -214,6 +213,12 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | trailofbits-skills | trailofbits/skills | 149d7b21f4067765b82e67029730b42d228ef4b4 | current | CC-BY-SA-4.0 | 2026-11-12 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | vercel-agent-skills | vercel-labs/agent-skills | 5a37a6329fbad3666c3207392a6a7c0110e92efb | current | NOASSERTION (MIT claimed in frontmatter; no LICENSE file in repo) | 2026-11-20 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | vercel-ui | vercel-labs/ui | 308522b1be92bde6d0137a5058ccd264a88e5f57 | candidate | Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+
+## unpinned-exception
+
+| Id | Name | Decision date | Status | Licence | Reason | Accepted risk | Checked on | Next review | Used by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| comfyui-core | Comfy-Org/ComfyUI | 2026-12-02 | current | GPL-3.0 | ComfyUI core is highly active and tested on each commit; pinning one core version cannot satisfy every custom node's needs. | A ComfyUI core update may break a custom node. | 2026-12-02 | 2027-01-02 | registry/skills/creative-tech-triage/references/helpers.md<br>registry/skills/creative-tech-triage/scripts/triage.mjs |
 
 ## Exemptions
 

@@ -7507,12 +7507,14 @@
       "notes": "Candidate below the 14-day minimum age for a current PyPI pin on the read date. Installation and wheel selection are manual."
     },
     {
-      "id": "comfyui-seedvr2-0-46-0",
-      "kind": "git-commit",
+      "id": "comfyui-core",
+      "kind": "unpinned-exception",
       "name": "Comfy-Org/ComfyUI",
-      "source": "https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.46.0",
+      "source": "https://github.com/Comfy-Org/ComfyUI/releases",
       "pin": {
-        "commit": "a277b5bf213e8a44fa34817b7770b54f86ef4cea"
+        "date": "2026-12-02",
+        "reason": "ComfyUI core is highly active and tested on each commit; pinning one core version cannot satisfy every custom node's needs.",
+        "risk": "A ComfyUI core update may break a custom node."
       },
       "licence": {
         "spdx": "GPL-3.0"
@@ -7520,23 +7522,27 @@
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/helpers.md",
-          "match": "a277b5bf213e8a44fa34817b7770b54f86ef4cea"
+          "match": "Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0)."
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/scripts/triage.mjs",
+          "match": "Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0)."
         }
       ],
       "checked": {
-        "on": "2026-12-01",
-        "by": "Catalog worker",
-        "method": "upstream-evidence",
+        "on": "2026-12-02",
+        "by": "Maintainer decision",
+        "method": "policy-exception",
         "evidence": [
-          "https://github.com/Comfy-Org/ComfyUI/blob/v0.46.0/LICENSE",
-          "Native SeedVR2 support is recorded in the upstream docs and pull request 14424. Version 0.46.0 is the shown install target."
+          "https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE (GPL-3.0)",
+          "Maintainer decision of 2026-12-02 recorded in docs/adr/0085-one-tested-pins-list-and-the-follow-pins-routine.md: ComfyUI core is exempt from version pinning; feature needs are stated as version floors (0.28.0 for built-in SeedVR2, 0.47.0 for Kandinsky ImageSR via Comfy Kitchen 0.2.42 or newer)."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2027-01-01",
-      "status": "candidate"
+      "nextReview": "2027-01-02",
+      "status": "current"
     }
   ],
   "exemptions": [

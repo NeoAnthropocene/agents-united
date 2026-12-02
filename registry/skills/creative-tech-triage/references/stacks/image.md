@@ -122,11 +122,11 @@ A supported ComfyUI is used first; when none is found, stable-diffusion.cpp offe
 
 - **BiRefNet** (ZhengPeng7/BiRefNet, e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4, read 2026-11-30).
 - **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). stable-diffusion.cpp lane. Held: GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.
-- **SeedVR2 7B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
-- **SeedVR2 7B FP8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
-- **SeedVR2 3B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
-- **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane.
-- **Kandinsky ImageSR 2.0 INT8 ConvRot** (kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot, 3d159c9842944eb509e954cc718c5ec83f88df15, read 2026-12-01). ComfyUI lane. Held: The pinned install route uses ComfyUI version 0.46.0, which pins Comfy Kitchen version 0.2.41. ComfyUI tag v0.47.0 (2026-12-01) pins Comfy Kitchen version 0.2.42, so moving the ComfyUI pin to v0.47.0 would lift the hold. That move is not made here, and integration on v0.47.0 is unverified.
+- **SeedVR2 7B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 7B FP8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 3B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **Kandinsky ImageSR 2.0 INT8 ConvRot** (kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot, 3d159c9842944eb509e954cc718c5ec83f88df15, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.47.0 or newer.
 - **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
 - **SeedVR2 7B Sharp INT8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
 

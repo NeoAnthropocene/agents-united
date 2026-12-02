@@ -222,6 +222,16 @@ function validateHelpers(helpers, bad) {
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
     }
+    if (helper.minComfyui !== undefined) {
+      if (helper.lane !== 'comfyui' || typeof helper.minComfyui !== 'string' || !/^>=\d+\.\d+\.\d+$/.test(helper.minComfyui)) {
+        bad(`helper ${helper.label}: minComfyui needs >=X.Y.Z in the ComfyUI lane`);
+      }
+      if (!isText(helper.minComfyuiReason)) {
+        bad(`helper ${helper.label}: minComfyuiReason must explain the minComfyui floor`);
+      }
+    } else if (helper.minComfyuiReason !== undefined && (helper.lane !== 'comfyui' || !isText(helper.minComfyuiReason))) {
+      bad(`helper ${helper.label}: minComfyuiReason must be non-empty text in the ComfyUI lane`);
+    }
     if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
       !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)

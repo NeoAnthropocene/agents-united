@@ -693,6 +693,8 @@
       "task": "upscaling",
       "label": "SeedVR2 7B FP16",
       "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
       "status": "candidate",
       "source": "Comfy-Org/SeedVR2",
       "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
@@ -714,6 +716,8 @@
       "task": "upscaling",
       "label": "SeedVR2 7B FP8",
       "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
       "status": "candidate",
       "source": "Comfy-Org/SeedVR2",
       "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
@@ -735,6 +739,8 @@
       "task": "upscaling",
       "label": "SeedVR2 3B FP16",
       "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
       "status": "candidate",
       "source": "Comfy-Org/SeedVR2",
       "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
@@ -756,6 +762,8 @@
       "task": "upscaling",
       "label": "SeedVR2 3B INT8 ConvRot",
       "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
       "status": "candidate",
       "source": "Comfy-Org/SeedVR2",
       "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
@@ -777,7 +785,9 @@
       "task": "upscaling",
       "label": "Kandinsky ImageSR 2.0 INT8 ConvRot",
       "lane": "comfyui",
-      "status": "held",
+      "minComfyui": ">=0.47.0",
+      "minComfyuiReason": "requires Comfy Kitchen version 0.2.42 or newer, ComfyUI version 0.47.0 or newer",
+      "status": "candidate",
       "source": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
       "revision": "3d159c9842944eb509e954cc718c5ec83f88df15",
       "readOn": "2026-12-01",
@@ -816,8 +826,7 @@
           "source": "kandinskylab/Kandinsky-ImageSR-2.0",
           "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
         }
-      ],
-      "holdReason": "The pinned install route uses ComfyUI version 0.46.0, which pins Comfy Kitchen version 0.2.41. ComfyUI tag v0.47.0 (2026-12-01) pins Comfy Kitchen version 0.2.42, so moving the ComfyUI pin to v0.47.0 would lift the hold. That move is not made here, and integration on v0.47.0 is unverified."
+      ]
     },
     {
       "task": "upscaling",

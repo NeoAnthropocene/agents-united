@@ -461,20 +461,48 @@ const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Up
 
 const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
 const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
-const comfyInstall = 'Install ComfyUI version 0.46.0 (GPL-3.0).';
+const comfyInstall = 'Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).';
+
+function meetsVersionFloor(version, floor) {
+  if (!isText(floor)) return true;
+  if (!isText(version)) return false;
+  const req = floor.replace(/^>=/, '').split('.').map(Number);
+  const have = version.trim().split('.').map(Number);
+  if (req.some(Number.isNaN) || have.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(req.length, have.length); i += 1) {
+    const delta = (have[i] ?? 0) - (req[i] ?? 0);
+    if (delta !== 0) return delta > 0;
+  }
+  return true;
+}
 
 function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
-  const [major, minor] = (sheet?.comfyui.version ?? '').split('.').map(Number);
-  const comfyFound = sheet?.comfyui.status === 'found' &&
-    (sheet.comfyui.version === null || major > 0 || minor >= 28);
-  const comfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
+  const comfyFound = sheet?.comfyui?.status === 'found';
+  const comfyVersion = comfyFound ? sheet.comfyui.version : null;
+  const hardwareComfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
+  const readyComfyPicks = comfyFound
+    ? hardwareComfyPicks.filter(h => meetsVersionFloor(comfyVersion, h.minComfyui))
+    : hardwareComfyPicks;
+  const blockedComfyPicks = comfyFound
+    ? hardwareComfyPicks.filter(h => !meetsVersionFloor(comfyVersion, h.minComfyui))
+    : [];
   const stableRuntime = runtimes.find(runtime => runtime.id === 'stable-diffusion-cpp');
   const stablePicks = sheet && !comfyFound && stableRuntime
     ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
   return Object.entries(helperTasks).map(([task, title]) => {
-    if (task === 'upscaling' && comfyPicks.length) {
-      const setup = comfyFound ? '' : `${comfyInstall} `;
-      return `${title}: ${list(comfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${setup}See the helper card for use.`;
+    if (task === 'upscaling' && hardwareComfyPicks.length) {
+      if (!comfyFound) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${comfyInstall} See the helper card for use.`;
+      }
+      if (!blockedComfyPicks.length) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). See the helper card for use.`;
+      }
+      const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
+      const reasons = blockedComfyPicks.map(h => `${h.label} (${h.minComfyuiReason})`).join('; ');
+      if (readyComfyPicks.length) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}) to also offer ${reasons}. See the helper card for use.`;
+      }
+      return `${title}: ${list(hardwareComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}. See the helper card for use.`;
     }
     if (task === 'upscaling' && stablePicks.length) {
       return `${title}: ${list(stablePicks.map(h => `${h.label} (${helperBuildNames[h.buildBackend]} build)`))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
@@ -555,7 +583,8 @@ export function renderStackPage(stack) {
       : upscale, '');
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      const floor = h.minComfyui ? ` Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.` : '';
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
     }
     out.push('');
   }
