@@ -591,7 +591,7 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
   assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\./);
   assert.match(page, /SeedVR2 7B FP16[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.28\.0 or newer\./);
   assert.match(page, /SeedVR2 3B INT8 ConvRot[^\n]*stable-diffusion\.cpp lane/);
-  assert.match(page, /A supported ComfyUI is used first/);
+  assert.match(page, /A found ComfyUI is used first \(with an update step when below a version floor or unreadable\); stable-diffusion\.cpp offers SeedVR2 only when ComfyUI is not found/);
 });
 
 test('helper status controls availability and an offered release needs every asset digest', async t => {
@@ -628,7 +628,55 @@ test('stack validation checks ComfyUI floor format and reason when present', () 
   delete missingReason.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot').minComfyuiReason;
   assert.match(lib.validateStack(missingReason).join(), /minComfyuiReason/);
 
+  const reasonWithoutFloor = readJson(IMAGE);
+  delete reasonWithoutFloor.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot').minComfyui;
+  assert.match(lib.validateStack(reasonWithoutFloor).join(), /minComfyuiReason/);
+
   const wrongLane = readJson(IMAGE);
   wrongLane.helpers.find(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate').minComfyui = '>=0.28.0';
   assert.match(lib.validateStack(wrongLane).join(), /minComfyui/);
+});
+
+test('meetsVersionFloor rejects unreadable versions and compares components numerically', async t => {
+  assert.equal(triage.meetsVersionFloor('1..0', '>=0.28.0'), false);
+  assert.equal(triage.meetsVersionFloor('', '>=0.28.0'), false);
+  assert.equal(triage.meetsVersionFloor('v0.47.0', '>=0.47.0'), false);
+  assert.equal(triage.meetsVersionFloor('0.47.0-rc1', '>=0.47.0'), false);
+  assert.equal(triage.meetsVersionFloor('0.9.0', '>=0.28.0'), false);
+  assert.equal(triage.meetsVersionFloor('0.28.0', '>=0.28.0'), true);
+  assert.equal(triage.meetsVersionFloor('0.100.0', '>=0.47.0'), true);
+
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const runVersion = async (name, version) => {
+    const sheet = readJson(sheetPath('nvidia-8'));
+    sheet.comfyui = { status: 'found', via: 'folder', version };
+    const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, name, sheet)], deps);
+    assert.equal(result.code, 0, result.err);
+    return result.out;
+  };
+
+  const belowBoth = await runVersion('nvidia-090.json', '0.9.0');
+  assert.match(belowBoth, /Step: update ComfyUI \(found version 0\.9\.0\): SeedVR2 3B INT8 ConvRot \(built-in SeedVR2 requires ComfyUI version 0\.28\.0 or newer\); Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
+
+  const atSeedvr2Floor = await runVersion('nvidia-0280.json', '0.28.0');
+  assert.match(atSeedvr2Floor, /Upscaling: SeedVR2 3B INT8 ConvRot with ComfyUI/);
+  assert.match(atSeedvr2Floor, /Step: update ComfyUI \(found version 0\.28\.0\) to also offer Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+
+  const aboveAll = await runVersion('nvidia-01000.json', '0.100.0');
+  assert.match(aboveAll, /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+  assert.doesNotMatch(aboveAll, /update ComfyUI/);
+});
+
+test('apple silicon with found ComfyUI 0.46.0 offers SeedVR2 without a CUDA-only Kandinsky update step', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const mac = readJson(sheetPath('apple-silicon-16'));
+  mac.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
+  const result = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'mac-046.json', mac)], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /Upscaling: SeedVR2 3B FP16 with ComfyUI/);
+  assert.doesNotMatch(result.out, /Kandinsky/);
+  assert.doesNotMatch(result.out, /update ComfyUI/);
+  assert.doesNotMatch(result.out, /stable-diffusion\.cpp/);
 });

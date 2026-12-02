@@ -26,7 +26,7 @@ export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
   image: ['image', 'image-edit'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
-  video: ['text-to-video', 'image-to-video'],
+  video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
@@ -58,7 +58,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl'];
+export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -229,8 +229,8 @@ function validateHelpers(helpers, bad) {
       if (!isText(helper.minComfyuiReason)) {
         bad(`helper ${helper.label}: minComfyuiReason must explain the minComfyui floor`);
       }
-    } else if (helper.minComfyuiReason !== undefined && (helper.lane !== 'comfyui' || !isText(helper.minComfyuiReason))) {
-      bad(`helper ${helper.label}: minComfyuiReason must be non-empty text in the ComfyUI lane`);
+    } else if (helper.minComfyuiReason !== undefined) {
+      bad(`helper ${helper.label}: minComfyuiReason requires minComfyui`);
     }
     if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
@@ -259,8 +259,12 @@ export function validateStack(stack) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
     runtimes.add(runtime.id);
     if (!isText(runtime.name) || !REPO_RE.test(runtime.name)) bad(`runtime ${runtime.id}: name must be owner/repo`);
-    if (!isSafeSegment(runtime.tag)) bad(`runtime ${runtime.id}: tag must be a safe path segment`);
-    if (!isCount(runtime.setupMinutes)) bad(`runtime ${runtime.id}: setupMinutes must be a whole number`);
+    if (runtime.id === 'comfyui') {
+      if (runtime.delivery !== 'user-managed' || !HEX40.test(runtime.commit) || runtime.builds?.length !== 0) bad('ComfyUI needs a pinned, user-managed runtime without downloadable builds');
+    } else {
+      if (!isSafeSegment(runtime.tag)) bad(`runtime ${runtime.id}: tag must be a safe path segment`);
+      if (!isCount(runtime.setupMinutes)) bad(`runtime ${runtime.id}: setupMinutes must be a whole number`);
+    }
     if (!Array.isArray(runtime.builds)) { bad(`runtime ${runtime.id}: builds must be an array`); continue; }
     for (const b of runtime.builds) {
       if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
@@ -405,6 +409,12 @@ export function entryLicences(entry) {
   return [{ repo: entry.maker, licence: entry.licence }, ...others];
 }
 
+/** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
+export function gateNotice(entry) {
+  const card = entry.licence?.modelCard;
+  return card?.gateNotice ? `${card.gateNotice} Source: ${card.url}. ` : '';
+}
+
 function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
@@ -417,6 +427,7 @@ function validateEntryA(entry, runtimes, bad) {
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
   validateVideoEntry(entry, bad);
+  if (entry.status === 'held' && Array.isArray(entry.packages) && entry.packages.length === 0) return;
   if (!Array.isArray(entry.packages) || entry.packages.length === 0) { bad(`entry ${entry.id}: packages must be a non-empty list`); return; }
   for (const pkg of entry.packages) {
     if (!isObject(pkg) || !isText(pkg.id) || !isText(pkg.precision) || !Array.isArray(pkg.files) || pkg.files.length === 0) {
@@ -539,8 +550,11 @@ export function deriveMachine(sheet) {
   const tool = name => sheet.tools.find(t => t.name === name)?.status ?? 'not determined';
   return {
     family, arch, apple, gpu, gpus: gpuList, machineClass,
+    comfyui: sheet.comfyui?.status === 'found' || sheet.tools.some(t => t.name.toLowerCase() === 'comfyui' && t.status === 'present'),
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
+    // A dedicated NVIDIA card whose memory the sheet could not read is dropped from `gpus`; the ComfyUI fit says "unknown" for it.
+    nvidiaVramUnknown: !apple && gpus.some(g => g.kind === 'dedicated' && !Number.isFinite(g.vramGiB) && VENDORS[0][1].test(g.name)),
   };
 }
 
@@ -658,7 +672,7 @@ export function orderedPackages(entry, device) {
 }
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
-export const isAllowedPrecision = (entry, pkg) => Object.hasOwn(RANK, pkg.precision)
+export const isAllowedPrecision = (entry, pkg) => (entry.runtime === 'comfyui' && pkg.precision === 'int8-convrot') || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
 
 const GPU_DEVICES = ['cuda', 'rocm', 'vulkan'];

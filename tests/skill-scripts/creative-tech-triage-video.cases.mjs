@@ -57,6 +57,7 @@ const A14B_T = 'video.a.wan22-t2v-a14b';
 const A14B_I = 'video.a.wan22-i2v-a14b';
 const TI2V = 'video.a.wan22-ti2v-5b';
 const W21 = 'video.a.wan21-t2v-1.3b';
+const wanEntries = stack => stack.entries.filter(e => [A14B_T, A14B_I, TI2V, W21].includes(e.id));
 const T2V = 'text-to-video';
 const I2V = 'image-to-video';
 const HUB = '2.4.0';
@@ -176,7 +177,7 @@ test('the stack marks the one job below the maker sizes as data, and every job c
   assert.match(notes, /--fps/);
   assert.match(notes, /--video-frames/);
   // a job's length in seconds follows from its frames and its rate
-  for (const e of stack.entries.filter(x => x.option === 'A')) {
+  for (const e of wanEntries(stack)) {
     for (const j of e.jobs) {
       const seconds = j.frames / j.fps;
       const stated = /about (\d) s/.exec(j.clip)[1];
@@ -247,12 +248,12 @@ test('O1: a card too small for every clip is a memory refusal, not the too-slow 
   assert.notEqual(four.result.options[0].description, TOO_SLOW);
   assert.match(four.result.options[0].description, /^Not suitable on this computer: does not fit this computer \(memory\)/);
   // Review finding 3: integrated graphics only (no build for the Intel Mac either) is the too-slow class, one line for any needs.
-  for (const need of [T2V, I2V, `${T2V},${I2V}`]) {
+  for (const need of [T2V, I2V, `${T2V},${I2V}`, 'video-with-audio']) {
     const intel = await run(t, 'intel-mac-16', need);
     assert.equal(intel.result.options[0].description, TOO_SLOW, need);
     assert.match(intel.result.options[0].description, /too slow for generated video/);
     assert.deepEqual(intel.result.options[0].notes, [], `${need}: no per-model skip note`);
-    assert.equal(intel.result.options.find(o => o.recommended).letter, 'C');
+    assert.equal(intel.result.options.find(o => o.recommended).letter, need === 'video-with-audio' ? 'B' : 'C');
   }
   const unknown = await run(t, 'unknown-memory', T2V);
   assert.match(unknown.result.options[0].description, /memory of this computer is not determined/);
@@ -320,13 +321,17 @@ test('review 3: a dedicated card with no runtime build for its OS gets the no-ba
   sheet.gpuBackends.cuda = 'present';
   sheet.gpuBackends.vulkan = 'absent';
   const file = writeJson(useDir(t), 'no-build.json', sheet);
-  for (const need of [T2V, I2V, `${T2V},${I2V}`]) {
+  for (const need of [T2V, I2V, `${T2V},${I2V}`, 'video-with-audio']) {
     const { deps } = makeDeps(useDir(t));
     const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', need, '--json'], deps);
     assert.equal(out.code, 0, out.err);
     const a = JSON.parse(out.out).options[0];
-    assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
-    assert.deepEqual(a.notes, [], need);
+    if (need === 'video-with-audio') {
+      assert.match(a.description, /memory/); // CUDA is present, but the ComfyUI package cannot fit.
+    } else {
+      assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
+      assert.deepEqual(a.notes, [], need);
+    }
     assert.deepEqual(a.picks, []);
   }
 });
@@ -374,12 +379,12 @@ test('a C pointer to another domain is not resolved', async t => {
 });
 
 // A plan step id, a decision id or a plan or ADR number; SHA-256 and GPL-3.0 are not step ids.
-const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
-const NEED_ID = /(?<![\w/.-])(?:text-to-video|image-to-video)(?![\w/.-])/;
+const STEP_ID = /\b(?!SHA-|LTX-2\.x Community License Agreement\b)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
+const NEED_ID = /(?<![\w/.-])(?:text-to-video|image-to-video|video-with-audio)(?![\w/.-])/;
 
 test('no printed card, note or ask-user field names a plan step or a raw need id, on every machine class and video need', async t => {
   for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
-    for (const need of [T2V, I2V, `${T2V},${I2V}`]) {
+    for (const need of [T2V, I2V, `${T2V},${I2V}`, 'video-with-audio']) {
       for (const extra of [[], ['--use', 'personal', '--connected', 'higgsfield,klingai']]) {
         const { deps } = makeDeps(useDir(t));
         const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', VIDEO, '--need', need, ...extra], deps);
@@ -420,8 +425,8 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   const stack = readJson(VIDEO);
   assert.deepEqual(lib.validateStack(stack), []);
   assert.equal(stack.modality, 'video');
-  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21]);
-  for (const e of stack.entries.filter(x => x.option === 'A')) {
+  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
+  for (const e of wanEntries(stack)) {
     assert.equal(e.licence.spdx, 'Apache-2.0');
     assert.equal(e.licence.commercial, 'yes');
     assert.equal(e.makerGated, false);
@@ -445,12 +450,13 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   assert.deepEqual(stack.entries.find(e => e.id === W21).packages.map(p => p.precision), ['f16', 'f16']);
 });
 
-test('shipped video stack: one runtime pin shared with the image stack, with the flags and prompt guides of the pinned doc', () => {
+test('shipped video stack: Wan shares the image runtime pin and flags; ComfyUI is user-managed', () => {
   const stack = readJson(VIDEO);
   const image = readJson(IMAGE);
-  assert.deepEqual(stack.runtimes, image.runtimes.filter(r => r.id === 'stable-diffusion-cpp'));
-  assert.equal(stack.runtimes.length, 1);
-  for (const e of stack.entries.filter(x => x.option === 'A')) {
+  assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui']);
+  assert.deepEqual(stack.runtimes[0], image.runtimes.find(r => r.id === 'stable-diffusion-cpp'));
+  assert.equal(stack.runtimes[1].delivery, 'user-managed');
+  for (const e of wanEntries(stack)) {
     assert.equal(e.flags.diffusion_model, '--diffusion-model');
     assert.equal(e.flags.t5xxl, '--t5xxl');
     assert.equal(e.flags.vae, '--vae');
@@ -471,12 +477,12 @@ test('shipped video stack: the jobs are ordered largest clip first, frames follo
   assert.deepEqual(jobs(A14B_I), jobs(A14B_T));
   assert.deepEqual(jobs(TI2V), [{ clip: '1280×704, about 5 s', frames: 121, fps: 24, activationGiB: 5 }, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, activationGiB: 2 }]);
   assert.deepEqual(jobs(W21), [{ clip: '832×480, about 2 s', frames: 33, fps: 16, activationGiB: 2 }]);
-  for (const e of stack.entries.filter(x => x.option === 'A')) for (const j of e.jobs) assert.equal((j.frames - 1) % 4, 0);
+  for (const e of wanEntries(stack)) for (const j of e.jobs) assert.equal((j.frames - 1) % 4, 0);
 });
 
 test('shipped video stack: the maker, licence and evidence of every entry are recorded; the stack page is generated and current', async () => {
   const stack = readJson(VIDEO);
-  for (const e of stack.entries.filter(x => x.option === 'A')) {
+  for (const e of wanEntries(stack)) {
     assert.match(e.maker, /^Wan-AI\/Wan2\.[12]-/);
     assert.equal(e.evidence.status, 'verified-listing');
     assert.equal(e.evidence.readOn, '2026-11-30');

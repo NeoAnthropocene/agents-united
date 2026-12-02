@@ -118,7 +118,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 ## Image helpers
 
 Background removal: BiRefNet. See the helper card for use.
-A supported ComfyUI is used first; when none is found, stable-diffusion.cpp offers SeedVR2 where the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.
+A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.
 
 - **BiRefNet** (ZhengPeng7/BiRefNet, e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4, read 2026-11-30).
 - **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). stable-diffusion.cpp lane. Held: GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.

@@ -1,6 +1,6 @@
 # Video: the fit rule, the licence card and the smoke test
 
-The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Its runtime is [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md), the same pinned tag as image, so there is no second runtime pin. Needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9).
+The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Wan shares its [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md) pin with image. Wan needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9).
 
 ## The default set (D33)
 
@@ -10,7 +10,27 @@ The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/v
 | Both needs on a mid-size card or a Mac | Wan 2.2 TI2V 5B | One model does both needs. 720p at 24 fps. |
 | The smallest cards | Wan 2.1 T2V 1.3B | Text to video only. 480p at 16 fps. |
 
-Each package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. LTX-2.5, HunyuanVideo 1.5 and the MiniMax family are not in this stack.
+Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the MiniMax family are not in this stack.
+
+## LTX-2.5 (ComfyUI)
+
+For `video-with-audio`, use the pinned native Text-to-Video or Image-to-Video template with prompt enhancement off. Both graphs use ComfyUI core nodes and built-in Markdown notes. No custom node pack is required. Register the project's `media/models/video` as an extra model path after approval. Keep the generated soundtrack as source material for the Sound Designer. [Maker's integration guide](https://docs.ltx.io/open-source-model/integration-tools/comfy-ui) and [pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates), read 2026-12-01.
+
+Use a found ComfyUI install (sheet tool or read-only probe), or show the install step and ask separately. This lane requires NVIDIA CUDA and excludes Mac, AMD and CPU-only systems. **Fit heuristic, unverified:** 24 GiB VRAM recommended. From 16 GiB up to 24 GiB, enable offloading and budget system RAM at 1.1 times the sum of the files plus 4 GiB (about 44.68 GiB here). Below 16 GiB the lane is unavailable. The five-file download budget is about 39.71 GB, a heuristic that triggers the separate go-ahead above 20 GB. [Fit research, section 6](https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md) and [pinned listing](https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442), read 2026-12-01.
+
+Both LTX routes require acceptance of the LTX-2.x Community License Agreement. Commercial use at or above USD 10,000,000 in annual revenue requires a paid licence, counting entities under common control. The maker's card names the licence and links to `main`. The catalog pins the licence text at `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`. [Pinned licence, sections 1.6 and 2.1–2.2](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x), read 2026-12-01.
+
+When you click “Agree and Access”, Hugging Face shares your contact details with Lightricks. Lightricks says it may “process and use them for marketing and targeted ads”. You can opt out at any time as described in section 4(i) of its privacy policy. Show this notice before asking the user to agree on the maker's page and type `hf auth login` in their own terminal. Record only the sign-in answer. [Pinned model card](https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md), read anonymously 2026-12-02. [Hugging Face access](hf-access.md).
+
+**Bounded smoke test, unverified and not run.** After consent and file verification, use a fitting NVIDIA machine. Queue one hand clap in the T2V template at its fixed five-second default. Use its smallest supported landscape preset, keep the prompt enhancer off, and save under `media/specs/`. State the class estimate before queuing. Stop if progress projects more than twice that estimate or at the existing 20-minute video cap, whichever comes first. Check visible motion, audible impact and synchronisation, record elapsed time and peak memory if available, then stop. [Pinned T2V settings](https://github.com/Comfy-Org/workflow_templates/blob/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates/video_ltx2_5_t2v.json) and [video timing heuristics, section 7](https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md), read 2026-12-01.
+
+## LTX-2.5 in stable-diffusion.cpp (experimental)
+
+For synced sound, prefer a found ComfyUI. Without it, try the sd.cpp route before offering a ComfyUI install. At the pinned commit the loader detects `VERSION_LTXAV` and registers its video runner. The dev example loads four files for a single-stage clip with audio. It uses `-M vid_gen`, the dev GGUF transformer, the LTX-specific Gemma 4 encoder with projection, the convolutional video VAE and the audio VAE. Use the stack's file slots with `--offload-to-cpu`. The upstream example uses 1280 × 720, 121 frames at 24 fps and WebM output. [Loader, lines 582–589](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model_loader.cpp), [runner, lines 19–25 and 33–44](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/ltxav.cpp) and [model guide, lines 24–28 and 374–418](https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md).
+
+All four transformer rungs (Q8_0, Q6_K, Q5_K_M and Q4_K_M) share the same BF16 encoder and VAEs. Unsloth's mirror is ungated. Both routes follow the maker's sign-in and licence step above. The guide includes Windows and Linux/macOS examples. This route covers NVIDIA and Apple silicon with Metal. AMD remains unverified and is excluded because the LTX guide gives no AMD-specific support. [Pinned Unsloth listing](https://huggingface.co/api/models/unsloth/LTX-2.5-GGUF/tree/ac3c540c6025903784336e99b2dc179385c4c3b7?recursive=true), read 2026-12-02.
+
+**Fit heuristic, unverified.** The 26,263,858,182-byte text encoder is the largest file on every rung. At 720p, its size in GiB × 1.25 + 5 gives 35.58 GiB of graphics memory. The system RAM budget ranges from 46.69 GiB for Q4 (rounded up) to 56.11 GiB for Q8. The maintainer reports that 16 GB VRAM may work with small quantizations, offloading and reduced frame size or length, calls 24 GB realistic and recommends 32 GB for more headroom. They cite at least 32 GB system RAM and prefer 64 GB for offload. A user reported quality limits on longer clips. These reports do not establish a fit for the pinned BF16 encoder.
 
 ## The fit rule (a heuristic)
 
@@ -63,13 +83,13 @@ A download above 20 GB needs its own go-ahead after the pick. For video the coun
 | Wan 2.1 T2V 1.3B (Wan-AI) | Apache License 2.0 | yes | none |
 | stable-diffusion.cpp (leejet) | MIT | yes | The runtime's licence. The weights keep their own. |
 
-The Wan models allow company use. The licence is shown and accepted first (D22) and recorded as in [image](image.md). A model whose licence forbids company use is skipped for company work and offered for personal work with "personal use only". A mirror does not change the licence. Files come from the ungated mirrors named in the stack (`QuantStack`, `city96`, `Comfy-Org`), pinned by revision, size and SHA-256, and never a pickle (D26).
+The Wan models allow company use. The licence is shown and accepted first (D22) and recorded as in [image](image.md). A model whose licence forbids company use is skipped for company work and offered for personal work with "personal use only". A mirror does not change the licence. Wan files come from the ungated mirrors named in the stack (`QuantStack`, `city96`, `Comfy-Org`), pinned by revision, size and SHA-256, and never a pickle (D26).
 
 ## Prompting
 
-Each stack entry's `promptGuide` names the card to open before writing the prompt: `generative-media-prompting/references/models/wan22-a14b.md` for A14B and the 5B model (the 5B figures are in its table), and `wan21-1-3b.md` for the 1.3B model. They give the frame rule (4n + 1 frames), the size multiples and the sampler settings.
+Each Wan entry's `promptGuide` names the card to open before writing the prompt: `generative-media-prompting/references/models/wan22-a14b.md` for A14B and the 5B model (the 5B figures are in its table), and `wan21-1-3b.md` for the 1.3B model. They give the frame rule (4n + 1 frames), the size multiples and the sampler settings.
 
-## The smoke test (D29)
+## The Wan smoke test (D29)
 
 Video is smoke-tested **only on a graphics card or a Mac**, never on a processor. It is **written and bounded here, and not run** by this slice. It runs after the pick, the licence acceptance and a verified download, once per picked entry, with the smallest set that fits, from the project folder:
 

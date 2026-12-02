@@ -525,7 +525,7 @@ describe('tested pins enforcement', () => {
       type PinEntry = {
         id?: string; kind: string; status: string; name: string;
         pin: {
-          tag?: string; version?: string; stackRef?: { path: string; entry: string }; path?: string;
+          tag?: string; version?: string; commit?: string; stackRef?: { path: string; entry: string }; path?: string;
           assets?: { file: string; bytes: number; sha256: string }[];
         };
       };
@@ -536,7 +536,7 @@ describe('tested pins enforcement', () => {
       type ShippedStack = {
         file: string;
         json: {
-          runtimes?: { id: string; pin?: string; builds?: RuntimeBuild[] }[];
+          runtimes?: { id: string; name?: string; pin?: string; commit?: string; delivery?: string; builds?: RuntimeBuild[] }[];
           entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[];
         };
       };
@@ -592,6 +592,13 @@ describe('tested pins enforcement', () => {
         const missingBuilds: string[] = [];
         for (const { file, json } of stacks) {
           for (const rt of json.runtimes ?? []) {
+            if (rt.id === 'comfyui' && rt.delivery === 'user-managed') {
+              const reference = inUse.find(p => p.kind === 'git-commit' && p.id === rt.pin && p.name === rt.name);
+              if (!reference || reference.pin.commit !== rt.commit || rt.builds?.length !== 0) {
+                missingBuilds.push(`${file} runtime ${rt.id}: missing or mismatched user-managed reference ${rt.pin}`);
+              }
+              continue;
+            }
             const pypiPin = inUse.find(p => p.kind === 'pypi' && p.id === rt.pin);
             if (pypiPin) {
               const builds = rt.builds ?? [];

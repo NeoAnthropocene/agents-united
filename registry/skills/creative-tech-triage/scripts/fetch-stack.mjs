@@ -25,9 +25,9 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey,
+  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
-import { pickVideo } from './fit-video.mjs';
+import { comfyInstallName, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
@@ -73,7 +73,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     const pkg = entry.packages.find(p => p.id === packageId);
     if (!pkg) return { error: `the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(packageId)}` };
     if (!machine) return { pkg, runtime, build: null, diskNeedBytes: 0 };
-    const fit = entry.fit === 'largest-component' ? pickVideo(machine, runtime, entry, { packageId }) : fitPackage(machine, runtime, entry, pkg);
+    const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) : fitPackage(machine, runtime, entry, pkg);
     if (fit.verdict === 'no-fit') {
       if (fit.reason === 'disk') return { error: `free disk is below the ${round2((packageBytes(pkg) * 1.2) / GIB)} GiB these files need` };
       return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
@@ -87,7 +87,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
     if (fit.pkg) {
       state.usedDiskBytes += fit.diskNeedBytes;
-      state.buildsCounted.add(fit.build.asset);
+      if (fit.build) state.buildsCounted.add(fit.build.asset);
       return { pkg: fit.pkg, runtime, build: fit.build };
     }
   }
@@ -188,7 +188,8 @@ export async function runCli(argv, deps) {
   const ids = [...new Set(splitList(opts.entry))];
   const entries = ids.map(id => stack.entries.find(e => e.id === id));
   if (!ids.length || entries.some(e => !e || e.option !== 'A')) return refuse('every --entry must be an option A entry of the stack');
-  if (entries.some(e => e.status === 'held')) return refuse('a held entry cannot be fetched');
+  const heldEntry = entries.find(e => e.status === 'held');
+  if (heldEntry) return refuse(`a held entry cannot be fetched: ${heldEntry.label} is held: ${heldEntry.holdReason}`);
   if (opts.package && entries.length !== 1) return usage('--package needs exactly one --entry');
 
   const project = projectPath(deps, opts.project);
@@ -208,6 +209,7 @@ export async function runCli(argv, deps) {
         return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
+    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`D24: ${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
 
   let machine = null;
@@ -225,11 +227,16 @@ export async function runCli(argv, deps) {
   const runtimePlansMap = new Map();
   const fitState = { usedDiskBytes: 0, buildsCounted: new Set() };
   for (const entry of entries) {
+    if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
+    if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
+    if (entry.runtime === 'comfyui' && !machine.comfyui && !(Array.isArray(record.machineWideApproved) && record.machineWideApproved.includes(comfyInstallName(machine)))) {
+      return refuse(`needs a step: install ${comfyInstallName(machine)}; ask for the separate machine-wide approval`);
+    }
     if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
-    if (opts.runtime) {
+    if (opts.runtime && chosen.runtime.delivery !== 'user-managed') {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
       if (chosen.build.kind === 'pypi-wheel') return refuse('a PyPI wheel needs the separate project environment described on its runtime card');
       const rtKey = `${chosen.runtime.id}\0${chosen.build.asset}`;
@@ -250,6 +257,8 @@ export async function runCli(argv, deps) {
   const modelBytes = diskPlan.reduce((sum, p) => sum + p.file.bytes, 0);
   const runtimeBytes = runtimePlans.reduce((sum, rp) => sum + buildBytes(rp.build), 0);
   const totalBytes = modelBytes + runtimeBytes;
+  const comfy = entries.find(e => e.runtime === 'comfyui');
+  const budgetSource = comfy ? ` Download budget heuristic from ${comfy.evidence.source}, read ${comfy.evidence.readOn}.` : '';
   // O2 over runs: what the project already holds for the modality (manifest files and recorded runtime archives) plus what this
   // run adds that it does not hold yet. Fetching entries one at a time still meets the go-ahead.
   const held = heldBytes(deps, project.abs, modelsDir, stack);
@@ -266,9 +275,9 @@ export async function runCli(argv, deps) {
   const adds = Math.max(0, runningTotal - held.bytes);
   if (runningTotal > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
     if (held.bytes > 0) {
-      return refuse(`O2: the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality} and this run adds ${round2(adds / 1e9)} GB, ${round2(runningTotal / 1e9)} GB in all, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
+      return refuse(`O2: the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality} and this run adds ${round2(adds / 1e9)} GB, ${round2(runningTotal / 1e9)} GB in all, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
     }
-    return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)`);
+    return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
   }
 
   if (machine && Number.isFinite(machine.freeDiskGiB)) {
@@ -284,7 +293,8 @@ export async function runCli(argv, deps) {
     rp.build.companion ? `- runtime companion ${rp.runtime.name} ${rp.runtime.tag}: ${rp.build.companion.asset} (${rp.build.companion.bytes} bytes)` : null,
   ]);
   const summary = [
-    `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
+    comfy ? `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB into ${relDir}.${budgetSource}`
+      : `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
     held.bytes > 0 ? `the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality}; with this run ${round2(runningTotal / 1e9)} GB` : null,
     ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path} (${p.file.bytes} bytes)`),
     ...runtimeLines,
@@ -346,7 +356,7 @@ export async function runCli(argv, deps) {
     }
     if (state.gated === false) continue;
     if (!isMakerRepo(file.repo, entry)) return refuse(`D23: ${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
-    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${SIGN_IN}`);
+    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${gateNotice(entry)}${SIGN_IN}`);
   }
 
   // A file already in the project that does not match the stack stops the run before anything is written (D23), unless the user
