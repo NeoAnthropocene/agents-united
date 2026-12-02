@@ -13,7 +13,7 @@
  * Exit codes: 0 done (refresh: no difference), 1 an input could not be used or the refresh found differences, 2 usage error.
  */
 import path from 'node:path';
-import { pickVideo } from './fit-video.mjs';
+import { isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import {
   deriveMachine, fitPackage, loadSheet, loadStack, packageBytes, parseArgv, round2, runMain, cleanLabel, GIB,
 } from './lib.mjs';
@@ -30,13 +30,14 @@ export function fitTable(sheet, stack) {
     id: entry.id,
     packages: entry.packages.map(pkg => {
       const runtime = runtimes.get(entry.runtime);
-      const fit = entry.runtime === 'comfyui' ? pickVideo(machine, runtime, entry, { packageId: pkg.id }) : fitPackage(machine, runtime, entry, pkg);
+      const fit = entry.runtime === 'comfyui' || isLtxSdcpp(entry) ? pickVideo(machine, runtime, entry, { packageId: pkg.id }) : fitPackage(machine, runtime, entry, pkg);
       return {
         id: pkg.id, precision: pkg.precision, bytes: packageBytes(pkg), sizeGiB: round2(packageBytes(pkg) / GIB),
         needGiB: Number.isFinite(fit.needGiB) ? round2(fit.needGiB) : null, device: fit.device ?? null,
         availableGiB: Number.isFinite(fit.availableGiB) ? round2(fit.availableGiB) : null,
         verdict: fit.verdict, reason: fit.reason,
         ...(entry.runtime === 'comfyui' ? { heuristic: `Fit: ${entry.fitHeuristic.source}. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
+        ...(isLtxSdcpp(entry) ? { heuristic: `Largest component and clip allowance, unverified. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
       };
     }),
   }));

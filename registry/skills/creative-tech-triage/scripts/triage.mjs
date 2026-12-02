@@ -15,11 +15,11 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey,
+  splitList, writeAtomic, cleanLabel, fileKey, gateNotice,
 } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
@@ -114,9 +114,11 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
-  const passes = passesFor(stack.modality);
   for (const need of fitOrder) {
     const matches = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    // For synced audio compare complete routes before offering to install ComfyUI.
+    const passes = need === 'video-with-audio' ? [{}] : passesFor(stack.modality);
+    if (need === 'video-with-audio' && !machine.comfyui) matches.sort((a, b) => Number(a.runtime === 'comfyui') - Number(b.runtime === 'comfyui'));
     const entries = matches.some(e => e.status !== 'held') ? matches.filter(e => e.status !== 'held') : matches;
     const reasons = new Map();
     let done = false;
@@ -201,7 +203,10 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy, recommended: false, needsStep: installComfy ? `install ${comfyInstallName(machine)}` : null,
     description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
-  if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
+  if (!picks.length && picked.noBackend) {
+    card.description = [picked.noBackend, ...skipped].join(' ');
+    return { card, covered, uncovered };
+  }
   if (!picks.length && picked.tooSlow) { card.description = TOO_SLOW_LINE; return { card, covered, uncovered }; }
   if (!picks.length) {
     const why = unknownMemory ? 'the total memory of this computer is not determined'
@@ -221,8 +226,10 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     comfy ? `Download heuristic: about ${gb(downloadBytes)} from the pinned file sizes (${evidence.source}, read ${evidence.readOn})` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
     installComfy ? `needs a step: install ${comfyInstallName(machine)} (you'll be asked separately)` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
-    ...unique(picks.filter(p => entriesById.get(p.entry).needsSignIn).map(p =>
-      `you need a free Hugging Face account: agree to the terms at https://huggingface.co/${entriesById.get(p.entry).maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
+      `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(isLtxSdcpp).map(e =>
+      `experimental route. Fit is a heuristic based on the largest pinned component. ${e.hardwareNote}`)),
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
     fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
@@ -231,7 +238,9 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     ...picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label))),
     verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
-  card.description = `Open models make ${list(what)}; nothing leaves this computer and there is no per-use charge. ${second}.`;
+  const local = picks.some(p => entriesById.get(p.entry).licence.modelCard)
+    ? 'your prompts and media stay on this computer' : 'nothing leaves this computer';
+  card.description = `Open models make ${list(what)}; ${local} and there is no per-use charge. ${second}.`;
   return { card, covered, uncovered };
 }
 
@@ -387,6 +396,9 @@ function cardD({ stack, needs }) {
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
   const machine = deriveMachine(sheet);
+  if (machine.comfyui && stack.modality === 'video') {
+    stack = { ...stack, entries: stack.entries.map(e => isLtxSdcpp(e) ? { ...e, alternative: 'Alternative for synced audio' } : e) };
+  }
   const active = stack.entries.filter(e => e.status !== 'held');
   const alternatives = active.filter(e => e.alternative);
   stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
@@ -514,6 +526,8 @@ export function renderStackPage(stack) {
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
+      ...(e.licence.modelCard ? [`The [model card](${e.licence.modelCard.url}), read ${e.licence.modelCard.readOn}, links to the licence on main. [Pinned licence](${e.licence.url}). ${e.licence.modelCard.gateNotice}`] : []),
+      ...(e.hardwareNote ? [e.hardwareNote] : []),
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),

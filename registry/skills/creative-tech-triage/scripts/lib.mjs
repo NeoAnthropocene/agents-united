@@ -392,6 +392,12 @@ export function entryLicences(entry) {
   return [{ repo: entry.maker, licence: entry.licence }, ...others];
 }
 
+/** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
+export function gateNotice(entry) {
+  const card = entry.licence?.modelCard;
+  return card?.gateNotice ? `${card.gateNotice} Source: ${card.url}. ` : '';
+}
+
 function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);

@@ -119,6 +119,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 Tasks: video-with-audio. Languages: any. Maker: Lightricks/LTX-2.5 (gated).
 Licence: LTX-2.x Community License Agreement (LicenseRef-LTX-2x-Community), commercial use conditional, For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control., revenue limit USD 10000000.
+The [model card](https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md), read 2026-12-02, links to the licence on main. [Pinned licence](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x). When you click “Agree and Access”, Hugging Face shares your contact details with Lightricks. Lightricks says it may “process and use them for marketing and targeted ads”. You can opt out at any time as described in section 4(i) of its privacy policy.
 Workflow: Two-stage T2V or I2V with prompt enhancement off. Both pinned graphs use only comfy-core nodes and frontend MarkdownNote annotations. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442), read 2026-12-01. [Licence](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x), read 2026-12-01.
 Evidence: sizes and SHA-256 from the maintainer's signed-in listing of the gated repository, read 2026-12-01 at revision 69ecadd4...; not downloaded, not verified against the bytes. Pilots: none (unverified).
 
@@ -129,6 +130,33 @@ Evidence: sizes and SHA-256 from the maintainer's signed-in listing of the gated
 | ltx25_distilled_int8_comfy | int8-convrot | vae | Lightricks/LTX-2.5 | 69ecadd49325... | vae/ltx-2.5-video-vae-bf16.safetensors | 1472223346 | 847e14ca7f3355de... |
 | ltx25_distilled_int8_comfy | int8-convrot | audio_vae | Lightricks/LTX-2.5 | 69ecadd49325... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
 | ltx25_distilled_int8_comfy | int8-convrot | upscaler | Lightricks/LTX-2.5 | 69ecadd49325... | latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors | 995778752 | eb5a71fe4068ee87... |
+
+### LTX-2.5 dev in stable-diffusion.cpp (experimental) (`video.a.ltx25.sdcpp`)
+
+Tasks: video-with-audio. Languages: any. Makers: Lightricks/LTX-2.5 (gated).
+Licence: LTX-2.x Community License Agreement (LicenseRef-LTX-2x-Community), commercial use conditional, For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control., revenue limit USD 10000000.
+The [model card](https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md), read 2026-12-02, links to the licence on main. [Pinned licence](https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x). When you click “Agree and Access”, Hugging Face shares your contact details with Lightricks. Lightricks says it may “process and use them for marketing and targeted ads”. You can opt out at any time as described in section 4(i) of its privacy policy.
+The maintainer reports that 16 GB VRAM may work with small quantizations, offloading and a smaller frame size or shorter clip. They describe 24 GB as realistic and 32 GB as safer, with at least 32 GB system RAM and preferably 64 GB for offloading. A user reported quality limits on longer clips. These are reports, unverified here.
+Evidence: Anonymous owner listing. File sizes and SHA-256 come from lfs.size and lfs.oid. Fit is a heuristic. No model was run.. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| ltx25_dev_q8_0 | q8_0 | diffusion_model | unsloth/LTX-2.5-GGUF | ac3c540c6025... | ltx-2.5-22b-dev-Q8_0.gguf | 22779666816 | 1c07025aabed0f3e... |
+| ltx25_dev_q8_0 | q8_0 | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
+| ltx25_dev_q8_0 | q8_0 | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
+| ltx25_dev_q8_0 | q8_0 | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
+| ltx25_dev_q6_k | q6_k | diffusion_model | unsloth/LTX-2.5-GGUF | ac3c540c6025... | ltx-2.5-22b-dev-Q6_K.gguf | 17806270848 | f057f8b70a079fed... |
+| ltx25_dev_q6_k | q6_k | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
+| ltx25_dev_q6_k | q6_k | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
+| ltx25_dev_q6_k | q6_k | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
+| ltx25_dev_q5_k_m | q5_k_m | diffusion_model | unsloth/LTX-2.5-GGUF | ac3c540c6025... | ltx-2.5-22b-dev-Q5_K_M.gguf | 15631524224 | 6231bab954b150d7... |
+| ltx25_dev_q5_k_m | q5_k_m | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
+| ltx25_dev_q5_k_m | q5_k_m | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
+| ltx25_dev_q5_k_m | q5_k_m | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
+| ltx25_dev_q4_k_m | q4_k_m | diffusion_model | unsloth/LTX-2.5-GGUF | ac3c540c6025... | ltx-2.5-22b-dev-Q4_K_M.gguf | 13584703872 | 29eee663a51f4998... |
+| ltx25_dev_q4_k_m | q4_k_m | llm | unsloth/LTX-2.5-GGUF | ac3c540c6025... | text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors | 26263858182 | ef7243612fdae7a7... |
+| ltx25_dev_q4_k_m | q4_k_m | vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-video-vae-conv-bf16.safetensors | 1452269922 | 685b06ee3d9b2039... |
+| ltx25_dev_q4_k_m | q4_k_m | audio_vae | unsloth/LTX-2.5-GGUF | ac3c540c6025... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
 
 ## Option B: online services
 

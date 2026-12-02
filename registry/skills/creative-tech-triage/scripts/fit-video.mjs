@@ -1,5 +1,5 @@
 /**
- * Video fit for Wan (largest component) and LTX-2.5 (the ComfyUI entry's sourced VRAM and offload thresholds).
+ * Video fit for stable-diffusion.cpp (largest component) and ComfyUI (the LTX-2.5 entry's VRAM and offload thresholds).
  * Node 20+, built-ins only, ESM. Nothing here reads a file, runs a process or touches the network.
  *
  * Video does not fit the image rule (all files loaded together): the text encoder, the sampler and the VAE decode run one after
@@ -28,6 +28,7 @@ export const noBackendLine = machine => 'Not suitable on this computer: the grap
   + `${(machine.apple ? ['metal'] : [...new Set(machine.gpus.flatMap(g => GPU_BACKENDS[g.vendor] ?? []))]).join(', ')}); generated video is too slow on the processor alone.`;
 
 const largestBytes = pkg => Math.max(...pkg.files.map(f => f.bytes));
+export const isLtxSdcpp = entry => entry.id === 'video.a.ltx25.sdcpp';
 
 /**
  * Pick the package and the clip for one video entry on a machine, with `pickEntry`'s signature and result shape (plus `clip` and
@@ -43,7 +44,11 @@ export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   // The machine is classified first (review 3): no graphics device option, with or without a runtime build, is one machine-level
   // reason, never a per-model skip note. A dedicated card or Apple silicon without a usable backend or build: no-backend; the rest: too slow.
-  const options = deviceOptions(machine, runtime);
+  // The LTX guide includes macOS examples. It does not document an AMD LTX configuration.
+  const ltx = isLtxSdcpp(entry);
+  const supported = ltx && !machine.apple ? machine.gpus.filter(g => g.vendor === 'nvidia' && machine.family !== 'macos') : machine.gpus;
+  if (ltx && machine.gpus.length && !supported.length) return { verdict: 'no-fit', reason: 'requires NVIDIA or Apple silicon', notes: [] };
+  const options = deviceOptions({ ...machine, gpus: supported }, runtime);
   const fast = options.filter(o => o.device !== 'cpu');
   if (fast.length === 0) return { verdict: 'no-fit', reason: machine.gpus.length > 0 || machine.apple ? NO_BACKEND_REASON : TOO_SLOW_REASON, notes: [] };
   const all = Array.isArray(entry.jobs) ? entry.jobs : [];
@@ -90,6 +95,8 @@ const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
  * An entry is a video entry when it names `fit` or `jobs` or serves a video need.
  */
 export function validateVideoEntry(entry, bad) {
+  const ltx = isLtxSdcpp(entry);
+  if (ltx || entry.runtime === 'comfyui') validateLtxAccess(entry, bad);
   if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8') return validateComfyVideo(entry, bad);
   const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
   if (!video) return;
@@ -118,12 +125,15 @@ export function validateVideoEntry(entry, bad) {
     if (twoExperts) {
       if (count(pkg, 'high_noise_diffusion_model') !== 1) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one high_noise_diffusion_model file`);
     }
-    for (const slot of ['t5xxl', 'vae']) {
+    for (const slot of ltx ? ['llm', 'vae', 'audio_vae'] : ['t5xxl', 'vae']) {
       if (count(pkg, slot) === 0) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one ${slot} file`);
     }
     for (const f of pkg.files) {
       if (!isObject(f)) continue;
       const repo = String(f.repo);
+      if (ltx && (repo !== 'unsloth/LTX-2.5-GGUF' || f.gated !== false)) {
+        bad(`entry ${entry.id}: every file must come from the ungated unsloth/LTX-2.5-GGUF listing`);
+      }
       const allowed = repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]);
       if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source`);
       if (!HEX40.test(String(f.revision))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit (a branch is never fetched)`);
@@ -166,6 +176,15 @@ function pickComfyVideo(machine, entry, { packageId = null, usedDiskBytes = 0, f
   };
 }
 
+function validateLtxAccess(entry, bad) {
+  if (entry.needsSignIn !== true || entry.makerGated !== 'auto') bad(`entry ${entry.id}: the gated LTX model requires sign-in`);
+  const licence = entry.licence;
+  if (licence?.commercial !== 'conditional' || !isText(licence.url) || !licence.url.startsWith('https://')
+    || !/\/[0-9a-f]{40}(?:\/|$)/.test(licence.url) || !isText(licence.quote) || !Number.isFinite(licence.revenueLimitUsd)) {
+    bad(`entry ${entry.id}: the conditional commercial licence needs a pinned source, quote, and finite revenue limit`);
+  }
+}
+
 function validateComfyVideo(entry, bad) {
   const problem = msg => bad(`entry ${entry.id}: ${msg}`);
   const h = entry.fitHeuristic;
@@ -174,14 +193,8 @@ function validateComfyVideo(entry, bad) {
     problem('the ComfyUI fit needs sourced thresholds and offload allowances');
   }
   if (entry.fit !== 'comfy-int8' || entry.runtime !== 'comfyui') problem('comfy-int8 requires the ComfyUI runtime');
-  if (entry.needsSignIn !== true || entry.makerGated !== 'auto') problem('the gated LTX model requires sign-in');
   if (!isText(entry.evidence?.status) || !entry.evidence?.source?.startsWith?.('https://') || !isValidDate(entry.evidence?.readOn)) {
     problem('the download budget needs a dated listing and its evidence');
-  }
-  if (entry.licence?.commercial === 'conditional'
-    && (!isText(entry.licence.url) || !entry.licence.url.startsWith('https://') || !/\/[0-9a-f]{40}(?:\/|$)/.test(entry.licence.url)
-      || !isText(entry.licence.quote) || !Number.isFinite(entry.licence.revenueLimitUsd))) {
-    problem('the conditional commercial licence needs a pinned source, quote, and finite revenue limit');
   }
   if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
     || entry.workflow.customNodes.some(n => !isText(n?.name) || !isText(n?.owner) || !HEX40.test(n?.revision ?? '') || !isText(n?.licence)))) {

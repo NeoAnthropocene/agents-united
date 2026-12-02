@@ -1019,13 +1019,253 @@
         "condition": "For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control.",
         "quote": "annual revenues of at least $10,000,000",
         "readOn": "2026-12-01",
-        "spdx": "LicenseRef-LTX-2x-Community"
+        "spdx": "LicenseRef-LTX-2x-Community",
+        "modelCard": {
+          "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md",
+          "readOn": "2026-12-02",
+          "license": "other",
+          "license_name": "ltx-2.x-community-license-agreement",
+          "license_link": "https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x",
+          "gateNotice": "When you click “Agree and Access”, Hugging Face shares your contact details with Lightricks. Lightricks says it may “process and use them for marketing and targeted ads”. You can opt out at any time as described in section 4(i) of its privacy policy."
+        }
       },
       "pilots": [],
       "evidence": {
         "status": "sizes and SHA-256 from the maintainer's signed-in listing of the gated repository, read 2026-12-01 at revision 69ecadd4...; not downloaded, not verified against the bytes",
         "source": "https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442",
         "readOn": "2026-12-01"
+      }
+    },
+    {
+      "id": "video.a.ltx25.sdcpp",
+      "option": "A",
+      "label": "LTX-2.5 dev in stable-diffusion.cpp (experimental)",
+      "tasks": [
+        "video-with-audio"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "maker": "Lightricks/LTX-2.5",
+      "makers": [
+        "Lightricks/LTX-2.5"
+      ],
+      "makerGated": "auto",
+      "needsSignIn": true,
+      "status": "candidate",
+      "audioOut": "source-only",
+      "promptGuide": "generative-media-prompting/references/models/ltx25.md",
+      "fit": "largest-component",
+      "jobs": [
+        {
+          "clip": "1280×720, about 5 s",
+          "frames": 121,
+          "fps": 24,
+          "activationGiB": 5
+        }
+      ],
+      "offloadFlag": "--offload-to-cpu",
+      "flags": {
+        "mode": "-M vid_gen",
+        "diffusion_model": "--diffusion-model",
+        "llm": "--llm",
+        "vae": "--vae",
+        "audio_vae": "--audio-vae"
+      },
+      "hardwareNote": "The maintainer reports that 16 GB VRAM may work with small quantizations, offloading and a smaller frame size or shorter clip. They describe 24 GB as realistic and 32 GB as safer, with at least 32 GB system RAM and preferably 64 GB for offloading. A user reported quality limits on longer clips. These are reports, unverified here.",
+      "packages": [
+        {
+          "id": "ltx25_dev_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "ltx-2.5-22b-dev-Q8_0.gguf",
+              "bytes": 22779666816,
+              "sha256": "1c07025aabed0f3ee994dcfd5ffce9898b3434669207e2af1a2f6e417bb5659e",
+              "gated": false
+            },
+            {
+              "slot": "llm",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+              "bytes": 26263858182,
+              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+              "bytes": 1452269922,
+              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "ltx25_dev_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "ltx-2.5-22b-dev-Q6_K.gguf",
+              "bytes": 17806270848,
+              "sha256": "f057f8b70a079feda0a90ffded94e7756bfd2687013dd28f42864004d5d404bb",
+              "gated": false
+            },
+            {
+              "slot": "llm",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+              "bytes": 26263858182,
+              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+              "bytes": 1452269922,
+              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "ltx25_dev_q5_k_m",
+          "precision": "q5_k_m",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "ltx-2.5-22b-dev-Q5_K_M.gguf",
+              "bytes": 15631524224,
+              "sha256": "6231bab954b150d781201c53be154bf0ed1dc6327cd551b8ed38ad8ceb162300",
+              "gated": false
+            },
+            {
+              "slot": "llm",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+              "bytes": 26263858182,
+              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+              "bytes": 1452269922,
+              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "ltx25_dev_q4_k_m",
+          "precision": "q4_k_m",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "ltx-2.5-22b-dev-Q4_K_M.gguf",
+              "bytes": 13584703872,
+              "sha256": "29eee663a51f49981ecdcc40a4191b0a37b69d24544e863eedc05f7f2bca3f74",
+              "gated": false
+            },
+            {
+              "slot": "llm",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+              "bytes": 26263858182,
+              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+              "bytes": 1452269922,
+              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "LTX-2.x Community License Agreement",
+        "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/c3a7efb18256cba2d76cc32f5b47811d7c9ad642/LICENSE-2_x",
+        "commercial": "conditional",
+        "revenueLimitUsd": 10000000,
+        "revenueUse": "commercial",
+        "condition": "For commercial use at or above the revenue limit, obtain a paid licence from Lightricks. Include entities under common control.",
+        "quote": "annual revenues of at least $10,000,000",
+        "readOn": "2026-12-01",
+        "spdx": "LicenseRef-LTX-2x-Community",
+        "modelCard": {
+          "url": "https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md",
+          "readOn": "2026-12-02",
+          "license": "other",
+          "license_name": "ltx-2.x-community-license-agreement",
+          "license_link": "https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x",
+          "gateNotice": "When you click “Agree and Access”, Hugging Face shares your contact details with Lightricks. Lightricks says it may “process and use them for marketing and targeted ads”. You can opt out at any time as described in section 4(i) of its privacy policy."
+        }
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "Anonymous owner listing. File sizes and SHA-256 come from lfs.size and lfs.oid. Fit is a heuristic. No model was run.",
+        "source": "https://huggingface.co/api/models/unsloth/LTX-2.5-GGUF/tree/ac3c540c6025903784336e99b2dc179385c4c3b7?recursive=true",
+        "readOn": "2026-12-02",
+        "runtimeGuide": "https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md"
       }
     },
     {

@@ -25,9 +25,9 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey,
+  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
-import { comfyInstallName, pickVideo } from './fit-video.mjs';
+import { comfyInstallName, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
@@ -209,7 +209,7 @@ export async function runCli(argv, deps) {
         return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
-    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`D24: ${entry.label} requires a sign-in. ${SIGN_IN}`);
+    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`D24: ${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
 
   let machine = null;
@@ -228,6 +228,7 @@ export async function runCli(argv, deps) {
   const fitState = { usedDiskBytes: 0, buildsCounted: new Set() };
   for (const entry of entries) {
     if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
+    if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
@@ -355,7 +356,7 @@ export async function runCli(argv, deps) {
     }
     if (state.gated === false) continue;
     if (!isMakerRepo(file.repo, entry)) return refuse(`D23: ${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
-    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${SIGN_IN}`);
+    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${gateNotice(entry)}${SIGN_IN}`);
   }
 
   // A file already in the project that does not match the stack stops the run before anything is written (D23), unless the user
