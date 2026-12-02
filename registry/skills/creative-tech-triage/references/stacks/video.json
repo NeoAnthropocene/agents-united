@@ -1060,6 +1060,12 @@
           "frames": 121,
           "fps": 24,
           "activationGiB": 5
+        },
+        {
+          "clip": "832×480, about 5 s",
+          "frames": 121,
+          "fps": 24,
+          "activationGiB": 3
         }
       ],
       "offloadFlag": "--offload-to-cpu",
@@ -1069,6 +1075,22 @@
         "llm": "--llm",
         "vae": "--vae",
         "audio_vae": "--audio-vae"
+      },
+      "encoderConversion": {
+        "slot": "llm",
+        "mode": "-M convert",
+        "type": "q8_0",
+        "documentedTypes": [
+          "q8_0"
+        ],
+        "outputPath": "text_encoders/gemma4-12b-with-proj-ltx-2.5-Q8_0.gguf",
+        "upperEstimateFactor": 0.55,
+        "estimatedBytes": 14445122001,
+        "estimateFormula": "ceil(bf16 bytes * 0.55); Q8_0 block ratio 34/64 (0.53125) plus margin for non-quantized tensors kept at 16/32 bits and GGUF header/alignment overhead",
+        "consentKey": "encoderConversionApproved",
+        "recordTarget": "manifest.json",
+        "status": "recorded at first conversion, not pinned",
+        "source": "https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/ltx2.md"
       },
       "hardwareNote": "The maintainer reports that 16 GB VRAM may work with small quantizations, offloading and a smaller frame size or shorter clip. They describe 24 GB as realistic and 32 GB as safer, with at least 32 GB system RAM and preferably 64 GB for offloading. A user reported quality limits on longer clips. These are reports, unverified here.",
       "packages": [
@@ -1167,6 +1189,48 @@
               "path": "ltx-2.5-22b-dev-Q5_K_M.gguf",
               "bytes": 15631524224,
               "sha256": "6231bab954b150d781201c53be154bf0ed1dc6327cd551b8ed38ad8ceb162300",
+              "gated": false
+            },
+            {
+              "slot": "llm",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+              "bytes": 26263858182,
+              "sha256": "ef7243612fdae7a75cb4d5cee9433e81380675fb6c213bd98ae74a9cd16561d1",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-video-vae-conv-bf16.safetensors",
+              "bytes": 1452269922,
+              "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+              "bytes": 364866540,
+              "sha256": "c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "ltx25_dev_ud_q4_k_xl",
+          "precision": "ud-q4_k_xl",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "unsloth/LTX-2.5-GGUF",
+              "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+              "path": "ltx-2.5-22b-dev-UD-Q4_K_XL.gguf",
+              "bytes": 14000234880,
+              "sha256": "3a21f3e8172ac01096e915030139ecbbd1aacc762e232cdb0cd4346c0f7cd9ab",
               "gated": false
             },
             {

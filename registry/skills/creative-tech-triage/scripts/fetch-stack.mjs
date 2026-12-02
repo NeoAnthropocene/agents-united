@@ -27,7 +27,7 @@ import {
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
   runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
-import { comfyInstallName, isLtxSdcpp, pickVideo } from './fit-video.mjs';
+import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
@@ -224,6 +224,7 @@ export async function runCli(argv, deps) {
 
   // The plan: one package per entry and runtime builds derived from the picked fits.
   const plan = [];
+  const conversionPlans = [];
   const runtimePlansMap = new Map();
   const fitState = { usedDiskBytes: 0, buildsCounted: new Set() };
   for (const entry of entries) {
@@ -249,6 +250,21 @@ export async function runCli(argv, deps) {
       if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file, target: fileTarget(modelsDir, entry, file) });
+    }
+    if (entry.encoderConversion) {
+      const conv = entry.encoderConversion;
+      const inputFile = chosen.pkg.files.find(f => f.slot === conv.slot);
+      if (inputFile) {
+        const inputTarget = fileTarget(modelsDir, entry, inputFile);
+        const outputTarget = fileTarget(modelsDir, entry, { ...inputFile, path: conv.outputPath });
+        const inputRel = posix(path.relative(path.resolve(cwd), inputTarget.abs));
+        const outputRel = posix(path.relative(path.resolve(cwd), outputTarget.abs));
+        const estimatedBytes = encoderStagedBytes(entry, chosen.pkg) ?? conv.estimatedBytes;
+        const command = `sd-cli ${conv.mode} -m ${inputRel} --type ${conv.type} -o ${outputRel}`;
+        conversionPlans.push({
+          entry, conv, inputRel, inputBytes: inputFile.bytes, outputRel, outputAbs: outputTarget.abs, estimatedBytes, command,
+        });
+      }
     }
   }
   const runtimePlans = [...runtimePlansMap.values()];
@@ -280,8 +296,9 @@ export async function runCli(argv, deps) {
     return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
   }
 
+  const conversionBytes = conversionPlans.reduce((sum, cp) => sum + cp.estimatedBytes, 0);
   if (machine && Number.isFinite(machine.freeDiskGiB)) {
-    const need = modelBytes * 1.2 + runtimeBytes;
+    const need = modelBytes * 1.2 + conversionBytes + runtimeBytes;
     if (need / GIB > machine.freeDiskGiB) return refuse(`free disk is below the ${round2(need / GIB)} GiB these files need`);
   }
 
@@ -292,14 +309,28 @@ export async function runCli(argv, deps) {
     `- runtime ${rp.runtime.name} ${rp.runtime.tag}: ${rp.build.asset} (${rp.build.bytes} bytes)`,
     rp.build.companion ? `- runtime companion ${rp.runtime.name} ${rp.runtime.tag}: ${rp.build.companion.asset} (${rp.build.companion.bytes} bytes)` : null,
   ]);
+  const conversionLines = conversionPlans.flatMap(cp => [
+    `- local encoder conversion (${cp.entry.id}, one-time, pinned runtime binary only, no fetched code):`,
+    `    - input: ${cp.inputRel} (${cp.inputBytes} bytes)`,
+    `    - command: ${cp.command}`,
+    `    - output: ${cp.outputRel} (estimated ${round2(cp.estimatedBytes / 1e9)} GB / ${cp.estimatedBytes} bytes; upper estimate ceil(bf16 x ${cp.conv.upperEstimateFactor}), recorded with path, bytes and SHA-256 in manifest at first conversion, not pinned)`,
+    `    - consent: requires ${cp.conv.consentKey}: true in media/project.json before running`,
+  ]);
   const summary = [
     comfy ? `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB into ${relDir}.${budgetSource}`
       : `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
     held.bytes > 0 ? `the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality}; with this run ${round2(runningTotal / 1e9)} GB` : null,
     ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path} (${p.file.bytes} bytes)`),
     ...runtimeLines,
+    ...conversionLines,
   ].filter(Boolean).join('\n');
   if (opts['dry-run']) return { code: 0, out: `dry run, nothing was touched or run:\n${summary}\n`, err: '' };
+
+  for (const cp of conversionPlans) {
+    if (record[cp.conv.consentKey] !== true) {
+      return refuse(`local text encoder conversion for ${cp.entry.label} needs its own go-ahead (${cp.conv.consentKey}); run --dry-run to inspect the conversion plan first`);
+    }
+  }
 
   const hubVersion = opts['hub-version'] ?? stack.hubVersion;
   if (!hubVersion || !VERSION.test(String(hubVersion))) return refuse('the huggingface_hub version to use is missing: pass --hub-version with the tested pin');
@@ -317,6 +348,7 @@ export async function runCli(argv, deps) {
     [path.join(modelsDir, 'manifest.json'), 'manifest'],
     ...plan.map(({ file, target }) => [target.abs, file.path]),
     ...plan.map(({ file, target }) => [target.localDir, file.repo]),
+    ...conversionPlans.map(cp => [cp.outputAbs, cp.conv.outputPath]),
   ]) {
     const err = checkSafePath(deps, project.abs, target, label);
     if (err) return refuse(err);
@@ -394,7 +426,12 @@ export async function runCli(argv, deps) {
     const manifestFile = path.join(modelsDir, 'manifest.json');
     const manifestPlan = planWrite(deps, manifestFile, MANIFEST_SCHEMA, 'manifest');
     if (manifestPlan.error) return { error: manifestPlan.error };
-    const manifest = { schema: MANIFEST_SCHEMA, modality: stack.modality, files: mergedRows() };
+    const manifest = {
+      schema: MANIFEST_SCHEMA,
+      modality: stack.modality,
+      files: mergedRows(),
+      ...(held.convertedFiles?.length ? { converted: held.convertedFiles } : {}),
+    };
     try { writeAtomic(deps, manifestPlan.file, `${JSON.stringify(manifest, null, 2)}\n`); } catch (error) {
       return { error: `could not write the manifest (${error?.code ?? 'error'})` };
     }
@@ -470,6 +507,7 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
   const files = new Map();
   const assets = new Map();
   let manifestFiles = [];
+  let convertedFiles = [];
   let manifestValid = false;
   const manifestErr = checkSafePath(deps, projectAbs, path.join(modelsDir, 'manifest.json'), 'manifest');
   if (manifestErr) return { error: manifestErr };
@@ -477,9 +515,12 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
     const parsed = parseJson(deps.readText(path.join(modelsDir, 'manifest.json')) ?? '');
     if (parsed?.schema === MANIFEST_SCHEMA && parsed.modality === stack.modality && Array.isArray(parsed.files)) {
       manifestFiles = parsed.files.filter(f => f && typeof f.repo === 'string' && typeof f.path === 'string' && Number.isSafeInteger(f.bytes) && f.bytes >= 0);
+      if (Array.isArray(parsed.converted)) {
+        convertedFiles = parsed.converted.filter(c => c && typeof c.path === 'string' && Number.isSafeInteger(c.bytes) && c.bytes >= 0 && typeof c.sha256 === 'string');
+      }
       manifestValid = true;
     }
-  } catch { manifestFiles = []; }
+  } catch { manifestFiles = []; convertedFiles = []; }
   for (const f of manifestFiles) files.set(targetKey(rowTarget(f)), f.bytes);
   // A verified file kept after a stop (exit 3 writes no manifest) still counts: any stack file at its pinned size is held.
   const stackFiles = stack.entries.filter(e => e.option === 'A').flatMap(e => (e.packages ?? []).flatMap(p => (p.files ?? []).map(f => ({ entry: e, file: f }))));
@@ -513,7 +554,7 @@ function heldBytes(deps, projectAbs, modelsDir, stack) {
     }
   }
   const bytes = [...files.values(), ...assets.values()].reduce((a, b) => a + b, 0);
-  return { files, assets, bytes, manifestFiles, manifestValid };
+  return { files, assets, bytes, manifestFiles, manifestValid, convertedFiles };
 }
 
 /** Where a link points relative to its containing folder; absolute junctions retain component order. */

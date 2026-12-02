@@ -13,7 +13,7 @@
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
 import {
-  ALLOWED_OWNERS, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes,
+  ALLOWED_OWNERS, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes, safeRelative,
 } from './lib.mjs';
 
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
@@ -27,8 +27,25 @@ export const NO_BACKEND_REASON = 'no-backend';
 export const noBackendLine = machine => 'Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion.cpp ('
   + `${(machine.apple ? ['metal'] : [...new Set(machine.gpus.flatMap(g => GPU_BACKENDS[g.vendor] ?? []))]).join(', ')}); generated video is too slow on the processor alone.`;
 
-const largestBytes = pkg => Math.max(...pkg.files.map(f => f.bytes));
 export const isLtxSdcpp = entry => entry.id === 'video.a.ltx25.sdcpp';
+
+/**
+ * Staged size of a locally converted text encoder before (upper estimate) or after (recorded bytes) first conversion.
+ * Returns null when the entry does not convert its encoder locally.
+ */
+export function encoderStagedBytes(entry, pkg, recordedEncoderBytes = null) {
+  const conv = entry?.encoderConversion;
+  if (!isObject(conv)) return null;
+  if (Number.isSafeInteger(recordedEncoderBytes) && recordedEncoderBytes > 0) return recordedEncoderBytes;
+  const llm = pkg?.files?.find(f => f.slot === conv.slot);
+  return llm ? Math.ceil(llm.bytes * conv.upperEstimateFactor) : null;
+}
+
+function stagedFileBytes(entry, pkg, recordedEncoderBytes = null) {
+  const convBytes = encoderStagedBytes(entry, pkg, recordedEncoderBytes);
+  if (convBytes === null) return pkg.files.map(f => f.bytes);
+  return pkg.files.map(f => (f.slot === entry.encoderConversion.slot ? convBytes : f.bytes));
+}
 
 /**
  * Pick the package and the clip for one video entry on a machine, with `pickEntry`'s signature and result shape (plus `clip` and
@@ -39,7 +56,7 @@ export const isLtxSdcpp = entry => entry.id === 'video.a.ltx25.sdcpp';
  * 'rest' (the smaller clips; an entry with one clip size has only that one, and it counts as a smaller clip). The stack loop asks for
  * 'first' for every entry, then 'rest' (fit-registry.mjs), so the largest clip wins across entries before any smaller clip.
  */
-export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all' } = {}) {
+export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all', recordedEncoderBytes = null } = {}) {
   if (entry.status === 'held') return { verdict: 'no-fit', reason: 'held', notes: [] };
   if (entry.runtime === 'comfyui') return pickComfyVideo(machine, entry, { usedDiskBytes, filesCounted, packageId });
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
@@ -60,13 +77,15 @@ export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
     const apple = o.device === 'metal';
     for (const job of tried) {
       for (const pkg of orderedPackages(entry, o.device).filter(p => packageId === null || p.id === packageId)) {
-        const needGiB = largestBytes(pkg) / GIB * 1.25 + job.activationGiB;
-        const sumGiB = packageBytes(pkg) / GIB;
+        const staged = stagedFileBytes(entry, pkg, recordedEncoderBytes);
+        const needGiB = (Math.max(...staged) / GIB) * 1.25 + job.activationGiB;
+        const sumGiB = staged.reduce((a, b) => a + b, 0) / GIB;
         const systemOk = apple ? sumGiB <= machine.memoryGiB - 4 : sumGiB * 1.1 + 4 <= machine.memoryGiB;
         if (needGiB > o.availableGiB || !systemOk) continue;
         const addedBuildBytes = buildsCounted.has(o.build.asset) ? 0 : buildBytes(o.build);
         const addedFileBytes = newFileBytes(pkg, filesCounted);
-        const diskNeedBytes = addedFileBytes * 1.2 + addedBuildBytes;
+        const convBytes = encoderStagedBytes(entry, pkg, recordedEncoderBytes) ?? 0;
+        const diskNeedBytes = addedFileBytes * 1.2 + convBytes + addedBuildBytes;
         if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) { diskBlocked = true; continue; }
         const notes = [];
         if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
@@ -139,6 +158,17 @@ export function validateVideoEntry(entry, bad) {
       if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source`);
       if (!HEX40.test(String(f.revision))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit (a branch is never fetched)`);
       if (!/\.(gguf|safetensors)$/.test(String(f.path))) bad(`entry ${entry.id}: ${f.path} must end in .gguf or .safetensors`);
+    }
+  }
+  if (entry.encoderConversion !== undefined) {
+    const c = entry.encoderConversion;
+    if (!isObject(c) || c.slot !== 'llm' || c.mode !== '-M convert' || c.type !== 'q8_0'
+      || !Array.isArray(c.documentedTypes) || !c.documentedTypes.includes(c.type)
+      || !safeRelative(c.outputPath) || !String(c.outputPath).endsWith('.gguf')
+      || typeof c.upperEstimateFactor !== 'number' || !Number.isFinite(c.upperEstimateFactor) || c.upperEstimateFactor <= 0.53125 || c.upperEstimateFactor >= 1
+      || c.consentKey !== 'encoderConversionApproved'
+      || !isText(c.source) || !c.source.startsWith('https://')) {
+      bad(`entry ${entry.id}: encoderConversion must name slot llm, -M convert, documented type q8_0, a safe .gguf outputPath, an upperEstimateFactor in (0.53125, 1), consentKey encoderConversionApproved and an HTTPS source`);
     }
   }
 }

@@ -15,7 +15,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, comfyInstallName, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
@@ -228,8 +228,12 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
       `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.encoderConversion).map(e => {
+      const convBytes = encoderStagedBytes(e, e.packages[0]) ?? e.encoderConversion.estimatedBytes;
+      return `a one-time local conversion of the text encoder, about ${gb(convBytes)} (an estimate), with its own go-ahead; only the pinned runtime runs`;
+    })),
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(isLtxSdcpp).map(e =>
-      `experimental route. Fit is a heuristic based on the largest pinned component. ${e.hardwareNote}`)),
+      `experimental route. Fit is a heuristic based on the largest staged part with idle parts kept in system memory. Requires the model-specific text encoder and convolutional video decoder; automatic duration is not supported so clip length is set explicitly. ${e.hardwareNote}`)),
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
     fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
