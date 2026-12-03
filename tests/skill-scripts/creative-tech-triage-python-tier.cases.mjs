@@ -28,6 +28,9 @@ test('shipped Python catalogue entries are fully hashed; TripoSG is offered with
         const pick = n => lock.packages.find(p => p.name === n)?.version;
         assert.equal(pick('torch'), '2.14.1+' + cu);
         assert.equal(pick('numpy'), '1.22.3');
+        // the runner and the BiRefNet cut-out import these; setup installs with --no-deps, so each must be in the lock
+        for (const name of ['torchvision', 'timm', 'kornia', 'safetensors', 'pillow', 'einops', 'scipy', 'omegaconf']) assert.ok(pick(name), key + ' lacks ' + name);
+        assert.equal(pick('torchvision'), '0.29.1+' + cu);
         assert.ok(lock.packages.length >= 60 && lock.packages.every(p => p.sha256.length && p.sha256.every(h => /^[0-9a-f]{64}$/.test(h))), key);
         assert.deepEqual(entry.python.buildRequirements[key].packages.map(p => p.name).sort(), ['packaging', 'setuptools', 'wheel']);
       }
