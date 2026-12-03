@@ -1835,3 +1835,445 @@ test('Fix 11: smoke copies input before staging models, re-runs link/project-pat
   assert.ok(!fs.existsSync(path.join(fMod.root, 'project/mesh.glb')));
 });
 
+test('Plan 053 3D-3 guard 1: toolkit folder must be absolute even when realpath resolves absolute', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_HOME', dir: 'relative\\cuda\\v12.6', realDir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  const before = byteListing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: needs a CUDA 12 or 13 toolkit; found none/);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 2: toolkit deduplicates by real folder regardless of env variable order', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\current', realDir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+  ]);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /skipped CUDA toolkit C:\\CUDA\\v13\.0: version\.json reports 13\.0\.1 but CUDA_PATH_V12_6 claims CUDA 12/);
+});
+
+test('Plan 053 3D-3 guard 3: toolkit skips folder with conflicting CUDA_PATH_V majors when version.json is absent', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\shared' },
+    { envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\shared' },
+  ]);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /skipped CUDA toolkit C:\\CUDA\\shared: conflicting CUDA_PATH_V variables \(CUDA_PATH_V12_6, CUDA_PATH_V13_0\)/);
+});
+
+test('Plan 053 3D-3 guard 4: selectPythonLock fails closed when no package lock matches', t => {
+  const stack = fixture();
+  const p = stack.entries[0].python;
+  p.requirements = makeLockMap(['windows-x86_64-cu126']);
+  const machine = { family: 'linux', arch: 'x64' };
+  const { deps } = makeDeps(useDir(t));
+  const cpuRes = fit3d.selectPythonLock(deps, p, machine, 'cpu');
+  assert.deepEqual(cpuRes, { error: 'no package lock for linux-x86_64-cpu', skipped: [] });
+  p.build.needs = ['c-compiler', 'cuda-toolkit'];
+  const cudaRes = fit3d.selectPythonLock(deps, p, machine, 'cuda');
+  assert.deepEqual(cudaRes, { error: 'no package lock for linux-x86_64-cuda', skipped: [] });
+});
+
+test('Plan 053 3D-3 guard 5: unknown host platform or arch is refused before checking sheet', async t => {
+  const f1 = project(t);
+  f1.deps.platform = undefined;
+  const before1 = byteListing(f1.root);
+  const r1 = await f1.go('--dry-run');
+  assert.equal(r1.code, 2, r1.err);
+  assert.match(r1.err, /host OS or architecture is unknown; cannot check --sheet against this machine/);
+  assert.deepEqual(byteListing(f1.root), before1);
+
+  const f2 = project(t);
+  f2.deps.arch = undefined;
+  const before2 = byteListing(f2.root);
+  const r2 = await f2.go('--dry-run');
+  assert.equal(r2.code, 2, r2.err);
+  assert.match(r2.err, /host OS or architecture is unknown; cannot check --sheet against this machine/);
+  assert.deepEqual(byteListing(f2.root), before2);
+});
+
+test('Plan 053 3D-3 guard 6: pythonMode refuses when --package bypasses top-level pickEntry3d on a no-fit machine', async t => {
+  const f = project(t);
+  f.sheetData.freeDiskGiB = 1;
+  writeJson(f.root, 'sheet.json', f.sheetData);
+  const before = byteListing(f.root);
+  const res = await f.go('--package', 'mesh', '--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: disk\./);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 7: unreadable nvcc executable is refused as not offered here', async t => {
+  const f = sdistProject(t);
+  const origHashFile = f.deps.hashFile;
+  f.deps.hashFile = file => {
+    if (file === '/fake/cuda/bin/nvcc') throw new Error('EACCES');
+    return origHashFile(file);
+  };
+  const before = byteListing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: could not read nvcc executable.*trellis\.cpp/);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+});
+
+test('Plan 053 3D-3 guard 8: setupDigest binds nvcc real path independently of bytes and hash', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', realNvcc: 'C:\\CUDA\\v12.6\\bin\\nvcc.exe', version: '12.6.85', nvccContent: 'same-nvcc' }]);
+  await f.approve();
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', realNvcc: 'C:\\CUDA\\v12.6\\tools\\nvcc.exe', version: '12.6.85', nvccContent: 'same-nvcc' }]);
+  const res = await f.go();
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /setupDigest changed/);
+});
+
+test('Plan 053 3D-3 guard 9: setupDigest binds nvccBytes independently of nvccSha256', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  const origHashFile = f.deps.hashFile;
+  let nvccBytes = 10;
+  f.deps.hashFile = file => (file === 'C:\\CUDA\\v12.6\\bin\\nvcc.exe'
+    ? { bytes: nvccBytes, sha256: hash }
+    : origHashFile(file));
+  await f.approve();
+  nvccBytes = 20;
+  const res = await f.go();
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /setupDigest changed/);
+});
+
+test('Plan 053 3D-3 guard 10: setupDigest binds nvccSha256 independently of nvccBytes', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85', nvccContent: 'nvcc-v1' }]);
+  await f.approve();
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85', nvccContent: 'nvcc-v2' }]);
+  const res = await f.go();
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /setupDigest changed/);
+});
+
+test('Plan 053 3D-3 guard 11: makeDir creates run and scratch folders with mode 0700', async t => {
+  const f = project(t);
+  const mkdirCalls = [];
+  f.deps.mkdirNew = (dir, mode) => {
+    mkdirCalls.push({ dir, mode });
+    fs.mkdirSync(dir, mode === undefined ? undefined : { mode });
+  };
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
+  assert.ok(mkdirCalls.length >= 6);
+  assert.ok(mkdirCalls.some(c => path.basename(c.dir) === 'run-fixture'));
+  assert.ok(mkdirCalls.every(c => c.mode === 0o700));
+});
+
+test('Plan 053 3D-3 guard 12: run folder or runner symlink is refused during preflight', async t => {
+  for (const relTarget of ['run-fixture', path.join('run-fixture', 'runner.py')]) {
+    const f = project(t);
+    const target = path.join(f.models, '.python', f.entry.id, relTarget);
+    const origLstat = f.deps.lstat;
+    f.deps.lstat = file => (file === target
+      ? { isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false }
+      : origLstat(file));
+    const before = byteListing(f.root);
+    const res = await f.go('--dry-run');
+    assert.equal(res.code, 2, relTarget + ': ' + res.err);
+    assert.match(res.err, /unsafe run folder or runner/);
+    assert.deepEqual(byteListing(f.root), before);
+  }
+});
+
+test('Plan 053 3D-3 guard 13: occupied lock refuses before printing plan or calling writeNew', async t => {
+  const f = project(t);
+  await f.approve();
+  const dir = path.join(f.models, '.python');
+  const lockFile = path.join(dir, 'lock');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(lockFile, 'other');
+  let writeNewCalls = 0;
+  const origWriteNew = f.deps.writeNew;
+  f.deps.writeNew = (file, data) => {
+    writeNewCalls += 1;
+    return origWriteNew(file, data);
+  };
+  const res = await f.go();
+  assert.equal(res.code, 2, res.err);
+  assert.equal(res.out, '');
+  assert.equal(res.err, 'refused: another Python tier operation holds the lock\n');
+  assert.equal(writeNewCalls, 0);
+  assert.equal(fs.readFileSync(lockFile, 'utf8'), 'other');
+});
+
+test('Plan 053 3D-3 guard 14: setup record changed during preflight is refused before fetch or smoke', async t => {
+  const f = project(t);
+  await f.approve();
+  f.deps.writeNew = (file, data) => {
+    fs.writeFileSync(file, data, { flag: 'wx' });
+    if (file.endsWith(path.sep + 'lock')) {
+      writeJson(f.models, 'python-tier.json', { schema: 'creative-tech-triage-python-tier/1', entries: {} });
+    }
+  };
+  const res = await f.go();
+  assert.equal(res.code, 4, res.err);
+  assert.match(res.err, /setup record changed during preflight/);
+  assert.deepEqual(f.urls, []);
+
+  const f2 = project(t);
+  await f2.approve();
+  assert.equal((await f2.go()).code, 0);
+  fs.writeFileSync(path.join(f2.root, 'project/photo.png'), 'image');
+  f2.deps.writeNew = (file, data) => {
+    fs.writeFileSync(file, data, { flag: 'wx' });
+    if (file.endsWith(path.sep + 'lock')) {
+      writeJson(f2.models, 'python-tier.json', { schema: 'creative-tech-triage-python-tier/1', entries: {} });
+    }
+  };
+  const callsBefore = f2.calls.length;
+  const res2 = await f2.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(res2.code, 4, res2.err);
+  assert.match(res2.err, /setup record changed during preflight/);
+  assert.ok(!fs.existsSync(path.join(f2.root, 'project/mesh.glb')));
+  assert.ok(!f2.calls.slice(callsBefore).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+});
+
+test('Plan 053 3D-3 guard 15: git build source is re-hashed immediately after pip install before build verifyCode', async t => {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const origRun = f.deps.runEnv;
+  const runDir = path.join(f.models, '.python', f.entry.id, 'run-fixture');
+  f.deps.runEnv = async (cmd, args, opts) => {
+    const r = await origRun(cmd, args, opts);
+    if (args[0] === 'pip' && args.includes('--require-hashes')) {
+      for (const rel of [path.join('source', 'pyproject.toml'), 'runner.py']) {
+        const target = path.join(runDir, rel);
+        try { fs.chmodSync(target, 0o644); } catch {}
+        fs.appendFileSync(target, 'tampered');
+      }
+    }
+    return r;
+  };
+  const res = await f.go();
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for pyproject\.toml/);
+  assert.ok(!f.calls.some(c => c.args[0] === 'build'));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 16: git build source is re-hashed again in beforeRun immediately before uv build', async t => {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const origHashFile = f.deps.hashFile;
+  let seen = 0;
+  f.deps.hashFile = async file => {
+    const h = await origHashFile(file);
+    if (file.endsWith(path.join('source', 'pyproject.toml')) && ++seen === 1) {
+      try { fs.chmodSync(file, 0o644); } catch {}
+      fs.appendFileSync(file, 'tampered');
+    }
+    return h;
+  };
+  const res = await f.go();
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for pyproject\.toml/);
+  assert.ok(!f.calls.some(c => c.args[0] === 'build'));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 17: sdist archive is re-hashed immediately before tar extraction', async t => {
+  const f = sdistProject(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  f.deps.listArchive = async archive => {
+    try { fs.chmodSync(archive, 0o644); } catch {}
+    fs.appendFileSync(archive, 'tampered');
+    return { members: f.members };
+  };
+  const res = await f.go();
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for mesh-1\.0\.tar\.gz/);
+  assert.ok(!f.calls.some(c => c.args[0] === '-xzf'));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 18: single built wheel must match the named build package', async t => {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const origRun = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === 'build') {
+      f.calls.push({ cmd, args, opts });
+      fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], 'other_pkg-1.0-py3-none-any.whl'), 'wrong wheel');
+      return ok();
+    }
+    return origRun(cmd, args, opts);
+  };
+  const res = await f.go();
+  assert.equal(res.code, 4, res.err);
+  assert.match(res.err, /build must produce exactly one wheel of the named package/);
+  assert.ok(!f.calls.some(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl'))));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 19: built wheel is re-hashed before pip install runs', async t => {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const origHashFile = f.deps.hashFile;
+  let wheelChecks = 0;
+  f.deps.hashFile = async file => {
+    const h = await origHashFile(file);
+    if (file.endsWith('.whl') && ++wheelChecks === 1) {
+      fs.appendFileSync(file, 'tampered');
+    }
+    return h;
+  };
+  const res = await f.go();
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for mesh-1-py3-none-any\.whl/);
+  assert.ok(!f.calls.some(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl'))));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 20: originals are re-hashed after setup before writing python-tier.json', async t => {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const origRun = f.deps.runEnv;
+  const origHashFile = f.deps.hashFile;
+  let tampered = false;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    const r = await origRun(cmd, args, opts);
+    if (args[0] === 'build') tampered = true;
+    return r;
+  };
+  f.deps.hashFile = file => {
+    if (tampered && file === f.original) {
+      return { bytes: f.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) };
+    }
+    return origHashFile(file);
+  };
+  const res = await f.go();
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for model\.ckpt/);
+  assert.ok(!fs.existsSync(path.join(f.models, 'python-tier.json')));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('Plan 053 3D-3 guard 21: smoke inspectInput refuses input whose parent becomes a symlink during copy', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  const subDir = path.join(f.root, 'project', 'sub');
+  fs.mkdirSync(subDir, { recursive: true });
+  const photo = path.join(subDir, 'photo.png');
+  fs.writeFileSync(photo, 'image');
+  let flipped = false;
+  const origLstat = f.deps.lstat;
+  f.deps.copyFile = (from, to) => {
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+    if (from === photo) flipped = true;
+  };
+  f.deps.lstat = file => (flipped && file === subDir
+    ? { isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false }
+    : origLstat(file));
+  const callsBefore = f.calls.length;
+  const res = await f.go('--run', 'sub/photo.png', '--out', 'mesh.glb');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /the --run input path is unsafe or a link/);
+  assert.ok(!f.calls.slice(callsBefore).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+  assert.ok(!fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+});
+
+test('Plan 053 3D-3 guard 22: smoke inspectInput refuses input replaced by a non-link directory during copy', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  const photo = path.join(f.root, 'project', 'photo.png');
+  fs.writeFileSync(photo, 'image');
+  const realSt = fs.lstatSync(photo);
+  let flipped = false;
+  const origLstat = f.deps.lstat;
+  f.deps.copyFile = (from, to) => {
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+    if (from === photo) flipped = true;
+  };
+  f.deps.lstat = file => (flipped && file === photo
+    ? { isSymbolicLink: () => false, isFile: () => false, isDirectory: () => true, size: realSt.size, mtimeMs: realSt.mtimeMs }
+    : origLstat(file));
+  const callsBefore = f.calls.length;
+  const res = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /the --run input must be a regular file, not a link/);
+  assert.ok(!f.calls.slice(callsBefore).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+  assert.ok(!fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+});
+
+test('Plan 053 3D-3 guard 23: smoke verifies staged model copy immediately after copyFile before chmod or scratch setup', async t => {
+  const f = project(t, 'sf3d');
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  let copiedDest = null;
+  let chmodOnDest = false;
+  let madeHf = false;
+  f.deps.copyFile = (from, to) => {
+    if (from === f.original) {
+      copiedDest = to;
+      fs.writeFileSync(to, 'corrupt copy');
+      return;
+    }
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+  };
+  f.deps.chmod = (file, mode) => {
+    if (file === copiedDest) chmodOnDest = true;
+    fs.chmodSync(file, mode);
+  };
+  f.deps.mkdirNew = (dir, mode) => {
+    if (path.basename(dir) === 'hf') madeHf = true;
+    fs.mkdirSync(dir, mode === undefined ? undefined : { mode });
+  };
+  const callsBefore = f.calls.length;
+  const res = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(res.code, 3, res.err);
+  assert.match(res.err, /verification failed for model\.safetensors/);
+  assert.ok(copiedDest);
+  assert.equal(chmodOnDest, false);
+  assert.equal(madeHf, false);
+  assert.ok(!f.calls.slice(callsBefore).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+  assert.ok(!fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+});
+
+test('Plan 053 3D-3 guard 24: base environment sets UV_OFFLINE=1 for venv, build, wheel install, and smoke', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
+  const venvCall = f.calls.find(c => c.args[0] === 'venv');
+  const reqInstall = f.calls.find(c => c.args[0] === 'pip' && c.args.includes('--require-hashes'));
+  const buildCall = f.calls.find(c => c.args[0] === 'build');
+  const wheelInstall = f.calls.find(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl')));
+  const smokeCall = f.calls.find(c => c.args[0] === '-I' && !c.args.includes('--version'));
+  assert.ok(venvCall && reqInstall && buildCall && wheelInstall && smokeCall);
+  assert.equal(venvCall.opts.env.UV_OFFLINE, '1');
+  assert.equal(buildCall.opts.env.UV_OFFLINE, '1');
+  assert.equal(wheelInstall.opts.env.UV_OFFLINE, '1');
+  assert.equal(smokeCall.opts.env.UV_OFFLINE, '1');
+  assert.equal(reqInstall.opts.env.UV_OFFLINE, '0');
+});
+
+test('Plan 053 3D-3 guard 25: TripoSG embedded runner loads pipeline with local_files_only=True', () => {
+  assert.match(convert.PYTHON_RUNNERS.triposg, /TripoSGPipeline\.from_pretrained\([^\n]*local_files_only=True/);
+});
+
