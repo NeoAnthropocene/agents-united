@@ -479,3 +479,16 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The full suite had 16,591 passed and 16 failed in 12 files, while other teams ran test files on the same machine. Eleven files failed on load timeouts or a temporary folder that would not delete, and each passed when run alone, one after another (`system-specs`, the six `agent-factory` package, launcher and lifecycle files, `contract-check`, `host-sections`, `session-guard-scope`). The twelfth is `claude-launcher.test.ts:287`, which fails under `.claude/worktrees`.
     - The addon matrix (317) had one 5-second timeout on its second run (`qa-automation` B2), and that case passes alone.
   - **Unverified:** whether any Host holds a scoped Skill back from its start-of-session listing.
+- **2026-12-03. 3D-3, the Python tier.** TripoSG is offered as a candidate, for personal projects outside the EU, the UK and South Korea. Its local build and its run have never been executed anywhere. TripoSR is held on the `omegaconf` question and SF3D on `open_clip`.
+  - **Locks:** TripoSG carries four hash-pinned package locks (Linux and Windows, CUDA 12.6 and 13.0, Python 3.10). They were resolved by uv 0.11.32 with `pip compile --no-config --no-python-downloads --generate-hashes --only-binary :all:`. A second read checked all 3,773 hashes: 3,549 against PyPI and 224 against the PyTorch index, with 0 bad. The CUDA toolkit is picked by the lock's major version and identified by its real folder and nvcc hash. Fetch refuses before any download when the lock, toolkit or tools are missing, or when the sheet does not match the host.
+  - **Reads:** two anonymous checksum reads, of 11 files (96,789 bytes) and 79 files (16,075,026 bytes). Every size and git blob id matched.
+  - **Holds:** TripoSR's maker pins `omegaconf==2.3.0`, which needs an sdist-only antlr4 runtime. SF3D's open_clip loader uses a plain `torch.load`, held by the ruling of 2026-12-03: no shim and no second pickle exception. SF3D also needs a second built package, uv_unwrapper. Both questions are with the maintainer.
+  - **Reviews:**
+    - Antigravity Gemini: 3 high, 7 medium, 2 low.
+    - Claude Sonnet 5.5, native, read-only: 0 high, 4 medium, 9 low.
+    - Codex GPT-6.2, read-only: 4 high, 10 medium, 2 low.
+    - Claude Sonnet 5.5, native, on fix batch 2: 0 high, 2 medium, 6 low.
+    - All were fixed, except the limits that `references/3d.md` states.
+  - **Break-and-watch** at the final tip undid 140 protections one at a time. 138 turn cases red. The 25 that did not at first now have cases. The 2 fetch-side D26 rows are unreachable because validation refuses first.
+  - **Gate:** typecheck, the addon matrix (317), `hostlib:verify`, `tested-pins.mjs --check` (234) and repo-doctor passed. The full suite had 16,619 passed and 16 failed in 11 files. Each failing file passes alone with both timeout flags, except the known `claude-launcher.test.ts:287`.
+  - **Unverified:** nothing was installed, built or run. The tests use stand-in builds and runners, so only a pilot can show that TripoSG's build and run work.
