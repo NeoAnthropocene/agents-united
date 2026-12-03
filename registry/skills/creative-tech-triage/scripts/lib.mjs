@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ import { validateVideoEntry } from './fit-video.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
+export const LISTING_SCHEMA = 'creative-tech-triage-listing/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
 export const GENERATED_MARK = 'creative-tech-triage generated';
 /** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
@@ -72,9 +73,16 @@ export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$
 const GIB = 1024 ** 3;
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/i;
+const HEX64_LOWER = /^[0-9a-f]{64}$/;
 const OUTPUT_CAP = 65536;
 const ADDENDUM_MAX_BYTES = 64 * 1024;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const sameKeys = (v, keys) => isObject(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
+const isValidListing = v => sameKeys(v, ['schema', 'sha256', 'members', 'links'])
+  && v.schema === LISTING_SCHEMA
+  && typeof v.sha256 === 'string' && HEX64_LOWER.test(v.sha256)
+  && Number.isSafeInteger(v.members) && v.members >= 1
+  && Number.isSafeInteger(v.links) && v.links >= 0 && v.links <= v.members;
 const isText = v => typeof v === 'string' && v.trim() !== '';
 const isCount = v => Number.isInteger(v) && v >= 0;
 const round2 = n => Math.round(n * 100) / 100;
@@ -283,7 +291,13 @@ export function validateStack(stack) {
         || !isDigest(b.sha256)) bad(`runtime ${runtime.id}: a build needs os, arch, backend, safe asset, bytes and sha256`);
       else if (b.kind === 'pypi-wheel') {
         if (!b.asset.endsWith('.whl') || b.companion) bad(`runtime ${runtime.id}: a PyPI build needs a wheel and no companion`);
-      } else if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz or .tgz archive (the script lists it before unpacking)`);
+        if (b.listing !== undefined) bad(`runtime ${runtime.id}: a PyPI build has no archive listing`);
+      } else {
+        if (!ARCHIVE_RE.test(b.asset) || (b.companion && !ARCHIVE_RE.test(String(b.companion.asset)))) bad(`runtime ${runtime.id}: ${b.asset}: a runtime asset must be a .zip, .tar.gz or .tgz archive (the script lists it before unpacking)`);
+        if (b.listing !== undefined && !isValidListing(b.listing)) {
+          bad(`runtime ${runtime.id}: ${b.asset}: listing needs schema ${LISTING_SCHEMA}, a lowercase sha256, members of at least 1 and links between 0 and members`);
+        }
+      }
       if (b.minDriver !== undefined && (typeof b.minDriver !== 'string' || !/^\d+(?:\.\d+)*$/.test(b.minDriver))) {
         bad(`runtime ${runtime.id}: minDriver must be a numeric version`);
       }
@@ -291,6 +305,8 @@ export function validateStack(stack) {
         const c = b.companion;
         if (!isObject(c) || !isSafeSegment(c.asset) || !isCount(c.bytes) || !isDigest(c.sha256)) {
           bad(`runtime ${runtime.id}: companion needs safe asset, bytes and sha256`);
+        } else if (c.listing !== undefined && !isValidListing(c.listing)) {
+          bad(`runtime ${runtime.id}: ${c.asset}: listing needs schema ${LISTING_SCHEMA}, a lowercase sha256, members of at least 1 and links between 0 and members`);
         }
       }
     }
@@ -931,7 +947,6 @@ export function pickEntry(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
 
 // ------------------------------------------------------------------------------------------------ addendum overlay
 
-const sameKeys = (v, keys) => isObject(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 const validVersion = v => v === null || (typeof v === 'string' && v.length <= 32 && /^\d+(\.\d+){0,3}$/.test(v));
 const validTimestamp = v => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) && Number.isFinite(Date.parse(v));
 const isClean = v => typeof v === 'string' && v !== '' && v === cleanText(v);
@@ -1433,8 +1448,10 @@ function listZip(file) {
         let data = null;
         try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
         if (!data) return refuse(name, 'link stored in an unknown way');
-        members.push({ name, type, linkname: data.toString('utf8') });
-      } else members.push({ name, type });
+        const target = decodeUtf8Strict(data);
+        if (!target.ok) return refuse(name, 'link whose target is not valid text');
+        members.push({ name, type, size: central.size, linkname: target.text });
+      } else members.push({ name, type, size: central.size });
       at += 46 + nameLen + extraLen + commentLen;
     }
     if (at !== cd.length) return { error: 'it is not a readable zip (the directory holds more than its count says)' };
@@ -1446,10 +1463,26 @@ function listZip(file) {
 
 const TAR_TYPES = { '0': 'file', '\0': 'file', '': 'file', '7': 'file', '5': 'dir', '1': 'hard link', '2': 'symbolic link', '3': 'character device', '4': 'block device', '6': 'fifo' };
 
-function tarString(buf, start, len) {
+const UTF8_FATAL = new TextDecoder('utf-8', { fatal: true });
+
+function decodeUtf8Strict(buf) {
+  try { return { ok: true, text: UTF8_FATAL.decode(buf) }; } catch { return { ok: false, text: buf.toString('utf8') }; }
+}
+
+function tarBytes(buf, start, len) {
   const s = buf.subarray(start, start + len);
   const end = s.indexOf(0);
-  return s.subarray(0, end < 0 ? s.length : end).toString('utf8');
+  return s.subarray(0, end < 0 ? s.length : end);
+}
+
+function trimTrailingNul(buf) {
+  let end = buf.length;
+  while (end > 0 && buf[end - 1] === 0) end -= 1;
+  return buf.subarray(0, end);
+}
+
+function tarString(buf, start, len) {
+  return tarBytes(buf, start, len).toString('utf8');
 }
 
 /** The size field: octal, or base-256 when the high bit is set; NaN when it cannot be read. */
@@ -1474,7 +1507,8 @@ const PAX_NAME_MESSAGE = 'it uses GNU sparse storage or a pax key that would nam
 
 /** Pax records by byte offsets (lengths count UTF-8 bytes); null when a record is malformed. */
 function paxRecords(buf) {
-  const out = {};
+  const values = {};
+  const raw = {};
   let at = 0;
   while (at < buf.length) {
     const space = buf.indexOf(0x20, at);
@@ -1483,13 +1517,16 @@ function paxRecords(buf) {
     if (!/^\d+$/.test(lenText)) return null;
     const len = Number(lenText);
     if (len <= space - at + 1 || at + len > buf.length || buf[at + len - 1] !== 0x0a) return null;
-    const rec = buf.subarray(space + 1, at + len - 1).toString('utf8');
-    const eq = rec.indexOf('=');
+    const recBuf = buf.subarray(space + 1, at + len - 1);
+    const eq = recBuf.indexOf(0x3d);
     if (eq <= 0) return null;
-    out[rec.slice(0, eq)] = rec.slice(eq + 1);
+    const key = recBuf.subarray(0, eq).toString('utf8');
+    const valBuf = recBuf.subarray(eq + 1);
+    values[key] = valBuf.toString('utf8');
+    raw[key] = valBuf;
     at += len;
   }
-  return out;
+  return { values, raw };
 }
 
 /**
@@ -1533,12 +1570,26 @@ async function listTarGz(file) {
       return;
     }
     const posix = header.subarray(257, 263).equals(Buffer.from('ustar\0', 'latin1'));
-    const prefix = posix ? tarString(header, 345, 155) : '';
-    const base = tarString(header, 0, 100);
-    const name = next.path ?? (prefix ? `${prefix}/${base}` : base);
-    const member = { name, type: TAR_TYPES[type] ?? `member of type ${type}` };
-    if (type === '1' || type === '2') member.linkname = next.linkname ?? tarString(header, 157, 100);
-    members.push(member);
+    let nameOk;
+    let name;
+    if (next.path !== undefined) {
+      nameOk = next.path.ok;
+      name = next.path.text;
+    } else {
+      const prefixRes = posix ? decodeUtf8Strict(tarBytes(header, 345, 155)) : { ok: true, text: '' };
+      const baseRes = decodeUtf8Strict(tarBytes(header, 0, 100));
+      nameOk = prefixRes.ok && baseRes.ok;
+      name = prefixRes.text ? `${prefixRes.text}/${baseRes.text}` : baseRes.text;
+    }
+    if (!nameOk) {
+      members.push({ name, type: 'member whose name is not valid text', size });
+    } else if (type === '1' || type === '2') {
+      const linkRes = next.linkname ?? decodeUtf8Strict(tarBytes(header, 157, 100));
+      if (!linkRes.ok) members.push({ name, type: 'link whose target is not valid text', size });
+      else members.push({ name, type: TAR_TYPES[type], size, linkname: linkRes.text });
+    } else {
+      members.push({ name, type: TAR_TYPES[type] ?? `member of type ${type}`, size });
+    }
     next = {};
     seen.clear();
     skip = blocks;
@@ -1561,20 +1612,20 @@ async function listTarGz(file) {
           const rec = paxRecords(data);
           if (!rec) { broken = 'it is not a readable tar (a malformed pax header)'; return; }
           if (collect.type === 'g') {
-            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
-            if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
+            if (Object.keys(rec.values).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
+            if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec.values, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
           } else {
-            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
-            if (rec.path !== undefined) next.path = rec.path;
-            if (rec.linkpath !== undefined) next.linkname = rec.linkpath;
-            if (rec.size !== undefined) {
-              if (!/^\d+$/.test(rec.size)) { broken = 'it is not a readable tar (a pax size cannot be read)'; return; }
-              next.size = Number(rec.size);
+            if (Object.keys(rec.values).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
+            if (rec.raw.path !== undefined) next.path = decodeUtf8Strict(rec.raw.path);
+            if (rec.raw.linkpath !== undefined) next.linkname = decodeUtf8Strict(rec.raw.linkpath);
+            if (rec.values.size !== undefined) {
+              if (!/^\d+$/.test(rec.values.size)) { broken = 'it is not a readable tar (a pax size cannot be read)'; return; }
+              next.size = Number(rec.values.size);
             }
           }
         }
-        if (collect.type === 'L') next.path = data.toString('utf8').replace(/\0+$/, '');
-        if (collect.type === 'K') next.linkname = data.toString('utf8').replace(/\0+$/, '');
+        if (collect.type === 'L') next.path = decodeUtf8Strict(trimTrailingNul(data));
+        if (collect.type === 'K') next.linkname = decodeUtf8Strict(trimTrailingNul(data));
         collect = null;
         continue;
       }
@@ -1610,6 +1661,35 @@ export async function listArchive(file) {
   } catch (error) {
     return { error: `the archive could not be read (${error?.code ?? 'error'})` };
   }
+}
+
+/** Canonical text representation of an archive listing, one JSON array per member line. */
+export function listingText(members) {
+  let out = `${LISTING_SCHEMA}\n`;
+  for (const m of members) {
+    out += `${JSON.stringify([m.type, m.name, Number.isSafeInteger(m.size) ? m.size : null, typeof m.linkname === 'string' ? m.linkname : null])}\n`;
+  }
+  return out;
+}
+
+/** Digest and counts for a listed archive's members. */
+export function listingDigest(members) {
+  const sha256 = crypto.createHash('sha256').update(listingText(members), 'utf8').digest('hex');
+  let links = 0;
+  for (const m of members) {
+    if (m.type === 'symbolic link' || m.type === 'hard link') links += 1;
+  }
+  return { schema: LISTING_SCHEMA, sha256, members: members.length, links };
+}
+
+/** Null when `listingDigest(members)` matches `pin` in all four fields, else a short path-free sentence naming what differs. */
+export function listingMismatch(pin, members) {
+  const got = listingDigest(members);
+  if (!isObject(pin) || pin.schema !== got.schema) return "the listing schema differs from the stack's pinned listing";
+  if (got.members !== pin.members) return `the archive lists ${got.members} members where the stack's pinned listing has ${pin.members}`;
+  if (got.links !== pin.links) return `the archive lists ${got.links} links where the stack's pinned listing has ${pin.links}`;
+  if (got.sha256 !== pin.sha256) return "the listing digest differs from the stack's pinned listing";
+  return null;
 }
 
 /** Stream a file through SHA-256; resolves `{ bytes, sha256 }`. */
@@ -1749,7 +1829,7 @@ function allowedDownloadUrl(raw, base) {
  * address and every hop must be https on DOWNLOAD_HOSTS, at most MAX_REDIRECTS hops, and a refused hop is never requested.
  */
 export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30 * 60 * 1000) {
-  return async (url, dest, { timeoutMs = defaultTimeoutMs } = {}) => {
+  return async (url, dest, { timeoutMs = defaultTimeoutMs, maxBytes } = {}) => {
     try {
       const signal = AbortSignal.timeout(timeoutMs);
       let current = allowedDownloadUrl(url);
@@ -1764,7 +1844,22 @@ export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30
         current = allowedDownloadUrl(location, current);
       }
       if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
-      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
+      if (typeof maxBytes === 'number') {
+        if (!Number.isFinite(maxBytes) || maxBytes < 0) {
+          throw new Error('download refused (more bytes than the pin)');
+        }
+        let seen = 0;
+        const limiter = new Transform({
+          transform(chunk, _enc, cb) {
+            seen += chunk.length;
+            if (seen > maxBytes) { cb(new Error('download refused (more bytes than the pin)')); return; }
+            cb(null, chunk);
+          },
+        });
+        await pipeline(Readable.fromWeb(res.body), limiter, fs.createWriteStream(dest, { flags: 'wx' }));
+      } else {
+        await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
+      }
     } catch (error) {
       try { fs.unlinkSync(dest); } catch { /* not created or already gone */ }
       throw error;

@@ -1094,7 +1094,7 @@ test('Zip64 sizes come from each header independently', async t => {
   const sent = { size: 0xffffffff, comp: 0xffffffff };
   const list = fields => lib.listArchive(writeArchive(t, 'forced.zip', makeZip([{ name: 'x', data: 'x', ...fields }])));
   for (const fields of [{ local: sent, localExtra: zip64Values(1, 1) }, { cd: sent, extra: zip64Values(1, 1) }]) {
-    assert.deepEqual((await list(fields)).members, [{ name: 'x', type: 'file' }]);
+    assert.deepEqual((await list(fields)).members, [{ name: 'x', type: 'file', size: 1 }]);
   }
   for (const [localSize, compressed] of [[2, 1], [1, 2]]) {
     assert.match(refusedList(await list({ local: sent, cd: sent, localExtra: zip64Values(localSize, compressed), extra: zip64Values(1, 1) })), /differ in size or CRC/);
