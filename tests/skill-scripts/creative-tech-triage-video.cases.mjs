@@ -425,7 +425,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   const stack = readJson(VIDEO);
   assert.deepEqual(lib.validateStack(stack), []);
   assert.equal(stack.modality, 'video');
-  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
+  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
   for (const e of wanEntries(stack)) {
     assert.equal(e.licence.spdx, 'Apache-2.0');
     assert.equal(e.licence.commercial, 'yes');
@@ -453,7 +453,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
 test('shipped video stack: Wan shares the image runtime pin and flags; ComfyUI is user-managed', () => {
   const stack = readJson(VIDEO);
   const image = readJson(IMAGE);
-  assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui']);
+  assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui', 'fastmetal']);
   assert.deepEqual(stack.runtimes[0], image.runtimes.find(r => r.id === 'stable-diffusion-cpp'));
   assert.equal(stack.runtimes[1].delivery, 'user-managed');
   for (const e of wanEntries(stack)) {
@@ -537,7 +537,7 @@ test('review 5: a video file pin needs a 40-character lowercase revision, an all
 test('D26: no pickle file in any pinned video file, and the validation refuses one', () => {
   const stack = readJson(VIDEO);
   const paths = packagesOf(stack).flatMap(p => p.files).map(f => f.path);
-  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p)), paths.join());
+  assert.ok(paths.every(p => /\.(gguf|safetensors|json)$/.test(p) || p === 'tokenizer/spiece.model'), paths.join());
   for (const bad of ['Wan2.1_VAE.pth', 'models_t5_umt5-xxl-enc-bf16.pth', 'model.ckpt', 'x/weights.pt', 'pytorch_model.bin']) {
     const broken = readJson(VIDEO);
     broken.entries[0].packages[0].files[0].path = bad;

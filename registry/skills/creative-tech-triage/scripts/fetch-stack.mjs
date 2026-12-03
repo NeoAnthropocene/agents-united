@@ -23,9 +23,9 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, fitPackage,
-  isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
+  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
+  isInside, isText, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
+  routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
@@ -249,7 +249,7 @@ export async function runCli(argv, deps) {
     if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
   for (const entry of entries) {
-    if (entry.alternative && record.route !== entry.runtime) {
+    if (entry.alternative && record.route !== entryRoute(entry)) {
       return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
     }
   }
@@ -261,6 +261,20 @@ export async function runCli(argv, deps) {
     machine = deriveMachine(sheet.sheet);
   }
   if (opts.runtime && !machine) return refuse('--runtime needs --sheet to choose the build for this computer');
+
+  if (Array.isArray(stack.routeOrder) && machine) {
+    const asked = Array.isArray(record.needs) && record.needs.every(isText) ? record.needs : null;
+    const fits = entry => {
+      const r = fitFor(stack.modality)(machine, stack.runtimes.find(x => x.id === entry.runtime), entry, {});
+      return r.verdict !== 'no-fit' && r.verdict !== 'unknown';
+    };
+    const computedAlts = routeAlternatives(stack, machine, asked, fits);
+    for (const entry of entries) {
+      if (computedAlts.has(entry.id) && record.route !== entryRoute(entry)) {
+        return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+      }
+    }
+  }
 
   const modelsDir = path.join(project.abs, 'media', 'models', stack.modality);
   const held = heldBytes(deps, project.abs, modelsDir, stack);
@@ -276,6 +290,17 @@ export async function runCli(argv, deps) {
     if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
     if (appleOnlyRuntime(stack.runtimes.find(r => r.id === entry.runtime)) && !machine) {
       return refuse(`${entry.label} runs only on Apple silicon and needs --sheet to check the device and memory`);
+    }
+    if (!machine && Array.isArray(stack.routeOrder)) {
+      const idx = stack.routeOrder.findIndex(item => item.runtime === entry.runtime);
+      if (idx > 0) {
+        const earlier = new Set(stack.routeOrder.slice(0, idx).map(item => item.runtime));
+        const hasEarlier = stack.entries.some(other => other.option === 'A' && other.status !== 'held' && !other.alternative
+          && earlier.has(other.runtime) && other.tasks.some(t => entry.tasks.includes(t)));
+        if (hasEarlier) {
+          return refuse(`${entry.label} can be another way to run option A and needs --sheet to check which way this computer uses`);
+        }
+      }
     }
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const priorConversion = entry.encoderConversion
