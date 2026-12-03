@@ -21,9 +21,10 @@ const HUB = '2.4.0';
 
 function makeTarGz(entries) {
   const blocks = [];
-  const header = ({ name, type = '0', size = 0, linkname = '', prefix = '' }) => {
+  const header = ({ name = '', nameBuf = null, type = '0', size = 0, linkname = '', linknameBuf = null, prefix = '' }) => {
     const h = Buffer.alloc(512);
-    h.write(name.slice(0, 100), 0, 'utf8');
+    if (nameBuf) nameBuf.copy(h, 0, 0, Math.min(nameBuf.length, 100));
+    else h.write(name.slice(0, 100), 0, 'utf8');
     h.write('0000644\0', 100);
     h.write('0000000\0', 108);
     h.write('0000000\0', 116);
@@ -31,7 +32,8 @@ function makeTarGz(entries) {
     h.write('00000000000\0', 136);
     h.write('        ', 148);
     h.write(type, 156);
-    h.write(linkname, 157);
+    if (linknameBuf) linknameBuf.copy(h, 157, 0, Math.min(linknameBuf.length, 100));
+    else h.write(linkname, 157);
     h.write('ustar\0', 257);
     h.write('00', 263);
     h.write(prefix, 345);
@@ -43,21 +45,28 @@ function makeTarGz(entries) {
   const data = buf => [buf, Buffer.alloc((512 - (buf.length % 512)) % 512)];
   for (const e of entries) {
     if (e.pax) {
-      const recs = Object.entries(e.pax).map(([k, v]) => {
-        const body = ` ${k}=${v}\n`;
+      const recBufs = Object.entries(e.pax).map(([k, v]) => {
+        const valBuf = Buffer.isBuffer(v) ? v : Buffer.from(String(v), 'utf8');
+        const body = Buffer.concat([Buffer.from(` ${k}=`, 'utf8'), valBuf, Buffer.from('\n', 'utf8')]);
         let len = body.length + 2;
-        while (`${len}${body}`.length !== len) len += 1;
-        return `${len}${body}`;
-      }).join('');
-      const buf = Buffer.from(recs);
+        while (Buffer.byteLength(String(len)) + body.length !== len) len = Buffer.byteLength(String(len)) + body.length;
+        return Buffer.concat([Buffer.from(String(len), 'utf8'), body]);
+      });
+      const buf = Buffer.concat(recBufs);
       blocks.push(header({ name: 'PaxHeader', type: 'x', size: buf.length }), ...data(buf));
     }
     if (e.gnuLong) {
-      const buf = Buffer.from(`${e.gnuLong}\0`);
+      const raw = Buffer.isBuffer(e.gnuLong) ? e.gnuLong : Buffer.from(e.gnuLong, 'utf8');
+      const buf = Buffer.concat([raw, Buffer.from([0])]);
       blocks.push(header({ name: '././@LongLink', type: 'L', size: buf.length }), ...data(buf));
     }
+    if (e.gnuLongLink) {
+      const raw = Buffer.isBuffer(e.gnuLongLink) ? e.gnuLongLink : Buffer.from(e.gnuLongLink, 'utf8');
+      const buf = Buffer.concat([raw, Buffer.from([0])]);
+      blocks.push(header({ name: '././@LongLink', type: 'K', size: buf.length }), ...data(buf));
+    }
     const body = Buffer.from(e.data ?? '');
-    blocks.push(header({ ...e, size: body.length }), ...data(body));
+    blocks.push(header({ ...e, size: e.headerSize ?? body.length }), ...data(body));
   }
   blocks.push(Buffer.alloc(1024));
   return zlib.gzipSync(Buffer.concat(blocks));
@@ -464,15 +473,16 @@ test('collector lists two archives (one safe zip, one unsafe tar.gz), reports ba
   assert.equal(rBad.status, 'listed');
   assert.equal(rBad.backslashNames, 1);
   assert.ok(rBad.refusals.some(r => /backslash/.test(r)));
-  assert.ok(rBad.refusals.some(r => /climbs above|outside/.test(r)));
+  assert.ok(rBad.refusals.some(r => /climbs ab|outside/.test(r)));
+  assert.ok(rBad.refusals.every(r => r.length <= 40));
 
   assert.match(summary, /2 listed, 0 mismatched, 0 unlistable, 1 refused, 0 in error/);
   assert.match(summary, /Backslash in a member name: unsafe\.tar\.gz \(1\)/);
   assert.match(summary, /Largest build: .*, \d+ entries \(scan limit 10,000\)/);
   assert.match(summary, /Refusal \(unsafe\.tar\.gz\):/);
 
-  // Only state.json in workDir; archives deleted
-  assert.deepEqual(fs.readdirSync(workDir), ['state.json']);
+  // Only marker and state.json in workDir; archives deleted
+  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-united-archive-listings', 'state.json']);
 });
 
 test('collector exits 0 when all archives are safe, sums build+companion folderEntries, and notes >= 9000 entries', async t => {
@@ -498,12 +508,12 @@ test('collector exits 0 when all archives are safe, sums build+companion folderE
   assert.equal(res.code, 0, res.err);
   const [jsonText, summary] = res.out.split('\n\n');
   const report = JSON.parse(jsonText);
-  // main has prefixes: 'bin', 'bin/tool' (2); comp has 8998 -> total distinct = 9000; + 2 = 9002
+  // main has prefixes: 'bin', 'bin/tool' (2); comp has 8998 -> total distinct = 9000; + 2 + 1 (companion) = 9003
   assert.equal(report.builds.length, 1);
-  assert.equal(report.builds[0].folderEntries, 9002);
+  assert.equal(report.builds[0].folderEntries, 9003);
   assert.match(summary, /Backslash in a member name: none/);
-  assert.match(summary, /Largest build: main\.zip, 9002 entries \(scan limit 10,000\)/);
-  assert.match(summary, /Near scan limit: main\.zip, 9002 entries/);
+  assert.match(summary, /Largest build: main\.zip, 9003 entries \(scan limit 10,000\)/);
+  assert.match(summary, /Near scan limit: main\.zip, 9003 entries/);
 });
 
 test('collector reports size/sha256 mismatch, unlistable archives, download errors, --keep-going, and conflicting pins', async t => {
@@ -531,7 +541,7 @@ test('collector reports size/sha256 mismatch, unlistable archives, download erro
   assert.deepEqual(report.archives[0].got, { bytes: safeZip.length, sha256: sha(safeZip) });
   assert.equal(report.archives[1].status, 'unlistable');
   assert.equal(report.archives[2].status, 'listed');
-  assert.deepEqual(fs.readdirSync(workDir), ['state.json']);
+  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-united-archive-listings', 'state.json']);
 
   // Download error stops unless --keep-going
   const workErr = path.join(root, 'work-err');
@@ -590,19 +600,19 @@ test('collector resumes from state.json, deletes leftover .part files, supports 
   assert.match(rUnknown.err, /rt-a/);
   assert.match(rUnknown.err, /rt-b/);
 
-  // Simulate leftover .part files and an unrelated file that must stay
-  fs.writeFileSync(path.join(workDir, 'stale.zip.part'), 'partial');
-  fs.mkdirSync(path.join(workDir, 'dl-leftover'), { recursive: true });
-  fs.writeFileSync(path.join(workDir, 'dl-leftover', 'b.zip.part'), 'partial');
+  // Simulate leftover temp state and dl-hex folders, plus an unrelated file that must stay
+  fs.writeFileSync(path.join(workDir, '.state.json.deadbeef.tmp'), 'partial');
+  fs.mkdirSync(path.join(workDir, 'dl-deadbeef'), { recursive: true });
+  fs.writeFileSync(path.join(workDir, 'dl-deadbeef', 'b.zip.part'), 'partial');
   fs.writeFileSync(path.join(workDir, 'keep.txt'), 'keep');
 
-  // Second run (all): a.zip is NOT re-downloaded, stale .part files are deleted, keep.txt stays
+  // Second run (all): a.zip is NOT re-downloaded, leftover dl-hex and .state.json.*.tmp are deleted, keep.txt stays
   const f2 = fakeArchiveDeps({ 'a.zip': zip1, 'b.zip': zip2 });
   const r2 = await collector.runCli(['--work', workDir], { ...f2.deps, stacksDir });
   assert.equal(r2.code, 0, r2.err);
   assert.deepEqual(f2.downloaded, ['https://github.com/owner/b/releases/download/v1/b.zip']);
-  assert.equal(fs.existsSync(path.join(workDir, 'stale.zip.part')), false);
-  assert.equal(fs.existsSync(path.join(workDir, 'dl-leftover')), false);
+  assert.equal(fs.existsSync(path.join(workDir, '.state.json.deadbeef.tmp')), false);
+  assert.equal(fs.existsSync(path.join(workDir, 'dl-deadbeef')), false);
   assert.equal(fs.existsSync(path.join(workDir, 'keep.txt')), true);
 
   const rep = JSON.parse(r2.out.split('\n\n')[0]);
@@ -769,4 +779,493 @@ test('collector tries a mismatched archive again on the next run, and keeps a li
   assert.equal(r2.code, 0, r2.out + r2.err);
   assert.deepEqual(second.downloaded, ['https://github.com/owner/m/releases/download/v1/flaky.zip']);
   assert.deepEqual(JSON.parse(r2.out.split('\n\n')[0]).archives.map(a => a.status), ['listed', 'listed']);
+});
+
+// ------------------------------------------------------------------------------------------------ 6. review fixes & gap tests
+
+test('listArchive honors tar pax size differing from header size (header says 0)', async t => {
+  const tarBuf = makeTarGz([
+    { name: 'paxfile', pax: { size: '4' }, headerSize: 0, data: 'abcd' },
+    { name: 'after', data: 'z' },
+  ]);
+  const listed = await lib.listArchive(writeArchive(t, 'pax-size.tar.gz', tarBuf));
+  assert.equal(listed.error, undefined);
+  assert.deepEqual(listed.members.map(m => [m.name, m.type, m.size]), [
+    ['paxfile', 'file', 4],
+    ['after', 'file', 1],
+  ]);
+});
+
+test('lister refuses non-UTF-8 tar names/link targets and zip link targets as refusal members and continues listing', async t => {
+  const badBytes = Buffer.from([0x62, 0x61, 0x64, 0xff]);
+  const tarHeaderName = makeTarGz([
+    { nameBuf: badBytes, data: 'x' },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resHdr = await lib.listArchive(writeArchive(t, 'bad-hdr.tar.gz', tarHeaderName));
+  assert.equal(resHdr.error, undefined);
+  assert.equal(resHdr.members.length, 2);
+  assert.equal(resHdr.members[0].type, 'member whose name is not valid text');
+  assert.deepEqual(resHdr.members[1], { name: 'after.txt', type: 'file', size: 2 });
+  assert.match(lib.archiveProblem(resHdr.members), /member whose name is not valid text/);
+
+  const tarPaxName = makeTarGz([
+    { name: 'ok', pax: { path: badBytes }, data: 'x' },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resPaxName = await lib.listArchive(writeArchive(t, 'bad-pax-name.tar.gz', tarPaxName));
+  assert.equal(resPaxName.error, undefined);
+  assert.equal(resPaxName.members.length, 2);
+  assert.equal(resPaxName.members[0].type, 'member whose name is not valid text');
+  assert.deepEqual(resPaxName.members[1], { name: 'after.txt', type: 'file', size: 2 });
+
+  const tarGnuName = makeTarGz([
+    { name: 'ok', gnuLong: badBytes, data: 'x' },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resGnuName = await lib.listArchive(writeArchive(t, 'bad-gnu-name.tar.gz', tarGnuName));
+  assert.equal(resGnuName.error, undefined);
+  assert.equal(resGnuName.members.length, 2);
+  assert.equal(resGnuName.members[0].type, 'member whose name is not valid text');
+  assert.deepEqual(resGnuName.members[1], { name: 'after.txt', type: 'file', size: 2 });
+
+  const tarHeaderLink = makeTarGz([
+    { name: 'lib/a.so', type: '2', linknameBuf: badBytes },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resHdrLink = await lib.listArchive(writeArchive(t, 'bad-hdr-link.tar.gz', tarHeaderLink));
+  assert.equal(resHdrLink.error, undefined);
+  assert.equal(resHdrLink.members.length, 2);
+  assert.equal(resHdrLink.members[0].type, 'link whose target is not valid text');
+  assert.deepEqual(resHdrLink.members[1], { name: 'after.txt', type: 'file', size: 2 });
+  assert.match(lib.archiveProblem(resHdrLink.members), /link whose target is not valid text/);
+
+  const tarPaxLink = makeTarGz([
+    { name: 'lib/a.so', type: '2', linkname: 'ok', pax: { linkpath: badBytes } },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resPaxLink = await lib.listArchive(writeArchive(t, 'bad-pax-link.tar.gz', tarPaxLink));
+  assert.equal(resPaxLink.error, undefined);
+  assert.equal(resPaxLink.members.length, 2);
+  assert.equal(resPaxLink.members[0].type, 'link whose target is not valid text');
+  assert.deepEqual(resPaxLink.members[1], { name: 'after.txt', type: 'file', size: 2 });
+
+  const tarGnuLink = makeTarGz([
+    { name: 'lib/a.so', type: '2', linkname: 'ok', gnuLongLink: badBytes },
+    { name: 'after.txt', data: 'ok' },
+  ]);
+  const resGnuLink = await lib.listArchive(writeArchive(t, 'bad-gnu-link.tar.gz', tarGnuLink));
+  assert.equal(resGnuLink.error, undefined);
+  assert.equal(resGnuLink.members.length, 2);
+  assert.equal(resGnuLink.members[0].type, 'link whose target is not valid text');
+  assert.deepEqual(resGnuLink.members[1], { name: 'after.txt', type: 'file', size: 2 });
+
+  const zipBadLink = makeZip([
+    { name: 'lib/a.so', unixMode: 0o120777, data: Buffer.from([0x61, 0xff, 0x62]) },
+  ]);
+  const resZipLink = await lib.listArchive(writeArchive(t, 'bad-link.zip', zipBadLink));
+  assert.equal(resZipLink.error, undefined);
+  assert.equal(resZipLink.members.length, 1);
+  assert.equal(resZipLink.members[0].type, 'link whose target is not valid text');
+  assert.match(lib.archiveProblem(resZipLink.members), /link whose target is not valid text/);
+});
+
+test('makeDownloader enforces maxBytes and leaves no partial file on overflow', async t => {
+  const dir = useDir(t);
+  const chunks = [Buffer.alloc(80, 0x61), Buffer.alloc(80, 0x62), Buffer.alloc(40, 0x63)];
+  const fakeFetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      for (const c of chunks) controller.enqueue(c);
+      controller.close();
+    },
+  }), { status: 200 });
+  const dl = lib.makeDownloader(fakeFetch);
+
+  const overDest = path.join(dir, 'over.bin');
+  await assert.rejects(
+    () => dl('https://github.com/owner/repo/releases/download/v1/a.zip', overDest, { maxBytes: 100 }),
+    /download refused \(more bytes than the pin\)/,
+  );
+  assert.equal(fs.existsSync(overDest), false);
+
+  const exactDest = path.join(dir, 'exact.bin');
+  await dl('https://github.com/owner/repo/releases/download/v1/a.zip', exactDest, { maxBytes: 200 });
+  assert.equal(fs.readFileSync(exactDest).length, 200);
+
+  const unboundedDest = path.join(dir, 'unbounded.bin');
+  await dl('https://github.com/owner/repo/releases/download/v1/a.zip', unboundedDest);
+  assert.equal(fs.readFileSync(unboundedDest).length, 200);
+});
+
+test('fetch-stack refuses with exit 4 when companion pinned listing differs while main matches', async t => {
+  const mainZip = makeZip(SAFE_ZIP);
+  const compZip = makeZip([{ name: 'lib/' }, { name: 'lib/extra.so', data: 'y' }]);
+  const mainPin = lib.listingDigest((await lib.listArchive(writeArchive(t, 'main-ref.zip', mainZip))).members);
+  const compPin = lib.listingDigest((await lib.listArchive(writeArchive(t, 'comp-ref.zip', compZip))).members);
+
+  const bad = withLinuxArchive(mainZip, 'main.zip');
+  const bBad = bad.stack.runtimes[0].builds.find(b => b.asset === 'main.zip');
+  bBad.listing = mainPin;
+  bBad.companion = {
+    asset: 'comp.zip',
+    bytes: compZip.length,
+    sha256: sha(compZip),
+    listing: { ...compPin, sha256: '0'.repeat(64) },
+  };
+  const sBad = setup(t, { stack: bad.stack, archives: { 'main.zip': mainZip, 'comp.zip': compZip } });
+  const rBad = await sBad.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(rBad.code, 4, rBad.out + rBad.err);
+  assert.match(rBad.err, /comp\.zip holds an unsafe member/);
+  assert.match(rBad.err, /listing digest differs/);
+  assert.match(rBad.err, /archive was removed and nothing was unpacked/);
+  assert.equal(sBad.unpack.length, 1);
+  assert.ok(sBad.unpack.every(u => !u.some(arg => arg.includes('comp.zip'))));
+  const rt = path.join(sBad.cwd, 'proj/media/runtimes/stable-diffusion-cpp/master-1117-0d71f96/main');
+  assert.equal(fs.existsSync(path.join(rt, 'comp.zip')), false);
+  assert.equal(fs.existsSync(path.join(rt, 'lib', 'extra.so')), false);
+  assert.doesNotMatch(rBad.err, LEAK);
+
+  const good = withLinuxArchive(mainZip, 'main.zip');
+  const bGood = good.stack.runtimes[0].builds.find(b => b.asset === 'main.zip');
+  bGood.listing = mainPin;
+  bGood.companion = {
+    asset: 'comp.zip',
+    bytes: compZip.length,
+    sha256: sha(compZip),
+    listing: compPin,
+  };
+  const sGood = setup(t, { stack: good.stack, archives: { 'main.zip': mainZip, 'comp.zip': compZip } });
+  const rGood = await sGood.fetch(['--entry', K, '--sheet', sheetPath('cpu-only-16'), '--runtime']);
+  assert.equal(rGood.code, 0, rGood.out + rGood.err);
+  assert.equal(sGood.unpack.length, 2);
+});
+
+test('collector reports size-match hash-mismatch, unpacks nothing, passes maxBytes, and encodes URL parts', async t => {
+  const root = useDir(t);
+  const safeZip = makeZip(SAFE_ZIP);
+  const stacksDir = makeTestStacks(path.join(root, 'stacks'), {
+    image: [{
+      id: 'rt-enc',
+      name: 'owner/enc',
+      tag: 'v1+rc1',
+      builds: [
+        { os: 'linux', arch: 'x64', backend: 'cpu', asset: 'app+cuda.zip', bytes: safeZip.length, sha256: safeZip.length > 0 ? '0'.repeat(64) : sha(safeZip) },
+        { os: 'windows', arch: 'x64', backend: 'cpu', asset: 'good+bin.zip', bytes: safeZip.length, sha256: sha(safeZip) },
+      ],
+    }],
+  });
+  const workDir = path.join(root, 'work');
+  const dlCalls = [];
+  const dirSnapshots = [];
+  const runDeps = {
+    download: async (url, dest, opts) => {
+      dlCalls.push({ url, opts });
+      fs.writeFileSync(dest, safeZip);
+    },
+    hashFile: file => lib.sha256File(file),
+    listArchive: file => {
+      dirSnapshots.push({ asset: path.basename(file), entries: fs.readdirSync(path.dirname(file)) });
+      return lib.listArchive(file);
+    },
+    stacksDir,
+  };
+  assert.equal('run' in runDeps, false);
+  const res = await collector.runCli(['--work', workDir], runDeps);
+  assert.equal(res.code, 1);
+  assert.deepEqual(dlCalls, [
+    { url: 'https://github.com/owner/enc/releases/download/v1%2Brc1/app%2Bcuda.zip', opts: { maxBytes: safeZip.length } },
+    { url: 'https://github.com/owner/enc/releases/download/v1%2Brc1/good%2Bbin.zip', opts: { maxBytes: safeZip.length } },
+  ]);
+  assert.deepEqual(dirSnapshots, [{ asset: 'good+bin.zip', entries: ['good+bin.zip'] }]);
+  const report = JSON.parse(res.out.split('\n\n')[0]);
+  assert.equal(report.archives[0].status, 'mismatch');
+  assert.deepEqual(report.archives[0].got, { bytes: safeZip.length, sha256: sha(safeZip) });
+  assert.equal(report.archives[1].status, 'listed');
+});
+
+test('collector treats cleanup failure as an error and stops unless --keep-going', async t => {
+  const root = useDir(t);
+  const safeZip = makeZip(SAFE_ZIP);
+  const stacksDir = makeTestStacks(path.join(root, 'stacks'), {
+    image: [{
+      id: 'rt-rm',
+      name: 'owner/rm',
+      tag: 'v1',
+      builds: [
+        { os: 'linux', arch: 'x64', backend: 'cpu', asset: 'one.zip', bytes: safeZip.length, sha256: sha(safeZip) },
+        { os: 'windows', arch: 'x64', backend: 'cpu', asset: 'two.zip', bytes: safeZip.length, sha256: sha(safeZip) },
+      ],
+    }],
+  });
+  const { deps } = fakeArchiveDeps({ 'one.zip': safeZip, 'two.zip': safeZip });
+  const failingRm = { ...deps, stacksDir, rmDir: () => { throw new Error('EBUSY'); } };
+
+  const resStop = await collector.runCli(['--work', path.join(root, 'w1')], failingRm);
+  assert.equal(resStop.code, 1);
+  const repStop = JSON.parse(resStop.out.split('\n\n')[0]);
+  assert.equal(repStop.archives.length, 1);
+  assert.equal(repStop.archives[0].status, 'error');
+  assert.equal(repStop.archives[0].reason, 'the downloaded archive could not be deleted');
+
+  const resKeep = await collector.runCli(['--work', path.join(root, 'w2'), '--keep-going'], failingRm);
+  assert.equal(resKeep.code, 1);
+  const repKeep = JSON.parse(resKeep.out.split('\n\n')[0]);
+  assert.equal(repKeep.archives.length, 2);
+  assert.equal(repKeep.archives[0].status, 'error');
+  assert.equal(repKeep.archives[1].status, 'error');
+});
+
+test('collector marks zero-member archive as refused while keeping its listing', async t => {
+  const root = useDir(t);
+  const emptyZip = makeZip([]);
+  const stacksDir = makeTestStacks(path.join(root, 'stacks'), {
+    image: [{
+      id: 'rt-empty',
+      name: 'owner/empty',
+      tag: 'v1',
+      builds: [{ os: 'linux', arch: 'x64', backend: 'cpu', asset: 'empty.zip', bytes: emptyZip.length, sha256: sha(emptyZip) }],
+    }],
+  });
+  const { deps } = fakeArchiveDeps({ 'empty.zip': emptyZip });
+  const res = await collector.runCli(['--work', path.join(root, 'work')], { ...deps, stacksDir });
+  assert.equal(res.code, 1);
+  const [jsonText, summary] = res.out.split('\n\n');
+  const rep = JSON.parse(jsonText);
+  assert.equal(rep.archives[0].status, 'listed');
+  assert.equal(rep.archives[0].listing.members, 0);
+  assert.equal(rep.archives[0].listing.links, 0);
+  assert.deepEqual(rep.archives[0].refusals, ['the archive has no members']);
+  assert.match(summary, /1 listed, 0 mismatched, 0 unlistable, 1 refused, 0 in error/);
+  assert.match(summary, /Refusal \(empty\.zip\): the archive has no members/);
+});
+
+test('collector work folder guards: marker, scoped cleanup, live/stale lock, and link refusal', async t => {
+  const root = useDir(t);
+  const safeZip = makeZip(SAFE_ZIP);
+  const stacksDir = makeTestStacks(path.join(root, 'stacks'), {
+    image: [{
+      id: 'rt-w',
+      name: 'owner/w',
+      tag: 'v1',
+      builds: [{ os: 'linux', arch: 'x64', backend: 'cpu', asset: 'a.zip', bytes: safeZip.length, sha256: sha(safeZip) }],
+    }],
+  });
+
+  // Unmarked existing folder with unrelated files -> refused, files kept
+  const unmarked = path.join(root, 'unmarked');
+  fs.mkdirSync(path.join(unmarked, 'x'), { recursive: true });
+  fs.writeFileSync(path.join(unmarked, 'backup.zip'), 'keep1');
+  fs.writeFileSync(path.join(unmarked, 'x', 'old.zip.part'), 'keep2');
+  const fUnmarked = fakeArchiveDeps({ 'a.zip': safeZip });
+  const rUnmarked = await collector.runCli(['--work', unmarked], { ...fUnmarked.deps, stacksDir });
+  assert.equal(rUnmarked.code, 2);
+  assert.match(rUnmarked.err, /not made by this script/);
+  assert.ok(!rUnmarked.err.includes(unmarked));
+  assert.equal(fUnmarked.downloaded.length, 0);
+  assert.equal(fs.readFileSync(path.join(unmarked, 'backup.zip'), 'utf8'), 'keep1');
+  assert.equal(fs.readFileSync(path.join(unmarked, 'x', 'old.zip.part'), 'utf8'), 'keep2');
+
+  // Marked folder keeps unrelated files and non-hex dirs, deletes only dl-<8hex> and .state.json.<8hex>.tmp
+  const marked = path.join(root, 'marked');
+  fs.mkdirSync(path.join(marked, 'dl-01234567'), { recursive: true });
+  fs.writeFileSync(path.join(marked, 'dl-01234567', 'old.zip'), 'x');
+  fs.mkdirSync(path.join(marked, 'dl-nothex'), { recursive: true });
+  fs.writeFileSync(path.join(marked, 'dl-nothex', 'keep.txt'), 'k');
+  fs.writeFileSync(path.join(marked, '.state.json.01234567.tmp'), 'tmp');
+  fs.writeFileSync(path.join(marked, 'photos.zip'), 'photos');
+  fs.writeFileSync(path.join(marked, '.agents-united-archive-listings'), `${collector.STATE_SCHEMA}\n`);
+
+  // Live lock refuses without touching lock or downloading
+  fs.writeFileSync(path.join(marked, 'run.lock'), `${process.pid}\n`);
+  const fLive = fakeArchiveDeps({ 'a.zip': safeZip });
+  const rLive = await collector.runCli(['--work', marked], { ...fLive.deps, stacksDir });
+  assert.equal(rLive.code, 2);
+  assert.match(rLive.err, /another run/);
+  assert.equal(fLive.downloaded.length, 0);
+  assert.equal(fs.existsSync(path.join(marked, 'run.lock')), true);
+
+  // Stale lock is taken over, cleaned up on finish, and unrelated files stay
+  let stalePid = 99999999;
+  for (let p = 99999999; p > 100000; p -= 137) {
+    try { process.kill(p, 0); } catch (e) { if (e?.code === 'ESRCH') { stalePid = p; break; } }
+  }
+  fs.writeFileSync(path.join(marked, 'run.lock'), `${stalePid}\n`);
+  const fStale = fakeArchiveDeps({ 'a.zip': safeZip });
+  const rStale = await collector.runCli(['--work', marked], { ...fStale.deps, stacksDir });
+  assert.equal(rStale.code, 0, rStale.err);
+  assert.equal(fs.existsSync(path.join(marked, 'run.lock')), false);
+  assert.equal(fs.existsSync(path.join(marked, 'dl-01234567')), false);
+  assert.equal(fs.existsSync(path.join(marked, '.state.json.01234567.tmp')), false);
+  assert.equal(fs.readFileSync(path.join(marked, 'photos.zip'), 'utf8'), 'photos');
+  assert.equal(fs.readFileSync(path.join(marked, 'dl-nothex', 'keep.txt'), 'utf8'), 'k');
+
+  // Lock is also removed on error (invalid state.json)
+  fs.writeFileSync(path.join(marked, 'state.json'), '{bad json');
+  const rBadState = await collector.runCli(['--work', marked], { ...fStale.deps, stacksDir });
+  assert.equal(rBadState.code, 2);
+  assert.equal(fs.existsSync(path.join(marked, 'run.lock')), false);
+
+  await t.test('work folder symbolic link or junction is refused', sub => {
+    const targetDir = path.join(root, 'link-target');
+    const linkWork = path.join(root, 'link-work');
+    fs.mkdirSync(targetDir, { recursive: true });
+    try {
+      fs.symlinkSync(targetDir, linkWork, process.platform === 'win32' ? 'junction' : 'dir');
+    } catch (error) {
+      if (error?.code === 'EPERM' || error?.code === 'EACCES') {
+        sub.skip('this system cannot create a directory link');
+        return;
+      }
+      throw error;
+    }
+    return collector.runCli(['--work', linkWork], { ...fStale.deps, stacksDir }).then(rLink => {
+      assert.equal(rLink.code, 2);
+      assert.match(rLink.err, /link/);
+      assert.ok(!rLink.err.includes(linkWork));
+      assert.ok(!rLink.err.includes(targetDir));
+    });
+  });
+});
+
+test('collector resume checks pin match and record shape, preserves identity fields, and cleans output', async t => {
+  const root = useDir(t);
+  const zip1 = makeZip(SAFE_ZIP);
+  const zip2 = makeZip([{ name: 'bin/' }, { name: 'bin/two', data: '2' }]);
+  const badZip = Buffer.from('not-a-zip');
+  const makeStacks = (bytesA, shaA) => makeTestStacks(path.join(root, `stacks-${shaA.slice(0, 6)}`), {
+    image: [{
+      id: 'rt-res',
+      name: 'owner/res',
+      tag: 'v1',
+      builds: [
+        { os: 'linux', arch: 'x64', backend: 'cpu', asset: 'a.zip', bytes: bytesA, sha256: shaA },
+        { os: 'windows', arch: 'x64', backend: 'cpu', asset: 'b.zip', bytes: zip2.length, sha256: sha(zip2) },
+        { os: 'macos', arch: 'arm64', backend: 'metal', asset: 'u.zip', bytes: badZip.length, sha256: sha(badZip) },
+      ],
+    }],
+  });
+  const workDir = path.join(root, 'work');
+  const f1 = fakeArchiveDeps({ 'a.zip': zip1, 'b.zip': zip2, 'u.zip': badZip });
+  const r1 = await collector.runCli(['--work', workDir], { ...f1.deps, stacksDir: makeStacks(zip1.length, sha(zip1)) });
+  assert.equal(r1.code, 1);
+  assert.equal(f1.downloaded.length, 3);
+
+  // Saved state records bytes and sha256
+  const saved1 = JSON.parse(fs.readFileSync(path.join(workDir, 'state.json'), 'utf8'));
+  assert.equal(saved1.results['owner/res@v1/a.zip'].bytes, zip1.length);
+  assert.equal(saved1.results['owner/res@v1/a.zip'].sha256, sha(zip1));
+
+  // Changed pin for a.zip triggers re-download; tampered b.zip record triggers re-download; u.zip with injected identity/control chars is reused safely
+  const zip1b = makeZip([{ name: 'bin/' }, { name: 'bin/new', data: 'changed' }]);
+  saved1.results['owner/res@v1/b.zip'] = { status: 'listed', bytes: zip2.length, sha256: sha(zip2) }; // missing listing
+  saved1.results['owner/res@v1/u.zip'] = {
+    status: 'unlistable',
+    bytes: badZip.length,
+    sha256: sha(badZip),
+    asset: 'evil.zip',
+    name: 'evil/repo',
+    reason: 'bad\x1b[31m\n/secret/path',
+  };
+  fs.writeFileSync(path.join(workDir, 'state.json'), JSON.stringify(saved1, null, 2));
+
+  const f2 = fakeArchiveDeps({ 'a.zip': zip1b, 'b.zip': zip2, 'u.zip': badZip });
+  const r2 = await collector.runCli(['--work', workDir], { ...f2.deps, stacksDir: makeStacks(zip1b.length, sha(zip1b)) });
+  assert.equal(r2.code, 1);
+  assert.deepEqual(f2.downloaded, [
+    'https://github.com/owner/res/releases/download/v1/a.zip',
+    'https://github.com/owner/res/releases/download/v1/b.zip',
+  ]);
+  const rep2 = JSON.parse(r2.out.split('\n\n')[0]);
+  const rowU = rep2.archives.find(x => x.asset === 'u.zip');
+  assert.ok(rowU);
+  assert.equal(rowU.name, 'owner/res');
+  assert.ok(!r2.out.includes('evil'));
+  assert.ok(!r2.out.includes('\x1b'));
+  assert.ok(!r2.out.includes('/secret/path'));
+
+  // Saved listed record with injected asset/refusal control chars keeps real identity and cleans refusal
+  const saved2 = JSON.parse(fs.readFileSync(path.join(workDir, 'state.json'), 'utf8'));
+  saved2.results['owner/res@v1/b.zip'].asset = 'evil-b.zip';
+  saved2.results['owner/res@v1/b.zip'].refusals = ['bad\x1b[31m\n/secret/b'];
+  fs.writeFileSync(path.join(workDir, 'state.json'), JSON.stringify(saved2, null, 2));
+  const f3 = fakeArchiveDeps({ 'a.zip': zip1b, 'b.zip': zip2, 'u.zip': badZip });
+  const r3 = await collector.runCli(['--work', workDir], { ...f3.deps, stacksDir: makeStacks(zip1b.length, sha(zip1b)) });
+  assert.equal(r3.code, 1);
+  assert.equal(f3.downloaded.length, 0);
+  const rep3 = JSON.parse(r3.out.split('\n\n')[0]);
+  assert.equal(rep3.archives.find(x => x.asset === 'b.zip')?.name, 'owner/res');
+  assert.ok(!r3.out.includes('evil-b.zip'));
+  assert.ok(!r3.out.includes('\x1b'));
+  assert.ok(!r3.out.includes('/secret/b'));
+});
+
+test('apply preserves untouched compact stacks byte-identical, refuses duplicate rows, skips malformed/unmatched rows without throwing, and cleans output', async t => {
+  const root = useDir(t);
+  const stacksDir = path.join(root, 'stacks');
+  fs.mkdirSync(stacksDir);
+  const image = readJson(IMAGE);
+  const compactOther = readJson(IMAGE);
+  compactOther.runtimes = compactOther.runtimes.filter(r => r.id === 'mflux');
+  compactOther.entries = [];
+  const compactRaw = JSON.stringify(compactOther);
+  fs.writeFileSync(path.join(stacksDir, 'image.json'), `${JSON.stringify(image, null, 2)}\n`);
+  fs.writeFileSync(path.join(stacksDir, 'other.json'), compactRaw);
+
+  const sd = image.runtimes[0];
+  const build0 = sd.builds[0];
+  const listing = { schema: lib.LISTING_SCHEMA, sha256: 'd'.repeat(64), members: 4, links: 0 };
+
+  // 1. Duplicate rows for the same name+tag+asset -> refused exit 2, nothing written
+  const dupReport = {
+    schema: 'creative-tech-triage-listing-report/1',
+    archives: [
+      { runtime: sd.id, name: sd.name, tag: sd.tag, asset: build0.asset, bytes: build0.bytes, sha256: build0.sha256, status: 'listed', listing, backslashNames: 0, refusals: [] },
+      { runtime: sd.id, name: sd.name, tag: sd.tag, asset: build0.asset, bytes: build0.bytes, sha256: build0.sha256, status: 'listed', listing, backslashNames: 0, refusals: [] },
+    ],
+  };
+  const dupFile = path.join(root, 'dup.json');
+  fs.writeFileSync(dupFile, JSON.stringify(dupReport));
+  const beforeImg = fs.readFileSync(path.join(stacksDir, 'image.json'), 'utf8');
+  const dupRes = await applier.runCli(['--report', dupFile], { stacksDir });
+  assert.equal(dupRes.code, 2);
+  assert.equal(fs.readFileSync(path.join(stacksDir, 'image.json'), 'utf8'), beforeImg);
+  assert.equal(fs.readFileSync(path.join(stacksDir, 'other.json'), 'utf8'), compactRaw);
+
+  // 2. Malformed rows (refusals: 'x', etc.), unmatched listed row, and control chars/paths in asset/reason -> never throw, skipped, exit 1, compact stack untouched
+  const mixedReport = {
+    schema: 'creative-tech-triage-listing-report/1',
+    archives: [
+      { runtime: sd.id, name: sd.name, tag: sd.tag, asset: build0.asset, bytes: build0.bytes, sha256: build0.sha256, status: 'listed', listing, backslashNames: 0, refusals: [] },
+      { runtime: sd.id, name: sd.name, tag: sd.tag, asset: sd.builds[1].asset, bytes: sd.builds[1].bytes, sha256: sd.builds[1].sha256, status: 'listed', listing, backslashNames: 0, refusals: 'x' },
+      null,
+      { runtime: sd.id, name: sd.name, tag: sd.tag, asset: 'bad\x1b[31m\n/etc/passwd', bytes: 'nope', sha256: 42, status: 'error', reason: 'boom\x1b[31m/home/u' },
+      { runtime: sd.id, name: 'owner/missing', tag: 'v9', asset: 'ghost.zip', bytes: 100, sha256: 'e'.repeat(64), status: 'listed', listing, backslashNames: 0, refusals: [] },
+    ],
+  };
+  const mixedFile = path.join(root, 'mixed.json');
+  fs.writeFileSync(mixedFile, JSON.stringify(mixedReport));
+  const mixedRes = await applier.runCli(['--report', mixedFile], { stacksDir });
+  assert.equal(mixedRes.code, 1, mixedRes.out + mixedRes.err);
+  assert.match(mixedRes.out, /1 listing\(s\) set across 1 stack file\(s\), 4 skipped/);
+  assert.match(mixedRes.out, /Skipped \(ghost\.zip\): no stack build has this archive/);
+  assert.ok(!mixedRes.out.includes('\x1b'));
+  assert.ok(!mixedRes.out.includes('/etc/passwd'));
+  assert.ok(!mixedRes.out.includes('/home/u'));
+  assert.equal(fs.readFileSync(path.join(stacksDir, 'other.json'), 'utf8'), compactRaw);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(stacksDir, 'image.json'), 'utf8')).runtimes[0].builds[0].listing, listing);
+});
+
+test('apply skips, and never throws on, a matching row whose sha256 or bytes have the wrong type', () => {
+  const stack = readJson(IMAGE);
+  const r = stack.runtimes[0];
+  const b = r.builds[0];
+  const listing = { schema: lib.LISTING_SCHEMA, sha256: 'd'.repeat(64), members: 2, links: 0 };
+  for (const odd of [{ sha256: 123 }, { bytes: String(b.bytes) }, { sha256: null }]) {
+    const row = { runtime: r.id, name: r.name, tag: r.tag, asset: b.asset, bytes: b.bytes, sha256: b.sha256, status: 'listed', listing, backslashNames: 0, refusals: [], ...odd };
+    const res = applier.apply(JSON.stringify({ schema: 'creative-tech-triage-listing-report/1', archives: [row], builds: [] }), [stack]);
+    assert.equal(res.error, undefined, JSON.stringify(odd));
+    assert.deepEqual(res.set, [], JSON.stringify(odd));
+    assert.equal(res.skipped.length, 1, JSON.stringify(odd));
+    assert.equal(res.stacks[0].runtimes[0].builds[0].listing, undefined);
+  }
 });

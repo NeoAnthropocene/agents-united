@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  LISTING_SCHEMA, fsDeps, isObject, parseArgv, parseJson, runMain, validateStack, writeAtomic,
+  LISTING_SCHEMA, cleanLabel, fsDeps, isObject, parseArgv, parseJson, runMain, validateStack, writeAtomic,
 } from '../registry/skills/creative-tech-triage/scripts/lib.mjs';
 
 export const REPORT_SCHEMA = 'creative-tech-triage-listing-report/1';
@@ -71,9 +71,20 @@ function setListingLast(target, listing) {
   target.listing = clean;
 }
 
+function rowProblem(a) {
+  if (typeof a.status !== 'string') return 'malformed row in report';
+  if (!Number.isSafeInteger(a.bytes) || a.bytes < 0) return 'malformed row in report';
+  if (typeof a.sha256 !== 'string') return 'malformed row in report';
+  if (a.runtime !== undefined && typeof a.runtime !== 'string') return 'malformed row in report';
+  if (a.backslashNames !== undefined && (!Number.isSafeInteger(a.backslashNames) || a.backslashNames < 0)) return 'malformed row in report';
+  if (a.reason !== undefined && typeof a.reason !== 'string') return 'malformed row in report';
+  return null;
+}
+
 function archiveSkipReason(a) {
   if (a.status !== 'listed') return `status is ${a.status}${a.reason ? ` (${a.reason})` : ''}`;
-  if (!Array.isArray(a.refusals) || a.refusals.length > 0) return `refused (${(a.refusals ?? ['unknown']).join('; ')})`;
+  if (!Array.isArray(a.refusals) || !a.refusals.every(r => typeof r === 'string')) return 'invalid refusals in report';
+  if (a.refusals.length > 0) return `refused (${a.refusals.join('; ')})`;
   if (!isValidReportListing(a.listing)) return 'invalid listing in report';
   return null;
 }
@@ -84,33 +95,42 @@ export function apply(reportText, stacks) {
   try {
     report = parseFirstJson(reportText);
   } catch {
-    return { error: 'the report is not valid JSON', stacks: null, set: [], skipped: [] };
+    return { error: 'the report is not valid JSON', stacks: null, set: [], skipped: [], changedIndices: [] };
   }
   if (!isObject(report) || report.schema !== REPORT_SCHEMA || !Array.isArray(report.archives)) {
-    return { error: `report schema must be ${REPORT_SCHEMA}`, stacks: null, set: [], skipped: [] };
+    return { error: `report schema must be ${REPORT_SCHEMA}`, stacks: null, set: [], skipped: [], changedIndices: [] };
   }
 
   const cloned = structuredClone(stacks);
   const byKey = new Map();
-  for (const a of report.archives) {
-    if (isObject(a) && typeof a.name === 'string' && typeof a.tag === 'string' && typeof a.asset === 'string') {
-      byKey.set(unitKey(a.name, a.tag, a.asset), a);
-    }
-  }
-
   const set = [];
   const skipped = [];
   const skippedSeen = new Set();
   const matchedKeys = new Set();
+  const touchedStacks = new Set();
   const addSkipped = (item, reason) => {
-    const sig = `${item.name}@${item.tag}/${item.asset}:${reason}`;
+    const sig = `${item.name ?? ''}@${item.tag ?? ''}/${item.asset ?? ''}:${reason}`;
     if (!skippedSeen.has(sig)) {
       skippedSeen.add(sig);
       skipped.push({ ...item, reason });
     }
   };
 
-  for (const stack of cloned) {
+  for (const a of report.archives) {
+    if (!isObject(a) || typeof a.name !== 'string' || typeof a.tag !== 'string' || typeof a.asset !== 'string') {
+      const asset = isObject(a) && typeof a.asset === 'string' && a.asset ? a.asset : 'unknown';
+      skipped.push({ modality: null, runtime: null, name: null, tag: null, asset, reason: 'malformed row in report' });
+      continue;
+    }
+    const key = unitKey(a.name, a.tag, a.asset);
+    if (byKey.has(key)) {
+      return { error: `duplicate row in report for ${cleanLabel(a.asset)}`, stacks: null, set: [], skipped: [], changedIndices: [] };
+    }
+    byKey.set(key, a);
+  }
+
+  for (let i = 0; i < cloned.length; i += 1) {
+    const stack = cloned[i];
     for (const runtime of stack?.runtimes ?? []) {
       for (const build of runtime?.builds ?? []) {
         if (!build || build.kind === 'pypi-wheel') continue;
@@ -120,8 +140,13 @@ export function apply(reportText, stacks) {
           const rec = byKey.get(key);
           if (!rec) continue;
           matchedKeys.add(key);
+          const badRow = rowProblem(rec);
+          if (badRow) {
+            addSkipped({ modality: stack.modality, runtime: runtime.id, name: runtime.name, tag: runtime.tag, asset: item.asset }, badRow);
+            continue;
+          }
           const itemSha = String(item.sha256 ?? '').toLowerCase();
-          const recSha = String(rec.sha256 ?? '').toLowerCase();
+          const recSha = rec.sha256.toLowerCase();
           if (rec.bytes !== item.bytes || recSha !== itemSha) {
             addSkipped({ modality: stack.modality, runtime: runtime.id, name: runtime.name, tag: runtime.tag, asset: item.asset }, 'bytes or sha256 differs from stack');
             continue;
@@ -132,6 +157,7 @@ export function apply(reportText, stacks) {
             continue;
           }
           setListingLast(item, rec.listing);
+          touchedStacks.add(i);
           set.push({ modality: stack.modality, runtime: runtime.id, name: runtime.name, tag: runtime.tag, asset: item.asset });
         }
       }
@@ -140,13 +166,11 @@ export function apply(reportText, stacks) {
 
   for (const [key, rec] of byKey.entries()) {
     if (matchedKeys.has(key)) continue;
-    const skipReason = archiveSkipReason(rec);
-    if (skipReason) {
-      addSkipped({ modality: null, runtime: rec.runtime ?? null, name: rec.name, tag: rec.tag, asset: rec.asset }, skipReason);
-    }
+    const skipReason = rowProblem(rec) ?? archiveSkipReason(rec) ?? 'no stack build has this archive';
+    addSkipped({ modality: null, runtime: typeof rec.runtime === 'string' ? rec.runtime : null, name: rec.name, tag: rec.tag, asset: rec.asset }, skipReason);
   }
 
-  return { stacks: cloned, set, skipped };
+  return { stacks: cloned, set, skipped, changedIndices: [...touchedStacks] };
 }
 
 /** CLI entry point; returns `{ code, out, err }` and prints nothing itself. */
@@ -179,8 +203,10 @@ export async function runCli(argv, deps = {}) {
   const res = apply(reportText, loaded.map(x => x.stack));
   if (res.error) return { code: 2, out: '', err: `${res.error}\n` };
 
+  const touched = new Set(res.changedIndices ?? []);
   const changed = [];
   for (let i = 0; i < loaded.length; i += 1) {
+    if (!touched.has(i)) continue;
     const nextStack = res.stacks[i];
     // Compared and written in the file's own line endings (a Windows checkout with core.autocrlf holds CRLF).
     const eol = loaded[i].raw.includes('\r\n') ? '\r\n' : '\n';
@@ -188,7 +214,7 @@ export async function runCli(argv, deps = {}) {
     if (nextText !== loaded[i].raw) {
       const errors = validateStack(nextStack);
       if (errors.length) {
-        return { code: 2, out: '', err: `updated stack ${loaded[i].name} is invalid: ${errors.slice(0, 5).join('; ')}\n` };
+        return { code: 2, out: '', err: `updated stack ${cleanLabel(loaded[i].name)} is invalid: ${errors.slice(0, 5).map(e => cleanLabel(e)).join('; ')}\n` };
       }
       changed.push({ file: loaded[i].file, name: loaded[i].name, text: nextText });
     }
@@ -200,7 +226,7 @@ export async function runCli(argv, deps = {}) {
 
   const lines = [
     `${opts.check ? 'Check' : 'Applied'}: ${res.set.length} listing(s) set across ${changed.length} stack file(s), ${res.skipped.length} skipped`,
-    ...res.skipped.map(s => `Skipped (${s.asset}): ${s.reason}`),
+    ...res.skipped.map(s => `Skipped (${cleanLabel(s.asset ?? 'unknown')}): ${cleanLabel(s.reason)}`),
   ];
   return { code: res.skipped.length ? 1 : 0, out: `${lines.join('\n')}\n`, err: '' };
 }

@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -1347,7 +1347,9 @@ function listZip(file) {
         let data = null;
         try { data = method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: 4096 }) : null; } catch { data = null; }
         if (!data) return refuse(name, 'link stored in an unknown way');
-        members.push({ name, type, size: central.size, linkname: data.toString('utf8') });
+        const target = decodeUtf8Strict(data);
+        if (!target.ok) return refuse(name, 'link whose target is not valid text');
+        members.push({ name, type, size: central.size, linkname: target.text });
       } else members.push({ name, type, size: central.size });
       at += 46 + nameLen + extraLen + commentLen;
     }
@@ -1360,10 +1362,26 @@ function listZip(file) {
 
 const TAR_TYPES = { '0': 'file', '\0': 'file', '': 'file', '7': 'file', '5': 'dir', '1': 'hard link', '2': 'symbolic link', '3': 'character device', '4': 'block device', '6': 'fifo' };
 
-function tarString(buf, start, len) {
+const UTF8_FATAL = new TextDecoder('utf-8', { fatal: true });
+
+function decodeUtf8Strict(buf) {
+  try { return { ok: true, text: UTF8_FATAL.decode(buf) }; } catch { return { ok: false, text: buf.toString('utf8') }; }
+}
+
+function tarBytes(buf, start, len) {
   const s = buf.subarray(start, start + len);
   const end = s.indexOf(0);
-  return s.subarray(0, end < 0 ? s.length : end).toString('utf8');
+  return s.subarray(0, end < 0 ? s.length : end);
+}
+
+function trimTrailingNul(buf) {
+  let end = buf.length;
+  while (end > 0 && buf[end - 1] === 0) end -= 1;
+  return buf.subarray(0, end);
+}
+
+function tarString(buf, start, len) {
+  return tarBytes(buf, start, len).toString('utf8');
 }
 
 /** The size field: octal, or base-256 when the high bit is set; NaN when it cannot be read. */
@@ -1388,7 +1406,8 @@ const PAX_NAME_MESSAGE = 'it uses GNU sparse storage or a pax key that would nam
 
 /** Pax records by byte offsets (lengths count UTF-8 bytes); null when a record is malformed. */
 function paxRecords(buf) {
-  const out = {};
+  const values = {};
+  const raw = {};
   let at = 0;
   while (at < buf.length) {
     const space = buf.indexOf(0x20, at);
@@ -1397,13 +1416,16 @@ function paxRecords(buf) {
     if (!/^\d+$/.test(lenText)) return null;
     const len = Number(lenText);
     if (len <= space - at + 1 || at + len > buf.length || buf[at + len - 1] !== 0x0a) return null;
-    const rec = buf.subarray(space + 1, at + len - 1).toString('utf8');
-    const eq = rec.indexOf('=');
+    const recBuf = buf.subarray(space + 1, at + len - 1);
+    const eq = recBuf.indexOf(0x3d);
     if (eq <= 0) return null;
-    out[rec.slice(0, eq)] = rec.slice(eq + 1);
+    const key = recBuf.subarray(0, eq).toString('utf8');
+    const valBuf = recBuf.subarray(eq + 1);
+    values[key] = valBuf.toString('utf8');
+    raw[key] = valBuf;
     at += len;
   }
-  return out;
+  return { values, raw };
 }
 
 /**
@@ -1447,12 +1469,26 @@ async function listTarGz(file) {
       return;
     }
     const posix = header.subarray(257, 263).equals(Buffer.from('ustar\0', 'latin1'));
-    const prefix = posix ? tarString(header, 345, 155) : '';
-    const base = tarString(header, 0, 100);
-    const name = next.path ?? (prefix ? `${prefix}/${base}` : base);
-    const member = { name, type: TAR_TYPES[type] ?? `member of type ${type}`, size };
-    if (type === '1' || type === '2') member.linkname = next.linkname ?? tarString(header, 157, 100);
-    members.push(member);
+    let nameOk;
+    let name;
+    if (next.path !== undefined) {
+      nameOk = next.path.ok;
+      name = next.path.text;
+    } else {
+      const prefixRes = posix ? decodeUtf8Strict(tarBytes(header, 345, 155)) : { ok: true, text: '' };
+      const baseRes = decodeUtf8Strict(tarBytes(header, 0, 100));
+      nameOk = prefixRes.ok && baseRes.ok;
+      name = prefixRes.text ? `${prefixRes.text}/${baseRes.text}` : baseRes.text;
+    }
+    if (!nameOk) {
+      members.push({ name, type: 'member whose name is not valid text', size });
+    } else if (type === '1' || type === '2') {
+      const linkRes = next.linkname ?? decodeUtf8Strict(tarBytes(header, 157, 100));
+      if (!linkRes.ok) members.push({ name, type: 'link whose target is not valid text', size });
+      else members.push({ name, type: TAR_TYPES[type], size, linkname: linkRes.text });
+    } else {
+      members.push({ name, type: TAR_TYPES[type] ?? `member of type ${type}`, size });
+    }
     next = {};
     seen.clear();
     skip = blocks;
@@ -1475,20 +1511,20 @@ async function listTarGz(file) {
           const rec = paxRecords(data);
           if (!rec) { broken = 'it is not a readable tar (a malformed pax header)'; return; }
           if (collect.type === 'g') {
-            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
-            if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
+            if (Object.keys(rec.values).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
+            if (['path', 'linkpath', 'size'].some(k => Object.hasOwn(rec.values, k))) { broken = 'it sets a path, a link path or a size for every member (a pax global header)'; return; }
           } else {
-            if (Object.keys(rec).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
-            if (rec.path !== undefined) next.path = rec.path;
-            if (rec.linkpath !== undefined) next.linkname = rec.linkpath;
-            if (rec.size !== undefined) {
-              if (!/^\d+$/.test(rec.size)) { broken = 'it is not a readable tar (a pax size cannot be read)'; return; }
-              next.size = Number(rec.size);
+            if (Object.keys(rec.values).some(paxNameKey)) { broken = PAX_NAME_MESSAGE; return; }
+            if (rec.raw.path !== undefined) next.path = decodeUtf8Strict(rec.raw.path);
+            if (rec.raw.linkpath !== undefined) next.linkname = decodeUtf8Strict(rec.raw.linkpath);
+            if (rec.values.size !== undefined) {
+              if (!/^\d+$/.test(rec.values.size)) { broken = 'it is not a readable tar (a pax size cannot be read)'; return; }
+              next.size = Number(rec.values.size);
             }
           }
         }
-        if (collect.type === 'L') next.path = data.toString('utf8').replace(/\0+$/, '');
-        if (collect.type === 'K') next.linkname = data.toString('utf8').replace(/\0+$/, '');
+        if (collect.type === 'L') next.path = decodeUtf8Strict(trimTrailingNul(data));
+        if (collect.type === 'K') next.linkname = decodeUtf8Strict(trimTrailingNul(data));
         collect = null;
         continue;
       }
@@ -1692,7 +1728,7 @@ function allowedDownloadUrl(raw, base) {
  * address and every hop must be https on DOWNLOAD_HOSTS, at most MAX_REDIRECTS hops, and a refused hop is never requested.
  */
 export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30 * 60 * 1000) {
-  return async (url, dest, { timeoutMs = defaultTimeoutMs } = {}) => {
+  return async (url, dest, { timeoutMs = defaultTimeoutMs, maxBytes } = {}) => {
     try {
       const signal = AbortSignal.timeout(timeoutMs);
       let current = allowedDownloadUrl(url);
@@ -1707,7 +1743,22 @@ export function makeDownloader(fetchFn = globalThis.fetch, defaultTimeoutMs = 30
         current = allowedDownloadUrl(location, current);
       }
       if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
-      await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
+      if (typeof maxBytes === 'number') {
+        if (!Number.isFinite(maxBytes) || maxBytes < 0) {
+          throw new Error('download refused (more bytes than the pin)');
+        }
+        let seen = 0;
+        const limiter = new Transform({
+          transform(chunk, _enc, cb) {
+            seen += chunk.length;
+            if (seen > maxBytes) { cb(new Error('download refused (more bytes than the pin)')); return; }
+            cb(null, chunk);
+          },
+        });
+        await pipeline(Readable.fromWeb(res.body), limiter, fs.createWriteStream(dest, { flags: 'wx' }));
+      } else {
+        await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(dest, { flags: 'wx' }));
+      }
     } catch (error) {
       try { fs.unlinkSync(dest); } catch { /* not created or already gone */ }
       throw error;
