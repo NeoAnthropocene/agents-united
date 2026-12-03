@@ -11,6 +11,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
     'tests/skill-scripts/creative-tech-triage-sound.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-image.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-video.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-ltx.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-hardening.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-3d.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-makers.cases.mjs',

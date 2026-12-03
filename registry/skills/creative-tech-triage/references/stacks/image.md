@@ -1,7 +1,7 @@
 <!-- creative-tech-triage generated: do not edit; run node scripts/triage.mjs page references/stacks/image.json -->
 # image stack
 
-Read on 2026-11-30. Every route is unverified until a pilot on a machine class is recorded.
+Read on 2026-12-01. Every route is unverified until a pilot on a machine class is recorded.
 
 ## Runtimes
 
@@ -118,11 +118,17 @@ Evidence: verified-listing. Pilots: none (unverified).
 ## Image helpers
 
 Background removal: BiRefNet. See the helper card for use.
-No upscaler is offered.
+A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.
 
 - **BiRefNet** (ZhengPeng7/BiRefNet, e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4, read 2026-11-30).
-- **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). Held: The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.
-- **SeedVR2 through mflux** (ByteDance-Seed/SeedVR2-3B, 37255ff8cccfb01071b87f635a5948ca8d53117c, read 2026-12-01). Held: mflux uses a conversion outside the approved sources. The maker provides only pickle weights and embeddings.
+- **Real-ESRGAN-ncnn-vulkan** (xinntao/Real-ESRGAN-ncnn-vulkan, v0.2.0, read 2026-12-01). stable-diffusion.cpp lane. Held: GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.
+- **SeedVR2 7B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 7B FP8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 3B FP16** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.28.0 or newer.
+- **Kandinsky ImageSR 2.0 INT8 ConvRot** (kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot, 3d159c9842944eb509e954cc718c5ec83f88df15, read 2026-12-01). ComfyUI lane. Floor: ComfyUI version 0.47.0 or newer.
+- **SeedVR2 3B INT8 ConvRot** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
+- **SeedVR2 7B Sharp INT8** (Comfy-Org/SeedVR2, a31b4bb015e3c4c5e0f518cfbe071c808e3929ce, read 2026-12-01). stable-diffusion.cpp lane.
 
 ## Notes
 

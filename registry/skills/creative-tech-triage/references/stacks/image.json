@@ -1,7 +1,7 @@
 {
   "schema": "creative-tech-triage-stack/1",
   "modality": "image",
-  "readOn": "2026-11-30",
+  "readOn": "2026-12-01",
   "hubVersion": "2.4.0",
   "runtimes": [
     {
@@ -672,7 +672,7 @@
       "source": "xinntao/Real-ESRGAN-ncnn-vulkan",
       "revision": "v0.2.0",
       "readOn": "2026-12-01",
-      "holdReason": "The April 2022 release exceeds the pin-age gate for this helper and GitHub lists no SHA-256 for its archives.",
+      "holdReason": "GitHub lists no SHA-256 for the archives of the April 2022 release, so none can be recorded without a download.",
       "files": [
         {
           "path": "realesrgan-ncnn-vulkan-v0.2.0-macos.zip",
@@ -686,17 +686,189 @@
           "path": "realesrgan-ncnn-vulkan-v0.2.0-windows.zip",
           "bytes": 2159606
         }
+      ],
+      "lane": "stable-diffusion-cpp"
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 7B FP16",
+      "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_7b_fp16.safetensors",
+          "bytes": 16480583960,
+          "sha256": "2742ca6fee63bc5cc1773f426dd4b07b78cad27f51c9ea5cd42b035e6b592252"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
       ]
     },
     {
       "task": "upscaling",
-      "label": "SeedVR2 through mflux",
-      "status": "held",
-      "source": "ByteDance-Seed/SeedVR2-3B",
-      "revision": "37255ff8cccfb01071b87f635a5948ca8d53117c",
+      "label": "SeedVR2 7B FP8",
+      "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
       "readOn": "2026-12-01",
-      "holdReason": "mflux uses a conversion outside the approved sources. The maker provides only pickle weights and embeddings.",
-      "files": []
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_7b_fp8_e4m3fn.safetensors",
+          "bytes": 8240979248,
+          "sha256": "5065e77d647dd553d9090a81e20d6de590d931a61df79d785e008433926ee418"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 3B FP16",
+      "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_3b_fp16.safetensors",
+          "bytes": 6784268336,
+          "sha256": "98669fd2c06df5eca88baf68cd5c478775c8e61fc110e598c52b350145ea2660"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 3B INT8 ConvRot",
+      "lane": "comfyui",
+      "minComfyui": ">=0.28.0",
+      "minComfyuiReason": "built-in SeedVR2 requires ComfyUI version 0.28.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+          "bytes": 3458259704,
+          "sha256": "c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "Kandinsky ImageSR 2.0 INT8 ConvRot",
+      "lane": "comfyui",
+      "minComfyui": ">=0.47.0",
+      "minComfyuiReason": "requires Comfy Kitchen version 0.2.42 or newer, ComfyUI version 0.47.0 or newer",
+      "status": "candidate",
+      "source": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
+      "revision": "3d159c9842944eb509e954cc718c5ec83f88df15",
+      "readOn": "2026-12-01",
+      "minCudaGiB": 8,
+      "files": [
+        {
+          "path": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+          "bytes": 4002479920,
+          "sha256": "0235bdb16fa3c6c1169975b247f70f52127ceecae76b58399955a2172ddaf084"
+        },
+        {
+          "path": "model_index.json",
+          "bytes": 477,
+          "sha256": "30b0f0c5820935680b243b3b1e388cc57db06f2cfa2d41f091ebcb99b29bbab7",
+          "source": "kandinskylab/Kandinsky-ImageSR-2.0",
+          "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        },
+        {
+          "path": "transformer/config.json",
+          "bytes": 737,
+          "sha256": "6ea93df1a9e2279ca858862bbe1b03b1c3fa4568c1c26961022005b0b550bf9f",
+          "source": "kandinskylab/Kandinsky-ImageSR-2.0",
+          "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        },
+        {
+          "path": "vae/config.json",
+          "bytes": 824,
+          "sha256": "d37d708148a6d63f00080f2e9ab67904de8a52cb75b2601b1ca9dbd3674850a1",
+          "source": "kandinskylab/Kandinsky-ImageSR-2.0",
+          "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.safetensors",
+          "bytes": 167666902,
+          "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
+          "source": "kandinskylab/Kandinsky-ImageSR-2.0",
+          "revision": "2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 3B INT8 ConvRot",
+      "lane": "stable-diffusion-cpp",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
+          "bytes": 3458259704,
+          "sha256": "c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
+    },
+    {
+      "task": "upscaling",
+      "label": "SeedVR2 7B Sharp INT8",
+      "lane": "stable-diffusion-cpp",
+      "status": "candidate",
+      "source": "Comfy-Org/SeedVR2",
+      "revision": "a31b4bb015e3c4c5e0f518cfbe071c808e3929ce",
+      "readOn": "2026-12-01",
+      "files": [
+        {
+          "path": "diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors",
+          "bytes": 8334897976,
+          "sha256": "db48be2f1cc7e36b01a2aa529810f5d9c6a971edd29be225cf1b0eb18d51c366"
+        },
+        {
+          "path": "vae/seedvr2_ema_vae_fp16.safetensors",
+          "bytes": 501324814,
+          "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
+        }
+      ]
     }
   ]
 }
