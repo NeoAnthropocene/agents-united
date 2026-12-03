@@ -464,3 +464,17 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **What went wrong:** a worker read the bytes of three small Kandinsky config files to hash them, without permission; briefs now forbid it and the rows are kept. Codex ran out of its 5-hour window several times; Gemini on Antigravity took over builds and fixes.
   - **Gate:** the full suite, the addon matrix, `hostlib:verify` and repo-doctor ran on `4b6a3402`; after the `ae1ba0fa` merge and the review fixes, typecheck, every triage case file (562, Windows and WSL), the focused vitest files, `tested-pins --check` and the four page checks ran on the PR tip.
   - **Unverified:** nothing was downloaded, installed or run; no minimum ComfyUI core version is established for LTX-2.5; every fit and speed figure is a heuristic.
+- **2026-12-03. KEY-5 batch 3 done.** Base: `dev` at `5be99473`.
+  - **One Skill path-scoped:** `ci-cd-pipeline-automation`. Its globs are the GitHub Actions workflow files and GitLab CI's default `.gitlab-ci.yml` at the root, plus Dockerfiles (`Dockerfile`, `Dockerfile.*`, `*.Dockerfile`) at the root or in any folder. Frontmatter only; the body is byte-identical. ADR 0087 gains the batch 3 line.
+  - **No other Skill qualified.** `telemetry-monitoring`, `database-design`, `rag-vector-pipeline`, `vector-database-design`, `mobile-platform-offline-validate` and `vercel-deploy-best-practices` tell the reader to change application code, so honest globs would match application source. The Skills batch 2 left out stay out. The batch is not padded.
+  - **Listing cost with no matching file** (description characters of the Skills a Host lists, without `user-only` Skills; the same method as batch 2):
+    - `devops-engineering`: 3,012 to 2,900;
+    - `sysops-sre`: 4,259 to 4,147, and `full`: 62,192 to 62,080, which also hold the Skill;
+    - `mobile-development` (3,228), `frontend-engineering` (6,698) and `backend-distributed-systems` (3,518): unchanged.
+  - **Projection:** every registry Skill (233) was rendered for Claude Code, for Cline and Antigravity, and as the Codex copy, before and after. 696 of the 699 outputs are byte-identical; the three that differ are this Skill's, by the new keys only.
+  - **Review:** Codex (GPT-6.2 Sol, medium, read-only), cross-host from the Gemini builder. One should-fix was declined: `Dockerfile.*` also matches a file such as `Dockerfile.ts`, but no ordinary source file has that name, and dropping the glob would leave `Dockerfile.prod` uncovered. Two wording nits were fixed.
+  - **Gate:**
+    - typecheck, `hostlib:verify`, `tested-pins.mjs --check` (174) and the repository check passed, and the four pages are current.
+    - The full suite had 16,591 passed and 16 failed in 12 files, while other teams ran test files on the same machine. Eleven files failed on load timeouts or a temporary folder that would not delete, and each passed when run alone, one after another (`system-specs`, the six `agent-factory` package, launcher and lifecycle files, `contract-check`, `host-sections`, `session-guard-scope`). The twelfth is `claude-launcher.test.ts:287`, which fails under `.claude/worktrees`.
+    - The addon matrix (317) had one 5-second timeout on its second run (`qa-automation` B2), and that case passes alone.
+  - **Unverified:** whether any Host holds a scoped Skill back from its start-of-session listing.
