@@ -40,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   archiveProblem, isPickle, isAllowedPickle, PICKLE_EXCEPTION, PIP_NAME, PIP_VERSION, GIB, HEX40, HEX64, LARGE_DOWNLOAD_BYTES, cleanLabel, deriveMachine, entryLicences, isInside, isValidDate, loadSheet, loadStack,
-  nearestRealpath, parseArgv, parseJson, planWrite, resolveCommand, round2, runMain, writeAtomic,
+  lockArch, lockCandidates, nearestRealpath, parseArgv, parseJson, parseLockId, planWrite, resolveCommand, round2, runMain, writeAtomic,
 } from './lib.mjs';
 import { DISK_FACTOR, conversionBytes, convertedBytes, pickEntry3d, pythonBuildBytes, validate3dEntry } from './fit-3d.mjs';
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
@@ -460,7 +460,13 @@ async function runInner(argv, deps, state) {
   } else if (machine) {
     const pick = pickEntry3d(machine, runtime, entry);
     if (pick.verdict === 'unknown') return refuse(`${cleanLabel(entry.id)}: memory is unknown`);
-    if (!pick.pkg) return refuse(pick.reason === 'disk' ? 'free disk is below what the conversion needs at its peak' : `${cleanLabel(entry.id)} does not fit this computer (${pick.reason})`);
+    if (!pick.pkg) {
+      if (pythonTier) {
+        const fallback = stack.entries.find(e => e.id === entry.python.build.fallback)?.label ?? 'trellis.cpp';
+        return refuse('not offered here: ' + pick.reason + (entry.python.build.fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY);
+      }
+      return refuse(pick.reason === 'disk' ? 'free disk is below what the conversion needs at its peak' : `${cleanLabel(entry.id)} does not fit this computer (${pick.reason})`);
+    }
     pkg = pick.pkg;
   } else pkg = entry.packages[0];
   const problems = pythonTier ? [] : convertProblems(entry, pkg, runtime);
@@ -1144,27 +1150,102 @@ mesh.export(output)
 `,
 });
 
-export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id) {
+export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null) {
   return sha256Text(canonical({ id: entry.id, maker: entry.maker, makers: entry.makers, packages: entry.packages, python: entry.python,
-    device, toolchain, runnerHash, packageId }));
+    device, lockId, cudaToolkit: cudaToolkit ? { dir: cudaToolkit.dir, version: cudaToolkit.version } : null, toolchain, runnerHash, packageId }));
 }
 
-function pythonTools(deps, p, uv) {
+const joinToolkit = (dir, ...parts) => (/^[A-Za-z]:/.test(dir) || dir.includes('\\') ? path.win32.join(dir, ...parts) : path.posix.join(dir, ...parts));
+
+function parseCudaVersionText(text) {
+  const match = /^(\d+)\.(\d+)(?:\.(\d+))?(?:\.\d+)*$/.exec(String(text ?? '').trim());
+  if (!match) return null;
+  return { version: match[0], major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3] ?? 0) };
+}
+
+function readToolkitVersion(deps, dir, envName) {
+  const raw = deps.readText(joinToolkit(dir, 'version.json'));
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    try {
+      const parsed = parseJson(raw);
+      const ver = parseCudaVersionText(parsed?.cuda?.version);
+      if (ver) return ver;
+    } catch { /* fall back to the variable name when version.json cannot be parsed */ }
+  }
+  const envMatch = /^CUDA_PATH_V(\d+)_(\d+)$/i.exec(envName);
+  if (envMatch) {
+    const major = Number(envMatch[1]), minor = Number(envMatch[2]);
+    return { version: `${major}.${minor}`, major, minor, patch: 0 };
+  }
+  return null;
+}
+
+/** Discover CUDA toolkits from CUDA_HOME, CUDA_PATH, and on Windows CUDA_PATH_V<major>_<minor>. */
+export function discoverCudaToolkits(deps) {
+  const win = deps.platform === 'win32';
+  const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
+  const env = deps.env ?? {};
+  const keys = Object.keys(env).filter(k => (win
+    ? /^(?:CUDA_HOME|CUDA_PATH|CUDA_PATH_V\d+_\d+)$/i.test(k)
+    : k === 'CUDA_HOME' || k === 'CUDA_PATH'));
+  const seen = new Set();
+  const toolkits = [];
+  for (const key of keys) {
+    const dir = env[key];
+    if (typeof dir !== 'string' || !dir || !isAbs(dir)) continue;
+    if (!deps.isDir?.(dir)) continue;
+    const binDir = joinToolkit(dir, 'bin');
+    const nvcc = joinToolkit(binDir, win ? 'nvcc.exe' : 'nvcc');
+    if (!deps.isFile?.(nvcc)) continue;
+    const ver = readToolkitVersion(deps, dir, key);
+    if (!ver) continue;
+    const norm = win ? path.win32.normalize(dir).replace(/[\\/]+$/, '').toLowerCase() : path.posix.normalize(dir).replace(/\/+$/, '');
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    toolkits.push({ dir, binDir, ...ver });
+  }
+  return toolkits;
+}
+
+function selectPythonLock(deps, p, machine, device) {
+  const candidates = lockCandidates(p.requirements, machine, device);
+  if (!candidates.length) {
+    return { error: 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device };
+  }
+  if (device !== 'cuda' || !p.build.needs.includes('cuda-toolkit')) {
+    return { lockId: candidates[0], toolkit: null };
+  }
+  const toolkits = discoverCudaToolkits(deps);
+  const compareTk = (a, b) => (b.minor - a.minor) || (b.patch - a.patch) || (b.version < a.version ? -1 : b.version > a.version ? 1 : 0);
+  for (const lockId of candidates) {
+    const { cudaMajor } = parseLockId(lockId);
+    const matching = toolkits.filter(tk => tk.major === cudaMajor).sort(compareTk);
+    if (matching.length) return { lockId, toolkit: matching[0] };
+  }
+  const majors = unique(candidates.map(id => parseLockId(id).cudaMajor));
+  const majorsText = majors.length < 2 ? String(majors[0]) : `${majors.slice(0, -1).join(', ')} or ${majors.at(-1)}`;
+  const found = unique(toolkits.map(tk => tk.version));
+  return { error: `needs a CUDA ${majorsText} toolkit; found ${found.length ? found.join(', ') : 'none'}` };
+}
+
+function pythonTools(deps, p, uv, toolkit = null) {
+  const win = deps.platform === 'win32';
+  const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
+  const baseName = win ? path.win32.basename : path.posix.basename;
   const paths = {}, names = [], bound = [];
   const find = (kind, choices) => {
     const found = choices.map(name => kind === 'uv' ? uv : deps.resolve(name)).find(Boolean);
     if (!found) return kind + ' was not found on PATH';
     if (/\.(cmd|bat)$/i.test(found)) return kind + ' resolved to a batch shim';
-    const name = path.win32.basename(found);
-    if (!path.isAbsolute(found) || !/^[\w.+-]+$/.test(name)) return kind + ' did not resolve to a plain executable';
+    const name = baseName(found);
+    if (!isAbs(found) || !/^[\w.+-]+$/.test(name)) return kind + ' did not resolve to a plain executable';
     paths[kind] = found;
     names.push({ kind, name });
     bound.push({ kind, path: found });
     return null;
   };
-  const needed = [['uv', ['uv']], ['compiler', deps.platform === 'win32' ? ['cl'] : ['cc', 'gcc', 'clang']]];
+  const needed = [['uv', ['uv']], ['compiler', win ? ['cl'] : ['cc', 'gcc', 'clang']]];
   if (p.build.needs.includes('cmake')) needed.push(['cmake', ['cmake']]);
-  if (p.build.needs.includes('cuda-toolkit')) needed.push(['nvcc', ['nvcc']]);
   if (p.build.source.kind === 'sdist') needed.push(['tar', ['tar']]);
   for (const [kind, choices] of needed) {
     const error = find(kind, choices);
@@ -1172,13 +1253,16 @@ function pythonTools(deps, p, uv) {
   }
   const buildEnv = {};
   const envKeys = ['INCLUDE', 'LIB', 'LIBPATH'];
-  if (deps.platform === 'win32') envKeys.push('ProgramFiles(x86)');
-  if (p.build.needs.includes('cuda-toolkit')) envKeys.push('CUDA_HOME', 'CUDA_PATH');
+  if (win) envKeys.push('ProgramFiles(x86)');
   for (const key of envKeys) {
-    const k = deps.platform === 'win32' ? Object.keys(deps.env).find(k => k.toUpperCase() === key.toUpperCase()) : key;
+    const k = win ? Object.keys(deps.env).find(k => k.toUpperCase() === key.toUpperCase()) : key;
     if (typeof deps.env[k] === 'string') buildEnv[key] = deps.env[k];
   }
-  if (paths.nvcc && ![buildEnv.CUDA_HOME, buildEnv.CUDA_PATH].some(v => v && path.isAbsolute(v) && deps.isDir(v))) return { error: 'nvcc needs an existing CUDA_HOME or CUDA_PATH folder' };
+  if (toolkit) {
+    buildEnv.CUDA_HOME = toolkit.dir;
+    buildEnv.CUDA_PATH = toolkit.dir;
+    names.push({ kind: 'cuda-toolkit', version: toolkit.version });
+  }
   return { paths, names, bound, buildEnv };
 }
 
@@ -1220,23 +1304,30 @@ async function pythonMode(ctx) {
   const fit = machine ? pickEntry3d(machine, runtime, { ...entry, packages: [pkg] }) : null;
   if (fit && !fit.pkg) return unavailable(fit.reason);
   const device = fit?.device ?? (p.devices.includes('cpu') ? 'cpu' : p.devices[0]);
-  const tools = pythonTools(deps, p, uvPath);
+  const lockSelection = selectPythonLock(deps, p, machine, device);
+  if (lockSelection.error) return unavailable(lockSelection.error);
+  const { lockId, toolkit } = lockSelection;
+  const reqLock = p.requirements[lockId], buildLock = p.buildRequirements[lockId];
+  const tools = pythonTools(deps, p, uvPath, toolkit);
   if (tools.error) return unavailable(tools.error);
+  const win = deps.platform === 'win32';
+  const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
+  const baseName = win ? path.win32.basename : path.posix.basename;
+  const pySpec = '==' + reqLock.python + '.*';
   const inspectEnv = { ...allowedEnv(deps.env, deps.platform), UV_NO_CONFIG: '1', UV_PYTHON_DOWNLOADS: 'never', UV_OFFLINE: '1', UV_NO_CACHE: '1' };
   const inspect = { timeoutMs: 30000, env: inspectEnv };
-  const found = await deps.runEnv(uvPath, ['python', 'find', '--no-config', p.requires], inspect);
+  const found = await deps.runEnv(uvPath, ['python', 'find', '--no-config', pySpec], inspect);
   const interpreter = found?.stdout?.trim();
-  if (!ranOk(found) || !interpreter || !path.isAbsolute(interpreter) || /[\r\n\0]|\.(cmd|bat)$/i.test(interpreter)) {
-    const version = p.requires.match(/\d+(?:\.\d+)*/)?.[0];
-    return unavailable('needs Python ' + p.requires + ': uv python install ' + version + ' is a shown step with its own go-ahead');
+  if (!ranOk(found) || !interpreter || !isAbs(interpreter) || /[\r\n\0]|\.(cmd|bat)$/i.test(interpreter)) {
+    return unavailable('needs Python ' + pySpec + ': uv python install ' + reqLock.python + ' is a shown step with its own go-ahead');
   }
   const versionResult = await deps.runEnv(interpreter, ['-I', '-S', '--version'], inspect);
   const version = /^Python (\d+(?:\.\d+)+(?:[a-z0-9]+)?)$/i.exec(versionResult?.stdout?.trim())?.[1];
   if (!ranOk(versionResult) || !version) return unavailable('could not read the selected Python version');
-  tools.names.push({ kind: 'python', name: path.win32.basename(interpreter) });
+  tools.names.push({ kind: 'python', name: baseName(interpreter) });
   tools.bound.push({ kind: 'python', path: interpreter, version });
   const runner = PYTHON_RUNNERS[p.runner], runnerHash = sha256Text(runner);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, toolkit);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   const root = path.join(modelsDir, '.python'), entryDir = path.join(root, entry.id), lock = path.join(root, 'lock');
   const recordFile = path.join(modelsDir, 'python-tier.json');
@@ -1266,12 +1357,18 @@ async function pythonMode(ctx) {
   const envDir = path.join(dir, 'venv'), py = path.join(envDir, ...(deps.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
   const disk = fit?.diskNeedBytes ?? DISK_FACTOR * (pkg.files.reduce((n, f) => n + f.bytes, 0) + p.environmentBytes[device] + pythonBuildBytes(p));
-  const requirements = [...p.requirements, ...p.buildRequirements];
+  const requirements = [...reqLock.packages, ...buildLock.packages];
+  const cudaLine = toolkit
+    ? 'CUDA toolkit: ' + toolkit.dir + ' (' + toolkit.version + ')'
+    : device === 'cuda' && !b.needs.includes('cuda-toolkit')
+      ? 'CUDA toolkit: none passed to the build (building CPU kernels)'
+      : null;
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
+    ...(cudaLine ? [cudaLine] : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
     'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
     'uv build --no-config --wheel --no-build-isolation --python <venv python> --out-dir <run>/wheels <verified source>',
-    'lock: ' + requirements.length + ' pinned requirements; disk: ' + Math.ceil(disk) + ' bytes (heuristic)',
+    'lock: ' + lockId + ' (Python ' + reqLock.python + ', index ' + reqLock.index + ', ' + requirements.length + ' pinned requirements); disk: ' + Math.ceil(disk) + ' bytes (heuristic)',
     'runner SHA-256: ' + runnerHash, 'setupDigest: ' + digest, PYTHON_QUESTION].join('\n') + '\n';
   if (opts['dry-run']) return { code: 0, out: plan, err: '' };
   if (exists(lock)) return refuse('another Python tier operation holds the lock');
@@ -1379,12 +1476,12 @@ async function pythonMode(ctx) {
       await call(uvPath, ['venv', '--no-config', '--no-python-downloads', '--python', interpreter, envDir]);
       await match(lockFile, { bytes: Buffer.byteLength(lockData), sha256: sha256Text(lockData) });
       await call(uvPath, ['pip', 'install', '--no-config', '--python', py, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:',
-        '--index-url', 'https://pypi.org/simple', ...(p.extraIndex ? ['--extra-index-url', p.extraIndex] : []), '-r', lockFile],
+        '--index-url', 'https://pypi.org/simple', '--extra-index-url', reqLock.index, '-r', lockFile],
       { ...allowedEnv(deps.env, deps.platform, { network: true }), UV_OFFLINE: '0' });
       if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
       const delimiter = deps.platform === 'win32' ? ';' : ':';
       const dirOf = deps.platform === 'win32' ? path.win32.dirname : path.posix.dirname;
-      const toolDirs = unique(tools.bound.map(t => dirOf(t.path)));
+      const toolDirs = unique([...(toolkit ? [toolkit.binDir] : []), ...tools.bound.map(t => dirOf(t.path))]);
       const buildPath = unique([...toolDirs, ...(baseEnv.PATH ? baseEnv.PATH.split(delimiter) : [])].filter(Boolean)).join(delimiter);
       await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, ...(buildPath ? { PATH: buildPath } : {}) });
       const names = deps.readDir(wheels);
@@ -1399,7 +1496,7 @@ async function pythonMode(ctx) {
       for (const o of originals) await match(o.abs, o.file);
       safe(recordFile);
       check(deps.readText(recordFile) === previous.text, 'setup record changed while building');
-      const row = { status: STATUS, runId, device, setupDigest: digest, on: new Date(deps.now()).toISOString().slice(0, 10),
+      const row = { status: STATUS, runId, device, lockId, setupDigest: digest, on: new Date(deps.now()).toISOString().slice(0, 10),
         toolchain: tools.names, wheel: { name: names[0], bytes: wheel.bytes, sha256: wheel.sha256 } };
       deps.removeTree(scratch); scratch = null;
       writeAtomic(deps, recordFile, JSON.stringify({ schema: PYTHON_SCHEMA, entries: { ...previous.entries, [entry.id]: row } }, null, 2) + '\n');

@@ -444,6 +444,48 @@ export function gateNotice(entry) {
 
 export const PIP_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const PIP_VERSION = /^[0-9][0-9A-Za-z.!+_-]*$/;
+export const LOCK_ID = /^(linux|windows|macos)-(x86_64|arm64)-(cpu|mps|cu\d{3})$/;
+const TORCH_INDEX = /^https:\/\/download\.pytorch\.org\/whl\/(?:cu\d+|cpu)$/;
+export const lockArch = arch => (arch === 'x64' ? 'x86_64' : arch);
+
+/** Parse a platform/device lock key into `{ id, os, arch, device, deviceKind, cudaMajor }`, or null when invalid. */
+export function parseLockId(id) {
+  if (typeof id !== 'string') return null;
+  const match = LOCK_ID.exec(id);
+  if (!match) return null;
+  const [, os, arch, device] = match;
+  if (os === 'macos' && (arch !== 'arm64' || (device !== 'cpu' && device !== 'mps'))) return null;
+  if (device === 'mps' && os !== 'macos') return null;
+  const cudaMajor = device.startsWith('cu') ? Number(device.slice(2, -1)) : null;
+  return { id, os, arch, device, deviceKind: cudaMajor === null ? device : 'cuda', cudaMajor };
+}
+
+/** Candidate lock ids for `machine` and `device` (`cuda`, `mps`, or `cpu`) in key order. */
+export function lockCandidates(locks, machine, device) {
+  if (!isObject(locks) || !machine) return [];
+  const arch = lockArch(machine.arch);
+  return Object.keys(locks).filter(id => {
+    const parsed = parseLockId(id);
+    return parsed && parsed.os === machine.family && parsed.arch === arch && parsed.deviceKind === device;
+  });
+}
+
+/** Whether an interpreter version string satisfies a PEP 440 comma-separated specifier list. */
+export function interpreterFits(reading, requires) {
+  const version = String(reading ?? '').match(/\d+(?:\.\d+)+/)?.[0];
+  if (!version) return false;
+  const have = version.split('.').map(Number);
+  return requires.split(',').every(part => {
+    const [, op, release, wildcard] = part.trim().match(/^(~=|!=|==|>=|<=|>|<)\s*(\d+(?:\.\d+)*)(\.\*)?$/) ?? [];
+    if (!release) return false;
+    const want = release.split('.').map(Number);
+    const cmp = Array.from({ length: Math.max(have.length, want.length) }, (_, i) => (have[i] ?? 0) - (want[i] ?? 0)).find(Boolean) ?? 0;
+    const equal = wildcard ? want.every((v, i) => have[i] === v) : cmp === 0;
+    return { '==': equal, '!=': !equal, '>=': cmp >= 0, '<=': cmp <= 0, '<': cmp < 0, '>': cmp > 0,
+      '~=': cmp >= 0 && want.slice(0, -1).every((v, i) => have[i] === v) }[op];
+  });
+}
+
 const PY_SPEC = /^(?:(?:==|!=)\s*\d+(?:\.\d+)*(?:\.\*)?|~=\s*\d+(?:\.\d+)+|(?:<=|>=|<|>|==|!=)\s*\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?)$/;
 const sourcePath = value => safeRelative(value) && value.split('/').every(part =>
   /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(part) && !part.endsWith('.') && !/^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part));
@@ -464,7 +506,8 @@ function validatePython(entry, modality, report) {
     && typeof l.url === 'string' && /^https:\/\/\S+$/.test(l.url);
   if (!isObject(p)) return bad('block is required');
   if (modality !== '3d' || !sourcePath(entry.id) || entry.id.includes('/') || !Array.isArray(entry.makers)) bad('needs a safe 3D entry and its maker repositories');
-  if (typeof p.requires !== 'string' || !p.requires.split(',').every(part => PY_SPEC.test(part.trim()))) bad('requires must be an interpreter version specifier');
+  const requiresOk = typeof p.requires === 'string' && p.requires.split(',').every(part => PY_SPEC.test(part.trim()));
+  if (!requiresOk) bad('requires must be an interpreter version specifier');
   if (p.torchMin !== null && !(typeof p.torchMin === 'string' && /^\d+(?:\.\d+)*$/.test(p.torchMin))) bad('torchMin must be a version or null');
   if (!subset(p.devices, ['cuda', 'mps', 'cpu']) || !p.devices.length) bad('devices must list supported devices');
   if (!positive(p.memory?.cudaGiB) || (p.memory?.macMinGiB !== undefined && !positive(p.memory.macMinGiB))
@@ -487,11 +530,44 @@ function validatePython(entry, modality, report) {
   for (const { licence: l } of entryLicences(entry)) {
     if (isObject(l) && l.copyleft !== undefined && !COPYLEFT_VALUES.includes(l.copyleft)) bad('copyleft must be file-level-copyleft or share-alike');
   }
-  if (p.extraIndex !== undefined && !/^https:\/\/download\.pytorch\.org\/whl\/(?:cu\d+|cpu)$/.test(p.extraIndex)) bad('extraIndex must be a torch wheel index');
+  if (p.extraIndex !== undefined) bad('extraIndex is removed; set index on each lock');
+  const validPkg = r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
+    && typeof r.version === 'string' && PIP_VERSION.test(r.version)
+    && Array.isArray(r.sha256) && r.sha256.length > 0 && r.sha256.every(h => typeof h === 'string' && HEX64.test(h));
   for (const key of ['requirements', 'buildRequirements']) {
-    const lock = p[key];
-    if (!Array.isArray(lock) || (!held && !lock.length) || !lock.every(r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
-      && typeof r.version === 'string' && PIP_VERSION.test(r.version) && Array.isArray(r.sha256) && r.sha256.length && r.sha256.every(h => typeof h === 'string' && HEX64.test(h)))) bad(key + ' needs hash-pinned packages');
+    const locks = p[key];
+    if (Array.isArray(locks)) { bad(key + ' must be an object keyed by lock id, not a flat array'); continue; }
+    if (!isObject(locks)) { bad(key + ' must be an object keyed by lock id'); continue; }
+    if (!held && !Object.keys(locks).length) { bad(key + ' needs at least one lock before offering'); continue; }
+    for (const [id, lock] of Object.entries(locks)) {
+      const parsed = parseLockId(id);
+      if (!parsed) { bad(`${key}[${id}] has an invalid lock id`); continue; }
+      if (!isObject(lock)) { bad(`${key}[${id}] must be an object`); continue; }
+      if (typeof lock.python !== 'string' || !/^\d+\.\d+$/.test(lock.python)) {
+        bad(`${key}[${id}].python must be major.minor`);
+      } else if (requiresOk && !interpreterFits(lock.python, p.requires)) {
+        bad(`${key}[${id}].python (${lock.python}) does not satisfy requires (${p.requires})`);
+      }
+      const expectedSuffix = parsed.device.startsWith('cu') ? '/' + parsed.device : '/cpu';
+      if (typeof lock.index !== 'string' || !TORCH_INDEX.test(lock.index) || !lock.index.endsWith(expectedSuffix)) {
+        bad(`${key}[${id}].index must be a torch wheel index ending with ${expectedSuffix}`);
+      }
+      if (!Array.isArray(lock.packages) || (!held && !lock.packages.length) || !lock.packages.every(validPkg)) {
+        bad(`${key}[${id}].packages needs hash-pinned packages`);
+      }
+    }
+  }
+  if (isObject(p.requirements) && isObject(p.buildRequirements)) {
+    for (const id of Object.keys(p.requirements)) {
+      const req = p.requirements[id], buildReq = p.buildRequirements[id];
+      if (!Object.hasOwn(p.buildRequirements, id)) bad(`buildRequirements is missing lock ${id}`);
+      else if (isObject(req) && isObject(buildReq) && (req.python !== buildReq.python || req.index !== buildReq.index)) {
+        bad(`buildRequirements[${id}] python/index must match requirements[${id}]`);
+      }
+    }
+    for (const id of Object.keys(p.buildRequirements)) {
+      if (!Object.hasOwn(p.requirements, id)) bad(`buildRequirements has extra lock ${id} not in requirements`);
+    }
   }
   if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>

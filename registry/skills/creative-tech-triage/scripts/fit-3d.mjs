@@ -17,7 +17,7 @@
  * name shows a generation that build covers (`CUDA_OK`). Any other NVIDIA card, older or not recognised, is sent to the Vulkan
  * build with a note saying why, and gets no option A without Vulkan. The rule never guesses a generation.
  */
-import { GIB, buildBytes, deviceOptions, isAllowedPrecision, orderedPackages, packageBytes } from './lib.mjs';
+import { GIB, buildBytes, deviceOptions, interpreterFits, isAllowedPrecision, lockArch, lockCandidates, orderedPackages, packageBytes } from './lib.mjs';
 
 export const WEIGHT_FACTOR = 1.25;
 export const RUNTIME_OVERHEAD_GIB = 1;
@@ -76,21 +76,6 @@ export function pythonBuildBytes(p) {
   return 1e9 + [...p.code.files, ...sources].reduce((sum, f) => sum + f.bytes, 0);
 }
 
-function interpreterFits(reading, requires) {
-  const version = String(reading ?? '').match(/\d+(?:\.\d+)+/)?.[0];
-  if (!version) return false;
-  const have = version.split('.').map(Number);
-  return requires.split(',').every(part => {
-    const [, op, release, wildcard] = part.trim().match(/^(~=|!=|==|>=|<=|>|<)\s*(\d+(?:\.\d+)*)(\.\*)?$/) ?? [];
-    if (!release) return false;
-    const want = release.split('.').map(Number);
-    const cmp = Array.from({ length: Math.max(have.length, want.length) }, (_, i) => (have[i] ?? 0) - (want[i] ?? 0)).find(Boolean) ?? 0;
-    const equal = wildcard ? want.every((v, i) => have[i] === v) : cmp === 0;
-    return { '==': equal, '!=': !equal, '>=': cmp >= 0, '<=': cmp <= 0, '<': cmp < 0, '>': cmp > 0,
-      '~=': cmp >= 0 && want.slice(0, -1).every((v, i) => have[i] === v) }[op];
-  });
-}
-
 export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) {
   const p = entry.python, notes = [];
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes };
@@ -99,7 +84,6 @@ export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) 
   else if (machine.compiler === 'absent') return noFit('no C compiler found; the Python tier never installs one');
   if (p.build.needs.includes('cmake') && machine.cmake === 'absent') return noFit('cmake is absent; the Python tier never installs it');
   if (p.build.needs.includes('cuda-toolkit')) notes.push('setup checks for nvcc and CUDA_HOME first; if missing use trellis.cpp instead');
-  if (!interpreterFits(machine.python, p.requires)) notes.push('needs Python ' + p.requires + ': getting it is a shown step with its own go-ahead');
   const gpu = machine.gpu;
   const choices = [
     ['cuda', machine.backends?.cuda === 'present' && gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
@@ -107,20 +91,30 @@ export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) 
     ['cpu', machine.memoryGiB],
   ].filter(([device, available]) => available > 0 && p.devices.includes(device));
   let reason = choices.length ? 'memory' : 'no supported device';
-  for (const [device, availableGiB] of choices) for (const pkg of entry.packages) {
-    const bytes = packageBytes(pkg);
-    const checkpoint = p.runner === 'triposr' ? pkg.files.find(f => f.path === 'model.ckpt')?.bytes ?? 0 : 0;
-    const ram = bytes / GIB * WEIGHT_FACTOR + RUNTIME_OVERHEAD_GIB + checkpoint / GIB;
-    const need = device === 'cuda' ? p.memory.cudaGiB + RUNTIME_OVERHEAD_GIB : ram;
-    if (need > availableGiB || (checkpoint && ram > machine.memoryGiB)) continue;
-    const build = pythonBuildBytes(p), diskNeedBytes = (bytes + p.environmentBytes[device] + build) * DISK_FACTOR;
-    if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes + usedDiskBytes > machine.freeDiskGiB * GIB) { reason = 'disk'; continue; }
-    if (checkpoint) notes.push('RAM includes another ' + round2(checkpoint / GIB) + ' GiB to hash model.ckpt in memory before loading it');
-    if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
-    return { verdict: device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device, build: null, needGiB: round2(need), availableGiB,
-      downloadBytes: bytes, buildBytes: build, diskNeedBytes, notes };
+  let noLock = null;
+  for (const [device, availableGiB] of choices) {
+    const candidates = lockCandidates(p.requirements, machine, device);
+    if (!candidates.length) {
+      noLock ??= 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device;
+      continue;
+    }
+    for (const pkg of entry.packages) {
+      const bytes = packageBytes(pkg);
+      const checkpoint = p.runner === 'triposr' ? pkg.files.find(f => f.path === 'model.ckpt')?.bytes ?? 0 : 0;
+      const ram = bytes / GIB * WEIGHT_FACTOR + RUNTIME_OVERHEAD_GIB + checkpoint / GIB;
+      const need = device === 'cuda' ? p.memory.cudaGiB + RUNTIME_OVERHEAD_GIB : ram;
+      if (need > availableGiB || (checkpoint && ram > machine.memoryGiB)) continue;
+      const build = pythonBuildBytes(p), diskNeedBytes = (bytes + p.environmentBytes[device] + build) * DISK_FACTOR;
+      if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes + usedDiskBytes > machine.freeDiskGiB * GIB) { reason = 'disk'; continue; }
+      const pySpec = '==' + p.requirements[candidates[0]].python + '.*';
+      if (!interpreterFits(machine.python, pySpec)) notes.push('needs Python ' + pySpec + ': getting it is a shown step with its own go-ahead');
+      if (checkpoint) notes.push('RAM includes another ' + round2(checkpoint / GIB) + ' GiB to hash model.ckpt in memory before loading it');
+      if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
+      return { verdict: device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device, build: null, needGiB: round2(need), availableGiB,
+        downloadBytes: bytes, buildBytes: build, diskNeedBytes, lockCandidates: candidates, notes };
+    }
   }
-  return noFit(reason);
+  return noFit(reason === 'disk' ? 'disk' : noLock ?? reason);
 }
 
 /** Memory one stage needs, in GiB. */

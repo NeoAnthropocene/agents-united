@@ -17,8 +17,8 @@ test('shipped Python catalogue entries are fully hashed and held only for the pa
   for (const id of ['triposg', 'sf3d', 'triposr']) {
     const entry = stack.entries.find(e => e.id === '3d.a.' + id);
     assert.equal(entry?.status, 'held');
-    assert.deepEqual(entry.python.requirements, []);
-    assert.deepEqual(entry.python.buildRequirements, []);
+    assert.deepEqual(entry.python.requirements, {});
+    assert.deepEqual(entry.python.buildRequirements, {});
     assert.match(entry.holdReason, /hash-pinned package lock .* is not written yet/);
     assert.doesNotMatch(entry.holdReason, /Q5/);
     const source = entry.python.build.source;
@@ -58,7 +58,13 @@ const revision = 'b'.repeat(40);
 const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
 const exception = { repo: 'stabilityai/TripoSR', revision: '5b521936b01fbe1890f6f9baed0254ab6351c04a', path: 'model.ckpt',
   bytes: 1677246742, sha256: '429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee' };
-const lock = [{ name: 'example', version: '1.0', sha256: [hash] }];
+const lockIndex = key => {
+  const device = key.split('-')[2];
+  return 'https://download.pytorch.org/whl/' + (device.startsWith('cu') ? device : 'cpu');
+};
+const makeLockMap = (keys, { python = '3.10', pkg = { name: 'example', version: '1.0', sha256: [hash] } } = {}) =>
+  Object.fromEntries(keys.map(key => [key, { python, index: lockIndex(key), packages: [structuredClone(pkg)] }]));
+const DEFAULT_LOCK_KEYS = ['windows-x86_64-cu126', 'windows-x86_64-cpu', 'linux-x86_64-cu126', 'linux-x86_64-cpu', 'macos-arm64-mps', 'macos-arm64-cpu'];
 function fixture() {
   const code = { repo: 'example/code', commit: revision, licence, files: [{ path: 'model.py', bytes: 1, sha256: hash }] };
   const entry = { id: '3d.a.triposr', option: 'A', label: 'test mesh', tasks: ['3d-realistic'], maker: exception.repo,
@@ -68,7 +74,7 @@ function fixture() {
       environmentBytes: { cuda: 6e9, mps: 2e9, cpu: 1.5e9 }, code, build: { package: 'mesh', needs: ['c-compiler', 'cmake'],
         cudaOptional: true, source: { kind: 'git', repo: 'example/build', commit: revision, files: [{ path: 'pyproject.toml', bytes: 1, sha256: hash }] },
         licence: { ...licence, name: 'MPL-2.0', copyleft: 'file-level-copyleft' } },
-      requirements: structuredClone(lock), buildRequirements: structuredClone(lock), runner: 'triposr', cutout: 'birefnet' } };
+      requirements: makeLockMap(DEFAULT_LOCK_KEYS), buildRequirements: makeLockMap(DEFAULT_LOCK_KEYS), runner: 'triposr', cutout: 'birefnet' } };
   const runtime = { id: entry.runtime, name: 'astral-sh/uv', tag: 'python-tier', kind: 'python', setupMinutes: 30, builds: [] };
   return { schema: lib.STACK_SCHEMA, modality: '3d', runtimes: [runtime], entries: [entry] };
 }
@@ -116,8 +122,8 @@ for (const [field, change] of [
   ['source URL', p => { p.memory.source = '/tmp'; }], ['commit', p => { p.code.commit = 'main'; }],
   ['code path', p => { p.code.files[0].path = '../run.py'; }], ['code licence', p => { delete p.code.licence; }],
   ['build needs', p => { p.build.needs.push('sudo'); }], ['build source', p => { p.build.source.kind = 'url'; }],
-  ['runtime lock', p => { p.requirements = []; }], ['build lock', p => { p.buildRequirements = []; }],
-  ['lock injection', p => { p.requirements[0].name = '--index-url'; }], ['runner', p => { p.runner = 'custom'; }],
+  ['runtime lock', p => { p.requirements = {}; }], ['build lock', p => { p.buildRequirements = {}; }],
+  ['lock injection', p => { p.requirements['linux-x86_64-cu126'].packages[0].name = '--index-url'; }], ['runner', p => { p.runner = 'custom'; }],
   ['cutout', p => { p.cutout = 'rembg'; }],
   ['git build package name', p => { p.build.package = 'texture_baker and uv_unwrapper'; }],
   ['git build missing root manifest', p => { p.build.source.files = [{ path: 'sub/setup.py', bytes: 1, sha256: hash }]; }],
@@ -127,12 +133,12 @@ for (const [field, change] of [
   ['sdist empty buildRequirements', p => {
     p.build.needs = ['c-compiler'];
     p.build.source = { kind: 'sdist', index: 'https://pypi.org/simple', version: '1.0', filename: 'mesh-1.0.tar.gz', bytes: 1, sha256: hash };
-    p.buildRequirements = [];
+    p.buildRequirements['linux-x86_64-cu126'].packages = [];
   }],
   ['setup.py git empty buildRequirements', p => {
     p.build.needs = ['c-compiler'];
     p.build.source.files = [{ path: 'setup.py', bytes: 1, sha256: hash }];
-    p.buildRequirements = [];
+    p.buildRequirements['linux-x86_64-cu126'].packages = [];
   }],
   ['invalid build copyleft', p => { p.build.licence = { ...p.build.licence, copyleft: 'mpl' }; }],
   ['invalid code copyleft', p => { p.code.licence = { ...p.code.licence, copyleft: true }; }],
@@ -181,7 +187,7 @@ test('missing ordinary package and source hashes and empty locks are held-only',
     file.sha256 = hash;
     entry.status = 'candidate';
   }
-  entry.python.requirements = entry.python.buildRequirements = [];
+  entry.python.requirements = entry.python.buildRequirements = {};
   entry.status = 'held';
   assert.deepEqual(lib.validateStack(stack), []);
 });
@@ -441,6 +447,9 @@ function sdistProject(t) {
   f.p.devices = ['cuda'];
   f.deps.env.CUDA_HOME = '/fake/cuda';
   f.deps.isDir = dir => dir === '/fake/cuda';
+  f.deps.isFile = file => file === '/fake/cuda/bin/nvcc';
+  const origReadText = f.deps.readText;
+  f.deps.readText = file => file === '/fake/cuda/version.json' ? JSON.stringify({ cuda: { version: '12.6.85' } }) : origReadText(file);
   const members = [{ name: 'mesh-1.0/setup.py', type: 'file' }];
   f.deps.listArchive = async () => ({ members });
   const row = { filename: pin.filename, hashes: { sha256: pin.sha256 }, url: 'https://files.pythonhosted.org/packages/example/' + pin.filename };
@@ -480,6 +489,8 @@ for (const runner of ['sf3d', 'triposg']) test(runner + ' fixture builds one whe
   if (runner === 'triposg') {
     const build = f.calls.find(c => c.args[0] === 'build');
     assert.equal(build.opts.env.CUDA_HOME, '/fake/cuda');
+    assert.equal(build.opts.env.CUDA_PATH, '/fake/cuda');
+    assert.ok(build.opts.env.PATH.startsWith('/fake/cuda/bin:'));
     assert.ok(f.calls.filter(c => c !== build).every(c => c.opts.env.CUDA_HOME === undefined));
     assert.ok(f.urls.some(s => s.url === f.row.url));
   }
@@ -615,17 +626,26 @@ for (const [label, damage] of [
 
 test('missing Python prints a separate install question and never runs the install', async t => {
   const f = project(t);
-  f.deps.runEnv = async (cmd, args) => { assert.equal(args[0], 'python'); assert.equal(args[1], 'find'); return { code: 1, status: 'ok' }; };
+  f.deps.runEnv = async (cmd, args) => {
+    assert.equal(args[0], 'python');
+    assert.equal(args[1], 'find');
+    assert.equal(args.at(-1), '==3.10.*');
+    return { code: 1, status: 'ok' };
+  };
   const result = await f.go('--dry-run');
-  assert.equal(result.code, 2); assert.match(result.err, /uv python install 3.9.*own go-ahead/);
+  assert.equal(result.code, 2); assert.match(result.err, /uv python install 3\.10.*own go-ahead/);
 });
 test('TripoSG missing nvcc or CUDA folder names trellis.cpp and never builds', async t => {
   const f = sdistProject(t);
   f.deps.isDir = () => false;
   const result = await f.go('--dry-run');
-  assert.equal(result.code, 2); assert.match(result.err, /CUDA_HOME.*trellis.cpp/);
-  f.deps.resolve = name => name === 'nvcc' ? null : '/fake/' + name;
-  assert.match((await f.go('--dry-run')).err, /nvcc.*trellis.cpp/);
+  assert.equal(result.code, 2);
+  assert.match(result.err, /not offered here: needs a CUDA 12 toolkit; found none.*trellis\.cpp/);
+  f.deps.isDir = dir => dir === '/fake/cuda';
+  f.deps.isFile = () => false;
+  const noNvcc = await f.go('--dry-run');
+  assert.equal(noNvcc.code, 2);
+  assert.match(noNvcc.err, /not offered here: needs a CUDA 12 toolkit; found none.*trellis\.cpp/);
 });
 test('an occupied lock and existing output stay untouched', async t => {
   const f = project(t); await f.approve();
@@ -883,8 +903,8 @@ test('buildOptions applies TripoSG commercial and region restrictions and offers
   for (const f of [...triposg.packages[0].files, ...triposg.python.code.files]) {
     if (!Object.hasOwn(f, 'sha256')) f.sha256 = hash;
   }
-  triposg.python.requirements = structuredClone(lock);
-  triposg.python.buildRequirements = structuredClone(lock);
+  triposg.python.requirements = makeLockMap(['linux-x86_64-cu126']);
+  triposg.python.buildRequirements = makeLockMap(['linux-x86_64-cu126']);
   assert.deepEqual(lib.validateStack(stack), []);
 
   const sheet = readJson(sheetPath('nvidia-8'));
@@ -915,8 +935,8 @@ test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft instead of
   const triposr = stack.entries[0];
   triposr.status = 'candidate';
   delete triposr.holdReason;
-  triposr.python.requirements = structuredClone(lock);
-  triposr.python.buildRequirements = structuredClone(lock);
+  triposr.python.requirements = makeLockMap(['linux-x86_64-cu126', 'linux-x86_64-cpu']);
+  triposr.python.buildRequirements = makeLockMap(['linux-x86_64-cu126', 'linux-x86_64-cpu']);
   assert.deepEqual(lib.validateStack(stack), []);
   const sheet = readJson(sheetPath('nvidia-8'));
   sheet.os.family = 'linux';
@@ -925,5 +945,339 @@ test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft instead of
   assert.equal(res.available, true);
   assert.doesNotMatch(res.description, /MPL-2\.0, no conditions/);
   assert.match(res.description, /File-level copyleft \(MPL-2\.0\): a separate yes or no is asked before the build/);
+});
+
+function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x86_64-cu130'], needsCuda = true, cudaOptional = false } = {}) {
+  const f = project(t);
+  f.p.devices = ['cuda', 'cpu'];
+  f.p.build.needs = needsCuda ? ['c-compiler', 'cuda-toolkit'] : ['c-compiler', 'cmake'];
+  f.p.build.cudaOptional = cudaOptional;
+  f.p.build.fallback = '3d.a.trellis2';
+  const reqLocks = {};
+  const buildLocks = {};
+  for (const key of lockKeys) {
+    const dev = key.split('-')[2];
+    const index = 'https://download.pytorch.org/whl/' + (dev.startsWith('cu') ? dev : 'cpu');
+    reqLocks[key] = { python: '3.10', index, packages: [{ name: 'torch', version: '2.6.0+' + dev, sha256: [hash] }] };
+    buildLocks[key] = { python: '3.10', index, packages: [{ name: 'setuptools', version: '75.0.0', sha256: [hash] }] };
+  }
+  f.p.requirements = reqLocks;
+  f.p.buildRequirements = buildLocks;
+  f.save();
+
+  const winSheet = readJson(sheetPath('nvidia-8'));
+  winSheet.os.family = 'windows';
+  winSheet.os.architecture = 'x64';
+  winSheet.freeDiskGiB = 100;
+  winSheet.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
+  for (const name of ['c compiler', 'cmake']) winSheet.tools.find(x => x.name === name).status = 'present';
+  writeJson(f.root, 'sheet.json', winSheet);
+
+  f.deps.platform = 'win32';
+  f.deps.env = { PATH: 'C:\\Windows\\System32;C:\\WrongCuda\\bin' };
+  f.deps.resolve = tool => ({
+    uv: 'C:\\Tools\\uv.exe',
+    cl: 'C:\\Tools\\cl.exe',
+    cmake: 'C:\\Tools\\cmake.exe',
+    nvcc: 'C:\\WrongCuda\\bin\\nvcc.exe',
+  }[tool] ?? null);
+  f.deps.runEnv = async (cmd, args, opts) => {
+    f.calls.push({ cmd, args, opts });
+    if (args[0] === 'python') return ok('C:\\Python310\\python.exe');
+    if (args.includes('--version')) return ok('Python 3.10.8');
+    if (args[0] === 'venv') {
+      const scripts = path.join(args.at(-1), 'Scripts');
+      fs.mkdirSync(scripts, { recursive: true });
+      fs.writeFileSync(path.join(scripts, 'python.exe'), 'fake interpreter');
+    }
+    if (args[0] === 'build') fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], 'mesh-1-py3-none-any.whl'), 'fake wheel');
+    if (args[0] === '-I' && !args.includes('--version')) fs.writeFileSync(args.at(-1), 'glTF');
+    return ok();
+  };
+
+  const origIsDir = f.deps.isDir;
+  const origIsFile = f.deps.isFile;
+  const origReadText = f.deps.readText;
+  const setToolkits = toolkits => {
+    const dirs = new Set();
+    const nvccs = new Set();
+    const versions = new Map();
+    for (const tk of toolkits) {
+      f.deps.env[tk.envName] = tk.dir;
+      if (tk.hasDir !== false) dirs.add(tk.dir);
+      if (tk.hasNvcc !== false) nvccs.add(path.win32.join(tk.dir, 'bin', 'nvcc.exe'));
+      if (tk.version !== undefined) versions.set(path.win32.join(tk.dir, 'version.json'), tk.version);
+    }
+    f.deps.isDir = d => dirs.has(d) || origIsDir(d);
+    f.deps.isFile = file => nvccs.has(file) || origIsFile(file);
+    f.deps.readText = file => {
+      if (versions.has(file)) {
+        const v = versions.get(file);
+        return typeof v === 'string' && v.startsWith('{') ? v : JSON.stringify({ cuda: { version: v } });
+      }
+      return origReadText(file);
+    };
+  };
+  return { ...f, winSheet, setToolkits };
+}
+
+test('Plan 053 3D-3: only CUDA 13.0 present picks cu130 lock and names 13.0 toolkit', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+    { envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+  ]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu130/);
+  assert.match(dry.out, /https:\/\/download\.pytorch\.org\/whl\/cu130/);
+  assert.match(dry.out, /Python 3\.10/);
+  assert.match(dry.out, /C:\\CUDA\\v13\.0/);
+  assert.match(dry.out, /13\.0\.1/);
+
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const install = f.calls.find(c => c.args.includes('--require-hashes'));
+  const idx = install.args.indexOf('--extra-index-url');
+  assert.notEqual(idx, -1);
+  assert.equal(install.args[idx + 1], 'https://download.pytorch.org/whl/cu130');
+  const reqText = fs.readFileSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'requirements.txt'), 'utf8');
+  assert.match(reqText, /torch==2\.6\.0\+cu130/);
+  assert.doesNotMatch(reqText, /cu126/);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, 'C:\\CUDA\\v13.0');
+  assert.equal(build.opts.env.CUDA_PATH, 'C:\\CUDA\\v13.0');
+  assert.ok(build.opts.env.PATH.startsWith('C:\\CUDA\\v13.0\\bin;'));
+  assert.ok(!build.opts.env.PATH.startsWith('C:\\WrongCuda\\bin;'));
+});
+
+test('Plan 053 3D-3: only CUDA 12.6 present picks cu126 lock with 12.6 toolkit (and falls back to var name when version.json missing)', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6' }]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu126/);
+  assert.match(dry.out, /C:\\CUDA\\v12\.6/);
+  assert.match(dry.out, /12\.6/);
+
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, 'C:\\CUDA\\v12.6');
+  assert.equal(build.opts.env.CUDA_PATH, 'C:\\CUDA\\v12.6');
+  assert.ok(build.opts.env.PATH.startsWith('C:\\CUDA\\v12.6\\bin;'));
+});
+
+test('Plan 053 3D-3: both 12.6 and 13.0 present with default CUDA_PATH at 13.0 picks cu126 (first in key order) and 12.6 toolkit', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+    { envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+    { envName: 'cuda_path_v12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
+  ]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu126/);
+  assert.match(dry.out, /C:\\CUDA\\v12\.6.*12\.6\.85/);
+  assert.doesNotMatch(dry.out, /C:\\CUDA\\v13\.0/);
+
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, 'C:\\CUDA\\v12.6');
+  assert.equal(build.opts.env.CUDA_PATH, 'C:\\CUDA\\v12.6');
+  assert.ok(build.opts.env.PATH.startsWith('C:\\CUDA\\v12.6\\bin;'));
+});
+
+test('Plan 053 3D-3: two 12.x toolkits present picks the highest minor', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_PATH_V12_4', dir: 'C:\\CUDA\\v12.4', version: '12.4.131' },
+    { envName: 'CUDA_PATH_V12_8', dir: 'C:\\CUDA\\v12.8', version: '12.8.1' },
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
+  ]);
+  const dry = await f.approve();
+  assert.match(dry.out, /C:\\CUDA\\v12\.8/);
+  assert.match(dry.out, /12\.8\.1/);
+
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, 'C:\\CUDA\\v12.8');
+  assert.equal(build.opts.env.CUDA_PATH, 'C:\\CUDA\\v12.8');
+});
+
+test('Plan 053 3D-3: no toolkit present refuses with CUDA 12 and 13 and writes nothing', async t => {
+  const f = windowsCudaProject(t);
+  const before = listing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: needs a CUDA 12 or 13 toolkit; found none.*trellis\.cpp/);
+  assert.deepEqual(listing(f.root), before);
+});
+
+test('Plan 053 3D-3: toolkit folder without nvcc or not absolute is ignored', async t => {
+  const f = windowsCudaProject(t);
+  f.setToolkits([
+    { envName: 'CUDA_HOME', dir: 'relative\\cuda\\v12.6', version: '12.6.85' },
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', hasNvcc: false, version: '12.6.85' },
+  ]);
+  const before = listing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: needs a CUDA 12 or 13 toolkit; found none/);
+  assert.deepEqual(listing(f.root), before);
+
+  // On Linux, CUDA_PATH_V12_6 is ignored (only CUDA_HOME and CUDA_PATH are checked).
+  const fLin = sdistProject(t);
+  delete fLin.deps.env.CUDA_HOME;
+  fLin.deps.env.CUDA_PATH_V12_6 = '/fake/cuda';
+  const linRes = await fLin.go('--dry-run');
+  assert.equal(linRes.code, 2, linRes.err);
+  assert.match(linRes.err, /found none/);
+});
+
+test('Plan 053 3D-3: only a cu126 lock with only a 13.0 toolkit is not offered', async t => {
+  const f = windowsCudaProject(t, { lockKeys: ['windows-x86_64-cu126'] });
+  f.setToolkits([{ envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' }]);
+  const before = listing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: needs a CUDA 12 toolkit; found 13\.0\.1.*trellis\.cpp/);
+  assert.deepEqual(listing(f.root), before);
+});
+
+test('Plan 053 3D-3: cpu-only machine with only cuda locks fails closed naming windows-x86_64-cpu', async t => {
+  const f = windowsCudaProject(t, { lockKeys: ['windows-x86_64-cu126'] });
+  const cpuSheet = readJson(sheetPath('cpu-only-16'));
+  cpuSheet.os.family = 'windows';
+  cpuSheet.os.architecture = 'x64';
+  for (const name of ['c compiler', 'cmake']) cpuSheet.tools.find(x => x.name === name).status = 'present';
+  writeJson(f.root, 'sheet-cpu.json', cpuSheet);
+  const before = listing(f.root);
+  const res = await f.goRaw('--sheet', 'sheet-cpu.json', '--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: no package lock for windows-x86_64-cpu/);
+  assert.deepEqual(listing(f.root), before);
+});
+
+test('Plan 053 3D-3: Linux machine with only Windows locks is not offered', async t => {
+  const f = windowsCudaProject(t, { lockKeys: ['windows-x86_64-cu126', 'windows-x86_64-cpu'] });
+  const linSheet = readJson(sheetPath('nvidia-8'));
+  linSheet.os.family = 'linux';
+  linSheet.os.architecture = 'x64';
+  linSheet.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
+  for (const name of ['c compiler', 'cmake']) linSheet.tools.find(x => x.name === name).status = 'present';
+  writeJson(f.root, 'sheet-lin.json', linSheet);
+  f.deps.platform = 'linux';
+  f.deps.resolve = tool => '/fake/' + tool;
+  const before = listing(f.root);
+  const res = await f.goRaw('--sheet', 'sheet-lin.json', '--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: no package lock for linux-x86_64-cuda/);
+  assert.deepEqual(listing(f.root), before);
+});
+
+test('Plan 053 3D-3: cudaOptional build passes no CUDA env vars and dry run says CPU kernels', async t => {
+  const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true });
+  f.setToolkits([
+    { envName: 'CUDA_HOME', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
+    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
+  ]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu126/);
+  assert.match(dry.out, /CPU kernels/);
+
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, undefined);
+  assert.equal(build.opts.env.CUDA_PATH, undefined);
+  assert.equal(build.opts.env.CUDA_PATH_V12_6, undefined);
+  assert.ok(!build.opts.env.PATH.includes('C:\\CUDA\\v12.6\\bin'));
+});
+
+test('Plan 053 3D-3: setupDigest binds lock id, toolkit folder and toolkit version', async t => {
+  const stack = fixture();
+  const entry = stack.entries[0];
+  const d1 = convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', { dir: 'C:\\CUDA\\v12.6', version: '12.6.85' });
+  const dLock = convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu130', { dir: 'C:\\CUDA\\v12.6', version: '12.6.85' });
+  const dDir = convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', { dir: 'D:\\CUDA\\v12.6', version: '12.6.85' });
+  const dVer = convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', { dir: 'C:\\CUDA\\v12.6', version: '12.6.99' });
+  assert.notEqual(d1, dLock);
+  assert.notEqual(d1, dDir);
+  assert.notEqual(d1, dVer);
+
+  const f = windowsCudaProject(t);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  await f.approve();
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.99' }]);
+  const changed = await f.go();
+  assert.equal(changed.code, 2);
+  assert.match(changed.err, /setupDigest changed/);
+});
+
+test('Plan 053 3D-3: uv python find is asked for the picked lock minor, not entry requires', async t => {
+  const f = windowsCudaProject(t);
+  assert.equal(f.p.requires, '>=3.9');
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  const dry = await f.go('--dry-run');
+  assert.equal(dry.code, 0, dry.err);
+  const findCall = f.calls.find(c => c.args[0] === 'python' && c.args[1] === 'find');
+  assert.ok(findCall);
+  assert.equal(findCall.args.at(-1), '==3.10.*');
+});
+
+test('Plan 053 3D-3: validator enforces lock keys, indexes, python minor, key parity, no extraIndex, no flat array, and held {}', () => {
+  const bad = (label, mutate, pattern = /python/i) => {
+    const s = fixture();
+    mutate(s.entries[0].python, s.entries[0]);
+    const errs = lib.validateStack(s);
+    assert.ok(errs.some(e => pattern.test(e)), `${label}: got ${JSON.stringify(errs)}`);
+  };
+
+  for (const key of ['windows-x64-cu126', 'macos-x86_64-cpu', 'macos-arm64-cu126', 'linux-x86_64-mps', 'bad-key']) {
+    bad('bad key ' + key, p => {
+      p.requirements = { [key]: { python: '3.10', index: 'https://download.pytorch.org/whl/cpu', packages: [{ name: 'example', version: '1.0', sha256: [hash] }] } };
+      p.buildRequirements = structuredClone(p.requirements);
+    });
+  }
+  for (const index of ['https://pypi.org/simple', 'http://download.pytorch.org/whl/cu126']) {
+    bad('bad index ' + index, p => {
+      p.requirements['windows-x86_64-cu126'].index = index;
+      p.buildRequirements['windows-x86_64-cu126'].index = index;
+    });
+  }
+  for (const index of ['https://download.pytorch.org/whl/cu130', 'https://download.pytorch.org/whl/cpu']) {
+    bad('mismatched cu index ' + index, p => {
+      p.requirements['windows-x86_64-cu126'].index = index;
+      p.buildRequirements['windows-x86_64-cu126'].index = index;
+    });
+  }
+  bad('python fails >=3.10', p => {
+    p.requires = '>=3.10';
+    p.requirements['windows-x86_64-cu126'].python = '3.9';
+    p.buildRequirements['windows-x86_64-cu126'].python = '3.9';
+  });
+  bad('python fails ==3.10.*', p => {
+    p.requires = '==3.10.*';
+    p.requirements['windows-x86_64-cu126'].python = '3.11';
+    p.buildRequirements['windows-x86_64-cu126'].python = '3.11';
+  });
+  bad('python not major.minor', p => {
+    p.requirements['windows-x86_64-cu126'].python = '3.10.1';
+    p.buildRequirements['windows-x86_64-cu126'].python = '3.10.1';
+  });
+  bad('missing build lock for key', p => { delete p.buildRequirements['windows-x86_64-cu126']; });
+  bad('extra build lock key', p => { delete p.requirements['windows-x86_64-cu126']; });
+  bad('extraIndex removed', p => { p.extraIndex = 'https://download.pytorch.org/whl/cu126'; });
+  bad('flat array requirements', p => { p.requirements = [{ name: 'example', version: '1.0', sha256: [hash] }]; }, /flat array/i);
+  bad('flat array buildRequirements', p => { p.buildRequirements = [{ name: 'example', version: '1.0', sha256: [hash] }]; }, /flat array/i);
+  bad('non-held empty requirements', p => { p.requirements = {}; p.buildRequirements = {}; });
+
+  const held = fixture();
+  held.entries[0].status = 'held';
+  held.entries[0].holdReason = 'pending lock';
+  held.entries[0].python.requirements = {};
+  held.entries[0].python.buildRequirements = {};
+  assert.deepEqual(lib.validateStack(held), []);
 });
 

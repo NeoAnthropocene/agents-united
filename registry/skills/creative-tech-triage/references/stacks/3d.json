@@ -1444,8 +1444,8 @@
           "cudaOptional": false,
           "fallback": "3d.a.trellis2"
         },
-        "requirements": [],
-        "buildRequirements": [],
+        "requirements": {},
+        "buildRequirements": {},
         "runner": "triposg",
         "cutout": "birefnet",
         "environmentBytes": {
@@ -1812,8 +1812,8 @@
           ],
           "cudaOptional": true
         },
-        "requirements": [],
-        "buildRequirements": [],
+        "requirements": {},
+        "buildRequirements": {},
         "runner": "sf3d",
         "cutout": "birefnet",
         "environmentBytes": {
@@ -2141,8 +2141,8 @@
           "cudaOptional": true,
           "cudaNote": "Built without the CUDA toolkit, torchmcubes runs marching cubes on the processor (the maker README)."
         },
-        "requirements": [],
-        "buildRequirements": [],
+        "requirements": {},
+        "buildRequirements": {},
         "runner": "triposr",
         "cutout": "birefnet",
         "environmentBytes": {

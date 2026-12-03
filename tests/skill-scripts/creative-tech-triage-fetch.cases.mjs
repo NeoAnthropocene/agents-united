@@ -865,7 +865,13 @@ function pythonFetchStack(override = {}) {
   const hash = 'a'.repeat(64);
   const revision = 'b'.repeat(40);
   const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
-  const lock = [{ name: 'example', version: '1.0', sha256: [hash] }];
+  const lock = {
+    'linux-x86_64-cu126': {
+      python: '3.10',
+      index: 'https://download.pytorch.org/whl/cu126',
+      packages: [{ name: 'example', version: '1.0', sha256: [hash] }],
+    },
+  };
   const entry = {
     id: '3d.a.triposr', option: 'A', label: 'TripoSR', tasks: ['3d-realistic'], maker: 'stabilityai/TripoSR',
     makers: ['stabilityai/TripoSR'], licence, runtime: 'python-tier', status: 'candidate',
