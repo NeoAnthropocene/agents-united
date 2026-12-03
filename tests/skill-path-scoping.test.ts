@@ -56,7 +56,7 @@ const BATCH: Record<string, string[]> = {
     '**/.maestro/*.yml', // the same, alternate extension
   ],
   'ci-cd-pipeline-automation': [
-    // CI files are matched at the root only, as for terraform-test-patterns: GitHub Actions and GitLab CI read them only there.
+    // CI files are matched at the root only, as for terraform-test-patterns: GitHub Actions reads workflows only there, and `.gitlab-ci.yml` at the root is GitLab CI's default entry point (the Skill names no custom path or include).
     '.github/workflows/*.yml', // description "GitHub Actions workflows"; SKILL.md Phase 1 "Create `.github/workflows/ci.yml`"
     '.github/workflows/*.yaml', // the same, the other extension GitHub Actions reads
     '.gitlab-ci.yml', // SKILL.md Overview "across GitHub Actions, GitLab CI, and Docker container workflows"
