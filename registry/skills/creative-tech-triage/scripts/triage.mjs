@@ -434,7 +434,8 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     const routeRuntimes = unique(alternatePicks.picks.map(p => p.runtime));
     if (routeRuntimes.length === 1) {
       records.push({ label, route: routeRuntimes[0], picks: alternate.picks });
-      routeOptions.push({ label, description: leadSentence(alternate.description) });
+      const kept = unique(picked.picks.map(p => p.need)).filter(n => !alternatePicks.picks.some(p => p.need === n));
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : ''}` });
     }
   }
   let askRoute = null;
@@ -517,7 +518,7 @@ export function renderOptions(result) {
     const routes = result.options.find(o => o.letter === 'A')?.alternatives ?? [];
     lines.push(
       '',
-      `Ask only after the user picks A, before the licence step. Record route: ${routes.map(r => `"${r.route}" for ${r.label}`).join(', ')}; Default records nothing.`,
+      `Ask only after the user picks A, before the licence step. Record route: ${routes.map(r => `"${r.route}" for ${r.label}`).join(', ')}; Default records route: null, which replaces an earlier choice; a timeout is no answer.`,
       '```ask-user',
       JSON.stringify(result.askRoute, null, 2),
       '```',

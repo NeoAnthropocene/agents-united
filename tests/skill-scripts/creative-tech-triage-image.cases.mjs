@@ -438,7 +438,7 @@ test('32 GB Apple silicon sheet offers FLUX.2 klein 4B on mflux as a structured 
   const text = await triage.runCli(['options', '--sheet', sheetPath('apple-silicon-32'), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
   assert.equal(text.code, 0, text.err);
   assert.equal((text.out.match(/```ask-user/g) ?? []).length, 2);
-  assert.ok(text.out.includes('Ask only after the user picks A, before the licence step. Record route: "mflux" for Faster option on Apple silicon (heuristic); Default records nothing.'));
+  assert.ok(text.out.includes('Ask only after the user picks A, before the licence step. Record route: "mflux" for Faster option on Apple silicon (heuristic); Default records route: null, which replaces an earlier choice; a timeout is no answer.'));
   assert.doesNotMatch(text.out, STEP_ID);
 });
 
@@ -450,6 +450,15 @@ test('64 GB Apple silicon sheet offers Z-Image Turbo for images and FLUX.2 klein
   assert.equal(a.alternatives[0].route, 'mflux');
   assert.deepEqual(a.alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z], ['image-edit', MFLUX_K]]);
   assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', 'Faster option on Apple silicon (heuristic)']);
+});
+
+test('review: a route that covers only some needs says which needs stay with the default way', async t => {
+  const stack = readJson(IMAGE);
+  stack.entries = stack.entries.filter(e => e.id !== MFLUX_K);
+  const { result } = await run(t, 'apple-silicon-64', 'image,image-edit', [], writeJson(useDir(t), 'mflux-z-only.json', stack));
+  assert.deepEqual(result.options[0].alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z]]);
+  assert.match(result.askRoute.options[1].description, /Image edits stay with the default way\.$/);
+  assert.doesNotMatch(result.askRoute.options[0].description, /default way/);
 });
 
 test('every other sheet keeps byte-identical options output to the stack without mflux and emits no askRoute or alternatives', async t => {
@@ -468,6 +477,11 @@ test('every other sheet keeps byte-identical options output to the stack without
     assert.deepEqual(withMflux.result, noMflux.result, sheet);
     assert.equal(Object.hasOwn(withMflux.result, 'askRoute'), false, sheet);
     assert.equal(Object.hasOwn(withMflux.result.options[0], 'alternatives'), false, sheet);
+    const { deps } = makeDeps(useDir(t));
+    const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
+    assert.equal(text.code, 0, text.err);
+    assert.equal((text.out.match(/```ask-user/g) ?? []).length, withMflux.result.askUser ? 1 : 0, sheet);
+    assert.doesNotMatch(text.out, /Ask only after the user picks A/, sheet);
   }
 });
 
