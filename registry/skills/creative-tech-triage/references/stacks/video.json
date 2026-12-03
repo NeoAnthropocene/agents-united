@@ -101,6 +101,49 @@
       "readOn": "2026-12-01",
       "builds": [],
       "pin": "comfyui-core"
+    },
+    {
+      "id": "fastmetal",
+      "name": "hao-ai-lab/FastVideo",
+      "pin": "fastvideo-0-2-1",
+      "tag": "v0.2.1-pypi",
+      "card": "references/runtimes/fastmetal.md",
+      "licence": "Apache-2.0",
+      "setupMinutes": 10,
+      "source": {
+        "repo": "hao-ai-lab/FastVideo",
+        "commit": "da7e57344e8f2edc9f112c7c74ea7c89a3f674ec",
+        "readOn": "2026-12-03",
+        "note": "A main commit, one day old when read and not a release: no release holds the MLX example scripts."
+      },
+      "builds": [
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "kind": "pypi-wheel",
+          "asset": "fastvideo-0.2.1-py3-none-any.whl",
+          "bytes": 3743484,
+          "sha256": "47e97668dc7b9f3fdeef7f2790e8057646913d344b79d0ff807a0ddcf9e68738"
+        }
+      ]
+    }
+  ],
+  "routeOrder": [
+    {
+      "runtime": "fastmetal",
+      "when": "apple-silicon"
+    },
+    {
+      "runtime": "comfyui",
+      "when": "comfyui-found"
+    },
+    {
+      "runtime": "stable-diffusion-cpp",
+      "alternativeLabels": {
+        "video-with-audio": "Alternative for synced audio",
+        "text-to-video": "Slower option with stable-diffusion.cpp"
+      }
     }
   ],
   "entries": [
@@ -917,6 +960,454 @@
         "status": "verified-listing",
         "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/wan.md (files and CLI options); Hub API trees and revisions of the pinned repositories (QuantStack GGUF set, city96/umt5-xxl-encoder-gguf, Comfy-Org VAE) at the pinned commits; Wan-AI/Wan2.1-T2V-1.3B card and LICENSE.txt apache-2.0, ungated",
         "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "video.a.fastmetal-5b",
+      "option": "A",
+      "label": "Wan 2.2 5B with FastMetal on Apple silicon (not yet tested by us)",
+      "tasks": [
+        "text-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "fastmetal",
+      "maker": "FastVideo/FastMetal-5B-QAD",
+      "makers": [
+        "FastVideo/FastMetal-5B-QAD",
+        "mlx-community/RIFE-4.25"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "held",
+      "holdReason": "Held until the maintainer answers the install question: the two example scripts and the FastVideo source have only a git id in the listings (a git id is not a pin), so there is no hash-locked install path yet (the FastVideo 0.2.1 wheel has a SHA-256, but whether it holds the MLX modules the scripts import is unverified).",
+      "untested": true,
+      "fit": "mlx-peak",
+      "peakGiB": 9.34,
+      "decodeBackend": "wan-vae",
+      "fitNote": "The makers measured memory and speed with another decoder, so this fit is not backed by a maker figure.",
+      "peakSource": {
+        "url": "https://github.com/hao-ai-lab/FastVideo/blob/da7e57344e8f2edc9f112c7c74ea7c89a3f674ec/docs/assets/cookbook-recipes.json",
+        "readOn": "2026-12-03",
+        "note": "M4 Max 36 GB, 704x1280, 81 frames, baseline mode, TAEHV decoder: 151.42 s, peak 9.34 GiB."
+      },
+      "jobs": [
+        {
+          "clip": "704x1280, about 3 seconds",
+          "frames": 81,
+          "fps": 24
+        }
+      ],
+      "run": {
+        "script": "examples/inference/basic/mlx_wan22_generate.py",
+        "env": {
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1"
+        },
+        "args": [
+          "--mlx-checkpoint",
+          "media/models/video/FastVideo/FastMetal-5B-QAD",
+          "--text-encoder-root",
+          "media/models/video/FastVideo/FastMetal-5B-QAD",
+          "--vae-root",
+          "media/models/video/FastVideo/FastMetal-5B-QAD/vae",
+          "--decode-backend",
+          "wan-vae",
+          "--height",
+          "704",
+          "--width",
+          "1280",
+          "--num-frames",
+          "81"
+        ]
+      },
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "commercial": "yes",
+        "condition": "Owner listing at 5e4819ec9c8dd062443cf015bd9022c700eca458 read 2026-12-03."
+      },
+      "packages": [
+        {
+          "id": "fastmetal_5b_qad",
+          "precision": "mlx-qad",
+          "files": [
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "mlx_dit.safetensors",
+              "bytes": 5314678720,
+              "sha256": "652c322e954046dfea2fe5e5e239c2284ee5d8bcd18d40ed57d9c6cdf95b930a"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "text_encoder/model-00001-of-00003.safetensors",
+              "bytes": 4935812536,
+              "sha256": "a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "text_encoder/model-00002-of-00003.safetensors",
+              "bytes": 4983103192,
+              "sha256": "d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "text_encoder/model-00003-of-00003.safetensors",
+              "bytes": 1442935480,
+              "sha256": "0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "tokenizer/spiece.model",
+              "bytes": 4548313,
+              "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 16837459,
+              "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "vae/diffusion_pytorch_model.safetensors",
+              "bytes": 2818777808,
+              "sha256": "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "mlx_dit.json",
+              "bytes": 31940,
+              "sha256": "5a81c62200a949d9fa2b277f16d47c5793c3b31defb7b5c058e9fe82ed0b6d5a"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "model_index.json",
+              "bytes": 502,
+              "sha256": "a43fbeeb223895748ee9b266f52c0272ad31e6be3eb664d22dfc097015134ab9"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "scheduler/scheduler_config.json",
+              "bytes": 820,
+              "sha256": "571a3eed68bcd943a61b9fea8efa9e141472216ada59f928c8b5128ce24b32e0"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "text_encoder/config.json",
+              "bytes": 855,
+              "sha256": "a2bcb24699f6c009a2427432bdd483ef8b2b42a712abc9503759cdc77d171f07"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "text_encoder/model.safetensors.index.json",
+              "bytes": 22476,
+              "sha256": "31c4c7bcce679eaa0dd4667462394ddb013dc2f748e0bffc893dc9146a320dab"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "tokenizer/special_tokens_map.json",
+              "bytes": 7079,
+              "sha256": "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 61758,
+              "sha256": "1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd"
+            },
+            {
+              "repo": "FastVideo/FastMetal-5B-QAD",
+              "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+              "path": "vae/config.json",
+              "bytes": 1701,
+              "sha256": "d996c340fe9a7df5d7371f76a7d8d6956f6c98256080074d8434fa5eeac11360"
+            },
+            {
+              "repo": "mlx-community/RIFE-4.25",
+              "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+              "path": "model.safetensors",
+              "bytes": 22674262,
+              "sha256": "40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f"
+            },
+            {
+              "repo": "mlx-community/RIFE-4.25",
+              "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+              "path": "config.json",
+              "bytes": 403,
+              "sha256": "ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e"
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "Hugging Face listing of FastVideo/FastMetal-5B-QAD at 5e4819ec9c8dd062443cf015bd9022c700eca458, read 2026-12-03. The small configuration files (and the RIFE-4.25 config.json) were read once on 2026-12-03 under the maintainer's go-ahead, anonymously, and matched the listing by size and git blob id: mlx_dit.json blob beb54574b9e3a9341be18bf777da25132859cce1, model_index.json blob ff04a91f7a5defe4802dbcd899c39a5ab61f0d85, scheduler/scheduler_config.json blob 950d26faea717c8902ee197982026cb9c1b6463e, text_encoder/config.json blob ab4a73bce055c6e32e66133032dcb3adfb26ee8d, text_encoder/model.safetensors.index.json blob f3d3d4da90eb33e14c92d88ea346370fa3c0b5b2, tokenizer/special_tokens_map.json blob 2ed25bf989a28d20b5d4b5822fbc24666d12a6f7, tokenizer/tokenizer_config.json blob 09d434f9457238f697f4c208aab47f58caa15bfe, vae/config.json blob 29f65bc63e9daadb95e4c1a8344d162be4b7d533, RIFE-4.25 config.json blob 97f21fbde740d3fee244cb378893a4ec4602f929. Nothing was run on a Mac.",
+        "readOn": "2026-12-03"
+      },
+      "pilots": [],
+      "licences": {
+        "mlx-community/RIFE-4.25": {
+          "name": "MIT License",
+          "spdx": "MIT",
+          "commercial": "yes",
+          "condition": "Owner listing of mlx-community/RIFE-4.25 at 6b650eaa5664aab280119511fe944861491aa15e read 2026-12-03; used only for the fast mode (frame interpolation)."
+        }
+      },
+      "fastMode": {
+        "args": [
+          "--fast"
+        ],
+        "env": {
+          "RIFE_MLX_WEIGHTS_DIR": "media/models/video/mlx-community/RIFE-4.25"
+        },
+        "claim": "The makers report 47.24 s in fast mode against 151.42 s in normal mode for this model on an M4 Max with 36 GB, measured with another decoder than the one used here; their claim, not our measurement."
+      }
+    },
+    {
+      "id": "video.a.fastmetal-14b",
+      "option": "A",
+      "label": "Wan 2.1 14B with FastMetal on Apple silicon (not yet tested by us)",
+      "tasks": [
+        "text-to-video"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "fastmetal",
+      "maker": "FastVideo/FastMetal-14B-QAD",
+      "makers": [
+        "FastVideo/FastMetal-14B-QAD",
+        "mlx-community/RIFE-4.25"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "held",
+      "holdReason": "Held until the maintainer answers the install question: the two example scripts and the FastVideo source have only a git id in the listings (a git id is not a pin), so there is no hash-locked install path yet (the FastVideo 0.2.1 wheel has a SHA-256, but whether it holds the MLX modules the scripts import is unverified).",
+      "untested": true,
+      "alternative": "Best quality on Apple silicon (larger download, not yet tested by us)",
+      "route": "fastmetal-14b",
+      "fit": "mlx-peak",
+      "peakGiB": 21.68,
+      "decodeBackend": "wan-vae",
+      "fitNote": "The makers measured memory and speed with another decoder, so this fit is not backed by a maker figure.",
+      "peakSource": {
+        "url": "https://github.com/hao-ai-lab/FastVideo/blob/da7e57344e8f2edc9f112c7c74ea7c89a3f674ec/docs/assets/cookbook-recipes.json",
+        "readOn": "2026-12-03",
+        "note": "M4 Max 36 GB, 480x832, 81 frames, baseline mode, TAEHV decoder: 601.82 s, peak 21.68 GiB."
+      },
+      "jobs": [
+        {
+          "clip": "480x832, about 5 seconds",
+          "frames": 81,
+          "fps": 16
+        }
+      ],
+      "run": {
+        "script": "examples/inference/basic/mlx_wan_prompt_to_video.py",
+        "env": {
+          "HF_HUB_OFFLINE": "1",
+          "TRANSFORMERS_OFFLINE": "1"
+        },
+        "args": [
+          "--model-root",
+          "media/models/video/FastVideo/FastMetal-14B-QAD",
+          "--mlx-checkpoint",
+          "media/models/video/FastVideo/FastMetal-14B-QAD",
+          "--decode-backend",
+          "wan-vae",
+          "--height",
+          "480",
+          "--width",
+          "832",
+          "--num-frames",
+          "81"
+        ]
+      },
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "commercial": "yes",
+        "condition": "Owner listing at fbc50323c677ee29a62d94204a62c996e505ac89 read 2026-12-03."
+      },
+      "packages": [
+        {
+          "id": "fastmetal_14b_qad",
+          "precision": "mlx-qad",
+          "files": [
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "mlx_dit.safetensors",
+              "bytes": 15184813176,
+              "sha256": "eee2c4c6912f6ffa4f2528aad4d9da0b9589fecbf1af845ea2e390aee00a2be8"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model-00001-of-00005.safetensors",
+              "bytes": 2486195496,
+              "sha256": "b85d3e6786eb336eb142f848bdf2d6f748c6f6721d11c95705ccb07090c0f7fb"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model-00002-of-00005.safetensors",
+              "bytes": 2449616904,
+              "sha256": "b15815443b2b02721218cb789b7144fc1683a22577af00c4aa66ffe687bc2d3c"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model-00003-of-00005.safetensors",
+              "bytes": 2483158592,
+              "sha256": "6cf0ddc58a3abe02075f68943a82aad5836b4bf8ce718fb0a952fe42789395a0"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model-00004-of-00005.safetensors",
+              "bytes": 2499944384,
+              "sha256": "4878a4de8628a1442ec1c2842d5940bbee30266dcab86de199a8e7959392699a"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model-00005-of-00005.safetensors",
+              "bytes": 1442935408,
+              "sha256": "9509bb91196dbc201a10cc4518fd503149afc4ed2571cddf1851bbddb943acc4"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "tokenizer/spiece.model",
+              "bytes": 4548313,
+              "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 16837459,
+              "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "vae/diffusion_pytorch_model.safetensors",
+              "bytes": 507591892,
+              "sha256": "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "mlx_dit.json",
+              "bytes": 42099,
+              "sha256": "9cf5abf8dc9534465a7ee847461eb57980c55c5e9637c8c97c04d49c618afadf"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "model_index.json",
+              "bytes": 403,
+              "sha256": "acd0efd1c9d9ba8756e82ac8372ea0b1f8029457187baf0eb56ee3c5a99ec39e"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "scheduler/scheduler_config.json",
+              "bytes": 751,
+              "sha256": "3fed2abbd9bbc301a74db01947198057ec5049808910dccab320925bf27bea6e"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/config.json",
+              "bytes": 854,
+              "sha256": "4087b6192155a4643f6d29fd326c4610103130674011ef4d0a53f8bce5de967d"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "text_encoder/model.safetensors.index.json",
+              "bytes": 22475,
+              "sha256": "40200aa11c724f0be0611c1468b3517eed2d5ac77bbc5b638baec55945b4f59f"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "tokenizer/special_tokens_map.json",
+              "bytes": 7079,
+              "sha256": "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "tokenizer/tokenizer_config.json",
+              "bytes": 61758,
+              "sha256": "1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd"
+            },
+            {
+              "repo": "FastVideo/FastMetal-14B-QAD",
+              "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+              "path": "vae/config.json",
+              "bytes": 724,
+              "sha256": "f0c1cc1d7decb5badc384f54691746a27a9aeff49f7ebca974e583389342d527"
+            },
+            {
+              "repo": "mlx-community/RIFE-4.25",
+              "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+              "path": "model.safetensors",
+              "bytes": 22674262,
+              "sha256": "40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f"
+            },
+            {
+              "repo": "mlx-community/RIFE-4.25",
+              "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+              "path": "config.json",
+              "bytes": 403,
+              "sha256": "ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e"
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "Hugging Face listing of FastVideo/FastMetal-14B-QAD at fbc50323c677ee29a62d94204a62c996e505ac89, read 2026-12-03. The small configuration files (and the RIFE-4.25 config.json) were read once on 2026-12-03 under the maintainer's go-ahead, anonymously, and matched the listing by size and git blob id: mlx_dit.json blob f07a98f97295fc53d51b53500ea5fd9450c84280, model_index.json blob 4e9fd347dc2ccd0b5bc721f1dfc43decce06d630, scheduler/scheduler_config.json blob 7c6d4f1916fe490af29216f633d38cfa3028fd66, text_encoder/config.json blob 2fd01c57dddd8ae386d518c69c087c8ba8c73804, text_encoder/model.safetensors.index.json blob cb4f21b8d4ee0bd64fcff6b3a051015aa0b5a847, tokenizer/special_tokens_map.json blob 2ed25bf989a28d20b5d4b5822fbc24666d12a6f7, tokenizer/tokenizer_config.json blob 09d434f9457238f697f4c208aab47f58caa15bfe, vae/config.json blob fe988ee53511225fb2fd0a01004d6e19524df75f, RIFE-4.25 config.json blob 97f21fbde740d3fee244cb378893a4ec4602f929. Nothing was run on a Mac.",
+        "readOn": "2026-12-03"
+      },
+      "pilots": [],
+      "licences": {
+        "mlx-community/RIFE-4.25": {
+          "name": "MIT License",
+          "spdx": "MIT",
+          "commercial": "yes",
+          "condition": "Owner listing of mlx-community/RIFE-4.25 at 6b650eaa5664aab280119511fe944861491aa15e read 2026-12-03; used only for the fast mode (frame interpolation)."
+        }
+      },
+      "fastMode": {
+        "args": [
+          "--fast"
+        ],
+        "env": {
+          "RIFE_MLX_WEIGHTS_DIR": "media/models/video/mlx-community/RIFE-4.25"
+        },
+        "claim": "The makers report 211.14 s in fast mode against 601.82 s in normal mode for this model on an M4 Max with 36 GB, measured with another decoder than the one used here; their claim, not our measurement."
       }
     },
     {

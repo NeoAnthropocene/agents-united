@@ -68,7 +68,6 @@ Evidence: verified-listing. Pilots: none (unverified).
 Tasks: image. Languages: any. Makers: Tongyi-MAI/Z-Image-Turbo.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at f332072aa78be7aecdf3ee76d5c247082da564a6 read 2026-12-01..
 Faster option on Apple silicon (heuristic).
-Held: The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
@@ -88,7 +87,6 @@ Evidence: verified-listing. Pilots: none (unverified).
 Tasks: image-edit, image. Languages: any. Makers: black-forest-labs/FLUX.2-klein-4B.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at e7b7dc27f91deacad38e78976d1f2b499d76a294 read 2026-12-01..
 Faster option on Apple silicon (heuristic).
-Held: The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |

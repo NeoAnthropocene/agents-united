@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, safeRelative,
+  BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice,
 } from './lib.mjs';
@@ -115,59 +115,67 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const rtOrder = routeOrder(stack, machine);
+  const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
+  const rtRankOf = entry => (rtRank?.has(entry.runtime) ? rtRank.get(entry.runtime) : Number.MAX_SAFE_INTEGER);
   for (const need of fitOrder) {
     const matches = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
     // For synced audio compare complete routes before offering to install ComfyUI.
     const passes = need === 'video-with-audio' ? [{}] : passesFor(stack.modality);
-    if (need === 'video-with-audio' && !machine.comfyui) matches.sort((a, b) => Number(a.runtime === 'comfyui') - Number(b.runtime === 'comfyui'));
+    if (rtOrder) matches.sort((a, b) => rtRankOf(a) - rtRankOf(b));
+    else if (need === 'video-with-audio' && !machine.comfyui) matches.sort((a, b) => Number(a.runtime === 'comfyui') - Number(b.runtime === 'comfyui'));
     const entries = matches.some(e => e.status !== 'held') ? matches.filter(e => e.status !== 'held') : matches;
+    const groups = rtOrder ? [...new Set(entries.map(rtRankOf))].map(r => entries.filter(e => rtRankOf(e) === r)) : [entries];
     const reasons = new Map();
     let done = false;
-    for (const [passAt, pass] of passes.entries()) {
-      const last = passAt === passes.length - 1;
-      for (const entry of entries) {
-        // A skip is said once, on the last pass.
-        const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
-        if (entry.status === 'held') { note(`held: ${entry.holdReason}`); continue; }
-        const langs = entry.languages ?? ['any'];
-        if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
-        const licences = entryLicences(entry).map(x => x.licence);
-        if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
-        const excluded = licences.flatMap(l => l.excludesRegions ?? []);
-        const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
-        if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
-        if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
-        const prior = chosen.get(entry.id);
-        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, {
-          usedDiskBytes, buildsCounted, filesCounted, ...pass,
-          ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
-        });
-        if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
-        if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
-        if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
-        if (fit.verdict === 'no-fit') {
-          if (reasons.get(entry.id) !== 'disk') reasons.set(entry.id, fit.reason);
-          note(`does not fit this computer (${reasons.get(entry.id)})`);
-          continue;
+    for (const group of groups) {
+      for (const [passAt, pass] of passes.entries()) {
+        const last = passAt === passes.length - 1;
+        for (const entry of group) {
+          // A skip is said once, on the last pass.
+          const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
+          if (entry.status === 'held') { note(`held: ${entry.holdReason}`); continue; }
+          const langs = entry.languages ?? ['any'];
+          if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
+          const licences = entryLicences(entry).map(x => x.licence);
+          if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
+          const excluded = licences.flatMap(l => l.excludesRegions ?? []);
+          const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
+          if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
+          if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
+          const prior = chosen.get(entry.id);
+          const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, {
+            usedDiskBytes, buildsCounted, filesCounted, ...pass,
+            ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
+          });
+          if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
+          if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
+          if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
+          if (fit.verdict === 'no-fit') {
+            if (reasons.get(entry.id) !== 'disk') reasons.set(entry.id, fit.reason);
+            note(`does not fit this computer (${reasons.get(entry.id)})`);
+            continue;
+          }
+          if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note('it is offered only where it fits well, and here it would run slowly'); continue; }
+          if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
+          if (!prior) {
+            chosen.set(entry.id, fit);
+            usedDiskBytes += fit.diskNeedBytes;
+            if (fit.build) buildsCounted.add(fit.build.asset);
+            for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
+          }
+          picks.push({
+            need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
+            verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
+            needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
+            mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
+            runtime: entry.runtime, build: fit.build?.asset ?? null, buildBytes: fit.build ? buildBytes(fit.build) : 0,
+            ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames, fps: fit.fps, ...(fit.makerSize === false ? { makerSize: false } : {}) }),
+          });
+          done = true;
+          break;
         }
-        if (entry.goodFitOnly === true && !GOOD_VERDICTS.includes(fit.verdict)) { note('it is offered only where it fits well, and here it would run slowly'); continue; }
-        if (excluded.includes('us') && regionUs === 'unknown') { askUs = true; note('held out until the USA question is answered'); continue; }
-        if (!prior) {
-          chosen.set(entry.id, fit);
-          usedDiskBytes += fit.diskNeedBytes;
-          if (fit.build) buildsCounted.add(fit.build.asset);
-          for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
-        }
-        picks.push({
-          need, entry: entry.id, label: entry.label, package: fit.pkg.id, precision: fit.pkg.precision, device: fit.device,
-          verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
-          needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
-          mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-          runtime: entry.runtime, build: fit.build?.asset ?? null, buildBytes: fit.build ? buildBytes(fit.build) : 0,
-          ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames, fps: fit.fps, ...(fit.makerSize === false ? { makerSize: false } : {}) }),
-        });
-        done = true;
-        break;
+        if (done) break;
       }
       if (done) break;
     }
@@ -203,6 +211,9 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   if (installComfy) machineWide.push('ComfyUI');
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
+  for (const note of unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => e.fitNote))) {
+    notes.push(note);
+  }
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
@@ -411,22 +422,63 @@ function cardD({ stack, needs }) {
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
   const machine = deriveMachine(sheet);
-  const active = stack.entries.filter(e => e.status !== 'held');
-  const comfyAlternatives = machine.comfyui && stack.modality === 'video'
-    ? active.filter(isLtxSdcpp).map(e => ({ ...e, alternative: 'Alternative for synced audio' })) : [];
-  const alternatives = [...active.filter(e => e.alternative), ...comfyAlternatives];
+  const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
+  const fits = entry => {
+    const r = fitFor(stack.modality)(machine, stack.runtimes.find(x => x.id === entry.runtime), entry, {
+      ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
+    });
+    return r.verdict !== 'no-fit' && r.verdict !== 'unknown';
+  };
+  const altMap = routeAlternatives(stack, machine, needs, fits);
+  const alternatives = [...altMap.entries()].map(([id, label]) => {
+    const e = fullEntriesById.get(id);
+    return { ...e, alternative: label, _staticAlt: Boolean(e.alternative) };
+  });
   stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
   const context = { machine, needs, language, use, regionEuUkKr, regionUs };
   const picked = pickModels({ ...context, stack, recordedEncoderBytes });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
+  const defaultDescription = a.card.description;
+  const records = [];
+  const routeOptions = [];
+  const leadSentence = text => `${text.split('; ')[0].replace(/\.$/, '')}.`;
+  const rtOrder = routeOrder(stack, machine);
+  const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
   for (const label of unique(alternatives.map(e => e.alternative))) {
-    if (comfyAlternatives.some(e => e.alternative === label) && !picked.picks.some(p => p.runtime === 'comfyui')) continue;
-    const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
-    const alternatePicks = pickModels({ ...context, stack: alternateStack });
+    const labelEntries = alternatives.filter(e => e.alternative === label);
+    if (labelEntries.some(e => !e._staticAlt)) {
+      if (!rtRank) continue;
+      const labelNeeds = unique(labelEntries.flatMap(e => e.tasks.filter(t => needs.includes(t))));
+      const labelRuntimes = unique(labelEntries.map(e => e.runtime));
+      if (!labelNeeds.length || !labelNeeds.every(n => {
+        const p = picked.picks.find(x => x.need === n);
+        const pRank = p ? rtRank.get(p.runtime) : undefined;
+        return pRank !== undefined && labelRuntimes.every(rt => rtRank.has(rt) && pRank < rtRank.get(rt));
+      })) continue;
+    }
+    const alternateStack = { ...stack, entries: labelEntries };
+    const alternatePicks = pickModels({ ...context, stack: alternateStack, recordedEncoderBytes });
     if (!picked.picks.length || !alternatePicks.picks.length) continue;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
+    const routeIds = unique(alternatePicks.picks.map(p => entryRoute(fullEntriesById.get(p.entry))));
+    if (routeIds.length === 1) {
+      records.push({ label, route: routeIds[0], picks: alternate.picks });
+      const kept = unique(picked.picks.map(p => p.need)).filter(n => !alternatePicks.picks.some(p => p.need === n));
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : ''}` });
+    }
+  }
+  let askRoute = null;
+  if (records.length) {
+    a.card.alternatives = [...records];
+    askRoute = {
+      question: 'Option A can run in more than one way on this computer. Which way should it use?',
+      options: [
+        { label: 'Default', description: leadSentence(defaultDescription) },
+        ...routeOptions,
+      ],
+    };
   }
   const b = cardB({ stack, needs, connected, balances, today });
   const cResult = cardC({ stack, needs, catalog });
@@ -441,7 +493,8 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
-  const aGood = allFits && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
+  const aUntested = picked.picks.some(p => fullEntriesById.get(p.entry)?.untested === true);
+  const aGood = allFits && !aUntested && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   const dCoversAll = needs.every(n => d.tasks.includes(n));
   const existingOrder = () => (bCovers ? 'B' : a.card.available ? 'A' : 'D');
@@ -477,6 +530,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     notes,
     askUs: picked.askUs,
     askUser,
+    ...(askRoute ? { askRoute, needs: [...needs] } : {}),
   };
 }
 
@@ -492,6 +546,16 @@ export function renderOptions(result) {
   if (result.notes.length) lines.push('', 'Notes:', ...result.notes.map(n => `- ${n}`));
   if (result.askUs) lines.push('', 'Ask the USA question before relying on this list.');
   if (result.askUser) lines.push('', '```ask-user', JSON.stringify(result.askUser, null, 2), '```');
+  if (result.askRoute) {
+    const routes = result.options.find(o => o.letter === 'A')?.alternatives ?? [];
+    lines.push(
+      '',
+      `Ask only after the user picks A, before the licence step. Record route: ${routes.map(r => `"${r.route}" for ${r.label}`).join(', ')}; Default records route: null, which replaces an earlier choice; a timeout is no answer.${Array.isArray(result.needs) ? ` Keep the asked list and record needs: ${JSON.stringify(result.needs)}.` : ''}`,
+      '```ask-user',
+      JSON.stringify(result.askRoute, null, 2),
+      '```',
+    );
+  }
   return `${lines.join('\n')}\n`;
 }
 

@@ -66,7 +66,7 @@ test('fetch: a file from a makers repository is planned; a file from any other r
   const accepted = [ACCEPT(MIT), ACCEPT(CODEC)];
   const refused = await fetchWith(t, accepted, withEntry(e => { e.packages[0].files[1].repo = 'evilco/duo-codec'; }));
   assert.equal(refused.code, 2);
-  assert.match(refused.err, /D23: the repository evilco.duo-codec is not from the maker/);
+  assert.match(refused.err, /the repository evilco.duo-codec is not from the maker/);
   const good = await fetchWith(t, accepted);
   assert.doesNotMatch(good.err, /D22|D23/);
 });
@@ -134,7 +134,7 @@ test('D22: every licence of an entry with several makers must be accepted, by na
   for (const accepted of [[], [ACCEPT(MIT)], [ACCEPT(CODEC)], [ACCEPT(MIT), ACCEPT(CODEC, 'soon')], [ACCEPT(MIT), ACCEPT(CODEC, '2026-11-29', 'sound.a.other')]]) {
     const run = await fetchWith(t, accepted);
     assert.equal(run.code, 2, JSON.stringify(accepted));
-    assert.match(run.err, /D22: the licence .* of Duo Music has not been accepted/);
+    assert.match(run.err, /the licence .* of Duo Music has not been accepted/);
   }
   const missing = await fetchWith(t, [ACCEPT(MIT)]);
   assert.match(missing.err, /Example Codec Licence/);
@@ -367,7 +367,7 @@ test('the 20 GB count reads rows by target, and an earlier manifest row without 
   });
   const run = await p.run(DUO);
   assert.equal(run.code, 2);
-  assert.match(run.err, /O2: the project already holds 19\.5 GB for sound/);
+  assert.match(run.err, /the project already holds 19\.5 GB for sound/);
   // A held row at the same target is not counted twice: the file is replaced at its stack size.
   writeJson(p.cwd, 'proj/media/models/sound/manifest.json', {
     schema: 'creative-tech-triage-manifest/1', modality: 'sound',

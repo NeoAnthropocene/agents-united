@@ -425,7 +425,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   const stack = readJson(VIDEO);
   assert.deepEqual(lib.validateStack(stack), []);
   assert.equal(stack.modality, 'video');
-  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
+  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
   for (const e of wanEntries(stack)) {
     assert.equal(e.licence.spdx, 'Apache-2.0');
     assert.equal(e.licence.commercial, 'yes');
@@ -453,7 +453,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
 test('shipped video stack: Wan shares the image runtime pin and flags; ComfyUI is user-managed', () => {
   const stack = readJson(VIDEO);
   const image = readJson(IMAGE);
-  assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui']);
+  assert.deepEqual(stack.runtimes.map(r => r.id), ['stable-diffusion-cpp', 'comfyui', 'fastmetal']);
   assert.deepEqual(stack.runtimes[0], image.runtimes.find(r => r.id === 'stable-diffusion-cpp'));
   assert.equal(stack.runtimes[1].delivery, 'user-managed');
   for (const e of wanEntries(stack)) {
@@ -537,7 +537,7 @@ test('review 5: a video file pin needs a 40-character lowercase revision, an all
 test('D26: no pickle file in any pinned video file, and the validation refuses one', () => {
   const stack = readJson(VIDEO);
   const paths = packagesOf(stack).flatMap(p => p.files).map(f => f.path);
-  assert.ok(paths.every(p => /\.(gguf|safetensors)$/.test(p)), paths.join());
+  assert.ok(paths.every(p => /\.(gguf|safetensors|json)$/.test(p) || p === 'tokenizer/spiece.model'), paths.join());
   for (const bad of ['Wan2.1_VAE.pth', 'models_t5_umt5-xxl-enc-bf16.pth', 'model.ckpt', 'x/weights.pt', 'pytorch_model.bin']) {
     const broken = readJson(VIDEO);
     broken.entries[0].packages[0].files[0].path = bad;
@@ -636,7 +636,7 @@ test('O2 across runs: the Wan 2.2 5B set fits under 20 GB, the next set that wou
   const before = listing(s.cwd);
   const second = await s.fetch(['--entry', W21, '--package', 'wan21_t2v_1_3b_umt5_q8_0']);
   assert.equal(second.code, 2, second.out + second.err);
-  assert.match(second.err, /O2: the project already holds 17\.45 GB for video and this run adds 3\.09 GB, 20\.54 GB in all, above 20 GB/);
+  assert.match(second.err, /the project already holds 17\.45 GB for video and this run adds 3\.09 GB, 20\.54 GB in all, above 20 GB/);
   assert.deepEqual(listing(s.cwd), before, 'nothing written by the refusal');
   assert.equal(downloads(s.calls).length, 3);
   s.approve();
@@ -655,7 +655,7 @@ test('O2: a held file that two sets share is counted once, so 5B Q8_0 then 1.3B 
 });
 
 test('O2: the A14B Q4_K_M set alone is 23.2 GB and needs its own go-ahead, in one run', async t => {
-  const refusal = await refused(t, {}, ['--entry', A14B_T, '--package', 'wan22_t2v_a14b_q4_k_m'], /O2: the download is 23\.21 GB, above 20 GB, and needs its own go-ahead/);
+  const refusal = await refused(t, {}, ['--entry', A14B_T, '--package', 'wan22_t2v_a14b_q4_k_m'], /the download is 23\.21 GB, above 20 GB, and needs its own go-ahead/);
   refusal.approve();
   const done = await refusal.fetch(['--entry', A14B_T, '--package', 'wan22_t2v_a14b_q4_k_m']);
   assert.equal(done.code, 0, done.out + done.err);
@@ -677,8 +677,8 @@ test('fetch with a sheet takes the video fit: the 8 GiB card picks the Q6_K 5B s
 });
 
 test('D20, D22, D23 and D26 for video: no consent, a licence not accepted, a foreign repository, a branch and a pickle are refused before anything runs', async t => {
-  await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D20: .*timeout is not consent/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(A14B_T)] }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /D22: the licence of Wan 2\.2 TI2V-5B/);
+  await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /timeout is not consent/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(A14B_T)] }) } }, ['--entry', TI2V, '--package', 'wan22_ti2v_5b_q4_k_m'], /the licence of Wan 2\.2 TI2V-5B/);
   const other = readJson(VIDEO);
   const foreign = other.entries.find(e => e.id === TI2V).packages[4].files[1];
   // A path of its own, so the target-collision check (dfd733e0) does not fire before D23.

@@ -13,7 +13,7 @@
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
 import {
-  ALLOWED_OWNERS, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes, safeRelative,
+  ALLOWED_OWNERS, FAST_MODE_EXCEPTION, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes, safeRelative,
 } from './lib.mjs';
 
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
@@ -58,6 +58,7 @@ function stagedFileBytes(entry, pkg, recordedEncoderBytes = null) {
  */
 export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all', recordedEncoderBytes = null } = {}) {
   if (entry.status === 'held') return { verdict: 'no-fit', reason: 'held', notes: [] };
+  if (entry.fit === 'mlx-peak') return pickMlxVideo(machine, runtime, entry, { usedDiskBytes, buildsCounted, filesCounted, packageId, jobs });
   if (entry.runtime === 'comfyui') return pickComfyVideo(machine, entry, { usedDiskBytes, filesCounted, packageId });
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   // The machine is classified first (review 3): no graphics device option, with or without a runtime build, is one machine-level
@@ -101,9 +102,11 @@ export function pickVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCo
 }
 
 /** Where a video pick runs, in the words of option A ("... with <model> <where>"). */
-export const videoWhere = p => (p.device === 'metal'
-  ? `on the Apple graphics chip, slowly with this runtime (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`
-  : `on the graphics card, idle parts kept in system memory (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`);
+export const videoWhere = p => (p.runtime === 'fastmetal'
+  ? `on the Apple graphics chip with FastMetal (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`
+  : p.device === 'metal'
+    ? `on the Apple graphics chip, slowly with this runtime (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`
+    : `on the graphics card, idle parts kept in system memory (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)`);
 
 /** The sentence option A adds when the picked clip size is below the sizes the model's maker supports (`makerSize: false` on the job). */
 export const belowMakerSentence = (p, name) => `the clip size ${String(p.clip).split(',')[0]} is smaller than the sizes the maker of ${name} supports, so quality may be lower (unverified)`;
@@ -117,6 +120,7 @@ const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
 export function validateVideoEntry(entry, bad) {
   const ltx = isLtxSdcpp(entry);
   if (ltx || entry.runtime === 'comfyui') validateLtxAccess(entry, bad);
+  if (entry.fit === 'mlx-peak') return validateMlxVideo(entry, bad);
   if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8') return validateComfyVideo(entry, bad);
   if (ltx && entry.encoderConversion === undefined) bad(`entry ${entry.id}: LTX stable-diffusion.cpp requires an encoderConversion block`);
   const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
@@ -253,5 +257,133 @@ function validateComfyVideo(entry, bad) {
     }
     if (pkg.precision !== 'int8-convrot' || pkg.files.some(f => f?.repo !== entry.maker || f.gated !== entry.makerGated || !HEX40.test(f?.revision ?? '')
       || !f?.path?.endsWith?.('.safetensors'))) problem('requires maker safetensors pinned at a full commit');
+  }
+}
+
+function pickMlxVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set(), filesCounted = new Set(), packageId = null, jobs = 'all' } = {}) {
+  if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  const build = machine.apple
+    ? runtime?.builds?.find(b => b.os === machine.family && b.arch === machine.arch && b.backend === 'metal') ?? null
+    : null;
+  if (!build) return { verdict: 'no-fit', reason: 'no runtime build', notes: [] };
+  const all = Array.isArray(entry.jobs) ? entry.jobs : [];
+  const tried = jobs === 'first' ? (all.length > 1 ? all.slice(0, 1) : [])
+    : jobs === 'rest' ? (all.length > 1 ? all.slice(1) : all) : all;
+  if (!tried.length) return { verdict: 'no-fit', reason: 'memory', notes: [] };
+  const pkg = (entry.packages ?? []).find(p => packageId === null || p.id === packageId);
+  if (!pkg) return { verdict: 'no-fit', reason: 'missing package', notes: [] };
+  const availableGiB = 0.65 * machine.memoryGiB;
+  const needGiB = entry.peakGiB;
+  if (!Number.isFinite(needGiB) || needGiB > availableGiB) return { verdict: 'no-fit', reason: 'memory', notes: [] };
+  const addedBuildBytes = buildsCounted.has(build.asset) ? 0 : buildBytes(build);
+  const addedFileBytes = newFileBytes(pkg, filesCounted);
+  const diskNeedBytes = addedFileBytes * 1.2 + addedBuildBytes;
+  if (Number.isFinite(machine.freeDiskGiB) && (usedDiskBytes + diskNeedBytes) / GIB > machine.freeDiskGiB) {
+    return { verdict: 'no-fit', reason: 'disk', notes: [] };
+  }
+  const job = tried[0];
+  const notes = [];
+  if (Number.isFinite(machine.freeMemoryGiB) && machine.freeMemoryGiB < needGiB) notes.push('close other programs first');
+  if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
+  return {
+    addedFileBytes, verdict: 'fits', reason: null, pkg, device: 'metal', build,
+    needGiB, availableGiB, downloadBytes: packageBytes(pkg), buildBytes: addedBuildBytes, diskNeedBytes, notes,
+    clip: job.clip, frames: job.frames, fps: job.fps, ...(job.makerSize === false ? { makerSize: false } : {}),
+  };
+}
+
+const MODEL_PATH = v => v.startsWith('media/models/video/') && safeRelative(v);
+const WHOLE = v => /^[1-9][0-9]{0,4}$/.test(v);
+// The only run flags a FastMetal entry may pass, each with the values it allows (functions, so lib exports are read at call time).
+const MLX_RUN_FLAGS = {
+  '--mlx-checkpoint': MODEL_PATH, '--model-root': MODEL_PATH, '--text-encoder-root': MODEL_PATH, '--vae-root': MODEL_PATH,
+  '--decode-backend': v => v === 'wan-vae', '--height': WHOLE, '--width': WHOLE, '--num-frames': WHOLE,
+};
+const cleanArg = arg => String(arg).replace(/[^A-Za-z0-9._/=-]/g, '').slice(0, 60);
+
+const cleanRepo = repo => String(repo).replace(/[^A-Za-z0-9._/-]/g, '');
+
+function validateMlxVideo(entry, bad) {
+  const problem = msg => bad(`entry ${entry.id}: ${msg}`);
+  if (entry.runtime !== 'fastmetal') problem('fit mlx-peak needs the fastmetal runtime');
+  const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
+  const RIFE_DIR = `media/models/video/${FAST_MODE_EXCEPTION.repo}`;
+  const rifeFiles = (Array.isArray(entry.packages) ? entry.packages : []).map(p => (Array.isArray(p?.files) ? p.files : []).filter(f => isRife(f?.repo)));
+  if (entry.fastMode === undefined) {
+    if (rifeFiles.some(list => list.length)) problem(`fastMode is missing, so no file of ${FAST_MODE_EXCEPTION.repo} may be pinned`);
+  } else if (!isObject(entry.fastMode)) problem('fastMode must be an object');
+  else {
+    const fm = entry.fastMode;
+    if (!Array.isArray(fm.args) || fm.args.length !== 1 || fm.args[0] !== '--fast') problem('fastMode.args must be exactly --fast');
+    if (!isObject(fm.env) || Object.keys(fm.env).length !== 1 || fm.env.RIFE_MLX_WEIGHTS_DIR !== RIFE_DIR) {
+      problem(`fastMode.env must set only RIFE_MLX_WEIGHTS_DIR to ${RIFE_DIR}`);
+    }
+    if (!isText(fm.claim)) problem("fastMode.claim must state the makers' speed claim");
+    if (!rifeFiles.length || rifeFiles.some(list => FAST_MODE_EXCEPTION.paths.some(p => !list.some(f => f.path === p)))) {
+      problem(`fastMode needs ${FAST_MODE_EXCEPTION.paths.join(' and ')} of ${FAST_MODE_EXCEPTION.repo} in every package`);
+    }
+  }
+  if (typeof entry.peakGiB !== 'number' || !Number.isFinite(entry.peakGiB) || entry.peakGiB <= 0) {
+    problem('peakGiB must be a positive finite number');
+  }
+  if (!isObject(entry.peakSource) || !isText(entry.peakSource.url) || !entry.peakSource.url.startsWith('https://') || !isValidDate(entry.peakSource.readOn)) {
+    problem('peakSource needs an https url and a readOn date');
+  }
+  if (entry.decodeBackend !== 'wan-vae') {
+    problem('decodeBackend must be wan-vae');
+  }
+  if (!Array.isArray(entry.jobs) || entry.jobs.length !== 1) {
+    problem('jobs must hold exactly one job');
+  } else {
+    const job = entry.jobs[0];
+    if (!isObject(job) || !isText(job.clip) || !isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0
+      || !isCount(job.fps) || job.fps < 1) {
+      problem('job needs text clip, frames 4n+1 and positive whole fps');
+    }
+  }
+  if (!isObject(entry.run)) {
+    problem('run block is missing');
+  } else {
+    if (!safeRelative(entry.run.script)) problem('run.script must be a plain relative path');
+    const env = entry.run.env;
+    if (env?.HF_HUB_OFFLINE !== '1' || env?.TRANSFORMERS_OFFLINE !== '1') {
+      problem('run.env must set HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE to "1"');
+    }
+    if (isObject(env) && Object.keys(env).some(k => k !== 'HF_HUB_OFFLINE' && k !== 'TRANSFORMERS_OFFLINE')) {
+      problem('run.env must hold only HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE');
+    }
+    if (!Array.isArray(entry.run.args) || !entry.run.args.every(isText)) {
+      problem('run.args must be an array of text');
+    } else {
+      // Strict pairs: every item is an allowed `--flag` followed by its value. Argparse accepts prefixes, `--flag=value` and a
+      // repeated flag (the last wins), so anything else could bring back the pickle decoder, fast mode or a path outside the pins.
+      const values = new Map();
+      const args = entry.run.args;
+      for (let i = 0; i < args.length; i += 2) {
+        const flag = args[i];
+        const value = args[i + 1];
+        if (!Object.hasOwn(MLX_RUN_FLAGS, flag)) { problem(`run.args holds ${cleanArg(flag)}, which is not an allowed flag (no prefix, no --flag=value form)`); continue; }
+        if (values.has(flag)) problem(`run.args passes ${flag} more than once`);
+        if (value === undefined || value.startsWith('-') || !MLX_RUN_FLAGS[flag](value)) problem(`run.args gives ${flag} a value it does not allow`);
+        values.set(flag, value);
+      }
+      if (values.get('--decode-backend') !== 'wan-vae') problem('run.args must pass --decode-backend wan-vae');
+      if (!values.has('--mlx-checkpoint')) problem('run.args must pass --mlx-checkpoint');
+      if (!values.has('--model-root') && !(values.has('--text-encoder-root') && values.has('--vae-root'))) {
+        problem('run.args must pass --model-root or both --text-encoder-root and --vae-root');
+      }
+    }
+  }
+  for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
+    if (!Array.isArray(pkg?.files)) continue;
+    for (const f of pkg.files) {
+      if (!isObject(f)) continue;
+      const rife = isRife(f.repo);
+      if (rife && (f.repo !== FAST_MODE_EXCEPTION.repo || f.revision !== FAST_MODE_EXCEPTION.revision || !FAST_MODE_EXCEPTION.paths.includes(f.path))) {
+        problem(`file ${f.path ?? ''} of ${FAST_MODE_EXCEPTION.repo} must be one of ${FAST_MODE_EXCEPTION.paths.join(', ')} at ${FAST_MODE_EXCEPTION.revision}`);
+      }
+      if (!rife && f.repo !== entry.maker) problem(`file ${f.path ?? ''} repo ${cleanRepo(f.repo)} must match maker ${entry.maker}`);
+      if (!HEX40.test(String(f.revision))) problem(`file ${f.path ?? ''} must be pinned to a 40-character lowercase commit`);
+    }
   }
 }
