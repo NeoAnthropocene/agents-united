@@ -87,8 +87,13 @@ const hasParentSegment = (target: string): boolean => target.split(/[\\/]/).some
 function checkReferenceIndex(dir: string, name: string, index: string, siblings: string[]): string[] {
   const errors: string[] = [];
   const text = fs.readFileSync(path.join(dir, index), 'utf8');
-  const targets = new Set([...text.matchAll(/\[[^\]\r\n]*\]\(([^)\r\n]*)\)|`([^`\r\n]+)`/g)]
-    .map(match => (match[1] ?? match[2]!).trim()));
+  // Inline link targets (whatever the link text holds), reference-link definitions and code spans: each must be a sibling's file name.
+  const targets = new Set([
+    ...[...text.matchAll(/\]\(\s*<?([^)\s>]*)>?[^)]*\)/g)].map(match => match[1]!),
+    ...[...text.matchAll(/^ {0,3}\[[^\]\r\n]+\]:[ \t]*<?([^\s>]+)>?/gm)].map(match => match[1]!),
+    ...[...text.matchAll(/`([^`\r\n]+)`/g)].map(match => match[1]!),
+  ].map(target => target.trim()));
+  if (siblings.length === 0) errors.push(`${name}: ${index} names no file: its folder holds nothing else`);
   const files = new Set(['index.md', ...siblings]);
   for (const target of targets) {
     if (!target || target === '.' || target === '..' || /[/:\\]/.test(target)) {
@@ -171,7 +176,9 @@ export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof
   if (/(^|\s)!`|^```!/m.test(body)) errors.push(`${name}: no "!" command injection in SKILL.md: a role without a shell would abort the skill`);
 
   const files = walk(dir).filter(f => SUPPORT_DIRS.some(d => f.startsWith(`${d}/`)));
-  const mentions = new Set(body.split(/[\s()[\]`<>"',;!?*]+/).map(word => word.replace(/[.:]$/, '')));
+  // SKILL.md names an index by a link or a code span outside fenced code blocks and HTML comments; prose or a URL does not count.
+  const plain = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '').replace(/<!--[\s\S]*?-->/g, '');
+  const mentions = new Set([...supportLinkTargets(plain), ...[...plain.matchAll(/`([^`\r\n]+)`/g)].map(match => match[1]!.trim())]);
   const indexedFiles = new Set<string>();
   for (const index of files.filter(f => /^references\/.+\/index\.md$/.test(f) && mentions.has(f))) {
     const folder = path.posix.dirname(index);
