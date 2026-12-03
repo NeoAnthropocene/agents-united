@@ -57,7 +57,11 @@ export const PICKLE_EXCEPTION = Object.freeze({
 });
 export function isAllowedPickle(modality, entry, file) {
   const pin = PICKLE_EXCEPTION;
-  return modality === pin.modality && entry?.id === pin.entry
+  return modality === pin.modality
+    && entry?.id === pin.entry
+    && entry?.runtime === 'python-tier'
+    && entry?.python?.runner === 'triposr'
+    && meetsVersionFloor(entry?.python?.torchMin, '>=2.6.0')
     && ['repo', 'revision', 'path', 'bytes', 'sha256'].every(key => file?.[key] === pin[key]);
 }
 /** The file slots a runtime loads together; with `offload` the diffusion model stays on the card and the rest in system memory. */
@@ -454,7 +458,9 @@ function validatePython(entry, modality, report) {
     && Array.isArray(source.files) && source.files.length > 0 && source.files.every(f => isObject(f) && sourcePath(f.path)
       && !isPickle(f.path) && Number.isSafeInteger(f.bytes) && f.bytes >= 0 && digest(f))
     && !archiveProblem(source.files.map(f => ({ name: f.path, type: 'file' })));
+  const COPYLEFT_VALUES = ['file-level-copyleft', 'share-alike'];
   const licence = l => isObject(l) && isText(l.name) && ['yes', 'no', 'conditional', 'unclear'].includes(l.commercial)
+    && (l.copyleft === undefined || COPYLEFT_VALUES.includes(l.copyleft))
     && typeof l.url === 'string' && /^https:\/\/\S+$/.test(l.url);
   if (!isObject(p)) return bad('block is required');
   if (modality !== '3d' || !sourcePath(entry.id) || entry.id.includes('/') || !Array.isArray(entry.makers)) bad('needs a safe 3D entry and its maker repositories');
@@ -466,23 +472,31 @@ function validatePython(entry, modality, report) {
   if (!['cuda', 'mps', 'cpu'].every(d => Number.isSafeInteger(p.environmentBytes?.[d]) && p.environmentBytes[d] > 0)) bad('environmentBytes needs a positive byte estimate per device');
   if (!git(p.code) || !licence(p.code?.licence)) bad('code needs a pinned repo, safe files and licence');
   const b = p.build, source = b?.source;
-  if (!isText(b?.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
+  if (!isText(b?.package) || !PIP_NAME.test(b.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
     || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
   if (source?.kind === 'sdist') {
     if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
       || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');
-  } else if (source?.kind !== 'git' || !git(source)) bad('build source needs a pinned git file list or PyPI sdist');
+  } else if (source?.kind !== 'git' || !git(source)) {
+    bad('build source needs a pinned git file list or PyPI sdist');
+  } else {
+    if (source.root !== undefined && (typeof source.root !== 'string' || !sourcePath(source.root))) bad('build source root must be a safe relative folder');
+    const prefix = typeof source.root === 'string' && source.root ? source.root + '/' : '';
+    if (!source.files.some(f => f.path === prefix + 'pyproject.toml' || f.path === prefix + 'setup.py')) bad('git build source needs a root pyproject.toml or setup.py');
+  }
+  for (const { licence: l } of entryLicences(entry)) {
+    if (isObject(l) && l.copyleft !== undefined && !COPYLEFT_VALUES.includes(l.copyleft)) bad('copyleft must be file-level-copyleft or share-alike');
+  }
   if (p.extraIndex !== undefined && !/^https:\/\/download\.pytorch\.org\/whl\/(?:cu\d+|cpu)$/.test(p.extraIndex)) bad('extraIndex must be a torch wheel index');
   for (const key of ['requirements', 'buildRequirements']) {
-    const required = key === 'requirements' || (Array.isArray(b?.needs) && b.needs.includes('cmake'))
-      || (Array.isArray(source?.files) && source.files.some(f => typeof f?.path === 'string' && f.path.split('/').pop() === 'pyproject.toml'));
     const lock = p[key];
-    if (!Array.isArray(lock) || (!held && required && !lock.length) || !lock.every(r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
+    if (!Array.isArray(lock) || (!held && !lock.length) || !lock.every(r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
       && typeof r.version === 'string' && PIP_VERSION.test(r.version) && Array.isArray(r.sha256) && r.sha256.length && r.sha256.every(h => typeof h === 'string' && HEX64.test(h)))) bad(key + ' needs hash-pinned packages');
   }
   if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
     k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');
+  if (!held && p.runner === 'sf3d' && !isText(p.extraWeights?.openClip)) bad('sf3d requires extraWeights.openClip before offering');
 }
 
 function validateEntryA(entry, runtimes, modality, bad) {

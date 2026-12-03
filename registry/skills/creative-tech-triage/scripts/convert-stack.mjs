@@ -235,7 +235,7 @@ function readRecord(deps, projectAbs, modality) {
   try { parsed = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
   const record = parsed?.triage?.[modality];
   if (!isObject(record)) return { error: `D20: the project record has no triage.${modality} answer; ask the A-D question first` };
-  return { record };
+  return { record, triage: parsed.triage };
 }
 
 /** A recorded yes of this step: `{ on: <valid date>, answeredBy: 'user' }`. */
@@ -401,7 +401,8 @@ async function runInner(argv, deps, state) {
   if (!opts.stack || !opts.project || !opts.entry) return usage('--stack, --project and --entry are required');
   const given = deps;
   deps = {
-    link: (from, to) => fs.linkSync(from, to), mkdirNew: (dir, mode) => fs.mkdirSync(dir, mode === undefined ? undefined : { mode }), rmdir: dir => fs.rmdirSync(dir),
+    link: (from, to) => fs.linkSync(from, to), copyFile: (from, to) => fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL),
+    mkdirNew: (dir, mode) => fs.mkdirSync(dir, mode === undefined ? undefined : { mode }), rmdir: dir => fs.rmdirSync(dir),
     chmod: (file, mode) => fs.chmodSync(file, mode),
     removeTree: dir => fs.rmSync(dir, { recursive: true, force: true }),
     runEnv: makeEnvRunner(given.env, given.platform),
@@ -451,6 +452,7 @@ async function runInner(argv, deps, state) {
     if (sheet.error) return { code: 1, out: '', err: `${sheet.error}\n` };
     machine = deriveMachine(sheet.sheet);
   }
+  if (pythonTier && !machine) return refuse('the Python tier needs --sheet to check the device, memory and fit');
   let pkg;
   if (opts.package) {
     pkg = entry.packages.find(p => p.id === opts.package);
@@ -472,19 +474,43 @@ async function runInner(argv, deps, state) {
   // 3. Consent: D20, D22 and the go-ahead of this step.
   const read = readRecord(deps, project.abs, stack.modality);
   if (read.error) return refuse(read.error);
-  const { record } = read;
+  const { record, triage } = read;
   if (record.pick !== 'A') return refuse('D20: the recorded pick is not option A');
   if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
+  const licences = entryLicences(entry);
   const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
-  for (const name of new Set(entryLicences(entry).map(l => l.licence.name))) {
+  for (const name of new Set(licences.map(l => l.licence.name))) {
     if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
       return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
     }
   }
-  const copyleft = entry.python?.build?.licence;
-  if (pythonTier && ['file-level-copyleft', 'share-alike'].includes(copyleft.copyleft)
-    && !record.copyleftAccepted?.some?.(a => a?.entry === entry.id && a.licence === copyleft.name && approved(a))) {
-    return refuse(`Do you accept the ${copyleft.name} copyleft terms for building ${entry.python.build.package} on this computer? Answer yes or no.`);
+  if (pythonTier) {
+    const use = record.use ?? triage?.use;
+    const regionEuUkKr = record.regionEuUkKr ?? triage?.regionEuUkKr;
+    const regionUs = record.regionUs ?? triage?.regionUs;
+    const missingAnswer = 'record use and region answers through the triage first';
+    if (licences.some(l => l.licence.commercial === 'no')) {
+      if (use !== 'personal' && use !== 'company') return refuse(`a licence for ${entry.label} does not allow commercial use and the use answer is missing; ${missingAnswer}`);
+      if (use !== 'personal') return refuse(`a licence for ${entry.label} does not allow company or non-personal use`);
+    }
+    const excluded = licences.flatMap(l => l.licence.excludesRegions ?? []);
+    if (excluded.some(r => ['eu', 'uk', 'kr'].includes(r))) {
+      if (regionEuUkKr !== 'yes' && regionEuUkKr !== 'no') return refuse(`${entry.label} excludes regions (EU/UK/South Korea) and the region answer is missing; ${missingAnswer}`);
+      if (regionEuUkKr !== 'no') return refuse(`${entry.label} is not offered in the EU, the UK or South Korea`);
+    }
+    if (excluded.includes('us')) {
+      if (regionUs !== 'yes' && regionUs !== 'no') return refuse(`${entry.label} excludes the USA and the US region answer is missing; ${missingAnswer}`);
+      if (regionUs !== 'no') return refuse(`${entry.label} is not offered in the USA`);
+    }
+    if (excluded.some(r => !['eu', 'uk', 'kr', 'us'].includes(r))) {
+      return refuse(`${entry.label} excludes a region not covered by recorded triage answers`);
+    }
+    for (const name of new Set(licences.filter(l => ['file-level-copyleft', 'share-alike'].includes(l.licence.copyleft)).map(l => l.licence.name))) {
+      if (!record.copyleftAccepted?.some?.(a => a?.entry === entry.id && a.licence === name && approved(a))) {
+        const targetText = name === entry.python?.build?.licence?.name ? `building ${entry.python.build.package}` : entry.label;
+        return refuse(`Do you accept the ${cleanLabel(name)} copyleft terms for ${targetText} on this computer? Answer yes or no.`);
+      }
+    }
   }
   if (pythonTier && !opts['dry-run'] && !approved(record.pythonTierApproved)) return refuse(PYTHON_QUESTION);
   if (!pythonTier && !opts['dry-run'] && !approved(record.conversionApproved)) {
@@ -1124,7 +1150,7 @@ export function setupDigest(entry, device, toolchain, runnerHash, packageId = en
 }
 
 function pythonTools(deps, p, uv) {
-  const paths = {}, names = [];
+  const paths = {}, names = [], bound = [];
   const find = (kind, choices) => {
     const found = choices.map(name => kind === 'uv' ? uv : deps.resolve(name)).find(Boolean);
     if (!found) return kind + ' was not found on PATH';
@@ -1133,6 +1159,7 @@ function pythonTools(deps, p, uv) {
     if (!path.isAbsolute(found) || !/^[\w.+-]+$/.test(name)) return kind + ' did not resolve to a plain executable';
     paths[kind] = found;
     names.push({ kind, name });
+    bound.push({ kind, path: found });
     return null;
   };
   const needed = [['uv', ['uv']], ['compiler', deps.platform === 'win32' ? ['cl'] : ['cc', 'gcc', 'clang']]];
@@ -1144,14 +1171,18 @@ function pythonTools(deps, p, uv) {
     if (error) return { error };
   }
   const buildEnv = {};
-  for (const key of ['INCLUDE', 'LIB', 'LIBPATH', 'CUDA_HOME', 'CUDA_PATH']) {
-    const k = deps.platform === 'win32' ? Object.keys(deps.env).find(k => k.toUpperCase() === key) : key;
+  const envKeys = ['INCLUDE', 'LIB', 'LIBPATH'];
+  if (deps.platform === 'win32') envKeys.push('ProgramFiles(x86)');
+  if (p.build.needs.includes('cuda-toolkit')) envKeys.push('CUDA_HOME', 'CUDA_PATH');
+  for (const key of envKeys) {
+    const k = deps.platform === 'win32' ? Object.keys(deps.env).find(k => k.toUpperCase() === key.toUpperCase()) : key;
     if (typeof deps.env[k] === 'string') buildEnv[key] = deps.env[k];
   }
   if (paths.nvcc && ![buildEnv.CUDA_HOME, buildEnv.CUDA_PATH].some(v => v && path.isAbsolute(v) && deps.isDir(v))) return { error: 'nvcc needs an existing CUDA_HOME or CUDA_PATH folder' };
-  return { paths, names, buildEnv };
+  return { paths, names, bound, buildEnv };
 }
 
+const STRAY_PICKLE = /\.(bin|pt|pth|ckpt|pkl|pickle|joblib|npy|npz|tar)$/i;
 function scanModelFolders(deps, project, modelsDir, entry, originals) {
   const allowed = new Set(originals.filter(o => isAllowedPickle('3d', entry, o.file)).map(o => o.abs));
   const pending = unique(originals.map(o => fileTarget(modelsDir, entry, o.file).localDir));
@@ -1162,7 +1193,7 @@ function scanModelFolders(deps, project, modelsDir, entry, originals) {
       const file = path.join(dir, name);
       const st = deps.lstat(file);
       if (st.isSymbolicLink()) return 'a model folder contains a link';
-      if (isPickle(name) && !allowed.has(file)) return 'unexpected pickle in a model folder: ' + cleanLabel(name);
+      if ((isPickle(name) || STRAY_PICKLE.test(name.replace(/[. ]+$/, ''))) && !allowed.has(file)) return 'unexpected pickle in a model folder: ' + cleanLabel(name);
       if (st.isDirectory()) pending.push(file);
     }
   }
@@ -1203,8 +1234,9 @@ async function pythonMode(ctx) {
   const version = /^Python (\d+(?:\.\d+)+(?:[a-z0-9]+)?)$/i.exec(versionResult?.stdout?.trim())?.[1];
   if (!ranOk(versionResult) || !version) return unavailable('could not read the selected Python version');
   tools.names.push({ kind: 'python', name: path.win32.basename(interpreter) });
+  tools.bound.push({ kind: 'python', path: interpreter, version });
   const runner = PYTHON_RUNNERS[p.runner], runnerHash = sha256Text(runner);
-  const digest = setupDigest(entry, device, tools.names, runnerHash, pkg.id);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   const root = path.join(modelsDir, '.python'), entryDir = path.join(root, entry.id), lock = path.join(root, 'lock');
   const recordFile = path.join(modelsDir, 'python-tier.json');
@@ -1224,10 +1256,10 @@ async function pythonMode(ctx) {
   const dir = path.join(entryDir, 'run-' + runId), runnerFile = path.join(dir, 'runner.py');
   const unsafe = target => checkSafePath(deps, project, target, 'Python tier');
   if (unsafe(dir) || unsafe(runnerFile)) return refuse('unsafe run folder or runner');
-  const exists = file => { try { deps.lstat(file); return true; } catch (e) { if (e.code === 'ENOENT') return false; throw e; } };
+  const exists = file => { try { deps.lstat(file); return true; } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return false; throw e; } };
   const input = smoke && path.resolve(project, opts.run), output = smoke && path.resolve(project, opts.out);
   if (smoke && (unsafe(input) || !exists(input) || !deps.lstat(input).isFile() || unsafe(output) || !output.toLowerCase().endsWith('.glb')
-    || nameProblem(posix(path.relative(project, output))) || exists(output) || !deps.lstat(path.dirname(output)).isDirectory() || isInside(modelsDir, output))) {
+    || nameProblem(posix(path.relative(project, output))) || exists(output) || !exists(path.dirname(output)) || !deps.lstat(path.dirname(output)).isDirectory() || isInside(modelsDir, output))) {
     return refuse('use a project image and a new .glb output inside the project');
   }
   const code = path.join(dir, 'code'), buildDir = path.join(dir, 'source'), wheels = path.join(dir, 'wheels');
@@ -1235,7 +1267,7 @@ async function pythonMode(ctx) {
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
   const disk = fit?.diskNeedBytes ?? DISK_FACTOR * (pkg.files.reduce((n, f) => n + f.bytes, 0) + p.environmentBytes[device] + pythonBuildBytes(p));
   const requirements = [...p.requirements, ...p.buildRequirements];
-  const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.names.map(t => t.kind + '=' + t.name).join(', ') + '; Python ' + version,
+  const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
     'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
     'uv build --no-config --wheel --no-build-isolation --python <venv python> --out-dir <run>/wheels <verified source>',
@@ -1255,10 +1287,17 @@ async function pythonMode(ctx) {
     const got = await hashIfThere(deps, target);
     check(got?.sha256 === pin.sha256.toLowerCase() && got.bytes === pin.bytes, 'verification failed for ' + path.basename(target), 3);
   };
+  const lockReadOnly = file => {
+    try { deps.chmod(file, 0o444); } catch (err) {
+      if (!(deps.platform === 'win32' && err?.code === 'EPERM')) throw err;
+    }
+  };
   const fetchPin = async (url, target, pin) => {
-    const bytes = await deps.fetchBytes(url, { maxBytes: pin.bytes, timeoutMs: FETCH_TIMEOUT_MS });
+    let bytes;
+    try { bytes = await deps.fetchBytes(url, { maxBytes: pin.bytes, timeoutMs: FETCH_TIMEOUT_MS }); }
+    catch (err) { check(false, err?.message || 'fetch failed', err?.code === 'TOO_LARGE' ? 3 : 4); }
     check(Buffer.isBuffer(bytes) && bytes.length === pin.bytes && sha256Bytes(bytes) === pin.sha256.toLowerCase(), 'source hash or size mismatch', 3);
-    safe(target); deps.mkdir(path.dirname(target)); deps.writeNew(target, bytes); deps.chmod(target, 0o444);
+    safe(target); deps.mkdir(path.dirname(target)); deps.writeNew(target, bytes); lockReadOnly(target);
   };
   const verifyCode = async () => {
     await match(runnerFile, { bytes: Buffer.byteLength(runner), sha256: runnerHash });
@@ -1304,7 +1343,7 @@ async function pythonMode(ctx) {
     };
     if (!smoke) {
       for (const folder of [code, buildDir, wheels]) makeDir(folder);
-      deps.writeNew(runnerFile, runner); deps.chmod(runnerFile, 0o444);
+      deps.writeNew(runnerFile, runner); lockReadOnly(runnerFile);
       const gitFiles = async (pin, folder) => {
         for (const f of pin.files) await fetchPin('https://raw.githubusercontent.com/' + pin.repo + '/' + pin.commit + '/' + f.path, path.join(folder, f.path), f);
       };
@@ -1312,6 +1351,10 @@ async function pythonMode(ctx) {
       let buildRoot = buildDir;
       if (source.kind === 'git') {
         await gitFiles(source, buildDir);
+        if (source.root) {
+          buildRoot = path.join(buildDir, ...source.root.split('/'));
+          safe(buildRoot);
+        }
       } else {
         const index = await deps.fetchBytes(source.index + '/' + b.package.toLowerCase().replace(/[-_.]+/g, '-') + '/', {
           headers: { Accept: 'application/vnd.pypi.simple.v1+json' }, maxBytes: 4 * 1024 * 1024, timeoutMs: FETCH_TIMEOUT_MS });
@@ -1322,22 +1365,28 @@ async function pythonMode(ctx) {
         check(url.origin === 'https://files.pythonhosted.org' && !url.username && !url.password && !url.search && !url.hash && url.pathname.split('/').pop() === source.filename, 'sdist URL is outside the PyPI file host', 3);
         const archive = path.join(dir, source.filename);
         await fetchPin(url.href, archive, source);
-        const members = await deps.listArchive(archive), top = source.filename.slice(0, -7);
-        check(!archiveProblem(members) && members.length && members.every(m => ['file', 'dir'].includes(m.type) && m.name.split('/')[0] === top
+        const listedArchive = await deps.listArchive(archive), top = source.filename.slice(0, -7);
+        check(!listedArchive?.error, listedArchive?.error || 'sdist archive could not be listed', 3);
+        const members = listedArchive.members;
+        check(Array.isArray(members) && !archiveProblem(members) && members.length && members.every(m => ['file', 'dir'].includes(m.type) && m.name.split('/')[0] === top
           && !nameProblem(m.name) && !m.name.includes(':') && !isPickle(m.name)), 'unsafe sdist archive or member outside the package folder', 3);
         await match(archive, source);
-        await call(tools.paths.tar, ['-xzf', archive, '-C', buildDir]);
+        await call(tools.paths.tar, ['-xzf', source.filename, '-C', 'source'], undefined, dir);
         buildRoot = path.join(buildDir, top);
       }
       const lockFile = path.join(dir, 'requirements.txt'), lockData = requirementsText(requirements);
-      deps.writeNew(lockFile, lockData); deps.chmod(lockFile, 0o444);
+      deps.writeNew(lockFile, lockData); lockReadOnly(lockFile);
       await call(uvPath, ['venv', '--no-config', '--no-python-downloads', '--python', interpreter, envDir]);
       await match(lockFile, { bytes: Buffer.byteLength(lockData), sha256: sha256Text(lockData) });
       await call(uvPath, ['pip', 'install', '--no-config', '--python', py, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:',
         '--index-url', 'https://pypi.org/simple', ...(p.extraIndex ? ['--extra-index-url', p.extraIndex] : []), '-r', lockFile],
       { ...allowedEnv(deps.env, deps.platform, { network: true }), UV_OFFLINE: '0' });
       if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
-      await call(uvPath, [...buildArgs, buildRoot], tools.buildEnv);
+      const delimiter = deps.platform === 'win32' ? ';' : ':';
+      const dirOf = deps.platform === 'win32' ? path.win32.dirname : path.posix.dirname;
+      const toolDirs = unique(tools.bound.map(t => dirOf(t.path)));
+      const buildPath = unique([...toolDirs, ...(baseEnv.PATH ? baseEnv.PATH.split(delimiter) : [])].filter(Boolean)).join(delimiter);
+      await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, ...(buildPath ? { PATH: buildPath } : {}) });
       const names = deps.readDir(wheels);
       check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])
         && names[0].split('-')[0].toLowerCase() === b.package.toLowerCase().replace(/[-_.]+/g, '_'), 'build must produce exactly one wheel of the named package');
@@ -1357,23 +1406,34 @@ async function pythonMode(ctx) {
       keepSetup = true;
     } else {
       await match(path.join(wheels, saved.wheel.name), saved.wheel);
-      const local = path.join(scratch, 'models');
+      const local = path.join(scratch, 'models'), staged = [];
       for (const o of originals) {
         await match(o.abs, o.file);
         const dest = fileTarget(local, entry, o.file).abs;
-        deps.mkdir(path.dirname(dest)); deps.link(o.abs, dest);
+        safe(dest); deps.mkdir(path.dirname(dest)); deps.copyFile(o.abs, dest);
+        await match(dest, o.file);
+        lockReadOnly(dest);
+        staged.push({ abs: dest, file: o.file });
       }
+      const stagedInput = path.join(scratch, 'input' + path.extname(input));
+      safe(stagedInput);
+      deps.copyFile(input, stagedInput);
+      const gotInput = await hashIfThere(deps, stagedInput);
+      check(gotInput && Number.isInteger(gotInput.bytes) && HEX64.test(gotInput.sha256), 'verification failed for ' + path.basename(input), 3);
+      lockReadOnly(stagedInput);
       const hf = path.join(scratch, 'hf'), u2 = path.join(scratch, 'u2net');
       makeDir(hf); makeDir(u2);
       const settings = { code, models: local, maker: entry.maker, device, torchMin: p.torchMin, checkpointHash: PICKLE_EXCEPTION.sha256,
         dinoRevision: pkg.files.find(f => f.repo === 'facebook/dino-vitb16')?.revision, extraWeights: p.extraWeights ?? {} };
       const target = path.join(scratch, 'mesh.glb');
-      await call(py, ['-I', '-B', runnerFile, JSON.stringify(settings), input, target], {
+      await call(py, ['-I', '-B', runnerFile, JSON.stringify(settings), stagedInput, target], {
         HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1', TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1', HF_HOME: hf, U2NET_HOME: u2,
       }, code, 10 * 60 * 1000);
+      for (const s of staged) await match(s.abs, s.file);
+      await match(stagedInput, gotInput);
       safe(output); safe(target);
       check(deps.lstat(target).isFile() && deps.lstat(target).size > 0, 'runner produced no mesh');
-      deps.link(target, output);
+      deps.copyFile(target, output);
     }
     result = { code: 0, out: plan + (smoke ? 'mesh written\n' : 'wheel recorded\n'), err: '' };
   } catch (error) {

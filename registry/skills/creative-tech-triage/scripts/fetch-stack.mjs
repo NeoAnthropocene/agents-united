@@ -269,6 +269,7 @@ export async function runCli(argv, deps) {
   for (const entry of entries) {
     if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
     if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
+    if (stack.runtimes?.find?.(r => r.id === entry.runtime)?.kind === 'python' && !machine) return refuse('the Python tier needs --sheet to check the device, memory and fit');
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const priorConversion = entry.encoderConversion
       ? await matchingConversion(deps, project.abs, modelsDir, entry, entry.packages[0], held.convertedFiles)

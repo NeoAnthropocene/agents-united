@@ -858,3 +858,78 @@ test('--runtime refuses when a path an incoming link would replace cannot be ins
   assert.match(run.err, /could not inspect an existing path while checking lnk/);
   assert.ok(!s.calls.run.some(([cmd]) => cmd === 'tar'));
 });
+
+// ------------------------------------------------------------------------------------------------ Python tier (--sheet and D26)
+
+function pythonFetchStack(override = {}) {
+  const hash = 'a'.repeat(64);
+  const revision = 'b'.repeat(40);
+  const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
+  const lock = [{ name: 'example', version: '1.0', sha256: [hash] }];
+  const entry = {
+    id: '3d.a.triposr', option: 'A', label: 'TripoSR', tasks: ['3d-realistic'], maker: 'stabilityai/TripoSR',
+    makers: ['stabilityai/TripoSR'], licence, runtime: 'python-tier', status: 'candidate',
+    packages: [{
+      id: 'triposr_f32', precision: 'f32',
+      files: [{
+        repo: 'stabilityai/TripoSR', revision: '5b521936b01fbe1890f6f9baed0254ab6351c04a',
+        path: 'model.ckpt', bytes: 1677246742, sha256: '429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee',
+      }],
+    }],
+    python: {
+      requires: '>=3.9', torchMin: '2.6.0', devices: ['cuda', 'cpu'],
+      memory: { cudaGiB: 6, source: 'https://example.org/readme' },
+      environmentBytes: { cuda: 6e9, mps: 2e9, cpu: 1.5e9 },
+      code: { repo: 'example/code', commit: revision, licence, files: [{ path: 'model.py', bytes: 1, sha256: hash }] },
+      build: {
+        package: 'torchmcubes', needs: ['c-compiler', 'cmake'], cudaOptional: true,
+        source: { kind: 'git', repo: 'example/build', commit: revision, files: [{ path: 'pyproject.toml', bytes: 1, sha256: hash }] },
+        licence,
+      },
+      requirements: structuredClone(lock), buildRequirements: structuredClone(lock), runner: 'triposr', cutout: 'birefnet',
+    },
+  };
+  Object.assign(entry, override);
+  return {
+    schema: 'creative-tech-triage-stack/1', modality: '3d', hubVersion: HUB,
+    runtimes: [{ id: 'python-tier', name: 'astral-sh/uv', kind: 'python', tag: 'python-tier', setupMinutes: 30, builds: [] }],
+    entries: [entry],
+  };
+}
+
+test('Python tier fetch requires --sheet and enforces D26 (allows pinned model.ckpt, refuses other pickles)', async t => {
+  const rec3d = { pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT')], largeDownloadApproved: true };
+  const sheetData = readJson(sheetPath('nvidia-8'));
+  sheetData.os.family = 'linux';
+  sheetData.freeDiskGiB = 100;
+  for (const name of ['c compiler', 'cmake']) sheetData.tools.find(t => t.name === name).status = 'present';
+  const makeProject = (stack) => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', sheetData);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec3d } });
+    const f = fakes(stack);
+    const { deps, calls } = makeDeps(cwd, { run: f.run, download: f.download, hashFile: f.hashFile });
+    return { cwd, stackFile, deps, calls };
+  };
+
+  const noSheet = makeProject(pythonFetchStack());
+  const refusedNoSheet = await fetchStack.runCli(['--stack', noSheet.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--hub-version', HUB], noSheet.deps);
+  assert.equal(refusedNoSheet.code, 2, refusedNoSheet.err);
+  assert.match(refusedNoSheet.err, /--sheet/);
+  assert.equal(noSheet.calls.run.length, 0);
+
+  const allowed = makeProject(pythonFetchStack());
+  const okRun = await fetchStack.runCli(['--stack', allowed.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], allowed.deps);
+  assert.equal(okRun.code, 0, okRun.err);
+  assert.equal(downloads(allowed.calls).length, 1);
+  assert.ok(fs.existsSync(path.join(allowed.cwd, 'proj/media/models/3d/stabilityai/TripoSR/model.ckpt')));
+
+  const badPickleStack = pythonFetchStack();
+  badPickleStack.entries[0].packages[0].files[0].path = 'other.pt';
+  const bad = makeProject(badPickleStack);
+  const badRun = await fetchStack.runCli(['--stack', bad.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], bad.deps);
+  assert.notEqual(badRun.code, 0);
+  assert.match(badRun.err, /D26/);
+  assert.equal(downloads(bad.calls).length, 0);
+});

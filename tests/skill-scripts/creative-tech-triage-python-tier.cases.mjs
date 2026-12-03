@@ -29,6 +29,11 @@ test('shipped Python catalogue entries are fully hashed and held only for the pa
   assert.equal(triposr.holdReason, 'The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.');
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
+  assert.match(sf3d.holdReason, /uv_unwrapper \(10 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
+  assert.equal(sf3d.python.build.package, 'texture_baker');
+  assert.equal(sf3d.python.build.source.root, 'texture_baker');
+  assert.ok(sf3d.python.build.source.files.every(f => f.path.startsWith('texture_baker/')));
+  assert.equal(sf3d.python.build.source.files.length, 10);
   const sha = (e, repo, p) => stack.entries.find(x => x.id === e).packages[0].files.find(f => f.repo === repo && f.path === p).sha256;
   assert.equal(sha('3d.a.triposr', 'stabilityai/TripoSR', 'config.yaml'), '74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62');
   assert.equal(sha('3d.a.triposg', 'ZhengPeng7/BiRefNet', 'birefnet.py'), '208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef');
@@ -89,6 +94,22 @@ for (const [label, change, entryId, modality] of [
   assert.match(lib.validateStack(stack).join(' '), /D26/);
 });
 
+for (const [label, mutate] of [
+  ['non-python-tier runtime', stack => {
+    stack.runtimes.push({ ...stack.runtimes[0], id: 'other-python' });
+    stack.entries[0].runtime = 'other-python';
+  }],
+  ['non-triposr runner', stack => { stack.entries[0].python.runner = 'triposg'; }],
+  ['torchMin null', stack => { stack.entries[0].python.torchMin = null; }],
+  ['torchMin below 2.6.0', stack => { stack.entries[0].python.torchMin = '2.5.1'; }],
+]) test('D26 isAllowedPickle refuses ' + label, () => {
+  const stack = fixture();
+  mutate(stack);
+  const entry = stack.entries[0];
+  assert.equal(lib.isAllowedPickle('3d', entry, entry.packages[0].files[0]), false);
+  assert.match(lib.validateStack(stack).join(' '), /D26/);
+});
+
 for (const [field, change] of [
   ['requires', p => { p.requires = '--system'; }], ['torchMin', p => { p.torchMin = 'unknown'; }],
   ['devices', p => { p.devices.push('vulkan'); }], ['memory', p => { p.memory.cudaGiB = 0; }],
@@ -98,10 +119,55 @@ for (const [field, change] of [
   ['runtime lock', p => { p.requirements = []; }], ['build lock', p => { p.buildRequirements = []; }],
   ['lock injection', p => { p.requirements[0].name = '--index-url'; }], ['runner', p => { p.runner = 'custom'; }],
   ['cutout', p => { p.cutout = 'rembg'; }],
+  ['git build package name', p => { p.build.package = 'texture_baker and uv_unwrapper'; }],
+  ['git build missing root manifest', p => { p.build.source.files = [{ path: 'sub/setup.py', bytes: 1, sha256: hash }]; }],
+  ['git build unsafe root', p => { p.build.source.root = '../bad'; }],
+  ['git build empty root', p => { p.build.source.root = ''; }],
+  ['git build root without manifest', p => { p.build.source.root = 'sub'; }],
+  ['sdist empty buildRequirements', p => {
+    p.build.needs = ['c-compiler'];
+    p.build.source = { kind: 'sdist', index: 'https://pypi.org/simple', version: '1.0', filename: 'mesh-1.0.tar.gz', bytes: 1, sha256: hash };
+    p.buildRequirements = [];
+  }],
+  ['setup.py git empty buildRequirements', p => {
+    p.build.needs = ['c-compiler'];
+    p.build.source.files = [{ path: 'setup.py', bytes: 1, sha256: hash }];
+    p.buildRequirements = [];
+  }],
+  ['invalid build copyleft', p => { p.build.licence = { ...p.build.licence, copyleft: 'mpl' }; }],
+  ['invalid code copyleft', p => { p.code.licence = { ...p.code.licence, copyleft: true }; }],
 ]) test('invalid Python block refuses ' + field, () => {
   const stack = fixture();
   change(stack.entries[0].python);
   assert.ok(lib.validateStack(stack).some(e => /python/i.test(e)));
+});
+
+test('validatePython accepts build.source.root with manifest, share-alike copyleft, and requires extraWeights.openClip on non-held sf3d', () => {
+  const withRoot = fixture();
+  withRoot.entries[0].python.build.source.root = 'texture_baker';
+  withRoot.entries[0].python.build.source.files = [{ path: 'texture_baker/setup.py', bytes: 1, sha256: hash }];
+  withRoot.entries[0].python.build.licence.copyleft = 'share-alike';
+  assert.deepEqual(lib.validateStack(withRoot), []);
+
+  const badEntryCopyleft = fixture();
+  badEntryCopyleft.entries[0].licence = { ...licence, copyleft: 'copyleft' };
+  assert.ok(lib.validateStack(badEntryCopyleft).some(e => /copyleft/i.test(e)));
+
+  for (const extraWeights of [undefined, {}]) {
+    const sf3d = fixture();
+    sf3d.entries[0].python.runner = 'sf3d';
+    sf3d.entries[0].packages[0].files[0] = { repo: 'example/openclip', revision, path: 'open_clip.safetensors', bytes: 1, sha256: hash };
+    if (extraWeights) sf3d.entries[0].python.extraWeights = extraWeights;
+    assert.ok(lib.validateStack(sf3d).some(e => /openClip/i.test(e)));
+    sf3d.entries[0].status = 'held';
+    sf3d.entries[0].holdReason = 'pending';
+    assert.deepEqual(lib.validateStack(sf3d), []);
+  }
+  const sf3dOk = fixture();
+  sf3dOk.entries[0].python.runner = 'sf3d';
+  sf3dOk.entries[0].packages[0].files[0] = { repo: 'example/openclip', revision, path: 'open_clip.safetensors', bytes: 1, sha256: hash };
+  sf3dOk.entries[0].python.extraWeights = { openClip: 'example/openclip/open_clip.safetensors' };
+  assert.deepEqual(lib.validateStack(sf3dOk), []);
 });
 
 test('missing ordinary package and source hashes and empty locks are held-only', () => {
@@ -152,6 +218,26 @@ test('CPU, old NVIDIA, AMD, Apple memory floor and build tools', () => {
   assert.match(fit('cpu-only-16', { python: '3.12.2' }).notes.join(' '), /needs Python ==3.10.\*: getting it/);
 });
 
+test('pickPython requires cuda backend present for cuda and macMinGiB for mps', () => {
+  const stack = fixture(), entry = stack.entries[0];
+  entry.python.devices = ['cuda', 'mps', 'cpu'];
+  const base = { ...lib.deriveMachine(readJson(sheetPath('nvidia-8'))), compiler: 'present', cmake: 'present' };
+  for (const cudaState of ['absent', 'not determined', undefined]) {
+    const m = { ...base, backends: { ...base.backends, cuda: cudaState } };
+    assert.equal(pickEntry3d(m, stack.runtimes[0], entry).device, 'cpu', String(cudaState));
+  }
+  const cudaOnly = structuredClone(entry);
+  cudaOnly.python.devices = ['cuda'];
+  assert.equal(pickEntry3d({ ...base, backends: { ...base.backends, cuda: 'absent' } }, stack.runtimes[0], cudaOnly).verdict, 'no-fit');
+
+  const mac = { ...lib.deriveMachine(readJson(sheetPath('apple-silicon-16'))), memoryGiB: 36, compiler: 'present', cmake: 'present' };
+  delete entry.python.memory.macMinGiB;
+  assert.equal(pickEntry3d(mac, stack.runtimes[0], entry).device, 'cpu');
+  const mpsOnly = structuredClone(entry);
+  mpsOnly.python.devices = ['mps'];
+  assert.equal(pickEntry3d(mac, stack.runtimes[0], mpsOnly).verdict, 'no-fit');
+});
+
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const yes = { on: '2026-12-03', answeredBy: 'user' };
 function project(t, runner = 'triposr') {
@@ -159,10 +245,18 @@ function project(t, runner = 'triposr') {
   p.runner = runner;
   entry.id = '3d.a.' + runner;
   const models = path.join(root, 'project/media/models/3d');
-  const src = Buffer.from('fake source'), wheel = 'mesh-1-py3-none-any.whl';
+  const src = Buffer.from('fake source');
+  let wheel = 'mesh-1-py3-none-any.whl';
+  if (runner === 'sf3d') {
+    p.build.package = 'texture_baker';
+    p.build.source.root = 'texture_baker';
+    p.build.source.files = [{ path: 'texture_baker/setup.py', bytes: src.length, sha256: sha(src) }];
+    wheel = 'texture_baker-1-py3-none-any.whl';
+  }
   for (const f of [...p.code.files, ...p.build.source.files]) Object.assign(f, { bytes: src.length, sha256: sha(src) });
   const f = entry.packages[0].files[0];
   if (runner !== 'triposr') Object.assign(f, { path: 'model.safetensors', bytes: src.length, sha256: sha(src) });
+  if (runner === 'sf3d') p.extraWeights = { openClip: f.repo + '/' + f.path };
   const original = path.join(models, f.repo, f.path);
   fs.mkdirSync(path.dirname(original), { recursive: true });
   fs.writeFileSync(original, src);
@@ -172,11 +266,18 @@ function project(t, runner = 'triposr') {
     copyleftAccepted: [{ entry: entry.id, licence: 'MPL-2.0', ...yes }] };
   const save = () => { writeJson(root, 'stack.json', stack); writeJson(root, 'project/media/project.json', { triage: { '3d': record } }); };
   save();
+  const sheetData = readJson(sheetPath('nvidia-8'));
+  sheetData.os.family = 'linux';
+  sheetData.freeDiskGiB = 100;
+  sheetData.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
+  for (const name of ['c compiler', 'cmake']) sheetData.tools.find(x => x.name === name).status = 'present';
+  writeJson(root, 'sheet.json', sheetData);
   const calls = [], urls = [], sourceResponse = { bytes: src };
   const { deps } = makeDeps(root, {
     env: { PATH: '/fake', HTTPS_PROXY: 'fixture-proxy', TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: '1', INCLUDE: 'fixture-include' },
     runId: () => 'fixture', resolve: tool => '/fake/' + tool,
-    hashFile: file => file === original ? { bytes: f.bytes, sha256: f.sha256 } : lib.sha256File(file),
+    hashFile: file => (file === original || (file.endsWith(path.join(f.repo, f.path)) && fs.readFileSync(file).equals(src)))
+      ? { bytes: f.bytes, sha256: f.sha256 } : lib.sha256File(file),
     fetchBytes: async (url, opts) => { urls.push({ url, opts }); return sourceResponse.bytes; },
     runEnv: async (cmd, args, opts) => {
       calls.push({ cmd, args, opts });
@@ -191,14 +292,15 @@ function project(t, runner = 'triposr') {
       return ok();
     },
   });
-  const go = (...args) => convert.runCli(['--stack', 'stack.json', '--project', 'project', '--entry', entry.id, ...args], deps);
+  const goRaw = (...args) => convert.runCli(['--stack', 'stack.json', '--project', 'project', '--entry', entry.id, ...args], deps);
+  const go = (...args) => goRaw('--sheet', 'sheet.json', ...args);
   const approve = async () => {
     const dry = await go('--dry-run');
     assert.equal(dry.code, 0, dry.err);
     record.pythonTierApproved = { ...yes, setupDigest: dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1] }; save();
     return dry;
   };
-  return { root, models, stack, entry, p, original, record, save, calls, urls, sourceResponse, deps, go, approve };
+  return { root, models, stack, entry, p, original, record, save, calls, urls, sourceResponse, deps, go, goRaw, approve, sheetData };
 }
 
 test('setup preview is read only; approved git build and offline smoke use isolated child environments', async t => {
@@ -229,6 +331,8 @@ test('setup preview is read only; approved git build and offline smoke use isola
   assert.equal(smoke.args[0], '-I');
   assert.equal(smoke.opts.timeoutMs, 600000);
   for (const flag of ['HF_HUB_OFFLINE', 'TRANSFORMERS_OFFLINE', 'TORCH_FORCE_WEIGHTS_ONLY_LOAD']) assert.equal(smoke.opts.env[flag], '1');
+  assert.ok(smoke.opts.env.U2NET_HOME?.includes('run-fixture') && smoke.opts.env.U2NET_HOME.endsWith('u2net'));
+  assert.ok(smoke.opts.env.HF_HOME?.includes('run-fixture'));
   for (const flag of ['HTTPS_PROXY', 'TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD']) assert.equal(smoke.opts.env[flag], undefined);
   assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')));
   assert.equal((await f.go('--run', 'photo.png', '--out', '../outside.glb')).code, 2);
@@ -260,6 +364,69 @@ test('stack, toolchain and embedded runner hashes bind approval', async t => {
   assert.deepEqual(f.urls, []);
 });
 
+test('Python mode requires --sheet, shows resolved paths and version in dry-run, puts tool dirs first on build PATH, binds digest to path/version/device, and refuses stale smoke digest', async t => {
+  const fNoSheet = project(t);
+  const noSheetRes = await fNoSheet.goRaw('--dry-run');
+  assert.equal(noSheetRes.code, 2, noSheetRes.err);
+  assert.match(noSheetRes.err, /--sheet/);
+
+  const f = project(t);
+  f.deps.env.PATH = '/usr/bin';
+  f.deps.resolve = tool => ({ uv: '/tool-uv/uv', cc: '/tool-cc/cc', cmake: '/tool-cmake/cmake' }[tool] ?? null);
+  const origRun = f.deps.runEnv;
+  let pyVersion = 'Python 3.10.8', pyPath = '/tool-py/python3.10';
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === 'python') { f.calls.push({ cmd, args, opts }); return ok(pyPath); }
+    if (args.includes('--version')) { f.calls.push({ cmd, args, opts }); return ok(pyVersion); }
+    return origRun(cmd, args, opts);
+  };
+  const dry = await f.approve();
+  for (const text of ['/tool-uv/uv', '/tool-cc/cc', '/tool-cmake/cmake', '/tool-py/python3.10', '3.10.8']) {
+    assert.ok(dry.out.includes(text), 'dry-run missing ' + text);
+  }
+  const setupRes = await f.go();
+  assert.equal(setupRes.code, 0, setupRes.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  const expectedPrefix = ['/tool-uv', '/tool-cc', '/tool-cmake', '/tool-py', '/usr/bin'].join(':');
+  assert.equal(build.opts.env.PATH, expectedPrefix);
+
+  const fBind = project(t);
+  await fBind.approve();
+  fBind.deps.resolve = tool => tool === 'cc' ? '/other-cc/cc' : '/fake/' + tool;
+  const pathChanged = await fBind.go();
+  assert.equal(pathChanged.code, 2);
+  assert.match(pathChanged.err, /setupDigest changed/);
+
+  fBind.deps.resolve = tool => '/fake/' + tool;
+  const baseRun = fBind.deps.runEnv;
+  fBind.deps.runEnv = async (cmd, args, opts) => args.includes('--version') ? ok('Python 3.10.9') : baseRun(cmd, args, opts);
+  const verChanged = await fBind.go();
+  assert.equal(verChanged.code, 2);
+  assert.match(verChanged.err, /setupDigest changed/);
+
+  fBind.deps.runEnv = baseRun;
+  const cpuSheet = readJson(sheetPath('cpu-only-16'));
+  for (const name of ['c compiler', 'cmake']) cpuSheet.tools.find(x => x.name === name).status = 'present';
+  writeJson(fBind.root, 'sheet-cpu.json', cpuSheet);
+  const devChanged = await fBind.goRaw('--sheet', 'sheet-cpu.json');
+  assert.equal(devChanged.code, 2, devChanged.err);
+  assert.match(devChanged.err, /setupDigest changed/);
+
+  const fSmoke = project(t);
+  await fSmoke.approve();
+  assert.equal((await fSmoke.go()).code, 0);
+  const recPath = path.join(fSmoke.models, 'python-tier.json');
+  const rec = readJson(recPath);
+  rec.entries[fSmoke.entry.id].setupDigest = 'b'.repeat(64);
+  writeJson(fSmoke.models, 'python-tier.json', rec);
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+  const callsBefore = fSmoke.calls.length;
+  const stale = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(stale.code, 2, stale.err);
+  assert.match(stale.err, /setupDigest/);
+  assert.ok(!fSmoke.calls.slice(callsBefore).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+});
+
 test('damaged pinned source removes all setup writes', async t => {
   const f = project(t); await f.approve(); const before = listing(f.root);
   f.sourceResponse.bytes = Buffer.from('wrong');
@@ -275,7 +442,7 @@ function sdistProject(t) {
   f.deps.env.CUDA_HOME = '/fake/cuda';
   f.deps.isDir = dir => dir === '/fake/cuda';
   const members = [{ name: 'mesh-1.0/setup.py', type: 'file' }];
-  f.deps.listArchive = async () => members;
+  f.deps.listArchive = async () => ({ members });
   const row = { filename: pin.filename, hashes: { sha256: pin.sha256 }, url: 'https://files.pythonhosted.org/packages/example/' + pin.filename };
   f.deps.fetchBytes = async (url, opts) => {
     f.urls.push({ url, opts });
@@ -289,7 +456,10 @@ function sdistProject(t) {
   const run = f.deps.runEnv;
   f.deps.runEnv = async (cmd, args, opts) => {
     if (args[0] === '-xzf') {
-      const dir = path.join(args.at(-1), 'mesh-1.0');
+      assert.ok(!path.isAbsolute(args[1]), 'tar archive arg must be relative');
+      assert.equal(args.at(-1), 'source');
+      assert.ok(opts?.cwd, 'tar must run with cwd set to the run folder');
+      const dir = path.resolve(opts.cwd, args.at(-1), 'mesh-1.0');
       fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'setup.py'), source);
     }
     return run(cmd, args, opts);
@@ -303,6 +473,10 @@ for (const runner of ['sf3d', 'triposg']) test(runner + ' fixture builds one whe
   await f.approve();
   const result = await f.go();
   assert.equal(result.code, 0, result.err);
+  if (runner === 'sf3d') {
+    const build = f.calls.find(c => c.args[0] === 'build');
+    assert.ok(build.args.at(-1).endsWith(path.join('source', 'texture_baker')));
+  }
   if (runner === 'triposg') {
     const build = f.calls.find(c => c.args[0] === 'build');
     assert.equal(build.opts.env.CUDA_HOME, '/fake/cuda');
@@ -313,21 +487,111 @@ for (const runner of ['sf3d', 'triposg']) test(runner + ' fixture builds one whe
   assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
 });
 
-for (const [label, change] of [
-  ['foreign host', f => { f.row.url = 'https://elsewhere.test/mesh-1.0.tar.gz'; }],
-  ['simple index hash', f => { f.row.hashes.sha256 = hash; }],
-  ['absolute member', f => { f.members[0].name = '/mesh-1.0/setup.py'; }],
-  ['traversal', f => { f.members[0].name = 'mesh-1.0/../setup.py'; }],
-  ['sibling package', f => { f.members[0].name = 'other/setup.py'; }],
-  ['symbolic link', f => Object.assign(f.members[0], { type: 'symbolic link', target: 'other' })],
-  ['hard link', f => Object.assign(f.members[0], { type: 'hard link', target: 'other' })],
-  ['pickle member', f => { f.members[0].name = 'mesh-1.0/model.pt'; }],
+for (const [label, change, reason] of [
+  ['foreign host', f => { f.row.url = 'https://elsewhere.test/mesh-1.0.tar.gz'; }, /outside the PyPI file host/],
+  ['simple index hash', f => { f.row.hashes.sha256 = hash; }, /missing or different in the PyPI listing/],
+  ['corrupt archive listing', f => { f.deps.listArchive = async () => ({ error: 'corrupt tar' }); }, /corrupt tar/],
+  ['absolute member', f => { f.members[0].name = '/mesh-1.0/setup.py'; }, /unsafe sdist archive/],
+  ['traversal', f => { f.members[0].name = 'mesh-1.0/../setup.py'; }, /unsafe sdist archive/],
+  ['sibling package', f => { f.members[0].name = 'other/setup.py'; }, /unsafe sdist archive/],
+  ['symbolic link', f => Object.assign(f.members[0], { type: 'symbolic link', linkname: 'other' }), /unsafe sdist archive/],
+  ['hard link', f => Object.assign(f.members[0], { type: 'hard link', linkname: 'other' }), /unsafe sdist archive/],
+  ['pickle member', f => { f.members[0].name = 'mesh-1.0/model.pt'; }, /unsafe sdist archive/],
 ]) test('sdist refuses ' + label + ' before extraction and cleans setup', async t => {
   const f = sdistProject(t); await f.approve(); change(f);
   const before = listing(f.root), result = await f.go();
   assert.equal(result.code, 3, result.err);
+  assert.match(result.err, reason);
   assert.deepEqual(listing(f.root), before);
   assert.ok(!f.calls.some(c => c.args.includes('-xzf')));
+});
+
+test('Windows build env passes ProgramFiles(x86) and omits CUDA_HOME unless cuda-toolkit is needed', async t => {
+  const f = project(t);
+  f.deps.platform = 'win32';
+  f.deps.env['ProgramFiles(x86)'] = 'C:\\Program Files (x86)';
+  f.deps.env.CUDA_HOME = '/fake/cuda';
+  f.deps.env.CUDA_PATH = '/fake/cuda';
+  await f.approve();
+  const result = await f.go();
+  assert.equal(result.code, 0, result.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env['ProgramFiles(x86)'], 'C:\\Program Files (x86)');
+  assert.equal(build.opts.env.CUDA_HOME, undefined);
+  assert.equal(build.opts.env.CUDA_PATH, undefined);
+});
+
+test('smoke copies originals and input read-only, never calls link, and re-hashes copies after runner exits', async t => {
+  const f = project(t, 'sf3d');
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  f.deps.link = () => { throw new Error('must not link'); };
+  const chmods = [];
+  f.deps.chmod = (file, mode) => { chmods.push({ file, mode }); return fs.chmodSync(file, mode); };
+  const origRun = f.deps.runEnv;
+  let stagedInputArg = null, stagedModelCopy = null;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === '-I' && !args.includes('--version')) {
+      stagedInputArg = args.at(-2);
+      const settings = JSON.parse(args[3]);
+      stagedModelCopy = path.join(settings.models, 'stabilityai/TripoSR/model.safetensors');
+      assert.ok(fs.existsSync(stagedModelCopy));
+      assert.ok(fs.existsSync(stagedInputArg));
+    }
+    return origRun(cmd, args, opts);
+  };
+  const okRun = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(okRun.code, 0, okRun.err);
+  assert.notEqual(stagedInputArg, path.join(f.root, 'project/photo.png'));
+  assert.ok(stagedInputArg.startsWith(path.join(f.models, '.python', f.entry.id, 'run-fixture')));
+  assert.ok(chmods.some(c => c.file === stagedModelCopy && c.mode === 0o444));
+  assert.ok(chmods.some(c => c.file === stagedInputArg && c.mode === 0o444));
+  assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+
+  for (const kind of ['model', 'input']) {
+    const f2 = project(t, 'sf3d');
+    await f2.approve();
+    assert.equal((await f2.go()).code, 0);
+    fs.writeFileSync(path.join(f2.root, 'project/photo.png'), 'image');
+    const r2 = f2.deps.runEnv;
+    f2.deps.runEnv = async (cmd, args, opts) => {
+      const res = await r2(cmd, args, opts);
+      if (args[0] === '-I' && !args.includes('--version')) {
+        const target = kind === 'model'
+          ? path.join(JSON.parse(args[3]).models, 'stabilityai/TripoSR/model.safetensors')
+          : args.at(-2);
+        try { fs.chmodSync(target, 0o644); } catch {}
+        fs.appendFileSync(target, 'tamper');
+      }
+      return res;
+    };
+    const bad = await f2.go('--run', 'photo.png', '--out', 'mesh.glb');
+    assert.equal(bad.code, 3, kind + ': ' + bad.err);
+    assert.ok(!fs.existsSync(path.join(f2.root, 'project/mesh.glb')));
+  }
+});
+
+test('chmod EPERM is ignored on win32 only and other chmod errors fail', async t => {
+  const fWin = project(t);
+  fWin.deps.platform = 'win32';
+  fWin.deps.chmod = () => { throw Object.assign(new Error('eperm'), { code: 'EPERM' }); };
+  await fWin.approve();
+  assert.equal((await fWin.go()).code, 0);
+  fs.writeFileSync(path.join(fWin.root, 'project/photo.png'), 'image');
+  assert.equal((await fWin.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
+
+  const fLin = project(t);
+  fLin.deps.platform = 'linux';
+  fLin.deps.chmod = () => { throw Object.assign(new Error('eperm'), { code: 'EPERM' }); };
+  await fLin.approve();
+  assert.equal((await fLin.go()).code, 4);
+
+  const fAcc = project(t);
+  fAcc.deps.platform = 'win32';
+  fAcc.deps.chmod = () => { throw Object.assign(new Error('eacces'), { code: 'EACCES' }); };
+  await fAcc.approve();
+  assert.equal((await fAcc.go()).code, 4);
 });
 
 for (const [label, damage] of [
@@ -391,10 +655,223 @@ test('embedded runners use verified local cutout and explicit offline loaders', 
     assert.doesNotMatch(source, /rembg\.new_session|briarmbg|snapshot_download|hf_hub_download/);
   }
   assert.match(triposr, /weights_only=True/);
+  assert.match(triposr, /Version\(torch\.__version__\)\s*<\s*max\(Version\("2\.6\.0"\),\s*Version\(settings\["torchMin"\] or "2\.6\.0"\)\)/);
+  assert.match(triposr, /os\.environ\.get\("TORCH_FORCE_WEIGHTS_ONLY_LOAD"\) != "1"/);
+  assert.match(triposr, /"TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD" in os\.environ/);
   assert.ok(triposr.indexOf('hashlib.sha256(buf)') >= 0 && triposr.indexOf('hashlib.sha256(buf)') < triposr.indexOf('torch.load('));
   assert.match(triposr, /torch\.load\(io\.BytesIO\(buf\)/);
   assert.match(triposg, /use_safetensors=True/); assert.match(triposg, /rmbg_net=None/);
   assert.match(sf3d, /open_clip/); assert.match(sf3d, /dinov2-large/);
+});
+
+test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh run folder, fetchPin same-size hash, two matching wheels, record change mid-build, empty mesh, smoke originals, and existing --out', async t => {
+  // 1. pythonTierApproved go-ahead missing
+  const fNoApp = project(t);
+  const beforeNoApp = listing(fNoApp.root);
+  const noApp = await fNoApp.go();
+  assert.equal(noApp.code, 2, noApp.err);
+  assert.match(noApp.err, /May setup\.py or CMake code/);
+  assert.deepEqual(listing(fNoApp.root), beforeNoApp);
+
+  // 2. model-folder link refusal in scanModelFolders
+  const fLink = project(t);
+  const origLstat = fLink.deps.lstat;
+  fLink.deps.lstat = file => file === fLink.original
+    ? { isSymbolicLink: () => true, isDirectory: () => false, isFile: () => false }
+    : origLstat(file);
+  const linkRes = await fLink.go('--dry-run');
+  assert.equal(linkRes.code, 2, linkRes.err);
+  assert.match(linkRes.err, /link/);
+
+  // 3. occupied lock race (EEXIST on writeNew)
+  const fRace = project(t);
+  await fRace.approve();
+  const beforeRace = listing(fRace.root);
+  fRace.deps.writeNew = file => {
+    if (file.endsWith(path.sep + 'lock')) throw Object.assign(new Error('exists'), { code: 'EEXIST' });
+  };
+  const raceRes = await fRace.go();
+  assert.equal(raceRes.code, 2, raceRes.err);
+  assert.match(raceRes.err, /lock/);
+  assert.deepEqual(listing(fRace.root), beforeRace);
+
+  // 4. fresh run folder required for setup
+  const fFresh = project(t);
+  await fFresh.approve();
+  const runFixtureDir = path.join(fFresh.models, '.python', fFresh.entry.id, 'run-fixture');
+  fs.mkdirSync(runFixtureDir, { recursive: true });
+  const freshRes = await fFresh.go();
+  assert.equal(freshRes.code, 2, freshRes.err);
+  assert.match(freshRes.err, /fresh run directory/);
+
+  // 5. fetchPin same-size hash mismatch (separate from size mismatch)
+  const fHash = project(t);
+  await fHash.approve();
+  const beforeHash = listing(fHash.root);
+  fHash.sourceResponse.bytes = Buffer.alloc(fHash.sourceResponse.bytes.length, 0x58);
+  const hashRes = await fHash.go();
+  assert.equal(hashRes.code, 3, hashRes.err);
+  assert.match(hashRes.err, /hash or size mismatch/);
+  assert.deepEqual(listing(fHash.root), beforeHash);
+
+  // 6. two valid-prefix wheels are refused
+  const fTwoWheels = project(t);
+  await fTwoWheels.approve();
+  const beforeWheels = listing(fTwoWheels.root), runW = fTwoWheels.deps.runEnv;
+  fTwoWheels.deps.runEnv = async (cmd, args, opts) => {
+    const r = await runW(cmd, args, opts);
+    if (args[0] === 'build') fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], 'mesh-2-py3-none-any.whl'), 'second');
+    return r;
+  };
+  const twoRes = await fTwoWheels.go();
+  assert.equal(twoRes.code, 4, twoRes.err);
+  assert.match(twoRes.err, /exactly one wheel/);
+  assert.deepEqual(listing(fTwoWheels.root), beforeWheels);
+
+  // 7. python-tier.json record changing mid-build
+  const fMid = project(t);
+  await fMid.approve();
+  const runMid = fMid.deps.runEnv;
+  fMid.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === 'build') writeJson(fMid.models, 'python-tier.json', { schema: 'creative-tech-triage-python-tier/1', entries: {} });
+    return runMid(cmd, args, opts);
+  };
+  const midRes = await fMid.go();
+  assert.equal(midRes.code, 4, midRes.err);
+  assert.match(midRes.err, /setup record changed while building/);
+
+  // 8. empty mesh refusal, existing --out refusal, and smoke originals pre-check
+  const fSmoke = project(t);
+  await fSmoke.approve();
+  assert.equal((await fSmoke.go()).code, 0);
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+
+  const runEmpty = fSmoke.deps.runEnv;
+  fSmoke.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === '-I' && !args.includes('--version')) { fs.writeFileSync(args.at(-1), ''); return ok(); }
+    return runEmpty(cmd, args, opts);
+  };
+  const emptyRes = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(emptyRes.code, 4, emptyRes.err);
+  assert.match(emptyRes.err, /produced no mesh/);
+  assert.ok(!fs.existsSync(path.join(fSmoke.root, 'project/mesh.glb')));
+
+  fSmoke.deps.runEnv = runEmpty;
+  fs.writeFileSync(path.join(fSmoke.root, 'project/existing.glb'), 'keep-me');
+  const callsBeforeOut = fSmoke.calls.length;
+  const outExistsRes = await fSmoke.go('--run', 'photo.png', '--out', 'existing.glb');
+  assert.equal(outExistsRes.code, 2, outExistsRes.err);
+  assert.equal(fs.readFileSync(path.join(fSmoke.root, 'project/existing.glb'), 'utf8'), 'keep-me');
+  assert.ok(!fSmoke.calls.slice(callsBeforeOut).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+
+  const callsBeforeTamper = fSmoke.calls.length;
+  fSmoke.deps.hashFile = file => file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) } : lib.sha256File(file);
+  const origTamperRes = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(origTamperRes.code, 2, origTamperRes.err);
+  assert.match(origTamperRes.err, /does not match the stack/);
+  assert.ok(!fs.existsSync(path.join(fSmoke.root, 'project/mesh.glb')));
+  assert.ok(!fSmoke.calls.slice(callsBeforeTamper).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+
+  let origChecks = 0;
+  fSmoke.deps.hashFile = file => {
+    if (file === fSmoke.original && ++origChecks === 2) return { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) };
+    return file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: fSmoke.entry.packages[0].files[0].sha256 } : lib.sha256File(file);
+  };
+  const smokeOrigRecheck = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(smokeOrigRecheck.code, 3, smokeOrigRecheck.err);
+  assert.match(smokeOrigRecheck.err, /verification failed/);
+  assert.ok(!fs.existsSync(path.join(fSmoke.root, 'project/mesh.glb')));
+});
+
+test('Python mode enforces non-commercial, region exclusions, and copyleft across all entryLicences', async t => {
+  // 1. commercial: 'no' requires recorded use === 'personal'
+  const fNc = project(t);
+  const ncLicence = { name: 'NC-1.0', commercial: 'no', url: 'https://example.org/nc' };
+  fNc.p.code.licence = ncLicence;
+  fNc.record.licenceAccepted.push({ entry: fNc.entry.id, licence: 'NC-1.0', ...yes });
+  fNc.save();
+  const missingUse = await fNc.go('--dry-run');
+  assert.equal(missingUse.code, 2, missingUse.err);
+  assert.match(missingUse.err, /through the triage/);
+
+  fNc.record.use = 'company'; fNc.save();
+  const companyUse = await fNc.go('--dry-run');
+  assert.equal(companyUse.code, 2, companyUse.err);
+  assert.match(companyUse.err, /commercial|personal|company/i);
+
+  fNc.record.use = 'personal'; fNc.save();
+  assert.equal((await fNc.go('--dry-run')).code, 0);
+
+  // 2. excludesRegions ['eu', 'uk', 'kr'] requires regionEuUkKr === 'no'
+  const fEu = project(t);
+  fEu.p.code.licence = { name: 'EU-Restrict', commercial: 'yes', url: 'https://example.org/eu', excludesRegions: ['eu', 'uk', 'kr'] };
+  fEu.record.licenceAccepted.push({ entry: fEu.entry.id, licence: 'EU-Restrict', ...yes });
+  fEu.save();
+  const missingRegion = await fEu.go('--dry-run');
+  assert.equal(missingRegion.code, 2, missingRegion.err);
+  assert.match(missingRegion.err, /through the triage/);
+
+  fEu.record.regionEuUkKr = 'yes'; fEu.save();
+  assert.equal((await fEu.go('--dry-run')).code, 2);
+
+  fEu.record.regionEuUkKr = 'no'; fEu.save();
+  assert.equal((await fEu.go('--dry-run')).code, 0);
+
+  // 3. excludesRegions ['us'] requires regionUs === 'no'
+  const fUs = project(t);
+  fUs.entry.licence = { name: 'US-Restrict', commercial: 'yes', url: 'https://example.org/us', excludesRegions: ['us'] };
+  fUs.record.licenceAccepted.push({ entry: fUs.entry.id, licence: 'US-Restrict', ...yes });
+  fUs.save();
+  const missingUs = await fUs.go('--dry-run');
+  assert.equal(missingUs.code, 2, missingUs.err);
+  assert.match(missingUs.err, /through the triage/);
+
+  fUs.record.regionUs = 'yes'; fUs.save();
+  assert.equal((await fUs.go('--dry-run')).code, 2);
+
+  fUs.record.regionUs = 'no'; fUs.save();
+  assert.equal((await fUs.go('--dry-run')).code, 0);
+
+  // 4. copyleft on code.licence or entry.licence asks copyleft yes/no
+  const fCp = project(t);
+  fCp.p.code.licence = { name: 'GPL-3.0-or-later', commercial: 'yes', url: 'https://example.org/gpl', copyleft: 'share-alike' };
+  fCp.record.licenceAccepted.push({ entry: fCp.entry.id, licence: 'GPL-3.0-or-later', ...yes });
+  fCp.save();
+  const askCp = await fCp.go('--dry-run');
+  assert.equal(askCp.code, 2, askCp.err);
+  assert.match(askCp.err, /GPL-3\.0-or-later.*copyleft/i);
+
+  fCp.record.copyleftAccepted.push({ entry: fCp.entry.id, licence: 'GPL-3.0-or-later', ...yes });
+  fCp.save();
+  assert.equal((await fCp.go('--dry-run')).code, 0);
+});
+
+test('scanModelFolders refuses stray pickle/tensor extensions while lib.isPickle stays narrow; --out parent/ENOTDIR exit 2 and fetchPin TOO_LARGE exits 3', async t => {
+  assert.equal(lib.isPickle('diffusion_pytorch_model.bin'), false);
+  for (const name of ['diffusion_pytorch_model.bin', 'extra.pt', 'extra.pth', 'extra.ckpt', 'extra.pkl', 'extra.pickle', 'data.joblib', 'arr.npy', 'arr.npz', 'pack.tar']) {
+    const f = project(t);
+    fs.writeFileSync(path.join(path.dirname(f.original), name), 'stray');
+    const r = await f.go('--dry-run');
+    assert.equal(r.code, 2, name + ': ' + r.err);
+    assert.match(r.err, /pickle/i);
+  }
+
+  const fOut = project(t);
+  await fOut.approve();
+  assert.equal((await fOut.go()).code, 0);
+  fs.writeFileSync(path.join(fOut.root, 'project/photo.png'), 'image');
+  const missingParent = await fOut.go('--run', 'photo.png', '--out', 'missing/mesh.glb');
+  assert.equal(missingParent.code, 2, missingParent.err);
+  const notDirParent = await fOut.go('--run', 'photo.png', '--out', 'photo.png/mesh.glb');
+  assert.equal(notDirParent.code, 2, notDirParent.err);
+
+  const fBig = project(t);
+  await fBig.approve();
+  const before = listing(fBig.root);
+  fBig.deps.fetchBytes = async () => { throw Object.assign(new Error('larger than pinned size'), { code: 'TOO_LARGE' }); };
+  const tooBig = await fBig.go();
+  assert.equal(tooBig.code, 3, tooBig.err);
+  assert.deepEqual(listing(fBig.root), before);
 });
 
 test('buildOptions applies TripoSG commercial and region restrictions and offers it for personal use outside EU/UK/KR', () => {
@@ -430,5 +907,23 @@ test('buildOptions applies TripoSG commercial and region restrictions and offers
   assert.equal(offered.picks.length, 1);
   assert.equal(offered.picks[0].entry, '3d.a.triposg');
   assert.equal(offered.picks[0].device, 'cuda');
+});
+
+test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft instead of no conditions', () => {
+  const stack = readJson(catalogue);
+  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposr');
+  const triposr = stack.entries[0];
+  triposr.status = 'candidate';
+  delete triposr.holdReason;
+  triposr.python.requirements = structuredClone(lock);
+  triposr.python.buildRequirements = structuredClone(lock);
+  assert.deepEqual(lib.validateStack(stack), []);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.os.family = 'linux';
+  for (const name of ['c compiler', 'cmake']) sheet.tools.find(t => t.name === name).status = 'present';
+  const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' }).options[0];
+  assert.equal(res.available, true);
+  assert.doesNotMatch(res.description, /MPL-2\.0, no conditions/);
+  assert.match(res.description, /File-level copyleft \(MPL-2\.0\): a separate yes or no is asked before the build/);
 });
 

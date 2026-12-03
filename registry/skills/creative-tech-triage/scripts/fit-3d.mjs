@@ -102,8 +102,8 @@ export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) 
   if (!interpreterFits(machine.python, p.requires)) notes.push('needs Python ' + p.requires + ': getting it is a shown step with its own go-ahead');
   const gpu = machine.gpu;
   const choices = [
-    ['cuda', gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
-    ['mps', machine.apple && machine.memoryGiB >= p.memory.macMinGiB && machine.memoryGiB * 0.65],
+    ['cuda', machine.backends?.cuda === 'present' && gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
+    ['mps', machine.apple && Number.isFinite(p.memory.macMinGiB) && p.memory.macMinGiB > 0 && machine.memoryGiB >= p.memory.macMinGiB && machine.memoryGiB * 0.65],
     ['cpu', machine.memoryGiB],
   ].filter(([device, available]) => available > 0 && p.devices.includes(device));
   let reason = choices.length ? 'memory' : 'no supported device';
