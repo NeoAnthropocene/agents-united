@@ -541,8 +541,8 @@ describe('tested pins enforcement', () => {
       type ShippedStack = {
         file: string;
         json: {
-          runtimes?: { id: string; name?: string; pin?: string; commit?: string; tag?: string; delivery?: string; builds?: RuntimeBuild[] }[];
-          entries: { id: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[];
+          runtimes?: { id: string; name?: string; pin?: string; commit?: string; tag?: string; delivery?: string; kind?: string; builds?: RuntimeBuild[] }[];
+          entries: { id: string; runtime?: string; files?: unknown[]; packages?: { files?: unknown[] }[] }[];
         };
       };
       const pins = list().entries as unknown as PinEntry[];
@@ -604,6 +604,24 @@ describe('tested pins enforcement', () => {
               }
               continue;
             }
+            if (rt.kind === 'python') {
+              // The Python tier ships no runtime binary: uv is the user's own tool. Its pins live in each
+              // entry: the maker code commit and a git build source must have in-use git-commit pins.
+              if (rt.pin !== undefined || rt.builds?.length !== 0) {
+                missingBuilds.push(`${file} runtime ${rt.id}: a python runtime carries no pin or builds of its own`);
+              }
+              for (const entry of (json.entries ?? []).filter(e => e.runtime === rt.id)) {
+                const python = (entry as { python?: { code?: { repo: string; commit: string }; build?: { source?: { kind: string; repo?: string; commit?: string } } } }).python;
+                const sources = [python?.code, python?.build?.source?.kind === 'git' ? python.build.source : undefined].filter(Boolean) as { repo?: string; commit?: string }[];
+                if (!python?.code) missingBuilds.push(`${file} ${entry.id}: python entry without maker code`);
+                for (const s of sources) {
+                  if (!inUse.some(p => p.kind === 'git-commit' && p.name === s.repo && p.pin.commit === s.commit)) {
+                    missingBuilds.push(`${file} ${entry.id}: missing in-use git-commit pin ${s.repo}@${s.commit}`);
+                  }
+                }
+              }
+              continue;
+            }
             const pypiPin = inUse.find(p => p.kind === 'pypi' && p.id === rt.pin);
             if (pypiPin) {
               const builds = rt.builds ?? [];
@@ -650,6 +668,16 @@ describe('tested pins enforcement', () => {
       const noBuilds = structuredClone(pypiStack);
       noBuilds.json.runtimes!.find(rt => rt.id === pypiRuntime.id)!.builds = [];
       expect(checkRuntimeBuilds([noBuilds])).toEqual([expect.stringContaining('missing or mismatched in-use pypi pin')]);
+
+      // A python runtime pins nothing itself; an entry whose maker commit has no in-use git-commit pin is caught.
+      const pyStack = structuredClone(shippedStacks.find(s => s.json.runtimes?.some(rt => rt.kind === 'python'))!);
+      const pyRuntime = pyStack.json.runtimes!.find(rt => rt.kind === 'python')!;
+      const pyEntry = pyStack.json.entries.find(e => e.runtime === pyRuntime.id) as unknown as { python: { code: { commit: string } } };
+      pyEntry.python.code.commit = 'f'.repeat(40);
+      expect(checkRuntimeBuilds([pyStack])).toEqual([expect.stringContaining('missing in-use git-commit pin')]);
+      const pyPinned = structuredClone(shippedStacks.find(s => s.json.runtimes?.some(rt => rt.kind === 'python'))!);
+      pyPinned.json.runtimes!.find(rt => rt.kind === 'python')!.pin = 'some-pin';
+      expect(checkRuntimeBuilds([pyPinned])).toEqual([expect.stringContaining('carries no pin or builds')]);
     });
   });
 
