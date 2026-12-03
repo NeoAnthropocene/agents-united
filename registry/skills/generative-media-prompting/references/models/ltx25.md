@@ -2,7 +2,7 @@
 
 Modes: [t2v](../modes/t2v.md), [i2v](../modes/i2v.md), [video-with-audio](../modes/video-with-audio.md), [multi-shot](../modes/multi-shot.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/ltx2.md, examples/common/common.cpp; flags not confirmed there are marked).
-Stack entry: no stack entry yet; the files are named when the stack adds one.
+Stack entry: creative-tech-triage stack entries `video.a.ltx25.int8-comfy` (the ComfyUI route) and `video.a.ltx25.sdcpp` (the experimental stable-diffusion.cpp route) hold the files and revisions. Use the prompt guidance below with its native workflow.
 Prompt family: LTX video with audio
 
 ## Prompt

@@ -167,6 +167,27 @@ test('schema 4 writes the exact top-level key order and validates a collected sh
   assert.deepEqual(specs.validateSheet(JSON.parse(JSON.stringify(sheet))), sheet);
 });
 
+test('validateSheet rejects a tool reading whose name is not a string', async () => {
+  const sheet = JSON.parse(JSON.stringify(await specs.collectSpecs(fakeMachine().deps)));
+  sheet.tools[0].name = 5;
+  assert.equal(specs.validateSheet(sheet), null);
+});
+
+test('validateSheet accepts only a lowercase ComfyUI tool reading that agrees with the separate field', async () => {
+  const sheet = JSON.parse(JSON.stringify(await specs.collectSpecs(fakeMachine().deps)));
+  sheet.comfyui = { status: 'found', via: 'folder', version: null };
+  sheet.tools.push({ name: 'comfyui', status: 'present', version: null });
+  assert.ok(specs.validateSheet(sheet));
+
+  const wrongCase = structuredClone(sheet);
+  wrongCase.tools.at(-1).name = 'ComfyUI';
+  assert.equal(specs.validateSheet(wrongCase), null);
+
+  const contradictory = structuredClone(sheet);
+  contradictory.comfyui = { status: 'not found', via: null, version: null };
+  assert.equal(specs.validateSheet(contradictory), null);
+});
+
 test('the probe names and fingerprint keys are pinned in schema order', () => {
   assert.deepEqual(specs.PROBES.map(probe => probe.name), TOOLS_V4);
   assert.deepEqual(specs.FINGERPRINT_KEYS, KEYS_V4);

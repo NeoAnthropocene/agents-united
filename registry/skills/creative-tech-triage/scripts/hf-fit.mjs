@@ -13,6 +13,7 @@
  * Exit codes: 0 done (refresh: no difference), 1 an input could not be used or the refresh found differences, 2 usage error.
  */
 import path from 'node:path';
+import { isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import {
   deriveMachine, fitPackage, loadSheet, loadStack, packageBytes, parseArgv, round2, runMain, cleanLabel, GIB,
 } from './lib.mjs';
@@ -28,11 +29,15 @@ export function fitTable(sheet, stack) {
   const entries = stack.entries.filter(e => e.option === 'A' && e.status !== 'held').map(entry => ({
     id: entry.id,
     packages: entry.packages.map(pkg => {
-      const fit = fitPackage(machine, runtimes.get(entry.runtime), entry, pkg);
+      const runtime = runtimes.get(entry.runtime);
+      const fit = entry.runtime === 'comfyui' || isLtxSdcpp(entry) ? pickVideo(machine, runtime, entry, { packageId: pkg.id }) : fitPackage(machine, runtime, entry, pkg);
       return {
         id: pkg.id, precision: pkg.precision, bytes: packageBytes(pkg), sizeGiB: round2(packageBytes(pkg) / GIB),
-        needGiB: round2(fit.needGiB), device: fit.device, availableGiB: fit.availableGiB === null ? null : round2(fit.availableGiB),
+        needGiB: Number.isFinite(fit.needGiB) ? round2(fit.needGiB) : null, device: fit.device ?? null,
+        availableGiB: Number.isFinite(fit.availableGiB) ? round2(fit.availableGiB) : null,
         verdict: fit.verdict, reason: fit.reason,
+        ...(entry.runtime === 'comfyui' ? { heuristic: `Fit: ${entry.fitHeuristic.source}. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
+        ...(isLtxSdcpp(entry) ? { heuristic: `Largest component and clip allowance, unverified. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
       };
     }),
   }));
@@ -45,7 +50,7 @@ export function renderFitTable(table) {
   for (const e of table.entries) {
     lines.push(e.id);
     for (const p of e.packages) {
-      lines.push(`  ${p.id}: ${p.precision}, ${p.sizeGiB} GiB, needs ${p.needGiB} GiB, ${p.device ?? 'no device'} (${p.availableGiB ?? 'unknown'} GiB available), ${p.verdict}${p.reason ? ` (${p.reason})` : ''}`);
+      lines.push(`  ${p.id}: ${p.precision}, ${p.sizeGiB} GiB, needs ${p.needGiB ?? 'unknown'} GiB, ${p.device ?? 'no device'} (${p.availableGiB ?? 'unknown'} GiB available), ${p.verdict}${p.reason ? ` (${p.reason})` : ''}${p.heuristic ? `. Heuristic. ${p.heuristic}` : ''}`);
     }
   }
   return `${lines.join('\n')}\n`;

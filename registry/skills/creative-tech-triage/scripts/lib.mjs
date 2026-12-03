@@ -26,7 +26,7 @@ export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
   image: ['image', 'image-edit'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
-  video: ['text-to-video', 'image-to-video'],
+  video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */
 export const NEEDS = Object.values(NEEDS_BY_MODALITY).flat();
@@ -58,7 +58,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl'];
+export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -206,6 +206,19 @@ function validateStatus(record, bad) {
   if (record.status === 'held' && !isText(record.holdReason)) bad('a held record needs a reason');
 }
 
+function validateMinComfyui(record, isComfy, prefix, bad) {
+  if (record.minComfyui !== undefined) {
+    if (!isComfy || typeof record.minComfyui !== 'string' || !/^>=\d+\.\d+\.\d+$/.test(record.minComfyui)) {
+      bad(`${prefix}: minComfyui needs >=X.Y.Z in the ComfyUI lane`);
+    }
+    if (!isText(record.minComfyuiReason)) {
+      bad(`${prefix}: minComfyuiReason must explain the minComfyui floor`);
+    }
+  } else if (record.minComfyuiReason !== undefined) {
+    bad(`${prefix}: minComfyuiReason requires minComfyui`);
+  }
+}
+
 function validateHelpers(helpers, bad) {
   if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
   for (const helper of helpers) {
@@ -216,9 +229,17 @@ function validateHelpers(helpers, bad) {
       continue;
     }
     validateStatus(helper, bad);
+    if (helper.lane !== undefined && (helper.task !== 'upscaling' || !['comfyui', 'stable-diffusion-cpp'].includes(helper.lane))) {
+      bad(`helper ${helper.label}: invalid upscaler lane`);
+    }
+    if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
+      bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
+    }
+    validateMinComfyui(helper, helper.lane === 'comfyui', `helper ${helper.label}`, bad);
     if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
       !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)
+      || ((f.source !== undefined || f.revision !== undefined) && (!REPO_RE.test(f.source ?? '') || !HEX40.test(f.revision ?? '')))
       || ((helper.status !== 'held' || f.sha256 !== undefined) && !isDigest(f.sha256)))) {
       bad(`helper ${helper.label}: files need a safe path, bytes and a sha256 before offering`);
     }
@@ -242,8 +263,15 @@ export function validateStack(stack) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
     runtimes.add(runtime.id);
     if (!isText(runtime.name) || !REPO_RE.test(runtime.name)) bad(`runtime ${runtime.id}: name must be owner/repo`);
-    if (!isSafeSegment(runtime.tag)) bad(`runtime ${runtime.id}: tag must be a safe path segment`);
-    if (!isCount(runtime.setupMinutes)) bad(`runtime ${runtime.id}: setupMinutes must be a whole number`);
+    if (runtime.id === 'comfyui') {
+      if (runtime.delivery !== 'user-managed' || runtime.pin !== 'comfyui-core'
+        || runtime.commit !== undefined || runtime.tag !== undefined || runtime.builds?.length !== 0) {
+        bad('ComfyUI must be a user-managed runtime tied to the comfyui-core unpinned exception, with no commit, tag or downloadable builds');
+      }
+    } else {
+      if (!isSafeSegment(runtime.tag)) bad(`runtime ${runtime.id}: tag must be a safe path segment`);
+      if (!isCount(runtime.setupMinutes)) bad(`runtime ${runtime.id}: setupMinutes must be a whole number`);
+    }
     if (!Array.isArray(runtime.builds)) { bad(`runtime ${runtime.id}: builds must be an array`); continue; }
     for (const b of runtime.builds) {
       if (!isObject(b) || !isText(b.os) || !isText(b.arch) || !isText(b.backend) || !isSafeSegment(b.asset) || !isCount(b.bytes)
@@ -388,6 +416,12 @@ export function entryLicences(entry) {
   return [{ repo: entry.maker, licence: entry.licence }, ...others];
 }
 
+/** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
+export function gateNotice(entry) {
+  const card = entry.licence?.modelCard;
+  return card?.gateNotice ? `${card.gateNotice} Source: ${card.url}. ` : '';
+}
+
 function validateEntryA(entry, runtimes, bad) {
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
@@ -400,6 +434,8 @@ function validateEntryA(entry, runtimes, bad) {
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
   validateVideoEntry(entry, bad);
+  validateMinComfyui(entry, entry.runtime === 'comfyui', `entry ${entry.id}`, bad);
+  if (entry.status === 'held' && Array.isArray(entry.packages) && entry.packages.length === 0) return;
   if (!Array.isArray(entry.packages) || entry.packages.length === 0) { bad(`entry ${entry.id}: packages must be a non-empty list`); return; }
   for (const pkg of entry.packages) {
     if (!isObject(pkg) || !isText(pkg.id) || !isText(pkg.precision) || !Array.isArray(pkg.files) || pkg.files.length === 0) {
@@ -484,7 +520,7 @@ function validateTargets(stack, bad) {
 // ------------------------------------------------------------------------------------------------ fit rules
 
 const LADDER = ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m'];
-const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q5_0: 3, q4_k_m: 4, q4_k: 4, q4_0: 4 };
+const RANK = { f32: 0, f16: 0, bf16: 0, q8_0: 1, q6_k: 2, q5_k_m: 3, q5_0: 3, 'ud-q4_k_xl': 4, q4_k_m: 4, q4_k: 4, q4_0: 4 };
 const VENDORS = [['nvidia', /nvidia|geforce|rtx|quadro|tesla/i], ['amd', /amd|radeon/i], ['intel', /intel|arc/i]];
 export const GPU_BACKENDS = { nvidia: ['cuda', 'vulkan'], amd: ['rocm', 'vulkan'], intel: ['vulkan'] };
 
@@ -500,6 +536,48 @@ function buildAllowedForDriver(build, driver) {
   const req = majorVersion(build.minDriver);
   const have = majorVersion(driver);
   return req !== null && have !== null && have >= req;
+}
+
+/** Shared install step wording for ComfyUI core (unpinned exception `comfyui-core`). */
+export const COMFY_INSTALL_STEP = 'Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).';
+
+/** Platform-aware ComfyUI install step text. */
+export function comfyInstallText(machine) {
+  return machine?.family === 'windows'
+    ? `${COMFY_INSTALL_STEP} On Windows the Desktop build is that release.`
+    : COMFY_INSTALL_STEP;
+}
+
+/** One shared rule for whether ComfyUI is installed on a system-specs sheet. */
+export function hasComfyui(sheet) {
+  return sheet?.comfyui?.status === 'found'
+    || (Array.isArray(sheet?.tools) && sheet.tools.some(t => typeof t?.name === 'string' && t.name.toLowerCase() === 'comfyui' && t.status === 'present'));
+}
+
+/** Installed ComfyUI version string from a sheet (`sheet.comfyui.version`, else a present `comfyui` tool's version), or null. */
+export function comfyuiVersion(sheet) {
+  if (!hasComfyui(sheet)) return null;
+  if (sheet?.comfyui?.status === 'found' && isText(sheet.comfyui.version)) return sheet.comfyui.version.trim();
+  const tool = Array.isArray(sheet?.tools)
+    ? sheet.tools.find(t => typeof t?.name === 'string' && t.name.toLowerCase() === 'comfyui' && t.status === 'present')
+    : null;
+  return isText(tool?.version) ? tool.version.trim() : null;
+}
+
+/** Whether a numeric dotted version string satisfies a `>=X.Y.Z` floor (empty floor always passes). */
+export function meetsVersionFloor(version, floor) {
+  if (!isText(floor)) return true;
+  if (!isText(version)) return false;
+  const trimmed = version.trim();
+  if (!/^\d+(?:\.\d+)*$/.test(trimmed)) return false;
+  const req = floor.replace(/^>=/, '').split('.').map(Number);
+  const have = trimmed.split('.').map(Number);
+  if (req.some(Number.isNaN) || have.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(req.length, have.length); i += 1) {
+    const delta = (have[i] ?? 0) - (req[i] ?? 0);
+    if (delta !== 0) return delta > 0;
+  }
+  return true;
 }
 
 /** The facts of a sheet that the fit rules read, with the machine class label. */
@@ -522,9 +600,57 @@ export function deriveMachine(sheet) {
   const tool = name => sheet.tools.find(t => t.name === name)?.status ?? 'not determined';
   return {
     family, arch, apple, gpu, gpus: gpuList, machineClass,
+    comfyui: hasComfyui(sheet), comfyuiVersion: comfyuiVersion(sheet),
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
+    // A dedicated NVIDIA card whose memory the sheet could not read is dropped from `gpus`; the ComfyUI fit says "unknown" for it.
+    nvidiaVramUnknown: !apple && gpus.some(g => g.kind === 'dedicated' && !Number.isFinite(g.vramGiB) && VENDORS[0][1].test(g.name)),
   };
+}
+
+const COMFYUI_GPU_BACKENDS = { nvidia: 'cuda', amd: 'rocm' };
+
+/** The first fitting ComfyUI variant from each source. Catalog order is the preference order. */
+export function fitComfyHelpers(helpers, sheet) {
+  const machine = deriveMachine(sheet);
+  if (!Number.isFinite(machine.memoryGiB)) return [];
+  const gpu = machine.gpus.find(g => machine.backends[COMFYUI_GPU_BACKENDS[g.vendor]] === 'present');
+  const cuda = machine.backends.cuda === 'present' ? machine.gpus.find(g => g.vendor === 'nvidia') : null;
+  const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
+  const fitting = [];
+  for (const helper of helpers) {
+    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || fitting.some(h => h.source === helper.source)) continue;
+    const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
+    if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
+    if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;
+    fitting.push(helper);
+  }
+  return fitting;
+}
+
+/** SeedVR2 on stable-diffusion.cpp uses the matching pinned build and the image memory and disk heuristics. */
+export function fitStableDiffusionHelpers(helpers, sheet, runtime) {
+  const machine = deriveMachine(sheet);
+  if (!Number.isFinite(machine.memoryGiB) || machine.family === 'macos') return [];
+  const options = deviceOptions(machine, runtime).filter(option => option.backend !== 'metal' && option.backend !== 'cpu');
+  for (const gpu of machine.gpus) {
+    for (const backend of GPU_BACKENDS[gpu.vendor]) {
+      if (backend === 'cpu' || backend === 'metal' || machine.backends[backend] !== 'present') continue;
+      const build = buildFor(runtime, machine, backend, gpu.driver);
+      if (build && !options.some(option => option.build === build && option.availableGiB === gpu.vramGiB)) {
+        options.push({ device: backend, backend, build, availableGiB: gpu.vramGiB });
+      }
+    }
+  }
+  const fitting = [];
+  for (const helper of helpers) {
+    if (helper.status !== 'candidate' || helper.lane !== 'stable-diffusion-cpp') continue;
+    const option = options.find(option => memoryNeedGiB(helper) <= option.availableGiB &&
+      (!Number.isFinite(machine.freeDiskGiB) ||
+        (packageBytes(helper) * 1.2 + buildBytes(option.build)) / GIB <= machine.freeDiskGiB));
+    if (option) fitting.push({ ...helper, buildBackend: option.backend });
+  }
+  return fitting;
 }
 
 const buildFor = (runtime, machine, backend, driver = null) =>
@@ -596,7 +722,7 @@ export function orderedPackages(entry, device) {
 }
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
-export const isAllowedPrecision = (entry, pkg) => Object.hasOwn(RANK, pkg.precision)
+export const isAllowedPrecision = (entry, pkg) => (entry.runtime === 'comfyui' && pkg.precision === 'int8-convrot') || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
 
 const GPU_DEVICES = ['cuda', 'rocm', 'vulkan'];

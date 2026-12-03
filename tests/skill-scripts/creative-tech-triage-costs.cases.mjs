@@ -68,7 +68,7 @@ test('each shipped B has a dated cost or image price reference, and only ElevenL
       assert.equal(comfy.label, 'Comfy Cloud');
       assert.match(comfy.connectStep, /https:\/\/cloud\.comfy\.org\/mcp/);
       assert.equal(comfy.costNote, 'Standard USD 20 a month; credits pay for active GPU time and Partner Nodes; 5 free runs for new users who sign up with Google or GitHub (read 2026-12-01, comfy.org/pricing)');
-      assert.deepEqual(comfy.tasks, modality === 'image' ? ['image', 'image-edit'] : ['text-to-video', 'image-to-video']);
+      assert.deepEqual(comfy.tasks, modality === 'image' ? ['image', 'image-edit'] : ['text-to-video', 'image-to-video', 'video-with-audio']);
     }
   }
   const soundStack = readJson(sound);

@@ -1,6 +1,6 @@
 # ADR 0085: One tested-pins list and the follow-pins routine
 
-- **Status**: Accepted, 2026-11-29, the maintainer's decisions D1 to D3 and O7 of Plan 053 (2026-11-27 to 2026-11-29).
+- **Status**: Accepted, 2026-11-29, the maintainer's decisions D1 to D3 and O7 of Plan 053 (2026-11-27 to 2026-11-29). Amended 2026-12-02 to record the unpinned exception for ComfyUI core.
 - **Builds on**:
   - [Plan 053](../../plans/053-creative-triage-catalog-pins-and-gap-skills.md), Stream PIN.
   - [ADR 0080](0080-factory-maintainer-workbench.md), the factory maintainer workbench.
@@ -46,6 +46,7 @@ The [Claude Code reference for `mcp-setup`](../../registry/skills/mcp-setup/refe
    | `hf-file` | `revision`, `path`, `bytes`, `sha256`. The `stackRef` field is reserved. | `revision` |
    | `git-commit` (outside code repositories pinned by commit) | `commit` (full 40-character lowercase hexadecimal SHA), optional `publishedAt` (valid `YYYY-MM-DD` date) | `commit` |
    | `remote-service` | `readOn` (valid `YYYY-MM-DD` date the changelog or price page was read), optional `changelog` and `pricePage` | None. A remote service cannot be pinned. |
+   | `unpinned-exception` | `date` (valid `YYYY-MM-DD` decision date), `reason` (non-empty string), `risk` (non-empty accepted-risk string) | None. Explicit exception to the pin rule. |
 
    Plan 053 TRI-2 settled the shape of `stackRef` with the first stack file; [ADR 0088](0088-creative-tech-triage.md) records it. An `hf-file` entry still carries `revision`, `path`, `bytes` and `sha256`; `stackRef` is optional and ties them to one row of a stack file.
 
@@ -127,3 +128,12 @@ The [Claude Code reference for `mcp-setup`](../../registry/skills/mcp-setup/refe
 - Host CLI versions in `registry/hosts/*/profile.json` stay out because Skills do not ask users to download them. Provenance commits for copied Skills belong to the intake record under [ADR 0024](0024-licence-tiered-skill-intake.md). Version ranges such as `>=24.0.0` stay out because they do not identify an exact version.
 - If nobody reviews a `current` or `candidate` entry and its `nextReview` date becomes more than 30 days overdue, the test fails. That failure is intended.
 - **Unverified.** The list, the generated page, the script and the test land together in PIN-1. The routine does not exist yet and is planned for PIN-2. No pin was installed, downloaded or run. Reviewers only read pin information on the public registries.
+
+## Amendment (2026-12-02): Unpinned exception for ComfyUI core
+
+By maintainer decision of 2026-12-02, **ComfyUI core (`Comfy-Org/ComfyUI`) is exempt from version pinning**. ComfyUI is a highly active project tested on each commit, and pinning one core version cannot satisfy every custom node's needs.
+
+- **Accepted risk.** A ComfyUI core update may break a custom node.
+- **Scope.** The exemption covers ComfyUI core only. Custom nodes stay pinned at their commit (`git-commit`), model files stay pinned by revision, size and SHA-256 (`hf-file`), and Python/MCP tools stay pinned (`pypi`, `npm`).
+- **List entry and validator enforcement.** `registry/tested-pins.json` keeps a `comfyui-core` row of kind `unpinned-exception`, reviewed monthly. `scripts/tested-pins.mjs` requires a valid `pin.date`, non-empty `pin.reason`, non-empty `pin.risk`, and no pin-value keys (`version`, `tag`, `commit`, `revision`). An `unpinned-exception` row never covers a literal `name@version` or `name==version` hit in Skill text, and `usedBy` references are still verified in both directions so the two-way match remains honest.
+- **Install step and floors.** Any ComfyUI install instruction names the maker's current release rather than a version number. Feature requirements on ComfyUI core are stated as version floors (for example, version 0.28.0 for built-in SeedVR2 and version 0.47.0 for Kandinsky ImageSR 2.0 INT8 ConvRot via Comfy Kitchen version 0.2.42 or newer), and an older or unreadable installed version produces an explicit update step with the reason.
