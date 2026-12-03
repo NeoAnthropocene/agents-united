@@ -8062,6 +8062,1452 @@
       },
       "nextReview": "2027-01-01",
       "status": "candidate"
+    },
+    {
+      "id": "fastvideo-0-2-1",
+      "kind": "pypi",
+      "name": "fastvideo",
+      "source": "https://pypi.org/project/fastvideo/0.2.1/",
+      "pin": {
+        "version": "0.2.1",
+        "publishedAt": "2026-08-28"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/runtimes/fastmetal.md",
+          "match": "FastVideo 0.2.1 wheel"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "FastVideo 0.2.1 wheel"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "PyPI listing read 2026-12-03 for version 0.2.1: fastvideo-0.2.1-py3-none-any.whl, 3743484 bytes, SHA-256 47e97668dc7b9f3fdeef7f2790e8057646913d344b79d0ff807a0ddcf9e68738, uploaded 2026-08-28; Python >=3.10. Licence Apache-2.0 from the code repository hao-ai-lab/FastVideo."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-10",
+      "status": "candidate",
+      "notes": "The wheel is pinned. Whether it holds the MLX modules the FastMetal scripts import is unverified, so both FastMetal entries are held. Dependencies are not pinned by hash here. No local pilot."
+    },
+    {
+      "id": "hf-video-fastmetal-5b-mlx-dit-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/mlx_dit.safetensors",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "mlx_dit.safetensors",
+        "bytes": 5314678720,
+        "sha256": "652c322e954046dfea2fe5e5e239c2284ee5d8bcd18d40ed57d9c6cdf95b930a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: mlx_dit.safetensors, 5314678720 bytes, SHA-256 652c322e954046dfea2fe5e5e239c2284ee5d8bcd18d40ed57d9c6cdf95b930a (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-text-encoder-model-00001-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/text_encoder/model-00001-of-00003.safetensors",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "text_encoder/model-00001-of-00003.safetensors",
+        "bytes": 4935812536,
+        "sha256": "a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: text_encoder/model-00001-of-00003.safetensors, 4935812536 bytes, SHA-256 a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-text-encoder-model-00002-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/text_encoder/model-00002-of-00003.safetensors",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "text_encoder/model-00002-of-00003.safetensors",
+        "bytes": 4983103192,
+        "sha256": "d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: text_encoder/model-00002-of-00003.safetensors, 4983103192 bytes, SHA-256 d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-text-encoder-model-00003-of-00003-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/text_encoder/model-00003-of-00003.safetensors",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "text_encoder/model-00003-of-00003.safetensors",
+        "bytes": 1442935480,
+        "sha256": "0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: text_encoder/model-00003-of-00003.safetensors, 1442935480 bytes, SHA-256 0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-tokenizer-spiece-model",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/tokenizer/spiece.model",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "tokenizer/spiece.model",
+        "bytes": 4548313,
+        "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: tokenizer/spiece.model, 4548313 bytes, SHA-256 e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-tokenizer-tokenizer-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/tokenizer/tokenizer.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "tokenizer/tokenizer.json",
+        "bytes": 16837459,
+        "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: tokenizer/tokenizer.json, 16837459 bytes, SHA-256 20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-vae-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 2818777808,
+        "sha256": "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: vae/diffusion_pytorch_model.safetensors, 2818777808 bytes, SHA-256 62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-mlx-dit-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/mlx_dit.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "mlx_dit.json",
+        "bytes": 31940,
+        "sha256": "5a81c62200a949d9fa2b277f16d47c5793c3b31defb7b5c058e9fe82ed0b6d5a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: mlx_dit.json, 31940 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 5a81c62200a949d9fa2b277f16d47c5793c3b31defb7b5c058e9fe82ed0b6d5a."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-model-index-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/model_index.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "model_index.json",
+        "bytes": 502,
+        "sha256": "a43fbeeb223895748ee9b266f52c0272ad31e6be3eb664d22dfc097015134ab9",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: model_index.json, 502 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 a43fbeeb223895748ee9b266f52c0272ad31e6be3eb664d22dfc097015134ab9."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-scheduler-scheduler-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/scheduler/scheduler_config.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "scheduler/scheduler_config.json",
+        "bytes": 820,
+        "sha256": "571a3eed68bcd943a61b9fea8efa9e141472216ada59f928c8b5128ce24b32e0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: scheduler/scheduler_config.json, 820 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 571a3eed68bcd943a61b9fea8efa9e141472216ada59f928c8b5128ce24b32e0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-text-encoder-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/text_encoder/config.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "text_encoder/config.json",
+        "bytes": 855,
+        "sha256": "a2bcb24699f6c009a2427432bdd483ef8b2b42a712abc9503759cdc77d171f07",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: text_encoder/config.json, 855 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 a2bcb24699f6c009a2427432bdd483ef8b2b42a712abc9503759cdc77d171f07."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-text-encoder-model-safetensors-index-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/text_encoder/model.safetensors.index.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "text_encoder/model.safetensors.index.json",
+        "bytes": 22476,
+        "sha256": "31c4c7bcce679eaa0dd4667462394ddb013dc2f748e0bffc893dc9146a320dab",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: text_encoder/model.safetensors.index.json, 22476 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 31c4c7bcce679eaa0dd4667462394ddb013dc2f748e0bffc893dc9146a320dab."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-tokenizer-special-tokens-map-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/tokenizer/special_tokens_map.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "tokenizer/special_tokens_map.json",
+        "bytes": 7079,
+        "sha256": "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: tokenizer/special_tokens_map.json, 7079 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 61758,
+        "sha256": "1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: tokenizer/tokenizer_config.json, 61758 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-vae-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-5B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-5B-QAD/blob/5e4819ec9c8dd062443cf015bd9022c700eca458/vae/config.json",
+      "pin": {
+        "revision": "5e4819ec9c8dd062443cf015bd9022c700eca458",
+        "path": "vae/config.json",
+        "bytes": 1701,
+        "sha256": "d996c340fe9a7df5d7371f76a7d8d6956f6c98256080074d8434fa5eeac11360",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5e4819ec9c8dd062443cf015bd9022c700eca458"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 5e4819ec9c8dd062443cf015bd9022c700eca458: vae/config.json, 1701 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 d996c340fe9a7df5d7371f76a7d8d6956f6c98256080074d8434fa5eeac11360."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-5b-rife-model-safetensors",
+      "kind": "hf-file",
+      "name": "mlx-community/RIFE-4.25",
+      "source": "https://huggingface.co/mlx-community/RIFE-4.25/blob/6b650eaa5664aab280119511fe944861491aa15e/model.safetensors",
+      "pin": {
+        "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+        "path": "model.safetensors",
+        "bytes": 22674262,
+        "sha256": "40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6b650eaa5664aab280119511fe944861491aa15e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 6b650eaa5664aab280119511fe944861491aa15e: model.safetensors, 22674262 bytes, SHA-256 40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f (LFS size and OID); ungated, MIT. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate",
+      "notes": "One-repository D23 exception (the maintainer, 2026-12-03), for the FastMetal fast mode only."
+    },
+    {
+      "id": "hf-video-fastmetal-5b-rife-config-json",
+      "kind": "hf-file",
+      "name": "mlx-community/RIFE-4.25",
+      "source": "https://huggingface.co/mlx-community/RIFE-4.25/blob/6b650eaa5664aab280119511fe944861491aa15e/config.json",
+      "pin": {
+        "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+        "path": "config.json",
+        "bytes": 403,
+        "sha256": "ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-5b"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6b650eaa5664aab280119511fe944861491aa15e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 6b650eaa5664aab280119511fe944861491aa15e: config.json, 403 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate",
+      "notes": "One-repository D23 exception (the maintainer, 2026-12-03), for the FastMetal fast mode only."
+    },
+    {
+      "id": "hf-video-fastmetal-14b-mlx-dit-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/mlx_dit.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "mlx_dit.safetensors",
+        "bytes": 15184813176,
+        "sha256": "eee2c4c6912f6ffa4f2528aad4d9da0b9589fecbf1af845ea2e390aee00a2be8",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: mlx_dit.safetensors, 15184813176 bytes, SHA-256 eee2c4c6912f6ffa4f2528aad4d9da0b9589fecbf1af845ea2e390aee00a2be8 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-00001-of-00005-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model-00001-of-00005.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model-00001-of-00005.safetensors",
+        "bytes": 2486195496,
+        "sha256": "b85d3e6786eb336eb142f848bdf2d6f748c6f6721d11c95705ccb07090c0f7fb",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model-00001-of-00005.safetensors, 2486195496 bytes, SHA-256 b85d3e6786eb336eb142f848bdf2d6f748c6f6721d11c95705ccb07090c0f7fb (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-00002-of-00005-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model-00002-of-00005.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model-00002-of-00005.safetensors",
+        "bytes": 2449616904,
+        "sha256": "b15815443b2b02721218cb789b7144fc1683a22577af00c4aa66ffe687bc2d3c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model-00002-of-00005.safetensors, 2449616904 bytes, SHA-256 b15815443b2b02721218cb789b7144fc1683a22577af00c4aa66ffe687bc2d3c (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-00003-of-00005-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model-00003-of-00005.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model-00003-of-00005.safetensors",
+        "bytes": 2483158592,
+        "sha256": "6cf0ddc58a3abe02075f68943a82aad5836b4bf8ce718fb0a952fe42789395a0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model-00003-of-00005.safetensors, 2483158592 bytes, SHA-256 6cf0ddc58a3abe02075f68943a82aad5836b4bf8ce718fb0a952fe42789395a0 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-00004-of-00005-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model-00004-of-00005.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model-00004-of-00005.safetensors",
+        "bytes": 2499944384,
+        "sha256": "4878a4de8628a1442ec1c2842d5940bbee30266dcab86de199a8e7959392699a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model-00004-of-00005.safetensors, 2499944384 bytes, SHA-256 4878a4de8628a1442ec1c2842d5940bbee30266dcab86de199a8e7959392699a (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-00005-of-00005-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model-00005-of-00005.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model-00005-of-00005.safetensors",
+        "bytes": 1442935408,
+        "sha256": "9509bb91196dbc201a10cc4518fd503149afc4ed2571cddf1851bbddb943acc4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model-00005-of-00005.safetensors, 1442935408 bytes, SHA-256 9509bb91196dbc201a10cc4518fd503149afc4ed2571cddf1851bbddb943acc4 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-tokenizer-spiece-model",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/tokenizer/spiece.model",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "tokenizer/spiece.model",
+        "bytes": 4548313,
+        "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: tokenizer/spiece.model, 4548313 bytes, SHA-256 e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-tokenizer-tokenizer-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/tokenizer/tokenizer.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "tokenizer/tokenizer.json",
+        "bytes": 16837459,
+        "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: tokenizer/tokenizer.json, 16837459 bytes, SHA-256 20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-vae-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 507591892,
+        "sha256": "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: vae/diffusion_pytorch_model.safetensors, 507591892 bytes, SHA-256 d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793 (LFS size and OID); ungated, Apache-2.0. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-mlx-dit-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/mlx_dit.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "mlx_dit.json",
+        "bytes": 42099,
+        "sha256": "9cf5abf8dc9534465a7ee847461eb57980c55c5e9637c8c97c04d49c618afadf",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: mlx_dit.json, 42099 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 9cf5abf8dc9534465a7ee847461eb57980c55c5e9637c8c97c04d49c618afadf."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-model-index-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/model_index.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "model_index.json",
+        "bytes": 403,
+        "sha256": "acd0efd1c9d9ba8756e82ac8372ea0b1f8029457187baf0eb56ee3c5a99ec39e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: model_index.json, 403 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 acd0efd1c9d9ba8756e82ac8372ea0b1f8029457187baf0eb56ee3c5a99ec39e."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-scheduler-scheduler-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/scheduler/scheduler_config.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "scheduler/scheduler_config.json",
+        "bytes": 751,
+        "sha256": "3fed2abbd9bbc301a74db01947198057ec5049808910dccab320925bf27bea6e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: scheduler/scheduler_config.json, 751 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 3fed2abbd9bbc301a74db01947198057ec5049808910dccab320925bf27bea6e."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/config.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/config.json",
+        "bytes": 854,
+        "sha256": "4087b6192155a4643f6d29fd326c4610103130674011ef4d0a53f8bce5de967d",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/config.json, 854 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 4087b6192155a4643f6d29fd326c4610103130674011ef4d0a53f8bce5de967d."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-text-encoder-model-safetensors-index-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/text_encoder/model.safetensors.index.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "text_encoder/model.safetensors.index.json",
+        "bytes": 22475,
+        "sha256": "40200aa11c724f0be0611c1468b3517eed2d5ac77bbc5b638baec55945b4f59f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: text_encoder/model.safetensors.index.json, 22475 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 40200aa11c724f0be0611c1468b3517eed2d5ac77bbc5b638baec55945b4f59f."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-tokenizer-special-tokens-map-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/tokenizer/special_tokens_map.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "tokenizer/special_tokens_map.json",
+        "bytes": 7079,
+        "sha256": "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: tokenizer/special_tokens_map.json, 7079 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-tokenizer-tokenizer-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/tokenizer/tokenizer_config.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "tokenizer/tokenizer_config.json",
+        "bytes": 61758,
+        "sha256": "1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: tokenizer/tokenizer_config.json, 61758 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-vae-config-json",
+      "kind": "hf-file",
+      "name": "FastVideo/FastMetal-14B-QAD",
+      "source": "https://huggingface.co/FastVideo/FastMetal-14B-QAD/blob/fbc50323c677ee29a62d94204a62c996e505ac89/vae/config.json",
+      "pin": {
+        "revision": "fbc50323c677ee29a62d94204a62c996e505ac89",
+        "path": "vae/config.json",
+        "bytes": 724,
+        "sha256": "f0c1cc1d7decb5badc384f54691746a27a9aeff49f7ebca974e583389342d527",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "fbc50323c677ee29a62d94204a62c996e505ac89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at fbc50323c677ee29a62d94204a62c996e505ac89: vae/config.json, 724 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 f0c1cc1d7decb5badc384f54691746a27a9aeff49f7ebca974e583389342d527."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-video-fastmetal-14b-rife-model-safetensors",
+      "kind": "hf-file",
+      "name": "mlx-community/RIFE-4.25",
+      "source": "https://huggingface.co/mlx-community/RIFE-4.25/blob/6b650eaa5664aab280119511fe944861491aa15e/model.safetensors",
+      "pin": {
+        "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+        "path": "model.safetensors",
+        "bytes": 22674262,
+        "sha256": "40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6b650eaa5664aab280119511fe944861491aa15e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 6b650eaa5664aab280119511fe944861491aa15e: model.safetensors, 22674262 bytes, SHA-256 40bd5bdc9b41d22ad2fad79da325dcd68988a90d8b8e8fb7b67ed5eedebccf5f (LFS size and OID); ungated, MIT. No file downloaded."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate",
+      "notes": "One-repository D23 exception (the maintainer, 2026-12-03), for the FastMetal fast mode only."
+    },
+    {
+      "id": "hf-video-fastmetal-14b-rife-config-json",
+      "kind": "hf-file",
+      "name": "mlx-community/RIFE-4.25",
+      "source": "https://huggingface.co/mlx-community/RIFE-4.25/blob/6b650eaa5664aab280119511fe944861491aa15e/config.json",
+      "pin": {
+        "revision": "6b650eaa5664aab280119511fe944861491aa15e",
+        "path": "config.json",
+        "bytes": 403,
+        "sha256": "ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.fastmetal-14b"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Owner listing licence tag at the pinned revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "6b650eaa5664aab280119511fe944861491aa15e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team FLOW (Plan 053 VID-3)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03 at 6b650eaa5664aab280119511fe944861491aa15e: config.json, 403 bytes, git id only; read once anonymously on 2026-12-03 under the maintainer's go-ahead, matched the listing by size and git blob id, SHA-256 ea2ed44511141528db10b78461073ec2106a64bd7439849b01b56cd83296fa2e."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate",
+      "notes": "One-repository D23 exception (the maintainer, 2026-12-03), for the FastMetal fast mode only."
     }
   ],
   "exemptions": [
