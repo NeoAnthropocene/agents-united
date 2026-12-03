@@ -63,6 +63,11 @@ export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_mod
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
+/**
+ * The one-repository exception to D23 (the maintainer, 2026-12-03: "Add that one repository as an exception: fast mode is offered."):
+ * the RIFE frame-interpolation weights at this revision, for the FastMetal fast mode only. It does not make the owner an allowed owner.
+ */
+export const FAST_MODE_EXCEPTION = Object.freeze({ repo: 'mlx-community/RIFE-4.25', revision: '6b650eaa5664aab280119511fe944861491aa15e', paths: Object.freeze(['model.safetensors', 'config.json']) });
 export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const GIB = 1024 ** 3;
@@ -306,6 +311,36 @@ export function validateStack(stack) {
       }
     }
   }
+  if (stack.routeOrder !== undefined) {
+    if (!Array.isArray(stack.routeOrder) || stack.routeOrder.length === 0) {
+      bad('routeOrder must be a non-empty array');
+    } else {
+      const seenRuntimes = new Set();
+      const knownNeeds = NEEDS_BY_MODALITY[stack.modality] ?? NEEDS;
+      for (const item of stack.routeOrder) {
+        if (!isObject(item) || !isText(item.runtime) || !runtimes.has(item.runtime)) {
+          bad('routeOrder item must have a known runtime id');
+          continue;
+        }
+        if (seenRuntimes.has(item.runtime)) bad(`routeOrder lists runtime ${item.runtime} twice`);
+        seenRuntimes.add(item.runtime);
+        if (item.when !== undefined && !['apple-silicon', 'comfyui-found'].includes(item.when)) {
+          bad(`routeOrder ${item.runtime}: when must be apple-silicon or comfyui-found`);
+        }
+        if (item.alternativeLabels !== undefined) {
+          if (!isObject(item.alternativeLabels)) {
+            bad(`routeOrder ${item.runtime}: alternativeLabels must be an object`);
+          } else {
+            for (const [need, label] of Object.entries(item.alternativeLabels)) {
+              if (!knownNeeds.includes(need) || !isText(label)) {
+                bad(`routeOrder ${item.runtime}: alternativeLabels must map known needs to non-empty text`);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
   const ids = new Set();
   for (const entry of stack.entries) {
     if (!isObject(entry) || !isText(entry.id)) { bad('an entry needs an id'); continue; }
@@ -446,6 +481,12 @@ function validateEntryA(entry, runtimes, bad) {
   for (const { repo, licence } of entryLicences(entry)) {
     if (isObject(licence) && licence.note !== undefined && !isText(licence.note)) bad(`entry ${entry.id}: the licence note of ${repo} must be non-empty text`);
   }
+  const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
+  const usesException = (Array.isArray(entry.makers) && entry.makers.some(isRife))
+    || (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => isRife(f?.repo))));
+  if (usesException && (entry.fit !== 'mlx-peak' || entry.runtime !== 'fastmetal')) bad(`entry ${entry.id}: ${FAST_MODE_EXCEPTION.repo} is allowed only for the FastMetal fast mode`);
+  if (entry.route !== undefined && !isSafeSegment(entry.route)) bad(`entry ${entry.id}: route must be a safe path segment`);
+  if (entry.untested !== undefined && entry.untested !== true) bad(`entry ${entry.id}: untested must be true when present`);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
@@ -738,8 +779,68 @@ export function orderedPackages(entry, device) {
 }
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
-export const isAllowedPrecision = (entry, pkg) => (entry.runtime === 'comfyui' && pkg.precision === 'int8-convrot') || Object.hasOwn(RANK, pkg.precision)
+export const isAllowedPrecision = (entry, pkg) => (entry.runtime === 'comfyui' && pkg.precision === 'int8-convrot')
+  || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
+  || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
+
+/** The route id of an option A entry: `entry.route`, else its runtime id (old records stay valid). */
+export const entryRoute = entry => entry.route ?? entry.runtime;
+
+/**
+ * The runtimes option A tries on this machine, best first, from the stack's `routeOrder` (null when the stack has none).
+ * An item with `when: "apple-silicon"` applies only when `machine.apple`, one with `when: "comfyui-found"` only when
+ * `machine.comfyui`; an item without `when` always applies.
+ */
+export function routeOrder(stack, machine) {
+  if (!Array.isArray(stack?.routeOrder)) return null;
+  return stack.routeOrder.filter(item => (
+    item.when === 'apple-silicon' ? Boolean(machine?.apple)
+      : item.when === 'comfyui-found' ? Boolean(machine?.comfyui)
+        : item.when === undefined
+  ));
+}
+
+/**
+ * The option A entries that are a recorded second way on this machine, as a Map of entry id -> label.
+ */
+export function routeAlternatives(stack, machine, needs, fits) {
+  const out = new Map();
+  const active = stack.entries.filter(e => e.option === 'A' && e.status !== 'held');
+  for (const e of active) {
+    if (isText(e.alternative)) out.set(e.id, e.alternative);
+  }
+  const order = routeOrder(stack, machine);
+  if (!order) return out;
+  const rank = new Map(order.map((item, i) => [item.runtime, i]));
+  const primary = active.filter(e => !e.alternative);
+  const fitCache = new Map();
+  const doesFit = e => {
+    if (!fitCache.has(e.id)) fitCache.set(e.id, Boolean(fits(e)));
+    return fitCache.get(e.id);
+  };
+  const runtimeFitsNeed = (rtId, need) => primary.some(p => p.runtime === rtId && p.tasks.includes(need) && doesFit(p));
+  for (const e of primary) {
+    const eIdx = rank.get(e.runtime);
+    if (eIdx === undefined || eIdx === 0) continue;
+    const labels = order[eIdx].alternativeLabels;
+    if (!isObject(labels)) continue;
+    const earlier = order.slice(0, eIdx);
+    if (needs !== null) {
+      const served = needs.filter(n => e.tasks.includes(n));
+      if (served.length === 0) continue;
+      const covered = earlier.some(r => served.every(n => runtimeFitsNeed(r.runtime, n)));
+      if (!covered) continue;
+      const hit = served.find(n => isText(labels[n]));
+      if (hit) out.set(e.id, labels[hit]);
+    } else {
+      const matched = e.tasks.filter(n => earlier.some(r => runtimeFitsNeed(r.runtime, n)));
+      const hit = matched.find(n => isText(labels[n]));
+      if (hit) out.set(e.id, labels[hit]);
+    }
+  }
+  return out;
+}
 
 const GPU_DEVICES = ['cuda', 'rocm', 'vulkan'];
 

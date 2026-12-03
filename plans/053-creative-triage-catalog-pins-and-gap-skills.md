@@ -82,7 +82,7 @@ These are inputs to the ADR steps. An ADR may refine the wording; it should not 
 - **D20.** Nothing is installed or downloaded until the user picks an option. No consent by timeout. Picking an option approves project-local installs only; machine-wide items get one follow-up question; the agent never handles `sudo` and prints such commands for the user. A tool already on the machine that passes its check is reused.
 - **D21.** Models live inside the project folder. Setup times assume 100 Mbit/s and say so.
 - **D22.** The project is asked once what the work is for (personal, or company and client work; no answer counts as company) and whether it is made in the EU, the UK or South Korea (no answer counts as yes). The USA is asked only when a model that excludes it would be the pick. No model is excluded for its licence alone: the licence is shown and accepted first, and the answer is recorded in the project record. A model free only under a revenue limit is offered with a short heads-up. Company projects carry the copyright line.
-- **D23.** Downloads come only from the maker's own repository or from ungated mirrors by `leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org` and `timm`, plus `audio-cpp/audio.cpp-gguf` for sound. Each file is pinned by repository, revision, path, size and SHA-256. A mirror is checked live as ungated before each download.
+- **D23.** Downloads come only from the maker's own repository or from ungated mirrors by `leejet`, `city96`, `unsloth`, `QuantStack`, `Comfy-Org` and `timm`, plus `audio-cpp/audio.cpp-gguf` for sound. Each file is pinned by repository, revision, path, size and SHA-256. A mirror is checked live as ungated before each download. One repository exception (the maintainer, 2026-12-03: "Add that one repository as an exception: fast mode is offered."): `mlx-community/RIFE-4.25` at `6b650eaa5664aab280119511fe944861491aa15e`, for the FastMetal fast mode only (D38). It does not make `mlx-community` an allowed owner, and the stack validator allows exactly that repository at that revision on a FastMetal entry.
 - **D24.** Hugging Face access is the `hf` CLI through `uvx` at a pinned version. No Hugging Face MCP and no `mcp-setup` card. A read-only token is typed by the user in their own terminal; the agent never reads or prints it and records only that a login exists.
 - **D25.** All Python tools run through `uv`; never a global `pip install`.
 - **D26.** File format: the runtime decides the format, the memory decides the precision. GGUF by default, stepping down from F16 through Q8_0, Q6_K and Q5_K_M to Q4_K_M and never lower. No pickle files, with one exception: TripoSR's `model.ckpt`, with PyTorch 2.6 or newer and a pinned SHA-256.
@@ -104,7 +104,7 @@ These are inputs to the ADR steps. An ADR may refine the wording; it should not 
 
 **The Mac video card and the prompting guide (interview of 2026-11-29; the maintainer took every recommendation and confirmed the summary)**
 
-- **D36. Mac video sources.** The maker rule (D23) covers the lab that trained FastMetal-QAD: its Hugging Face repositories under `FastVideo` for the model files, and its code repository `hao-ai-lab/FastVideo` (Apache-2.0), pinned to a commit. The clone link on the model card is dead; the code repository named here is the one the makers' own post links.
+- **D36. Mac video sources.** The maker rule (D23) covers the lab that trained FastMetal-QAD: its Hugging Face repositories under `FastVideo` for the model files, and its code repository `hao-ai-lab/FastVideo` (Apache-2.0), pinned to a commit. The clone link on the model card is dead; the code repository named here is the one the makers' own post links. Small files with only a git id in the listing (the configuration files of both models and the RIFE `config.json`) were read once on 2026-12-03 with the maintainer's go-ahead ("Allow one anonymous read of exactly those files to record checksums"): 17 files, 263,677 bytes in total, read anonymously, each matching the listing by size and git blob id. Their SHA-256 values are now pinned.
 - **D37. Which model.** FastMetal 5B from 16 GB of unified memory; 14B only from 36 GB and only when the user asks for best quality; 1.3B is not offered, because 5B fits the same Macs. Under 16 GB there is no local video option.
 - **D38. Fast mode** (every second frame generated, the rest interpolated) is for the speed test and for drafts. Final clips use normal mode. The option text and the project record say which one ran.
 - **D39. Text-to-video only until checked.** The card says text-to-video only until the build confirms image-to-video in the script. For image-to-video a Mac falls back to a ComfyUI already installed, then stable-diffusion.cpp with its "slow on Mac" warning, and option C or B is the marked recommendation.
@@ -464,6 +464,22 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **What went wrong:** a worker read the bytes of three small Kandinsky config files to hash them, without permission; briefs now forbid it and the rows are kept. Codex ran out of its 5-hour window several times; Gemini on Antigravity took over builds and fixes.
   - **Gate:** the full suite, the addon matrix, `hostlib:verify` and repo-doctor ran on `4b6a3402`; after the `ae1ba0fa` merge and the review fixes, typecheck, every triage case file (562, Windows and WSL), the focused vitest files, `tested-pins --check` and the four page checks ran on the PR tip.
   - **Unverified:** nothing was downloaded, installed or run; no minimum ComfyUI core version is established for LTX-2.5; every fit and speed figure is a heuristic.
+
+- **2026-12-03. The mflux choice flow (IMG-3 follow-up).** Team FLOW, stacked on #318.
+  - **Mechanism:** the existing option A `alternative` loop now yields a recorded choice: card A lists `alternatives` (route id and picks), a follow-up question is asked after an A pick, the answer is recorded as `route` (a runtime id; "Default" records `route: null`), and `fetch-stack.mjs` refuses an entry marked `alternative` that the record does not name. VID-3 can use the same loop.
+  - **mflux:** both entries are offered as the second way to run option A on Apple silicon where they fit by the heuristic: FLUX.2 klein 4B from 32 GB, Z-Image Turbo from 64 GB, never on 16 GB. A fetch of an Apple-only runtime needs `--sheet`. Smoke commands and the model folder follow mflux's documentation at `v.0.24.0` (commit `8a7fd0a4`). Pins stay candidates.
+  - **Refusals:** fetch refusals no longer print internal ids (D20 to D26, O2) and name the model, not its entry id.
+  - **Review:** Codex (gpt-6.2-sol, read-only, medium, cross-host from the Gemini builder), 8 findings: 4 fixed, 4 declined. The LTX-2.5 stable-diffusion.cpp entry is shown as an alternative when ComfyUI is found, but the fetch gate does not cover it yet (left for VID-3).
+  - **Unverified:** nothing was installed or run, and no Mac ran anything; whether the pinned files alone load in mflux offline is unknown.
+
+- **2026-12-03. VID-3, the Mac video card (FastMetal-QAD), held.** Team FLOW, in the same pull request as the mflux choice flow. #318 and #319 were merged first, and `dev` (`24bc1536`) was merged in, so the pull request applies to `dev` directly.
+  - **Mac order as data:** the video stack's `routeOrder` puts FastMetal first on Apple silicon, then a detected ComfyUI, then stable-diffusion.cpp with its labels. One function in `lib.mjs` reads it; the ComfyUI alternatives and the fetch gate both use it. This closes the LTX-2.5 gap left by the mflux flow: fetch refuses the stable-diffusion.cpp entry when ComfyUI is found and the user did not choose it, and without `--sheet` it refuses an entry that could be a second way. An entry may name its own `route` (default: its runtime id), so old records stay valid.
+  - **FastMetal:** the runtime card, and two entries (5B, and 14B as "Best quality on Apple silicon (larger download, not yet tested by us)"), both `untested: true`, so the recommendation stays on C (D40). The fit rule checks the makers' peak memory against the Apple share of memory. Every model root is passed, the run is offline (`HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE`), the decoder is always `wan-vae` (the makers' figures were measured with TAEHV, a pickle file), the 14B uses the root DiT only, and the clip is 81 frames ("about 3 seconds"). The validator allows only listed run flags as plain pairs. Fast mode is offered through the one-repository RIFE exception (D23). Pins are candidates: 37 new `tested-pins` rows (the FastVideo wheel and the 36 FastMetal file rows), 238 in all. The 14B needs the large-download go-ahead.
+  - **The install question (O5 read):** importing the two scripts loads all of FastVideo, about 62 PyPI packages for Python 3.12 on macOS arm64, all with wheels and SHA-256 values in PyPI's listing (about 272 MB). But the scripts and FastVideo's source have only git ids, and whether the hashed FastVideo 0.2.1 wheel holds the MLX modules is unverified. **Both entries stay held: no hash-locked install path.** Python 3.12 is used only if present; ffmpeg is never installed by us.
+  - **Review:** Claude Sonnet 5.5, native worker, read-only, cross-vendor from the Gemini builder, not cross-host from the lead. 7 findings: 5 fixed, each with a red test first (run-argument bypasses, `record.needs` trusted as given, the RIFE exception keyed on the fit and not the runtime, two documentation points, weak test patterns); 2 declined and left open: the fetch fit check ignores the licence and disk filters (it refuses more, never less), and two stable-diffusion.cpp labels could share one route id (not reachable today; to fix before FastMetal is offered).
+  - **Gate:** the full suite on `d90c354c`, run while other teams' builds and tests were running on the machine, had 16,554 passed and 78 failed in 18 files, with two vitest worker timeouts. One failure was a real miss: `tests/tested-pins.test.ts` found no pin rows for the FastMetal files, which `tested-pins.mjs --check` does not test. It is fixed by the 37 rows above. Each of the other files passed when run alone with the suite's timeouts (30 s), except the known `claude-launcher.test.ts:287` case. Typecheck, every triage case file (Windows and WSL), the triage, prompting and skill-layout vitest files, `hostlib:verify`, repo-doctor, `tested-pins --check` and the four page checks passed on the tip.
+  - **Unverified:** nothing was downloaded, installed or run, and nothing ran on a Mac. Every fit, size and speed figure is the makers' claim or a heuristic.
+
 - **2026-12-03. KEY-5 batch 3 done.** Base: `dev` at `5be99473`.
   - **One Skill path-scoped:** `ci-cd-pipeline-automation`. Its globs are the GitHub Actions workflow files and GitLab CI's default `.gitlab-ci.yml` at the root, plus Dockerfiles (`Dockerfile`, `Dockerfile.*`, `*.Dockerfile`) at the root or in any folder. Frontmatter only; the body is byte-identical. ADR 0087 gains the batch 3 line.
   - **No other Skill qualified.** `telemetry-monitoring`, `database-design`, `rag-vector-pipeline`, `vector-database-design`, `mobile-platform-offline-validate` and `vercel-deploy-best-practices` tell the reader to change application code, so honest globs would match application source. The Skills batch 2 left out stay out. The batch is not padded.
@@ -478,6 +494,44 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The full suite had 16,591 passed and 16 failed in 12 files, while other teams ran test files on the same machine. Eleven files failed on load timeouts or a temporary folder that would not delete, and each passed when run alone, one after another (`system-specs`, the six `agent-factory` package, launcher and lifecycle files, `contract-check`, `host-sections`, `session-guard-scope`). The twelfth is `claude-launcher.test.ts:287`, which fails under `.claude/worktrees`.
     - The addon matrix (317) had one 5-second timeout on its second run (`qa-automation` B2), and that case passes alone.
   - **Unverified:** whether any Host holds a scoped Skill back from its start-of-session listing.
+
+- **2026-12-03. PRM-2 batch 3 done: the one-step Stable Diffusion family.** The branch `claude/plan-053-prm2-batch3-acdebe` was cut at `00610340` (the #319 index gate) and has `dev` at `24bc1536` merged in.
+  - **The cards:** SD-Turbo, SDXL-Turbo and SDXS (SDXS-512-DreamShaper, with a section on SDXS-512-0.9).
+    - **What they share:** guidance off, so no negative prompt at the unit CFG; a fixed step count and CFG; and one silent failure. Leaving out `--steps` or `--cfg-scale` runs the runtime defaults of 20 steps and cfg 7.0.
+    - **No stack entry gains a card:** every `promptGuide` in the image and video stacks already has one.
+    - **The FLUX.2 klein siblings were passed over:** the 9B models are gated (D50).
+  - **Sources (D50):**
+    - the makers' Hugging Face READMEs at recorded shas;
+    - from stable-diffusion.cpp at `0d71f963`: `docs/models/sd.md`, `docs/models/distilled_sd.md`, `common.cpp`, `src/api/templates/image_helpers.dgl`, and the recipes `sd-turbo.json`, `sdxl-turbo.json` and `sdxs.json` (copied unchanged as fixtures).
+  - **Licences:**
+    - The SD-Turbo and SDXL-Turbo pages are proprietary, so the cards put them in the repository's own words.
+    - SDXL-Turbo is under `sai-nc-community`, for non-commercial or research use; the maker points commercial users to its licence page.
+    - SDXS is OpenRAIL++.
+  - **Checker (D49):**
+    - **All three:** a size off the multiple of 64 is blocked. An invalid `--steps` or `--cfg-scale` value is blocked, on any occurrence. A negative prompt warns at unit CFG.
+    - **Turbo models:**
+      - a size other than the maker's preferred 512x512 warns;
+      - a missing `--steps`, or more than 4, warns;
+      - a missing `--cfg-scale`, or one other than 1, warns.
+    - **SDXS:** blocked unless `--steps 1` and `--cfg-scale 1` are given (the runtime doc calls both mandatory).
+  - **Workers:**
+    - **Build:** Antigravity Gemini (Codex was then at 0%). It could not run vitest because PowerShell blocks `npx.ps1`, so the lead ran all tests and byte-checked every card number against the fetched source text.
+    - **Gate:** a native Sonnet 5.5 worker, because neither router host could run it here.
+  - **Reviews:**
+    1. **Copilot Fusion Standard** (free tier, chose `mai-code-2-flash`), read-only, cross-host from the Gemini builder. 2 must-fix and 1 should-fix: 2 fixed, 1 declined. The declined finding asked to block Turbo image-to-image when steps times strength is below one. That floor belongs to the maker's Diffusers pipeline; the pinned runtime keeps `min(floor(steps * strength) + 1, steps)` steps.
+    2. **Codex GPT-6.2 Sol**, read-only, cross-host from the Gemini builder. 2 must-fix, 6 should-fix and 1 nit, all fixed in `c3a5ba66`:
+       - invalid or repeated numeric values;
+       - a cfg such as `0b1`;
+       - the negative warning tied to unit CFG;
+       - the cards' wording kept to what the sources state, with the makers' prompts as examples;
+       - the recipe-row test tightened.
+       The fix commit had no further review.
+  - **Gate on `8d28e99b`:**
+    - typecheck passed, and the addon matrix passed 317 of 317;
+    - `hostlib:verify`, `tested-pins.mjs --check` (201) and repo-doctor were clean;
+    - the full suite had 16,663 passed and 14 failed in 10 files. Nine of those files pass alone (load), and the tenth is the known `claude-launcher.test.ts:287`.
+  - **On the final tip:** after the Codex fixes, the Skill's two test files, skill-layout, skill-check and tested-pins (685 passed, 5 skipped) and typecheck passed.
+  - **Unverified:** no model ran a prompt from these cards, and there was no WSL run.
 - **2026-12-03. Pinned runtime-archive listings (Team ARCHIVE).** Base: `dev` at `dcc08ec0`.
   - **The count:** 25 pinned runtime archives (companions included; the mflux wheel is not an archive; the video stack repeats the image stack's nine stable-diffusion.cpp builds), 5,930,306,547 bytes. The earlier "19, about 2.4 GB" was wrong.
   - **What a listing pin is:** a build or companion may carry `listing: { schema, sha256, members, links }`. The digest is the SHA-256 of one JSON line `[type, name, size, link target]` per member, in archive order (the safety rules depend on order). The archive bytes are already pinned by size and SHA-256, so the pin does not protect the bytes again: it catches the listing code reading a pinned archive differently from the reading reviewed at pin time. A different listing stops `fetch-stack` before unpacking (exit 4); without the field nothing changes.

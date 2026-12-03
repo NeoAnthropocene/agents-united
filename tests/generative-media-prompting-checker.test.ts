@@ -470,6 +470,9 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   },
   // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
   'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf', '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors'] },
+  'sd-turbo': { card: 'sd-turbo', extra: [] },
+  'sdxl-turbo': { card: 'sdxl-turbo', extra: [] },
+  sdxs: { card: 'sdxs', extra: [] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -817,5 +820,153 @@ describe('check-params.mjs on the Qwen-Image 2.1 and Layered required inputs (PR
       expect(r.block).toEqual([]);
       expect(r.warn).toEqual(['size-unusual']);
     });
+  });
+});
+
+describe('check-params.mjs on SD-Turbo, SDXL-Turbo and SDXS (PRM-2 batch 3)', () => {
+  const loadRecipe = (id: string): Recipe => JSON.parse(fs.readFileSync(path.join(RECIPES, `${id}.json`), 'utf8')) as Recipe;
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('accepts %s recipe defaults with no block and no warning', id => {
+    const result = checkModel(id, recipeArgs(loadRecipe(id)));
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('warns negative-ignored on %s without blocking', id => {
+    const result = checkModel(id, [...recipeArgs(loadRecipe(id)), '-n', 'blurry']);
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toContain('negative-ignored');
+    // Codex review: the sources tie the unused negative to guidance off (unit CFG in the runtime), not to the model at any cfg.
+    expect(result.parsed?.warn.find(item => item.rule === 'negative-ignored')?.message).toMatch(/cfg 1/i);
+    const guided = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7', '-n', 'blurry']);
+    expect(guided.warn, guided.stdout).not.toContain('negative-ignored');
+  });
+
+  // Codex review: the pinned runtime parses every occurrence of --steps and --cfg-scale and fails on an invalid one,
+  // so a later valid occurrence does not rescue it; and a non-decimal cfg such as 0b1 is not read as 1.
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('blocks an invalid --steps or --cfg-scale on %s, also when a later occurrence is valid', id => {
+    const base = ['-p', 'a lighthouse', '-W', '512', '-H', '512'];
+    const stepsJunk = checkModel(id, [...base, '--steps', 'junk', '--steps', '1', '--cfg-scale', '1']);
+    expect(stepsJunk.status, stepsJunk.stdout).toBe(1);
+    expect(stepsJunk.block, stepsJunk.stdout).toContain('invalid-number');
+    const cfgJunk = checkModel(id, [...base, '--steps', '1', '--cfg-scale', 'junk', '--cfg-scale', '1']);
+    expect(cfgJunk.status, cfgJunk.stdout).toBe(1);
+    expect(cfgJunk.block, cfgJunk.stdout).toContain('invalid-number');
+    const cfgBinary = checkModel(id, [...base, '--steps', '1', '--cfg-scale', '0b1']);
+    expect(cfgBinary.status, cfgBinary.stdout).toBe(1);
+    expect(cfgBinary.block, cfgBinary.stdout).toContain('invalid-number');
+    const decimal = checkModel(id, [...base, '--steps', '1', '--cfg-scale', '1.0']);
+    expect(decimal.status, decimal.stdout).toBe(0);
+    expect(decimal.block, decimal.stdout).toEqual([]);
+    expect(decimal.warn, decimal.stdout).toEqual([]);
+  });
+
+  it('accepts the plain decimal cfg forms the existing cards use, including a negative and a fraction', () => {
+    for (const cfg of ['4.5', '-1', '.5', '7']) {
+      const result = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024', '--cfg-scale', cfg]);
+      expect(result.block, `${cfg} ${result.stdout}`).toEqual([]);
+    }
+  });
+
+  it('names the maker\'s preferred size, not a bucket list, when a Turbo size warns', () => {
+    const result = checkModel('sd-turbo', ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+    const message = result.parsed?.warn.find(item => item.rule === 'size-unusual')?.message ?? '';
+    expect(message).toMatch(/preferred size/);
+    expect(message).not.toMatch(/bucket/);
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('blocks size-multiple for -W 512 -H 520 on %s', id => {
+    const result = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '520', '--steps', '1', '--cfg-scale', '1']);
+    expect(result.status, result.stdout).toBe(1);
+    expect(result.block, result.stdout).toContain('size-multiple');
+  });
+
+  it('warns size-unusual for 768x768 on the two Turbo ids and gives no warning on sdxs', () => {
+    for (const id of ['sd-turbo', 'sdxl-turbo']) {
+      const result = checkModel(id, ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+      expect(result.status, `${id} ${result.stdout}`).toBe(0);
+      expect(result.block, `${id} ${result.stdout}`).toEqual([]);
+      expect(result.warn, `${id} ${result.stdout}`).toEqual(['size-unusual']);
+    }
+    const sdxs = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+    expect(sdxs.status, sdxs.stdout).toBe(0);
+    expect(sdxs.block, sdxs.stdout).toEqual([]);
+    expect(sdxs.warn, sdxs.stdout).toEqual([]);
+  });
+
+  it('blocks mandatory steps and cfg on sdxs when omitted or not 1', () => {
+    const noSteps = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '1']);
+    expect(noSteps.status).toBe(1);
+    expect(noSteps.block).toContain('steps-fixed');
+    expect(noSteps.parsed?.block.find(item => item.rule === 'steps-fixed')?.message).toMatch(/20 steps/);
+
+    const fourSteps = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '4', '--cfg-scale', '1']);
+    expect(fourSteps.status).toBe(1);
+    expect(fourSteps.block).toContain('steps-fixed');
+
+    const cfgSeven = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7']);
+    expect(cfgSeven.status).toBe(1);
+    expect(cfgSeven.block).toContain('cfg-fixed');
+
+    const noCfg = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1']);
+    expect(noCfg.status).toBe(1);
+    expect(noCfg.block).toContain('cfg-fixed');
+    // The runtime default is named only when the flag is left out.
+    expect(noCfg.parsed?.block.find(item => item.rule === 'cfg-fixed')?.message).toMatch(/7\.0/);
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo'])('warns on %s for steps above 4 or omitted, and for cfg not 1 or omitted, while accepting 4 steps at cfg 1', id => {
+    const ok = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '4', '--cfg-scale', '1']);
+    expect(ok.status, ok.stdout).toBe(0);
+    expect(ok.block, ok.stdout).toEqual([]);
+    expect(ok.warn, ok.stdout).toEqual([]);
+
+    const eightSteps = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '8', '--cfg-scale', '1']);
+    expect(eightSteps.status, eightSteps.stdout).toBe(0);
+    expect(eightSteps.block, eightSteps.stdout).toEqual([]);
+    expect(eightSteps.warn, eightSteps.stdout).toEqual(['steps-unusual']);
+
+    const missingSteps = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '1']);
+    expect(missingSteps.status, missingSteps.stdout).toBe(0);
+    expect(missingSteps.warn, missingSteps.stdout).toEqual(['steps-unusual']);
+    expect(missingSteps.parsed?.warn.find(item => item.rule === 'steps-unusual')?.message).toMatch(/20 steps/);
+
+    const missingCfg = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1']);
+    expect(missingCfg.status, missingCfg.stdout).toBe(0);
+    expect(missingCfg.block, missingCfg.stdout).toEqual([]);
+    expect(missingCfg.warn, missingCfg.stdout).toEqual(['cfg-unusual']);
+    expect(missingCfg.parsed?.warn.find(item => item.rule === 'cfg-unusual')?.message).toMatch(/7\.0/);
+
+    const cfgSeven = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7']);
+    expect(cfgSeven.status, cfgSeven.stdout).toBe(0);
+    expect(cfgSeven.warn, cfgSeven.stdout).toEqual(['cfg-unusual']);
+  });
+
+  // Copilot review of batch 3: a flag after --cfg-scale is a missing value, not the cfg value.
+  it('reports --cfg-scale followed by another flag as a missing value, and still reads a negative cfg as a value', () => {
+    const missing = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '--steps', '1']);
+    expect(missing.status).toBe(1);
+    expect(missing.block).toEqual(['missing-value']);
+    const negative = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '-1']);
+    expect(negative.block).toEqual(['cfg-fixed']);
+  });
+
+  // Declined review finding: the maker's steps-times-strength floor is the Diffusers pipeline's. The pinned runtime keeps
+  // min(floor(steps * strength) + 1, steps) steps (src/api/templates/image_helpers.dgl), so it never runs zero steps and the checker states no rule.
+  it.each(['sd-turbo', 'sdxl-turbo'])('raises nothing on %s image-to-image at a low steps-times-strength (the runtime still runs a step)', id => {
+    const low = checkModel(id, ['-p', 'a lighthouse', '-i', 'in.png', '-W', '512', '-H', '512', '--steps', '1', '--strength', '0.5', '--cfg-scale', '1'], 'i2i');
+    expect(low.status, low.stdout).toBe(0);
+    expect(low.parsed?.mode).toBe('i2i');
+    expect(low.block).toEqual([]);
+    expect(low.warn).toEqual([]);
+  });
+
+  it('leaves existing models without sampling rules unchanged when --steps and --cfg-scale are omitted', () => {
+    const sdxl = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024']);
+    expect(sdxl.status).toBe(0);
+    expect(sdxl.block).toEqual([]);
+    expect(sdxl.warn).toEqual([]);
   });
 });

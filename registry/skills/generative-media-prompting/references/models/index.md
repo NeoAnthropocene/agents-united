@@ -13,3 +13,6 @@
 - [LongCat-Image](longcat-image.md) covers text-to-image.
 - [Qwen-Image 2.1](qwen-image-21.md) covers text-to-image, single- and multi-reference editing, and transparent RGBA.
 - [Qwen-Image-Layered](qwen-image-layered.md) covers layer decomposition, related to transparent RGBA and single-reference editing.
+- [SD-Turbo](sd-turbo.md) covers text-to-image and image-to-image.
+- [SDXL-Turbo](sdxl-turbo.md) covers text-to-image and image-to-image.
+- [SDXS](sdxs.md) covers text-to-image.

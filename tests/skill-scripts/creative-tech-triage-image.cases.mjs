@@ -274,28 +274,28 @@ async function refused(t, options, extra, pattern) {
   assert.deepEqual(listing(s.cwd), before, 'a refusal writes nothing');
   assert.doesNotMatch(res.err + res.out, LEAK);
   assert.equal(downloads(s.calls).length + s.calls.download.length, 0);
-  return s;
+  return { ...s, res };
 }
 
 test('D20 for image: no record, a timeout answer and a pick other than A are refused before anything runs', async t => {
-  await refused(t, { project: { withRecord: false } }, ['--entry', Z], /D20/);
-  await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', Z], /D20: .*timeout is not consent/);
-  for (const pick of ['B', 'C', 'D']) await refused(t, { project: { record: RECORD({ pick }) } }, ['--entry', Z], /D20: the recorded pick is not option A/);
+  await refused(t, { project: { withRecord: false } }, ['--entry', Z], /no project record yet/);
+  await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', Z], /timeout is not consent/);
+  for (const pick of ['B', 'C', 'D']) await refused(t, { project: { record: RECORD({ pick }) } }, ['--entry', Z], /the recorded pick is not option A/);
 });
 
 test('D22 for image: a licence not accepted by name and date is refused', async t => {
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z)] }) } }, ['--entry', K], /D22: the licence of FLUX\.2 klein 4B/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z, 'MIT')] }) } }, ['--entry', Z], /D22/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: Z, licence: 'Apache License 2.0' }] }) } }, ['--entry', Z], /D22/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z)] }) } }, ['--entry', K], /the licence of FLUX\.2 klein 4B/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z, 'MIT')] }) } }, ['--entry', Z], /the licence of Z-Image Turbo .* has not been accepted/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: Z, licence: 'Apache License 2.0' }] }) } }, ['--entry', Z], /the licence of Z-Image Turbo .* has not been accepted/);
 });
 
 test('D23 for image: a repository outside the maker and the allowed owners, or not pinned to a commit, is refused', async t => {
   const other = readJson(IMAGE);
   other.entries.find(e => e.id === Z).packages.forEach(p => { p.files[1].repo = 'someone-else/Qwen3-4B-Instruct-2507-GGUF'; });
-  await refused(t, { project: { stack: other } }, ['--entry', Z], /D23: the repository someone-else.Qwen3-4B-Instruct-2507-GGUF is not from the maker or an allowed source/);
+  await refused(t, { project: { stack: other } }, ['--entry', Z], /the repository someone-else.Qwen3-4B-Instruct-2507-GGUF is not from the maker or an allowed source/);
   const branch = readJson(IMAGE);
   branch.entries.find(e => e.id === Z).packages.forEach(p => { p.files[2].revision = 'main'; });
-  await refused(t, { project: { stack: branch } }, ['--entry', Z], /D23: .* not pinned to a 40-character commit/);
+  await refused(t, { project: { stack: branch } }, ['--entry', Z], /not pinned to a 40-character commit/);
 });
 
 test('D23 for image: a mirror found gated in the live check stops the download before any file of it is fetched', async t => {
@@ -373,8 +373,8 @@ test('review: a rung below Q4 is never fetched, by name or as the first package,
   const low = readJson(IMAGE);
   const z = low.entries.find(e => e.id === Z);
   z.packages[0].precision = 'q3_k';
-  await refused(t, { project: { stack: low } }, ['--entry', Z, '--dry-run'], /D26: the package z_image_turbo_q8_0 is below the Q4 floor/);
-  await refused(t, { project: { stack: low } }, ['--entry', Z, '--package', 'z_image_turbo_q8_0', '--dry-run'], /D26/);
+  await refused(t, { project: { stack: low } }, ['--entry', Z, '--dry-run'], /the package z_image_turbo_q8_0 is below the Q4 floor/);
+  await refused(t, { project: { stack: low } }, ['--entry', Z, '--package', 'z_image_turbo_q8_0', '--dry-run'], /below the Q4 floor/);
   assert.equal(lib.isAllowedPrecision(z, z.packages[1]), true);
 });
 
@@ -412,23 +412,109 @@ test('review: the offload recipe keeps the VAE on the processor too, as the fit 
   assert.ok(readJson(IMAGE).notes.some(n => n.includes('--clip-on-cpu --vae-on-cpu --vae-tiling')));
 });
 
-test('mflux entries are held, keep the default picks, and do not change other machine sheets', async t => {
+const MFLUX_Z = 'image.a.mflux-z-image-turbo';
+const MFLUX_K = 'image.a.mflux-flux2-klein-4b';
+
+test('32 GB Apple silicon sheet offers FLUX.2 klein 4B on mflux as a structured alternative and prints two ask-user blocks', async t => {
+  const s32 = readJson(sheetPath('apple-silicon-32'));
+  const s64 = readJson(sheetPath('apple-silicon-64'));
+  assert.deepEqual([s32.fingerprint.hash, s64.fingerprint.hash], [specs.fingerprintHash(s32.fingerprint.parts), specs.fingerprintHash(s64.fingerprint.parts)]);
+  assert.ok(specs.validateSheet(s32));
+  assert.ok(specs.validateSheet(s64));
+
+  const { result } = await run(t, 'apple-silicon-32', 'image,image-edit');
+  const a = result.options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [Z, K]);
+  assert.equal(a.alternatives.length, 1);
+  assert.equal(a.alternatives[0].route, 'mflux');
+  assert.equal(a.alternatives[0].label, 'Faster option on Apple silicon (heuristic)');
+  assert.deepEqual(a.alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_K], ['image-edit', MFLUX_K]]);
+  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', 'Faster option on Apple silicon (heuristic)']);
+  const routeSaid = [result.askRoute.question, ...result.askRoute.options.flatMap(o => [o.label, o.description])].join('\n');
+  assert.doesNotMatch(routeSaid, STEP_ID);
+  assert.doesNotMatch(routeSaid, /\b(?:bf16|f16|gguf|safetensors)\b|--[a-z]/i);
+
+  const { deps } = makeDeps(useDir(t));
+  const text = await triage.runCli(['options', '--sheet', sheetPath('apple-silicon-32'), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
+  assert.equal(text.code, 0, text.err);
+  assert.equal((text.out.match(/```ask-user/g) ?? []).length, 2);
+  assert.ok(text.out.includes('Ask only after the user picks A, before the licence step. Record route: "mflux" for Faster option on Apple silicon (heuristic); Default records route: null, which replaces an earlier choice; a timeout is no answer.'));
+  assert.doesNotMatch(text.out, STEP_ID);
+});
+
+test('64 GB Apple silicon sheet offers Z-Image Turbo for images and FLUX.2 klein 4B for edits on mflux', async t => {
+  const { result } = await run(t, 'apple-silicon-64', 'image,image-edit');
+  const a = result.options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [Z, K]);
+  assert.equal(a.alternatives.length, 1);
+  assert.equal(a.alternatives[0].route, 'mflux');
+  assert.deepEqual(a.alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z], ['image-edit', MFLUX_K]]);
+  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', 'Faster option on Apple silicon (heuristic)']);
+});
+
+test('review: a route that covers only some needs says which needs stay with the default way', async t => {
   const stack = readJson(IMAGE);
-  const mflux = stack.entries.filter(e => e.runtime === 'mflux');
-  assert.deepEqual(mflux.map(e => e.id), ['image.a.mflux-z-image-turbo', 'image.a.mflux-flux2-klein-4b']);
-  assert.ok(mflux.every(e => e.status === 'held' && /option flow/i.test(e.holdReason)));
+  stack.entries = stack.entries.filter(e => e.id !== MFLUX_K);
+  const { result } = await run(t, 'apple-silicon-64', 'image,image-edit', [], writeJson(useDir(t), 'mflux-z-only.json', stack));
+  assert.deepEqual(result.options[0].alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z]]);
+  assert.match(result.askRoute.options[1].description, /Image edits stay with the default way\.$/);
+  assert.doesNotMatch(result.askRoute.options[0].description, /default way/);
+});
 
-  const apple = await run(t, 'apple-silicon-16', 'image,image-edit');
-  assert.deepEqual(apple.result.options[0].picks.map(p => p.entry), [Z, K]);
-  for (const sheet of ['cpu-only-16', 'nvidia-4', 'nvidia-8', 'nvidia-24', 'amd-8']) {
-    const { result } = await run(t, sheet, 'image,image-edit');
-    assert.doesNotMatch(JSON.stringify(result), /mflux/, sheet);
+test('every other sheet keeps byte-identical options output to the stack without mflux and emits no askRoute or alternatives', async t => {
+  const sheetsDir = path.dirname(sheetPath('apple-silicon-16'));
+  const otherSheets = fs.readdirSync(sheetsDir)
+    .filter(f => f.endsWith('.json') && !['apple-silicon-32.json', 'apple-silicon-64.json'].includes(f))
+    .map(f => f.slice(0, -5))
+    .sort();
+  const withoutMflux = readJson(IMAGE);
+  withoutMflux.entries = withoutMflux.entries.filter(e => e.runtime !== 'mflux');
+  const noMfluxFile = writeJson(useDir(t), 'no-mflux.json', withoutMflux);
+
+  for (const sheet of otherSheets) {
+    const withMflux = await run(t, sheet, 'image,image-edit');
+    const noMflux = await run(t, sheet, 'image,image-edit', [], noMfluxFile);
+    assert.deepEqual(withMflux.result, noMflux.result, sheet);
+    assert.equal(Object.hasOwn(withMflux.result, 'askRoute'), false, sheet);
+    assert.equal(Object.hasOwn(withMflux.result.options[0], 'alternatives'), false, sheet);
+    const { deps } = makeDeps(useDir(t));
+    const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
+    assert.equal(text.code, 0, text.err);
+    assert.equal((text.out.match(/```ask-user/g) ?? []).length, withMflux.result.askUser ? 1 : 0, sheet);
+    assert.doesNotMatch(text.out, /Ask only after the user picks A/, sheet);
   }
+});
 
-  for (const { id } of mflux) {
-    await refused(t, {}, ['--entry', id, '--dry-run'], /a held entry cannot be fetched/);
+test('fetch enforces route choice and Apple-only sheet checks for mflux and prints no internal id prefix in refusals', async t => {
+  const mfluxRecord = (over = {}) => RECORD({
+    licenceAccepted: [ACCEPT(Z), ACCEPT(K), ACCEPT(MFLUX_Z), ACCEPT(MFLUX_K)],
+    ...over,
+  });
+
+  const rNoRoute = await refused(t, { project: { record: mfluxRecord() } }, ['--entry', MFLUX_K], /another way to run option A/);
+  const rNoSheet = await refused(t, { project: { record: mfluxRecord({ route: 'mflux' }) } }, ['--entry', MFLUX_K], /runs only on Apple silicon/);
+
+  const s32 = setup(t, { project: { record: mfluxRecord({ route: 'mflux' }) } });
+  const dry = await s32.fetch(['--entry', MFLUX_K, '--sheet', sheetPath('apple-silicon-32'), '--dry-run']);
+  assert.equal(dry.code, 0, dry.err);
+  assert.match(dry.out, /7 file\(s\)/);
+  assert.equal((dry.out.match(/^- image\.a\.mflux-flux2-klein-4b:/gm) ?? []).length, 7);
+  assert.equal(s32.calls.run.length + s32.calls.download.length, 0);
+
+  const rMem = await refused(t, { project: { record: mfluxRecord({ route: 'mflux' }) } }, ['--entry', MFLUX_Z, '--sheet', sheetPath('apple-silicon-32')], /Z-Image Turbo with mflux does not fit this computer \(memory\)/);
+  const rBuild = await refused(t, { project: { record: mfluxRecord({ route: 'mflux' }) } }, ['--entry', MFLUX_K, '--sheet', sheetPath('nvidia-24')], /does not fit this computer \(no runtime build\)/);
+
+  const rNoRecord = await refused(t, { project: { withRecord: false } }, ['--entry', Z], /no project record/);
+  const rTimeout = await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', Z], /timeout is not consent/);
+  const rLicence = await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(Z)] }) } }, ['--entry', K], /has not been accepted/);
+
+  for (const errText of [rNoRoute, rNoSheet, rMem, rBuild, rNoRecord, rTimeout, rLicence].map(x => x.res.err)) {
+    assert.doesNotMatch(errText, /\b[DO]\d{1,2}:/, errText);
   }
+});
 
+test('a fixture-mlx alternative keeps default picks on Apple silicon and is absent on other classes', async t => {
+  const stack = readJson(IMAGE);
   const alternative = structuredClone(stack.entries.find(e => e.id === Z));
   Object.assign(alternative, { id: 'image.a.fixture-mlx', label: 'mflux fit fixture', runtime: 'mflux', alternative: 'Faster option (heuristic)!' });
   stack.entries.unshift(alternative);

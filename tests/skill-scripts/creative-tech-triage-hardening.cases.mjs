@@ -320,7 +320,7 @@ test('2: entries fetched one at a time still need the 20 GB go-ahead once the pr
   const before = listing(s.cwd);
   const second = await s.fetch(['--entry', K]);
   assert.equal(second.code, 2, second.out + second.err);
-  assert.match(second.err, /O2: the project already holds 11\.19 GB for image and this run adds 8\.92 GB, 20\.11 GB in all, above 20 GB/);
+  assert.match(second.err, /the project already holds 11\.19 GB for image and this run adds 8\.92 GB, 20\.11 GB in all, above 20 GB/);
   assert.deepEqual(listing(s.cwd), before, 'refused before anything was written');
   writeJson(s.cwd, 'proj/media/project.json', { triage: { image: RECORD({ largeDownloadApproved: true }) } });
   const third = await s.fetch(['--entry', K]);
@@ -761,7 +761,7 @@ test('review 3 (7): held runtime archives of two folders count by their destinat
   assert.deepEqual(lib.validateStack(stack), []);
   const res = await s.fetch(['--entry', Z, '--dry-run']);
   assert.equal(res.code, 2, res.out + res.err);
-  assert.match(res.err, /O2: the project already holds 16 GB for image and this run adds 5 GB, 21 GB in all/);
+  assert.match(res.err, /the project already holds 16 GB for image and this run adds 5 GB, 21 GB in all/);
 });
 
 test('review 3 (8): a refusal after the main archive was unpacked is exit 4, and a download the runner refuses before writing is exit 2', async t => {
