@@ -97,6 +97,57 @@ describe('the layout checker', () => {
   });
 });
 
+describe('reference indexes', () => {
+  const index = 'references/models/index.md';
+  const pointer = 'See `references/models/index.md`.';
+
+  function checkIndex(contents: string, body = pointer, indexPath = index): string[] {
+    const root = tmpSkill({
+      'SKILL.md': `${FM()}\n${body}\n`,
+      [indexPath]: contents,
+      'references/models/first.md': 'x',
+      'references/models/second.md': 'x',
+      'evals/evals.json': EVALS,
+    });
+    return checkSkillLayout(root, 'demo');
+  }
+
+  const cards = '- [First](first.md)\n- `second.md`';
+
+  it('accepts same-folder files named only in the index', () => {
+    expect(checkIndex(cards)).toEqual([]);
+  });
+
+  it('requires every sibling file in the index even when SKILL.md names it directly', () => {
+    expect(checkIndex('- [First](first.md)', `${pointer} See references/models/second.md.`).join('\n'))
+      .toContain('second.md is not referenced from references/models/index.md');
+  });
+
+  it('rejects a named file that does not exist', () => {
+    expect(checkIndex(`${cards}\n- [Missing](missing.md)`).join('\n'))
+      .toContain('references/models/index.md names missing.md which does not exist');
+  });
+
+  it.each(['sub/x.md', '../x.md', '/x.md', 'C:\\x.md', './first.md'])('rejects the index path %s', target => {
+    expect(checkIndex(`${cards}\n- [Invalid](${target})`).join('\n'))
+      .toContain(`references/models/index.md names ${target}, which must be a plain file name`);
+  });
+
+  it.each(['# Demo', 'See references/models/index.md.bak.'])('gives no exemption without naming the index path (%s)', body => {
+    expect(checkIndex(cards, body).join('\n')).toContain('references/models/first.md is not referenced from SKILL.md');
+  });
+
+  it('only recognizes index.md', () => {
+    const other = 'references/models/contents.md';
+    expect(checkIndex(cards, `See ${other}.`, other).join('\n'))
+      .toContain('references/models/first.md is not referenced from SKILL.md');
+  });
+
+  it('still enforces the SKILL.md character limit with an index', () => {
+    expect(checkIndex(cards, `${pointer}\n${'x'.repeat(6000)}`).join('\n')).toContain('characters (max 6000)');
+  });
+});
+
 describe('the list of laid-out skills', () => {
   it('is one empty marker file per skill, sorted, and ignores dot files and folders', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laid-out-'));
@@ -123,4 +174,61 @@ describe('every skill converted to the layout', () => {
       expect(fs.existsSync(path.resolve('tests/fixtures/templated-skills', name))).toBe(false);
     });
   }
+});
+
+describe('reference indexes: boundaries (Antigravity review)', () => {
+  const index = 'references/models/index.md';
+  const make = (files: Record<string, string>): string[] =>
+    checkSkillLayout(tmpSkill({ 'evals/evals.json': EVALS, 'references/models/first.md': 'x', ...files }), 'demo');
+  const withBody = (body: string, indexText = '- [First](first.md)'): string[] =>
+    make({ 'SKILL.md': `${FM()}\n${body}\n`, [index]: indexText });
+
+  it.each([
+    ['a fenced code block', '```\nreferences/models/index.md\n```'],
+    ['an HTML comment', '<!-- references/models/index.md -->'],
+    ['a URL query', 'See https://example.com/?references/models/index.md for more.'],
+    ['plain prose', 'See references/models/index.md for more.'],
+  ])('gives no exemption when SKILL.md names the index only in %s', (_label, body) => {
+    expect(withBody(body).join('\n')).toContain('references/models/first.md is not referenced from SKILL.md');
+  });
+
+  it('accepts the index named by a link or a code span outside code blocks', () => {
+    expect(withBody('Open [the index](references/models/index.md).')).toEqual([]);
+    expect(withBody('Open `references/models/index.md`.')).toEqual([]);
+  });
+
+  it.each([
+    ['a reference-style link to a missing file', '- [First](first.md)\n- [Gone][g]\n\n[g]: missing.md', 'names missing.md which does not exist'],
+    ['a reference definition that traverses', '- [First](first.md)\n\n[up]: ../x.md', 'names ../x.md, which must be a plain file name'],
+    ['a link with nested brackets to a missing file', '- [First](first.md)\n- [Model [v2]](missing.md)', 'names missing.md which does not exist'],
+    ['a backticked name that is not a file', '- [First](first.md)\n- `t2i`', 'names t2i which does not exist'],
+  ])('checks %s', (_label, indexText, message) => {
+    expect(withBody('See `references/models/index.md`.', indexText).join('\n')).toContain(`references/models/index.md ${message}`);
+  });
+
+  it('accepts an index with CRLF line endings', () => {
+    expect(withBody('See `references/models/index.md`.', '- [First](first.md)\r\n')).toEqual([]);
+  });
+
+  it('refuses an index whose folder holds no other file', () => {
+    const errors = checkSkillLayout(tmpSkill({
+      'SKILL.md': `${FM()}\nSee \`references/empty/index.md\`.\n`, 'references/empty/index.md': '# Nothing', 'evals/evals.json': EVALS,
+    }), 'demo');
+    expect(errors.join('\n')).toContain('references/empty/index.md names no file');
+  });
+
+  it('does not exempt a nested subfolder, a top-level references/index.md, or a folder outside references/', () => {
+    const errors = make({
+      'SKILL.md': `${FM()}\nSee \`references/models/index.md\`, \`references/index.md\` and \`examples/index.md\`.\n`,
+      [index]: '- [First](first.md)',
+      'references/models/sub/deep.md': 'x',
+      'references/index.md': '- [Top](top.md)',
+      'references/top.md': 'x',
+      'examples/index.md': '- [Ex](ex.md)',
+      'examples/ex.md': 'x',
+    }).join('\n');
+    expect(errors).toContain('references/models/sub/deep.md is not referenced from SKILL.md');
+    expect(errors).toContain('references/top.md is not referenced from SKILL.md');
+    expect(errors).toContain('examples/ex.md is not referenced from SKILL.md');
+  });
 });
