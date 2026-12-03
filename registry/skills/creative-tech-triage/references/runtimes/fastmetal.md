@@ -39,7 +39,7 @@ Use this check once for any image or video card that needs MLX. With the lead's 
 
 - **Python 3.12:** Reuse Python 3.12 only if it is already on the Mac; otherwise ask through a shown step with its own go-ahead.
 - **ffmpeg:** Never installed by us. The `imageio-ffmpeg` 0.8.2 wheel for macOS arm64 carries its own binary.
-- **Install path reading:** Importing the scripts loads FastVideo's whole package: about 62 PyPI packages for Python 3.12 on macOS arm64, all with wheels and SHA-256 values on PyPI's listing (`torch` 2.12.0, `torchvision` 0.27.0, `transformers`, `diffusers`, `scipy`, `mlx` 0.32.5, and their dependencies, about 272 MB total). This list was read from the PyPI listings on 2026-12-03, not resolved by a tool, so it is not a lock.
+- **Install path reading:** Importing the scripts loads FastVideo's whole package: about 62 PyPI packages for Python 3.12 on macOS arm64, all with wheels and SHA-256 values on PyPI's listing (`torch` 2.12.0, `torchvision` 0.27.0, `transformers`, `diffusers`, `scipy`, `mlx` 0.32.5, and their dependencies, about 272 MB total). This list was read from the PyPI listings on 2026-12-03, not resolved by a tool, so it is not a lock. The disk figure on the option card counts only the 3.7 MB FastVideo wheel, not these dependencies.
 
 ## Smoke test (unverified and not run)
 

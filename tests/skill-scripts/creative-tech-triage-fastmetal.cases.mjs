@@ -166,24 +166,24 @@ test('5. validateStack on unheld copy is clean and catches missing roots, forbid
     const args = s.entries.find(e => e.id === FM5).run.args;
     const idx = args.indexOf('--vae-root');
     args.splice(idx, 2);
-  });
+  }, /--model-root or both --text-encoder-root and --vae-root/);
   checkErr(s => {
     const args = s.entries.find(e => e.id === FM14).run.args;
     const idx = args.indexOf('--model-root');
     args.splice(idx, 2);
-  });
+  }, /--model-root or both --text-encoder-root and --vae-root/);
   checkErr(s => {
     s.entries.find(e => e.id === FM5).run.args.push('--fast');
-  });
+  }, /--fast/);
   checkErr(s => {
     s.entries.find(e => e.id === FM5).decodeBackend = 'taehv';
-  });
+  }, /decodeBackend must be wan-vae/);
   checkErr(s => {
     delete s.entries.find(e => e.id === FM5).run.env.HF_HUB_OFFLINE;
-  });
+  }, /HF_HUB_OFFLINE/);
   checkErr(s => {
     s.routeOrder[0].runtime = 'unknown-rt';
-  });
+  }, /routeOrder item must have a known runtime id/);
 });
 
 // ------------------------------------------------------------------------------------------------ 6 & 7 & 8. fetch-stack route checks
@@ -386,5 +386,52 @@ test('10. Q3: fast mode uses exactly mlx-community/RIFE-4.25 at its pinned revis
   const klein = image.entries.find(e => e.id === 'image.a.mflux-flux2-klein-4b');
   klein.makers.push(RIFE);
   klein.licences = { [RIFE]: { name: 'MIT License', spdx: 'MIT', commercial: 'yes' } };
-  assert.ok(lib.validateStack(image).some(e => /RIFE-4.25/.test(e)), 'the exception is for FastMetal entries only');
+  assert.ok(lib.validateStack(image).some(e => /RIFE-4.25 is allowed only for the FastMetal fast mode/.test(e)), 'the exception is for FastMetal entries only');
+});
+
+// ------------------------------------------------------------------------------------------------ 11. review fixes (Claude Sonnet 5.5 review)
+
+test('11a. FastMetal run arguments are an allowlist of single --flag value pairs, and run.env holds only the two offline switches', () => {
+  const broken = (mutate, pattern) => {
+    const copy = readJson(VIDEO);
+    mutate(copy.entries.find(e => e.id === FM5));
+    const errs = lib.validateStack(copy);
+    assert.ok(errs.some(e => pattern.test(e)), `expected ${pattern}, got ${JSON.stringify(errs)}`);
+  };
+  broken(e => e.run.args.push('--decode-backend', 'taehv'), /--decode-backend more than once/);
+  broken(e => e.run.args.push('--mlx-checkpoint', '/etc/x'), /--mlx-checkpoint more than once/);
+  broken(e => e.run.args.push('--decode-backend=taehv'), /not an allowed flag/);
+  broken(e => e.run.args.push('--fas'), /not an allowed flag/);
+  broken(e => e.run.args.push('--taehv-source', 'x'), /not an allowed flag/);
+  broken(e => e.run.args.push('--vae-root=https://x'), /not an allowed flag/);
+  broken(e => { e.run.env.HF_ENDPOINT = 'https://example.invalid'; }, /run.env must hold only/);
+});
+
+test('11b. the RIFE exception needs the FastMetal runtime and cannot be reached by a case variant of the repository', () => {
+  const asSdcpp = readJson(VIDEO);
+  asSdcpp.entries.find(e => e.id === FM5).runtime = 'stable-diffusion-cpp';
+  assert.ok(lib.validateStack(asSdcpp).some(e => /mlx-peak needs the fastmetal runtime/.test(e)), JSON.stringify(lib.validateStack(asSdcpp)));
+  const variant = readJson(VIDEO);
+  const wan = variant.entries.find(e => e.id === W21);
+  wan.makers = [wan.maker, 'MLX-community/RIFE-4.25'];
+  wan.licences = { 'MLX-community/RIFE-4.25': { name: 'MIT License', spdx: 'MIT', commercial: 'yes' } };
+  assert.ok(lib.validateStack(variant).some(e => /RIFE-4.25 is allowed only for the FastMetal fast mode/i.test(e)), JSON.stringify(lib.validateStack(variant)));
+});
+
+test('11c. fetch reads a recorded needs list cautiously when it is empty, unknown, or does not name a need the entry serves', async t => {
+  const shipped = readJson(VIDEO);
+  const ltx = shipped.entries.find(e => e.id === LTX_SD);
+  const comfySheet = readJson(sheetPath('nvidia-24'));
+  comfySheet.gpus[0].vramGiB = 48;
+  comfySheet.comfyui = { status: 'found', via: 'folder', version: null };
+  for (const needs of [[], ['not-a-need'], ['text-to-video']]) {
+    const s = setupFetch(t, shipped, {
+      pick: 'A', answeredBy: 'user', hfLogin: true, largeDownloadApproved: true, needs,
+      licenceAccepted: [{ entry: LTX_SD, licence: ltx.licence.name, on: '2026-12-03' }],
+    });
+    const sheetFile = writeJson(s.cwd, 'comfy.json', comfySheet);
+    const r = await s.run(['--entry', LTX_SD, '--sheet', sheetFile, '--dry-run']);
+    assert.equal(r.code, 2, `needs ${JSON.stringify(needs)}: ${r.err}`);
+    assert.match(r.err, /another way to run option A/);
+  }
 });

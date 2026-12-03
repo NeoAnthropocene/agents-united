@@ -465,9 +465,10 @@ function validateEntryA(entry, runtimes, bad) {
   for (const { repo, licence } of entryLicences(entry)) {
     if (isObject(licence) && licence.note !== undefined && !isText(licence.note)) bad(`entry ${entry.id}: the licence note of ${repo} must be non-empty text`);
   }
-  const usesException = (Array.isArray(entry.makers) && entry.makers.includes(FAST_MODE_EXCEPTION.repo))
-    || (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.repo === FAST_MODE_EXCEPTION.repo)));
-  if (usesException && entry.fit !== 'mlx-peak') bad(`entry ${entry.id}: ${FAST_MODE_EXCEPTION.repo} is allowed only for the FastMetal fast mode`);
+  const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
+  const usesException = (Array.isArray(entry.makers) && entry.makers.some(isRife))
+    || (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => isRife(f?.repo))));
+  if (usesException && (entry.fit !== 'mlx-peak' || entry.runtime !== 'fastmetal')) bad(`entry ${entry.id}: ${FAST_MODE_EXCEPTION.repo} is allowed only for the FastMetal fast mode`);
   if (entry.route !== undefined && !isSafeSegment(entry.route)) bad(`entry ${entry.id}: route must be a safe path segment`);
   if (entry.untested !== undefined && entry.untested !== true) bad(`entry ${entry.id}: untested must be true when present`);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);

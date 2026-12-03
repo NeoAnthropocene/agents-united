@@ -25,7 +25,7 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
   isInside, isText, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
+  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { fitFor } from './fit-registry.mjs';
@@ -263,14 +263,19 @@ export async function runCli(argv, deps) {
   if (opts.runtime && !machine) return refuse('--runtime needs --sheet to choose the build for this computer');
 
   if (Array.isArray(stack.routeOrder) && machine) {
-    const asked = Array.isArray(record.needs) && record.needs.every(isText) ? record.needs : null;
+    // The recorded needs count only when they are known needs of this modality; anything else falls back to the cautious
+    // branch, which treats every task an entry shares with an earlier runtime as a reason to ask.
+    const known = NEEDS_BY_MODALITY[stack.modality] ?? [];
+    const asked = Array.isArray(record.needs) && record.needs.length > 0 && record.needs.every(n => known.includes(n)) ? record.needs : null;
     const fits = entry => {
       const r = fitFor(stack.modality)(machine, stack.runtimes.find(x => x.id === entry.runtime), entry, {});
       return r.verdict !== 'no-fit' && r.verdict !== 'unknown';
     };
     const computedAlts = routeAlternatives(stack, machine, asked, fits);
+    const cautious = asked ? routeAlternatives(stack, machine, null, fits) : computedAlts;
+    const servesAsked = entry => asked && Array.isArray(entry.tasks) && entry.tasks.some(n => asked.includes(n));
     for (const entry of entries) {
-      if (computedAlts.has(entry.id) && record.route !== entryRoute(entry)) {
+      if ((computedAlts.has(entry.id) || (!servesAsked(entry) && cautious.has(entry.id))) && record.route !== entryRoute(entry)) {
         return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
       }
     }

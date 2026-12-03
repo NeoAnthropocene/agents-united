@@ -292,19 +292,23 @@ function pickMlxVideo(machine, runtime, entry, { usedDiskBytes = 0, buildsCounte
   };
 }
 
-function flagValue(args, flag) {
-  const idx = args.indexOf(flag);
-  if (idx === -1 || idx + 1 >= args.length) return null;
-  const val = args[idx + 1];
-  return typeof val === 'string' && !val.startsWith('--') ? val : null;
-}
+const MODEL_PATH = v => v.startsWith('media/models/video/') && safeRelative(v);
+const WHOLE = v => /^[1-9][0-9]{0,4}$/.test(v);
+// The only run flags a FastMetal entry may pass, each with the values it allows (functions, so lib exports are read at call time).
+const MLX_RUN_FLAGS = {
+  '--mlx-checkpoint': MODEL_PATH, '--model-root': MODEL_PATH, '--text-encoder-root': MODEL_PATH, '--vae-root': MODEL_PATH,
+  '--decode-backend': v => v === 'wan-vae', '--height': WHOLE, '--width': WHOLE, '--num-frames': WHOLE,
+};
+const cleanArg = arg => String(arg).replace(/[^A-Za-z0-9._/=-]/g, '').slice(0, 60);
 
 const cleanRepo = repo => String(repo).replace(/[^A-Za-z0-9._/-]/g, '');
 
 function validateMlxVideo(entry, bad) {
   const problem = msg => bad(`entry ${entry.id}: ${msg}`);
+  if (entry.runtime !== 'fastmetal') problem('fit mlx-peak needs the fastmetal runtime');
+  const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
   const RIFE_DIR = `media/models/video/${FAST_MODE_EXCEPTION.repo}`;
-  const rifeFiles = (Array.isArray(entry.packages) ? entry.packages : []).map(p => (Array.isArray(p?.files) ? p.files : []).filter(f => f?.repo === FAST_MODE_EXCEPTION.repo));
+  const rifeFiles = (Array.isArray(entry.packages) ? entry.packages : []).map(p => (Array.isArray(p?.files) ? p.files : []).filter(f => isRife(f?.repo)));
   if (entry.fastMode === undefined) {
     if (rifeFiles.some(list => list.length)) problem(`fastMode is missing, so no file of ${FAST_MODE_EXCEPTION.repo} may be pinned`);
   } else if (!isObject(entry.fastMode)) problem('fastMode must be an object');
@@ -341,33 +345,32 @@ function validateMlxVideo(entry, bad) {
     problem('run block is missing');
   } else {
     if (!safeRelative(entry.run.script)) problem('run.script must be a plain relative path');
-    if (entry.run.env?.HF_HUB_OFFLINE !== '1' || entry.run.env?.TRANSFORMERS_OFFLINE !== '1') {
+    const env = entry.run.env;
+    if (env?.HF_HUB_OFFLINE !== '1' || env?.TRANSFORMERS_OFFLINE !== '1') {
       problem('run.env must set HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE to "1"');
+    }
+    if (isObject(env) && Object.keys(env).some(k => k !== 'HF_HUB_OFFLINE' && k !== 'TRANSFORMERS_OFFLINE')) {
+      problem('run.env must hold only HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE');
     }
     if (!Array.isArray(entry.run.args) || !entry.run.args.every(isText)) {
       problem('run.args must be an array of text');
     } else {
+      // Strict pairs: every item is an allowed `--flag` followed by its value. Argparse accepts prefixes, `--flag=value` and a
+      // repeated flag (the last wins), so anything else could bring back the pickle decoder, fast mode or a path outside the pins.
+      const values = new Map();
       const args = entry.run.args;
-      if (flagValue(args, '--decode-backend') !== 'wan-vae') {
-        problem('run.args must pass --decode-backend wan-vae');
+      for (let i = 0; i < args.length; i += 2) {
+        const flag = args[i];
+        const value = args[i + 1];
+        if (!Object.hasOwn(MLX_RUN_FLAGS, flag)) { problem(`run.args holds ${cleanArg(flag)}, which is not an allowed flag (no prefix, no --flag=value form)`); continue; }
+        if (values.has(flag)) problem(`run.args passes ${flag} more than once`);
+        if (value === undefined || value.startsWith('-') || !MLX_RUN_FLAGS[flag](value)) problem(`run.args gives ${flag} a value it does not allow`);
+        values.set(flag, value);
       }
-      if (args.some(a => a === '--fast' || a.startsWith('--fast=') || a === '--taehv-source-path' || a.startsWith('--taehv-source-path='))) {
-        problem('run.args must not hold --fast or --taehv-source-path');
-      }
-      const ckpt = flagValue(args, '--mlx-checkpoint');
-      if (!ckpt) problem('run.args must pass --mlx-checkpoint');
-      const modelRoot = flagValue(args, '--model-root');
-      const teRoot = flagValue(args, '--text-encoder-root');
-      const vaeRoot = flagValue(args, '--vae-root');
-      if (!modelRoot && !(teRoot && vaeRoot)) {
+      if (values.get('--decode-backend') !== 'wan-vae') problem('run.args must pass --decode-backend wan-vae');
+      if (!values.has('--mlx-checkpoint')) problem('run.args must pass --mlx-checkpoint');
+      if (!values.has('--model-root') && !(values.has('--text-encoder-root') && values.has('--vae-root'))) {
         problem('run.args must pass --model-root or both --text-encoder-root and --vae-root');
-      }
-      for (const flag of ['--mlx-checkpoint', '--model-root', '--text-encoder-root', '--vae-root']) {
-        if (!args.includes(flag)) continue;
-        const val = flagValue(args, flag);
-        if (!val || !val.startsWith('media/models/video/') || !safeRelative(val)) {
-          problem(`${flag} must be a plain relative path starting with media/models/video/`);
-        }
       }
     }
   }
@@ -375,8 +378,8 @@ function validateMlxVideo(entry, bad) {
     if (!Array.isArray(pkg?.files)) continue;
     for (const f of pkg.files) {
       if (!isObject(f)) continue;
-      const rife = f.repo === FAST_MODE_EXCEPTION.repo;
-      if (rife && (f.revision !== FAST_MODE_EXCEPTION.revision || !FAST_MODE_EXCEPTION.paths.includes(f.path))) {
+      const rife = isRife(f.repo);
+      if (rife && (f.repo !== FAST_MODE_EXCEPTION.repo || f.revision !== FAST_MODE_EXCEPTION.revision || !FAST_MODE_EXCEPTION.paths.includes(f.path))) {
         problem(`file ${f.path ?? ''} of ${FAST_MODE_EXCEPTION.repo} must be one of ${FAST_MODE_EXCEPTION.paths.join(', ')} at ${FAST_MODE_EXCEPTION.revision}`);
       }
       if (!rife && f.repo !== entry.maker) problem(`file ${f.path ?? ''} repo ${cleanRepo(f.repo)} must match maker ${entry.maker}`);
