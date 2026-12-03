@@ -8,7 +8,7 @@ import { validateSkillKeys } from '../src/core/skill-keys.ts';
 import { checkSkillLayout, LAID_OUT_DIR } from './helpers/skill-layout.ts';
 
 /**
- * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batches 1 and 2. The maintainer's rule of 2026-11-30: a
+ * Plan 053 KEY-5 — path scoping of stack-specific Skills (ADR 0087 `activation.paths`), batches 1 to 3. The maintainer's rule of 2026-11-30: a
  * Skill is scoped only when its globs cover every file family its own description, triggers and examples name, and its meaning is not
  * changed to fit (a model-only Skill stays model-only). What remains, recorded in ADR 0087's consequences: with no matching file in play
  * (an empty project, pure planning) a model-only scoped Skill cannot be reached. Only the frontmatter changes: the Claude projection's body is
@@ -54,6 +54,19 @@ const BATCH: Record<string, string[]> = {
     '**/.maestro/**/*.yml', // the same, alternate extension
     '**/.maestro/*.yaml', // the same, flows at the nested flow directory root
     '**/.maestro/*.yml', // the same, alternate extension
+  ],
+  'ci-cd-pipeline-automation': [
+    // CI files are matched at the root only, as for terraform-test-patterns: GitHub Actions and GitLab CI read them only there.
+    '.github/workflows/*.yml', // description "GitHub Actions workflows"; SKILL.md Phase 1 "Create `.github/workflows/ci.yml`"
+    '.github/workflows/*.yaml', // the same, the other extension GitHub Actions reads
+    '.gitlab-ci.yml', // SKILL.md Overview "across GitHub Actions, GitLab CI, and Docker container workflows"
+    // Dockerfiles at the root and in any folder (a service folder of a monorepo), as for maestro-mobile-testing's two forms.
+    'Dockerfile', // description "container builds"; SKILL.md Phase 2 "Create multi-stage `Dockerfile`"
+    'Dockerfile.*', // the same family, a per-target Dockerfile such as Dockerfile.prod
+    '*.Dockerfile', // the same family, the other naming convention (api.Dockerfile)
+    '**/Dockerfile', // the same three in a subfolder
+    '**/Dockerfile.*',
+    '**/*.Dockerfile',
   ],
 };
 
