@@ -258,6 +258,7 @@ test('the peak plus what the project holds over 20 GB needs largeDownloadApprove
   assert.match((await s.go(['--dry-run'])).run.out, new RegExp(`${Math.round(peak / 1e7) / 100} GB`));
   // A package that peaks below 20 GB needs no go-ahead: shrink the stack bytes of a small copy.
   const tiny = setup(t, { record: without, editStack: stack => {
+    stack.entries = stack.entries.filter(e => e.runtime !== 'python-tier');
     const e = entryOf(stack);
     for (const p of e.packages) for (const f of p.files) f.bytes = 1000;
     for (const p of e.packages) for (const st of p.stages) for (const l of st.loads) l.bytes = 1000;

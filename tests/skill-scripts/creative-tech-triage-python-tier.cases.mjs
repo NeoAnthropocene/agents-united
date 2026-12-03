@@ -313,7 +313,7 @@ for (const [label, damage] of [
   const f = project(t); await f.approve(); assert.equal((await f.go()).code, 0);
   f.runDir = path.join(f.models, '.python', f.entry.id, 'run-fixture');
   f.runnerFile = path.join(f.runDir, 'runner.py');
-  assert.equal(fs.statSync(f.runDir).mode & 0o777, 0o700);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(f.runDir).mode & 0o777, 0o700);
   fs.chmodSync(f.runnerFile, 0o644); fs.chmodSync(path.join(f.runDir, 'code/model.py'), 0o644);
   damage(f);
   fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
