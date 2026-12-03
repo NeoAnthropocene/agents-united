@@ -380,6 +380,8 @@ test('10. Q3: fast mode uses exactly mlx-community/RIFE-4.25 at its pinned revis
   broken(s => { fm5(s).fastMode.env.RIFE_MLX_WEIGHTS_DIR = 'media/models/video/other'; }, /RIFE_MLX_WEIGHTS_DIR/);
   broken(s => { fm5(s).fastMode.args = ['--fast', '--taehv-source-path', 'x']; }, /fastMode/);
   broken(s => { fm5(s).packages[0].files = fm5(s).packages[0].files.filter(f => f.repo !== RIFE); }, /fastMode/);
+  broken(s => { const args = fm5(s).run.args; args[args.indexOf('--decode-backend') + 1] = 'taehv'; }, /--decode-backend wan-vae/);
+  broken(s => { fm5(s).run.env = { HF_HUB_OFFLINE: '1' }; }, /TRANSFORMERS_OFFLINE/);
   const image = readJson(IMAGE);
   const klein = image.entries.find(e => e.id === 'image.a.mflux-flux2-klein-4b');
   klein.makers.push(RIFE);
