@@ -2,6 +2,17 @@
 name: ci-cd-pipeline-automation
 description: Automates CI/CD delivery pipelines, GitHub Actions workflows,
   container builds, and staging preview deployments.
+activation:
+  paths:
+    - '.github/workflows/*.yml'
+    - '.github/workflows/*.yaml'
+    - '.gitlab-ci.yml'
+    - 'Dockerfile'
+    - 'Dockerfile.*'
+    - '*.Dockerfile'
+    - '**/Dockerfile'
+    - '**/Dockerfile.*'
+    - '**/*.Dockerfile'
 metadata:
   author: Agents United Core Team
   version: 1.0.0
