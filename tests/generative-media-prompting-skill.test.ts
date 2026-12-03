@@ -177,7 +177,8 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
 // so swapping the base and Turbo numbers, or citing the wrong recipe, fails.
 describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
   const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes', RUNTIME_TAG);
-  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale' | 'sampling_method' | 'flow_shift' | 'size_multiple' | 'size' | 'custom_sigmas']> = [
+  const BATCH3 = new Set(['sd-turbo', 'sdxl-turbo', 'sdxs']);
+  const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale' | 'sampling_method' | 'scheduler' | 'flow_shift' | 'size_multiple' | 'size' | 'custom_sigmas']> = [
     ['chroma', 'Steps', 'chroma', 'steps'],
     ['chroma', 'CFG scale', 'chroma', 'cfg_scale'],
     ['ernie-image', 'Steps, base ERNIE-Image', 'ernie-image', 'steps'],
@@ -207,6 +208,7 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     ['sd-turbo', 'Steps', 'sd-turbo', 'steps'],
     ['sd-turbo', 'CFG scale', 'sd-turbo', 'cfg_scale'],
     ['sd-turbo', 'Sampler', 'sd-turbo', 'sampling_method'],
+    ['sd-turbo', 'Sampler', 'sd-turbo', 'scheduler'],
     ['sd-turbo', 'Size multiple', 'sd-turbo', 'size_multiple'],
     ['sd-turbo', 'Default size in recipe', 'sd-turbo', 'size'],
     ['sdxl-turbo', 'Steps', 'sdxl-turbo', 'steps'],
@@ -303,6 +305,15 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     } else {
       const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
       expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
+      if (BATCH3.has(card)) {
+        // Codex review of batch 3: the recipe's own source tag is in this row's Source cell, and the value carries its recipe role.
+        const sources = section(read(path.join(REFS, 'models', `${card}.md`)), 'Sources');
+        const recipeTag = /^- (\[S\d+\]) /.exec(sources.split('\n').find(line => line.includes(`/${recipe}.json (copied from `)) ?? '')?.[1];
+        expect(recipeTag, `${card} lists ${recipe}.json as a source`).toBeDefined();
+        expect(row!.split('|')[3]!, `${card} "${label}" cites the recipe`).toContain(recipeTag!);
+        const role = key === 'size_multiple' ? 'recipe constraint' : 'recipe default';
+        expect(row).toMatch(new RegExp('`' + String(value) + '` \\([^)]*`' + file + '`, ' + role + '[;)]'));
+      }
     }
   });
 });

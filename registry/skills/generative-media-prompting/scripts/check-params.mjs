@@ -258,14 +258,15 @@ const MODELS = Object.freeze({
   }),
 
   // PRM-2 batch 3. Card: references/models/sd-turbo.md (sources there, read 2026-12-03).
-  // Maker card (stabilityai/sd-turbo README): guidance disabled (negative prompt unused), 1 to 4 steps, preferably 512x512.
+  // Maker card (stabilityai/sd-turbo README): guidance disabled (so the negative prompt is unused; the generic unit-CFG warning covers it), 1 to 4 steps, preferably 512x512.
   // Pinned recipe sd-turbo.json: size_multiple 64, cfg_scale 1, steps 1, 512x512.
   'sd-turbo': Object.freeze({
     video: false,
-    ignoresNegative: true,
+    ignoresNegative: false,
     sizeMultiple: 64,
     sizeMultipleSeverity: 'block',
     buckets: Object.freeze(['512x512']),
+    preferredSize: true,
     sizeRange: null,
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
@@ -274,14 +275,15 @@ const MODELS = Object.freeze({
   }),
 
   // Card: references/models/sdxl-turbo.md (sources there, read 2026-12-03).
-  // Maker card (stabilityai/sdxl-turbo README): guidance disabled (negative prompt unused), 1 to 4 steps, preferably 512x512.
+  // Maker card (stabilityai/sdxl-turbo README): guidance disabled (so the negative prompt is unused; the generic unit-CFG warning covers it), 1 to 4 steps, preferably 512x512.
   // Pinned recipe sdxl-turbo.json: size_multiple 64, cfg_scale 1, steps 1, 512x512.
   'sdxl-turbo': Object.freeze({
     video: false,
-    ignoresNegative: true,
+    ignoresNegative: false,
     sizeMultiple: 64,
     sizeMultipleSeverity: 'block',
     buckets: Object.freeze(['512x512']),
+    preferredSize: true,
     sizeRange: null,
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
@@ -290,11 +292,11 @@ const MODELS = Object.freeze({
   }),
 
   // Card: references/models/sdxs.md (sources there, read 2026-12-03).
-  // Maker card (IDKiro/sdxs-512-dreamshaper README): 1 inference step, guidance_scale 0 (negative prompt unused), no size statement.
+  // Maker card (IDKiro/sdxs-512-dreamshaper README): 1 inference step, guidance_scale 0 (unit CFG in the runtime; the generic unit-CFG warning covers a negative prompt), no size statement.
   // Runtime doc (docs/models/distilled_sd.md): --steps 1 and --cfg-scale 1 are mandatory. Pinned recipe sdxs.json: size_multiple 64.
   sdxs: Object.freeze({
     video: false,
-    ignoresNegative: true,
+    ignoresNegative: false,
     sizeMultiple: 64,
     sizeMultipleSeverity: 'block',
     buckets: null,
@@ -418,6 +420,8 @@ function parseSdArgs(sdArgs) {
     equalsForms: [],
     missingValues: [],
     missingKeys: new Set(),
+    // Every value given to a numeric flag, in order: the pinned runtime parses each one and fails on an invalid one.
+    numericValues: Object.create(null),
   };
 
   for (let i = 0; i < sdArgs.length; i += 1) {
@@ -445,6 +449,7 @@ function parseSdArgs(sdArgs) {
         parsed.missingKeys.add(singleKey);
       } else {
         parsed[singleKey] = sdArgs[i + 1];
+        if (NUMERIC_VALUE_KEYS.has(singleKey)) (parsed.numericValues[singleKey] ??= []).push(sdArgs[i + 1]);
         i += 1;
       }
       continue;
@@ -575,13 +580,25 @@ function checkQwenInputs(spec, parsed, block) {
   }
 }
 
+// A plain decimal, as written on the cards: the checker does not try to mirror every form std::stof accepts (0x1, 1e0, 1junk), so it refuses them.
+const PLAIN_DECIMAL = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
+
 function checkNumericFlags(parsed, block) {
   for (const { key, label } of NUMERIC_FIELDS) {
-    const raw = parsed[key];
-    if (raw !== undefined && parsePositiveInt(raw) === null) {
+    for (const raw of parsed.numericValues[key] ?? []) {
+      if (parsePositiveInt(raw) === null) {
+        block.push({
+          rule: 'invalid-number',
+          message: `${label} must be a positive integer (got "${raw}").`,
+        });
+      }
+    }
+  }
+  for (const raw of parsed.numericValues.cfgScale ?? []) {
+    if (!PLAIN_DECIMAL.test(raw.trim())) {
       block.push({
         rule: 'invalid-number',
-        message: `${label} must be a positive integer (got "${raw}").`,
+        message: `--cfg-scale must be a plain decimal number (got "${raw}"); the runtime fails on a value it cannot parse and reads forms such as 0b1 differently.`,
       });
     }
   }
@@ -820,7 +837,9 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
       } else if (spec.buckets !== null && key !== spec.recipeDefaultSize && !spec.buckets.includes(key)) {
         warn.push({
           rule: 'size-unusual',
-          message: `Size ${key} is outside the model's listed buckets (${spec.buckets.join(', ')}).`,
+          message: spec.preferredSize
+            ? `Size ${key} differs from the maker's preferred size (${spec.buckets.join(', ')}); the maker says larger sizes also work.`
+            : `Size ${key} is outside the model's listed buckets (${spec.buckets.join(', ')}).`,
         });
       }
     }

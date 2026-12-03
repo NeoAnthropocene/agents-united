@@ -3,21 +3,21 @@
 Modes: [t2i](../modes/t2i.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/distilled_sd.md, examples/common/common.cpp; recipe sdxs.json).
 Stack entry: no stack entry yet; the files are named when the stack adds one.
-Prompt family: short caption without negative
+Prompt family: guidance off, without negative
 
 This card covers SDXS-512-DreamShaper, a real-time distilled latent diffusion model trained with score distillation and feature matching (teacher `dreamshaper-8-lcm`, using the TAESD tiny autoencoder as its VAE). The maker describes SDXS-512-DreamShaper as "the version we trained specifically for community", trained without focusing on FID, which "sacrifices diversity for better image generation quality".
 
 ## Prompt
 
-Write one short, concrete caption of visible content matching the maker's labelled example (`"a close-up picture of an old man standing in the rain"`) and the runtime doc's labelled example (`"portrait of a lovely cat"`). Keep the mandatory step count and unit CFG from Numbers. The maker makes no text-rendering statement, so do not rely on on-image text rendering.
+The maker gives no prompt rules. Its example (`"a close-up picture of an old man standing in the rain"`) and the runtime doc's example (`"portrait of a lovely cat"`) are both one short phrase; treat them as examples, not a required form. Neither source says anything about rendering text. Keep the mandatory step count and CFG from Numbers.
 
 ## Negative prompt
 
-Ignored: the maker sets guidance to zero in Diffusers and makes no negative-prompt statement, while `stable-diffusion.cpp` makes unit CFG mandatory (see Numbers), so `-n` has no effect. Omit `-n` and describe wanted content positively.
+Unused at the mandatory CFG: the maker turns guidance off in Diffusers and says nothing about negative prompts; `stable-diffusion.cpp` makes unit CFG mandatory (see Numbers), which is guidance off, so `-n` has no effect. Omit `-n` and describe wanted content in positive words.
 
 ## Modes and phrasing
 
-- [t2i](../modes/t2i.md): pass the checkpoint with `-m`, a short concrete caption in `-p`, and the mandatory step count and unit CFG from Numbers. The runtime doc notes that SDXS uses an adjusted tiny autoencoder instead of the default KL autoencoder and uses a configured `taesd_path` for final output because these models require the tiny autoencoder; the recipe defines slots `model` and `vae`.
+- [t2i](../modes/t2i.md): pass the checkpoint with `-m`, the prompt in `-p`, and the mandatory step count and unit CFG from Numbers. The runtime doc notes that SDXS uses an adjusted tiny autoencoder instead of the default KL autoencoder and uses a configured `taesd_path` for final output because these models require the tiny autoencoder; the recipe defines slots `model` and `vae`.
 - Image-to-image, inpainting and control: not stated by the sources for SDXS, so this card lists text-to-image only.
 
 ## SDXS-512-0.9
@@ -34,11 +34,11 @@ Ignored: the maker sets guidance to zero in Diffusers and makes no negative-prom
 
 ## Failures and fixes
 
-- Leaving out `--steps` or `--cfg-scale` (or using another value): falls back to the runtime defaults in Numbers, which are wrong for SDXS; the runtime doc states both options are mandatory.
-- Sending `-n`: silently ignored at unit CFG; omit `-n` and phrase wanted elements positively.
-- Swapping in the default KL autoencoder: the runtime doc says SDXS uses an adjusted tiny autoencoder and that a configured `taesd_path` is used for final output because these models require it; its own example passes only `-m`, so add no autoencoder flag unless the checkpoint lacks one.
+- Leaving out `--steps` or `--cfg-scale`: the runtime then uses its defaults in Numbers; giving another value runs that value. Either breaks the runtime doc's rule that both settings are mandatory at the values in Numbers.
+- Sending `-n`: unused at the mandatory CFG; omit `-n` and phrase wanted elements positively.
+- The autoencoder: the runtime doc says SDXS uses an adjusted tiny autoencoder instead of the default KL one, and that a configured `taesd_path` is used for the final output because these models require the tiny autoencoder. Its example passes only `-m`; it gives no rule for other checkpoints.
 - Low quality in float16 on SDXS-512-0.9: the maker warns TAESD may give low-quality images in float16, and recommends SDXS-512-DreamShaper instead.
-- `scripts/check-params.mjs` (card id `sdxs`): blocks off-multiple dimensions (`size-multiple`), blocks missing or non-matching `--steps` (`steps-fixed`), blocks missing or non-unit `--cfg-scale` (`cfg-fixed`), warns on `-n` (`negative-ignored`), and enforces no size bucket because no maker size is stated.
+- `scripts/check-params.mjs` (card id `sdxs`): blocks off-multiple dimensions (`size-multiple`), blocks missing or non-matching `--steps` (`steps-fixed`), blocks missing or non-unit `--cfg-scale` (`cfg-fixed`), blocks an invalid `--steps` or `--cfg-scale` value (`invalid-number`), warns on `-n` at unit CFG (`negative-ignored`), and enforces no size bucket because no maker size is stated.
 
 ## Numbers
 

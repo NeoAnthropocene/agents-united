@@ -838,6 +838,43 @@ describe('check-params.mjs on SD-Turbo, SDXL-Turbo and SDXS (PRM-2 batch 3)', ()
     expect(result.status, result.stdout).toBe(0);
     expect(result.block, result.stdout).toEqual([]);
     expect(result.warn, result.stdout).toContain('negative-ignored');
+    // Codex review: the sources tie the unused negative to guidance off (unit CFG in the runtime), not to the model at any cfg.
+    expect(result.parsed?.warn.find(item => item.rule === 'negative-ignored')?.message).toMatch(/cfg 1/i);
+    const guided = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7', '-n', 'blurry']);
+    expect(guided.warn, guided.stdout).not.toContain('negative-ignored');
+  });
+
+  // Codex review: the pinned runtime parses every occurrence of --steps and --cfg-scale and fails on an invalid one,
+  // so a later valid occurrence does not rescue it; and a non-decimal cfg such as 0b1 is not read as 1.
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('blocks an invalid --steps or --cfg-scale on %s, also when a later occurrence is valid', id => {
+    const base = ['-p', 'a lighthouse', '-W', '512', '-H', '512'];
+    const stepsJunk = checkModel(id, [...base, '--steps', 'junk', '--steps', '1', '--cfg-scale', '1']);
+    expect(stepsJunk.status, stepsJunk.stdout).toBe(1);
+    expect(stepsJunk.block, stepsJunk.stdout).toContain('invalid-number');
+    const cfgJunk = checkModel(id, [...base, '--steps', '1', '--cfg-scale', 'junk', '--cfg-scale', '1']);
+    expect(cfgJunk.status, cfgJunk.stdout).toBe(1);
+    expect(cfgJunk.block, cfgJunk.stdout).toContain('invalid-number');
+    const cfgBinary = checkModel(id, [...base, '--steps', '1', '--cfg-scale', '0b1']);
+    expect(cfgBinary.status, cfgBinary.stdout).toBe(1);
+    expect(cfgBinary.block, cfgBinary.stdout).toContain('invalid-number');
+    const decimal = checkModel(id, [...base, '--steps', '1', '--cfg-scale', '1.0']);
+    expect(decimal.status, decimal.stdout).toBe(0);
+    expect(decimal.block, decimal.stdout).toEqual([]);
+    expect(decimal.warn, decimal.stdout).toEqual([]);
+  });
+
+  it('accepts the plain decimal cfg forms the existing cards use, including a negative and a fraction', () => {
+    for (const cfg of ['4.5', '-1', '.5', '7']) {
+      const result = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024', '--cfg-scale', cfg]);
+      expect(result.block, `${cfg} ${result.stdout}`).toEqual([]);
+    }
+  });
+
+  it('names the maker\'s preferred size, not a bucket list, when a Turbo size warns', () => {
+    const result = checkModel('sd-turbo', ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+    const message = result.parsed?.warn.find(item => item.rule === 'size-unusual')?.message ?? '';
+    expect(message).toMatch(/preferred size/);
+    expect(message).not.toMatch(/bucket/);
   });
 
   it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('blocks size-multiple for -W 512 -H 520 on %s', id => {
