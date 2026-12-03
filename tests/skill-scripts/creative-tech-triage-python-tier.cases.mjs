@@ -7,19 +7,46 @@ import { ok, listing, makeDeps, useDir, writeJson } from '../fixtures/creative-t
 import assert from 'node:assert/strict';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickEntry3d } from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
+import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
 test('shipped Python catalogue entries stay held with their incomplete locks and listed pins', () => {
   const stack = readJson(catalogue);
   assert.deepEqual(lib.validateStack(stack), []);
-  for (const id of ['sf3d', 'triposr']) {
+  for (const id of ['triposg', 'sf3d', 'triposr']) {
     const entry = stack.entries.find(e => e.id === '3d.a.' + id);
     assert.equal(entry?.status, 'held');
+    assert.ok(lib.isText(entry.holdReason));
     assert.deepEqual(entry.python.requirements, []);
     assert.deepEqual(entry.python.buildRequirements, []);
     assert.ok(entry.python.code.files.some(f => f.sha256 === undefined));
   }
+  const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
+  assert.match(triposg.holdReason, /Q5 is open.*six TripoSG JSON configs.*BiRefNet code files/);
+  const unpinned = triposg.packages[0].files.filter(f => !Object.hasOwn(f, 'sha256')).map(f => `${f.repo}/${f.path}`);
+  assert.deepEqual(unpinned, [
+    'VAST-AI/TripoSG/feature_extractor_dinov2/preprocessor_config.json',
+    'VAST-AI/TripoSG/image_encoder_dinov2/config.json',
+    'VAST-AI/TripoSG/model_index.json',
+    'VAST-AI/TripoSG/scheduler/scheduler_config.json',
+    'VAST-AI/TripoSG/transformer/config.json',
+    'VAST-AI/TripoSG/vae/config.json',
+    'ZhengPeng7/BiRefNet/birefnet.py',
+    'ZhengPeng7/BiRefNet/BiRefNet_config.py',
+  ]);
+});
+
+test('shipped TripoSG entryLicences include non-commercial diso and region-restricted Tencent code licence', () => {
+  const stack = readJson(catalogue);
+  const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
+  const licences = lib.entryLicences(triposg);
+  const diso = licences.find(x => x.repo === 'pypi:diso');
+  assert.equal(diso?.licence.name, 'CC-BY-NC-4.0');
+  assert.equal(diso?.licence.commercial, 'no');
+  const code = licences.find(x => x.repo === 'VAST-AI-Research/TripoSG');
+  assert.match(code?.licence.name, /Tencent/);
+  assert.deepEqual(code?.licence.excludesRegions, ['eu', 'uk', 'kr']);
 });
 
 const hash = 'a'.repeat(64);
@@ -369,5 +396,40 @@ test('embedded runners use verified local cutout and explicit offline loaders', 
   assert.match(triposr, /torch\.load\(io\.BytesIO\(buf\)/);
   assert.match(triposg, /use_safetensors=True/); assert.match(triposg, /rmbg_net=None/);
   assert.match(sf3d, /open_clip/); assert.match(sf3d, /dinov2-large/);
+});
+
+test('buildOptions applies TripoSG commercial and region restrictions and offers it for personal use outside EU/UK/KR', () => {
+  const stack = readJson(catalogue);
+  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposg');
+  const triposg = stack.entries[0];
+  triposg.status = 'candidate';
+  delete triposg.holdReason;
+  for (const f of [...triposg.packages[0].files, ...triposg.python.code.files]) {
+    if (!Object.hasOwn(f, 'sha256')) f.sha256 = hash;
+  }
+  triposg.python.requirements = structuredClone(lock);
+  triposg.python.buildRequirements = structuredClone(lock);
+  assert.deepEqual(lib.validateStack(stack), []);
+
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.os.family = 'linux';
+  sheet.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
+  sheet.tools.find(t => t.name === 'c compiler').status = 'present';
+
+  const company = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'company', regionEuUkKr: 'no' }).options[0];
+  assert.equal(company.available, false);
+  assert.deepEqual(company.picks, []);
+  assert.match(company.notes.join('\n'), /licence does not allow company use/);
+
+  const restricted = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'yes' }).options[0];
+  assert.equal(restricted.available, false);
+  assert.deepEqual(restricted.picks, []);
+  assert.match(restricted.notes.join('\n'), /not offered in .*the EU.*the UK.*South Korea/);
+
+  const offered = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' }).options[0];
+  assert.equal(offered.available, true);
+  assert.equal(offered.picks.length, 1);
+  assert.equal(offered.picks[0].entry, '3d.a.triposg');
+  assert.equal(offered.picks[0].device, 'cuda');
 });
 

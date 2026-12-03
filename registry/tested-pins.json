@@ -8064,7 +8064,7 @@
       "status": "candidate"
     },
     {
-      "id": "hf-3d-sf3d-model-safetensors",
+      "id": "hf-3d-dinov2-large-model-safetensors",
       "kind": "hf-file",
       "name": "facebook/dinov2-large",
       "source": "https://huggingface.co/facebook/dinov2-large/blob/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/model.safetensors",
@@ -8236,6 +8236,155 @@
       },
       "nextReview": "2027-01-03",
       "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-transformer-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/transformer/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "transformer/diffusion_pytorch_model.safetensors",
+        "bytes": 5758280104,
+        "sha256": "9192b5923f7b605b394192809aa2ceb73bf0f4009674d8e3b999b45bb97d4bf2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-image-encoder-dinov2-model-safetensors",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/image_encoder_dinov2/model.safetensors",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "image_encoder_dinov2/model.safetensors",
+        "bytes": 1217522888,
+        "sha256": "399fba97a95f22c36834418bc69373364a99af3a1153da1c0fb31db567c92e23",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-vae-diffusion-pytorch-model-safetensors",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/vae/diffusion_pytorch_model.safetensors",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "bytes": 970685468,
+        "sha256": "a2e667c24927a5a35e5f19fcb4c75890e9399aa966b6db8131d7df733a750c8b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "git-3d-triposg-code",
+      "kind": "git-commit",
+      "name": "VAST-AI-Research/TripoSG",
+      "source": "https://github.com/VAST-AI-Research/TripoSG/tree/fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c",
+      "pin": {
+        "commit": "fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "MIT root LICENSE; triposg/LICENSE is the Tencent Hunyuan FlashVDM Community License (not in the EU, UK or South Korea)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
     }
   ],
   "exemptions": [
@@ -8258,6 +8407,11 @@
       "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
       "text": "\"torchMin\": \"2.6.0\"",
       "reason": "D26 sets a minimum safe loading version. The package lock supplies the exact wheel pins."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "The maker pins numpy==1.22.3",
+      "reason": "Explains why TripoSG requires Python 3.10 in requiresReason; the package lock supplies the exact wheel pins."
     }
   ]
 }
