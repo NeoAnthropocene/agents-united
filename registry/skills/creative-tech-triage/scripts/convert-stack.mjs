@@ -411,7 +411,10 @@ async function runInner(argv, deps, state) {
     chmod: (file, mode) => fs.chmodSync(file, mode),
     removeTree: dir => fs.rmSync(dir, { recursive: true, force: true }),
     runEnv: makeEnvRunner(given.env, given.platform),
-    runId: () => `${Number(given.now()).toString(36)}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`,
+    // A Python setup preview and its approved build need the same fresh venv path.
+    runId: previous => previous === undefined
+      ? `${Number(given.now()).toString(36)}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
+      : sha256Text('python-tier:' + previous).slice(0, 16),
     // Streamed: the body is read chunk by chunk and cancelled once more than `maxBytes` (the pinned size) has arrived.
     fetchBytes: async (url, { timeoutMs, maxBytes = Infinity, headers }) => {
       const res = await globalThis.fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
@@ -1134,10 +1137,10 @@ mesh.export(output)
 `,
 });
 
-export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null) {
+export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null) {
   return sha256Text(canonical({
     id: entry.id, maker: entry.maker, makers: entry.makers, packages: entry.packages, python: entry.python,
-    device, lockId,
+    device, lockId, buildPath,
     cudaToolkit: cudaToolkit ? {
       dir: cudaToolkit.dir,
       version: cudaToolkit.version,
@@ -1188,6 +1191,43 @@ async function pythonTools(deps, p, uv, toolkit = null) {
     names.push({ kind: 'cuda-toolkit', version: toolkit.version });
   }
   return { paths, names, bound, buildEnv, toolkit: boundToolkit };
+}
+
+function pythonBuildPath(deps, tools, venvBin) {
+  const win = deps.platform === 'win32';
+  const hostPath = win ? path.win32 : path.posix;
+  const systemRoot = envLookup(deps.env, 'SystemRoot', true);
+  if (win && (!systemRoot || !hostPath.isAbsolute(systemRoot) || !deps.isDir(hostPath.join(systemRoot, 'System32')))) {
+    return { error: 'SystemRoot is not a Windows folder' };
+  }
+  const osDirs = win ? [hostPath.join(systemRoot, 'System32'), systemRoot] : ['/usr/bin', '/bin'];
+  const toolDirs = ['compiler', 'cmake', 'tar', 'uv'].map(k => tools.paths[k]).filter(Boolean).map(hostPath.dirname);
+  const dirs = [], seen = new Set();
+  for (const dir of [tools.toolkit?.binDir, ...toolDirs, venvBin, ...osDirs]) {
+    if (!dir) continue;
+    if (dir.includes(dir === venvBin ? path.delimiter : hostPath.delimiter)) return { error: 'a build folder contains the PATH separator' };
+    const key = win ? hostPath.normalize(dir).replace(/[\\/]+$/, '').toLowerCase() : hostPath.normalize(dir).replace(/\/+$/, '');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dirs.push(dir);
+  }
+
+  // The venv is populated after preflight. Check the same folders again immediately before uv build.
+  const conflict = () => {
+    const bin = tools.toolkit?.binDir;
+    for (const dir of dirs) {
+      if (dir !== bin && deps.isFile(hostPath.join(dir, win ? 'nvcc.exe' : 'nvcc'))) {
+        return 'an nvcc outside the picked CUDA toolkit is on the build PATH (' + dir + ')';
+      }
+    }
+    if (bin) for (const kind of ['compiler', 'cmake', 'tar']) {
+      if (!tools.paths[kind]) continue;
+      const name = hostPath.basename(tools.paths[kind]);
+      if (deps.isFile(hostPath.join(bin, name))) return 'the CUDA toolkit folder holds ' + name + ', which would shadow the shown ' + kind;
+    }
+    return null;
+  };
+  return { value: dirs.join(hostPath.delimiter), conflict };
 }
 
 function scanModelFolders(deps, project, modelsDir, entry, originals) {
@@ -1255,8 +1295,6 @@ async function pythonMode(ctx) {
   tools.names.push({ kind: 'python', name: baseName(interpreter) });
   tools.bound.push({ kind: 'python', path: interpreter, version });
   const runner = PYTHON_RUNNERS[p.runner], runnerHash = sha256Text(runner);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit);
-  if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   const root = path.join(modelsDir, '.python'), entryDir = path.join(root, entry.id), lock = path.join(root, 'lock');
   const recordFile = path.join(modelsDir, 'python-tier.json');
   for (const target of [root, entryDir, lock, recordFile]) {
@@ -1267,10 +1305,10 @@ async function pythonMode(ctx) {
   if (previous.error) return refuse(previous.error);
   const saved = Object.hasOwn(previous.entries, entry.id) ? previous.entries[entry.id] : null;
   const smoke = Boolean(opts.run);
-  if (smoke && (saved?.setupDigest !== digest || !RUN_ID.test(saved.runId) || !SEGMENT.test(saved.wheel?.name) || !HEX64.test(saved.wheel?.sha256))) {
+  if (smoke && (!saved || !RUN_ID.test(saved.runId) || !SEGMENT.test(saved.wheel?.name) || !HEX64.test(saved.wheel?.sha256))) {
     return refuse('run needs a recorded Python setup with the matching setupDigest');
   }
-  const runId = smoke ? saved.runId : deps.runId();
+  const runId = smoke ? saved.runId : deps.runId(saved?.runId ?? '');
   if (typeof runId !== 'string' || !RUN_ID.test(runId)) return refuse('invalid run identifier');
   const dir = path.join(entryDir, 'run-' + runId), runnerFile = path.join(dir, 'runner.py');
   const unsafe = target => checkSafePath(deps, project, target, 'Python tier');
@@ -1283,16 +1321,23 @@ async function pythonMode(ctx) {
   }
   const code = path.join(dir, 'code'), buildDir = path.join(dir, 'source'), wheels = path.join(dir, 'wheels');
   const envDir = path.join(dir, 'venv'), py = path.join(envDir, ...(deps.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
+  const buildPath = pythonBuildPath(deps, tools, path.dirname(py));
+  const pathProblem = buildPath.error || buildPath.conflict();
+  if (pathProblem) return unavailable(pathProblem);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value);
+  if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
+  if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
   const disk = fit?.diskNeedBytes ?? pythonDiskNeedBytes(pkg, p, device);
   const requirements = [...reqLock.packages, ...buildLock.packages];
   const cudaLine = boundToolkit
-    ? 'CUDA toolkit: ' + boundToolkit.dir + ' (' + boundToolkit.version + ')'
+    ? 'CUDA toolkit: ' + boundToolkit.dir + ' (' + boundToolkit.version + '), nvcc: ' + boundToolkit.nvcc + ', SHA-256: ' + boundToolkit.nvccSha256
     : device === 'cuda' && !b.needs.includes('cuda-toolkit')
       ? 'CUDA toolkit: none passed to the build (building CPU kernels)'
       : null;
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
+    'build PATH: ' + buildPath.value,
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
     'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
@@ -1409,29 +1454,10 @@ async function pythonMode(ctx) {
         '--index-url', 'https://pypi.org/simple', '--extra-index-url', reqLock.index, '-r', lockFile],
       { ...allowedEnv(deps.env, deps.platform, { network: true }), UV_OFFLINE: '0' }, scratch, PIP_TIMEOUT_MS, () => match(lockFile, lockPin));
       if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
-      const delimiter = win ? ';' : ':';
-      const dirOf = win ? path.win32.dirname : path.posix.dirname;
-      const sysRootRaw = win ? envLookup(deps.env, 'SystemRoot', true) : null;
-      const sysRoot = win ? (sysRootRaw && path.win32.isAbsolute(sysRootRaw) ? sysRootRaw : 'C:\\Windows') : null;
-      const osDirs = win ? [path.win32.join(sysRoot, 'System32'), sysRoot] : ['/usr/bin', '/bin'];
-      const rawBuildDirs = [
-        ...(boundToolkit ? [boundToolkit.binDir] : []),
-        ...['compiler', 'cmake', 'tar', 'uv'].map(k => tools.paths[k]).filter(Boolean).map(dirOf),
-        path.dirname(py),
-        ...osDirs,
-      ];
-      const seenDir = new Set();
-      const buildDirs = [];
-      for (const d of rawBuildDirs) {
-        if (!d) continue;
-        const key = win ? path.win32.normalize(d).replace(/[\\/]+$/, '').toLowerCase() : path.posix.normalize(d).replace(/\/+$/, '');
-        if (seenDir.has(key)) continue;
-        seenDir.add(key);
-        buildDirs.push(d);
-      }
-      const buildPath = buildDirs.join(delimiter);
-      await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, PATH: buildPath }, scratch, PIP_TIMEOUT_MS, async () => {
+      await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, PATH: buildPath.value }, scratch, PIP_TIMEOUT_MS, async () => {
         if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
+        const conflict = buildPath.conflict();
+        if (conflict) check(false, unavailable(conflict).err.trim(), 2);
       });
       const names = deps.readDir(wheels);
       check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])

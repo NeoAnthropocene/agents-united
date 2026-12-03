@@ -985,10 +985,19 @@ test('Fixes 3, 4, 5 (fetch-stack Python tier): gates toolkit, compiler/cmake, ho
   await assertZeroFetchRefusal(makeFetch(noTkStack, { rec: baseRec }), /not offered here: needs a CUDA 12 toolkit; found none/);
 
   // Fix 3b: no compiler on PATH
-  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { resolve: () => null } }), /not offered here: compiler was not found on PATH/);
+  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { resolve: cmd => cmd === 'uv' ? '/fake/uv' : null } }), /not offered here: compiler was not found on PATH/);
 
   // Fix 3c: missing CMake when needed
   await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { resolve: cmd => cmd === 'cmake' ? null : '/fake/' + cmd } }), /not offered here: cmake was not found on PATH/);
+
+  for (const missing of ['uv', 'tar']) await t.test('missing ' + missing + ' refuses before fetch', async () => {
+    const stack = pythonFetchStack();
+    if (missing === 'tar') stack.entries[0].python.build.source = {
+      kind: 'sdist', index: 'https://pypi.org/simple', version: '1.0', filename: 'torchmcubes-1.0.tar.gz', bytes: 1, sha256: hash,
+    };
+    const resolve = cmd => cmd === missing ? null : '/fake/' + cmd;
+    await assertZeroFetchRefusal(makeFetch(stack, { rec: baseRec, over: { resolve } }), new RegExp('not offered here: ' + missing + ' was not found on PATH'));
+  });
 
   // Fix 4: sheet vs host OS and architecture mismatch
   const winSheet = structuredClone(sheetBase);

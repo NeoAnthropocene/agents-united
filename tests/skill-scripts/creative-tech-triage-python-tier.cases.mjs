@@ -557,6 +557,9 @@ function asWindowsProject(f) {
   f.sheetData.os.architecture = 'x64';
   writeJson(f.root, 'sheet.json', f.sheetData);
   f.deps.platform = 'win32';
+  f.deps.env.SystemRoot = 'C:\\Windows';
+  const isDir = f.deps.isDir;
+  f.deps.isDir = dir => dir === 'C:\\Windows\\System32' || isDir(dir);
   f.deps.resolve = tool => ({ uv: 'C:\\Tools\\uv.exe', cl: 'C:\\Tools\\cl.exe', cmake: 'C:\\Tools\\cmake.exe', tar: 'C:\\Tools\\tar.exe' }[tool] ?? null);
   const origRun = f.deps.runEnv;
   f.deps.runEnv = async (cmd, args, opts) => {
@@ -1042,7 +1045,8 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   writeJson(f.root, 'sheet.json', winSheet);
 
   f.deps.platform = 'win32';
-  f.deps.env = { PATH: 'C:\\Windows\\System32;C:\\WrongCuda\\bin' };
+  f.deps.env = { SystemRoot: 'C:\\Windows', PATH: 'C:\\Windows\\System32;C:\\WrongCuda\\bin' };
+  f.deps.isDir = dir => dir === 'C:\\Windows\\System32';
   f.deps.resolve = tool => ({
     uv: 'C:\\Tools\\uv.exe',
     cl: 'C:\\Tools\\cl.exe',
@@ -1105,6 +1109,125 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   };
   return { ...f, winSheet, setToolkits };
 }
+
+test('a linked nvcc in a sibling toolkit disqualifies its candidate', async t => {
+  const f = windowsCudaProject(t);
+  const dir = 'C:\\CUDA\\v12', realNvcc = 'C:\\CUDA\\v12-other\\bin\\nvcc.exe';
+  f.setToolkits([{ envName: 'CUDA_HOME', dir, realNvcc, version: '12.6' }]);
+  const dry = await f.go('--dry-run');
+  assert.equal(dry.code, 2, dry.err);
+  assert.match(dry.err, /not offered here:.*found none.*skipped CUDA toolkit/);
+  assert.ok(dry.err.includes(dir) && dry.err.includes(realNvcc));
+});
+
+test('CUDA toolkit plan line identifies the real nvcc and its hash', async t => {
+  const f = windowsCudaProject(t);
+  const dir = 'C:\\CUDA\\v12', realNvcc = dir + '\\tools\\nvcc.exe';
+  f.setToolkits([{ envName: 'CUDA_HOME', dir, realNvcc, version: '12.6.1', nvccContent: 'local nvcc' }]);
+  const dry = await f.approve();
+  const line = dry.out.split('\n').find(s => s.startsWith('CUDA toolkit:'));
+  for (const value of [dir, '12.6.1', realNvcc, sha('local nvcc')]) assert.ok(line.includes(value), value);
+});
+
+for (const [label, needsCuda, folder] of [
+  ['optional CUDA with nvcc beside the compiler', false, 'C:\\Tools'],
+  ['required CUDA with nvcc beside CMake', true, 'C:\\CMake'],
+]) test(label + ' refuses preview and approved setup before writing', async t => {
+  const f = windowsCudaProject(t, { needsCuda, cudaOptional: !needsCuda });
+  if (needsCuda) {
+    f.p.build.needs.push('cmake');
+    f.setToolkits([{ envName: 'CUDA_HOME', dir: 'C:\\CUDA', version: '12.6' }]);
+    const resolve = f.deps.resolve;
+    f.deps.resolve = name => name === 'cmake' ? 'C:\\CMake\\cmake.exe' : resolve(name);
+    f.fakeToolBytes.set('C:\\CMake\\cmake.exe', Buffer.from('cmake'));
+    f.save();
+  }
+  await f.approve();
+  const before = byteListing(f.root), isFile = f.deps.isFile;
+  f.deps.isFile = file => file === folder + '\\nvcc.exe' || isFile(file);
+  for (const args of [['--dry-run'], []]) {
+    const res = await f.go(...args);
+    assert.equal(res.code, 2, res.err);
+    assert.ok(res.err.includes('not offered here: an nvcc outside the picked CUDA toolkit is on the build PATH (' + folder + ')'), res.err);
+    assert.deepEqual(byteListing(f.root), before);
+    assert.deepEqual(f.urls, []);
+  }
+});
+
+test('nvcc introduced into the venv during install is refused before the build', async t => {
+  const f = asWindowsProject(project(t));
+  await f.approve();
+  const before = byteListing(f.root);
+  f.deps.isFile = file => file.endsWith('\\venv\\Scripts\\nvcc.exe') && f.calls.some(c => c.args.includes('--require-hashes'));
+  const result = await f.go();
+  assert.match(result.err, /not offered here: an nvcc outside the picked CUDA toolkit is on the build PATH/);
+  assert.ok(!f.calls.some(c => c.args[0] === 'build'));
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('a folder containing the Windows PATH separator cannot add unchecked build folders', async t => {
+  const f = asWindowsProject(project(t));
+  f.deps.env.SystemRoot = 'C:\\Win;D:\\Other';
+  f.deps.isDir = dir => dir === f.deps.env.SystemRoot + '\\System32';
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here:.*PATH separator/);
+});
+
+test('Windows setup requires SystemRoot with an existing System32', async t => {
+  const f = asWindowsProject(project(t));
+  for (const value of ['C:\\Missing', 'relative', undefined]) {
+    f.deps.env.SystemRoot = value;
+    const res = await f.go('--dry-run');
+    assert.equal(res.code, 2, res.err);
+    assert.match(res.err, /not offered here: SystemRoot is not a Windows folder/);
+  }
+});
+
+test('another valid SystemRoot invalidates setup approval', async t => {
+  const f = asWindowsProject(project(t));
+  const dry = await f.approve();
+  f.deps.env.SystemRoot = 'D:\\Windows';
+  f.deps.isDir = dir => dir === 'D:\\Windows\\System32';
+  const changed = await f.go('--dry-run');
+  assert.equal(changed.code, 0, changed.err);
+  assert.notEqual(changed.out.match(/setupDigest: (\w+)/)[1], dry.out.match(/setupDigest: (\w+)/)[1]);
+  assert.match((await f.go()).err, /setupDigest changed/);
+});
+
+test('approved setup builds with the exact previewed PATH, including a fresh venv for repeat setup', async t => {
+  const f = asWindowsProject(project(t));
+  delete f.deps.runId;
+  let previousPath;
+  for (let i = 0; i < 2; i++) {
+    const dry = await f.approve();
+    const res = await f.go();
+    assert.equal(res.code, 0, res.err);
+    const actual = f.calls.findLast(c => c.args[0] === 'build').opts.env.PATH;
+    assert.ok(dry.out.split('\n').includes('build PATH: ' + actual));
+    assert.notEqual(actual, previousPath);
+    previousPath = actual;
+  }
+});
+
+test('CUDA toolkit bin refuses a file shadowing the resolved CMake', async t => {
+  const f = sdistProject(t);
+  f.p.build.needs.push('cmake');
+  f.save();
+  const isFile = f.deps.isFile;
+  f.deps.isFile = file => file === '/fake/cuda/bin/cmake' || isFile(file);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: the CUDA toolkit folder holds cmake, which would shadow the shown cmake/i);
+});
+
+test('Python tier guide names the re-hashed files and the extracted sdist limit', () => {
+  const guide = fs.readFileSync(new URL('../3d.md', catalogue), 'utf8').split('## The Python tier')[1].split('\n## ')[0];
+  const paragraph = guide.split(/\r?\n\r?\n/).find(p => p.includes('before each use') && p.includes('maker code'));
+  assert.ok(paragraph);
+  for (const term of ['git build sources', 'requirements.txt', 'sdist archive', 'wheel', 'staged models', 'input']) assert.ok(paragraph.includes(term), term);
+  assert.match(guide, /^- .*tree extracted from an sdist.*only through its archive/m);
+});
 
 test('Plan 053 3D-3: only CUDA 13.0 present picks cu130 lock and names 13.0 toolkit', async t => {
   const f = windowsCudaProject(t);
@@ -1615,6 +1738,12 @@ test('Fix 7: when chmod hits EPERM on Windows, sdist archive, staged files, requ
   };
   const sdistRes = await fSdist.go();
   assert.equal(sdistRes.code, 3, sdistRes.err);
+  assert.deepEqual(fSdist.urls.map(call => call.url), [
+    'https://raw.githubusercontent.com/example/code/' + revision + '/model.py',
+    'https://pypi.org/simple/mesh/',
+    fSdist.row.url,
+  ]);
+  assert.match(sdistRes.err, /verification failed for mesh-1\.0\.tar\.gz/);
   assert.equal(listCalls, 0, 'archive must be re-hashed before listArchive');
   assert.ok(!fSdist.calls.some(c => c.args[0] === '-xzf'));
   assert.deepEqual(byteListing(fSdist.root), beforeSdist);

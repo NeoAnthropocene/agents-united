@@ -110,7 +110,8 @@ function parseCudaVersionText(text) {
  */
 export function discoverCudaToolkits(deps, skipped = null) {
   const win = deps.platform === 'win32';
-  const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
+  const toolkitPath = win ? path.win32 : path.posix;
+  const isAbs = toolkitPath.isAbsolute;
   const joinToolkit = (dir, ...parts) => (win || /^[A-Za-z]:/.test(dir) || dir.includes('\\')
     ? path.win32.join(dir, ...parts)
     : path.posix.join(dir, ...parts));
@@ -142,6 +143,11 @@ export function discoverCudaToolkits(deps, skipped = null) {
   }
   const toolkits = [];
   for (const group of groups.values()) {
+    const relative = toolkitPath.relative(group.dir, group.nvcc);
+    if (!relative || relative === '..' || relative.startsWith('..' + toolkitPath.sep) || isAbs(relative)) {
+      if (Array.isArray(skipped)) skipped.push('skipped CUDA toolkit ' + group.dir + ': nvcc resolves outside the toolkit (' + group.nvcc + ')');
+      continue;
+    }
     let fileVer = null;
     const raw = deps.readText(joinToolkit(group.dir, 'version.json'));
     if (typeof raw === 'string' && raw.trim() !== '') {

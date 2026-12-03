@@ -294,7 +294,7 @@ export async function runCli(argv, deps) {
       const device = chosen.device ?? (entry.python.devices.includes('cpu') ? 'cpu' : entry.python.devices[0]);
       const lockSelection = selectPythonLock(deps, entry.python, machine, device);
       if (lockSelection.error) return refuse(pythonUnavailableReason(stack, entry, lockSelection.error));
-      const tools = resolvePythonTools(deps, entry.python);
+      const tools = resolvePythonTools(deps, entry.python, { uv: deps.resolve?.('uv'), requireUv: true, requireTar: true });
       if (tools.error) return refuse(pythonUnavailableReason(stack, entry, tools.error));
     }
     const comfyApproved = Array.isArray(record.machineWideApproved)
