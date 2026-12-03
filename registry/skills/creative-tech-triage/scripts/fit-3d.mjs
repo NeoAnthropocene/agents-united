@@ -17,7 +17,8 @@
  * name shows a generation that build covers (`CUDA_OK`). Any other NVIDIA card, older or not recognised, is sent to the Vulkan
  * build with a note saying why, and gets no option A without Vulkan. The rule never guesses a generation.
  */
-import { GIB, buildBytes, deviceOptions, isAllowedPrecision, orderedPackages, packageBytes } from './lib.mjs';
+import path from 'node:path';
+import { GIB, buildBytes, cleanLabel, deviceOptions, entryLicences, interpreterFits, isAllowedPrecision, isValidDate, lockArch, lockCandidates, orderedPackages, packageBytes, parseJson, parseLockId } from './lib.mjs';
 
 export const WEIGHT_FACTOR = 1.25;
 export const RUNTIME_OVERHEAD_GIB = 1;
@@ -70,6 +71,250 @@ export function validate3dEntry(entry) {
   return errors;
 }
 
+/** The source tree, build intermediates and one wheel. One GB of working space is a heuristic. */
+export function pythonBuildBytes(p) {
+  const sources = p.build.source.files ?? [p.build.source];
+  return 1e9 + [...p.code.files, ...sources].reduce((sum, f) => sum + f.bytes, 0);
+}
+
+/** Disk peak for the Python tier: originals, smoke run's scratch copies, environment, and build bytes, times 1.1. */
+export function pythonDiskNeedBytes(pkg, p, device) {
+  return (2 * packageBytes(pkg) + p.environmentBytes[device] + pythonBuildBytes(p)) * DISK_FACTOR;
+}
+
+export const PYTHON_POLICY = 'The tier never installs uv, Python, a compiler or a CUDA toolkit and never uses sudo.';
+
+export function pythonUnavailableReason(stack, entry, reason) {
+  const fallbackId = entry.python?.build?.fallback;
+  const fallback = fallbackId ? (stack.entries.find(e => e.id === fallbackId)?.label ?? 'trellis.cpp') : null;
+  return 'not offered here: ' + reason + (fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY;
+}
+
+/** Case-sensitive or Windows case-insensitive lookup in an environment object; never reads env["undefined"]. */
+export function envLookup(env, name, caseInsensitive = false) {
+  if (!env) return undefined;
+  const key = caseInsensitive ? Object.keys(env).find(k => k.toUpperCase() === name.toUpperCase()) : name;
+  return key !== undefined && Object.hasOwn(env, key) && typeof env[key] === 'string' ? env[key] : undefined;
+}
+
+function parseCudaVersionText(text) {
+  const match = /^(\d+)\.(\d+)(?:\.(\d+))?(?:\.\d+)*$/.exec(String(text ?? '').trim());
+  if (!match) return null;
+  return { version: match[0], major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3] ?? 0) };
+}
+
+/**
+ * Discover CUDA toolkits from CUDA_HOME, CUDA_PATH, and on Windows CUDA_PATH_V<major>_<minor>.
+ * Resolves candidate folders and bin/nvcc to real paths, deduplicates by real folder, checks POSIX execute permission on nvcc,
+ * and skips any toolkit whose version.json major disagrees with a CUDA_PATH_V<major>_<minor> variable naming the same real folder.
+ */
+export function discoverCudaToolkits(deps, skipped = null) {
+  const win = deps.platform === 'win32';
+  const toolkitPath = win ? path.win32 : path.posix;
+  const isAbs = toolkitPath.isAbsolute;
+  const joinToolkit = (dir, ...parts) => (win || /^[A-Za-z]:/.test(dir) || dir.includes('\\')
+    ? path.win32.join(dir, ...parts)
+    : path.posix.join(dir, ...parts));
+  const env = deps.env ?? {};
+  const keys = Object.keys(env).filter(k => (win
+    ? /^(?:CUDA_HOME|CUDA_PATH|CUDA_PATH_V\d+_\d+)$/i.test(k)
+    : k === 'CUDA_HOME' || k === 'CUDA_PATH'));
+  const groups = new Map();
+  for (const key of keys) {
+    const dir = env[key];
+    if (typeof dir !== 'string' || !dir || !isAbs(dir)) continue;
+    if (!deps.isDir?.(dir)) continue;
+    let realDir;
+    try { realDir = deps.realpath(dir); } catch { continue; }
+    if (typeof realDir !== 'string' || !realDir || !isAbs(realDir) || !deps.isDir?.(realDir)) continue;
+    const binDir = joinToolkit(realDir, 'bin');
+    const nvccCandidate = joinToolkit(binDir, win ? 'nvcc.exe' : 'nvcc');
+    let realNvcc;
+    try { realNvcc = deps.realpath(nvccCandidate); } catch { continue; }
+    if (typeof realNvcc !== 'string' || !realNvcc || !isAbs(realNvcc) || !deps.isFile?.(realNvcc)) continue;
+    if (!win && deps.isExecutable?.(realNvcc) !== true) continue;
+    const norm = win ? path.win32.normalize(realDir).replace(/[\\/]+$/, '').toLowerCase() : path.posix.normalize(realDir).replace(/\/+$/, '');
+    let group = groups.get(norm);
+    if (!group) {
+      group = { dir: realDir, binDir, nvcc: realNvcc, keys: [] };
+      groups.set(norm, group);
+    }
+    group.keys.push(key);
+  }
+  const toolkits = [];
+  for (const group of groups.values()) {
+    const relative = toolkitPath.relative(group.dir, group.nvcc);
+    if (!relative || relative === '..' || relative.startsWith('..' + toolkitPath.sep) || isAbs(relative)) {
+      if (Array.isArray(skipped)) skipped.push('skipped CUDA toolkit ' + group.dir + ': nvcc resolves outside the toolkit (' + group.nvcc + ')');
+      continue;
+    }
+    let fileVer = null;
+    const raw = deps.readText(joinToolkit(group.dir, 'version.json'));
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      try { fileVer = parseCudaVersionText(parseJson(raw)?.cuda?.version); } catch { fileVer = null; }
+    }
+    const varVers = [];
+    for (const key of group.keys) {
+      const m = /^CUDA_PATH_V(\d+)_(\d+)$/i.exec(key);
+      if (m) {
+        const major = Number(m[1]), minor = Number(m[2]);
+        varVers.push({ key, version: `${major}.${minor}`, major, minor, patch: 0 });
+      }
+    }
+    if (fileVer && varVers.some(v => v.major !== fileVer.major)) {
+      const bad = varVers.find(v => v.major !== fileVer.major);
+      if (Array.isArray(skipped)) skipped.push(`skipped CUDA toolkit ${group.dir}: version.json reports ${fileVer.version} but ${bad.key} claims CUDA ${bad.major}`);
+      continue;
+    }
+    if (!fileVer && varVers.length > 1 && new Set(varVers.map(v => v.major)).size > 1) {
+      if (Array.isArray(skipped)) skipped.push(`skipped CUDA toolkit ${group.dir}: conflicting CUDA_PATH_V variables (${varVers.map(v => v.key).join(', ')})`);
+      continue;
+    }
+    const ver = fileVer ?? [...varVers].sort((a, b) => b.minor - a.minor)[0] ?? null;
+    if (!ver) continue;
+    toolkits.push({ dir: group.dir, binDir: group.binDir, nvcc: group.nvcc, ...ver });
+  }
+  return toolkits;
+}
+
+/** Pick the matching package lock (and CUDA toolkit when needed) for a Python-tier entry. */
+export function selectPythonLock(deps, p, machine, device) {
+  const candidates = lockCandidates(p.requirements, machine, device);
+  if (!candidates.length) {
+    return { error: 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device, skipped: [] };
+  }
+  if (device !== 'cuda' || !p.build.needs.includes('cuda-toolkit')) {
+    return { lockId: candidates[0], toolkit: null, skipped: [] };
+  }
+  const skipped = [];
+  const toolkits = discoverCudaToolkits(deps, skipped);
+  const compareTk = (a, b) => (b.minor - a.minor) || (b.patch - a.patch) || (b.version < a.version ? -1 : b.version > a.version ? 1 : 0);
+  for (const lockId of candidates) {
+    const { cudaMajor } = parseLockId(lockId);
+    const matching = toolkits.filter(tk => tk.major === cudaMajor).sort(compareTk);
+    if (matching.length) return { lockId, toolkit: matching[0], skipped };
+  }
+  const majors = [...new Set(candidates.map(id => parseLockId(id).cudaMajor))];
+  const majorsText = majors.length < 2 ? String(majors[0]) : `${majors.slice(0, -1).join(', ')} or ${majors.at(-1)}`;
+  const found = [...new Set(toolkits.map(tk => tk.version))];
+  const skipNote = skipped.length ? ` (${skipped.join('; ')})` : '';
+  return { error: `needs a CUDA ${majorsText} toolkit; found ${found.length ? found.join(', ') : 'none'}${skipNote}`, skipped };
+}
+
+/** Resolve the compiler (and CMake/tar/uv as requested) on PATH without running anything. */
+export function resolvePythonTools(deps, p, { uv = null, requireUv = false, requireTar = false } = {}) {
+  const win = deps.platform === 'win32';
+  const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
+  const baseName = win ? path.win32.basename : path.posix.basename;
+  const paths = {}, names = [], bound = [];
+  const needed = [
+    ...(requireUv ? [['uv', ['uv']]] : []),
+    ['compiler', win ? ['cl'] : ['cc', 'gcc', 'clang']],
+    ...(p.build.needs.includes('cmake') ? [['cmake', ['cmake']]] : []),
+    ...(requireTar && p.build.source.kind === 'sdist' ? [['tar', ['tar']]] : []),
+  ];
+  for (const [kind, choices] of needed) {
+    const found = choices.map(name => (kind === 'uv' ? uv : deps.resolve?.(name))).find(Boolean);
+    if (!found) return { error: kind + ' was not found on PATH' };
+    if (/\.(cmd|bat)$/i.test(found)) return { error: kind + ' resolved to a batch shim' };
+    const name = baseName(found);
+    if (!isAbs(found) || !/^[\w.+-]+$/.test(name)) return { error: kind + ' did not resolve to a plain executable' };
+    paths[kind] = found;
+    names.push({ kind, name });
+    bound.push({ kind, path: found });
+  }
+  return { paths, names, bound };
+}
+
+const HOST_FAMILY = { win32: 'windows', darwin: 'macos', linux: 'linux' };
+const normHostArch = a => ({ x64: 'x64', amd64: 'x64', x86_64: 'x64', arm64: 'arm64', aarch64: 'arm64' })[String(a ?? '').toLowerCase()] ?? String(a ?? '').toLowerCase();
+
+/** Check whether the sheet's OS and architecture match the host's (`deps.platform`, `deps.arch`); returns error text or null. */
+export function pythonHostMismatch(machine, deps) {
+  const hostFamily = HOST_FAMILY[deps?.platform] ?? 'other';
+  const hostArch = normHostArch(deps?.arch);
+  if (!deps?.platform || !deps?.arch) return 'host OS or architecture is unknown; cannot check --sheet against this machine';
+  if (machine.family !== hostFamily || normHostArch(machine.arch) !== hostArch) {
+    return `the sheet (${machine.family}/${machine.arch}) does not match this host (${hostFamily}/${hostArch}); re-collect the sheet on this machine`;
+  }
+  return null;
+}
+
+const approvedConsent = value => isObject(value) && isValidDate(value.on) && value.answeredBy === 'user';
+
+/** Shared use, region and copyleft gate for Python-tier entries; returns refusal text or null. */
+export function pythonConsentProblem(entry, record, triage) {
+  const licences = entryLicences(entry);
+  const use = record.use ?? triage?.use;
+  const regionEuUkKr = record.regionEuUkKr ?? triage?.regionEuUkKr;
+  const regionUs = record.regionUs ?? triage?.regionUs;
+  const missingAnswer = 'record use and region answers through the triage first';
+  if (licences.some(l => l.licence.commercial === 'no')) {
+    if (use !== 'personal' && use !== 'company') return `a licence for ${entry.label} does not allow commercial use and the use answer is missing; ${missingAnswer}`;
+    if (use !== 'personal') return `a licence for ${entry.label} does not allow company or non-personal use`;
+  }
+  const excluded = licences.flatMap(l => l.licence.excludesRegions ?? []);
+  if (excluded.some(r => ['eu', 'uk', 'kr'].includes(r))) {
+    if (regionEuUkKr !== 'yes' && regionEuUkKr !== 'no') return `${entry.label} excludes regions (EU/UK/South Korea) and the region answer is missing; ${missingAnswer}`;
+    if (regionEuUkKr !== 'no') return `${entry.label} is not offered in the EU, the UK or South Korea`;
+  }
+  if (excluded.includes('us')) {
+    if (regionUs !== 'yes' && regionUs !== 'no') return `${entry.label} excludes the USA and the US region answer is missing; ${missingAnswer}`;
+    if (regionUs !== 'no') return `${entry.label} is not offered in the USA`;
+  }
+  if (excluded.some(r => !['eu', 'uk', 'kr', 'us'].includes(r))) {
+    return `${entry.label} excludes a region not covered by recorded triage answers`;
+  }
+  for (const name of new Set(licences.filter(l => ['file-level-copyleft', 'share-alike'].includes(l.licence.copyleft)).map(l => l.licence.name))) {
+    if (!record.copyleftAccepted?.some?.(a => a?.entry === entry.id && a.licence === name && approvedConsent(a))) {
+      const targetText = name === entry.python?.build?.licence?.name ? `building ${entry.python.build.package}` : entry.label;
+      return `Do you accept the ${cleanLabel(name)} copyleft terms for ${targetText} on this computer? Answer yes or no.`;
+    }
+  }
+  return null;
+}
+
+export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) {
+  const p = entry.python, notes = [];
+  if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes };
+  const noFit = reason => ({ verdict: 'no-fit', reason, notes });
+  if (machine.family === 'windows') notes.push('setup checks PATH for the MSVC compiler cl.exe in an x64 Native Tools prompt');
+  else if (machine.compiler === 'absent') return noFit('no C compiler found; the Python tier never installs one');
+  if (p.build.needs.includes('cmake') && machine.cmake === 'absent') return noFit('cmake is absent; the Python tier never installs it');
+  if (p.build.needs.includes('cuda-toolkit')) notes.push('setup checks for nvcc and CUDA_HOME first; if missing use trellis.cpp instead');
+  const gpu = machine.gpu;
+  const choices = [
+    ['cuda', machine.backends?.cuda === 'present' && gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
+    ['mps', machine.apple && Number.isFinite(p.memory.macMinGiB) && p.memory.macMinGiB > 0 && machine.memoryGiB >= p.memory.macMinGiB && machine.memoryGiB * 0.65],
+    ['cpu', machine.memoryGiB],
+  ].filter(([device, available]) => available > 0 && p.devices.includes(device));
+  let reason = choices.length ? 'memory' : 'no supported device';
+  let noLock = null;
+  for (const [device, availableGiB] of choices) {
+    const candidates = lockCandidates(p.requirements, machine, device);
+    if (!candidates.length) {
+      noLock ??= 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device;
+      continue;
+    }
+    for (const pkg of entry.packages) {
+      const bytes = packageBytes(pkg);
+      const checkpoint = p.runner === 'triposr' ? pkg.files.find(f => f.path === 'model.ckpt')?.bytes ?? 0 : 0;
+      const ram = bytes / GIB * WEIGHT_FACTOR + RUNTIME_OVERHEAD_GIB + checkpoint / GIB;
+      const need = device === 'cuda' ? p.memory.cudaGiB + RUNTIME_OVERHEAD_GIB : ram;
+      if (need > availableGiB || (checkpoint && ram > machine.memoryGiB)) continue;
+      const build = pythonBuildBytes(p), diskNeedBytes = pythonDiskNeedBytes(pkg, p, device);
+      if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes + usedDiskBytes > machine.freeDiskGiB * GIB) { reason = 'disk'; continue; }
+      const pySpec = '==' + p.requirements[candidates[0]].python + '.*';
+      if (!interpreterFits(machine.python, pySpec)) notes.push('needs Python ' + pySpec + ': getting it is a shown step with its own go-ahead');
+      if (checkpoint) notes.push('RAM includes another ' + round2(checkpoint / GIB) + ' GiB to hash model.ckpt in memory before loading it');
+      if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
+      return { verdict: device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device, build: null, needGiB: round2(need), availableGiB,
+        downloadBytes: bytes, buildBytes: build, diskNeedBytes, lockCandidates: candidates, notes };
+    }
+  }
+  return noFit(reason === 'disk' ? 'disk' : noLock ?? reason);
+}
+
 /** Memory one stage needs, in GiB. */
 export const stageNeedGiB = stage => (stage.loads.reduce((sum, l) => sum + l.bytes, 0) / GIB) * WEIGHT_FACTOR + stage.workGiB;
 
@@ -112,7 +357,9 @@ export function devices3d(machine, runtime) {
  * Pick the package for one 3D entry: devices best first, precisions highest first (the D26 floor holds), the peak stage against
  * the device's memory, then the disk. Same result shape as lib.mjs pickEntry, so the triage reads it unchanged.
  */
-export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
+export function pickEntry3d(machine, runtime, entry, opts = {}) {
+  if (runtime?.kind === 'python') return pickPython(machine, runtime, entry, opts);
+  const { usedDiskBytes = 0, buildsCounted = new Set() } = opts;
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   if (validate3dEntry(entry).length) return { verdict: 'no-fit', reason: 'the stack has no valid stage figures', notes: [] };
   const options = devices3d(machine, runtime);
