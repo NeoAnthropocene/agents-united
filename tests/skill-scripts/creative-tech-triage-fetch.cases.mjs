@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import {
-  LEAK, MIRROR, here, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
+  LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
 } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const HUB = '1.2.3';
@@ -909,13 +910,13 @@ test('Python tier fetch requires --sheet and enforces D26 (allows pinned model.c
   sheetData.os.family = 'linux';
   sheetData.freeDiskGiB = 100;
   for (const name of ['c compiler', 'cmake']) sheetData.tools.find(t => t.name === name).status = 'present';
-  const makeProject = (stack) => {
+  const makeProject = (stack, { rec = rec3d, sheet = sheetData, over = {} } = {}) => {
     const cwd = useDir(t);
     const stackFile = writeJson(cwd, 'stack.json', stack);
-    writeJson(cwd, 'sheet.json', sheetData);
-    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec3d } });
+    writeJson(cwd, 'sheet.json', sheet);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec } });
     const f = fakes(stack);
-    const { deps, calls } = makeDeps(cwd, { run: f.run, download: f.download, hashFile: f.hashFile });
+    const { deps, calls } = makeDeps(cwd, { resolve: cmd => '/fake/' + cmd, run: f.run, download: f.download, hashFile: f.hashFile, ...over });
     return { cwd, stackFile, deps, calls };
   };
 
@@ -931,11 +932,79 @@ test('Python tier fetch requires --sheet and enforces D26 (allows pinned model.c
   assert.equal(downloads(allowed.calls).length, 1);
   assert.ok(fs.existsSync(path.join(allowed.cwd, 'proj/media/models/3d/stabilityai/TripoSR/model.ckpt')));
 
-  const badPickleStack = pythonFetchStack();
-  badPickleStack.entries[0].packages[0].files[0].path = 'other.pt';
-  const bad = makeProject(badPickleStack);
-  const badRun = await fetchStack.runCli(['--stack', bad.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], bad.deps);
-  assert.notEqual(badRun.code, 0);
-  assert.match(badRun.err, /D26/);
-  assert.equal(downloads(bad.calls).length, 0);
+  // loadStack (validateStack / validatePython) refuses disallowed pickle and binary names before fetch-stack's own D26 check
+  // can be reached; test the validator refusal directly as well as runCli rejecting the stack with zero fetches/writes.
+  for (const badPath of ['other.pt', 'diffusion_pytorch_model.bin']) {
+    const badPickleStack = pythonFetchStack();
+    badPickleStack.entries[0].packages[0].files[0].path = badPath;
+    assert.ok(lib.validateStack(badPickleStack).some(e => /D26/.test(e)), `${badPath}: validator must refuse`);
+    const bad = makeProject(badPickleStack);
+    const beforeBad = byteListing(bad.cwd);
+    const badRun = await fetchStack.runCli(['--stack', bad.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], bad.deps);
+    assert.equal(badRun.code, 1);
+    assert.match(badRun.err, /D26/);
+    assert.equal(bad.calls.run.length, 0);
+    assert.equal(bad.calls.fetch.length, 0);
+    assert.equal(bad.calls.download.length, 0);
+    assert.deepEqual(byteListing(bad.cwd), beforeBad);
+  }
+});
+
+test('Fixes 3, 4, 5 (fetch-stack Python tier): gates toolkit, compiler/cmake, host OS/arch, and use/region/copyleft before any fetch', async t => {
+  const hash = 'a'.repeat(64);
+  const sheetBase = readJson(sheetPath('nvidia-8'));
+  sheetBase.os.family = 'linux';
+  sheetBase.freeDiskGiB = 100;
+  for (const name of ['c compiler', 'cmake']) sheetBase.tools.find(t => t.name === name).status = 'present';
+  const makeFetch = (stack, { rec, sheet = sheetBase, over = {} } = {}) => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', sheet);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec } });
+    const f = fakes(stack);
+    const { deps, calls } = makeDeps(cwd, { resolve: cmd => '/fake/' + cmd, run: f.run, download: f.download, hashFile: f.hashFile, ...over });
+    return { cwd, stackFile, deps, calls };
+  };
+  const baseRec = { pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT')], largeDownloadApproved: true };
+  const assertZeroFetchRefusal = async (proj, pattern) => {
+    const before = byteListing(proj.cwd);
+    const res = await fetchStack.runCli(['--stack', proj.stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], proj.deps);
+    assert.equal(res.code, 2, res.err);
+    assert.match(res.err, pattern);
+    assert.equal(proj.calls.run.length, 0);
+    assert.equal(proj.calls.fetch.length, 0);
+    assert.equal(proj.calls.download.length, 0);
+    assert.deepEqual(byteListing(proj.cwd), before);
+  };
+
+  // Fix 3a: no matching CUDA toolkit
+  const noTkStack = pythonFetchStack();
+  noTkStack.entries[0].python.devices = ['cuda'];
+  noTkStack.entries[0].python.build.needs = ['c-compiler', 'cuda-toolkit'];
+  noTkStack.entries[0].python.build.fallback = '3d.a.trellis2';
+  await assertZeroFetchRefusal(makeFetch(noTkStack, { rec: baseRec }), /not offered here: needs a CUDA 12 toolkit; found none/);
+
+  // Fix 3b: no compiler on PATH
+  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { resolve: () => null } }), /not offered here: compiler was not found on PATH/);
+
+  // Fix 3c: missing CMake when needed
+  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { resolve: cmd => cmd === 'cmake' ? null : '/fake/' + cmd } }), /not offered here: cmake was not found on PATH/);
+
+  // Fix 4: sheet vs host OS and architecture mismatch
+  const winSheet = structuredClone(sheetBase);
+  winSheet.os.family = 'windows';
+  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, sheet: winSheet }), /does not match this host/);
+  await assertZeroFetchRefusal(makeFetch(pythonFetchStack(), { rec: baseRec, over: { arch: 'arm64' } }), /does not match this host/);
+
+  // Fix 5a: commercial 'no' with use 'company'
+  const ncStack = pythonFetchStack();
+  ncStack.entries[0].python.code.licence = { name: 'NC-1.0', commercial: 'no', url: 'https://example.org/nc' };
+  const ncRec = { ...baseRec, use: 'company', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT'), ACCEPTED('3d.a.triposr', 'NC-1.0')] };
+  await assertZeroFetchRefusal(makeFetch(ncStack, { rec: ncRec }), /does not allow company or non-personal use/);
+
+  // Fix 5b: excludesRegions ['eu', 'uk', 'kr'] with regionEuUkKr 'yes'
+  const euStack = pythonFetchStack();
+  euStack.entries[0].python.code.licence = { name: 'EU-Restrict', commercial: 'yes', url: 'https://example.org/eu', excludesRegions: ['eu', 'uk', 'kr'] };
+  const euRec = { ...baseRec, regionEuUkKr: 'yes', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT'), ACCEPTED('3d.a.triposr', 'EU-Restrict')] };
+  await assertZeroFetchRefusal(makeFetch(euStack, { rec: euRec }), /not offered in the EU, the UK or South Korea/);
 });

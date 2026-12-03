@@ -51,6 +51,10 @@ const ALIAS_SEGMENT = /[. ]$/;
 const isDigest = v => typeof v === 'string' && HEX64.test(v);
 /** Whether a stack path is pickle once Windows has normalised each segment. */
 export const isPickle = p => PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
+/** Python-tier pickle and binary-archive suffixes refused in both stack validation and model-folder scans. */
+export const PYTHON_PICKLE_RE = /\.(bin|pt|pth|ckpt|pkl|pickle|joblib|npy|npz|tar)$/i;
+/** Whether a path is refused by the Python-tier pickle rule once Windows trailing dots/spaces are stripped. */
+export const isPythonPickle = p => isPickle(p) || PYTHON_PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
 export const PICKLE_EXCEPTION = Object.freeze({
   modality: '3d', entry: '3d.a.triposr', repo: 'stabilityai/TripoSR', revision: '5b521936b01fbe1890f6f9baed0254ab6351c04a',
   path: 'model.ckpt', bytes: 1677246742, sha256: '429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee',
@@ -573,6 +577,15 @@ function validatePython(entry, modality, report) {
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
     k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');
   if (!held && p.runner === 'sf3d' && !isText(p.extraWeights?.openClip)) bad('sf3d requires extraWeights.openClip before offering');
+  if (Array.isArray(entry.packages)) {
+    for (const pkg of entry.packages) {
+      for (const f of Array.isArray(pkg?.files) ? pkg.files : []) {
+        if (isObject(f) && isText(f.path) && isPythonPickle(f.path) && !isAllowedPickle(modality, entry, f)) {
+          bad(`D26: ${f.path} is a pickle or binary file; pin safetensors instead`);
+        }
+      }
+    }
+  }
 }
 
 function validateEntryA(entry, runtimes, modality, bad) {
@@ -1108,6 +1121,7 @@ export function fsDeps() {
     listArchive: file => listArchive(file),
     isFile: file => safely(() => fs.statSync(file).isFile()) === true,
     isDir: dir => safely(() => fs.statSync(dir).isDirectory()) === true,
+    isExecutable: file => safely(() => { fs.accessSync(file, fs.constants.X_OK); return true; }) === true,
   };
 }
 

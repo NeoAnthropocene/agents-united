@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as convert from '../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs';
-import { ok, listing, makeDeps, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { ok, listing, byteListing, makeDeps, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 import assert from 'node:assert/strict';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import { pickEntry3d } from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
@@ -298,11 +299,20 @@ function project(t, runner = 'triposr') {
   for (const name of ['c compiler', 'cmake']) sheetData.tools.find(x => x.name === name).status = 'present';
   writeJson(root, 'sheet.json', sheetData);
   const calls = [], urls = [], sourceResponse = { bytes: src };
-  const { deps } = makeDeps(root, {
+  const fakeToolBytes = new Map();
+  const toolHash = file => {
+    const buf = fakeToolBytes.get(file) ?? Buffer.from('fake-tool:' + file);
+    return { bytes: buf.length, sha256: sha(buf) };
+  };
+  const isFakeTool = file => typeof file === 'string' && (file.startsWith('/fake/') || file.startsWith('/tool-') || file.startsWith('/other-') || file.startsWith('C:\\Tools\\'));
+  const { deps, calls: trapCalls } = makeDeps(root, {
     env: { PATH: '/fake', HTTPS_PROXY: 'fixture-proxy', TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: '1', INCLUDE: 'fixture-include' },
     runId: () => 'fixture', resolve: tool => '/fake/' + tool,
+    isExecutable: file => isFakeTool(file),
+    realpath: file => { try { return fs.realpathSync(file); } catch { return file; } },
     hashFile: file => (file === original || (file.endsWith(path.join(f.repo, f.path)) && fs.readFileSync(file).equals(src)))
-      ? { bytes: f.bytes, sha256: f.sha256 } : lib.sha256File(file),
+      ? { bytes: f.bytes, sha256: f.sha256 }
+      : (fakeToolBytes.has(file) || isFakeTool(file)) ? toolHash(file) : lib.sha256File(file),
     fetchBytes: async (url, opts) => { urls.push({ url, opts }); return sourceResponse.bytes; },
     runEnv: async (cmd, args, opts) => {
       calls.push({ cmd, args, opts });
@@ -325,14 +335,17 @@ function project(t, runner = 'triposr') {
     record.pythonTierApproved = { ...yes, setupDigest: dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1] }; save();
     return dry;
   };
-  return { root, models, stack, entry, p, original, record, save, calls, urls, sourceResponse, deps, go, goRaw, approve, sheetData };
+  return { root, models, stack, entry, p, original, record, save, calls, trapCalls, urls, sourceResponse, deps, fakeToolBytes, go, goRaw, approve, sheetData };
 }
 
 test('setup preview is read only; approved git build and offline smoke use isolated child environments', async t => {
-  const f = project(t), before = listing(f.root);
-  const dry = await f.approve();
-  assert.deepEqual(listing(f.root), before);
+  const f = project(t), before = byteListing(f.root);
+  const preview = await f.go('--dry-run');
+  assert.equal(preview.code, 0, preview.err);
+  assert.deepEqual(byteListing(f.root), before);
   assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
+  const dry = await f.approve();
   for (const word of ['setup.py', 'CMake', 'recorded, not pinned', 'cmake', '3.10', 'pyproject.toml', 'uv build', 'lock', 'disk', 'runner']) assert.ok(dry.out.includes(word), word);
   let result = await f.go();
   assert.equal(result.code, 0, result.err);
@@ -373,9 +386,11 @@ for (const [label, change, reason] of [
   ['compiler', f => { f.deps.resolve = tool => tool === 'uv' ? '/fake/uv' : null; }, /not offered here/],
 ]) test('preflight refuses ' + label + ' before writing or fetching', async t => {
   const f = project(t); change(f); f.save();
-  const before = listing(f.root), r = await f.go('--dry-run');
+  const before = byteListing(f.root), r = await f.go('--dry-run');
   assert.equal(r.code, 2, r.err); assert.match(r.err, reason);
-  assert.deepEqual(listing(f.root), before); assert.deepEqual(f.urls, []);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 });
 
 test('stack, toolchain and embedded runner hashes bind approval', async t => {
@@ -412,7 +427,7 @@ test('Python mode requires --sheet, shows resolved paths and version in dry-run,
   const setupRes = await f.go();
   assert.equal(setupRes.code, 0, setupRes.err);
   const build = f.calls.find(c => c.args[0] === 'build');
-  const expectedPrefix = ['/tool-uv', '/tool-cc', '/tool-cmake', '/tool-py', '/usr/bin'].join(':');
+  const expectedPrefix = ['/tool-cc', '/tool-cmake', '/tool-uv', path.join(f.models, '.python', f.entry.id, 'run-fixture', 'venv', 'bin'), '/usr/bin', '/bin'].join(':');
   assert.equal(build.opts.env.PATH, expectedPrefix);
 
   const fBind = project(t);
@@ -453,10 +468,10 @@ test('Python mode requires --sheet, shows resolved paths and version in dry-run,
 });
 
 test('damaged pinned source removes all setup writes', async t => {
-  const f = project(t); await f.approve(); const before = listing(f.root);
+  const f = project(t); await f.approve(); const before = byteListing(f.root);
   f.sourceResponse.bytes = Buffer.from('wrong');
   const result = await f.go();
-  assert.equal(result.code, 3, result.err); assert.deepEqual(listing(f.root), before);
+  assert.equal(result.code, 3, result.err); assert.deepEqual(byteListing(f.root), before);
 });
 
 function sdistProject(t) {
@@ -467,6 +482,7 @@ function sdistProject(t) {
   f.deps.env.CUDA_HOME = '/fake/cuda';
   f.deps.isDir = dir => dir === '/fake/cuda';
   f.deps.isFile = file => file === '/fake/cuda/bin/nvcc';
+  f.deps.isExecutable = file => file === '/fake/cuda/bin/nvcc';
   const origReadText = f.deps.readText;
   f.deps.readText = file => file === '/fake/cuda/version.json' ? JSON.stringify({ cuda: { version: '12.6.85' } }) : origReadText(file);
   const members = [{ name: 'mesh-1.0/setup.py', type: 'file' }];
@@ -529,16 +545,36 @@ for (const [label, change, reason] of [
   ['pickle member', f => { f.members[0].name = 'mesh-1.0/model.pt'; }, /unsafe sdist archive/],
 ]) test('sdist refuses ' + label + ' before extraction and cleans setup', async t => {
   const f = sdistProject(t); await f.approve(); change(f);
-  const before = listing(f.root), result = await f.go();
+  const before = byteListing(f.root), result = await f.go();
   assert.equal(result.code, 3, result.err);
   assert.match(result.err, reason);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
   assert.ok(!f.calls.some(c => c.args.includes('-xzf')));
 });
 
-test('Windows build env passes ProgramFiles(x86) and omits CUDA_HOME unless cuda-toolkit is needed', async t => {
-  const f = project(t);
+function asWindowsProject(f) {
+  f.sheetData.os.family = 'windows';
+  f.sheetData.os.architecture = 'x64';
+  writeJson(f.root, 'sheet.json', f.sheetData);
   f.deps.platform = 'win32';
+  f.deps.resolve = tool => ({ uv: 'C:\\Tools\\uv.exe', cl: 'C:\\Tools\\cl.exe', cmake: 'C:\\Tools\\cmake.exe', tar: 'C:\\Tools\\tar.exe' }[tool] ?? null);
+  const origRun = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] === 'python') { f.calls.push({ cmd, args, opts }); return ok('C:\\Python310\\python.exe'); }
+    if (args[0] === 'venv') {
+      f.calls.push({ cmd, args, opts });
+      const scripts = path.join(args.at(-1), 'Scripts');
+      fs.mkdirSync(scripts, { recursive: true });
+      fs.writeFileSync(path.join(scripts, 'python.exe'), 'fake interpreter');
+      return ok();
+    }
+    return origRun(cmd, args, opts);
+  };
+  return f;
+}
+
+test('Windows build env passes ProgramFiles(x86) and omits CUDA_HOME unless cuda-toolkit is needed', async t => {
+  const f = asWindowsProject(project(t));
   f.deps.env['ProgramFiles(x86)'] = 'C:\\Program Files (x86)';
   f.deps.env.CUDA_HOME = '/fake/cuda';
   f.deps.env.CUDA_PATH = '/fake/cuda';
@@ -603,8 +639,7 @@ test('smoke copies originals and input read-only, never calls link, and re-hashe
 });
 
 test('chmod EPERM is ignored on win32 only and other chmod errors fail', async t => {
-  const fWin = project(t);
-  fWin.deps.platform = 'win32';
+  const fWin = asWindowsProject(project(t));
   fWin.deps.chmod = () => { throw Object.assign(new Error('eperm'), { code: 'EPERM' }); };
   await fWin.approve();
   assert.equal((await fWin.go()).code, 0);
@@ -617,8 +652,7 @@ test('chmod EPERM is ignored on win32 only and other chmod errors fail', async t
   await fLin.approve();
   assert.equal((await fLin.go()).code, 4);
 
-  const fAcc = project(t);
-  fAcc.deps.platform = 'win32';
+  const fAcc = asWindowsProject(project(t));
   fAcc.deps.chmod = () => { throw Object.assign(new Error('eacces'), { code: 'EACCES' }); };
   await fAcc.approve();
   assert.equal((await fAcc.go()).code, 4);
@@ -676,14 +710,14 @@ test('an occupied lock and existing output stay untouched', async t => {
 });
 test('extra wheel makes the whole build fail and restores the original file tree', async t => {
   const f = project(t); await f.approve();
-  const before = listing(f.root), run = f.deps.runEnv;
+  const before = byteListing(f.root), run = f.deps.runEnv;
   f.deps.runEnv = async (cmd, args, opts) => {
     const r = await run(cmd, args, opts);
     if (args[0] === 'build') fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], 'extra.whl'), 'bad');
     return r;
   };
   const result = await f.go();
-  assert.equal(result.code, 4); assert.deepEqual(listing(f.root), before);
+  assert.equal(result.code, 4); assert.deepEqual(byteListing(f.root), before);
 });
 
 test('embedded runners use verified local cutout and explicit offline loaders', () => {
@@ -706,57 +740,71 @@ test('embedded runners use verified local cutout and explicit offline loaders', 
 test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh run folder, fetchPin same-size hash, two matching wheels, record change mid-build, empty mesh, smoke originals, and existing --out', async t => {
   // 1. pythonTierApproved go-ahead missing
   const fNoApp = project(t);
-  const beforeNoApp = listing(fNoApp.root);
+  const beforeNoApp = byteListing(fNoApp.root);
   const noApp = await fNoApp.go();
   assert.equal(noApp.code, 2, noApp.err);
   assert.match(noApp.err, /May setup\.py or CMake code/);
-  assert.deepEqual(listing(fNoApp.root), beforeNoApp);
+  assert.deepEqual(byteListing(fNoApp.root), beforeNoApp);
+  assert.deepEqual(fNoApp.urls, []);
+  assert.equal(fNoApp.trapCalls.fetch.length, 0);
 
-  // 2. model-folder link refusal in scanModelFolders
+  // 2. model-folder link refusal in scanModelFolders (stray non-original file so checkSafePath on originals passes)
   const fLink = project(t);
+  const strayLink = path.join(path.dirname(fLink.original), 'extra.txt');
+  fs.writeFileSync(strayLink, 'stray');
+  const beforeLink = byteListing(fLink.root);
   const origLstat = fLink.deps.lstat;
-  fLink.deps.lstat = file => file === fLink.original
+  fLink.deps.lstat = file => file === strayLink
     ? { isSymbolicLink: () => true, isDirectory: () => false, isFile: () => false }
     : origLstat(file);
   const linkRes = await fLink.go('--dry-run');
   assert.equal(linkRes.code, 2, linkRes.err);
-  assert.match(linkRes.err, /link/);
+  assert.match(linkRes.err, /a model folder contains a link/);
+  assert.deepEqual(byteListing(fLink.root), beforeLink);
+  assert.deepEqual(fLink.urls, []);
+  assert.equal(fLink.trapCalls.fetch.length, 0);
 
   // 3. occupied lock race (EEXIST on writeNew)
   const fRace = project(t);
   await fRace.approve();
-  const beforeRace = listing(fRace.root);
+  const beforeRace = byteListing(fRace.root);
   fRace.deps.writeNew = file => {
     if (file.endsWith(path.sep + 'lock')) throw Object.assign(new Error('exists'), { code: 'EEXIST' });
   };
   const raceRes = await fRace.go();
   assert.equal(raceRes.code, 2, raceRes.err);
   assert.match(raceRes.err, /lock/);
-  assert.deepEqual(listing(fRace.root), beforeRace);
+  assert.deepEqual(byteListing(fRace.root), beforeRace);
+  assert.deepEqual(fRace.urls, []);
+  assert.equal(fRace.trapCalls.fetch.length, 0);
 
   // 4. fresh run folder required for setup
   const fFresh = project(t);
   await fFresh.approve();
   const runFixtureDir = path.join(fFresh.models, '.python', fFresh.entry.id, 'run-fixture');
   fs.mkdirSync(runFixtureDir, { recursive: true });
+  const beforeFresh = byteListing(fFresh.root);
   const freshRes = await fFresh.go();
   assert.equal(freshRes.code, 2, freshRes.err);
   assert.match(freshRes.err, /fresh run directory/);
+  assert.deepEqual(byteListing(fFresh.root), beforeFresh);
+  assert.deepEqual(fFresh.urls, []);
+  assert.equal(fFresh.trapCalls.fetch.length, 0);
 
   // 5. fetchPin same-size hash mismatch (separate from size mismatch)
   const fHash = project(t);
   await fHash.approve();
-  const beforeHash = listing(fHash.root);
+  const beforeHash = byteListing(fHash.root);
   fHash.sourceResponse.bytes = Buffer.alloc(fHash.sourceResponse.bytes.length, 0x58);
   const hashRes = await fHash.go();
   assert.equal(hashRes.code, 3, hashRes.err);
   assert.match(hashRes.err, /hash or size mismatch/);
-  assert.deepEqual(listing(fHash.root), beforeHash);
+  assert.deepEqual(byteListing(fHash.root), beforeHash);
 
   // 6. two valid-prefix wheels are refused
   const fTwoWheels = project(t);
   await fTwoWheels.approve();
-  const beforeWheels = listing(fTwoWheels.root), runW = fTwoWheels.deps.runEnv;
+  const beforeWheels = byteListing(fTwoWheels.root), runW = fTwoWheels.deps.runEnv;
   fTwoWheels.deps.runEnv = async (cmd, args, opts) => {
     const r = await runW(cmd, args, opts);
     if (args[0] === 'build') fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], 'mesh-2-py3-none-any.whl'), 'second');
@@ -765,7 +813,7 @@ test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh
   const twoRes = await fTwoWheels.go();
   assert.equal(twoRes.code, 4, twoRes.err);
   assert.match(twoRes.err, /exactly one wheel/);
-  assert.deepEqual(listing(fTwoWheels.root), beforeWheels);
+  assert.deepEqual(byteListing(fTwoWheels.root), beforeWheels);
 
   // 7. python-tier.json record changing mid-build
   const fMid = project(t);
@@ -803,8 +851,9 @@ test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh
   assert.equal(fs.readFileSync(path.join(fSmoke.root, 'project/existing.glb'), 'utf8'), 'keep-me');
   assert.ok(!fSmoke.calls.slice(callsBeforeOut).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
 
+  const origHashSmoke = fSmoke.deps.hashFile;
   const callsBeforeTamper = fSmoke.calls.length;
-  fSmoke.deps.hashFile = file => file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) } : lib.sha256File(file);
+  fSmoke.deps.hashFile = file => file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) } : origHashSmoke(file);
   const origTamperRes = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(origTamperRes.code, 2, origTamperRes.err);
   assert.match(origTamperRes.err, /does not match the stack/);
@@ -814,7 +863,7 @@ test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh
   let origChecks = 0;
   fSmoke.deps.hashFile = file => {
     if (file === fSmoke.original && ++origChecks === 2) return { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: 'c'.repeat(64) };
-    return file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: fSmoke.entry.packages[0].files[0].sha256 } : lib.sha256File(file);
+    return file === fSmoke.original ? { bytes: fSmoke.entry.packages[0].files[0].bytes, sha256: fSmoke.entry.packages[0].files[0].sha256 } : origHashSmoke(file);
   };
   const smokeOrigRecheck = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(smokeOrigRecheck.code, 3, smokeOrigRecheck.err);
@@ -906,11 +955,11 @@ test('scanModelFolders refuses stray pickle/tensor extensions while lib.isPickle
 
   const fBig = project(t);
   await fBig.approve();
-  const before = listing(fBig.root);
+  const before = byteListing(fBig.root);
   fBig.deps.fetchBytes = async () => { throw Object.assign(new Error('larger than pinned size'), { code: 'TOO_LARGE' }); };
   const tooBig = await fBig.go();
   assert.equal(tooBig.code, 3, tooBig.err);
-  assert.deepEqual(listing(fBig.root), before);
+  assert.deepEqual(byteListing(fBig.root), before);
 });
 
 test('buildOptions applies TripoSG commercial and region restrictions and offers it for personal use outside EU/UK/KR', () => {
@@ -1017,18 +1066,35 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   const origIsDir = f.deps.isDir;
   const origIsFile = f.deps.isFile;
   const origReadText = f.deps.readText;
+  const origRealpath = f.deps.realpath;
+  const origHashFile = f.deps.hashFile;
   const setToolkits = toolkits => {
     const dirs = new Set();
     const nvccs = new Set();
     const versions = new Map();
+    const realDirs = new Map();
+    const realNvccs = new Map();
+    const nvccBytes = new Map();
     for (const tk of toolkits) {
       f.deps.env[tk.envName] = tk.dir;
-      if (tk.hasDir !== false) dirs.add(tk.dir);
-      if (tk.hasNvcc !== false) nvccs.add(path.win32.join(tk.dir, 'bin', 'nvcc.exe'));
-      if (tk.version !== undefined) versions.set(path.win32.join(tk.dir, 'version.json'), tk.version);
+      const realDir = tk.realDir ?? tk.dir;
+      if (tk.hasDir !== false) { dirs.add(tk.dir); dirs.add(realDir); }
+      realDirs.set(tk.dir, realDir);
+      const rawNvcc = path.win32.join(tk.dir, 'bin', 'nvcc.exe');
+      const realDirNvcc = path.win32.join(realDir, 'bin', 'nvcc.exe');
+      const realNvcc = tk.realNvcc ?? realDirNvcc;
+      if (tk.hasNvcc !== false) { nvccs.add(rawNvcc); nvccs.add(realDirNvcc); nvccs.add(realNvcc); }
+      realNvccs.set(rawNvcc, realNvcc);
+      realNvccs.set(realDirNvcc, realNvcc);
+      nvccBytes.set(realNvcc, Buffer.from(tk.nvccContent ?? ('fake-nvcc:' + realNvcc)));
+      if (tk.version !== undefined) versions.set(path.win32.join(realDir, 'version.json'), tk.version);
     }
     f.deps.isDir = d => dirs.has(d) || origIsDir(d);
     f.deps.isFile = file => nvccs.has(file) || origIsFile(file);
+    f.deps.realpath = p => realDirs.get(p) ?? realNvccs.get(p) ?? origRealpath(p);
+    f.deps.hashFile = file => nvccBytes.has(file)
+      ? { bytes: nvccBytes.get(file).length, sha256: sha(nvccBytes.get(file)) }
+      : origHashFile(file);
     f.deps.readText = file => {
       if (versions.has(file)) {
         const v = versions.get(file);
@@ -1125,11 +1191,13 @@ test('Plan 053 3D-3: two 12.x toolkits present picks the highest minor', async t
 
 test('Plan 053 3D-3: no toolkit present refuses with CUDA 12 and 13 and writes nothing', async t => {
   const f = windowsCudaProject(t);
-  const before = listing(f.root);
+  const before = byteListing(f.root);
   const res = await f.go('--dry-run');
   assert.equal(res.code, 2, res.err);
   assert.match(res.err, /not offered here: needs a CUDA 12 or 13 toolkit; found none.*trellis\.cpp/);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 });
 
 test('Plan 053 3D-3: toolkit folder without nvcc or not absolute is ignored', async t => {
@@ -1138,29 +1206,37 @@ test('Plan 053 3D-3: toolkit folder without nvcc or not absolute is ignored', as
     { envName: 'CUDA_HOME', dir: 'relative\\cuda\\v12.6', version: '12.6.85' },
     { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', hasNvcc: false, version: '12.6.85' },
   ]);
-  const before = listing(f.root);
+  const before = byteListing(f.root);
   const res = await f.go('--dry-run');
   assert.equal(res.code, 2, res.err);
   assert.match(res.err, /not offered here: needs a CUDA 12 or 13 toolkit; found none/);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 
   // On Linux, CUDA_PATH_V12_6 is ignored (only CUDA_HOME and CUDA_PATH are checked).
   const fLin = sdistProject(t);
   delete fLin.deps.env.CUDA_HOME;
   fLin.deps.env.CUDA_PATH_V12_6 = '/fake/cuda';
+  const beforeLin = byteListing(fLin.root);
   const linRes = await fLin.go('--dry-run');
   assert.equal(linRes.code, 2, linRes.err);
   assert.match(linRes.err, /found none/);
+  assert.deepEqual(byteListing(fLin.root), beforeLin);
+  assert.deepEqual(fLin.urls, []);
+  assert.equal(fLin.trapCalls.fetch.length, 0);
 });
 
 test('Plan 053 3D-3: only a cu126 lock with only a 13.0 toolkit is not offered', async t => {
   const f = windowsCudaProject(t, { lockKeys: ['windows-x86_64-cu126'] });
   f.setToolkits([{ envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' }]);
-  const before = listing(f.root);
+  const before = byteListing(f.root);
   const res = await f.go('--dry-run');
   assert.equal(res.code, 2, res.err);
   assert.match(res.err, /not offered here: needs a CUDA 12 toolkit; found 13\.0\.1.*trellis\.cpp/);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 });
 
 test('Plan 053 3D-3: cpu-only machine with only cuda locks fails closed naming windows-x86_64-cpu', async t => {
@@ -1170,11 +1246,13 @@ test('Plan 053 3D-3: cpu-only machine with only cuda locks fails closed naming w
   cpuSheet.os.architecture = 'x64';
   for (const name of ['c compiler', 'cmake']) cpuSheet.tools.find(x => x.name === name).status = 'present';
   writeJson(f.root, 'sheet-cpu.json', cpuSheet);
-  const before = listing(f.root);
+  const before = byteListing(f.root);
   const res = await f.goRaw('--sheet', 'sheet-cpu.json', '--dry-run');
   assert.equal(res.code, 2, res.err);
   assert.match(res.err, /not offered here: no package lock for windows-x86_64-cpu/);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 });
 
 test('Plan 053 3D-3: Linux machine with only Windows locks is not offered', async t => {
@@ -1187,20 +1265,24 @@ test('Plan 053 3D-3: Linux machine with only Windows locks is not offered', asyn
   writeJson(f.root, 'sheet-lin.json', linSheet);
   f.deps.platform = 'linux';
   f.deps.resolve = tool => '/fake/' + tool;
-  const before = listing(f.root);
+  const before = byteListing(f.root);
   const res = await f.goRaw('--sheet', 'sheet-lin.json', '--dry-run');
   assert.equal(res.code, 2, res.err);
   assert.match(res.err, /not offered here: no package lock for linux-x86_64-cuda/);
-  assert.deepEqual(listing(f.root), before);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
 });
 
-test('Plan 053 3D-3: cudaOptional build passes no CUDA env vars and dry run says CPU kernels', async t => {
+test('Plan 053 3D-3: cudaOptional build passes no CUDA env vars, dry run says CPU kernels, and build PATH holds no nvcc', async t => {
   const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true });
   f.setToolkits([
     { envName: 'CUDA_HOME', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
     { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
     { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
   ]);
+  const origIsFile = f.deps.isFile;
+  f.deps.isFile = file => file === 'C:\\WrongCuda\\bin\\nvcc.exe' || origIsFile(file);
   const dry = await f.approve();
   assert.match(dry.out, /windows-x86_64-cu126/);
   assert.match(dry.out, /CPU kernels/);
@@ -1211,7 +1293,10 @@ test('Plan 053 3D-3: cudaOptional build passes no CUDA env vars and dry run says
   assert.equal(build.opts.env.CUDA_HOME, undefined);
   assert.equal(build.opts.env.CUDA_PATH, undefined);
   assert.equal(build.opts.env.CUDA_PATH_V12_6, undefined);
-  assert.ok(!build.opts.env.PATH.includes('C:\\CUDA\\v12.6\\bin'));
+  for (const dir of build.opts.env.PATH.split(';')) {
+    assert.equal(f.deps.isFile(path.win32.join(dir, 'nvcc.exe')), false, 'build PATH folder must not hold nvcc: ' + dir);
+  }
+  assert.ok(!build.opts.env.PATH.includes('C:\\WrongCuda\\bin'));
 });
 
 test('Plan 053 3D-3: setupDigest binds lock id, toolkit folder and toolkit version', async t => {
@@ -1298,5 +1383,326 @@ test('Plan 053 3D-3: validator enforces lock keys, indexes, python minor, key pa
   held.entries[0].python.requirements = {};
   held.entries[0].python.buildRequirements = {};
   assert.deepEqual(lib.validateStack(held), []);
+});
+
+test('Fix 8: validatePython refuses stray pickle/binary names like diffusion_pytorch_model.bin while keeping lib.isPickle narrow and TripoSR exception allowed', () => {
+  assert.equal(lib.isPickle('diffusion_pytorch_model.bin'), false);
+  for (const name of ['diffusion_pytorch_model.bin', 'weights.joblib', 'tensor.npy', 'tensor.npz', 'archive.tar', 'other.bin']) {
+    const s = fixture();
+    s.entries[0].packages[0].files[0] = { repo: exception.repo, revision, path: name, bytes: 1, sha256: hash };
+    const errs = lib.validateStack(s);
+    assert.ok(errs.some(e => /D26/.test(e)), `${name}: expected D26 refusal, got ${JSON.stringify(errs)}`);
+  }
+  assert.deepEqual(lib.validateStack(fixture()), []);
+});
+
+test('Fix 9: Python tier disk peak counts smoke run copies (two sets of model bytes)', () => {
+  const stack = fixture();
+  const entry = stack.entries[0];
+  const p = entry.python;
+  p.devices = ['cuda'];
+  const pkg = entry.packages[0];
+  const bytes = lib.packageBytes(pkg);
+  const build = fit3d.pythonBuildBytes(p);
+  const GIB = 1024 ** 3;
+  const oldNeedGiB = ((bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
+  const newNeedGiB = ((2 * bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.os.family = 'linux';
+  sheet.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
+  const baseMachine = { ...lib.deriveMachine(sheet), compiler: 'present', cmake: 'present' };
+
+  const justEnoughOld = { ...baseMachine, freeDiskGiB: (oldNeedGiB + newNeedGiB) / 2 };
+  const tight = pickEntry3d(justEnoughOld, stack.runtimes[0], entry);
+  assert.equal(tight.verdict, 'no-fit');
+  assert.equal(tight.reason, 'disk');
+
+  const enoughNew = { ...baseMachine, freeDiskGiB: Math.ceil(newNeedGiB) + 1 };
+  const fits = pickEntry3d(enoughNew, stack.runtimes[0], entry);
+  assert.equal(fits.verdict, 'fits');
+  assert.equal(fits.diskNeedBytes, (2 * bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR);
+});
+
+test('Fix 1: toolkit resolves real paths, deduplicates, requires executable nvcc on POSIX, skips disagreeing version.json/var, and binds nvcc hash', async t => {
+  // 1. Link changing target (same version, different real folder) changes dry-run real path and setupDigest
+  const fLink = windowsCudaProject(t);
+  fLink.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\current', realDir: 'C:\\CUDA\\v12.6a', version: '12.6.85' }]);
+  const dryA = await fLink.approve();
+  assert.ok(dryA.out.includes('C:\\CUDA\\v12.6a'), 'dry run shows real toolkit path');
+  assert.ok(!dryA.out.includes('C:\\CUDA\\current'), 'dry run does not show symlink path');
+
+  fLink.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\current', realDir: 'C:\\CUDA\\v12.6b', version: '12.6.85' }]);
+  const repointed = await fLink.go();
+  assert.equal(repointed.code, 2);
+  assert.match(repointed.err, /setupDigest changed/);
+  assert.equal(fLink.trapCalls.fetch.length, 0);
+
+  // 2. Changing nvcc bytes at same real path changes setupDigest
+  const fNvcc = windowsCudaProject(t);
+  fNvcc.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85', nvccContent: 'nvcc-v1' }]);
+  await fNvcc.approve();
+  fNvcc.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85', nvccContent: 'nvcc-v2-changed' }]);
+  const nvccChanged = await fNvcc.go();
+  assert.equal(nvccChanged.code, 2);
+  assert.match(nvccChanged.err, /setupDigest changed/);
+
+  // 3. Disagreeing version.json and CUDA_PATH_V<major>_<minor> for same real folder skips it and explains why in dry-run
+  const fBad = windowsCudaProject(t);
+  fBad.setToolkits([
+    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' },
+  ]);
+  const beforeBad = byteListing(fBad.root);
+  const badDry = await fBad.go('--dry-run');
+  assert.equal(badDry.code, 2);
+  assert.match(badDry.err, /not offered here/);
+  assert.match(badDry.err, /version\.json.*CUDA_PATH_V12_6/);
+  assert.deepEqual(byteListing(fBad.root), beforeBad);
+  assert.equal(fBad.trapCalls.fetch.length, 0);
+
+  const fBadPlusGood = windowsCudaProject(t);
+  fBadPlusGood.setToolkits([
+    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v13.0-bad', version: '13.0.1' },
+    { envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0-good', version: '13.0.1' },
+  ]);
+  const goodDry = await fBadPlusGood.go('--dry-run');
+  assert.equal(goodDry.code, 0, goodDry.err);
+  assert.match(goodDry.out, /C:\\CUDA\\v13\.0-good/);
+  assert.match(goodDry.out, /skipped.*v13\.0-bad.*version\.json.*CUDA_PATH_V12_6/);
+
+  // 4. Non-executable nvcc on POSIX is ignored
+  const fPosix = sdistProject(t);
+  fPosix.deps.isExecutable = () => false;
+  const beforePosix = byteListing(fPosix.root);
+  const noExec = await fPosix.go('--dry-run');
+  assert.equal(noExec.code, 2);
+  assert.match(noExec.err, /found none/);
+  assert.deepEqual(byteListing(fPosix.root), beforePosix);
+  assert.deepEqual(fPosix.urls, []);
+  fPosix.deps.isExecutable = file => file === '/fake/cuda/bin/nvcc';
+  assert.equal((await fPosix.go('--dry-run')).code, 0);
+});
+
+test('Fix 2: build PATH holds only toolkit/tools/venv/OS dirs in exact order and setupDigest binds compiler/cmake/tar bytes', async t => {
+  // 1. POSIX sdist build with CUDA toolkit: exact restricted build PATH (no inherited noise)
+  const f = sdistProject(t);
+  f.deps.env.PATH = '/inherited/noise:/another/dir';
+  f.deps.resolve = tool => ({ uv: '/t-uv/uv', cc: '/t-cc/cc', tar: '/t-tar/tar' }[tool] ?? null);
+  f.deps.isExecutable = file => file === '/fake/cuda/bin/nvcc' || file.startsWith('/t-');
+  f.fakeToolBytes.set('/t-cc/cc', Buffer.from('cc-bin'));
+  f.fakeToolBytes.set('/t-tar/tar', Buffer.from('tar-bin'));
+  f.fakeToolBytes.set('/t-uv/uv', Buffer.from('uv-bin'));
+  f.fakeToolBytes.set('/fake/cuda/bin/nvcc', Buffer.from('nvcc-bin'));
+  await f.approve();
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  const venvBin = path.join(f.models, '.python', f.entry.id, 'run-fixture', 'venv', 'bin');
+  assert.equal(build.opts.env.PATH, ['/fake/cuda/bin', '/t-cc', '/t-tar', '/t-uv', venvBin, '/usr/bin', '/bin'].join(':'));
+  assert.ok(!build.opts.env.PATH.includes('/inherited/noise'));
+
+  // 2. Changing tar, compiler, or cmake bytes invalidates setupDigest
+  f.fakeToolBytes.set('/t-tar/tar', Buffer.from('tar-bin-tampered'));
+  const tarChanged = await f.go();
+  assert.equal(tarChanged.code, 2);
+  assert.match(tarChanged.err, /setupDigest changed/);
+
+  const fWin = windowsCudaProject(t);
+  fWin.deps.env.PATH = 'C:\\Inherited\\Noise;C:\\WrongCuda\\bin';
+  fWin.deps.env.SystemRoot = 'C:\\Windows';
+  fWin.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  await fWin.approve();
+  const winRes = await fWin.go();
+  assert.equal(winRes.code, 0, winRes.err);
+  const winBuild = fWin.calls.find(c => c.args[0] === 'build');
+  const winScripts = path.join(fWin.models, '.python', fWin.entry.id, 'run-fixture', 'venv', 'Scripts');
+  assert.equal(winBuild.opts.env.PATH, ['C:\\CUDA\\v12.6\\bin', 'C:\\Tools', winScripts, 'C:\\Windows\\System32', 'C:\\Windows'].join(';'));
+  assert.ok(!winBuild.opts.env.PATH.includes('Noise'));
+
+  // Compiler bytes change on git+cmake fixture
+  const fComp = project(t);
+  await fComp.approve();
+  fComp.fakeToolBytes.set('/fake/cc', Buffer.from('cc-modified'));
+  assert.match((await fComp.go()).err, /setupDigest changed/);
+
+  // CMake bytes change
+  const fCmake = project(t);
+  await fCmake.approve();
+  fCmake.fakeToolBytes.set('/fake/cmake', Buffer.from('cmake-modified'));
+  assert.match((await fCmake.go()).err, /setupDigest changed/);
+});
+
+test('Fix 6: missed case-insensitive env lookup does not read an env var literally named "undefined"', async t => {
+  const f = windowsCudaProject(t);
+  f.deps.env = {
+    PATH: 'C:\\Windows\\System32',
+    SystemRoot: 'C:\\Windows',
+    undefined: 'EVIL_UNDEFINED_VAL',
+  };
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  await f.approve();
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  for (const k of ['INCLUDE', 'LIB', 'LIBPATH', 'ProgramFiles(x86)']) {
+    assert.equal(build.opts.env[k], undefined, k + ' must not read env["undefined"]');
+  }
+  assert.ok(!build.opts.env.PATH.includes('EVIL_UNDEFINED_VAL'));
+});
+
+test('Fix 10: Python --version must match the picked lock major.minor or refuse with not offered here', async t => {
+  const f = project(t);
+  const origRun = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args.includes('--version')) return ok('Python 3.11.4');
+    return origRun(cmd, args, opts);
+  };
+  const before = byteListing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here/);
+  assert.match(res.err, /3\.11/);
+  assert.match(res.err, /3\.10/);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+  assert.equal(f.trapCalls.fetch.length, 0);
+});
+
+test('Fix 4 (convert-stack): refuses when sheet OS or architecture differs from host', async t => {
+  // 1. OS mismatch: Windows sheet on Linux host
+  const fOs = project(t);
+  fOs.sheetData.os.family = 'windows';
+  writeJson(fOs.root, 'sheet.json', fOs.sheetData);
+  const beforeOs = byteListing(fOs.root);
+  const osRes = await fOs.go('--dry-run');
+  assert.equal(osRes.code, 2, osRes.err);
+  assert.match(osRes.err, /does not match this host/);
+  assert.deepEqual(byteListing(fOs.root), beforeOs);
+  assert.deepEqual(fOs.urls, []);
+  assert.equal(fOs.trapCalls.fetch.length, 0);
+
+  // 2. Arch mismatch: x64 sheet on arm64 host
+  const fArch = project(t);
+  fArch.deps.arch = 'arm64';
+  const beforeArch = byteListing(fArch.root);
+  const archRes = await fArch.go('--dry-run');
+  assert.equal(archRes.code, 2, archRes.err);
+  assert.match(archRes.err, /does not match this host/);
+  assert.deepEqual(byteListing(fArch.root), beforeArch);
+  assert.deepEqual(fArch.urls, []);
+  assert.equal(fArch.trapCalls.fetch.length, 0);
+});
+
+test('Fix 7: when chmod hits EPERM on Windows, sdist archive, staged files, requirements.txt and runner.py are re-hashed immediately before each use', async t => {
+  // 1. Tampering with sdist archive on chmod EPERM is caught before listArchive and tar
+  const fSdist = asWindowsProject(sdistProject(t));
+  fSdist.p.requirements = makeLockMap(['windows-x86_64-cu126']);
+  fSdist.p.buildRequirements = makeLockMap(['windows-x86_64-cu126']);
+  fSdist.deps.env.CUDA_HOME = 'C:\\CUDA\\v12.6';
+  const origIsDir = fSdist.deps.isDir, origIsFile = fSdist.deps.isFile, origReadText = fSdist.deps.readText, origHash = fSdist.deps.hashFile;
+  fSdist.deps.isDir = d => d === 'C:\\CUDA\\v12.6' || origIsDir(d);
+  fSdist.deps.isFile = file => file === 'C:\\CUDA\\v12.6\\bin\\nvcc.exe' || origIsFile(file);
+  fSdist.deps.readText = file => file === 'C:\\CUDA\\v12.6\\version.json' ? JSON.stringify({ cuda: { version: '12.6.85' } }) : origReadText(file);
+  fSdist.deps.hashFile = file => file === 'C:\\CUDA\\v12.6\\bin\\nvcc.exe' ? { bytes: 4, sha256: sha('nvcc') } : origHash(file);
+  fSdist.save();
+  await fSdist.approve();
+  const beforeSdist = byteListing(fSdist.root);
+  let listCalls = 0;
+  fSdist.deps.listArchive = async () => { listCalls += 1; return { members: fSdist.members }; };
+  fSdist.deps.chmod = file => {
+    if (file.endsWith('.tar.gz')) fs.appendFileSync(file, 'tampered');
+    throw Object.assign(new Error('eperm'), { code: 'EPERM' });
+  };
+  const sdistRes = await fSdist.go();
+  assert.equal(sdistRes.code, 3, sdistRes.err);
+  assert.equal(listCalls, 0, 'archive must be re-hashed before listArchive');
+  assert.ok(!fSdist.calls.some(c => c.args[0] === '-xzf'));
+  assert.deepEqual(byteListing(fSdist.root), beforeSdist);
+
+  // 2. Tampering with staged model copy on chmod EPERM is caught before runner launches
+  const fSmoke = asWindowsProject(project(t));
+  fSmoke.deps.chmod = file => {
+    if (file.endsWith('model.ckpt')) fs.appendFileSync(file, 'tampered');
+    throw Object.assign(new Error('eperm'), { code: 'EPERM' });
+  };
+  await fSmoke.approve();
+  assert.equal((await fSmoke.go()).code, 0);
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+  const callsBeforeSmoke = fSmoke.calls.length;
+  const smokeRes = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(smokeRes.code, 3, smokeRes.err);
+  assert.ok(!fSmoke.calls.slice(callsBeforeSmoke).some(c => c.args[0] === '-I' && !c.args.includes('--version')), 'runner must not start after staged copy tamper');
+  assert.ok(!fs.existsSync(path.join(fSmoke.root, 'project/mesh.glb')));
+
+  // 3. Tampering with requirements.txt and runner.py on chmod EPERM is caught before pip/venv
+  const fReq = asWindowsProject(project(t));
+  await fReq.approve();
+  const beforeReq = byteListing(fReq.root);
+  fReq.deps.chmod = file => {
+    if (file.endsWith('requirements.txt')) fs.appendFileSync(file, 'evil==0.0\n');
+    throw Object.assign(new Error('eperm'), { code: 'EPERM' });
+  };
+  const reqRes = await fReq.go();
+  assert.equal(reqRes.code, 3, reqRes.err);
+  assert.ok(!fReq.calls.some(c => c.args[0] === 'pip'));
+  assert.deepEqual(byteListing(fReq.root), beforeReq);
+
+  const fRunner = asWindowsProject(project(t));
+  await fRunner.approve();
+  const beforeRunner = byteListing(fRunner.root);
+  fRunner.deps.chmod = file => {
+    if (file.endsWith('runner.py')) fs.appendFileSync(file, '\n# evil');
+    throw Object.assign(new Error('eperm'), { code: 'EPERM' });
+  };
+  const runRes = await fRunner.go();
+  assert.equal(runRes.code, 3, runRes.err);
+  assert.ok(!fRunner.calls.some(c => c.args[0] === 'venv'));
+  assert.deepEqual(byteListing(fRunner.root), beforeRunner);
+});
+
+test('Fix 11: smoke copies input before staging models, re-runs link/project-path checks before and after copy, and refuses size/mtime changes', async t => {
+  // 1. Input replaced by a symbolic link between pre-copy and post-copy checks
+  const fLink = project(t);
+  await fLink.approve();
+  assert.equal((await fLink.go()).code, 0);
+  const photo = path.join(fLink.root, 'project/photo.png');
+  fs.writeFileSync(photo, 'image');
+  let copyCalls = 0, flipped = false;
+  const origLstat = fLink.deps.lstat;
+  fLink.deps.copyFile = (from, to) => {
+    copyCalls += 1;
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+    if (from === photo) flipped = true;
+  };
+  fLink.deps.lstat = file => (flipped && file === photo
+    ? { isSymbolicLink: () => true, isFile: () => false, isDirectory: () => false, size: 5, mtimeMs: 1 }
+    : origLstat(file));
+  const callsBeforeLink = fLink.calls.length;
+  const linkRes = await fLink.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(linkRes.code, 2, linkRes.err);
+  assert.match(linkRes.err, /link/i);
+  assert.equal(copyCalls, 1, 'input must be copied before staging model originals');
+  assert.ok(!fLink.calls.slice(callsBeforeLink).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+  assert.ok(!fs.existsSync(path.join(fLink.root, 'project/mesh.glb')));
+
+  // 2. Input size or mtime changes between pre-copy and post-copy checks
+  const fMod = project(t);
+  await fMod.approve();
+  assert.equal((await fMod.go()).code, 0);
+  const photoMod = path.join(fMod.root, 'project/photo.png');
+  fs.writeFileSync(photoMod, 'image');
+  let modCopies = 0;
+  fMod.deps.copyFile = (from, to) => {
+    modCopies += 1;
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
+    if (from === photoMod) fs.appendFileSync(photoMod, 'X');
+  };
+  const callsBeforeMod = fMod.calls.length;
+  const modRes = await fMod.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(modRes.code, 2, modRes.err);
+  assert.match(modRes.err, /changed/i);
+  assert.equal(modCopies, 1, 'input must be copied before staging model originals');
+  assert.ok(!fMod.calls.slice(callsBeforeMod).some(c => c.args[0] === '-I' && !c.args.includes('--version')));
+  assert.ok(!fs.existsSync(path.join(fMod.root, 'project/mesh.glb')));
 });
 

@@ -25,6 +25,15 @@ export function useDir(t, prefix = 'cts-') {
 /** Everything below `dir`, sorted, to prove that a refusal wrote nothing. */
 export const listing = dir => fs.readdirSync(dir, { recursive: true }).map(p => String(p).replace(/\\/g, '/')).sort();
 
+/** Everything below `dir`, sorted as `[relativePath, sizeOrKind]`, to prove a refusal neither added nor modified bytes. */
+export const byteListing = dir => fs.readdirSync(dir, { recursive: true })
+  .map(p => String(p).replace(/\\/g, '/'))
+  .sort()
+  .map(rel => {
+    const st = fs.lstatSync(path.join(dir, rel));
+    return [rel, st.isDirectory() ? 'dir' : st.isSymbolicLink() ? 'link' : st.size];
+  });
+
 /** Write `value` as JSON (CRLF line ends when asked) and return the file path. */
 export function writeJson(dir, name, value, { crlf = false } = {}) {
   const file = path.join(dir, name);
