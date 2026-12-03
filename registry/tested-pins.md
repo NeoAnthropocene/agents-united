@@ -58,6 +58,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | pypi-3d-convert-requests | requests | 2.34.2 | candidate | Apache-2.0 (read from the PyPI JSON of 2.34.2: info.license Apache-2.0) | 2026-05-14 | 2026-11-30 | 2026-12-07 | registry/skills/creative-tech-triage/references/stacks/3d.json |
 | pypi-3d-convert-tqdm | tqdm | 4.70.1 | candidate | MPL-2.0 AND MIT (read from the PyPI JSON of 4.70.1: info.license MPL-2.0 AND MIT) | 2026-09-11 | 2026-11-30 | 2026-12-07 | registry/skills/creative-tech-triage/references/stacks/3d.json |
 | pypi-3d-convert-urllib3 | urllib3 | 2.8.0 | candidate | MIT (read from the PyPI JSON of 2.8.0: info.license_expression MIT) | 2026-09-15 | 2026-11-30 | 2026-12-07 | registry/skills/creative-tech-triage/references/stacks/3d.json |
+| pypi-3d-triposg-build-diso | diso | 0.1.4 | candidate | CC-BY-NC-4.0 (non-commercial; TripoSG is offered to personal projects only) | 2024-05-24 | 2026-12-03 | 2026-12-10 | registry/skills/creative-tech-triage/references/stacks/3d.json |
 
 ## hf-file
 
@@ -264,3 +265,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | registry/skills/native-motion-production/references/runtime.md | Its isolated tools were &#96;@ffmpeg-installer/win32-x64@4.1.0&#96; and &#96;@ffprobe-installer/win32-x64@5.1.0&#96; | Recorded proof dependencies of one Windows fixture, which the Skill says are not platform recommendations. |
 | registry/skills/creative-tech-triage/references/stacks/3d.json | "torchMin": "2.6.0" | D26 sets a minimum safe loading version. The package lock supplies the exact wheel pins. |
 | registry/skills/creative-tech-triage/references/stacks/3d.json | The maker pins numpy==1.22.3 | Explains why TripoSG requires Python 3.10 in requiresReason; the package lock supplies the exact wheel pins. |
+| registry/skills/creative-tech-triage/references/stacks/3d.json | "python": "3.10" | The Python minor version each package lock was resolved for; uv python find asks for that minor, and the lock itself pins every wheel by SHA-256. |
+| registry/skills/creative-tech-triage/references/stacks/3d.json | omegaconf==2.3.0 | Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it. |
+| registry/skills/creative-tech-triage/references/stacks/3d.md | omegaconf==2.3.0 | Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it. |
+| registry/skills/creative-tech-triage/references/3d.md | omegaconf==2.3.0 | Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it. |

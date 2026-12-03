@@ -8391,6 +8391,41 @@
       "status": "candidate"
     },
     {
+      "id": "pypi-3d-triposg-build-diso",
+      "kind": "pypi",
+      "name": "diso",
+      "source": "https://pypi.org/project/diso/0.1.4/",
+      "pin": {
+        "version": "0.1.4",
+        "publishedAt": "2024-05-24"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-4.0",
+        "note": "non-commercial; TripoSG is offered to personal projects only"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "\"version\": \"0.1.4\""
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://pypi.org/pypi/diso/0.1.4/json read 2026-12-03: one file, diso-0.1.4.tar.gz, 24153 bytes, sha256 2ada1c21b84f72fdcec6abc3c4e09200824a7cc9d5de9623a28052e8b1f22c95, uploaded 2024-05-24T19:26:52Z; the only locally built package of TripoSG",
+          "not downloaded, not built: no pilot yet"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-10",
+      "status": "candidate"
+    },
+    {
       "id": "hf-3d-triposr-config-yaml",
       "kind": "hf-file",
       "name": "stabilityai/TripoSR",
@@ -8923,6 +8958,26 @@
       "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
       "text": "The maker pins numpy==1.22.3",
       "reason": "Explains why TripoSG requires Python 3.10 in requiresReason; the package lock supplies the exact wheel pins."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "\"python\": \"3.10\"",
+      "reason": "The Python minor version each package lock was resolved for; uv python find asks for that minor, and the lock itself pins every wheel by SHA-256."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "omegaconf==2.3.0",
+      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.md",
+      "text": "omegaconf==2.3.0",
+      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/3d.md",
+      "text": "omegaconf==2.3.0",
+      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
     }
   ]
 }

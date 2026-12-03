@@ -11,22 +11,38 @@ import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
-test('shipped Python catalogue entries are fully hashed and held only for the package lock (SF3D also for open_clip)', () => {
+test('shipped Python catalogue entries are fully hashed; TripoSG is offered with its locks, TripoSR and SF3D stay held', () => {
   const stack = readJson(catalogue);
   assert.deepEqual(lib.validateStack(stack), []);
   for (const id of ['triposg', 'sf3d', 'triposr']) {
     const entry = stack.entries.find(e => e.id === '3d.a.' + id);
-    assert.equal(entry?.status, 'held');
-    assert.deepEqual(entry.python.requirements, {});
-    assert.deepEqual(entry.python.buildRequirements, {});
-    assert.match(entry.holdReason, /hash-pinned package lock .* is not written yet/);
-    assert.doesNotMatch(entry.holdReason, /Q5/);
+    if (id === 'triposg') {
+      assert.equal(entry.status, 'candidate');
+      assert.equal(entry.holdReason, undefined);
+      assert.deepEqual(Object.keys(entry.python.requirements), ['linux-x86_64-cu126', 'linux-x86_64-cu130', 'windows-x86_64-cu126', 'windows-x86_64-cu130']);
+      assert.deepEqual(Object.keys(entry.python.buildRequirements), Object.keys(entry.python.requirements));
+      for (const [key, lock] of Object.entries(entry.python.requirements)) {
+        const cu = key.split('-').pop();
+        assert.equal(lock.python, '3.10');
+        assert.equal(lock.index, 'https://download.pytorch.org/whl/' + cu);
+        const pick = n => lock.packages.find(p => p.name === n)?.version;
+        assert.equal(pick('torch'), '2.14.1+' + cu);
+        assert.equal(pick('numpy'), '1.22.3');
+        assert.ok(lock.packages.length >= 60 && lock.packages.every(p => p.sha256.length && p.sha256.every(h => /^[0-9a-f]{64}$/.test(h))), key);
+        assert.deepEqual(entry.python.buildRequirements[key].packages.map(p => p.name).sort(), ['packaging', 'setuptools', 'wheel']);
+      }
+    } else {
+      assert.equal(entry?.status, 'held');
+      assert.deepEqual(entry.python.requirements, {});
+      assert.deepEqual(entry.python.buildRequirements, {});
+    }
+    if (entry.holdReason) assert.doesNotMatch(entry.holdReason, /Q5/);
     const source = entry.python.build.source;
     const files = [...entry.packages.flatMap(p => p.files), ...entry.python.code.files, ...(source.kind === 'git' ? source.files : [source])];
     assert.deepEqual(files.filter(f => !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')).map(f => f.path), [], id);
   }
   const triposr = stack.entries.find(e => e.id === '3d.a.triposr');
-  assert.equal(triposr.holdReason, 'The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.');
+  assert.match(triposr.holdReason, /omegaconf==2.3.0.*antlr4-python3-runtime 4.9.3.*only as a source distribution/);
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
   assert.match(sf3d.holdReason, /uv_unwrapper \(11 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
