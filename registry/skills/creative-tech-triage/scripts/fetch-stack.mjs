@@ -10,7 +10,8 @@
  * array, a timeout). The script never passes or reads a token, never runs `hf auth login`, never installs uv, and refuses a
  * project path that is a link or outside the current folder. `--runtime` downloads the runtime build for this machine from the
  * GitHub release (the injected downloader), lists every member of the archive and refuses it whole when one could write outside
- * the build folder (a link, a special file, an absolute path, a `..` segment), then unpacks it with `tar` or `unzip`.
+ * the build folder (a link, a special file, an absolute path, a `..` segment), then unpacks it with `tar` or `unzip`. When a build
+ * or companion carries a pinned `listing`, the archive's listing digest, member count and link count must also match it before unpacking.
  * `--dry-run` prints the plan and touches nothing. A file already in the project that does not match the stack stops the run;
  * `--replace-mismatched` deletes it and downloads it again. The 20 GB go-ahead counts what the project already holds for the
  * modality (the manifest and the runtime markers) plus this run.
@@ -24,7 +25,7 @@
 import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
-  isInside, isText, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
+  isInside, isText, isValidDate, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
@@ -965,12 +966,13 @@ async function fetchRuntime(deps, projectAbs, { runtime, build }, { replace = fa
 
     // List before unpacking: one unsafe member refuses the whole archive, which is deleted; nothing is unpacked (finding 1).
     const listed = await lister(archive);
+    const pinMismatch = !listed?.error && item.listing ? listingMismatch(item.listing, listed?.members ?? []) : null;
     const through = listed?.error ? null : writesThroughExisting(deps, dir, listed?.members);
     const overFolder = listed?.error ? null : linkOverFolder(deps, dir, listed?.members);
     const existing = linksIn(deps, dir);
     const outside = linkInside(deps, dir);
     const problem = listed?.error ? `could not be listed (${listed.error})`
-      : existing.error ?? outside.error ?? through?.error ?? overFolder?.error
+      : pinMismatch ?? existing.error ?? outside.error ?? through?.error ?? overFolder?.error
         ?? archiveProblem(listed?.members, existing.links) ?? (through?.member ? `${cleanLabel(through.member)} would be written through a link already in the folder` : null)
           ?? (overFolder?.member ? `${cleanLabel(overFolder.member)} is a link over a folder already there` : null)
           ?? (outside.link ? `the folder holds a link that points outside it (${cleanLabel(outside.link)})` : null);
