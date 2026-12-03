@@ -29,7 +29,7 @@ test('shipped Python catalogue entries are fully hashed and held only for the pa
   assert.equal(triposr.holdReason, 'The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.');
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
-  assert.match(sf3d.holdReason, /uv_unwrapper \(10 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
+  assert.match(sf3d.holdReason, /uv_unwrapper \(11 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
   assert.equal(sf3d.python.build.package, 'texture_baker');
   assert.equal(sf3d.python.build.source.root, 'texture_baker');
   assert.ok(sf3d.python.build.source.files.every(f => f.path.startsWith('texture_baker/')));
