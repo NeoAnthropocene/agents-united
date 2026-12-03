@@ -44,6 +44,7 @@ const failed = (code, message) => ({ code, out: '', err: `${message}\n` });
 const ownerOf = repo => repo.split('/')[0];
 const posix = file => file.replace(/\\/g, '/');
 const unique = items => [...new Set(items)];
+const appleOnlyRuntime = runtime => Array.isArray(runtime?.builds) && runtime.builds.length > 0 && runtime.builds.every(b => b.os === 'macos' && b.arch === 'arm64');
 
 const HELP = `fetch-stack: download and verify the files of the picked option A entries.
 
@@ -71,20 +72,20 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
   const runtime = stack.runtimes.find(r => r.id === entry.runtime);
   if (packageId) {
     const pkg = entry.packages.find(p => p.id === packageId);
-    if (!pkg) return { error: `the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(packageId)}` };
+    if (!pkg) return { error: `the entry ${entry.label} has no package ${cleanLabel(packageId)}` };
     if (!machine) return { pkg, runtime, build: null, diskNeedBytes: 0 };
     const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) : fitPackage(machine, runtime, entry, pkg);
     if (fit.verdict === 'no-fit') {
       if (fit.reason === 'disk') return { error: `free disk is below the ${round2((packageBytes(pkg) * 1.2) / GIB)} GiB these files need` };
-      return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
+      return { error: `${entry.label} does not fit this computer (${fit.reason})` };
     }
-    if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
+    if (fit.verdict === 'unknown') return { error: `${entry.label}: memory is unknown` };
     return { pkg, runtime, build: fit.build, diskNeedBytes: 0 };
   }
   if (machine) {
     const fit = fitFor(stack.modality)(machine, runtime, entry, state);
-    if (fit.verdict === 'no-fit') return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
-    if (fit.verdict === 'unknown') return { error: `${cleanLabel(entry.id)}: memory is unknown` };
+    if (fit.verdict === 'no-fit') return { error: `${entry.label} does not fit this computer (${fit.reason})` };
+    if (fit.verdict === 'unknown') return { error: `${entry.label}: memory is unknown` };
     if (fit.pkg) {
       state.usedDiskBytes += fit.diskNeedBytes;
       if (fit.build) state.buildsCounted.add(fit.build.asset);
@@ -163,11 +164,11 @@ function readRecord(deps, projectAbs, modality) {
   const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
   if (linkErr) return { error: linkErr };
   const text = deps.readText(recFile);
-  if (text === null || text === undefined) return { error: 'D20: there is no project record yet (media/project.json); ask the A-D question first' };
+  if (text === null || text === undefined) return { error: 'there is no project record yet (media/project.json); ask the A-D question first' };
   let parsedRecord;
   try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
   const record = parsedRecord?.triage?.[modality];
-  if (!record || typeof record !== 'object') return { error: `D20: the project record has no triage.${modality} answer; ask the A-D question first` };
+  if (!record || typeof record !== 'object') return { error: `the project record has no triage.${modality} answer; ask the A-D question first` };
   return { record };
 }
 
@@ -235,17 +236,22 @@ export async function runCli(argv, deps) {
   const read = readRecord(deps, project.abs, stack.modality);
   if (read.error) return refuse(read.error);
   const { record } = read;
-  if (record.pick !== 'A') return refuse('D20: the recorded pick is not option A');
-  if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
+  if (record.pick !== 'A') return refuse('the recorded pick is not option A');
+  if (record.answeredBy !== 'user') return refuse('the recorded answer did not come from the user (a timeout is not consent)');
   const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
   for (const entry of entries) {
     // One acceptance per entry and licence name: an entry with several makers needs each of its licences accepted.
     for (const name of new Set(entryLicences(entry).map(l => l.licence.name))) {
       if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
-        return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
+        return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
-    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`D24: ${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
+    if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
+  }
+  for (const entry of entries) {
+    if (entry.alternative && record.route !== entry.runtime) {
+      return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+    }
   }
 
   let machine = null;
@@ -268,6 +274,9 @@ export async function runCli(argv, deps) {
   for (const entry of entries) {
     if (entry.runtime === 'comfyui' && !machine) return refuse('the ComfyUI route needs --sheet to check the NVIDIA card and installation');
     if (isLtxSdcpp(entry) && !machine) return refuse('the experimental LTX-2.5 route needs --sheet to check the device and memory');
+    if (appleOnlyRuntime(stack.runtimes.find(r => r.id === entry.runtime)) && !machine) {
+      return refuse(`${entry.label} runs only on Apple silicon and needs --sheet to check the device and memory`);
+    }
     if (!REPO_RE.test(String(entry.maker))) return refuse(`${entry.label}: entry.maker is not a valid owner/repo`);
     const priorConversion = entry.encoderConversion
       ? await matchingConversion(deps, project.abs, modelsDir, entry, entry.packages[0], held.convertedFiles)
@@ -285,7 +294,7 @@ export async function runCli(argv, deps) {
       const versionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
       return refuse(`needs a step: update ComfyUI (${versionState}): ${entry.minComfyuiReason}`);
     }
-    if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`D26: the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
+    if (!isAllowedPrecision(entry, chosen.pkg)) return refuse(`the package ${cleanLabel(chosen.pkg.id)} is below the Q4 floor and is never fetched`);
     if (opts.runtime && chosen.runtime.delivery !== 'user-managed') {
       if (!chosen.runtime || !chosen.build) return refuse('no runtime build exists for this computer');
       if (chosen.build.kind === 'pypi-wheel') return refuse('a PyPI wheel needs the separate project environment described on its runtime card');
@@ -295,9 +304,9 @@ export async function runCli(argv, deps) {
     for (const file of chosen.pkg.files) {
       if (!REPO_RE.test(String(file.repo))) return refuse(`${entry.label}: file.repo is not a valid owner/repo`);
       if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
-      if (isPickle(file.path)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
-      if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
-      if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
+      if (isPickle(file.path)) return refuse(`${cleanLabel(file.path)} is a pickle file and is never fetched`);
+      if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
+      if (!HEX40.test(String(file.revision))) return refuse(`${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file, target: fileTarget(modelsDir, entry, file) });
     }
     if (entry.encoderConversion) {
@@ -340,9 +349,9 @@ export async function runCli(argv, deps) {
   const adds = Math.max(0, runningTotal - held.bytes);
   if (runningTotal > LARGE_DOWNLOAD_BYTES && record.largeDownloadApproved !== true) {
     if (held.bytes > 0) {
-      return refuse(`O2: the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality} and this run adds ${round2(adds / 1e9)} GB, ${round2(runningTotal / 1e9)} GB in all, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
+      return refuse(`the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality} and this run adds ${round2(adds / 1e9)} GB, ${round2(runningTotal / 1e9)} GB in all, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
     }
-    return refuse(`O2: the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
+    return refuse(`the download is ${round2(totalBytes / 1e9)} GB, above 20 GB, and needs its own go-ahead (largeDownloadApproved)${budgetSource}`);
   }
 
   const conversionBytes = conversionPlans.reduce((sum, cp) => sum + cp.estimatedBytes, 0);
@@ -429,8 +438,8 @@ export async function runCli(argv, deps) {
       gatedCache.set(key, state);
     }
     if (state.gated === false) continue;
-    if (!isMakerRepo(file.repo, entry)) return refuse(`D23: ${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
-    if (record.hfLogin !== true) return refuse(`D24: ${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${gateNotice(entry)}${SIGN_IN}`);
+    if (!isMakerRepo(file.repo, entry)) return refuse(`${cleanLabel(file.repo)} is gated, and an allowed mirror must be ungated`);
+    if (record.hfLogin !== true) return refuse(`${cleanLabel(file.repo)} is gated and no sign-in is recorded. ${gateNotice(entry)}${SIGN_IN}`);
   }
 
   // A file already in the project that does not match the stack stops the run before anything is written (D23), unless the user

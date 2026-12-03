@@ -454,8 +454,6 @@
       ],
       "runtime": "mflux",
       "alternative": "Faster option on Apple silicon (heuristic)",
-      "status": "held",
-      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
       "maker": "Tongyi-MAI/Z-Image-Turbo",
       "makers": [
         "Tongyi-MAI/Z-Image-Turbo"
@@ -558,8 +556,6 @@
       ],
       "runtime": "mflux",
       "alternative": "Faster option on Apple silicon (heuristic)",
-      "status": "held",
-      "holdReason": "The files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission. mflux is held because there is no way to choose it in the A to D option flow and no mflux smoke command.",
       "maker": "black-forest-labs/FLUX.2-klein-4B",
       "makers": [
         "black-forest-labs/FLUX.2-klein-4B"

@@ -420,6 +420,10 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const picked = pickModels({ ...context, stack, recordedEncoderBytes });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
+  const defaultDescription = a.card.description;
+  const records = [];
+  const routeOptions = [];
+  const leadSentence = text => `${text.split('; ')[0].replace(/\.$/, '')}.`;
   for (const label of unique(alternatives.map(e => e.alternative))) {
     if (comfyAlternatives.some(e => e.alternative === label) && !picked.picks.some(p => p.runtime === 'comfyui')) continue;
     const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
@@ -427,6 +431,22 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     if (!picked.picks.length || !alternatePicks.picks.length) continue;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
+    const routeRuntimes = unique(alternatePicks.picks.map(p => p.runtime));
+    if (routeRuntimes.length === 1) {
+      records.push({ label, route: routeRuntimes[0], picks: alternate.picks });
+      routeOptions.push({ label, description: leadSentence(alternate.description) });
+    }
+  }
+  let askRoute = null;
+  if (records.length) {
+    a.card.alternatives = [...records];
+    askRoute = {
+      question: 'Option A can run in more than one way on this computer. Which way should it use?',
+      options: [
+        { label: 'Default', description: leadSentence(defaultDescription) },
+        ...routeOptions,
+      ],
+    };
   }
   const b = cardB({ stack, needs, connected, balances, today });
   const cResult = cardC({ stack, needs, catalog });
@@ -477,6 +497,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     notes,
     askUs: picked.askUs,
     askUser,
+    ...(askRoute ? { askRoute } : {}),
   };
 }
 
@@ -492,6 +513,16 @@ export function renderOptions(result) {
   if (result.notes.length) lines.push('', 'Notes:', ...result.notes.map(n => `- ${n}`));
   if (result.askUs) lines.push('', 'Ask the USA question before relying on this list.');
   if (result.askUser) lines.push('', '```ask-user', JSON.stringify(result.askUser, null, 2), '```');
+  if (result.askRoute) {
+    const routes = result.options.find(o => o.letter === 'A')?.alternatives ?? [];
+    lines.push(
+      '',
+      `Ask only after the user picks A, before the licence step. Record route: ${routes.map(r => `"${r.route}" for ${r.label}`).join(', ')}; Default records nothing.`,
+      '```ask-user',
+      JSON.stringify(result.askRoute, null, 2),
+      '```',
+    );
+  }
   return `${lines.join('\n')}\n`;
 }
 
