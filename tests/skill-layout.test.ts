@@ -97,6 +97,57 @@ describe('the layout checker', () => {
   });
 });
 
+describe('reference indexes', () => {
+  const index = 'references/models/index.md';
+  const pointer = 'See `references/models/index.md`.';
+
+  function checkIndex(contents: string, body = pointer, indexPath = index): string[] {
+    const root = tmpSkill({
+      'SKILL.md': `${FM()}\n${body}\n`,
+      [indexPath]: contents,
+      'references/models/first.md': 'x',
+      'references/models/second.md': 'x',
+      'evals/evals.json': EVALS,
+    });
+    return checkSkillLayout(root, 'demo');
+  }
+
+  const cards = '- [First](first.md)\n- `second.md`';
+
+  it('accepts same-folder files named only in the index', () => {
+    expect(checkIndex(cards)).toEqual([]);
+  });
+
+  it('requires every sibling file in the index even when SKILL.md names it directly', () => {
+    expect(checkIndex('- [First](first.md)', `${pointer} See references/models/second.md.`).join('\n'))
+      .toContain('second.md is not referenced from references/models/index.md');
+  });
+
+  it('rejects a named file that does not exist', () => {
+    expect(checkIndex(`${cards}\n- [Missing](missing.md)`).join('\n'))
+      .toContain('references/models/index.md names missing.md which does not exist');
+  });
+
+  it.each(['sub/x.md', '../x.md', '/x.md', 'C:\\x.md', './first.md'])('rejects the index path %s', target => {
+    expect(checkIndex(`${cards}\n- [Invalid](${target})`).join('\n'))
+      .toContain(`references/models/index.md names ${target}, which must be a plain file name`);
+  });
+
+  it.each(['# Demo', 'See references/models/index.md.bak.'])('gives no exemption without naming the index path (%s)', body => {
+    expect(checkIndex(cards, body).join('\n')).toContain('references/models/first.md is not referenced from SKILL.md');
+  });
+
+  it('only recognizes index.md', () => {
+    const other = 'references/models/contents.md';
+    expect(checkIndex(cards, `See ${other}.`, other).join('\n'))
+      .toContain('references/models/first.md is not referenced from SKILL.md');
+  });
+
+  it('still enforces the SKILL.md character limit with an index', () => {
+    expect(checkIndex(cards, `${pointer}\n${'x'.repeat(6000)}`).join('\n')).toContain('characters (max 6000)');
+  });
+});
+
 describe('the list of laid-out skills', () => {
   it('is one empty marker file per skill, sorted, and ignores dot files and folders', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'laid-out-'));

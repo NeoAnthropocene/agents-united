@@ -19,6 +19,7 @@ const SKILL = 'generative-media-prompting';
 const SKILLS = path.resolve('registry/skills');
 const DIR = path.join(SKILLS, SKILL);
 const REFS = path.join(DIR, 'references');
+const MODEL_INDEX = 'references/models/index.md';
 const SCRIPT = path.join(DIR, 'scripts', 'check-params.mjs');
 const RUNTIME_TAG = 'master-1117-0d71f96';
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -70,14 +71,18 @@ describe('generative-media-prompting: shape', () => {
   it('has the five references, the hosted pointer, all sixteen mode files, the eight cards of D48 and the PRM-2 cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
     expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
-    expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(Object.keys(CARDS).map(card => `${card}.md`).sort());
+    expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(['index.md', ...Object.keys(CARDS).map(card => `${card}.md`)].sort());
   });
 
-  it('routes from SKILL.md to every reference, mode and card folder, and to the triage Skill and the hosted recipes', () => {
+  it('routes from SKILL.md to the model index, modes, triage Skill and hosted recipes', () => {
     const skill = read(path.join(DIR, 'SKILL.md'));
     for (const file of REFERENCES) expect(skill, file).toContain(`references/${file}`);
     expect(skill).toContain('references/modes/');
-    expect(skill).toContain('references/models/');
+    expect(skill).toContain(MODEL_INDEX);
+    expect(skill).toMatch(/^1\. \*\*Card\.\*\* .*references\/models\/index\.md/m);
+    const listed = [...read(path.join(DIR, MODEL_INDEX)).matchAll(/\]\(([^)]+)\)/g)].map(link => link[1]);
+    const cards = fs.readdirSync(path.join(REFS, 'models')).filter(file => file !== 'index.md');
+    expect(listed.sort()).toEqual(cards.sort());
     expect(skill).toContain('scripts/check-params.mjs');
     expect(skill).toContain('creative-tech-triage');
     const hosted = read(path.join(REFS, 'hosted.md'));
@@ -107,11 +112,11 @@ describe('generative-media-prompting: shape', () => {
 
   it('cites, outside the model cards, only the pinned runtime, its recipe copies, or a maker source a card already reads first-hand', () => {
     const cardUrls = new Set<string>();
-    for (const card of fs.readdirSync(path.join(REFS, 'models'))) {
-      for (const match of read(path.join(REFS, 'models', card)).matchAll(/https:\/\/[^\s,)]+/g)) cardUrls.add(match[0]);
+    for (const card of Object.keys(CARDS)) {
+      for (const match of read(path.join(REFS, 'models', `${card}.md`)).matchAll(/https:\/\/[^\s,)]+/g)) cardUrls.add(match[0]);
     }
     const pinned = /^https:\/\/(raw\.githubusercontent\.com|github\.com)\/leejet\/stable-diffusion\.cpp\/(blob\/|tree\/)?0d71f963af9c94941f4a67e8ea145935651dd756\//;
-    const others = [...REFERENCES.map(file => path.join(REFS, file)), ...MODES.map(mode => path.join(REFS, 'modes', `${mode}.md`))];
+    const others = [path.join(DIR, MODEL_INDEX), ...REFERENCES.map(file => path.join(REFS, file)), ...MODES.map(mode => path.join(REFS, 'modes', `${mode}.md`))];
     for (const file of others) {
       for (const match of read(file).matchAll(/https:\/\/[^\s,)]+/g)) {
         const url = match[0];

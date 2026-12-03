@@ -43,7 +43,7 @@ export const KNOWN_KEYS = new Set([
 /**
  * What a skill folder may hold beside SKILL.md: `examples/` (worked examples), `references/` (read when a step calls for them),
  * `assets/` (templates and lookup files a role copies or fills in; the official skills guide, https://claude.com/docs/skills/how-to.md,
- * names the folder) and `scripts/` (run, not read). Each file is mentioned in SKILL.md at the step that needs it.
+ * names the folder) and `scripts/` (run, not read). Files are mentioned in SKILL.md or in a named reference index.
  */
 const SUPPORT_DIRS = ['examples', 'references', 'assets', 'scripts'];
 
@@ -83,6 +83,25 @@ export function supportLinkTargets(body: string): string[] {
 
 /** True when a link target holds a `..` segment, written with either separator: such a target is never looked up. */
 const hasParentSegment = (target: string): boolean => target.split(/[\\/]/).some(part => part === '..');
+
+function checkReferenceIndex(dir: string, name: string, index: string, siblings: string[]): string[] {
+  const errors: string[] = [];
+  const text = fs.readFileSync(path.join(dir, index), 'utf8');
+  const targets = new Set([...text.matchAll(/\[[^\]\r\n]*\]\(([^)\r\n]*)\)|`([^`\r\n]+)`/g)]
+    .map(match => (match[1] ?? match[2]!).trim()));
+  const files = new Set(['index.md', ...siblings]);
+  for (const target of targets) {
+    if (!target || target === '.' || target === '..' || /[/:\\]/.test(target)) {
+      errors.push(`${name}: ${index} names ${target}, which must be a plain file name`);
+    } else if (!files.has(target)) {
+      errors.push(`${name}: ${index} names ${target} which does not exist`);
+    }
+  }
+  for (const file of siblings) {
+    if (!targets.has(file)) errors.push(`${name}: ${file} is not referenced from ${index}`);
+  }
+  return errors;
+}
 
 /** Every markdown file of the skill folder except SKILL.md and the maintainer-only evals. */
 export function supportingText(skillDir: string, options: { excludeTopLevelNotices?: boolean } = {}): string {
@@ -152,8 +171,16 @@ export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof
   if (/(^|\s)!`|^```!/m.test(body)) errors.push(`${name}: no "!" command injection in SKILL.md: a role without a shell would abort the skill`);
 
   const files = walk(dir).filter(f => SUPPORT_DIRS.some(d => f.startsWith(`${d}/`)));
+  const mentions = new Set(body.split(/[\s()[\]`<>"',;!?*]+/).map(word => word.replace(/[.:]$/, '')));
+  const indexedFiles = new Set<string>();
+  for (const index of files.filter(f => /^references\/.+\/index\.md$/.test(f) && mentions.has(f))) {
+    const folder = path.posix.dirname(index);
+    const siblings = files.filter(f => f !== index && path.posix.dirname(f) === folder);
+    errors.push(...checkReferenceIndex(dir, name, index, siblings.map(f => path.posix.basename(f))));
+    for (const sibling of siblings) indexedFiles.add(sibling);
+  }
   for (const f of files) {
-    if (!body.includes(f)) errors.push(`${name}: ${f} is not referenced from SKILL.md (say what it holds and when to load it)`);
+    if (!indexedFiles.has(f) && !body.includes(f)) errors.push(`${name}: ${f} is not referenced from SKILL.md (say what it holds and when to load it)`);
   }
   for (const target of supportLinkTargets(body)) {
     // A target with a `..` segment is not looked up at all: what it names depends on how it is resolved, and may be outside the folder.
