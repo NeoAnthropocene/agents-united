@@ -256,6 +256,54 @@ const MODELS = Object.freeze({
     requiresSourceRef: true,
     layerCountFlag: true,
   }),
+
+  // PRM-2 batch 3. Card: references/models/sd-turbo.md (sources there, read 2026-12-03).
+  // Maker card (stabilityai/sd-turbo README): guidance disabled (negative prompt unused), 1 to 4 steps, preferably 512x512.
+  // Pinned recipe sd-turbo.json: size_multiple 64, cfg_scale 1, steps 1, 512x512.
+  'sd-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: 64,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['512x512']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    sampling: Object.freeze({ stepsMax: 4, cfg: 1, severity: 'warn' }),
+  }),
+
+  // Card: references/models/sdxl-turbo.md (sources there, read 2026-12-03).
+  // Maker card (stabilityai/sdxl-turbo README): guidance disabled (negative prompt unused), 1 to 4 steps, preferably 512x512.
+  // Pinned recipe sdxl-turbo.json: size_multiple 64, cfg_scale 1, steps 1, 512x512.
+  'sdxl-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: 64,
+    sizeMultipleSeverity: 'block',
+    buckets: Object.freeze(['512x512']),
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    sampling: Object.freeze({ stepsMax: 4, cfg: 1, severity: 'warn' }),
+  }),
+
+  // Card: references/models/sdxs.md (sources there, read 2026-12-03).
+  // Maker card (IDKiro/sdxs-512-dreamshaper README): 1 inference step, guidance_scale 0 (negative prompt unused), no size statement.
+  // Runtime doc (docs/models/distilled_sd.md): --steps 1 and --cfg-scale 1 are mandatory. Pinned recipe sdxs.json: size_multiple 64.
+  sdxs: Object.freeze({
+    video: false,
+    ignoresNegative: true,
+    sizeMultiple: 64,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    sampling: Object.freeze({ steps: 1, cfg: 1, severity: 'block' }),
+  }),
 });
 
 function usageError(message) {
@@ -586,6 +634,67 @@ function checkFrames(spec, parsed, block, warn) {
   }
 }
 
+function checkSampling(spec, parsed, block, warn) {
+  const sampling = spec.sampling;
+  if (!sampling) return;
+  const isBlock = sampling.severity === 'block';
+  const target = isBlock ? block : warn;
+
+  if (!parsed.missingKeys.has('steps')) {
+    if (sampling.steps !== undefined) {
+      if (parsed.steps === undefined) {
+        target.push({
+          rule: 'steps-fixed',
+          message: `The runtime doc states --steps ${sampling.steps} is mandatory for this model; omitting --steps runs the runtime default of 20 steps.`,
+        });
+      } else {
+        const stepsNum = parsePositiveInt(parsed.steps);
+        if (stepsNum !== null && stepsNum !== sampling.steps) {
+          target.push({
+            rule: 'steps-fixed',
+            message: `The runtime doc states --steps ${sampling.steps} is mandatory for this model (got --steps ${parsed.steps}).`,
+          });
+        }
+      }
+    } else if (sampling.stepsMax !== undefined) {
+      if (parsed.steps === undefined) {
+        target.push({
+          rule: 'steps-unusual',
+          message: `The maker states sampling in 1 to ${sampling.stepsMax} steps; omitting --steps runs the runtime default of 20 steps.`,
+        });
+      } else {
+        const stepsNum = parsePositiveInt(parsed.steps);
+        if (stepsNum !== null && stepsNum > sampling.stepsMax) {
+          target.push({
+            rule: 'steps-unusual',
+            message: `The maker states sampling in 1 to ${sampling.stepsMax} steps (got --steps ${parsed.steps}).`,
+          });
+        }
+      }
+    }
+  }
+
+  if (sampling.cfg !== undefined && !parsed.missingKeys.has('cfgScale')) {
+    const cfgNum = parsed.cfgScale !== undefined && parsed.cfgScale.trim() !== ''
+      ? Number(parsed.cfgScale)
+      : null;
+    const cfgOk = cfgNum !== null && Number.isFinite(cfgNum) && cfgNum === sampling.cfg;
+    if (!cfgOk) {
+      const rule = isBlock ? 'cfg-fixed' : 'cfg-unusual';
+      const reason = isBlock
+        ? `The runtime doc states --cfg-scale ${sampling.cfg} is mandatory for this model`
+        : `The maker disables guidance and the pinned recipe sets --cfg-scale ${sampling.cfg}`;
+      const detail = parsed.cfgScale === undefined
+        ? 'omitting --cfg-scale runs the runtime default of cfg 7.0'
+        : `got --cfg-scale ${parsed.cfgScale}`;
+      target.push({
+        rule,
+        message: `${reason} (${detail}).`,
+      });
+    }
+  }
+}
+
 function checkRequiredModelArgs(spec, parsed, block) {
   if (spec.requiredModelArgs.length === 0) return;
   const entries = new Map();
@@ -756,6 +865,7 @@ function main(argv) {
   checkQwenInputs(spec, parsed, block);
   const hasSizeMultipleError = checkSizeMultiple(spec, parsed, block, warn);
   checkFrames(spec, parsed, block, warn);
+  checkSampling(spec, parsed, block, warn);
   checkRequiredModelArgs(spec, parsed, block);
   checkWanPair(spec, parsed, block);
   checkVideoAndInputs(spec, mode, parsed, block);

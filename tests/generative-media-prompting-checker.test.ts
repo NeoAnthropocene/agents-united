@@ -470,6 +470,9 @@ const RECIPE_TO_CARD: Record<string, { card: string; mode?: string; extra: strin
   },
   // Checker id for the TI2V-5B section of the wan22-a14b card (the VID-1 stack's promptGuide target).
   'wan22-ti2v-5b': { card: 'wan22-ti2v-5b', mode: 't2v', extra: ['--diffusion-model', 'wan2.2_ti2v_5B.gguf', '--t5xxl', 'umt5.gguf', '--vae', 'wan2.2_vae.safetensors'] },
+  'sd-turbo': { card: 'sd-turbo', extra: [] },
+  'sdxl-turbo': { card: 'sdxl-turbo', extra: [] },
+  sdxs: { card: 'sdxs', extra: [] },
 };
 
 function recipeArgs(recipe: Recipe, override: { width?: number; frames?: number } = {}): string[] {
@@ -817,5 +820,97 @@ describe('check-params.mjs on the Qwen-Image 2.1 and Layered required inputs (PR
       expect(r.block).toEqual([]);
       expect(r.warn).toEqual(['size-unusual']);
     });
+  });
+});
+
+describe('check-params.mjs on SD-Turbo, SDXL-Turbo and SDXS (PRM-2 batch 3)', () => {
+  const loadRecipe = (id: string): Recipe => JSON.parse(fs.readFileSync(path.join(RECIPES, `${id}.json`), 'utf8')) as Recipe;
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('accepts %s recipe defaults with no block and no warning', id => {
+    const result = checkModel(id, recipeArgs(loadRecipe(id)));
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toEqual([]);
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('warns negative-ignored on %s without blocking', id => {
+    const result = checkModel(id, [...recipeArgs(loadRecipe(id)), '-n', 'blurry']);
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.block, result.stdout).toEqual([]);
+    expect(result.warn, result.stdout).toContain('negative-ignored');
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo', 'sdxs'])('blocks size-multiple for -W 512 -H 520 on %s', id => {
+    const result = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '520', '--steps', '1', '--cfg-scale', '1']);
+    expect(result.status, result.stdout).toBe(1);
+    expect(result.block, result.stdout).toContain('size-multiple');
+  });
+
+  it('warns size-unusual for 768x768 on the two Turbo ids and gives no warning on sdxs', () => {
+    for (const id of ['sd-turbo', 'sdxl-turbo']) {
+      const result = checkModel(id, ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+      expect(result.status, `${id} ${result.stdout}`).toBe(0);
+      expect(result.block, `${id} ${result.stdout}`).toEqual([]);
+      expect(result.warn, `${id} ${result.stdout}`).toEqual(['size-unusual']);
+    }
+    const sdxs = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '768', '-H', '768', '--steps', '1', '--cfg-scale', '1']);
+    expect(sdxs.status, sdxs.stdout).toBe(0);
+    expect(sdxs.block, sdxs.stdout).toEqual([]);
+    expect(sdxs.warn, sdxs.stdout).toEqual([]);
+  });
+
+  it('blocks mandatory steps and cfg on sdxs when omitted or not 1', () => {
+    const noSteps = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '1']);
+    expect(noSteps.status).toBe(1);
+    expect(noSteps.block).toContain('steps-fixed');
+    expect(noSteps.parsed?.block.find(item => item.rule === 'steps-fixed')?.message).toMatch(/20 steps/);
+
+    const fourSteps = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '4', '--cfg-scale', '1']);
+    expect(fourSteps.status).toBe(1);
+    expect(fourSteps.block).toContain('steps-fixed');
+
+    const cfgSeven = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7']);
+    expect(cfgSeven.status).toBe(1);
+    expect(cfgSeven.block).toContain('cfg-fixed');
+
+    const noCfg = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1']);
+    expect(noCfg.status).toBe(1);
+    expect(noCfg.block).toContain('cfg-fixed');
+    // The runtime default is named only when the flag is left out.
+    expect(noCfg.parsed?.block.find(item => item.rule === 'cfg-fixed')?.message).toMatch(/7\.0/);
+  });
+
+  it.each(['sd-turbo', 'sdxl-turbo'])('warns on %s for steps above 4 or omitted, and for cfg not 1 or omitted, while accepting 4 steps at cfg 1', id => {
+    const ok = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '4', '--cfg-scale', '1']);
+    expect(ok.status, ok.stdout).toBe(0);
+    expect(ok.block, ok.stdout).toEqual([]);
+    expect(ok.warn, ok.stdout).toEqual([]);
+
+    const eightSteps = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '8', '--cfg-scale', '1']);
+    expect(eightSteps.status, eightSteps.stdout).toBe(0);
+    expect(eightSteps.block, eightSteps.stdout).toEqual([]);
+    expect(eightSteps.warn, eightSteps.stdout).toEqual(['steps-unusual']);
+
+    const missingSteps = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '1']);
+    expect(missingSteps.status, missingSteps.stdout).toBe(0);
+    expect(missingSteps.warn, missingSteps.stdout).toEqual(['steps-unusual']);
+    expect(missingSteps.parsed?.warn.find(item => item.rule === 'steps-unusual')?.message).toMatch(/20 steps/);
+
+    const missingCfg = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1']);
+    expect(missingCfg.status, missingCfg.stdout).toBe(0);
+    expect(missingCfg.block, missingCfg.stdout).toEqual([]);
+    expect(missingCfg.warn, missingCfg.stdout).toEqual(['cfg-unusual']);
+    expect(missingCfg.parsed?.warn.find(item => item.rule === 'cfg-unusual')?.message).toMatch(/7\.0/);
+
+    const cfgSeven = checkModel(id, ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '7']);
+    expect(cfgSeven.status, cfgSeven.stdout).toBe(0);
+    expect(cfgSeven.warn, cfgSeven.stdout).toEqual(['cfg-unusual']);
+  });
+
+  it('leaves existing models without sampling rules unchanged when --steps and --cfg-scale are omitted', () => {
+    const sdxl = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024']);
+    expect(sdxl.status).toBe(0);
+    expect(sdxl.block).toEqual([]);
+    expect(sdxl.warn).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 # Image-to-image (`i2i`)
 
 Use when: reworking an existing image by adding noise and denoising toward a new target description. For targeted instruction edits on `flux2-klein-4b` or `qwen-image-edit`, use [edit-single](edit-single.md) instead.
-Cards that support it: [sdxl](../models/sdxl.md), [z-image-turbo](../models/z-image-turbo.md), [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image](../models/qwen-image.md).
+Cards that support it: [sdxl](../models/sdxl.md), [z-image-turbo](../models/z-image-turbo.md), [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image](../models/qwen-image.md), [sd-turbo](../models/sd-turbo.md), [sdxl-turbo](../models/sdxl-turbo.md).
 
 ## How to phrase it
 - Describe the whole target image as it should look after denoising, matching the model's prompt family (see the model's card).

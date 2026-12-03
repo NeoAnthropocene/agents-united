@@ -29,6 +29,9 @@ Map `image-creation`'s placement ratios (`feed` 4:5, `story` 9:16, `banner` 16:9
 | `longcat-image` | image | See the Numbers table of `models/longcat-image.md` |
 | `qwen-image-21` | image | See the Numbers table of `models/qwen-image-21.md` |
 | `qwen-image-layered` | image | See the Numbers table of `models/qwen-image-layered.md` |
+| `sd-turbo` | image | See the Numbers table of `models/sd-turbo.md` |
+| `sdxl-turbo` | image | See the Numbers table of `models/sdxl-turbo.md` |
+| `sdxs` | image | See the Numbers table of `models/sdxs.md` |
 
 ## Sources
 

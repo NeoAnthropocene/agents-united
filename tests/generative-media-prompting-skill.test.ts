@@ -45,6 +45,10 @@ const CARDS: Record<string, string> = {
   'longcat-image': 'LongCat-Image',
   'qwen-image-21': 'Qwen-Image 2.1',
   'qwen-image-layered': 'Qwen-Image-Layered',
+  // PRM-2 batch 3: distilled single/few-step CLIP models without negative prompts.
+  'sd-turbo': 'SD-Turbo',
+  'sdxl-turbo': 'SDXL-Turbo',
+  sdxs: 'SDXS',
 };
 
 function section(text: string, heading: string): string {
@@ -200,6 +204,19 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     ['qwen-image-layered', 'Sampler', 'qwen-image-layered', 'sampling_method'],
     ['qwen-image-layered', 'Flow shift', 'qwen-image-layered', 'flow_shift'],
     ['qwen-image-layered', 'Width and height', 'qwen-image-layered', 'size'],
+    ['sd-turbo', 'Steps', 'sd-turbo', 'steps'],
+    ['sd-turbo', 'CFG scale', 'sd-turbo', 'cfg_scale'],
+    ['sd-turbo', 'Sampler', 'sd-turbo', 'sampling_method'],
+    ['sd-turbo', 'Size multiple', 'sd-turbo', 'size_multiple'],
+    ['sd-turbo', 'Default size in recipe', 'sd-turbo', 'size'],
+    ['sdxl-turbo', 'Steps', 'sdxl-turbo', 'steps'],
+    ['sdxl-turbo', 'CFG scale', 'sdxl-turbo', 'cfg_scale'],
+    ['sdxl-turbo', 'Size multiple', 'sdxl-turbo', 'size_multiple'],
+    ['sdxl-turbo', 'Default size in recipe', 'sdxl-turbo', 'size'],
+    ['sdxs', 'Steps', 'sdxs', 'steps'],
+    ['sdxs', 'CFG scale', 'sdxs', 'cfg_scale'],
+    ['sdxs', 'Size multiple', 'sdxs', 'size_multiple'],
+    ['sdxs', 'Default size in recipe', 'sdxs', 'size'],
   ];
   it('the Wan 2.2 card, the VID-1 promptGuide target, has a TI2V-5B section that names its checker id', () => {
     const card = read(path.join(REFS, 'models', 'wan22-a14b.md'));
