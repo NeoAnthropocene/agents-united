@@ -907,6 +907,25 @@ describe('check-params.mjs on SD-Turbo, SDXL-Turbo and SDXS (PRM-2 batch 3)', ()
     expect(cfgSeven.warn, cfgSeven.stdout).toEqual(['cfg-unusual']);
   });
 
+  // Copilot review of batch 3: a flag after --cfg-scale is a missing value, not the cfg value.
+  it('reports --cfg-scale followed by another flag as a missing value, and still reads a negative cfg as a value', () => {
+    const missing = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--cfg-scale', '--steps', '1']);
+    expect(missing.status).toBe(1);
+    expect(missing.block).toEqual(['missing-value']);
+    const negative = checkModel('sdxs', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '-1']);
+    expect(negative.block).toEqual(['cfg-fixed']);
+  });
+
+  // Declined review finding: the maker's steps-times-strength floor is the Diffusers pipeline's. The pinned runtime keeps
+  // min(floor(steps * strength) + 1, steps) steps (src/api/templates/image_helpers.dgl), so it never runs zero steps and the checker states no rule.
+  it.each(['sd-turbo', 'sdxl-turbo'])('raises nothing on %s image-to-image at a low steps-times-strength (the runtime still runs a step)', id => {
+    const low = checkModel(id, ['-p', 'a lighthouse', '-i', 'in.png', '-W', '512', '-H', '512', '--steps', '1', '--strength', '0.5', '--cfg-scale', '1'], 'i2i');
+    expect(low.status, low.stdout).toBe(0);
+    expect(low.parsed?.mode).toBe('i2i');
+    expect(low.block).toEqual([]);
+    expect(low.warn).toEqual([]);
+  });
+
   it('leaves existing models without sampling rules unchanged when --steps and --cfg-scale are omitted', () => {
     const sdxl = checkModel('sdxl', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024']);
     expect(sdxl.status).toBe(0);

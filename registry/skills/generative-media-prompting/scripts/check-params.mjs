@@ -375,7 +375,8 @@ const SINGLE_VALUE_FLAGS = new Map([
   ['--high-noise-diffusion-model', 'highNoiseDiffusionModel'],
 ]);
 
-const NUMERIC_VALUE_KEYS = new Set(['width', 'height', 'videoFrames', 'fps', 'steps']);
+// cfgScale is here so a following flag is reported as a missing value, not read as the value (Copilot review of PRM-2 batch 3); it is not a whole-number field.
+const NUMERIC_VALUE_KEYS = new Set(['width', 'height', 'videoFrames', 'fps', 'steps', 'cfgScale']);
 
 const NUMERIC_FIELDS = Object.freeze([
   Object.freeze({ key: 'width', label: '-W/--width' }),
