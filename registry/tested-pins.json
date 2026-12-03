@@ -8125,7 +8125,8 @@
         "by": "Catalog review",
         "method": "upstream-evidence",
         "evidence": [
-          "Owner listing read 2026-12-03. No download or pilot."
+          "Owner listing read 2026-12-03. No download or pilot.",
+          "Every listed file read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256 (in the stack); nothing executed or parsed. 36 files, 15685441 bytes; size and git blob id matched the GitHub tree at the commit: load/tets/160_tets.npz aba9d5d874a72434414bb82a7bc888af51503e5b, sf3d/models/camera.py 7fed714f9a14276d0baec8349797dea92841152d, sf3d/models/global_estimator/multi_head_estimator.py c736d4e261a8e6fb403ab1a64886538edb31e4d7, sf3d/models/image_estimator/clip_based_estimator.py e267c7c7be25cbee73b0655777f7e84dd3992fa7, sf3d/models/isosurface.py aad0d345cabef10f6f0613767fad789943368dd2, sf3d/models/mesh.py 6b56cc2f054cbeaa0966c890c31a3839a3f1e206, sf3d/models/network.py 3726b764a19c3c7aa2055cbdddb87a7626f7aed3, sf3d/models/tokenizers/dinov2.py d3b1c34cacfe52675ac04dc778c9cc5a774192a2, sf3d/models/tokenizers/image.py 73dff311158c2932b1f0cf69a34c1dedfaddb374, sf3d/models/tokenizers/triplane.py 2b7ea4856e57d5864797752acd569b7feffbd8a9, sf3d/models/transformers/attention.py dc3e82e070aaefe7bde1fbc4b724025f078230d5, sf3d/models/transformers/backbone.py e96d3446ba159d7d2093ab68ad98084fa7f2b1cc, sf3d/models/utils.py fb20381c99a2cad94c3ed63cc49f53139f2fd713, sf3d/system.py 1ed146cc46c19d24b3166fa7e2a27b6c79a0f9a2, sf3d/utils.py 05716828a91906ef7943969e375a38d934fe9d5c, texture_baker/README.md d7bde117fd1ecd30e193163b50fb825b64f66590, texture_baker/requirements.txt af3149eb479c47955cf0d40d253890baa18d2f54, texture_baker/setup.py d0fbf096096d2e0838a19491859fbb134e249515, texture_baker/texture_baker/__init__.py b6173e6901823c2a00ca4e48b11e9649df977d53, texture_baker/texture_baker/baker.py 61e4425a2d18d7aece86e5f12199754aeb4d5bb0, texture_baker/texture_baker/csrc/baker.cpp f92766489d4e25b4df76bfd1516b502c2e179aaa, texture_baker/texture_baker/csrc/baker.h ecb9b0d2ad016cbbbc328b5e5268526208e5fe7e, texture_baker/texture_baker/csrc/baker_kernel.cu e9872c9ccb6e475cd70e5a9e02242f6215c98418, texture_baker/texture_baker/csrc/baker_kernel.metal dff0a9413d5bfa6e6d03f3c2deec3890c1818bb5, texture_baker/texture_baker/csrc/baker_kernel.mm ee406a215cba22ae578f04a9721fb66641a0430f, uv_unwrapper/README.md e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, uv_unwrapper/requirements.txt af3149eb479c47955cf0d40d253890baa18d2f54, uv_unwrapper/setup.py 7e2dc686d541760b5c16da0d88251e0392026c19, uv_unwrapper/uv_unwrapper/__init__.py f56e161df5d9e5658fe6d87ccf207b9874e94481, uv_unwrapper/uv_unwrapper/csrc/bvh.cpp 25468f38740ce36e9343d13a311eada63a211e56, uv_unwrapper/uv_unwrapper/csrc/bvh.h 91f48f4f735ff7f260e6023044f44137efdcc568, uv_unwrapper/uv_unwrapper/csrc/common.h 5b6adb02af038acb68d2de5279e2c3b299b9d69e, uv_unwrapper/uv_unwrapper/csrc/intersect.cpp 8d54b2c7f04cb38d79cf1d091393e02f7459fcad, uv_unwrapper/uv_unwrapper/csrc/intersect.h 9ecfe80555592fb56449854aa9a937059c708c7a, uv_unwrapper/uv_unwrapper/csrc/unwrapper.cpp e76bd62b116caaf2512c67e483772a17b8e44c60, uv_unwrapper/uv_unwrapper/unwrap.py 6586564496de13aa7f8055e32b5c9cded89e9212."
         ]
       },
       "policy": {
@@ -8196,7 +8197,8 @@
         "by": "Catalog review",
         "method": "upstream-evidence",
         "evidence": [
-          "Owner listing read 2026-12-03. No download or pilot."
+          "Owner listing read 2026-12-03. No download or pilot.",
+          "Every listed file read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256 (in the stack); nothing executed or parsed. 11 files, 90447 bytes; size and git blob id matched the GitHub tree at the commit: tsr/bake_texture.py 642a4242e7952999e3a329d9a3fc7995dd3f86b0, tsr/models/isosurface.py 076321b81f573ab95a6c7d5328f6366e0f33c38e, tsr/models/nerf_renderer.py 0cf3ab6e31f79c3af8e75384f48c0e874621c2b8, tsr/models/network_utils.py 470c92b9a99901e93dee2b98e80eea53cfdf3f9d, tsr/models/tokenizers/image.py d4034b25a7b2e8f38630fd69a0bae75ed2a5edb0, tsr/models/tokenizers/triplane.py ecdd7fd2201c974bb70b18a90a633287b814886f, tsr/models/transformer/attention.py 34bd99778ce168cb68192c183814f098a3d08e67, tsr/models/transformer/basic_transformer_block.py 1ea41b0192b6fbb368fe3a587b7c04b0253d23b3, tsr/models/transformer/transformer_1d.py a98d0fb98136ea873aef708717a809e434e7ca14, tsr/system.py bcdb69b2e5c85b3c0ffebd7ff82fc4fe7b3d543e, tsr/utils.py 9758f2e44cd4091f2124929edc89b59e98fff667."
         ]
       },
       "policy": {
@@ -8228,7 +8230,8 @@
         "by": "Catalog review",
         "method": "upstream-evidence",
         "evidence": [
-          "Owner listing read 2026-12-03. No download or pilot."
+          "Owner listing read 2026-12-03. No download or pilot.",
+          "Every listed file read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256 (in the stack); nothing executed or parsed. 14 files, 142206 bytes; size and git blob id matched the GitHub tree at the commit: CMakeLists.txt 632bc8ecb9e024ef085cc45e1a66425d40a9d9ef, LICENSE 2f8ed188e8baccf3ba1e11e52a79f851d6a13468, _torch_dep.py 739b1c7b4040899d1932c6c68169701955779a5c, cxx/CMakeLists.txt a7212fbc7fec1214c274eb9a7d70b1e16b870266, cxx/cuda_utils.h aa7b915ffe184bff3cf7956f8140020ded00705e, cxx/grid_interp_cpu.cpp 43f16b26dc533f9be9a9046c3c4d5a78c54fb04e, cxx/grid_interp_cuda.cu dbec7a827e2de2370fa6bd0991b8e2e77174b34d, cxx/helper_math.h 0fdfada499057ec9b397c0e3dfd5e66cdc4c3aef, cxx/macros.h 984c16ea333d388f60d714fcef71b0b102887322, cxx/mcubes.cpp 66b075a258359123d1222344cf099e4a840d7f15, cxx/mcubes_cpu.cpp 9bc5a2ed4272bcda0132039f74251f4f8940c975, cxx/mcubes_cuda.cu 1806e953a65583772927454a8dd7b1a18017966e, pyproject.toml b19bb9964579d93bf25d7bb3884e3265b339c53d, torchmcubes/__init__.py 8281645e7495e66545698798f6892c4fdbf8ec3c."
         ]
       },
       "policy": {
@@ -8377,7 +8380,515 @@
         "by": "Catalog review",
         "method": "upstream-evidence",
         "evidence": [
-          "Owner listing read 2026-12-03. No download or pilot."
+          "Owner listing read 2026-12-03. No download or pilot.",
+          "Every listed file read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256 (in the stack); nothing executed or parsed. 17 files, 156383 bytes; size and git blob id matched the GitHub tree at the commit: scripts/image_process.py fde03b4d94102242afb46091dace2eacece769e4, triposg/inference_utils.py 6ce292b159730173378837fa098943395a8c75d2, triposg/models/attention_processor.py 79379d60cfc0aecfdb3a9fd3cc91448ac6c14bbc, triposg/models/autoencoders/__init__.py 64a9ea290fb3c006737000b0e046ac492e0ec26f, triposg/models/autoencoders/autoencoder_kl_triposg.py f7ec6cd3058d5263a573ef58ba29e7c528300d7c, triposg/models/autoencoders/vae.py 01aae603a3f1b298bacd723053d396c614028018, triposg/models/embeddings.py 1fdb5eaa8570c87d2ffbfc7eeeaba8b070874a69, triposg/models/transformers/__init__.py 952297cfd3141c281c18bca37523949a78529a9f, triposg/models/transformers/modeling_outputs.py 0928fa0ca39275a85f8b7fa49c68af745d4c74c5, triposg/models/transformers/triposg_transformer.py 5676a117d6cd18497b4e1034ace013571f5bb669, triposg/pipelines/pipeline_triposg.py 4d113dda2591fd7a698ce9c974d49b684e115bfb, triposg/pipelines/pipeline_triposg_output.py bc4c7e027be08b82baa26048d17135c9c16550dd, triposg/pipelines/pipeline_triposg_scribble.py ed2b59b8e479fd39270dab8738453b1bd24471c2, triposg/pipelines/pipeline_utils.py a2dc4413b7c859e0dc88ade2aa12629414026274, triposg/schedulers/__init__.py 619c3313f7b568c7500aeafa1ed91ad1b85400e5, triposg/schedulers/scheduling_rectified_flow.py d97c1bb1d833165a6150b1e5173232a49e93b7ea, triposg/utils/typing.py 8a84e73623e346e3f83069f1e79d9f9d300ef35b."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposr-config-yaml",
+      "kind": "hf-file",
+      "name": "stabilityai/TripoSR",
+      "source": "https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/config.yaml",
+      "pin": {
+        "revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a",
+        "path": "config.yaml",
+        "bytes": 987,
+        "sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposr"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "5b521936b01fbe1890f6f9baed0254ab6351c04a"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 987 and git blob id fa3e59a701f02679bd1dca02fbaf97306174d291 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-dino-vitb16-config-json",
+      "kind": "hf-file",
+      "name": "facebook/dino-vitb16",
+      "source": "https://huggingface.co/facebook/dino-vitb16/blob/f205d5d8e640a89a2b8ef0369670dfc37cc07fc2/config.json",
+      "pin": {
+        "revision": "f205d5d8e640a89a2b8ef0369670dfc37cc07fc2",
+        "path": "config.json",
+        "bytes": 454,
+        "sha256": "b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposr"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "f205d5d8e640a89a2b8ef0369670dfc37cc07fc2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 454 and git blob id 77374d76174bf4b940cc485b61568ff27fcbbc0d matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-feature-extractor-dinov2-preprocessor-config-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/feature_extractor_dinov2/preprocessor_config.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "feature_extractor_dinov2/preprocessor_config.json",
+        "bytes": 436,
+        "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 436 and git blob id ff5b47c2edcd1d3556d63c01a65d93b58b9efce1 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-image-encoder-dinov2-config-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/image_encoder_dinov2/config.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "image_encoder_dinov2/config.json",
+        "bytes": 1104,
+        "sha256": "8ed81b0d5ffd2c8b2cecd7dc1326d3eefa409bc9d525537b6b2a3c70a992fd02",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 1104 and git blob id c3f240c5cdb94dca9e2a4062ac0270bbe3d3c2e6 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-model-index-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/model_index.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "model_index.json",
+        "bytes": 525,
+        "sha256": "750af638d10fc67a5f43d19ef0a0d1d3d446174e24b73bddd0a49226016c80c2",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 525 and git blob id 0afa776ede6a8db5688a859f9d2d3e3bf7c0bb6c matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-scheduler-scheduler-config-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/scheduler/scheduler_config.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "scheduler/scheduler_config.json",
+        "bytes": 158,
+        "sha256": "ea7c9b4d502dcaba97cd85291cfd7dbd3c6c82cbc4c775af5c6d9224864279c9",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 158 and git blob id da0fa53502688a5768223aa7f446473365ca9b1d matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-transformer-config-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/transformer/config.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "transformer/config.json",
+        "bytes": 191,
+        "sha256": "54ad779e68f9bc7303122cdf291f6db48dec7c67e41d28c05ac359daf914128a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 191 and git blob id a21d98d45b148c4831a53e002a4be20744e82b37 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposg-vae-config-json",
+      "kind": "hf-file",
+      "name": "VAST-AI/TripoSG",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/blob/2c1c516d22d58db486a058d98d31bb6177344e06/vae/config.json",
+      "pin": {
+        "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+        "path": "vae/config.json",
+        "bytes": 335,
+        "sha256": "2fb6ba9b364d42c9681879dca0f7edcb978f2db974a1ca4b15d28f9b15a5baed",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "2c1c516d22d58db486a058d98d31bb6177344e06"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 335 and git blob id c5d72c0a6aecccd736df57dcecd42212ed35c449 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-birefnet-birefnet-py",
+      "kind": "hf-file",
+      "name": "ZhengPeng7/BiRefNet",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet/blob/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/birefnet.py",
+      "pin": {
+        "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+        "path": "birefnet.py",
+        "bytes": 91896,
+        "sha256": "208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 91896 and git blob id 8dea801e2b56facb8486ba351e6f91c3e664eb6d matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-birefnet-birefnet-config-py",
+      "kind": "hf-file",
+      "name": "ZhengPeng7/BiRefNet",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet/blob/e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4/BiRefNet_config.py",
+      "pin": {
+        "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
+        "path": "BiRefNet_config.py",
+        "bytes": 298,
+        "sha256": "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposg"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 298 and git blob id 37c8ac58bec2f52dac34204978a7b61b69e3da76 matched the owner's tree listing at the revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-sf3d-model-safetensors",
+      "kind": "hf-file",
+      "name": "stabilityai/stable-fast-3d",
+      "source": "https://huggingface.co/stabilityai/stable-fast-3d/blob/f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778/model.safetensors",
+      "pin": {
+        "revision": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778",
+        "path": "model.safetensors",
+        "bytes": 4024289892,
+        "sha256": "a3416e1cf654e7d4f5e75f116cec2c3f0a14501a77d30c2f6068bbda178de388",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.sf3d"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Stability AI Community License (gated; revenue heads-up)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Sizes and SHA-256 from the maintainer's signed-in read of the gated repository, 2026-12-03, at revision f0c9a8ff...; the model file was not downloaded and not verified against its bytes. Git blob id d4d83a9c711ace2e5adccf27c7c5e386725acfe2."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-sf3d-config-yaml",
+      "kind": "hf-file",
+      "name": "stabilityai/stable-fast-3d",
+      "source": "https://huggingface.co/stabilityai/stable-fast-3d/blob/f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778/config.yaml",
+      "pin": {
+        "revision": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778",
+        "path": "config.yaml",
+        "bytes": 2405,
+        "sha256": "5e880cfec3dec28d4e20afe07bfa1799c8a561f56f0532ebf1b4022ae4ddc8e4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.sf3d"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Stability AI Community License (gated; revenue heads-up)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Sizes and SHA-256 from the maintainer's signed-in read of the gated repository, 2026-12-03, at revision f0c9a8ff...; the model file was not downloaded and not verified against its bytes. Git blob id 4a44aec5e6af76975afcaedae7e888b96412c832."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-dinov2-large-config-json",
+      "kind": "hf-file",
+      "name": "facebook/dinov2-large",
+      "source": "https://huggingface.co/facebook/dinov2-large/blob/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/config.json",
+      "pin": {
+        "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
+        "path": "config.json",
+        "bytes": 549,
+        "sha256": "12df51c069a2dc1305e34ba71ef58bc2407ea553b75f4722a1715c1bce3bbed0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.sf3d"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0, not gated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Read anonymously once on 2026-12-03 with the maintainer's leave, only to record bytes and SHA-256; nothing executed or parsed. Size 549 and git blob id 5def28dd2a0ecb2561a4649703f13c4dc595ee95 matched the owner's tree listing at the revision."
         ]
       },
       "policy": {

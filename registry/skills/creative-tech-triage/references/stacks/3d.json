@@ -1265,7 +1265,7 @@
       ],
       "runtime": "python-tier",
       "status": "held",
-      "holdReason": "Q5 is open: these files have only a git blob SHA-1 in the owner's listing, no SHA-256, and their bytes are not read until the maintainer allows it (the six TripoSG JSON configs, the BiRefNet code files and every maker code file); the hash-pinned package lock (torch and every dependency, per platform) is not written yet.",
+      "holdReason": "The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.",
       "maker": "VAST-AI/TripoSG",
       "makerGated": false,
       "needsSignIn": false,
@@ -1330,71 +1330,88 @@
           "files": [
             {
               "path": "scripts/image_process.py",
-              "bytes": 5788
+              "bytes": 5788,
+              "sha256": "d724e7c22b00c4972535a8fd1b5404d263b6407a0cb86b779852e89a0cfa3f42"
             },
             {
               "path": "triposg/inference_utils.py",
-              "bytes": 20189
+              "bytes": 20189,
+              "sha256": "6ff6ed1fa064389913bf55b188f152ad8aae4f5bd15dfff6027ade7515dc8dca"
             },
             {
               "path": "triposg/models/attention_processor.py",
-              "bytes": 16051
+              "bytes": 16051,
+              "sha256": "ace9e1e66a14a8b10a6ccf6e25c848fd44bd26ba38f5d6a0b4905d45fafe5ed6"
             },
             {
               "path": "triposg/models/autoencoders/__init__.py",
-              "bytes": 52
+              "bytes": 52,
+              "sha256": "9b698430cfcbe6389bc751d743578a87579cc97c8ac4effd5e062726e8e45087"
             },
             {
               "path": "triposg/models/autoencoders/autoencoder_kl_triposg.py",
-              "bytes": 19088
+              "bytes": 19088,
+              "sha256": "ce038158925c87bd8f5b33919458d72a32299e031d2e43b99437e678edd03547"
             },
             {
               "path": "triposg/models/autoencoders/vae.py",
-              "bytes": 2359
+              "bytes": 2359,
+              "sha256": "309195e744d71b349e0fd450b17a065172daac693afa43e22865231b25590dab"
             },
             {
               "path": "triposg/models/embeddings.py",
-              "bytes": 3443
+              "bytes": 3443,
+              "sha256": "fd5ef3792bf1620b0f41a0001e229f39eb91f6d7ea3b4a25a828e5c9e004e343"
             },
             {
               "path": "triposg/models/transformers/__init__.py",
-              "bytes": 2332
+              "bytes": 2332,
+              "sha256": "0d6648bc1e3d115805f42ff5512b33f793429cc1c84155fb81af496b17de3b4c"
             },
             {
               "path": "triposg/models/transformers/modeling_outputs.py",
-              "bytes": 123
+              "bytes": 123,
+              "sha256": "a73a4375f2341af4a3cbfddb67204bae81ebd53e6e8f4f951064879bbc68eee4"
             },
             {
               "path": "triposg/models/transformers/triposg_transformer.py",
-              "bytes": 43386
+              "bytes": 43386,
+              "sha256": "21d9ff8bea0067c7e03532f3dd91e71dfc5b915a2c0c4fd35ec0502ba6cb57ff"
             },
             {
               "path": "triposg/pipelines/pipeline_triposg.py",
-              "bytes": 12382
+              "bytes": 12382,
+              "sha256": "b4d7db44d9a91491babda665ce7bf4fe0f0343242fdf51c836d2405b752521d0"
             },
             {
               "path": "triposg/pipelines/pipeline_triposg_output.py",
-              "bytes": 336
+              "bytes": 336,
+              "sha256": "d734812a9a87e6901c29c20dbd07201c75666f0e33a39d4dcd0df5d8036f8d54"
             },
             {
               "path": "triposg/pipelines/pipeline_triposg_scribble.py",
-              "bytes": 13329
+              "bytes": 13329,
+              "sha256": "dddcea2556b3572dcfaf79e73539c55e9d0e0bf5becc7386a87e8e1b1f203621"
             },
             {
               "path": "triposg/pipelines/pipeline_utils.py",
-              "bytes": 3288
+              "bytes": 3288,
+              "sha256": "855679afdf32b9ee03e225dca423b379be7b3786b9669df6a20ba0b79a240945"
             },
             {
               "path": "triposg/schedulers/__init__.py",
-              "bytes": 142
+              "bytes": 142,
+              "sha256": "5559c9e43858b003dbfc86ac178ae0c84c2c2d834238c5af1f1843a2a64dbdcb"
             },
             {
               "path": "triposg/schedulers/scheduling_rectified_flow.py",
-              "bytes": 12255
+              "bytes": 12255,
+              "sha256": "6edaa6f5bccbf99d11c2e5ab81fbf9c319dd0dc2f3b89235d3fd43a606a401f7"
             },
             {
               "path": "triposg/utils/typing.py",
-              "bytes": 1840
+              "bytes": 1840,
+              "sha256": "1590ae0dbc24ca00af594899ce487aeb7df290017fdfd8e17d67086d1ca34625"
             }
           ]
         },
@@ -1474,6 +1491,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "feature_extractor_dinov2/preprocessor_config.json",
               "bytes": 436,
+              "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828",
               "gated": false
             },
             {
@@ -1481,6 +1499,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "image_encoder_dinov2/config.json",
               "bytes": 1104,
+              "sha256": "8ed81b0d5ffd2c8b2cecd7dc1326d3eefa409bc9d525537b6b2a3c70a992fd02",
               "gated": false
             },
             {
@@ -1488,6 +1507,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "model_index.json",
               "bytes": 525,
+              "sha256": "750af638d10fc67a5f43d19ef0a0d1d3d446174e24b73bddd0a49226016c80c2",
               "gated": false
             },
             {
@@ -1495,6 +1515,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "scheduler/scheduler_config.json",
               "bytes": 158,
+              "sha256": "ea7c9b4d502dcaba97cd85291cfd7dbd3c6c82cbc4c775af5c6d9224864279c9",
               "gated": false
             },
             {
@@ -1502,6 +1523,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "transformer/config.json",
               "bytes": 191,
+              "sha256": "54ad779e68f9bc7303122cdf291f6db48dec7c67e41d28c05ac359daf914128a",
               "gated": false
             },
             {
@@ -1509,6 +1531,7 @@
               "revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
               "path": "vae/config.json",
               "bytes": 335,
+              "sha256": "2fb6ba9b364d42c9681879dca0f7edcb978f2db974a1ca4b15d28f9b15a5baed",
               "gated": false
             },
             {
@@ -1532,6 +1555,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "birefnet.py",
               "bytes": 91896,
+              "sha256": "208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef",
               "gated": false
             },
             {
@@ -1539,6 +1563,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "BiRefNet_config.py",
               "bytes": 298,
+              "sha256": "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52",
               "gated": false
             }
           ]
@@ -1557,7 +1582,7 @@
       ],
       "runtime": "python-tier",
       "status": "held",
-      "holdReason": "The maker repository is gated and the anonymous listing masks its SHA-256 (Q4: the maintainer supplies them); its open_clip weight source is named only in the gated config.yaml; Q5 is open: these files have only a git blob SHA-1 in the owner's listing, no SHA-256, and their bytes are not read until the maintainer allows it (the BiRefNet code files, every maker code file and load/tets/160_tets.npz); the hash-pinned package lock (torch and every dependency, per platform) is not written yet.",
+      "holdReason": "Its estimator (sf3d/models/image_estimator/clip_based_estimator.py at ff21fc49, Config defaults model ViT-B-32, pretrain laion2b_s34b_b79k) loads open_clip weights that open_clip_torch 2.24.0 (the maker's pin) maps to laion/CLIP-ViT-B-32-laion2B-s34B-b79K (MIT, not gated, read at 1a25a446712ba5ee05982a381eed697ef9b435cf); laion is not a D23 owner, and the only load path in that version is download_pretrained_from_hf fetching open_clip_pytorch_model.bin, a pickle, then factory.py load_state_dict calling plain torch.load, which D26 forbids. Held by ruling on 2026-12-03: no shim and no second pickle exception; the hash-pinned package lock (torch and every dependency, per platform) is not written yet.",
       "maker": "stabilityai/stable-fast-3d",
       "makerGated": true,
       "needsSignIn": true,
@@ -1634,63 +1659,78 @@
           "files": [
             {
               "path": "load/tets/160_tets.npz",
-              "bytes": 15408790
+              "bytes": 15408790,
+              "sha256": "1f4be37efc604d28d55a1a78c2aabefeeab7e63149f541aa45f9dd858ee35bb9"
             },
             {
               "path": "sf3d/models/camera.py",
-              "bytes": 959
+              "bytes": 959,
+              "sha256": "c13dfe6afe25374439dd7af661c425b24351ae448514d6a2a7acda81c91258ea"
             },
             {
               "path": "sf3d/models/global_estimator/multi_head_estimator.py",
-              "bytes": 3431
+              "bytes": 3431,
+              "sha256": "13255fae504301a48763f0dc7bfe8d7515315a2a513d411d6a38cd1a4d7cb020"
             },
             {
               "path": "sf3d/models/image_estimator/clip_based_estimator.py",
-              "bytes": 5765
+              "bytes": 5765,
+              "sha256": "420c7d13fec0bda57869ba3e5b7f7bfeab1fa3116d2db9a59bd0f76f4be1e3bf"
             },
             {
               "path": "sf3d/models/isosurface.py",
-              "bytes": 8052
+              "bytes": 8052,
+              "sha256": "e322a298290386becdcfb429e7c7fa5c6ddc1241fdfc5e9f86df540ec4eeaba9"
             },
             {
               "path": "sf3d/models/mesh.py",
-              "bytes": 9506
+              "bytes": 9506,
+              "sha256": "93dd6337ad81857b6d4a7b9e9547f9e30abb06ec900bcf1d04a158eae764af42"
             },
             {
               "path": "sf3d/models/network.py",
-              "bytes": 6478
+              "bytes": 6478,
+              "sha256": "ad2da77e45a33f272589849e3acdc167ef850c42d1bce1c3ba4f929a49bb2880"
             },
             {
               "path": "sf3d/models/tokenizers/dinov2.py",
-              "bytes": 46239
+              "bytes": 46239,
+              "sha256": "da42bf53011a13491f1a159e4a1a9c4215650c83bce708a38a75757c13777108"
             },
             {
               "path": "sf3d/models/tokenizers/image.py",
-              "bytes": 3214
+              "bytes": 3214,
+              "sha256": "7bea0a19489bcd97e065ea7c483cb703cca187ad8ce8d4e06baad5572442a74a"
             },
             {
               "path": "sf3d/models/tokenizers/triplane.py",
-              "bytes": 1383
+              "bytes": 1383,
+              "sha256": "f2c428a888066cdb2c1b084657a03e3828fa0f958c3c4a4bb2051d8f9911d135"
             },
             {
               "path": "sf3d/models/transformers/attention.py",
-              "bytes": 940
+              "bytes": 940,
+              "sha256": "f91276c362c46d32c190eaaa80b8adb0f1a395c23c1da8216cdba63f866e86db"
             },
             {
               "path": "sf3d/models/transformers/backbone.py",
-              "bytes": 17089
+              "bytes": 17089,
+              "sha256": "c0a45a98873e81eacf6b7c20daf21c4b1553d5918eb469d8ad98c0a03e0efa43"
             },
             {
               "path": "sf3d/models/utils.py",
-              "bytes": 6927
+              "bytes": 6927,
+              "sha256": "90da22207aadb2ba3394bd4c5c11fa273bfce44aa41fd003126e22a8bfaebea8"
             },
             {
               "path": "sf3d/system.py",
-              "bytes": 20260
+              "bytes": 20260,
+              "sha256": "15bac14e4eb78729aa26c9765cd6d8378ff53bf26b106f82051ffe5debc7b049"
             },
             {
               "path": "sf3d/utils.py",
-              "bytes": 2697
+              "bytes": 2697,
+              "sha256": "a7d830c32b3d6530cd8c6bae23e6751ac0dc6c9b416e70d8b320a71e9fe5db6f"
             }
           ]
         },
@@ -1705,87 +1745,108 @@
             "files": [
               {
                 "path": "texture_baker/README.md",
-                "bytes": 778
+                "bytes": 778,
+                "sha256": "daea6061b2d30c7a035518de19692f1600488101de5d60bcc9d0b816d8749ccd"
               },
               {
                 "path": "texture_baker/requirements.txt",
-                "bytes": 12
+                "bytes": 12,
+                "sha256": "f73b60233c38d0441cebc453b4ef0f3407b685d46b260698127b768a229d42a6"
               },
               {
                 "path": "texture_baker/setup.py",
-                "bytes": 3902
+                "bytes": 3902,
+                "sha256": "72ac1d1f0aa6ec506442350fca3d0ae4e3b3cca0a604f8ccf065df99173b99cb"
               },
               {
                 "path": "texture_baker/texture_baker/__init__.py",
-                "bytes": 105
+                "bytes": 105,
+                "sha256": "e73223929a97a298d5cf61fc374de684317874a7e5f37f3958066a117e613a65"
               },
               {
                 "path": "texture_baker/texture_baker/baker.py",
-                "bytes": 2670
+                "bytes": 2670,
+                "sha256": "1225dc7203042fb606a955d4b3449d5f835e1897c3c665c8b38518cada3951c2"
               },
               {
                 "path": "texture_baker/texture_baker/csrc/baker.cpp",
-                "bytes": 18432
+                "bytes": 18432,
+                "sha256": "ba1046577adb5fd45efdbc87dd91da0dc4c3d4361a7541f2aec208f1a15d37bc"
               },
               {
                 "path": "texture_baker/texture_baker/csrc/baker.h",
-                "bytes": 4429
+                "bytes": 4429,
+                "sha256": "50d47d90535bab65a1d486d041fd3a5a0a13cf42492923b01376226b8ddbe999"
               },
               {
                 "path": "texture_baker/texture_baker/csrc/baker_kernel.cu",
-                "bytes": 11298
+                "bytes": 11298,
+                "sha256": "e905a62854d6fb55d770d24877cfea3a7c973f69064bd2962e5ef527d75b1c98"
               },
               {
                 "path": "texture_baker/texture_baker/csrc/baker_kernel.metal",
-                "bytes": 5745
+                "bytes": 5745,
+                "sha256": "d165109627ccc3c3139361c9a54d1b5d6b03b1ea0dae23b9174d4f5e2609dbd2"
               },
               {
                 "path": "texture_baker/texture_baker/csrc/baker_kernel.mm",
-                "bytes": 12566
+                "bytes": 12566,
+                "sha256": "486e4cbad5a057da26509ae2481b4ceff45b6e8df441d7bf4a7afd4eb3e3c292"
               },
               {
                 "path": "uv_unwrapper/README.md",
-                "bytes": 0
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
               },
               {
                 "path": "uv_unwrapper/requirements.txt",
-                "bytes": 12
+                "bytes": 12,
+                "sha256": "f73b60233c38d0441cebc453b4ef0f3407b685d46b260698127b768a229d42a6"
               },
               {
                 "path": "uv_unwrapper/setup.py",
-                "bytes": 2135
+                "bytes": 2135,
+                "sha256": "a1492ad0a61ea45033e29c81b9045d7a12b78454ad634c44a280f5be390d12eb"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/__init__.py",
-                "bytes": 114
+                "bytes": 114,
+                "sha256": "9fa1592a2146d09d63a0e77e2b4112a0598e52092b9112ed60af6bbed82c3d50"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/bvh.cpp",
-                "bytes": 12754
+                "bytes": 12754,
+                "sha256": "1d8970ab268a1a75731b3776a5bfc318aed15c30857478e8fda1c93dd01c7316"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/bvh.h",
-                "bytes": 2807
+                "bytes": 2807,
+                "sha256": "14b18b3b1f189b7e1f1d87da6032b9d485d82064ac63a3fbc912974f18afd180"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/common.h",
-                "bytes": 14297
+                "bytes": 14297,
+                "sha256": "90d34ab078f83d2091d476d550e47d597df9afa1a6ea7143c14dc92df04b5e2c"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/intersect.cpp",
-                "bytes": 18087
+                "bytes": 18087,
+                "sha256": "bd03d2aaa527b0cd422fe8e464694a07feee7acb1c6512d40a10403b1fb19b50"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/intersect.h",
-                "bytes": 424
+                "bytes": 424,
+                "sha256": "4bd5f4a51c9196a1d82a6133eaab4ddf2f2d226b17906b85b8924a339323ed8a"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/csrc/unwrapper.cpp",
-                "bytes": 9350
+                "bytes": 9350,
+                "sha256": "eb263c97446581a03d6937a0e1681dbb7b8c57125a5ece8b64af179d7b8f3bfa"
               },
               {
                 "path": "uv_unwrapper/uv_unwrapper/unwrap.py",
-                "bytes": 23794
+                "bytes": 23794,
+                "sha256": "5b18716950aeb23c86a8ab359573d09bf51ddd0100203ad83220eecce88914c9"
               }
             ]
           },
@@ -1829,6 +1890,7 @@
               "revision": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778",
               "path": "model.safetensors",
               "bytes": 4024289892,
+              "sha256": "a3416e1cf654e7d4f5e75f116cec2c3f0a14501a77d30c2f6068bbda178de388",
               "gated": true
             },
             {
@@ -1836,6 +1898,7 @@
               "revision": "f0c9a8ffd62cb1bbc8a7a53c9f87a0be1b6be778",
               "path": "config.yaml",
               "bytes": 2405,
+              "sha256": "5e880cfec3dec28d4e20afe07bfa1799c8a561f56f0532ebf1b4022ae4ddc8e4",
               "gated": true
             },
             {
@@ -1851,6 +1914,7 @@
               "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
               "path": "config.json",
               "bytes": 549,
+              "sha256": "12df51c069a2dc1305e34ba71ef58bc2407ea553b75f4722a1715c1bce3bbed0",
               "gated": false
             },
             {
@@ -1874,6 +1938,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "birefnet.py",
               "bytes": 91896,
+              "sha256": "208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef",
               "gated": false
             },
             {
@@ -1881,6 +1946,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "BiRefNet_config.py",
               "bytes": 298,
+              "sha256": "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52",
               "gated": false
             }
           ]
@@ -1899,7 +1965,7 @@
       ],
       "runtime": "python-tier",
       "status": "held",
-      "holdReason": "Q5 is open: these files have only a git blob SHA-1 in the owner's listing, no SHA-256, and their bytes are not read until the maintainer allows it (TripoSR config.yaml, facebook/dino-vitb16 config.json, the BiRefNet code files, every maker code file and every torchmcubes source file); the hash-pinned package lock (torch and every dependency, per platform) is not written yet.",
+      "holdReason": "The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.",
       "maker": "stabilityai/TripoSR",
       "makerGated": false,
       "needsSignIn": false,
@@ -1974,47 +2040,58 @@
           "files": [
             {
               "path": "tsr/bake_texture.py",
-              "bytes": 5374
+              "bytes": 5374,
+              "sha256": "931d066c25d5943dc7b71469b63c308df3f37b8e7f6df558ee5e348d7936d5b7"
             },
             {
               "path": "tsr/models/isosurface.py",
-              "bytes": 1926
+              "bytes": 1926,
+              "sha256": "94c9a2ec27f8fe3c2fb57558ef28be253eb77074d2c171d49a41cf73d95d6f5e"
             },
             {
               "path": "tsr/models/nerf_renderer.py",
-              "bytes": 5673
+              "bytes": 5673,
+              "sha256": "afe8c12c964078b2c6bb3922d2e30969aa59f7edbacb8cb73d2c3df839dc785f"
             },
             {
               "path": "tsr/models/network_utils.py",
-              "bytes": 3473
+              "bytes": 3473,
+              "sha256": "b3d48e86be9ca3f3abc1bfd774f640fd350e4365843d804e2a3145e7692e1419"
             },
             {
               "path": "tsr/models/tokenizers/image.py",
-              "bytes": 2116
+              "bytes": 2116,
+              "sha256": "f6da23124dfabe6a1f8d0d27693d0cece6574de68be15487a77781b6a9d73195"
             },
             {
               "path": "tsr/models/tokenizers/triplane.py",
-              "bytes": 1237
+              "bytes": 1237,
+              "sha256": "44811fbd53013d6f49e229ecfd0717f89dd8ebeb71608aeb1f8e5ed1d5e8e378"
             },
             {
               "path": "tsr/models/transformer/attention.py",
-              "bytes": 26341
+              "bytes": 26341,
+              "sha256": "347c1a707257cb4eb664ebe9ecd16db7b6006131e74925c049245d2c0101ba7e"
             },
             {
               "path": "tsr/models/transformer/basic_transformer_block.py",
-              "bytes": 13202
+              "bytes": 13202,
+              "sha256": "ced8ce4c5c5bbc13368130bc15dee1717cc6bc7f35699f64d03aeec185b1198e"
             },
             {
               "path": "tsr/models/transformer/transformer_1d.py",
-              "bytes": 9325
+              "bytes": 9325,
+              "sha256": "fd83a71d59d04ef0a45dbadcc63f9d56d354ebc011a40f5589eb1786a1dd15f4"
             },
             {
               "path": "tsr/system.py",
-              "bytes": 6608
+              "bytes": 6608,
+              "sha256": "7aec93e421394ad7c746b6d63a0189532b57b26af9a199fc75ac3bb7c993c94f"
             },
             {
               "path": "tsr/utils.py",
-              "bytes": 15172
+              "bytes": 15172,
+              "sha256": "d9d1a645fef7ea489615bff3471fd01a4941a2c0e138c5dff5daae619563279b"
             }
           ]
         },
@@ -2029,59 +2106,73 @@
             "files": [
               {
                 "path": "CMakeLists.txt",
-                "bytes": 2135
+                "bytes": 2135,
+                "sha256": "876981c0187d116f2c0704c35c95622d77f8edfb19a514b43d72ad7af19afeca"
               },
               {
                 "path": "LICENSE",
-                "bytes": 16726
+                "bytes": 16726,
+                "sha256": "393eaf2b92b3d49bea139e39b6fd205b6e99c499999986aec5554586a830dfdd"
               },
               {
                 "path": "_torch_dep.py",
-                "bytes": 1599
+                "bytes": 1599,
+                "sha256": "dbd97b58ab3b8887a7a56d5200fa125c6d45b0f169e1f89df026436f5e15581a"
               },
               {
                 "path": "cxx/CMakeLists.txt",
-                "bytes": 870
+                "bytes": 870,
+                "sha256": "8adbcd1a15ac081b08a6d6c22417168b13063e50f0a55a91fb588e5bc4d506dc"
               },
               {
                 "path": "cxx/cuda_utils.h",
-                "bytes": 970
+                "bytes": 970,
+                "sha256": "c94f89e675d2c8f606fe974dcfd02787627e177025097ea4423e142f004a538f"
               },
               {
                 "path": "cxx/grid_interp_cpu.cpp",
-                "bytes": 2232
+                "bytes": 2232,
+                "sha256": "882bb545d7ce2002b7a5638bd1fce511af5be0af17d4f1303d70d47fccc58648"
               },
               {
                 "path": "cxx/grid_interp_cuda.cu",
-                "bytes": 3911
+                "bytes": 3911,
+                "sha256": "2b421a2abdbd56177864241ab0f734f8ed598e92b576a7b1f812a848a24227a9"
               },
               {
                 "path": "cxx/helper_math.h",
-                "bytes": 36774
+                "bytes": 36774,
+                "sha256": "5bd3579f5be3201c385e537e75d297a322145f7f0e69a6702e48c7bc893ab187"
               },
               {
                 "path": "cxx/macros.h",
-                "bytes": 1760
+                "bytes": 1760,
+                "sha256": "0e76582a5f8a99ae940ee54434ad8ac6dd97068f38ee3279ee1490a462d8bb5d"
               },
               {
                 "path": "cxx/mcubes.cpp",
-                "bytes": 1005
+                "bytes": 1005,
+                "sha256": "4d6e922334e0c5064a00db6835449d25717ca0b2bdb9c9a6885355c51e7780cb"
               },
               {
                 "path": "cxx/mcubes_cpu.cpp",
-                "bytes": 34443
+                "bytes": 34443,
+                "sha256": "74689c51175f5e3461136412440af99a6b889480c3c51472ca8e4d1bade7fa68"
               },
               {
                 "path": "cxx/mcubes_cuda.cu",
-                "bytes": 35761
+                "bytes": 35761,
+                "sha256": "92d0b388c4e60d9efc3a179068b59ea1f11f3a8a46380009fd88b8944c821fb5"
               },
               {
                 "path": "pyproject.toml",
-                "bytes": 2444
+                "bytes": 2444,
+                "sha256": "201b26dd29d0dff5504f00eb9b08dea3e10659ae5523963e600c3b9c7567f332"
               },
               {
                 "path": "torchmcubes/__init__.py",
-                "bytes": 1576
+                "bytes": 1576,
+                "sha256": "1c7d7b6f68087e5b87a171c0823338a39dcc099af00859dbb7b818a962fd112d"
               }
             ]
           },
@@ -2135,6 +2226,7 @@
               "revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a",
               "path": "config.yaml",
               "bytes": 987,
+              "sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62",
               "gated": false
             },
             {
@@ -2142,6 +2234,7 @@
               "revision": "f205d5d8e640a89a2b8ef0369670dfc37cc07fc2",
               "path": "config.json",
               "bytes": 454,
+              "sha256": "b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c",
               "gated": false
             },
             {
@@ -2165,6 +2258,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "birefnet.py",
               "bytes": 91896,
+              "sha256": "208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef",
               "gated": false
             },
             {
@@ -2172,6 +2266,7 @@
               "revision": "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
               "path": "BiRefNet_config.py",
               "bytes": 298,
+              "sha256": "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52",
               "gated": false
             }
           ]

@@ -11,30 +11,29 @@ import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
-test('shipped Python catalogue entries stay held with their incomplete locks and listed pins', () => {
+test('shipped Python catalogue entries are fully hashed and held only for the package lock (SF3D also for open_clip)', () => {
   const stack = readJson(catalogue);
   assert.deepEqual(lib.validateStack(stack), []);
   for (const id of ['triposg', 'sf3d', 'triposr']) {
     const entry = stack.entries.find(e => e.id === '3d.a.' + id);
     assert.equal(entry?.status, 'held');
-    assert.ok(lib.isText(entry.holdReason));
     assert.deepEqual(entry.python.requirements, []);
     assert.deepEqual(entry.python.buildRequirements, []);
-    assert.ok(entry.python.code.files.some(f => f.sha256 === undefined));
+    assert.match(entry.holdReason, /hash-pinned package lock .* is not written yet/);
+    assert.doesNotMatch(entry.holdReason, /Q5/);
+    const source = entry.python.build.source;
+    const files = [...entry.packages.flatMap(p => p.files), ...entry.python.code.files, ...(source.kind === 'git' ? source.files : [source])];
+    assert.deepEqual(files.filter(f => !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')).map(f => f.path), [], id);
   }
-  const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
-  assert.match(triposg.holdReason, /Q5 is open.*six TripoSG JSON configs.*BiRefNet code files/);
-  const unpinned = triposg.packages[0].files.filter(f => !Object.hasOwn(f, 'sha256')).map(f => `${f.repo}/${f.path}`);
-  assert.deepEqual(unpinned, [
-    'VAST-AI/TripoSG/feature_extractor_dinov2/preprocessor_config.json',
-    'VAST-AI/TripoSG/image_encoder_dinov2/config.json',
-    'VAST-AI/TripoSG/model_index.json',
-    'VAST-AI/TripoSG/scheduler/scheduler_config.json',
-    'VAST-AI/TripoSG/transformer/config.json',
-    'VAST-AI/TripoSG/vae/config.json',
-    'ZhengPeng7/BiRefNet/birefnet.py',
-    'ZhengPeng7/BiRefNet/BiRefNet_config.py',
-  ]);
+  const triposr = stack.entries.find(e => e.id === '3d.a.triposr');
+  assert.equal(triposr.holdReason, 'The hash-pinned package lock (torch and every dependency, per platform) is not written yet; resolving it needs its own go-ahead.');
+  const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
+  assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
+  const sha = (e, repo, p) => stack.entries.find(x => x.id === e).packages[0].files.find(f => f.repo === repo && f.path === p).sha256;
+  assert.equal(sha('3d.a.triposr', 'stabilityai/TripoSR', 'config.yaml'), '74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62');
+  assert.equal(sha('3d.a.triposg', 'ZhengPeng7/BiRefNet', 'birefnet.py'), '208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef');
+  assert.equal(sha('3d.a.sf3d', 'stabilityai/stable-fast-3d', 'model.safetensors'), 'a3416e1cf654e7d4f5e75f116cec2c3f0a14501a77d30c2f6068bbda178de388');
+  assert.equal(sha('3d.a.sf3d', 'facebook/dinov2-large', 'config.json'), '12df51c069a2dc1305e34ba71ef58bc2407ea553b75f4722a1715c1bce3bbed0');
 });
 
 test('shipped TripoSG entryLicences include non-commercial diso and region-restricted Tencent code licence', () => {
