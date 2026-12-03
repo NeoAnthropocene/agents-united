@@ -51,6 +51,15 @@ const ALIAS_SEGMENT = /[. ]$/;
 const isDigest = v => typeof v === 'string' && HEX64.test(v);
 /** Whether a stack path is pickle once Windows has normalised each segment. */
 export const isPickle = p => PICKLE_RE.test(String(p).split('/').map(seg => seg.replace(/[. ]+$/, '')).join('/'));
+export const PICKLE_EXCEPTION = Object.freeze({
+  modality: '3d', entry: '3d.a.triposr', repo: 'stabilityai/TripoSR', revision: '5b521936b01fbe1890f6f9baed0254ab6351c04a',
+  path: 'model.ckpt', bytes: 1677246742, sha256: '429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee',
+});
+export function isAllowedPickle(modality, entry, file) {
+  const pin = PICKLE_EXCEPTION;
+  return modality === pin.modality && entry?.id === pin.entry
+    && ['repo', 'revision', 'path', 'bytes', 'sha256'].every(key => file?.[key] === pin[key]);
+}
 /** The file slots a runtime loads together; with `offload` the diffusion model stays on the card and the rest in system memory. */
 /** Characters no stack path may hold (they would mean something to a shell or a Windows path). */
 export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
@@ -258,10 +267,10 @@ export function validateStack(stack) {
   if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
   if (errors.length) return errors;
   if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad);
-  const runtimes = new Set();
+  const runtimes = new Map();
   for (const runtime of stack.runtimes) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
-    runtimes.add(runtime.id);
+    runtimes.set(runtime.id, runtime);
     if (!isText(runtime.name) || !REPO_RE.test(runtime.name)) bad(`runtime ${runtime.id}: name must be owner/repo`);
     if (runtime.id === 'comfyui') {
       if (runtime.delivery !== 'user-managed' || runtime.pin !== 'comfyui-core'
@@ -305,7 +314,7 @@ export function validateStack(stack) {
     else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
-    if (entry.option === 'A') validateEntryA(entry, runtimes, bad);
+    if (entry.option === 'A') validateEntryA(entry, runtimes, stack.modality, bad);
     if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
@@ -354,7 +363,7 @@ function validateBalance(entry, bad) {
  */
 function validateMakers(entry, bad) {
   const has = key => Object.hasOwn(entry, key);
-  if (!has('makers') && !has('licences')) return;
+  if (!has('makers') && !has('licences') && !entry.python) return;
   const makers = Array.isArray(entry.makers) ? entry.makers : null;
   if (!makers || makers.length === 0) bad(`entry ${entry.id}: makers must be a non-empty list of owner/repo`);
   else {
@@ -384,7 +393,7 @@ function validateMakers(entry, bad) {
     delete copy.note;
     return copy;
   };
-  const all = [[entry.maker, entry.licence], ...Object.entries(licences)].filter(([, l]) => isObject(l) && isText(l.name));
+  const all = entryLicences(entry).map(({ repo, licence }) => [repo, licence]).filter(([, l]) => isObject(l) && isText(l.name));
   const firstByName = new Map();
   for (const [repo, licence] of all) {
     const first = firstByName.get(licence.name);
@@ -413,7 +422,14 @@ function canonical(value) {
 /** Every licence of an entry as { repo, licence }: the maker's own first, then one per other maker repository. */
 export function entryLicences(entry) {
   const others = isObject(entry.licences) ? Object.entries(entry.licences).map(([repo, licence]) => ({ repo, licence })) : [];
-  return [{ repo: entry.maker, licence: entry.licence }, ...others];
+  const { code, build } = entry.python ?? {};
+  if (code?.licence) others.push({ repo: code.repo, licence: code.licence });
+  if (build?.licence) others.push({ repo: build.source?.kind === 'sdist' ? `pypi:${build.package}` : build.source?.repo, licence: build.licence });
+  return [{ repo: entry.maker, licence: entry.licence }, ...others].map(item => {
+    const l = item.licence;
+    // Keep distinct D22 acceptances when a source supplies different evidence under the same SPDX name.
+    return isText(l?.acceptanceScope) ? { ...item, licence: { ...l, name: `${l.name} (${l.acceptanceScope})` } } : item;
+  });
 }
 
 /** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
@@ -422,7 +438,57 @@ export function gateNotice(entry) {
   return card?.gateNotice ? `${card.gateNotice} Source: ${card.url}. ` : '';
 }
 
-function validateEntryA(entry, runtimes, bad) {
+export const PIP_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+export const PIP_VERSION = /^[0-9][0-9A-Za-z.!+_-]*$/;
+const PY_SPEC = /^(?:(?:==|!=)\s*\d+(?:\.\d+)*(?:\.\*)?|~=\s*\d+(?:\.\d+)+|(?:<=|>=|<|>|==|!=)\s*\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?)$/;
+const sourcePath = value => safeRelative(value) && value.split('/').every(part =>
+  /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(part) && !part.endsWith('.') && !/^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part));
+
+function validatePython(entry, modality, report) {
+  const bad = why => report('entry ' + entry.id + ': python ' + why);
+  const p = entry.python, held = entry.status === 'held';
+  const subset = (list, choices) => Array.isArray(list) && list.every(v => choices.includes(v)) && new Set(list).size === list.length;
+  const digest = f => typeof f.sha256 === 'string' && HEX64.test(f.sha256) || held && !Object.hasOwn(f, 'sha256');
+  const positive = n => Number.isFinite(n) && n > 0;
+  const git = source => isObject(source) && typeof source.repo === 'string' && REPO_RE.test(source.repo) && HEX40.test(source.commit)
+    && Array.isArray(source.files) && source.files.length > 0 && source.files.every(f => isObject(f) && sourcePath(f.path)
+      && !isPickle(f.path) && Number.isSafeInteger(f.bytes) && f.bytes >= 0 && digest(f))
+    && !archiveProblem(source.files.map(f => ({ name: f.path, type: 'file' })));
+  const licence = l => isObject(l) && isText(l.name) && ['yes', 'no', 'conditional', 'unclear'].includes(l.commercial)
+    && typeof l.url === 'string' && /^https:\/\/\S+$/.test(l.url);
+  if (!isObject(p)) return bad('block is required');
+  if (modality !== '3d' || !sourcePath(entry.id) || entry.id.includes('/') || !Array.isArray(entry.makers)) bad('needs a safe 3D entry and its maker repositories');
+  if (typeof p.requires !== 'string' || !p.requires.split(',').every(part => PY_SPEC.test(part.trim()))) bad('requires must be an interpreter version specifier');
+  if (p.torchMin !== null && !(typeof p.torchMin === 'string' && /^\d+(?:\.\d+)*$/.test(p.torchMin))) bad('torchMin must be a version or null');
+  if (!subset(p.devices, ['cuda', 'mps', 'cpu']) || !p.devices.length) bad('devices must list supported devices');
+  if (!positive(p.memory?.cudaGiB) || (p.memory?.macMinGiB !== undefined && !positive(p.memory.macMinGiB))
+    || !URL.canParse(p.memory?.source) || new URL(p.memory.source).protocol !== 'https:') bad('memory needs a positive size and an https source');
+  if (!['cuda', 'mps', 'cpu'].every(d => Number.isSafeInteger(p.environmentBytes?.[d]) && p.environmentBytes[d] > 0)) bad('environmentBytes needs a positive byte estimate per device');
+  if (!git(p.code) || !licence(p.code?.licence)) bad('code needs a pinned repo, safe files and licence');
+  const b = p.build, source = b?.source;
+  if (!isText(b?.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
+    || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
+  if (source?.kind === 'sdist') {
+    if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
+      || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');
+  } else if (source?.kind !== 'git' || !git(source)) bad('build source needs a pinned git file list or PyPI sdist');
+  if (p.extraIndex !== undefined && !/^https:\/\/download\.pytorch\.org\/whl\/(?:cu\d+|cpu)$/.test(p.extraIndex)) bad('extraIndex must be a torch wheel index');
+  for (const key of ['requirements', 'buildRequirements']) {
+    const required = key === 'requirements' || (Array.isArray(b?.needs) && b.needs.includes('cmake'))
+      || (Array.isArray(source?.files) && source.files.some(f => typeof f?.path === 'string' && f.path.split('/').pop() === 'pyproject.toml'));
+    const lock = p[key];
+    if (!Array.isArray(lock) || (!held && required && !lock.length) || !lock.every(r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
+      && typeof r.version === 'string' && PIP_VERSION.test(r.version) && Array.isArray(r.sha256) && r.sha256.length && r.sha256.every(h => typeof h === 'string' && HEX64.test(h)))) bad(key + ' needs hash-pinned packages');
+  }
+  if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
+  if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
+    k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');
+}
+
+function validateEntryA(entry, runtimes, modality, bad) {
+  const python = runtimes.get(entry.runtime)?.kind === 'python';
+  if (python) validatePython(entry, modality, bad);
+  else if (entry.python !== undefined) bad(`entry ${entry.id}: python needs a Python runtime`);
   if (!runtimes.has(entry.runtime)) bad(`entry ${entry.id}: unknown runtime`);
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
   if (!isObject(entry.licence) || !isText(entry.licence.name)) bad(`entry ${entry.id}: licence needs a name`);
@@ -443,12 +509,12 @@ function validateEntryA(entry, runtimes, bad) {
       continue;
     }
     for (const f of pkg.files) {
-      if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !isDigest(f.sha256)) {
+      if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !(python && entry.status === 'held' && f.sha256 === undefined || isDigest(f.sha256))) {
         bad(`entry ${entry.id}: a file needs repo, revision, path, bytes and a sha256`);
       }
       if (isObject(f) && isText(f.path) && !safeRelative(f.path)) bad(`entry ${entry.id}: ${cleanLabel(f.path)} is not a plain relative path (forward slashes, no empty, . or .. segment, no leading dash)`);
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
-      if (isObject(f) && isPickle(f.path)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
+      if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
@@ -477,9 +543,9 @@ export function fileTarget(modelsDir, entry, file) {
 export const targetKey = rel => rel.split('/').map(seg => seg.normalize('NFC').replace(/[. ]+$/, '')).join('/').toLowerCase();
 
 /** Top folders no model file may use: the downloader's metadata and convert-stack's output and work folders. */
-const RESERVED_ROOTS = new Set(['.cache', 'gguf', '.convert']);
+const RESERVED_ROOTS = new Set(['.cache', 'gguf', '.convert', '.python']);
 /** Top names that are the manifest and convert-stack's record: no model file or folder may take them. */
-const RESERVED_FILES = new Set(['manifest.json', 'converted.json']);
+const RESERVED_FILES = new Set(['manifest.json', 'converted.json', 'python-tier.json']);
 
 /** The same file: repository, revision, path, size and SHA-256 (the digest in any case). */
 const sameFile = (a, b) => a.repo === b.repo && a.revision === b.revision && a.path === b.path && a.bytes === b.bytes
@@ -603,6 +669,8 @@ export function deriveMachine(sheet) {
     comfyui: hasComfyui(sheet), comfyuiVersion: comfyuiVersion(sheet),
     memoryGiB: sheet.memoryGiB, freeMemoryGiB: sheet.freeMemoryGiB, freeDiskGiB: sheet.freeDiskGiB,
     backends: sheet.gpuBackends, uv: tool('uv'),
+    python: sheet.tools.find(t => t.name === 'python' && t.status === 'present')?.version ?? null,
+    compiler: tool('c compiler'), cmake: tool('cmake'),
     // A dedicated NVIDIA card whose memory the sheet could not read is dropped from `gpus`; the ComfyUI fit says "unknown" for it.
     nvidiaVramUnknown: !apple && gpus.some(g => g.kind === 'dedicated' && !Number.isFinite(g.vramGiB) && VENDORS[0][1].test(g.name)),
   };

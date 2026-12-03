@@ -70,6 +70,59 @@ export function validate3dEntry(entry) {
   return errors;
 }
 
+/** The source tree, build intermediates and one wheel. One GB of working space is a heuristic. */
+export function pythonBuildBytes(p) {
+  const sources = p.build.source.files ?? [p.build.source];
+  return 1e9 + [...p.code.files, ...sources].reduce((sum, f) => sum + f.bytes, 0);
+}
+
+function interpreterFits(reading, requires) {
+  const version = String(reading ?? '').match(/\d+(?:\.\d+)+/)?.[0];
+  if (!version) return false;
+  const have = version.split('.').map(Number);
+  return requires.split(',').every(part => {
+    const [, op, release, wildcard] = part.trim().match(/^(~=|!=|==|>=|<=|>|<)\s*(\d+(?:\.\d+)*)(\.\*)?$/) ?? [];
+    if (!release) return false;
+    const want = release.split('.').map(Number);
+    const cmp = Array.from({ length: Math.max(have.length, want.length) }, (_, i) => (have[i] ?? 0) - (want[i] ?? 0)).find(Boolean) ?? 0;
+    const equal = wildcard ? want.every((v, i) => have[i] === v) : cmp === 0;
+    return { '==': equal, '!=': !equal, '>=': cmp >= 0, '<=': cmp <= 0, '<': cmp < 0, '>': cmp > 0,
+      '~=': cmp >= 0 && want.slice(0, -1).every((v, i) => have[i] === v) }[op];
+  });
+}
+
+export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) {
+  const p = entry.python, notes = [];
+  if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes };
+  const noFit = reason => ({ verdict: 'no-fit', reason, notes });
+  if (machine.family === 'windows') notes.push('setup checks PATH for the MSVC compiler cl.exe in an x64 Native Tools prompt');
+  else if (machine.compiler === 'absent') return noFit('no C compiler found; the Python tier never installs one');
+  if (p.build.needs.includes('cmake') && machine.cmake === 'absent') return noFit('cmake is absent; the Python tier never installs it');
+  if (p.build.needs.includes('cuda-toolkit')) notes.push('setup checks for nvcc and CUDA_HOME first; if missing use trellis.cpp instead');
+  if (!interpreterFits(machine.python, p.requires)) notes.push('needs Python ' + p.requires + ': getting it is a shown step with its own go-ahead');
+  const gpu = machine.gpu;
+  const choices = [
+    ['cuda', gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
+    ['mps', machine.apple && machine.memoryGiB >= p.memory.macMinGiB && machine.memoryGiB * 0.65],
+    ['cpu', machine.memoryGiB],
+  ].filter(([device, available]) => available > 0 && p.devices.includes(device));
+  let reason = choices.length ? 'memory' : 'no supported device';
+  for (const [device, availableGiB] of choices) for (const pkg of entry.packages) {
+    const bytes = packageBytes(pkg);
+    const checkpoint = p.runner === 'triposr' ? pkg.files.find(f => f.path === 'model.ckpt')?.bytes ?? 0 : 0;
+    const ram = bytes / GIB * WEIGHT_FACTOR + RUNTIME_OVERHEAD_GIB + checkpoint / GIB;
+    const need = device === 'cuda' ? p.memory.cudaGiB + RUNTIME_OVERHEAD_GIB : ram;
+    if (need > availableGiB || (checkpoint && ram > machine.memoryGiB)) continue;
+    const build = pythonBuildBytes(p), diskNeedBytes = (bytes + p.environmentBytes[device] + build) * DISK_FACTOR;
+    if (Number.isFinite(machine.freeDiskGiB) && diskNeedBytes + usedDiskBytes > machine.freeDiskGiB * GIB) { reason = 'disk'; continue; }
+    if (checkpoint) notes.push('RAM includes another ' + round2(checkpoint / GIB) + ' GiB to hash model.ckpt in memory before loading it');
+    if (!Number.isFinite(machine.freeDiskGiB)) notes.push('free disk unknown');
+    return { verdict: device === 'cpu' ? 'fits-slow' : 'fits', reason: null, pkg, device, build: null, needGiB: round2(need), availableGiB,
+      downloadBytes: bytes, buildBytes: build, diskNeedBytes, notes };
+  }
+  return noFit(reason);
+}
+
 /** Memory one stage needs, in GiB. */
 export const stageNeedGiB = stage => (stage.loads.reduce((sum, l) => sum + l.bytes, 0) / GIB) * WEIGHT_FACTOR + stage.workGiB;
 
@@ -112,7 +165,9 @@ export function devices3d(machine, runtime) {
  * Pick the package for one 3D entry: devices best first, precisions highest first (the D26 floor holds), the peak stage against
  * the device's memory, then the disk. Same result shape as lib.mjs pickEntry, so the triage reads it unchanged.
  */
-export function pickEntry3d(machine, runtime, entry, { usedDiskBytes = 0, buildsCounted = new Set() } = {}) {
+export function pickEntry3d(machine, runtime, entry, opts = {}) {
+  if (runtime?.kind === 'python') return pickPython(machine, runtime, entry, opts);
+  const { usedDiskBytes = 0, buildsCounted = new Set() } = opts;
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   if (validate3dEntry(entry).length) return { verdict: 'no-fit', reason: 'the stack has no valid stage figures', notes: [] };
   const options = devices3d(machine, runtime);

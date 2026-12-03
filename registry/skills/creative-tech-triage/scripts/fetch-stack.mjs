@@ -23,7 +23,7 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, fitPackage,
+  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, fitPackage,
   isInside, isValidDate, listArchive, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
   runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
@@ -73,7 +73,8 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     const pkg = entry.packages.find(p => p.id === packageId);
     if (!pkg) return { error: `the entry ${cleanLabel(entry.id)} has no package ${cleanLabel(packageId)}` };
     if (!machine) return { pkg, runtime, build: null, diskNeedBytes: 0 };
-    const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) : fitPackage(machine, runtime, entry, pkg);
+    const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) 
+      : runtime?.kind === 'python' ? fitFor(stack.modality)(machine, runtime, { ...entry, packages: [pkg] }, state) : fitPackage(machine, runtime, entry, pkg);
     if (fit.verdict === 'no-fit') {
       if (fit.reason === 'disk') return { error: `free disk is below the ${round2((packageBytes(pkg) * 1.2) / GIB)} GiB these files need` };
       return { error: `${cleanLabel(entry.id)} does not fit this computer (${fit.reason})` };
@@ -295,7 +296,7 @@ export async function runCli(argv, deps) {
     for (const file of chosen.pkg.files) {
       if (!REPO_RE.test(String(file.repo))) return refuse(`${entry.label}: file.repo is not a valid owner/repo`);
       if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
-      if (isPickle(file.path)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
+      if (isPickle(file.path) && !isAllowedPickle(stack.modality, entry, file)) return refuse(`D26: ${cleanLabel(file.path)} is a pickle file and is never fetched`);
       if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`D23: the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`D23: ${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file, target: fileTarget(modelsDir, entry, file) });

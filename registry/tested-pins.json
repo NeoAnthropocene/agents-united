@@ -8062,6 +8062,180 @@
       },
       "nextReview": "2027-01-01",
       "status": "candidate"
+    },
+    {
+      "id": "hf-3d-sf3d-model-safetensors",
+      "kind": "hf-file",
+      "name": "facebook/dinov2-large",
+      "source": "https://huggingface.co/facebook/dinov2-large/blob/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/model.safetensors",
+      "pin": {
+        "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
+        "path": "model.safetensors",
+        "bytes": 1217522888,
+        "sha256": "399fba97a95f22c36834418bc69373364a99af3a1153da1c0fb31db567c92e23",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.sf3d"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "git-3d-sf3d-code",
+      "kind": "git-commit",
+      "name": "Stability-AI/stable-fast-3d",
+      "source": "https://github.com/Stability-AI/stable-fast-3d/tree/ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2",
+      "pin": {
+        "commit": "ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Stability AI Community License"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "ff21fc491b4dc5314bf6734c7c0dabd86b5f5bb2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-triposr-model-ckpt",
+      "kind": "hf-file",
+      "name": "stabilityai/TripoSR",
+      "source": "https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/model.ckpt",
+      "pin": {
+        "revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a",
+        "path": "model.ckpt",
+        "bytes": 1677246742,
+        "sha256": "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.triposr"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "5b521936b01fbe1890f6f9baed0254ab6351c04a"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "git-3d-triposr-code",
+      "kind": "git-commit",
+      "name": "VAST-AI-Research/TripoSR",
+      "source": "https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871",
+      "pin": {
+        "commit": "107cefdc244c39106fa830359024f6a2f1c78871"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "107cefdc244c39106fa830359024f6a2f1c78871"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "git-3d-triposr-build",
+      "kind": "git-commit",
+      "name": "tatsy/torchmcubes",
+      "source": "https://github.com/tatsy/torchmcubes/tree/a9ac95aa329957ba646e7bb057f825f5dfa77f38",
+      "pin": {
+        "commit": "a9ac95aa329957ba646e7bb057f825f5dfa77f38"
+      },
+      "licence": {
+        "spdx": "MPL-2.0",
+        "note": "MPL-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "a9ac95aa329957ba646e7bb057f825f5dfa77f38"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Owner listing read 2026-12-03. No download or pilot."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-03",
+      "status": "candidate"
     }
   ],
   "exemptions": [
@@ -8079,6 +8253,11 @@
       "path": "registry/skills/native-motion-production/references/runtime.md",
       "text": "Its isolated tools were `@ffmpeg-installer/win32-x64@4.1.0` and `@ffprobe-installer/win32-x64@5.1.0`",
       "reason": "Recorded proof dependencies of one Windows fixture, which the Skill says are not platform recommendations."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "\"torchMin\": \"2.6.0\"",
+      "reason": "D26 sets a minimum safe loading version. The package lock supplies the exact wheel pins."
     }
   ]
 }
