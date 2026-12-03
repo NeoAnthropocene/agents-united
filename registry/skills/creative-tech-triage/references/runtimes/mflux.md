@@ -1,6 +1,6 @@
 # Runtime card: mflux
 
-mflux uses MLX. This Skill covers Apple silicon only. stable-diffusion.cpp stays the default on Apple silicon, and both mflux entries are held again. Their files are fully pinned, including the three tokenizer files read once on 2026-12-01 with the maintainer's permission; what is missing is a way to choose mflux in the A to D option flow and an mflux smoke command. The speed comparison is a heuristic and has not been measured.
+mflux uses MLX. This Skill covers Apple silicon only. stable-diffusion.cpp stays the default on Apple silicon. Both mflux entries are offered as the second way to run option A on Apple silicon where they fit (FLUX.2 klein 4B from 32 GB, Z-Image Turbo from 64 GB, by the heuristic; never on 16 GB). The user's choice is recorded as `route: "mflux"`, and a fetch needs `--sheet` to check the device and memory. The pins stay candidates, and nothing was run on a Mac. The speed comparison is a heuristic and has not been measured.
 
 | Field | Value |
 |---|---|
@@ -64,21 +64,24 @@ Keep the layout under each model's own directory. In each folder, the complete s
 
 The tagged [Z-Image definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/z_image/weights/z_image_weight_definition.py) and [FLUX.2 definition](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/flux2/weights/flux2_weight_definition.py) both enable chat templates. The [tokenizer loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/tokenizer/tokenizer_loader.py) loads from the local tokenizer directory. These files identify and configure the tokenizer and supply prompt formatting. The tagged [weight loader](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/weights/loading/weight_loader.py) can enumerate local safetensors shards. The need for any further small files is unverified until a complete local load. The pinned files cover only the listed files.
 
-Once a complete compatible set is pinned and cleared, the lead uses `fetch-stack.mjs` to verify the model files under `media/models/image/<owner>/<model>/`. Pass the resulting existing filesystem directory to mflux as its model path. Set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for inference and stop if any local file is missing. Inference must never use a Hub identifier or fetch from `main`. The wheel belongs in the project Python environment. The archive downloader fetches only the model files for this route.
+When the user picks option A and chooses the mflux route (`route: "mflux"`), the lead uses `fetch-stack.mjs` with `--sheet` to verify the model files under `media/models/image/<owner>/<model>/`. Pass the resulting existing filesystem directory to mflux as its model path. Set `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` for inference and stop if any local file is missing. Inference must never use a Hub identifier or fetch from `main`. The wheel belongs in the project Python environment. The archive downloader fetches only the model files for this route.
 
 ## Fit heuristics and prerequisites
 
-The repository's fit rule estimates about 39 GiB for Z-Image Turbo and 19.6 GiB for FLUX.2 klein 4B. These are heuristics, not measured runs. Against 65% of unified memory, mflux would come into play only from 32 GB Macs for FLUX.2 klein 4B and from 64 GB Macs for Z-Image Turbo; it would never fit on a 16 GB Mac.
-
-Before these can be offered:
-
-- Add a way to choose mflux in the A to D flow, so it is not only text inside option A.
-- Add an mflux smoke command; the image smoke test today runs `sd-cli`.
-- Refuse a direct fetch of an mflux entry without a machine sheet, so the Apple and memory checks cannot be skipped.
-- Add positive-fit test cases on 32 GB and 64 GB Apple sheets.
-- Use plain wording, without internal identifiers, in fetch refusal texts.
+The repository's fit rule estimates about 39 GiB for Z-Image Turbo and 19.6 GiB for FLUX.2 klein 4B. These are heuristics, not measured runs. Against 65% of unified memory, the mflux entries are offered as the second way to run option A on Apple silicon where they fit: FLUX.2 klein 4B from 32 GB Macs and Z-Image Turbo from 64 GB Macs, never on 16 GB. The user's choice is recorded as `route: "mflux"`, and a fetch needs `--sheet`. The pins stay candidates.
 
 Nothing was run on a Mac; no model files or wheel were downloaded or run. Initial load, peak memory, quantization and inference speed on Apple silicon are unverified. Every fit and speed figure is a heuristic.
+
+## Smoke test
+
+The commands below follow mflux's own documentation at tag `v.0.24.0` (commit `8a7fd0a486635f670ef90e02efe1c051ed3f133c`): the [top README](https://github.com/mflux-community/mflux/blob/v.0.24.0/README.md), [common model docs](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/README.md) (sections "Local model paths" and "Output files"), [FLUX.2 docs](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/flux2/README.md), and the model aliases in [model_config.py](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/config/model_config.py).
+
+```text
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 mflux-generate-z-image-turbo --model media/models/image/Tongyi-MAI/Z-Image-Turbo --base-model z-image-turbo --width 512 --height 512 --steps 9 --seed 42 --prompt "<one plain test prompt>" --output media/specs/smoke-image-z-image-turbo.png
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 mflux-generate-flux2 --model media/models/image/black-forest-labs/FLUX.2-klein-4B --base-model flux2-klein-4b --width 512 --height 512 --steps 4 --seed 42 --prompt "<one plain test prompt>" --output media/specs/smoke-image-flux2-klein-4b.png
+```
+
+The model folder is the folder `fetch-stack.mjs` writes (`media/models/image/<owner>/<model>/`, the maker's repository layout, which is what mflux asks for). The command runs from the project folder with the project environment's mflux. It makes one image under the same bounds as the stable-diffusion.cpp smoke test. The edit command (`mflux-generate-flux2-edit` with `--image-paths <picture>`) is not part of the smoke test. Whether the pinned files alone load offline is unverified until a first run on a Mac.
 
 ## Prompt cards
 

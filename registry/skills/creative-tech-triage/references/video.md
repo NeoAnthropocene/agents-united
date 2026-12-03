@@ -74,6 +74,10 @@ The card sizes below are the nominal fixture sizes in GiB. A retail "24 GB" card
 sd-cli -M vid_gen --diffusion-model media/models/video/unsloth/LTX-2.5-GGUF/ltx-2.5-22b-dev-UD-Q4_K_XL.gguf --vae media/models/video/unsloth/LTX-2.5-GGUF/vae/ltx-2.5-video-vae-conv-bf16.safetensors --audio-vae media/models/video/unsloth/LTX-2.5-GGUF/vae/ltx-2.5-audio-vae-bf16.safetensors --llm media/models/video/unsloth/LTX-2.5-GGUF/text_encoders/gemma4-12b-with-proj-ltx-2.5-Q8_0.gguf -p "<one plain test prompt with sound>" --cfg-scale 3.0 --sampling-method euler -W 832 -H 480 --video-frames 33 --fps 24 --offload-to-cpu -o media/specs/smoke-ltx.webm
 ```
 
+## Apple silicon: FastMetal (held)
+
+On Apple silicon, option A follows a fixed runtime order: FastMetal first where it fits, then ComfyUI when it is already found, and then `stable-diffusion.cpp` (which is slow on a Mac). A later way is offered only as a recorded second way when an earlier runtime already covers the asked needs. Both FastMetal entries are currently held; see [the FastMetal runtime card](runtimes/fastmetal.md) for the pins, decoder rule, dependencies, and hold reason.
+
 ## The fit rule (a heuristic)
 
 The video rule differs from the sound and image rules, because a clip's working memory grows with width × height × frames and can be larger than the model file.

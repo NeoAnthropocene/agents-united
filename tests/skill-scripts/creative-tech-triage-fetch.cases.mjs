@@ -111,39 +111,39 @@ async function refused(t, options, extra, pattern, { network = false } = {}) {
 }
 
 test('D20: no project record and no recorded pick are refused', async t => {
-  await refused(t, { project: { withRecord: false } }, ['--entry', MUSIC], /D20/);
+  await refused(t, { project: { withRecord: false } }, ['--entry', MUSIC], /no project record yet/);
   const s = setup(t);
   writeJson(s.cwd, 'proj/media/project.json', { triage: { other: {} } });
   const run = await s.fetch(['--entry', MUSIC]);
   assert.equal(run.code, 2);
-  assert.match(run.err, /D20/);
+  assert.match(run.err, /no triage\.sound answer/);
   noDownload(s.calls);
 });
 
 test('D20: a pick that is not option A is refused', async t => {
   for (const pick of ['B', 'C', 'D', null, undefined]) {
-    await refused(t, { project: { record: RECORD({ pick }) } }, ['--entry', MUSIC], /D20/);
+    await refused(t, { project: { record: RECORD({ pick }) } }, ['--entry', MUSIC], /recorded pick is not option A/);
   }
 });
 
 test('D20: an answer that came from a timeout, or from no one, is not consent', async t => {
   for (const answeredBy of ['timeout', 'assistant', undefined]) {
-    await refused(t, { project: { record: RECORD({ answeredBy }) } }, ['--entry', MUSIC], /D20.*not come from the user/);
+    await refused(t, { project: { record: RECORD({ answeredBy }) } }, ['--entry', MUSIC], /not come from the user/);
   }
 });
 
 test('D22: an entry without an accepted licence is refused, also when another entry was accepted', async t => {
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [] }) } }, ['--entry', MUSIC], /D22/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: undefined }) } }, ['--entry', MUSIC], /D22/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPTED(SPEECH)] }) } }, ['--entry', MUSIC], /D22/);
-  await refused(t, {}, ['--entry', `${MUSIC},sound.a.sfx-small`], /D22.*SFX Small/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [] }) } }, ['--entry', MUSIC], /has not been accepted/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: undefined }) } }, ['--entry', MUSIC], /has not been accepted/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPTED(SPEECH)] }) } }, ['--entry', MUSIC], /has not been accepted/);
+  await refused(t, {}, ['--entry', `${MUSIC},sound.a.sfx-small`], /licence of SFX Small has not been accepted/);
 });
 
 test('D23: a repository that is neither the maker, the allowed list nor the audio.cpp mirror is refused', async t => {
   for (const repo of ['randomuser/model', 'audio-cpp/another-repo', 'makerco2/music-small', 'Unsloth/x']) {
     const stack = readJson(stackPath('base'));
     stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.repo = repo; }));
-    await refused(t, { project: { stack } }, ['--entry', MUSIC], /D23.*not from the maker or an allowed source/);
+    await refused(t, { project: { stack } }, ['--entry', MUSIC], /not from the maker or an allowed source/);
   }
 });
 
@@ -161,14 +161,14 @@ test('D23: a revision that is not a 40-character commit (a branch) is refused', 
   for (const revision of ['main', 'v1.0', 'abc123', 'B'.repeat(40), `${'b'.repeat(39)}g`]) {
     const stack = readJson(stackPath('base'));
     stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.revision = revision; }));
-    await refused(t, { project: { stack } }, ['--entry', MUSIC], /D23.*40-character commit/);
+    await refused(t, { project: { stack } }, ['--entry', MUSIC], /40-character commit/);
   }
 });
 
 test('D23: a mirror that the live check reports as gated is refused and nothing is downloaded', async t => {
-  const s = await refused(t, { fakes: { gated: { [MIRROR]: true } } }, ['--entry', MUSIC], /D23.*gated/, { network: true });
+  const s = await refused(t, { fakes: { gated: { [MIRROR]: true } } }, ['--entry', MUSIC], /is gated/, { network: true });
   assert.ok(s.f.log.every(([, sub]) => sub === 'models'), 'only gated checks ran');
-  const auto = await refused(t, { fakes: { gated: { [MIRROR]: 'auto' } }, project: { record: RECORD({ hfLogin: true }) } }, ['--entry', MUSIC], /D23.*gated/, { network: true });
+  const auto = await refused(t, { fakes: { gated: { [MIRROR]: 'auto' } }, project: { record: RECORD({ hfLogin: true }) } }, ['--entry', MUSIC], /is gated/, { network: true });
   assert.ok(auto.f.log.length > 0);
 });
 
@@ -183,7 +183,7 @@ test('D23: a gated answer that cannot be read is refused', async t => {
 test('D23/D24: a gated maker repository needs the recorded sign-in; the refusal gives the steps and no token is ever handled', async t => {
   const stack = readJson(stackPath('base'));
   stack.entries.find(e => e.id === MUSIC).packages.forEach(p => p.files.forEach(f => { f.repo = 'makerco/music-small'; }));
-  const withoutLogin = await refused(t, { project: { stack }, fakes: { gated: { 'makerco/music-small': true } } }, ['--entry', MUSIC], /D24.*hf auth login.*never takes or passes a token/s, { network: true });
+  const withoutLogin = await refused(t, { project: { stack }, fakes: { gated: { 'makerco/music-small': true } } }, ['--entry', MUSIC], /is gated.*hf auth login.*never takes or passes a token/s, { network: true });
   assert.equal(withoutLogin.f.log.length, 1);
   const withLogin = setup(t, { project: { stack, record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'makerco/music-small': true } } });
   const run = await withLogin.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0']);
@@ -196,7 +196,7 @@ test('D23/D24: a gated maker repository needs the recorded sign-in; the refusal 
 });
 
 test('O2: a download above 20 GB needs its own go-ahead, and the approval lets the plan through', async t => {
-  await refused(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big', 'Example Open Licence')] }) } }, ['--entry', 'sound.a.music-big'], /O2.*20 GB/);
+  await refused(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big', 'Example Open Licence')] }) } }, ['--entry', 'sound.a.music-big'], /above 20 GB/);
   const ok20 = setup(t, { project: { stack: readJson(stackPath('big')), record: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-big', 'Example Open Licence')], largeDownloadApproved: true }) } });
   const run = await ok20.fetch(['--entry', 'sound.a.music-big', '--dry-run']);
   assert.equal(run.code, 0, run.err);
@@ -680,15 +680,15 @@ test('O2 counts runtime + companion bytes, licenceAccepted requires matching lic
   const cudaBuild = bigPlusRt.runtimes[0].builds.find(b => b.backend === 'cuda');
   cudaBuild.bytes = 400_000_000;
   cudaBuild.companion = { asset: 'rt-cudart.zip', bytes: 600_000_000, sha256: 'b'.repeat(64) };
-  await refused(t, { project: { stack: bigPlusRt } }, ['--entry', MUSIC, '--sheet', sheetPath('nvidia-24'), '--runtime'], /O2.*20 GB/);
+  await refused(t, { project: { stack: bigPlusRt } }, ['--entry', MUSIC, '--sheet', sheetPath('nvidia-24'), '--runtime'], /above 20 GB/);
   const okO2 = setup(t, { project: { stack: bigPlusRt, record: RECORD({ largeDownloadApproved: true }) } });
   const dry = await okO2.fetch(['--entry', MUSIC, '--sheet', sheetPath('nvidia-24'), '--runtime', '--dry-run']);
   assert.equal(dry.code, 0, dry.err);
   assert.match(dry.out, /20\.5 GB/);
 
   // 2) licenceAccepted checks licence name and valid YYYY-MM-DD date
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Wrong Licence', on: '2026-11-29' }] }) } }, ['--entry', MUSIC], /D22/);
-  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Example Community Licence', on: '2026-02-30' }] }) } }, ['--entry', MUSIC], /D22/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Wrong Licence', on: '2026-11-29' }] }) } }, ['--entry', MUSIC], /has not been accepted/);
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [{ entry: MUSIC, licence: 'Example Community Licence', on: '2026-02-30' }] }) } }, ['--entry', MUSIC], /has not been accepted/);
 
   // 3) Gated cache per repo@revision runs maker check for every entry
   const sharedStack = readJson(stackPath('base'));
@@ -705,7 +705,7 @@ test('O2 counts runtime + companion bytes, licenceAccepted requires matching lic
   const sGate = await refused(t, {
     project: { stack: sharedStack, record: sharedRec },
     fakes: { gated: { 'leejet/shared': true } },
-  }, ['--entry', `${MUSIC},sound.a.sfx-small`], /D23.*mirror must be ungated/, { network: true });
+  }, ['--entry', `${MUSIC},sound.a.sfx-small`], /mirror must be ungated/, { network: true });
   assert.equal(sGate.f.log.filter(([, sub]) => sub === 'models').length, 1);
 });
 
@@ -733,7 +733,7 @@ test('review 3 (6): a gated file from a repository that is not the maker itself 
   const mirror = setup(t, { project: { stack: withRepos('leejet/model', 'leejet/codec'), record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'leejet/codec': true } } });
   const run = await mirror.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0']);
   assert.equal(run.code, 2, run.out + run.err);
-  assert.match(run.err, /D23: leejet.codec is gated, and an allowed mirror must be ungated/);
+  assert.match(run.err, /leejet.codec is gated, and an allowed mirror must be ungated/);
   assert.equal(downloads(mirror.calls).length, 0);
   const own = setup(t, { project: { stack: withRepos('leejet/model', 'leejet/model'), record: RECORD({ hfLogin: true }) }, fakes: { gated: { 'leejet/model': true } } });
   assert.equal((await own.fetch(['--entry', MUSIC, '--package', 'music_small_q8_0'])).code, 0, 'the maker itself, gated, with the sign-in');

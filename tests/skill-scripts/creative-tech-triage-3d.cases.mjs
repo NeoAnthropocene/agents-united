@@ -236,9 +236,9 @@ async function refused(t, options, pattern) {
 }
 
 test('D20 for 3D: no record, a timed-out answer and a pick other than A are refused before anything runs', async t => {
-  await refused(t, { withRecord: false }, /D20/);
-  await refused(t, { record: RECORD({ answeredBy: 'timeout' }) }, /D20: .*timeout is not consent/);
-  for (const pick of ['B', 'C', 'D']) await refused(t, { record: RECORD({ pick }) }, /D20: the recorded pick is not option A/);
+  await refused(t, { withRecord: false }, /no project record yet/);
+  await refused(t, { record: RECORD({ answeredBy: 'timeout' }) }, /timeout is not consent/);
+  for (const pick of ['B', 'C', 'D']) await refused(t, { record: RECORD({ pick }) }, /the recorded pick is not option A/);
 });
 
 test('convert-stack refuses an explicitly selected held 3D entry with its reason', async t => {
@@ -254,10 +254,10 @@ test('convert-stack refuses an explicitly selected held 3D entry with its reason
 });
 
 test('D22 for 3D: each maker licence (MIT and the DINOv3 License) must be accepted by name and date', async t => {
-  await refused(t, { record: RECORD({ licenceAccepted: [] }) }, /D22/);
-  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'MIT')] }) }, /D22: the licence DINOv3 License/);
-  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'DINOv3 License')] }) }, /D22: the licence MIT/);
-  await refused(t, { record: RECORD({ licenceAccepted: [{ entry: T, licence: 'MIT' }, ACCEPT(T, 'DINOv3 License')] }) }, /D22/);
+  await refused(t, { record: RECORD({ licenceAccepted: [] }) }, /has not been accepted/);
+  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'MIT')] }) }, /the licence DINOv3 License/);
+  await refused(t, { record: RECORD({ licenceAccepted: [ACCEPT(T, 'DINOv3 License')] }) }, /the licence MIT/);
+  await refused(t, { record: RECORD({ licenceAccepted: [{ entry: T, licence: 'MIT' }, ACCEPT(T, 'DINOv3 License')] }) }, /has not been accepted/);
 });
 
 test('D22 for 3D: one licence line per maker repository, the DINOv3 clause quoted, company use allowed by the strictest', () => {
@@ -276,7 +276,7 @@ test('D23 for 3D: every shipped file is from a listed maker or an allowed owner,
   const e = stack.entries.find(x => x.id === T);
   for (const f of e.packages.flatMap(p => p.files)) assert.ok(fetchStack.repoAllowed(f.repo, e, stack.modality), f.repo);
   e.packages.forEach(p => { p.files[0].repo = 'someone-else/TRELLIS.2-4B'; });
-  await refused(t, { stack }, /D23: the repository someone-else.TRELLIS\.2-4B is not from the maker or an allowed source/);
+  await refused(t, { stack }, /the repository someone-else.TRELLIS\.2-4B is not from the maker or an allowed source/);
 });
 
 test('D23 for 3D: a repository found gated in the live check stops the run before any file of it is fetched', async t => {

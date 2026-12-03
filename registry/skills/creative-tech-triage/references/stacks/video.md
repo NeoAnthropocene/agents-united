@@ -24,6 +24,14 @@ Tag master-1117-0d71f96, commit 0d71f963af9c..., licence MIT, about 2 minutes of
 
 User-managed runtime: current ComfyUI release (no version pin), licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
 
+### hao-ai-lab/FastVideo (fastmetal)
+
+Tag v0.2.1-pypi, commit unknown, licence Apache-2.0, about 10 minutes of setup.
+
+| OS | Arch | Backend | Asset | Bytes | Companion |
+|---|---|---|---|---|---|
+| macos | arm64 | metal | fastvideo-0.2.1-py3-none-any.whl | 3743484 | none |
+
 ## Option A: free models on this computer
 
 ### Wan 2.2 A14B (text to video) (`video.a.wan22-t2v-a14b`)
@@ -114,6 +122,65 @@ Evidence: verified-listing. Pilots: none (unverified).
 | wan21_t2v_1_3b_umt5_q4_k_m | f16 | diffusion_model | Comfy-Org/Wan-2.1 | d6258323e18f... | split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors | 2838303560 | be531024cd9018cb... |
 | wan21_t2v_1_3b_umt5_q4_k_m | f16 | t5xxl | city96/umt5-xxl-encoder-gguf | b535255bee98... | umt5-xxl-encoder-Q4_K_M.gguf | 3655145312 | 17cf97a5bbbc60a6... |
 | wan21_t2v_1_3b_umt5_q4_k_m | f16 | vae | Comfy-Org/Wan-2.1 | d6258323e18f... | split_files/vae/wan_2.1_vae.safetensors | 253815318 | 2fc39d31359a4b0a... |
+
+### Wan 2.2 5B with FastMetal on Apple silicon (not yet tested by us) (`video.a.fastmetal-5b`)
+
+Tasks: text-to-video. Languages: any. Makers: FastVideo/FastMetal-5B-QAD, mlx-community/RIFE-4.25.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at 5e4819ec9c8dd062443cf015bd9022c700eca458 read 2026-12-03..
+Licence of mlx-community/RIFE-4.25: MIT License (MIT), commercial use yes, Owner listing of mlx-community/RIFE-4.25 at 6b650eaa5664aab280119511fe944861491aa15e read 2026-12-03; used only for the fast mode (frame interpolation)..
+Held: Held until the maintainer answers the install question: the two example scripts and the FastVideo source have only a git id in the listings (a git id is not a pin), so there is no hash-locked install path yet (the FastVideo 0.2.1 wheel has a SHA-256, but whether it holds the MLX modules the scripts import is unverified).
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | mlx_dit.safetensors | 5314678720 | 652c322e954046df... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | text_encoder/model-00001-of-00003.safetensors | 4935812536 | a8e861969c7433e7... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | text_encoder/model-00002-of-00003.safetensors | 4983103192 | d57d948ece4837d8... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | text_encoder/model-00003-of-00003.safetensors | 1442935480 | 0da9ee284e21d140... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | tokenizer/spiece.model | 4548313 | e3909a67b780650b... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | tokenizer/tokenizer.json | 16837459 | 20a46ac256746594... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | vae/diffusion_pytorch_model.safetensors | 2818777808 | 62cd18f19438e35b... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | mlx_dit.json | 31940 | 5a81c62200a949d9... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | model_index.json | 502 | a43fbeeb22389574... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | scheduler/scheduler_config.json | 820 | 571a3eed68bcd943... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | text_encoder/config.json | 855 | a2bcb24699f6c009... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | text_encoder/model.safetensors.index.json | 22476 | 31c4c7bcce679eaa... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | tokenizer/special_tokens_map.json | 7079 | 456b58fd240a06c7... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | tokenizer/tokenizer_config.json | 61758 | 1d8d2a216bf8e70a... |
+| fastmetal_5b_qad | mlx-qad | - | FastVideo/FastMetal-5B-QAD | 5e4819ec9c8d... | vae/config.json | 1701 | d996c340fe9a7df5... |
+| fastmetal_5b_qad | mlx-qad | - | mlx-community/RIFE-4.25 | 6b650eaa5664... | model.safetensors | 22674262 | 40bd5bdc9b41d22a... |
+| fastmetal_5b_qad | mlx-qad | - | mlx-community/RIFE-4.25 | 6b650eaa5664... | config.json | 403 | ea2ed44511141528... |
+
+### Wan 2.1 14B with FastMetal on Apple silicon (not yet tested by us) (`video.a.fastmetal-14b`)
+
+Tasks: text-to-video. Languages: any. Makers: FastVideo/FastMetal-14B-QAD, mlx-community/RIFE-4.25.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes, Owner listing at fbc50323c677ee29a62d94204a62c996e505ac89 read 2026-12-03..
+Licence of mlx-community/RIFE-4.25: MIT License (MIT), commercial use yes, Owner listing of mlx-community/RIFE-4.25 at 6b650eaa5664aab280119511fe944861491aa15e read 2026-12-03; used only for the fast mode (frame interpolation)..
+Best quality on Apple silicon (larger download, not yet tested by us).
+Held: Held until the maintainer answers the install question: the two example scripts and the FastVideo source have only a git id in the listings (a git id is not a pin), so there is no hash-locked install path yet (the FastVideo 0.2.1 wheel has a SHA-256, but whether it holds the MLX modules the scripts import is unverified).
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | mlx_dit.safetensors | 15184813176 | eee2c4c6912f6ffa... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model-00001-of-00005.safetensors | 2486195496 | b85d3e6786eb336e... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model-00002-of-00005.safetensors | 2449616904 | b15815443b2b0272... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model-00003-of-00005.safetensors | 2483158592 | 6cf0ddc58a3abe02... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model-00004-of-00005.safetensors | 2499944384 | 4878a4de8628a144... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model-00005-of-00005.safetensors | 1442935408 | 9509bb91196dbc20... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | tokenizer/spiece.model | 4548313 | e3909a67b780650b... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | tokenizer/tokenizer.json | 16837459 | 20a46ac256746594... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | vae/diffusion_pytorch_model.safetensors | 507591892 | d6e524b3fffede17... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | mlx_dit.json | 42099 | 9cf5abf8dc953446... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | model_index.json | 403 | acd0efd1c9d9ba87... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | scheduler/scheduler_config.json | 751 | 3fed2abbd9bbc301... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/config.json | 854 | 4087b6192155a464... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | text_encoder/model.safetensors.index.json | 22475 | 40200aa11c724f0b... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | tokenizer/special_tokens_map.json | 7079 | 456b58fd240a06c7... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | tokenizer/tokenizer_config.json | 61758 | 1d8d2a216bf8e70a... |
+| fastmetal_14b_qad | mlx-qad | - | FastVideo/FastMetal-14B-QAD | fbc50323c677... | vae/config.json | 724 | f0c1cc1d7decb5ba... |
+| fastmetal_14b_qad | mlx-qad | - | mlx-community/RIFE-4.25 | 6b650eaa5664... | model.safetensors | 22674262 | 40bd5bdc9b41d22a... |
+| fastmetal_14b_qad | mlx-qad | - | mlx-community/RIFE-4.25 | 6b650eaa5664... | config.json | 403 | ea2ed44511141528... |
 
 ### LTX-2.5 (synced audio) (`video.a.ltx25.int8-comfy`)
 
