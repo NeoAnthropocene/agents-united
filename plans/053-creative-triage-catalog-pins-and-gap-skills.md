@@ -464,3 +464,41 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **What went wrong:** a worker read the bytes of three small Kandinsky config files to hash them, without permission; briefs now forbid it and the rows are kept. Codex ran out of its 5-hour window several times; Gemini on Antigravity took over builds and fixes.
   - **Gate:** the full suite, the addon matrix, `hostlib:verify` and repo-doctor ran on `4b6a3402`; after the `ae1ba0fa` merge and the review fixes, typecheck, every triage case file (562, Windows and WSL), the focused vitest files, `tested-pins --check` and the four page checks ran on the PR tip.
   - **Unverified:** nothing was downloaded, installed or run; no minimum ComfyUI core version is established for LTX-2.5; every fit and speed figure is a heuristic.
+
+- **2026-12-03. PRM-2 batch 3 done: the one-step Stable Diffusion family.** The branch `claude/plan-053-prm2-batch3-acdebe` was cut at `00610340` (the #319 index gate) and has `dev` at `24bc1536` merged in.
+  - **The cards:** SD-Turbo, SDXL-Turbo and SDXS (SDXS-512-DreamShaper, with a section on SDXS-512-0.9).
+    - **What they share:** guidance off, so no negative prompt at the unit CFG; a fixed step count and CFG; and one silent failure. Leaving out `--steps` or `--cfg-scale` runs the runtime defaults of 20 steps and cfg 7.0.
+    - **No stack entry gains a card:** every `promptGuide` in the image and video stacks already has one.
+    - **The FLUX.2 klein siblings were passed over:** the 9B models are gated (D50).
+  - **Sources (D50):**
+    - the makers' Hugging Face READMEs at recorded shas;
+    - from stable-diffusion.cpp at `0d71f963`: `docs/models/sd.md`, `docs/models/distilled_sd.md`, `common.cpp`, `src/api/templates/image_helpers.dgl`, and the recipes `sd-turbo.json`, `sdxl-turbo.json` and `sdxs.json` (copied unchanged as fixtures).
+  - **Licences:**
+    - The SD-Turbo and SDXL-Turbo pages are proprietary, so the cards put them in the repository's own words.
+    - SDXL-Turbo is under `sai-nc-community`, for non-commercial or research use; the maker points commercial users to its licence page.
+    - SDXS is OpenRAIL++.
+  - **Checker (D49):**
+    - **All three:** a size off the multiple of 64 is blocked. An invalid `--steps` or `--cfg-scale` value is blocked, on any occurrence. A negative prompt warns at unit CFG.
+    - **Turbo models:**
+      - a size other than the maker's preferred 512x512 warns;
+      - a missing `--steps`, or more than 4, warns;
+      - a missing `--cfg-scale`, or one other than 1, warns.
+    - **SDXS:** blocked unless `--steps 1` and `--cfg-scale 1` are given (the runtime doc calls both mandatory).
+  - **Workers:**
+    - **Build:** Antigravity Gemini (Codex was then at 0%). It could not run vitest because PowerShell blocks `npx.ps1`, so the lead ran all tests and byte-checked every card number against the fetched source text.
+    - **Gate:** a native Sonnet 5.5 worker, because neither router host could run it here.
+  - **Reviews:**
+    1. **Copilot Fusion Standard** (free tier, chose `mai-code-2-flash`), read-only, cross-host from the Gemini builder. 2 must-fix and 1 should-fix: 2 fixed, 1 declined. The declined finding asked to block Turbo image-to-image when steps times strength is below one. That floor belongs to the maker's Diffusers pipeline; the pinned runtime keeps `min(floor(steps * strength) + 1, steps)` steps.
+    2. **Codex GPT-6.2 Sol**, read-only, cross-host from the Gemini builder. 2 must-fix, 6 should-fix and 1 nit, all fixed in `c3a5ba66`:
+       - invalid or repeated numeric values;
+       - a cfg such as `0b1`;
+       - the negative warning tied to unit CFG;
+       - the cards' wording kept to what the sources state, with the makers' prompts as examples;
+       - the recipe-row test tightened.
+       The fix commit had no further review.
+  - **Gate on `8d28e99b`:**
+    - typecheck passed, and the addon matrix passed 317 of 317;
+    - `hostlib:verify`, `tested-pins.mjs --check` (201) and repo-doctor were clean;
+    - the full suite had 16,663 passed and 14 failed in 10 files. Nine of those files pass alone (load), and the tenth is the known `claude-launcher.test.ts:287`.
+  - **On the final tip:** after the Codex fixes, the Skill's two test files, skill-layout, skill-check and tested-pins (685 passed, 5 skipped) and typecheck passed.
+  - **Unverified:** no model ran a prompt from these cards, and there was no WSL run.
