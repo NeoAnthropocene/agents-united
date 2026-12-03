@@ -22,9 +22,11 @@ hf models info <repo> --revision <sha> --expand gated
 
 It must return `"gated": false` for every mirror and every ungated maker repo. A mirror that returns `"auto"` or `"manual"`, or that is gone at the pinned revision, is not used. `fetch-stack.mjs` runs this check and refuses on a gated result.
 
-## Sign-in: only as the fallback
+## When a route needs sign-in
 
-It applies only when a needed repo is gated and no allowed ungated mirror serves it. A sign-in opens the maker's own repo; it never widens the allowed-owner list. It cannot replace a conversion step when the maker ships only files the runtime cannot load.
+Usually this step applies when a needed repo is gated and no allowed ungated mirror serves it. Both LTX-2.5 routes require the maker's agreement, including the sd.cpp route that uses Unsloth's ungated mirror. Before asking the user to agree, explain that clicking “Agree and Access” shares their contact details with Lightricks for possible marketing and targeted ads, and that section 4(i) of its privacy policy explains how to opt out. [Lightricks model card](https://huggingface.co/Lightricks/LTX-2.5/blob/69ecadd4932572caf956135d41cbcdbd697aa442/README.md).
+
+A sign-in opens the maker's own repo; it never widens the allowed-owner list. It cannot replace a conversion step when the maker ships only files the runtime cannot load.
 
 1. Show the licence and say: "This model needs a free Hugging Face account and a one-time agree-to-terms on its page." If the form asks for name, email and country, say so and name who receives them. Ask once; a "no" drops the option.
 2. The user does the account steps in the browser: press "Agree and access" on the model page, and create a **fine-grained read token** at `https://huggingface.co/settings/tokens` with only read access to the public gated repos they can access. The agent cannot press the agreement for them; a manual gate also waits for the maker.

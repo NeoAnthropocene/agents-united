@@ -18,6 +18,7 @@ const PIN_VALUES = {
   'hf-file': 'revision',
   'git-commit': 'commit',
   'remote-service': null,
+  'unpinned-exception': null,
 };
 const KINDS = Object.keys(PIN_VALUES);
 const STATUSES = ['current', 'candidate', 'held', 'retired'];
@@ -113,6 +114,14 @@ function validatePin(kind, pin, minAgeDays, check) {
     for (const key of ['changelog', 'pricePage']) {
       if (pin[key] !== undefined) check(isText(pin[key]), 'pin.' + key + ' must be a non-empty string');
     }
+  }
+  if (kind === 'unpinned-exception') {
+    for (const key of Object.keys(pin)) {
+      check(['date', 'reason', 'risk'].includes(key), 'unknown pin key ' + key);
+    }
+    check(isDate(pin.date), 'pin.date must be a valid YYYY-MM-DD date');
+    check(isText(pin.reason), 'pin.reason must be a non-empty string');
+    check(isText(pin.risk), 'pin.risk must be a non-empty string');
   }
 }
 
@@ -219,6 +228,9 @@ export function validateList(list, { root }) {
       if (check(Array.isArray(checked?.evidence) && checked.evidence.every(isText),
         'checked.evidence must be an array of non-empty evidence strings') && entry.status === 'current') {
         check(checked.evidence.length > 0, 'checked.evidence must include evidence for a current pin');
+      }
+      if (entry.kind === 'unpinned-exception') {
+        check(entry.id === 'comfyui-core' && entry.name === 'Comfy-Org/ComfyUI', 'unpinned-exception is allowed only for comfyui-core (Comfy-Org/ComfyUI), by the decision of 2026-12-02');
       }
       const isRegistryPackage = entry.kind === 'npm' || entry.kind === 'pypi';
       const cadence = isRegistryPackage ? 'weekly' : 'monthly';
@@ -370,6 +382,22 @@ export function renderPage(list) {
   ];
   const entries = [...list.entries].sort((left, right) => left.id < right.id ? -1 : Number(left.id > right.id));
   for (const kind of KINDS) {
+    if (kind === 'unpinned-exception') {
+      const rows = entries.filter(entry => entry.kind === kind).map(entry => [
+        cell(entry.id),
+        cell(entry.name),
+        cell(entry.pin.date),
+        cell(entry.status),
+        cell(entry.licence.note ? entry.licence.spdx + ' (' + entry.licence.note + ')' : entry.licence.spdx),
+        cell(entry.pin.reason),
+        cell(entry.pin.risk),
+        cell(entry.checked.on),
+        cell(entry.nextReview),
+        [...new Set(entry.usedBy.map(use => use.path))].map(cell).join('<br>'),
+      ]);
+      if (rows.length) appendTable(lines, kind, ['Id', 'Name', 'Decision date', 'Status', 'Licence', 'Reason', 'Accepted risk', 'Checked on', 'Next review', 'Used by'], rows);
+      continue;
+    }
     const rows = entries.filter(entry => entry.kind === kind).map(entry => [
       cell(entry.id),
       cell([entry.name, ...(entry.packages ?? [])].join(', ')),

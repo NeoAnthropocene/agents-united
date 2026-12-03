@@ -3,7 +3,7 @@
 Use this card for background removal or upscaling after choosing the image route. The [image stack](stacks/image.md#image-helpers) shows the current picks and holds. To print just the picks, run the read-only helper lookup.
 
 ```text
-node "${CLAUDE_SKILL_DIR}/scripts/triage.mjs" helpers "${CLAUDE_SKILL_DIR}/references/stacks/image.json"
+node "${CLAUDE_SKILL_DIR}/scripts/triage.mjs" helpers "${CLAUDE_SKILL_DIR}/references/stacks/image.json" --sheet <sheet.json>
 ```
 
 ## Background removal
@@ -14,9 +14,62 @@ RMBG-2.0 is never used. Its repository is gated, uses a non-MIT licence, and shi
 
 ## Upscaling
 
-Neither held upscaler is offered; today the card offers no upscaler. The generated stack page and helper lookup show the offer status from the same data.
+### ComfyUI lane
 
-**Real-ESRGAN-ncnn-vulkan.** This is the chosen upscaler. Its hold is on pinning. [The owner release](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/v0.2.0) lists tag `v0.2.0`, published 2022-04-24. The [licence at that tag](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/v0.2.0/LICENSE) is MIT. The release and licence were read 2026-12-01. The release is from 2022-04-24; no maximum age is set for it. The hold rests on the missing SHA-256 values for the archives, and recording one would require a download.
+The lookup uses the sheet's ComfyUI detection and graphics hardware. A found ComfyUI is the first lane; if it is found but no ComfyUI helper fits, no stable-diffusion.cpp fallback is shown. When ComfyUI is not found, the lookup offers stable-diffusion.cpp SeedVR2 where its pinned graphics build and memory fit. `--allow-comfyui-install` shows an install step only after the user agrees to see it: `Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).` ComfyUI core (`comfyanonymous/ComfyUI`, now `Comfy-Org/ComfyUI`) is exempt from version pinning as an unpinned exception (decided 2026-12-02) because it is highly active and tested on each commit and one pin cannot fit every custom node's needs; the accepted risk is that a core update may break a custom node. Custom nodes and model files stay pinned. Feature requirements are stated as version floors: built-in SeedVR2 requires ComfyUI version 0.28.0 or newer, and Kandinsky ImageSR 2.0 INT8 ConvRot requires ComfyUI version 0.47.0 or newer (for Comfy Kitchen version 0.2.42 or newer). When a found ComfyUI is older than a floor, or its installed version could not be read, the lookup prints an `update ComfyUI` step with the reason rather than failing silently. Desktop installers, runtime archives and general Python dependencies are outside the pin list. Read 2026-12-02. [Releases](https://github.com/Comfy-Org/ComfyUI/releases) · [Licence](https://github.com/Comfy-Org/ComfyUI/blob/master/LICENSE) · [Native SeedVR2 support](https://github.com/Comfy-Org/ComfyUI/pull/14424)
+
+**SeedVR2.** The Comfy-Org card says “Repackaged model files for ComfyUI.” Its front matter says “license: apache-2.0” and lists `ByteDance-Seed/SeedVR2-3B` and `ByteDance-Seed/SeedVR2-7B` as its base models. Both originals also say Apache-2.0 and supply pickle checkpoints. Use the ungated Comfy-Org safetensors at revision `a31b4bb015e3c4c5e0f518cfbe071c808e3929ce`. Put the selected diffusion model and the shared VAE under `ComfyUI/models/`, keeping the listed subfolders. In ComfyUI use the built-in SeedVR2 workflow, which uses the regular diffusion and VAE loaders and the native SeedVR2 preprocessing, conditioning and postprocessing nodes. Read 2026-12-01. [Mirror card](https://huggingface.co/Comfy-Org/SeedVR2/blob/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/README.md) · [Original 3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B/tree/37255ff8cccfb01071b87f635a5948ca8d53117c) · [Original 7B](https://huggingface.co/ByteDance-Seed/SeedVR2-7B/tree/eb0c4281d41ba3767d4f14370f0e37e9e9180c16) · [Native workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/utility/seedvr2.mdx)
+
+| Pick order | Pinned path |
+|---|---|
+| 7B FP16 | `diffusion_models/seedvr2_7b_fp16.safetensors` |
+| 7B FP8 | `diffusion_models/seedvr2_7b_fp8_e4m3fn.safetensors` |
+| 3B FP16 | `diffusion_models/seedvr2_3b_fp16.safetensors` |
+| 3B INT8 ConvRot | `diffusion_models/seedvr2_3b_int8_convrot.safetensors` |
+| Shared VAE | `vae/seedvr2_ema_vae_fp16.safetensors` |
+
+The lookup takes the first SeedVR2 variant that fits. The image fit heuristic counts the selected model and VAE together, multiplies their size in GiB by 1.25, and adds 1 GiB. It uses dedicated VRAM with detected NVIDIA CUDA or AMD ROCm, or 65% of Apple silicon unified memory. The disk heuristic reserves 1.2 times the model and VAE sizes when free space is known. Installation space and running performance are unverified. These offers are for GPU or Apple silicon use.
+
+**Kandinsky ImageSR 2.0 INT8 ConvRot.** The maker's ungated MIT export pins `Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors` at revision `3d159c9842944eb509e954cc718c5ec83f88df15`. Its listed LFS SHA-256 agrees with the maker's SHA256SUMS. The custom node is pinned at `ef545de25a07f03b6dc2cc533b13ac73245fdb2d`. The repository and its `comfyui` folder each have an MIT licence. Use the node and its Python package from that same commit. Read 2026-12-01. [Export](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/tree/3d159c9842944eb509e954cc718c5ec83f88df15) · [Maker checksum](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/blob/3d159c9842944eb509e954cc718c5ec83f88df15/SHA256SUMS) · [Node](https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/__init__.py) · [Folder licence](https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/LICENSE)
+
+Set the node's **model** field to the existing absolute path of a local bundle and **transformer_weights** to the absolute path of the pinned INT8 file. Use the following files from the maker's MIT base bundle revision `2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2` and preserve their paths. The loader reads the transformer config and supplies a transformer built from the INT8 file to the pipeline. The base transformer's 7,929,931,224-byte BF16 weight file is unnecessary in this path. All four base files are pinned. The three JSON files' SHA-256 values were computed from public bytes that matched the listed Git blob IDs and sizes. [Base bundle](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0/tree/2b5a3acd2f42c87d9a5125c51cc15a47e21bffe2) · [Quantized loader](https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/src/kandinsky_image_sr/quantization.py)
+
+- `model_index.json`
+- `transformer/config.json`
+- `vae/config.json`
+- `vae/diffusion_pytorch_model.safetensors`
+
+The node checks for CUDA with native bfloat16 support. Confirm native bfloat16 before using this offer. The lookup uses a starting heuristic of at least 8 GiB of NVIDIA CUDA VRAM and counts the pinned model bundle in the image fit rule. The maker reports 7.43 GiB peak PyTorch allocation and a 2.78 s median warmed run for a 384 × 288 image at ×4 and Creativity 4 on an H100 with CUDA 12.8. Those are maker claims for that setup, unverified here. [Maker benchmark](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/blob/3d159c9842944eb509e954cc718c5ec83f88df15/README.md#h100-validation)
+
+Kandinsky requires Comfy Kitchen version 0.2.42 or newer. The loader uses its quantized tensor layout and backend registry. The source tag `v0.2.42` is Apache-2.0, and the PyPI version and wheel listing are recorded as a candidate. ComfyUI tag `v0.47.0` (2026-12-01) is the first release whose `requirements.txt` provides Comfy Kitchen version 0.2.42, so Kandinsky is offered in the ComfyUI lane when ComfyUI version 0.47.0 or newer is present (or after installing the current ComfyUI release); otherwise the lookup shows an `update ComfyUI` step with this reason. Live integration and wheel choice remain unverified here. Read 2026-12-02. [Comfy Kitchen licence](https://github.com/Comfy-Org/comfy-kitchen/blob/v0.2.42/LICENSE) · [PyPI wheel listing](https://pypi.org/project/comfy-kitchen/0.2.42/#files) · [ComfyUI requirements](https://github.com/Comfy-Org/ComfyUI/blob/v0.47.0/requirements.txt)
+
+### stable-diffusion.cpp lane
+
+**SeedVR2.** Upstream says, “Support is experimental.” Source: `docs/models/seedvr2.md` at commit `0d71f963af9c94941f4a67e8ea145935651dd756`, read 2026-12-01. It describes image and video upscaling through DGL scripts; the video path processes frame windows. The DGL workflow was tested with 3B and 7B Sharp on Vulkan. That does not establish image quality or throughput on every backend. Nothing was run here.
+
+Use `diffusion_models/seedvr2_3b_int8_convrot.safetensors` or `diffusion_models/seedvr2_7b_sharp_int8_convrot.safetensors`, with the shared `vae/seedvr2_ema_vae_fp16.safetensors`. The files are pinned to Comfy-Org/SeedVR2 revision `a31b4bb015e3c4c5e0f518cfbe071c808e3929ce`.
+
+The helper lookup offers SeedVR2 through stable-diffusion.cpp when ComfyUI is not found and the pinned build and memory fit. It offers 3B INT8 ConvRot where it fits, and 7B Sharp INT8 only where its larger memory requirement fits. These fit figures are heuristics, not measurements. The fit rule counts the diffusion model and shared VAE together, multiplies their size by 1.25 and adds 1 GiB; known free disk must hold 1.2 times the files and the runtime build.
+
+The documentation identifies Vulkan as tested, including Vulkan builds for AMD and NVIDIA. CUDA and ROCm are not named as tested, but either may be offered when a pinned graphics build matches the machine sheet and the fit rule allows it. The processor is never offered for SeedVR2 in this lane, even when system memory would fit. On Mac, stable-diffusion.cpp uses Metal, which the documentation does not support for SeedVR2; it is not offered here. Nothing in this entry claims that untested backends produce acceptable quality or throughput.
+
+The smoke check is the upstream image example at [the pinned script path](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl). The script itself is not included here. Run from the build directory:
+
+**Windows (PowerShell)**
+
+```powershell
+.\bin\Release\sd-cli.exe -M dgl --script ..\docs\dgl\seedvr2\seedvr2-3b-image-upscale.dgl --check
+```
+
+**Linux**
+
+```sh
+./bin/sd-cli -M dgl --script ../docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl --check
+```
+
+The documentation says `--check` validates syntax and types without loading weights. The commands and all model/backend behavior are unverified here.
+
+**Real-ESRGAN-ncnn-vulkan.** This upscaler is held pending archive hashes. [The owner release](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/releases/tag/v0.2.0) lists tag `v0.2.0`, published 2022-04-24. The [licence at that tag](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan/blob/v0.2.0/LICENSE) is MIT. The release and licence were read 2026-12-01. The release is from 2022-04-24; no maximum age is set for it. The hold rests on the missing SHA-256 values for the archives, and recording one would require a download.
 
 | Asset at `v0.2.0` | Bytes |
 |---|---:|
@@ -24,4 +77,4 @@ Neither held upscaler is offered; today the card offers no upscaler. The generat
 | `realesrgan-ncnn-vulkan-v0.2.0-ubuntu.zip` | 3654741 |
 | `realesrgan-ncnn-vulkan-v0.2.0-windows.zip` | 2159606 |
 
-**SeedVR2 through mflux.** The [tagged mflux configuration](https://github.com/mflux-community/mflux/blob/v.0.24.0/src/mflux/models/common/config/model_config.py) points to `numz/SeedVR2_comfyUI`, a third-party conversion outside the approved mirror list. The [maker repository](https://huggingface.co/ByteDance-Seed/SeedVR2-3B/tree/37255ff8cccfb01071b87f635a5948ca8d53117c) lists only pickle weights and embeddings (`seedvr2_ema_3b.pth`, `ema_vae.pth`, `pos_emb.pt` and `neg_emb.pt`). The listed revisions read 2026-12-01 were `09ced71023636e9bc8cdf9cdecfb2625d1e691e8` for the conversion and `37255ff8cccfb01071b87f635a5948ca8d53117c` for the maker. Neither source supplies a route allowed by the source and file-format rules.
+**SeedVR2 support in the pinned build.** The stable-diffusion.cpp release `master-1117-0d71f96` points to commit `0d71f963af9c94941f4a67e8ea145935651dd756`. Its documentation and DGL example load the Comfy-Org 3B INT8 model and shared VAE directly. Its source defines a SeedVR2 runner. The helper lookup uses ComfyUI when ComfyUI is found (with an update step if below a floor or unreadable); otherwise it offers the stable-diffusion.cpp route where the pinned graphics build and memory fit. Read 2026-12-01. [Pinned documentation](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/seedvr2.md) · [Image DGL example](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl) · [Runner](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/seedvr2.cpp)

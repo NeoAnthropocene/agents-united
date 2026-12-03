@@ -3,7 +3,7 @@
  * creative-tech-triage: from a system-specs sheet, a stack file and the user's needs, build the option cards A to D and the
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
- *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
+ *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
  *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
@@ -15,12 +15,13 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, noBackendLine, videoWhere } from './fit-video.mjs';
+import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  BALANCE_PROFILES, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, buildBytes, deriveMachine, isObject, isText, isValidDate,
+  BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey,
+  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice,
 } from './lib.mjs';
+export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -33,6 +34,7 @@ export const NEED_NAMES = {
   image: 'images', 'image-edit': 'image edits',
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
+  'video-with-audio': 'video with synced sound',
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
 const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips' };
@@ -81,7 +83,9 @@ function headsUp(entry) {
 function licenceHeadsUp(l) {
   if (l.commercial === 'yes' && !l.credit && !isText(l.note)) return null;
   const parts = [];
-  if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
+  if (l.commercial === 'conditional' && l.revenueUse === 'commercial' && Number.isFinite(l.revenueLimitUsd)) {
+    parts.push(`annual revenue threshold USD ${l.revenueLimitUsd.toLocaleString('en-US')}. ${l.condition}`);
+  } else if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
   if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
   if (l.commercial === 'no') parts.push('personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
@@ -92,7 +96,7 @@ function licenceHeadsUp(l) {
 }
 
 /** Pick option A entries for each need; returns the picks and the reasons for skipped entries. */
-function pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs }) {
+function pickModels({ machine, stack, needs, language, use, regionEuUkKr, regionUs, recordedEncoderBytes = null }) {
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
   const picks = [];
   const skipped = [];
@@ -107,13 +111,16 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
   // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
   // order the needs were given.
-  const covering = need => stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need)).length;
+  const covering = need => stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && e.tasks.includes(need)).length;
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
-  const passes = passesFor(stack.modality);
   for (const need of fitOrder) {
-    const entries = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    const matches = stack.entries.filter(e => e.option === 'A' && e.tasks.includes(need));
+    // For synced audio compare complete routes before offering to install ComfyUI.
+    const passes = need === 'video-with-audio' ? [{}] : passesFor(stack.modality);
+    if (need === 'video-with-audio' && !machine.comfyui) matches.sort((a, b) => Number(a.runtime === 'comfyui') - Number(b.runtime === 'comfyui'));
+    const entries = matches.some(e => e.status !== 'held') ? matches.filter(e => e.status !== 'held') : matches;
     const reasons = new Map();
     let done = false;
     for (const [passAt, pass] of passes.entries()) {
@@ -121,6 +128,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
       for (const entry of entries) {
         // A skip is said once, on the last pass.
         const note = reason => { if (last) skipped.push(`${entry.label}: skipped for ${needName(need)}, ${reason}`); };
+        if (entry.status === 'held') { note(`held: ${entry.holdReason}`); continue; }
         const langs = entry.languages ?? ['any'];
         if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
         const licences = entryLicences(entry).map(x => x.licence);
@@ -130,7 +138,10 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
         if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
         if (excluded.includes('us') && regionUs === 'yes') { note('not offered in the USA'); continue; }
         const prior = chosen.get(entry.id);
-        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, { usedDiskBytes, buildsCounted, filesCounted, ...pass });
+        const fit = prior ?? fitFor(stack.modality)(machine, runtimes.get(entry.runtime), entry, {
+          usedDiskBytes, buildsCounted, filesCounted, ...pass,
+          ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
+        });
         if (fit.verdict === 'unknown') { unknownMemory = true; continue; }
         if (fit.verdict === 'no-fit' && fit.reason === TOO_SLOW_REASON) { tooSlow = true; continue; }
         if (fit.verdict === 'no-fit' && fit.reason === NO_BACKEND_REASON) { noBackend = noBackendLine(machine); continue; }
@@ -144,7 +155,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
         if (!prior) {
           chosen.set(entry.id, fit);
           usedDiskBytes += fit.diskNeedBytes;
-          buildsCounted.add(fit.build.asset);
+          if (fit.build) buildsCounted.add(fit.build.asset);
           for (const f of fit.pkg.files) filesCounted.add(fileKey(f));
         }
         picks.push({
@@ -152,7 +163,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           verdict: fit.verdict, downloadBytes: fit.downloadBytes, addedBytes: prior ? 0 : fit.addedFileBytes ?? fit.downloadBytes,
           needGiB: round2(fit.needGiB), availableGiB: round2(fit.availableGiB),
           mode: entry.mode ?? null, headsUp: headsUp(entry), notes: fit.notes,
-          runtime: entry.runtime, build: fit.build.asset, buildBytes: buildBytes(fit.build),
+          runtime: entry.runtime, build: fit.build?.asset ?? null, buildBytes: fit.build ? buildBytes(fit.build) : 0,
           ...(fit.clip === undefined ? {} : { clip: fit.clip, frames: fit.frames, fps: fit.fps, ...(fit.makerSize === false ? { makerSize: false } : {}) }),
         });
         done = true;
@@ -176,23 +187,36 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const uncovered = needs.filter(n => !covered.includes(n));
   const entriesById = new Map(stack.entries.map(e => [e.id, e]));
   const runtimes = new Map(stack.runtimes.map(r => [r.id, r]));
-  const builds = new Map(picks.map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
+  const builds = new Map(picks.filter(p => p.build).map(p => [p.build, { bytes: p.buildBytes, runtime: p.runtime }]));
   const downloadBytes = [...picks.map(p => p.addedBytes), ...[...builds.values()].map(b => b.bytes)].reduce((a, b) => a + b, 0);
   const runtimeMinutes = unique([...builds.values()].map(b => b.runtime)).reduce((sum, id) => sum + runtimes.get(id).setupMinutes, 0);
   const machineWide = picks.length && machine.uv !== 'present' ? ['uv'] : [];
+  const comfy = picks.find(p => p.runtime === 'comfyui');
+  const comfyEntry = comfy ? entriesById.get(comfy.entry) : null;
+  const evidence = comfyEntry?.evidence;
+  const installComfy = Boolean(comfy && !machine.comfyui);
+  const updateComfy = Boolean(comfy && machine.comfyui && comfyEntry?.minComfyui
+    && !meetsVersionFloor(machine.comfyuiVersion, comfyEntry.minComfyui));
+  const comfyVersionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
+  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${comfyEntry.minComfyuiReason}` : null;
+  const comfyStep = installComfy ? comfyInstallText(machine) : comfyUpdateStep;
+  if (installComfy) machineWide.push('ComfyUI');
   const notes = [...skipped];
   for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
-    downloadBytes, minutes: picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
+    downloadBytes, minutes: comfy ? null : picks.length ? setupMinutes(downloadBytes, runtimeMinutes) : 0,
     largeDownload: downloadBytes > LARGE_DOWNLOAD_BYTES, machineWide,
   };
   const card = {
-    letter: 'A', label: 'Open models on this computer', available: picks.length > 0, recommended: false, needsStep: null,
+    letter: 'A', label: 'Open models on this computer', available: picks.length > 0 && !installComfy && !updateComfy, recommended: false, needsStep: comfyStep,
     description: '', picks: picks.map(({ addedBytes: _a, headsUp: _h, notes: _n, runtime: _r, build: _b, buildBytes: _bb, ...p }) => p), setup, verified, notes,
   };
-  if (!picks.length && picked.noBackend) { card.description = picked.noBackend; return { card, covered, uncovered }; }
+  if (!picks.length && picked.noBackend) {
+    card.description = [picked.noBackend, ...skipped].join(' ');
+    return { card, covered, uncovered };
+  }
   if (!picks.length && picked.tooSlow) { card.description = TOO_SLOW_LINE; return { card, covered, uncovered }; }
   if (!picks.length) {
     const why = unknownMemory ? 'the total memory of this computer is not determined'
@@ -200,7 +224,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const where = p => p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
+  const where = p => p.runtime === 'comfyui' ? `in ComfyUI on the NVIDIA card${p.verdict === 'fits-offload' ? ', with idle parts in system memory' : ''}`
+    : p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
     : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
       : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
   const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${where(p)}`);
@@ -208,8 +233,18 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
-    `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
-    machineWide.length ? `${list(machineWide)} has to be installed on this computer first (you'll be asked about that separately)` : null,
+    comfy ? `Download heuristic: about ${gb(downloadBytes)} from the pinned file sizes (${evidence.source}, read ${evidence.readOn})` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
+    installComfy ? `needs a step: ${comfyInstallText(machine)} You'll be asked separately` : null,
+    updateComfy ? `needs a step: ${comfyUpdateStep}` : null,
+    machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
+      `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.encoderConversion).map(e => {
+      const convBytes = encoderStagedBytes(e, e.packages[0]) ?? e.encoderConversion.estimatedBytes;
+      return `a one-time local conversion of the text encoder, about ${gb(convBytes)} (an estimate), with its own go-ahead; only the pinned runtime runs`;
+    })),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(isLtxSdcpp).map(e =>
+      `experimental route. Fit is a heuristic based on the largest staged part with idle parts kept in system memory. Requires the model-specific text encoder and convolutional video decoder; automatic duration is not supported so clip length is set explicitly. ${e.hardwareNote}`)),
     setup.largeDownload ? 'this is a large download and needs its own go-ahead' : null,
     fallbackD.length ? `${needList(fallbackD)} ${plural(fallbackD) ? 'fall' : 'falls'} back to option D` : null,
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
@@ -218,7 +253,9 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     ...picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label))),
     verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
-  card.description = `Open models make ${list(what)}; nothing leaves this computer and there is no per-use charge. ${second}.`;
+  const local = picks.some(p => entriesById.get(p.entry).licence.modelCard)
+    ? 'your prompts and media stay on this computer' : 'nothing leaves this computer';
+  card.description = `Open models make ${list(what)}; ${local} and there is no per-use charge. ${second}.`;
   return { card, covered, uncovered };
 }
 
@@ -372,16 +409,19 @@ function cardD({ stack, needs }) {
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
   const machine = deriveMachine(sheet);
   const active = stack.entries.filter(e => e.status !== 'held');
-  const alternatives = active.filter(e => e.alternative);
-  stack = { ...stack, entries: active.filter(e => !e.alternative) };
+  const comfyAlternatives = machine.comfyui && stack.modality === 'video'
+    ? active.filter(isLtxSdcpp).map(e => ({ ...e, alternative: 'Alternative for synced audio' })) : [];
+  const alternatives = [...active.filter(e => e.alternative), ...comfyAlternatives];
+  stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
   const context = { machine, needs, language, use, regionEuUkKr, regionUs };
-  const picked = pickModels({ ...context, stack });
+  const picked = pickModels({ ...context, stack, recordedEncoderBytes });
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   for (const label of unique(alternatives.map(e => e.alternative))) {
+    if (comfyAlternatives.some(e => e.alternative === label) && !picked.picks.some(p => p.runtime === 'comfyui')) continue;
     const alternateStack = { ...stack, entries: alternatives.filter(e => e.alternative === label) };
     const alternatePicks = pickModels({ ...context, stack: alternateStack });
     if (!picked.picks.length || !alternatePicks.picks.length) continue;
@@ -396,7 +436,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   if (!c) notes.push(cResult.reason);
   if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
   if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
-  if (!a.card.available) notes.push(a.card.description);
+  if (!a.card.available && !a.card.needsStep) notes.push(a.card.description);
 
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
@@ -459,11 +499,51 @@ const short = (text, n) => `${String(text).slice(0, n)}...`;
 
 const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Upscaling' };
 
-function renderHelperPicks(helpers) {
+const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
+const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
+
+export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
+  const comfyFound = hasComfyui(sheet);
+  const comfyVersion = comfyuiVersion(sheet);
+  const hardwareComfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
+  const readyComfyPicks = comfyFound
+    ? hardwareComfyPicks.filter(h => meetsVersionFloor(comfyVersion, h.minComfyui))
+    : hardwareComfyPicks;
+  const blockedComfyPicks = comfyFound
+    ? hardwareComfyPicks.filter(h => !meetsVersionFloor(comfyVersion, h.minComfyui))
+    : [];
+  const stableRuntime = runtimes.find(runtime => runtime.id === 'stable-diffusion-cpp');
+  const stablePicks = sheet && !comfyFound && stableRuntime
+    ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
   return Object.entries(helperTasks).map(([task, title]) => {
-    const picked = helpers.find(h => h.task === task && h.status === 'candidate');
-    return picked ? `${title}: ${picked.label}. See the helper card for use.`
-      : task === 'upscaling' ? 'No upscaler is offered.' : 'No background remover is offered.';
+    if (task === 'upscaling' && hardwareComfyPicks.length) {
+      if (!comfyFound) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${COMFY_INSTALL_STEP} See the helper card for use.`;
+      }
+      if (!blockedComfyPicks.length) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). See the helper card for use.`;
+      }
+      const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
+      const reasons = blockedComfyPicks.map(h => `${h.label} (${h.minComfyuiReason})`).join('; ');
+      if (readyComfyPicks.length) {
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}) to also offer ${reasons}. See the helper card for use.`;
+      }
+      return `${title}: ${list(hardwareComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}. See the helper card for use.`;
+    }
+    if (task === 'upscaling' && stablePicks.length) {
+      return `${title}: ${list(stablePicks.map(h => `${h.label} (${helperBuildNames[h.buildBackend]} build)`))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
+    }
+    if (task === 'upscaling' && sheet && !comfyFound && sheet.os.family === 'macos') {
+      return 'Upscaling: not offered here on Mac; the documentation reports SeedVR2 testing on Vulkan, not Metal. See the helper card for details.';
+    }
+    if (task === 'upscaling' && sheet && !comfyFound) {
+      return 'Upscaling: not offered here: no matching supported graphics build and memory fit this computer.';
+    }
+    if (task === 'upscaling') return sheet
+      ? 'No upscaler is offered: no supported build and memory fit this computer.'
+      : 'No upscaler is offered without a machine sheet.';
+    const picked = helpers.find(h => h.task === task && h.status === 'candidate' && h.lane !== 'comfyui');
+    return picked ? `${title}: ${picked.label}. See the helper card for use.` : 'No background remover is offered.';
   });
 }
 
@@ -477,6 +557,10 @@ export function renderStackPage(stack) {
   ];
   const slots = stack.entries.some(e => (e.packages ?? []).some(p => (p.files ?? []).some(f => f.slot !== undefined)));
   for (const r of stack.runtimes) {
+    if (r.delivery === 'user-managed') {
+      out.push(`### ${r.name} (${r.id})`, '', `User-managed runtime: current ComfyUI release (no version pin), licence ${r.licence}. Desktop install size and time unverified. [Download page](${r.downloadPage}), read ${r.readOn}.`, '');
+      continue;
+    }
     out.push(`### ${r.name} (${r.id})`, '', `Tag ${r.tag ?? 'unknown'}, commit ${r.commit ? short(r.commit, 12) : 'unknown'}, licence ${r.licence ?? 'unknown'}, about ${r.setupMinutes} minutes of setup.`, '',
       '| OS | Arch | Backend | Asset | Bytes | Companion |', '|---|---|---|---|---|---|');
     for (const b of r.builds) {
@@ -497,9 +581,12 @@ export function renderStackPage(stack) {
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
+      ...(e.licence.modelCard ? [`The [model card](${e.licence.modelCard.url}), read ${e.licence.modelCard.readOn}, links to the licence on main. [Pinned licence](${e.licence.url}). ${e.licence.modelCard.gateNotice}`] : []),
+      ...(e.hardwareNote ? [e.hardwareNote] : []),
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
+      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url}), read ${e.licence.readOn}.`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']
@@ -519,9 +606,18 @@ export function renderStackPage(stack) {
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
   section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
   if (stack.helpers?.length) {
-    out.push('## Image helpers', '', ...renderHelperPicks(stack.helpers), '');
+    const [background, upscale] = renderHelperPicks(stack.helpers);
+    const hasComfyCandidates = stack.helpers.some(h => h.lane === 'comfyui' && h.status === 'candidate');
+    const hasStableCandidates = stack.helpers.some(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate');
+    out.push('## Image helpers', '', background, hasComfyCandidates
+      ? hasStableCandidates
+        ? 'A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.'
+        : 'ComfyUI upscaling picks depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
+      : upscale, '');
     for (const h of stack.helpers) {
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
+      const floor = h.minComfyui ? ` Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.` : '';
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
     }
     out.push('');
   }
@@ -529,15 +625,68 @@ export function renderStackPage(stack) {
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
 }
 
+async function loadRecordedEncoderBytes(deps, cwd, projectInput, stack) {
+  const entry = stack.entries.find(isLtxSdcpp);
+  if (!entry?.encoderConversion) return { bytes: null };
+  const project = path.resolve(cwd, projectInput);
+  if (!isInside(cwd, project)) return { error: 'the project folder must stay inside the current folder' };
+  const modelsDir = path.join(project, 'media', 'models', stack.modality);
+  const manifestFile = path.join(modelsDir, 'manifest.json');
+  let cursor = path.resolve(cwd);
+  for (const part of path.relative(cursor, manifestFile).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if (deps.lstat(cursor).isSymbolicLink()) return { error: 'the project manifest path is, or sits below, a link; links are not followed' };
+    } catch (error) {
+      if (error?.code !== 'ENOENT') return { error: 'could not inspect the project manifest path' };
+    }
+  }
+  const text = deps.readText(manifestFile);
+  if (text === null || text === undefined) return { bytes: null };
+  let manifest;
+  try { manifest = parseJson(text); } catch { return { error: 'the video model manifest is not valid JSON' }; }
+  if (manifest?.schema !== 'creative-tech-triage-manifest/1' || manifest.modality !== stack.modality) return { error: 'the video model manifest is not a valid video manifest' };
+  if (!Array.isArray(manifest.converted)) return { bytes: null };
+  const input = entry.packages[0]?.files.find(file => file.slot === entry.encoderConversion.slot);
+  if (!input) return { error: 'the LTX encoder conversion input is missing from the stack' };
+  const output = fileTarget(modelsDir, entry, { ...input, path: entry.encoderConversion.outputPath });
+  const expectedPath = path.relative(modelsDir, output.abs).replace(/\\/g, '/');
+  const record = manifest.converted.find(item => item?.path === expectedPath && Number.isSafeInteger(item.bytes) && item.bytes > 0
+    && typeof item.sha256 === 'string' && HEX64.test(item.sha256)
+    && typeof item.convertedAt === 'string' && Number.isFinite(Date.parse(item.convertedAt)));
+  if (!record || !safeRelative(record.path)) return { bytes: null };
+  if (!isInside(cwd, output.abs)) return { error: 'the recorded converted encoder path must stay inside the current folder' };
+  cursor = path.resolve(cwd);
+  for (const part of path.relative(cursor, output.abs).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    try {
+      if (deps.lstat(cursor).isSymbolicLink()) return { error: 'the recorded converted encoder path is, or sits below, a link; links are not followed' };
+    } catch (error) {
+      return error?.code === 'ENOENT' ? { bytes: null } : { error: 'could not inspect the recorded converted encoder path' };
+    }
+  }
+  let stat;
+  try { stat = deps.lstat(output.abs); } catch (error) {
+    return error?.code === 'ENOENT' ? { bytes: null } : { error: 'could not inspect the recorded converted encoder' };
+  }
+  if (stat.isSymbolicLink()) return { error: 'the recorded converted encoder is a link; links are not followed' };
+  if (!stat.isFile()) return { bytes: null };
+  try {
+    const actual = await deps.hashFile(output.abs);
+    return actual.bytes === record.bytes && String(actual.sha256).toLowerCase() === record.sha256.toLowerCase()
+      ? { bytes: record.bytes } : { bytes: null };
+  } catch { return { error: 'could not verify the recorded converted encoder' }; }
+}
+
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
-                          [--addendum <file>] [--catalog <dir>] [--json] [--out <file>]
+                          [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
-  node triage.mjs helpers <stack.json>
+  node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install]
   node triage.mjs help
 
 Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
@@ -557,16 +706,21 @@ export async function runCli(argv, deps) {
   if (command === 'page') return runPage(rest, deps);
   if (command === 'balance') return runBalance(rest, deps);
   if (command === 'helpers') {
-    if (rest.length !== 1) return usage('helpers needs one stack file');
-    const loaded = loadStack(deps, path.resolve(deps.cwd(), rest[0]));
+    const parsed = parseArgv(rest, { sheet: 'value', 'allow-comfyui-install': 'bool' });
+    if (parsed.error) return usage(parsed.error);
+    if (parsed.positionals.length !== 1) return usage('helpers needs one stack file');
+    const loaded = loadStack(deps, path.resolve(deps.cwd(), parsed.positionals[0]));
     if (loaded.error) return fail(loaded.error);
-    return { code: 0, out: renderHelperPicks(loaded.stack.helpers ?? []).join('\n') + '\n', err: '' };
+    const specs = parsed.opts.sheet ? loadSheet(deps, path.resolve(deps.cwd(), parsed.opts.sheet)) : {};
+    if (specs.error) return fail(specs.error);
+    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes);
+    return { code: 0, out: picks.join('\n') + '\n', err: '' };
   }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', json: 'bool', out: 'value',
+    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -601,6 +755,9 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const recorded = opts.project === undefined ? { bytes: null }
+    : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
+  if (recorded.error) return refuse(recorded.error);
   const connected = splitList(opts.connected);
   const balances = new Map();
   for (const [assignment, unit] of opts.balance ?? []) {
@@ -618,7 +775,7 @@ export async function runCli(argv, deps) {
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
-    connected, balances, today: deps.now?.(), overlaid,
+    connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
