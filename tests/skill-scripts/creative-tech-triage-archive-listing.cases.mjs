@@ -731,3 +731,42 @@ test('apply rewrites only the stack files that gain a listing, in their own line
   assert.deepEqual(JSON.parse(after).runtimes[0].builds[0].listing, listing);
   assert.equal(fs.readFileSync(path.join(stacksDir, 'other.json'), 'utf8'), before, 'a stack with no new listing is not rewritten');
 });
+
+test('collector refuses a stack whose asset is not a plain file name, before any download', async t => {
+  const root = useDir(t);
+  const zip = makeZip(SAFE_ZIP);
+  for (const asset of ['../../outside.zip', 'sub/inner.zip', 'C:evil.zip']) {
+    const stacksDir = makeTestStacks(path.join(root, `stacks-${sha(Buffer.from(asset)).slice(0, 6)}`), {
+      image: [{ id: 'rt-bad', name: 'owner/bad', tag: 'v1', builds: [{ os: 'linux', arch: 'x64', backend: 'cpu', asset, bytes: zip.length, sha256: sha(zip) }] }],
+    });
+    const f = fakeArchiveDeps({ [path.basename(asset)]: zip });
+    const workDir = path.join(root, 'work');
+    const res = await collector.runCli(['--work', workDir], { ...f.deps, stacksDir });
+    assert.equal(res.code, 2, `${asset}: ${res.out}${res.err}`);
+    assert.match(res.err, /not valid, so nothing was downloaded/);
+    assert.equal(f.downloaded.length, 0, asset);
+    assert.ok(!res.err.includes(root));
+  }
+  assert.equal(fs.existsSync(path.join(root, 'outside.zip.part')), false);
+});
+
+test('collector tries a mismatched archive again on the next run, and keeps a listed one', async t => {
+  const root = useDir(t);
+  const good = makeZip(SAFE_ZIP);
+  const stacksDir = makeTestStacks(path.join(root, 'stacks'), {
+    image: [{ id: 'rt-m', name: 'owner/m', tag: 'v1', builds: [
+      { os: 'linux', arch: 'x64', backend: 'cpu', asset: 'flaky.zip', bytes: good.length, sha256: sha(good) },
+      { os: 'windows', arch: 'x64', backend: 'cpu', asset: 'fine.zip', bytes: good.length, sha256: sha(good) },
+    ] }],
+  });
+  const workDir = path.join(root, 'work');
+  const first = fakeArchiveDeps({ 'flaky.zip': Buffer.from('truncated'), 'fine.zip': good });
+  const r1 = await collector.runCli(['--work', workDir], { ...first.deps, stacksDir });
+  assert.equal(r1.code, 1);
+  assert.equal(JSON.parse(r1.out.split('\n\n')[0]).archives[0].status, 'mismatch');
+  const second = fakeArchiveDeps({ 'flaky.zip': good, 'fine.zip': good });
+  const r2 = await collector.runCli(['--work', workDir], { ...second.deps, stacksDir });
+  assert.equal(r2.code, 0, r2.out + r2.err);
+  assert.deepEqual(second.downloaded, ['https://github.com/owner/m/releases/download/v1/flaky.zip']);
+  assert.deepEqual(JSON.parse(r2.out.split('\n\n')[0]).archives.map(a => a.status), ['listed', 'listed']);
+});

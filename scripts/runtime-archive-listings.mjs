@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   archiveProblem, cleanLabel, fsDeps, isObject, listArchive, listingDigest, makeDownloader, memberProblem, parseArgv, parseJson,
-  runMain, sha256File, writeAtomic,
+  runMain, sha256File, validateStack, writeAtomic,
 } from '../registry/skills/creative-tech-triage/scripts/lib.mjs';
 
 export const STATE_SCHEMA = 'creative-tech-triage-listing-state/1';
@@ -200,6 +200,12 @@ export async function collect(options = {}, deps = {}) {
     return { code: 2, out: '', err: `could not read stacks (${sanitizeReason(error?.message, '')})\n` };
   }
 
+  // Every stack must pass the Skill's own validator first: it is what makes each asset a safe file name inside the work folder.
+  for (const stack of stacks) {
+    const errors = validateStack(stack);
+    if (errors.length) return { code: 2, out: '', err: `a stack is not valid, so nothing was downloaded: ${errors.slice(0, 3).join('; ')}
+` };
+  }
   const collected = collectUnits(stacks);
   if (collected.error) return { code: 2, out: '', err: `${collected.error}\n` };
 
@@ -243,7 +249,8 @@ export async function collect(options = {}, deps = {}) {
   const reportArchives = [];
   for (const a of selectedArchives) {
     const existing = state.results[a.key];
-    if (existing && existing.status !== 'error') {
+    // A listed or unlistable result is final for these bytes and this code; an error or a mismatch (a bad transfer, perhaps) is tried again.
+    if (existing && existing.status !== 'error' && existing.status !== 'mismatch') {
       reportArchives.push({
         runtime: a.runtime,
         name: a.name,
