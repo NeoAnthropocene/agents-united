@@ -890,6 +890,12 @@ function pythonFetchStack(override = {}) {
       index: 'https://download.pytorch.org/whl/cu126',
       packages: [{ name: 'example', version: '1.0', sha256: [hash] }],
     },
+    // Without a CUDA toolkit on the sheet, the optional-CUDA build falls to this processor-only lock.
+    'linux-x86_64-cpu': {
+      python: '3.10',
+      index: 'https://download.pytorch.org/whl/cpu',
+      packages: [{ name: 'example', version: '1.0', sha256: [hash] }],
+    },
   };
   const entry = {
     id: '3d.a.triposr', option: 'A', label: 'TripoSR', tasks: ['3d-realistic'], maker: 'stabilityai/TripoSR',
@@ -966,6 +972,101 @@ test('Python tier fetch requires --sheet and enforces D26 (allows pinned model.c
     assert.equal(bad.calls.download.length, 0);
     assert.deepEqual(byteListing(bad.cwd), beforeBad);
   }
+});
+
+test('fetch-stack: an optional-CUDA build without a processor-only lock is refused without a matching toolkit and fetched with one', async t => {
+  const rec = { pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT')], largeDownloadApproved: true };
+  const sheetData = readJson(sheetPath('nvidia-8'));
+  sheetData.os.family = 'linux';
+  sheetData.freeDiskGiB = 100;
+  for (const name of ['c compiler', 'cmake']) sheetData.tools.find(x => x.name === name).status = 'present';
+  const stack = pythonFetchStack();
+  delete stack.entries[0].python.requirements['linux-x86_64-cpu'];
+  delete stack.entries[0].python.buildRequirements['linux-x86_64-cpu'];
+  const run = async over => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', sheetData);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec } });
+    const f = fakes(stack);
+    const { deps, calls } = makeDeps(cwd, { resolve: cmd => '/fake/' + cmd, run: f.run, download: f.download, hashFile: f.hashFile, ...over });
+    const before = byteListing(cwd);
+    const res = await fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', '3d.a.triposr', '--sheet', 'sheet.json', '--hub-version', HUB], deps);
+    return { res, calls, cwd, before };
+  };
+  const refused = await run({});
+  assert.equal(refused.res.code, 2, refused.res.err);
+  assert.match(refused.res.err, /not offered here: needs a CUDA 12 toolkit; found none/);
+  assert.equal(refused.calls.download.length, 0);
+  assert.deepEqual(byteListing(refused.cwd), refused.before);
+
+  const withToolkit = await run({
+    env: { PATH: '/fake/bin', CUDA_HOME: '/fake/cuda' },
+    isDir: dir => dir === '/fake/cuda' || (fs.existsSync(dir) && fs.statSync(dir).isDirectory()),
+    isFile: file => file === '/fake/cuda/bin/nvcc' || (fs.existsSync(file) && fs.statSync(file).isFile()),
+    isExecutable: file => file === '/fake/cuda/bin/nvcc',
+    realpath: file => { try { return fs.realpathSync(file); } catch { return file; } },
+    readText: file => file === '/fake/cuda/version.json' ? JSON.stringify({ cuda: { version: '12.6.85' } }) : (() => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } })(),
+  });
+  assert.equal(withToolkit.res.code, 0, withToolkit.res.err);
+  assert.equal(downloads(withToolkit.calls).length, 1);
+});
+
+test('fetch-stack: a fall to the processor route is fitted against, and counted in, the disk that other entries take', async t => {
+  const fit3d = await import('../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs');
+  const GIB = 1024 ** 3;
+  const twoEntryStack = envB => {
+    const stack = pythonFetchStack();
+    const b = structuredClone(stack.entries[0]);
+    b.id = '3d.a.mesh2';
+    b.label = 'Mesh 2';
+    b.packages[0].id = 'mesh2_f32';
+    b.packages[0].files[0] = { ...b.packages[0].files[0], path: 'mesh2.safetensors', bytes: 1000, sha256: 'c'.repeat(64) };
+    if (envB) b.python.environmentBytes = envB;
+    stack.entries.push(b);
+    return stack;
+  };
+  const baseSheet = readJson(sheetPath('nvidia-8'));
+  baseSheet.os.family = 'linux';
+  baseSheet.freeDiskGiB = 1000;
+  for (const name of ['c compiler', 'cmake']) baseSheet.tools.find(x => x.name === name).status = 'present';
+  const need = (stack, i, cuda) => {
+    const m = { ...lib.deriveMachine(baseSheet), compiler: 'present', cmake: 'present' };
+    if (!cuda) m.backends = { ...m.backends, cuda: 'absent' };
+    const fit = fit3d.pickEntry3d(m, stack.runtimes[0], stack.entries[i]);
+    assert.equal(fit.device, cuda ? 'cuda' : 'cpu');
+    return fit.diskNeedBytes;
+  };
+  const rec = { pick: 'A', answeredBy: 'user', largeDownloadApproved: true,
+    licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT'), ACCEPTED('3d.a.mesh2', 'MIT')] };
+  const fetchBoth = async (stack, freeDiskGiB) => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', { ...baseSheet, freeDiskGiB });
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': rec } });
+    const f = fakes(stack);
+    const { deps } = makeDeps(cwd, { resolve: cmd => '/fake/' + cmd, run: f.run, download: f.download, hashFile: f.hashFile });
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', '3d.a.triposr,3d.a.mesh2', '--sheet', 'sheet.json', '--hub-version', HUB], deps);
+  };
+
+  // Both entries fit the CUDA route first and fall to the processor (no toolkit). Disk for the two processor routes fits;
+  // counting the first entry's unused CUDA environment instead would not.
+  const same = twoEntryStack({ cuda: 6e9, mps: 2e9, cpu: 6e9 });
+  const cpuA = need(same, 0, false), cudaA = need(same, 0, true), cpuB = need(same, 1, false);
+  const free1 = Math.ceil(Math.max(cudaA, cpuA + cpuB) / GIB);
+  assert.ok(free1 * GIB < cudaA + cpuB, 'the disk must not hold the first CUDA environment and the second processor route');
+  const fits = await fetchBoth(same, free1);
+  assert.equal(fits.code, 0, fits.err);
+
+  // The second entry's CUDA route is small and its processor route large: after the first entry, its processor route no
+  // longer fits the disk, so it is not offered.
+  const big = twoEntryStack({ cuda: 1e8, mps: 2e9, cpu: 6e9 });
+  const cpuA2 = need(big, 0, false), cudaB = need(big, 1, true), cpuB2 = need(big, 1, false);
+  const free = Math.ceil(Math.max(cpuA2 + cudaB, cpuB2) / GIB);
+  assert.ok(free * GIB < cpuA2 + cpuB2, 'the disk must not hold both processor routes');
+  const crowded = await fetchBoth(big, free);
+  assert.equal(crowded.code, 2, crowded.err);
+  assert.match(crowded.err, /needs a CUDA 12 toolkit; found none/);
 });
 
 test('Fixes 3, 4, 5 (fetch-stack Python tier): gates toolkit, compiler/cmake, host OS/arch, and use/region/copyleft before any fetch', async t => {

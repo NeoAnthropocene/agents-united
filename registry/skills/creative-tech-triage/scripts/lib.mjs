@@ -561,6 +561,76 @@ const PY_SPEC = /^(?:(?:==|!=)\s*\d+(?:\.\d+)*(?:\.\*)?|~=\s*\d+(?:\.\d+)+|(?:<=
 const sourcePath = value => safeRelative(value) && value.split('/').every(part =>
   /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(part) && !part.endsWith('.') && !/^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part));
 
+/**
+ * How an entry's environment differs from its makers' (`deviations`): a changed pin (`pin`), a maker requirement left out
+ * (`left-out`) or a package added (`added`). Every runtime lock carries a changed pin exactly once at our version and no
+ * build lock carries another version; no lock carries a left-out package; every runtime lock carries an added one. Each
+ * change is ours and untested until a pilot, so the label and the fit note (the option text) say so, and the fit note names
+ * each package (and each changed version) and how many ways the environment differs.
+ */
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function validateDeviations(entry, held, bad) {
+  const p = entry.python;
+  if (p.pinChanges !== undefined || p.leftOut !== undefined) bad('pinChanges and leftOut are replaced by deviations');
+  if (p.deviations === undefined) return;
+  if (!Array.isArray(p.deviations) || !p.deviations.length) { bad('deviations must be a non-empty list'); return; }
+  const norm = name => String(name).toLowerCase().replace(/[-_.]+/g, '-');
+  const makers = new Set([...(Array.isArray(entry.makers) ? entry.makers : []), p.code?.repo].filter(Boolean));
+  const lockList = key => isObject(p[key]) ? Object.entries(p[key]).filter(([, l]) => isObject(l) && Array.isArray(l.packages)) : [];
+  const runtimeLocks = lockList('requirements'), buildLocks = lockList('buildRequirements');
+  const note = isText(entry.fitNote) ? entry.fitNote : null;
+  const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The package as a whole name (any of - _ . between its parts, any case), not inside a longer name such as
+  // opencv-python-headless; a pin's version as a whole token (not 0.17.30, 0.17.3.1, 0.17.3+local or 0.17.3-post1)
+  // in the same clause as the name, that is before the next semicolon.
+  const namesVersion = (pkg, version) => {
+    if (note === null) return false;
+    const name = new RegExp('(?<![0-9A-Za-z._-])' + pkg.split(/[-_.]+/).map(escape).join('[-_.]+') + '(?![0-9A-Za-z]|[-_.][0-9A-Za-z])', 'gi');
+    const token = version === undefined ? null
+      : new RegExp('(?<![0-9A-Za-z.+-])' + escape(version) + '(?![0-9A-Za-z+]|[-_.][0-9A-Za-z])');
+    for (const m of note.matchAll(name)) {
+      if (token === null) return true;
+      const rest = note.slice(m.index + m[0].length);
+      if (token.test(rest.slice(0, rest.includes(';') ? rest.indexOf(';') : rest.length))) return true;
+    }
+    return false;
+  };
+  p.deviations.forEach((d, i) => {
+    const pin = d?.kind === 'pin';
+    if (!isObject(d) || !['pin', 'left-out', 'added'].includes(d.kind) || typeof d.package !== 'string' || !PIP_NAME.test(d.package)
+      || !makers.has(d.of) || d.tested !== false || !isText(d.why)
+      || (pin && (!isText(d.maker) || typeof d.ours !== 'string' || !PIP_VERSION.test(d.ours)))) {
+      bad(`deviations[${i}] needs kind (pin, left-out or added), package, of (a maker repository), tested: false and why, and a pin needs maker and ours`);
+      return;
+    }
+    const same = r => norm(r?.name) === norm(d.package);
+    if (pin && !held) {
+      for (const [id, lock] of runtimeLocks) {
+        const hits = lock.packages.filter(same);
+        if (hits.length !== 1 || hits[0].version !== d.ours) bad(`deviations[${i}]: requirements[${id}] must carry ${d.package} ${d.ours} exactly once`);
+      }
+    }
+    if (pin) {
+      for (const [id, lock] of buildLocks) {
+        for (const r of lock.packages.filter(same)) if (r.version !== d.ours) bad(`deviations[${i}]: buildRequirements[${id}] carries ${d.package} ${r.version}`);
+      }
+    }
+    if (d.kind === 'left-out') {
+      for (const [key, locks] of [['requirements', runtimeLocks], ['buildRequirements', buildLocks]]) {
+        for (const [id, lock] of locks) if (lock.packages.some(same)) bad(`deviations[${i}]: ${d.package} is in ${key}[${id}]`);
+      }
+    }
+    if (d.kind === 'added' && !held) {
+      for (const [id, lock] of runtimeLocks) if (!lock.packages.some(same)) bad(`deviations[${i}]: requirements[${id}] does not carry ${d.package}`);
+    }
+    if (note !== null && !namesVersion(d.package, pin ? d.ours : undefined)) bad(`deviations[${i}]: fitNote must name ${d.package}${pin ? ' and ' + d.ours : ''}`);
+  });
+  const says = text => isText(text) && /changed by us/i.test(text) && /untested/i.test(text);
+  if (entry.untested !== true || !says(entry.label) || !says(entry.fitNote)) bad('deviations need untested: true, and a label and fitNote saying "changed by us" and "untested"');
+  const count = (COUNT_WORDS[p.deviations.length] ?? String(p.deviations.length)) + ' stated ways';
+  if (note !== null && !note.includes(count)) bad(`deviations: fitNote must say "${count}"`);
+}
+
 function validatePython(entry, modality, report) {
   const bad = why => report('entry ' + entry.id + ': python ' + why);
   const p = entry.python, held = entry.status === 'held';
@@ -588,6 +658,11 @@ function validatePython(entry, modality, report) {
   const b = p.build, source = b?.source;
   if (!isText(b?.package) || !PIP_NAME.test(b.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
     || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
+  // A CMake build finds PyTorch through find_package(Torch), which on a CUDA build of PyTorch needs the CUDA toolkit; it must
+  // say so (cudaOptional or cuda-toolkit), so that the CUDA route asks for a matching toolkit.
+  if (Array.isArray(b?.needs) && b.needs.includes('cmake') && !b.needs.includes('cuda-toolkit') && b.cudaOptional !== true) {
+    bad('build that needs cmake must set cudaOptional: true or need cuda-toolkit (find_package(Torch) needs the CUDA toolkit on a CUDA build of PyTorch)');
+  }
   if (source?.kind === 'sdist') {
     if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
       || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');
@@ -640,6 +715,7 @@ function validatePython(entry, modality, report) {
       if (!Object.hasOwn(p.requirements, id)) bad(`buildRequirements has extra lock ${id} not in requirements`);
     }
   }
+  validateDeviations(entry, held, bad);
   if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
     k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');

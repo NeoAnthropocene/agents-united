@@ -29,7 +29,7 @@ import {
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
-import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonLock } from './fit-3d.mjs';
+import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
 import { fitFor } from './fit-registry.mjs';
 import { resolveComfySameModel } from './triage.mjs';
 
@@ -97,7 +97,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     if (fit.pkg) {
       state.usedDiskBytes += fit.diskNeedBytes;
       if (fit.build) state.buildsCounted.add(fit.build.asset);
-      return { pkg: fit.pkg, runtime, build: fit.build, device: fit.device ?? null };
+      return { pkg: fit.pkg, runtime, build: fit.build, device: fit.device ?? null, diskNeedBytes: fit.diskNeedBytes };
     }
   }
   return { pkg: entry.packages[0], runtime, build: null, device: null };
@@ -337,9 +337,12 @@ export async function runCli(argv, deps) {
     const chosen = chooseForEntry(stack, entry, opts.package, machine, fitState);
     if (chosen.error) return refuse(chosen.error);
     if (isPython) {
-      const device = chosen.device ?? (entry.python.devices.includes('cpu') ? 'cpu' : entry.python.devices[0]);
-      const lockSelection = selectPythonLock(deps, entry.python, machine, device);
+      const pyRuntime = stack.runtimes.find(r => r.id === entry.runtime);
+      // chooseForEntry counted the first fit's disk; a fall to the processor route is fitted and counted instead.
+      const otherDisk = fitState.usedDiskBytes - (chosen.diskNeedBytes ?? 0);
+      const lockSelection = selectPythonRoute(deps, { ...entry, packages: [chosen.pkg] }, machine, pyRuntime, chosen, { usedDiskBytes: otherDisk });
       if (lockSelection.error) return refuse(pythonUnavailableReason(stack, entry, lockSelection.error));
+      if (lockSelection.fit && lockSelection.fit !== chosen) fitState.usedDiskBytes = otherDisk + (lockSelection.fit.diskNeedBytes ?? 0);
       const tools = resolvePythonTools(deps, entry.python, { uv: deps.resolve?.('uv'), requireUv: true, requireTar: true });
       if (tools.error) return refuse(pythonUnavailableReason(stack, entry, tools.error));
     }
