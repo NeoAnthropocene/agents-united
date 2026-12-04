@@ -5,7 +5,7 @@ Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/m
 Stack entry: no stack entry yet; the files are named when the stack adds one.
 Prompt family: natural language, tag sequences (Base) or JSON layout, with negative
 
-MOSS Image (Base and SFT) uses a diffusion transformer, the Qwen3.5 9B text encoder with an external `tokenizer.json`, and the FLUX.2 VAE. The supervised fine-tuned **SFT** checkpoint gives clearer text grouping and more organized layouts, while **Base** has no post-training or CFG distillation and is intended for fine-tuning and LoRA work (the maker advises freezing the text encoder when post-training Base). This card covers text-to-image only: MOSS Image has no native image input and image editing requires a LoRA (the edit LoRAs listed in `docs/models/moss_image.md` are from third parties, not the maker). [S1] [S4] [S5] [S6] [S7]
+MOSS Image (Base and SFT) uses a diffusion transformer, the Qwen3.5 9B text encoder with an external `tokenizer.json`, and the FLUX.2 VAE. The supervised fine-tuned **SFT** checkpoint gives clearer text grouping and more organized layouts, while **Base** has no post-training or CFG distillation and is intended for fine-tuning and LoRA work (the maker advises freezing the text encoder when post-training Base). This card covers text-to-image only. Three image routes are left out: image editing needs a LoRA (the edit LoRAs listed in `docs/models/moss_image.md` are from third parties, not the maker); the runtime's inline prompt images go through the Qwen3.5 vision weights and are not covered here; and in ComfyUI the `ref_image (for llm)` input reaches only the prompt enhancer, not the diffusion model. [S1] [S4] [S5] [S6] [S7]
 
 ## Prompt
 
@@ -14,7 +14,7 @@ Describe the finished image rather than writing a request such as "make me a pos
 - Language: the maker recommends English (which has the most training data), with Chinese and other languages also supported. Use English by default under the Skill's language rule. [S6]
 - Rendered text and line breaks: the model can insert line breaks automatically, but to place breaks reliably, write real newlines or `\n` directly into the prompt where the break belongs. [S6] [S7]
 - Tag sequences (Base): follow the maker's recommended tag order: `Quality -> Score -> Meta -> Year -> Character -> Series -> Artist -> General` (for example `best quality, highres, hatsune miku, vocaloid, @foo bar, 1girl, blue hair`). [S6]
-- Prompt weighting (`stable-diffusion.cpp`): `docs/models/moss_image.md` documents `(phrase:1.2)` weighting syntax. [S1]
+- Prompt weighting (`stable-diffusion.cpp`): `docs/models/moss_image.md` documents a weighting syntax; see the prompt-weight row in Numbers. [S1]
 - JSON layout (experimental): pass a JSON object with `summary.caption` and `items` (each holding `label`, `caption`, `bbox`, and `text` for text boxes), `bbox_format: "yxyx"` (`[y_min, x_min, y_max, x_max]`), and `bbox_coord_space: "abs_centralized"` (pixel coordinates with the canvas centre as origin, x increasing right and y increasing downward). The layout canvas dimensions must equal the generation dimensions: changing generation width and height does not rescale box coordinates. [S4] [S6]
 
 ## Negative prompt
@@ -26,12 +26,12 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 ## Modes and phrasing
 
 - [t2i](../modes/t2i.md): pass `--diffusion-model` (Base or SFT), `--llm` (Qwen3.5 9B), `--tokenizer` (Qwen3.5 `tokenizer.json`, required because Qwen3.5 uses a different vocabulary from the embedded Qwen tokenizer), `--vae` (FLUX.2 VAE; `--tae` also satisfies the recipe's `vae`/`tae` requirement), `-p`, optional `-n`, and the Numbers values. `stable-diffusion.cpp` does not include prompt enhancement, so expand brief requests yourself before running (see `../expand-prompt.md`). [S1] [S2] [S3]
-- Editing: not covered by this card because MOSS Image has no native image input and editing requires a LoRA; the edit LoRAs documented in `docs/models/moss_image.md` are from third parties rather than the maker. [S1] [S7]
+- Editing and inline prompt images: not covered by this card. Editing requires a LoRA, and the edit LoRAs documented in `docs/models/moss_image.md` are from third parties rather than the maker; inline prompt images need the Qwen3.5 vision projector. [S1]
 
 ### ComfyUI notes
 
 - ComfyUI's own templates run MOSS Image on built-in nodes only (no custom nodes are needed). [S7]
-- Layout building: the built-in `MOSSImageLayoutPrompt` node paired with `Create Bounding Boxes` builds the model-facing `yxyx` centre-origin JSON layout. Set `width` and `height` on `MOSSImageLayoutPrompt` to match the generated image size, draw background boxes before foreground elements, verify `character_boxes`, and switch `enable_prompt_enhancer` off so the JSON reaches the model unchanged. (`docs.comfy.org/built-in-nodes/MOSSImageLayoutPrompt` [S8] notes that its page was AI-generated, so only details also stated in the maker guide [S6] and tutorial [S7] are used here.) [S6] [S7] [S8]
+- Layout building: the built-in `MOSSImageLayoutPrompt` node, fed by `Create Bounding Boxes`, builds the JSON layout. The coordinate system (`yxyx`, pixels from the canvas centre) and the rule that the layout canvas must equal the generation size are the maker's. [S6] The ComfyUI controls come from the tutorial: draw the background box first and the foreground last (boxes are emitted in drawing order), check `character_boxes` against your own boxes, and keep `enable_prompt_enhancer` off so the JSON reaches the model unchanged. [S7] The node page ([S8], which says it was AI-generated) adds that `width` and `height` on the node must match the generated image; that agrees with the maker's canvas rule. [S6] [S8]
 - Prompt enhancer: the text-to-image templates bundle a prompt enhancer running on the same Qwen3.5 text encoder. Switch `enable_prompt_enhancer` off to send your expanded prompt unchanged, because this Skill expands the prompt itself. [S7]
 - Reference image input: `ref_image (for llm)` feeds only the prompt enhancer (and is ignored when the enhancer is off); MOSS Image has no image input and cannot copy a reference image. [S7]
 - Sampling differences: the ComfyUI templates ship different step, CFG and sampler defaults from the official maker values (both sets are in Numbers); keep flow shift at the official value in Numbers (manually added `ModelSamplingAuraFlow` nodes default lower). [S6] [S7]
@@ -65,6 +65,7 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 | Default size in recipe | `1024x1024` (`width` and `height` in `moss-image-base.json`, recipe default) and `1024x1024` (`width` and `height` in `moss-image-sft.json`, recipe default); runtime doc and maker Diffusers examples use `1024x1024` | [S1] [S2] [S3] [S4] [S5] |
 | Recommended pixel counts | maker recommends `1M`, `1.5M`, or `2M` total pixels at arbitrary aspect ratios, with extrapolation from `0.25M` (`512x512`) to `4M` (`2K`); ComfyUI tutorial repeats `1 MP` to `2 MP` (`1 MP` default) and `0.25 MP` to `4 MP` extrapolation | [S6] [S7] |
 | Skip layer guidance (SLG) | negative-branch skip layer `22` (zero-based: `skip_layers = [22]` in `docs/models/moss_image.md`, `uncond_skip_layers=[22]` in maker READMEs and User Guide, `SLG` toggle at layer `22` in ComfyUI); maker User Guide also notes layers `22`, `24` and `26` for two-pass `uncond skip` and standard SLG scale `3` (`0.01`–`1.0`); both recipes list `slg` in `features` | [S1] [S2] [S3] [S4] [S5] [S6] [S7] |
+| Prompt weight syntax | `(phrase:1.2)` as the runtime doc's example of its weighting syntax | [S1] |
 | Prompt length | up to about `4K` tokens (`4096` tokens `max_length` for the ComfyUI prompt enhancer) | [S7] |
 | Required model flags and slots | `--diffusion-model` (Base or SFT), `--llm` (Qwen3.5 9B), `--tokenizer` (Qwen3.5 `tokenizer.json`), `--vae` (FLUX.2 VAE; `--tae` also fills the recipe's `vae`/`tae` requirement); optional `--offload-to-cpu` | [S1] [S2] [S3] |
 
