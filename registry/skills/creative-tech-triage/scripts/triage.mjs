@@ -203,10 +203,12 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const comfyEntry = comfy ? entriesById.get(comfy.entry) : null;
   const evidence = comfyEntry?.evidence;
   const installComfy = Boolean(comfy && !machine.comfyui);
-  const updateComfy = Boolean(comfy && machine.comfyui && comfyEntry?.minComfyui
-    && !meetsVersionFloor(machine.comfyuiVersion, comfyEntry.minComfyui));
+  // Every ComfyUI pick's floor is checked, not only the first pick's (a mixed request can put an entry without a floor first).
+  const floorEntry = machine.comfyui ? unique(picks.filter(p => p.runtime === 'comfyui').map(p => p.entry)).map(id => entriesById.get(id))
+    .find(e => e?.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, e.minComfyui)) : undefined;
+  const updateComfy = Boolean(floorEntry);
   const comfyVersionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
-  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${comfyEntry.minComfyuiReason}` : null;
+  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${floorEntry.minComfyuiReason}` : null;
   const comfyStep = installComfy ? comfyInstallText(machine) : comfyUpdateStep;
   if (installComfy) machineWide.push('ComfyUI');
   const notes = [...skipped];
@@ -433,7 +435,10 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   if (!hasSameModel) return { stack, machine };
   const evalNeeds = Array.isArray(needs) && needs.length > 0 ? needs : (NEEDS_BY_MODALITY[stack.modality] ?? []);
   const primaryNonComfy = stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held') && e.runtime !== 'comfyui');
-  const sdPicked = pickModels({ machine, stack: { ...stack, entries: primaryNonComfy }, needs: evalNeeds, language, use, regionEuUkKr, regionUs, recordedEncoderBytes });
+  // Compare only the needs a same-model entry serves, so another need (LTX audio) does not spend the disk the comparison counts.
+  const sameModelTasks = new Set(stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && !e.alternative && isText(e.sameModelAs)).flatMap(e => e.tasks));
+  const compareNeeds = evalNeeds.filter(n => sameModelTasks.has(n));
+  const sdPicked = pickModels({ machine, stack: { ...stack, entries: primaryNonComfy }, needs: compareNeeds, language, use, regionEuUkKr, regionUs, recordedEncoderBytes });
   const idxOf = id => stack.entries.findIndex(x => x.id === id);
   let installPreferred = false;
   const adjustedEntries = [];

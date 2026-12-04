@@ -315,3 +315,83 @@ test('M. a pick note shared by both needs is printed once', () => {
   const heuristic = a.notes.filter(n => /NVIDIA fit and download budget are heuristics/.test(n));
   assert.equal(heuristic.length, 1, heuristic.join(' | '));
 });
+
+// ------------------------------------------------------------------ Codex review of 9f52ce9e (medium 1, 3, 4; low 1 to 4)
+
+test('R-M4. at or above the 16 GiB recommendation the system memory rule still applies (the three files are 16.90 GiB)', () => {
+  const stack = readJson(video);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.memoryGiB = 16;
+  sheet.comfyui = foundFloor;
+  const fit = pickVideo(deriveMachine(sheet), stack.runtimes.find(r => r.id === 'comfyui'), findComfy(stack));
+  assert.equal(fit.verdict, 'no-fit');
+  assert.equal(fit.reason, 'memory');
+  const a = buildOptions({ sheet, stack, needs: ['text-to-video'] }).options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [sdId], 'stable-diffusion.cpp keeps the 5B');
+  sheet.memoryGiB = 24;
+  assert.equal(buildOptions({ sheet, stack, needs: ['text-to-video'] }).options[0].picks[0].entry, comfyId, '24 GiB of system memory holds 22.59 GiB');
+});
+
+test('R-M3. every ComfyUI pick is checked against its version floor, whatever the order of the needs', () => {
+  const stack = readJson(video);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.memoryGiB = 45;
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.3.44' };
+  for (const order of [['video-with-audio', 'text-to-video'], ['text-to-video', 'video-with-audio']]) {
+    const a = buildOptions({ sheet, stack, needs: order }).options[0];
+    assert.deepEqual([...new Set(a.picks.map(p => p.entry))].sort(), [ltxId, comfyId].sort(), order.join());
+    assert.match(String(a.needsStep), /^update ComfyUI \(found version 0\.3\.44\)/, order.join());
+  }
+});
+
+test('R-M1. the same-model comparison does not charge the disk of a need the ComfyUI entry does not serve', () => {
+  const stack = readJson(video);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.comfyui = foundFloor;
+  sheet.freeDiskGiB = 75;
+  const a = buildOptions({ sheet, stack, needs: ['text-to-video', 'video-with-audio'] }).options[0];
+  const t2v = a.picks.find(p => p.need === 'text-to-video');
+  assert.equal(t2v.entry, a14bT2vId, 'the A14B stays the default for text to video');
+  assert.equal(a.picks.find(p => p.need === 'video-with-audio').entry, ltxId);
+});
+
+test('R-L2. a text_encoder slot is a ComfyUI slot: a stable-diffusion.cpp package that carries one is refused', () => {
+  const stack = readJson(video);
+  const sd = stack.entries.find(e => e.id === sdId);
+  sd.packages[0].files.push({ ...findComfy(stack).packages[0].files.find(f => f.slot === 'text_encoder') });
+  assert.match(validateStack(stack).join(), /text_encoder slot is for ComfyUI entries only/);
+});
+
+test('R-L3. the comfy-offload package precision must be a ranked precision, never int8-convrot', () => {
+  const stack = readJson(video);
+  findComfy(stack).packages[0].precision = 'int8-convrot';
+  assert.match(validateStack(stack).join(), /comfy-offload package precision must be f16, bf16 or a GGUF rank/);
+});
+
+test('R-L4. the workflow names its repository and template, and every file repository is owner/name', () => {
+  const noRepo = readJson(video);
+  delete findComfy(noRepo).workflow.repo;
+  assert.match(validateStack(noRepo).join(), /requires a pinned workflow revision/);
+  const noTemplates = readJson(video);
+  findComfy(noTemplates).workflow.templates = [];
+  assert.match(validateStack(noTemplates).join(), /requires a pinned workflow revision/);
+  const bare = readJson(video);
+  findComfy(bare).packages[0].files[0].repo = 'Comfy-Org';
+  assert.match(validateStack(bare).join(), /D23: the repository Comfy-Org .*not from the maker or an allowed source/);
+});
+
+test('R-L1. an old record with no route: a sheetless fetch of the 5B or Wan 2.1 asks for --sheet; the A14B is still accepted', async t => {
+  const stack = readJson(video);
+  const lic = id => ({ entry: id, licence: stack.entries.find(e => e.id === id).licence.name, on: '2026-11-30' });
+  const cwd = useDir(t);
+  writeJson(cwd, 'proj/media/project.json', {
+    triage: { video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, licenceAccepted: [sdId, 'video.a.wan21-t2v-1.3b', a14bT2vId].map(lic) } },
+  });
+  for (const id of [sdId, 'video.a.wan21-t2v-1.3b']) {
+    const r = await fetchStack(['--project', 'proj', '--entry', id, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
+    assert.notEqual(r.code, 0, id);
+    assert.match(r.err, /needs --sheet to check which way this computer uses/, id);
+  }
+  const ok = await fetchStack(['--project', 'proj', '--entry', a14bT2vId, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
+  assert.equal(ok.code, 0, ok.err);
+});

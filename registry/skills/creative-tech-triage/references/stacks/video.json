@@ -1563,7 +1563,7 @@
         "minimumSource": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
         "minimumQuote": "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading.",
         "recommendedVramGiB": 16,
-        "recommendedNote": "Ours, not sourced: above this the files are expected to stay on the card.",
+        "recommendedNote": "Ours, not sourced: from this size the card has headroom; system memory is still checked on every card, because the three files total 16.90 GiB.",
         "offloadFileMultiplier": 1.1,
         "offloadReserveGiB": 4,
         "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
@@ -1582,7 +1582,7 @@
         "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Every node in the pinned graph is comfy-core."
       },
       "minComfyui": ">=0.3.45",
-      "minComfyuiReason": "the pinned template's core nodes are version 0.3.45",
+      "minComfyuiReason": "the pinned template's core nodes are stamped with ComfyUI 0.3.45; no older core was checked",
       "packages": [
         {
           "id": "wan22_ti2v_5b_comfy_fp16",

@@ -515,6 +515,7 @@ test('the stack validation refuses a largest-component entry without usable jobs
   assert.match(mutate(e => { e.jobs[0].frames = 80; }), /frames must be 4n\+1/);
   assert.match(mutate(e => { e.fit = 'sum'; }), /fit must be largest-component/);
   assert.match(mutate(e => { e.packages[0].files[0].slot = 'clip_vision'; }), /slot must be one of/);
+  assert.match(mutate(e => { e.packages[0].files[0].slot = 'text_encoder'; }), /text_encoder slot is for ComfyUI entries only/);
   assert.equal(mutate(() => {}), '');
 });
 

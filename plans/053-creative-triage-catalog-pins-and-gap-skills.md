@@ -555,3 +555,35 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Break-and-watch** at the final tip undid 140 protections one at a time. 138 turn cases red. The 25 that did not at first now have cases. The 2 fetch-side D26 rows are unreachable because validation refuses first.
   - **Gate:** typecheck, the addon matrix (317), `hostlib:verify`, `tested-pins.mjs --check` (234) and repo-doctor passed. The full suite had 16,619 passed and 16 failed in 11 files. Each failing file passes alone with both timeout flags, except the known `claude-launcher.test.ts:287`.
   - **Unverified:** nothing was installed, built or run. The tests use stand-in builds and runners, so only a pilot can show that TripoSG's build and run work.
+
+- **2026-12-04. Low-VRAM video: Wan 2.2 TI2V-5B in ComfyUI for 8 GB cards (Team LOWVRAM).** Base: `dev` at `af187e3a`.
+  - **The entry:** `video.a.wan22-ti2v-5b.comfy` runs the pinned comfy-core template `video_wan2_2_5B_ti2v.json` (`Comfy-Org/workflow_templates@e7cd011d`) at the maker's size: 1280×704, 121 frames, 24 fps.
+    - It uses three Comfy-Org files, each pinned as `candidate` from the owners' listings: the fp16 diffusion model, the fp8 UMT5-XXL encoder and the Wan 2.2 VAE. Together they are 16.90 GiB.
+    - The 8 GiB minimum is Comfy-Org's own sentence. The 16 GiB recommendation is labelled ours.
+    - System memory must hold files × 1.1 + 4 GiB (22.59 GiB) on every card, so 32 GB machines qualify.
+    - The card says "not yet tested by us".
+  - **The maintainer's rulings, 2026-12-04:**
+    - On 8 GB the ComfyUI route is the marked one, even when ComfyUI is not found and must be installed first. stable-diffusion.cpp at 832×480 is shown as the "Route without an install".
+    - 8 GB cards with 16 GB of system memory keep today's result.
+    - Option A keeps its mark although the entry is untested; this is the new `markedWhileUntested` field.
+    - The stable-diffusion.cpp lane stays as it is until a capped pilot passes; the segmented fit is a second pull request.
+  - **Same-model rule:** with ComfyUI found, the entry is the default way only where stable-diffusion.cpp would pick the same 5B, a later entry or nothing, so 24 GB cards keep Wan 2.2 A14B. Without ComfyUI, it is the default only where stable-diffusion.cpp would run the 5B below the maker's size.
+  - **Also fixed:** the below-maker sentence and shared pick notes are printed once, not once per need.
+  - **Kept out, with reasons:**
+    - **MiniMax H3:** the maker gives no consumer memory figure, and Comfy's smallest build is 16 GB. Its licence needs a paid commercial licence inside the excluded territories, which D33 already handles by region.
+    - **The `Zironic/H3-Optimizations` node:** no licence for its node code, and it ships prebuilt native binaries.
+    - **FreeVideo (VDN-H3):** breaks D23 (OpenVDN is neither the maker nor a listed mirror) and fetches models at run time.
+    - **LingBot-Video Dense 1.3B:** no maker or runtime memory figure, and no quality figure against Wan.
+  - **Builder and reviews:**
+    - The builder was Antigravity Gemini, through the router, from a brief of cases A to K.
+    - The lead's check found that the `untested` flag had moved the mark to option C on 8 GB. That was fixed with `markedWhileUntested`, under tests.
+    - Codex (GPT-6.2 Sol, medium, read-only) found 0 high, 4 medium and 5 low. Fixed: the RAM rule now holds at or above 16 GiB; every ComfyUI pick's version floor is checked; the comparison pass counts only the needs the entry serves; a `text_encoder` slot is refused on stable-diffusion.cpp packages; the precision, workflow repo and template are validated; the text is corrected.
+    - Kept: sheetless fetches of old records without a route now ask for `--sheet`. This fails closed, and a test now covers it.
+    - Declined: with tight disk and a mixed audio request, fetch can ask for a route that triage did not offer. The route check sizes each entry alone, which was already true for LTX, and it fails closed.
+  - **Tests bite:** with the code and stack set back, 11 of the 13 build cases fail; with only the scripts set back, 9 fail. The four that still pass are the unchanged-behaviour cases. Each review-fix case was red before its fix.
+  - **Gate:** typecheck; triage cases 782 on Windows and 782 in WSL; `skill-layout`, `generative-media-prompting-*`, `system-specs*` and `native-claude-lead-system-specs` (6 files, 362 tests) with both 30-second timeouts; `tested-pins.mjs --check` (273); `page --check` for the four stacks. The full suite was not run.
+  - **Pilots:** two capped pilots (ComfyUI and stable-diffusion.cpp f16, segmented with `--max-vram`) are prepared but not run.
+    - The weight files are already local and hash-verified.
+    - The pass mark, the 60-minute limit and the evidence label "measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card" are approved.
+    - The runs wait for the maintainer's time and go-ahead.
+  - **Unverified:** nothing was downloaded, installed or run. The fit rests on Comfy-Org's statement until a pilot runs.

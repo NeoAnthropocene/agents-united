@@ -14,11 +14,16 @@ Each Wan package is loaded in named slots: the diffusion model (`--diffusion-mod
 
 ## Wan 2.2 TI2V-5B in ComfyUI (8 GB and up)
 
-On 8 GB and 12 GB NVIDIA cards with enough system memory, Option A runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`.
+Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`.
 
 > "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading." — [Comfy-Org Wan 2.2 tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2) (read 2026-12-03)
 
-System RAM check: the three files total about 16.90 GiB (x 1.1 + 4 GiB reserve ≈ 22.6 GiB), so 32 GB machines qualify while 16 GB machines keep the 832x480 `stable-diffusion.cpp` route. Same-model ordering: ComfyUI stays ahead of the same 5B entry (and replaces the 832x480 size even when ComfyUI needs an install step), while 24 GB+ cards stay on Wan 2.2 A14B. Status: **not yet tested by us** (no pilot run yet).
+- **Fit.** The minimum is 8 GiB of NVIDIA memory, from the sentence above. The 16 GiB recommendation is ours, not sourced. System memory must hold the three files × 1.1 + 4 GiB, about 22.6 GiB, on every card: the files total 16.90 GiB, more than a 16 GB card holds. So 32 GB machines qualify, and 16 GB machines keep today's result.
+- **When it is the default way.**
+  - With ComfyUI found, it is the default wherever stable-diffusion.cpp would pick the same 5B, a later entry or nothing. A card that fits Wan 2.2 A14B (24 GB) keeps the A14B.
+  - Without ComfyUI, it is the default only where stable-diffusion.cpp would run the 5B below the maker's size (8 GB cards). Then the ComfyUI install step is shown, and stable-diffusion.cpp at 832x480 is the "Route without an install". A 12 GB card without ComfyUI keeps stable-diffusion.cpp at the maker's size.
+- **Version floor.** The template's nodes are stamped with ComfyUI 0.3.45. That is recorded as the floor; no older core was checked.
+- **Status:** **not yet tested by us**; no pilot has run. Option A still carries the mark here, by the maintainer's ruling of 2026-12-04.
 
 ## LTX-2.5 (ComfyUI)
 
