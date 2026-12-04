@@ -12,6 +12,14 @@ The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/v
 
 Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the MiniMax family are not in this stack.
 
+## Wan 2.2 TI2V-5B in ComfyUI (8 GB and up)
+
+On 8 GB and 12 GB NVIDIA cards with enough system memory, Option A runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`.
+
+> "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading." — [Comfy-Org Wan 2.2 tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2) (read 2026-12-03)
+
+System RAM check: the three files total about 16.90 GiB (x 1.1 + 4 GiB reserve ≈ 22.6 GiB), so 32 GB machines qualify while 16 GB machines keep the 832x480 `stable-diffusion.cpp` route. Same-model ordering: ComfyUI stays ahead of the same 5B entry (and replaces the 832x480 size even when ComfyUI needs an install step), while 24 GB+ cards stay on Wan 2.2 A14B. Status: **not yet tested by us** (no pilot run yet).
+
 ## LTX-2.5 (ComfyUI)
 
 For `video-with-audio`, use the pinned native Text-to-Video or Image-to-Video template with prompt enhancement off. Both graphs use ComfyUI core nodes and built-in Markdown notes. No custom node pack is required. Register the project's `media/models/video` as an extra model path after approval. Keep the generated soundtrack as source material for the Sound Designer. [Maker's integration guide](https://docs.ltx.io/open-source-model/integration-tools/comfy-ui) and [pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates), read 2026-12-01.

@@ -78,8 +78,8 @@ const LETTERS = (a, c = 'C') => [a, 'B(step)', c, 'D'];
 const EXPECTED = {
   'cpu-only-16': { class: 'cpu-only', [T2V]: LETTERS('A[]', 'C*'), [I2V]: LETTERS('A[]', 'C*'), both: LETTERS('A[]', 'C*') },
   'nvidia-8': {
-    class: 'nvidia-8gb', [T2V]: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@cuda:fits-offload]'),
-    both: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload image-to-video:q6_k@cuda:fits-offload]'),
+    class: 'nvidia-8gb', [T2V]: LETTERS('A*(step)[text-to-video:f16@cuda:fits-offload]'), [I2V]: LETTERS('A*(step)[image-to-video:f16@cuda:fits-offload]'),
+    both: LETTERS('A*(step)[text-to-video:f16@cuda:fits-offload image-to-video:f16@cuda:fits-offload]'),
   },
   'nvidia-12': {
     class: 'nvidia-12gb', [T2V]: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@cuda:fits-offload]'),
@@ -125,7 +125,7 @@ test('the picks carry the clip, its frame count and the memory the rule counted 
   const want = [
     ['nvidia-24', T2V, { clip: '1280×720, about 5 s', frames: 81, fps: 16, entry: A14B_T, needGiB: 22.93, availableGiB: 24 }],
     ['nvidia-24', I2V, { clip: '1280×720, about 5 s', frames: 81, fps: 16, entry: A14B_I, needGiB: 22.94, availableGiB: 24 }],
-    ['nvidia-8', T2V, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
+    ['nvidia-8', T2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: 'video.a.wan22-ti2v-5b.comfy', needGiB: 8, availableGiB: 8 }],
     ['nvidia-12', T2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: TI2V, needGiB: 10.43, availableGiB: 12 }],
     ['nvidia-16', I2V, { clip: '1280×704, about 5 s', frames: 121, fps: 24, entry: TI2V, needGiB: 12.04, availableGiB: 16 }],
     ['amd-8', I2V, { clip: '832×480, about 2 s', frames: 49, fps: 24, makerSize: false, entry: TI2V, needGiB: 7.43, availableGiB: 8 }],
@@ -140,7 +140,7 @@ test('the picks carry the clip, its frame count and the memory the rule counted 
 
 test('the pick says in plain words what the clip is and where the parts sit', async t => {
   const nv = await run(t, 'nvidia-8', T2V);
-  assert.match(nv.result.options[0].description, /^Open models make video from a text prompt with Wan 2\.2 TI2V-5B on the graphics card, idle parts kept in system memory \(832×480, about 2 s per clip: 49 frames at 24 fps\);/);
+  assert.match(nv.result.options[0].description, /^Open models make video from a text prompt with Wan 2\.2 TI2V-5B in ComfyUI on the NVIDIA card, with idle parts in system memory \(1280×704, about 5 s per clip: 121 frames at 24 fps\);/);
   const hi = await run(t, 'nvidia-24', I2V);
   assert.match(hi.result.options[0].description, /video from a still image with Wan 2\.2 A14B on the graphics card, idle parts kept in system memory \(1280×720, about 5 s per clip: 81 frames at 16 fps\)/);
   const mac = await run(t, 'apple-silicon-16', T2V);
@@ -151,11 +151,17 @@ test('the pick says in plain words what the clip is and where the parts sit', as
 const BELOW_MAKER = /the clip size 832×480 is smaller than the sizes the maker of Wan 2\.2 TI2V-5B supports, so quality may be lower \(unverified\)/;
 
 test('the 8 GB TI2V-5B size 832×480 is below the maker sizes: the card says so wherever that job is offered, and only there', async t => {
-  for (const [sheet, need] of [['nvidia-8', T2V], ['nvidia-8', I2V], ['amd-8', I2V]]) {
-    const card = (await run(t, sheet, need)).result.options[0];
-    assert.match(card.description, BELOW_MAKER, sheet + ' ' + need);
+  const stack = readJson(VIDEO);
+  const nv16 = readJson(sheetPath('nvidia-8'));
+  nv16.memoryGiB = 16;
+  for (const need of [T2V, I2V]) {
+    const card = triage.buildOptions({ sheet: nv16, stack, needs: [need] }).options[0];
+    assert.match(card.description, BELOW_MAKER, 'nvidia-8-16 ' + need);
     assert.equal(card.picks[0].makerSize, false);
   }
+  const amd = (await run(t, 'amd-8', I2V)).result.options[0];
+  assert.match(amd.description, BELOW_MAKER, 'amd-8 ' + I2V);
+  assert.equal(amd.picks[0].makerSize, false);
   for (const [sheet, need] of [['nvidia-12', T2V], ['nvidia-16', I2V], ['nvidia-24', T2V], ['apple-silicon-16', T2V]]) {
     const card = (await run(t, sheet, need)).result.options[0];
     assert.doesNotMatch(card.description, /maker/, sheet + ' ' + need + ': a maker size is no reason to say it');
@@ -223,7 +229,7 @@ test('O2: the A14B sets are above 20 GB and ask their own go-ahead; both needs o
   assert.ok(shared > 6e9, 'the encoder and the VAE are shared');
   assert.equal(both.result.options[0].setup.downloadBytes, bytes('wan22_t2v_a14b_q8_0') + bytes('wan22_i2v_a14b_q8_0') - shared + cuda.bytes + cuda.companion.bytes);
   const small = await run(t, 'nvidia-8', `${T2V},${I2V}`);
-  assert.equal(small.result.options[0].setup.downloadBytes, bytes('wan22_ti2v_5b_q6_k') + cuda.bytes + cuda.companion.bytes, 'one 5B package serves both needs, downloaded once');
+  assert.equal(small.result.options[0].setup.downloadBytes, bytes('wan22_ti2v_5b_comfy_fp16'), 'one 5B ComfyUI package serves both needs, downloaded once');
   assert.equal(small.result.options[0].setup.largeDownload, false);
 });
 
@@ -425,7 +431,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   const stack = readJson(VIDEO);
   assert.deepEqual(lib.validateStack(stack), []);
   assert.equal(stack.modality, 'video');
-  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.ltx25.sdcpp']);
+  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.wan22-ti2v-5b.comfy', 'video.a.ltx25.sdcpp']);
   for (const e of wanEntries(stack)) {
     assert.equal(e.licence.spdx, 'Apache-2.0');
     assert.equal(e.licence.commercial, 'yes');
@@ -446,7 +452,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
     }
   }
   assert.deepEqual(packagesOf(stack).filter(p => /^wan22_(t2v|i2v)_a14b/.test(p.id)).map(p => p.precision), ['q8_0', 'q6_k', 'q5_k_m', 'q4_k_m', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m']);
-  assert.deepEqual(packagesOf(stack).filter(p => /^wan22_ti2v/.test(p.id)).map(p => p.precision), ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m']);
+  assert.deepEqual(packagesOf(stack).filter(p => /^wan22_ti2v/.test(p.id)).map(p => p.precision), ['f16', 'q8_0', 'q6_k', 'q5_k_m', 'q4_k_m', 'f16']);
   assert.deepEqual(stack.entries.find(e => e.id === W21).packages.map(p => p.precision), ['f16', 'f16']);
 });
 
@@ -508,7 +514,7 @@ test('the stack validation refuses a largest-component entry without usable jobs
   assert.match(mutate(e => { e.jobs[0].clip = '  '; }), /a job needs a clip/);
   assert.match(mutate(e => { e.jobs[0].frames = 80; }), /frames must be 4n\+1/);
   assert.match(mutate(e => { e.fit = 'sum'; }), /fit must be largest-component/);
-  assert.match(mutate(e => { e.packages[0].files[0].slot = 'text_encoder'; }), /slot must be one of/);
+  assert.match(mutate(e => { e.packages[0].files[0].slot = 'clip_vision'; }), /slot must be one of/);
   assert.equal(mutate(() => {}), '');
 });
 
@@ -530,7 +536,7 @@ test('review 5: a video file pin needs a 40-character lowercase revision, an all
   assert.match(mutate(f => { f.revision = f.revision.toUpperCase(); }), /40-character lowercase/);
   assert.match(mutate(f => { f.repo = 'someone-else/gguf'; }), /D23: .*someone-else\/gguf.* not from the maker or an allowed source/);
   assert.match(mutate(f => { f.path = 'model.bin'; }), /\.gguf or \.safetensors/);
-  assert.equal(mutate(f => { f.repo = 'Wan-AI/Wan2.2-TI2V-5B'; }), '', 'the maker repository, exactly');
+  assert.equal(mutate(f => { f.repo = 'Wan-AI/Wan2.2-TI2V-5B'; f.path = 'wan2.2_ti2v_5B_fp16.safetensors'; }), '', 'the maker repository, exactly');
   assert.match(mutate(f => { f.repo = 'wan-ai/Wan2.2-TI2V-5B'; }), /not from the maker or an allowed source/);
 });
 
@@ -548,7 +554,7 @@ test('D26: no pickle file in any pinned video file, and the validation refuses o
 // ------------------------------------------------------------------------------------------------ the fetch: D20 to D26 and O2
 
 const ACCEPT = (entry, licence = 'Apache License 2.0', on = '2026-11-30') => ({ entry, licence, on });
-const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: [A14B_T, A14B_I, TI2V, W21].map(id => ACCEPT(id)), ...over });
+const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', route: 'stable-diffusion-cpp', licenceAccepted: [A14B_T, A14B_I, TI2V, W21].map(id => ACCEPT(id)), ...over });
 
 function project(t, { record = RECORD(), stack = readJson(VIDEO) } = {}) {
   const cwd = useDir(t);

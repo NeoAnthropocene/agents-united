@@ -31,6 +31,7 @@ import {
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonLock } from './fit-3d.mjs';
 import { fitFor } from './fit-registry.mjs';
+import { resolveComfySameModel } from './triage.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
 export const UNPACKED_SCHEMA = 'creative-tech-triage-unpacked/1';
@@ -274,12 +275,14 @@ export async function runCli(argv, deps) {
     // branch, which treats every task an entry shares with an earlier runtime as a reason to ask.
     const known = NEEDS_BY_MODALITY[stack.modality] ?? [];
     const asked = Array.isArray(record.needs) && record.needs.length > 0 && record.needs.every(n => known.includes(n)) ? record.needs : null;
-    const fits = entry => {
-      const r = fitFor(stack.modality)(machine, stack.runtimes.find(x => x.id === entry.runtime), entry, {});
+    const fitFn = m => entry => {
+      const r = fitFor(stack.modality)(m, stack.runtimes.find(x => x.id === entry.runtime), entry, {});
       return r.verdict !== 'no-fit' && r.verdict !== 'unknown';
     };
-    const computedAlts = routeAlternatives(stack, machine, asked, fits);
-    const cautious = asked ? routeAlternatives(stack, machine, null, fits) : computedAlts;
+    const resAsked = resolveComfySameModel({ stack, machine, needs: asked, fits: fitFn(machine) });
+    const computedAlts = routeAlternatives(resAsked.stack, resAsked.machine, asked, fitFn(resAsked.machine));
+    const resCautious = asked ? resolveComfySameModel({ stack, machine, needs: null, fits: fitFn(machine) }) : resAsked;
+    const cautious = asked ? routeAlternatives(resCautious.stack, resCautious.machine, null, fitFn(resCautious.machine)) : computedAlts;
     const servesAsked = entry => asked && Array.isArray(entry.tasks) && entry.tasks.some(n => asked.includes(n));
     for (const entry of entries) {
       if ((computedAlts.has(entry.id) || (!servesAsked(entry) && cautious.has(entry.id))) && record.route !== entryRoute(entry)) {
@@ -311,12 +314,15 @@ export async function runCli(argv, deps) {
     if (appleOnlyRuntime(stack.runtimes.find(r => r.id === entry.runtime)) && !machine) {
       return refuse(`${entry.label} runs only on Apple silicon and needs --sheet to check the device and memory`);
     }
-    if (!machine && Array.isArray(stack.routeOrder)) {
+    if (!machine && Array.isArray(stack.routeOrder) && record.route !== entryRoute(entry)) {
       const idx = stack.routeOrder.findIndex(item => item.runtime === entry.runtime);
       if (idx > 0) {
         const earlier = new Set(stack.routeOrder.slice(0, idx).map(item => item.runtime));
+        const idxOfEntry = stack.entries.findIndex(x => x.id === entry.id);
+        const idxOf = id => stack.entries.findIndex(x => x.id === id);
         const hasEarlier = stack.entries.some(other => other.option === 'A' && other.status !== 'held' && !other.alternative
-          && earlier.has(other.runtime) && other.tasks.some(t => entry.tasks.includes(t)));
+          && earlier.has(other.runtime) && other.tasks.some(t => entry.tasks.includes(t))
+          && (!isText(other.sameModelAs) || idxOfEntry >= idxOf(other.sameModelAs)));
         if (hasEarlier) {
           return refuse(`${entry.label} can be another way to run option A and needs --sheet to check which way this computer uses`);
         }

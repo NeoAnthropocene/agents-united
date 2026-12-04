@@ -38,7 +38,7 @@ function unheldVideo() {
 
 function withoutFastMetal() {
   const stack = readJson(VIDEO);
-  delete stack.routeOrder;
+  stack.routeOrder = stack.routeOrder.filter(r => r.runtime !== 'fastmetal');
   stack.runtimes = stack.runtimes.filter(r => r.id !== 'fastmetal');
   stack.entries = stack.entries.filter(e => e.id !== FM5 && e.id !== FM14);
   return stack;
@@ -242,9 +242,9 @@ test('6. fetch on shipped stack: FastMetal held, LTX sd.cpp needs route when Com
   const rNoComfy = await sNoComfy.run(['--entry', LTX_SD, '--sheet', noComfyFile, '--dry-run']);
   assert.equal(rNoComfy.code, 0, rNoComfy.err);
 
-  // Wan entry without --sheet still accepted on shipped stack
+  // Wan entry without --sheet accepted on shipped stack once route is recorded
   const sWan = setupFetch(t, shipped, {
-    pick: 'A', answeredBy: 'user',
+    pick: 'A', answeredBy: 'user', route: 'stable-diffusion-cpp',
     licenceAccepted: [{ entry: W21, licence: w21.licence.name, on: '2026-12-03' }],
   });
   const rWan = await sWan.run(['--entry', W21, '--dry-run']);
