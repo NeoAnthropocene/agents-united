@@ -268,7 +268,7 @@ test('sd.cpp dry-run requires a fitting sheet and plans the same package as the 
   const licence = find(stack).licence.name;
   writeJson(cwd, 'proj/media/project.json', { triage: { video: { pick: 'A', answeredBy: 'user',
     licenceAccepted: [{ entry: sdId, licence, on: '2026-12-02' }], hfLogin: true, largeDownloadApproved: true } } });
-  const args = ['--stack', fetchVideo(t), '--project', 'proj', '--entry', sdId, '--dry-run'];
+  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--dry-run'];
   assert.match((await fetchStack(args, deps)).err, /--sheet/);
   const dryRun = () => fetchStack([...args, '--sheet', writeJson(cwd, 'sheet.json', sheet)], deps);
   sheet.gpus[0].vramGiB = 12;

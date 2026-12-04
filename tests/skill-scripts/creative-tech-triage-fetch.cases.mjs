@@ -619,6 +619,23 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
   assert.deepEqual(unpackDirs, ['audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cpu']);
 });
 
+test('the shipped sound.json listing pin, unchanged, refuses an archive that lists differently: exit 4, nothing unpacked', async t => {
+  const soundFile = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const soundStack = readJson(soundFile);
+  const stableId = 'sound.a.stable-audio-3-small-music';
+  const pinned = soundStack.runtimes.flatMap(r => r.builds).find(b => b.asset === 'audio-v0.9.6-bin-windows-x64-cuda12.4.zip');
+  assert.ok(pinned.listing.members > 1, 'the shipped build carries its real listing pin');
+  const p = project(t, { stack: soundStack, record: RECORD({ licenceAccepted: [ACCEPTED(stableId, 'Stability AI Community License')] }) });
+  const f = fakes(soundStack);
+  const rename = (from, to) => { fs.renameSync(from, to); if (f.store.has(from)) { f.store.set(to, f.store.get(from)); f.store.delete(from); } };
+  const d = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile, rename, listArchive: async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }) });
+  const r = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', stableId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d.deps);
+  assert.equal(r.code, 4, r.out + r.err);
+  assert.match(r.err, new RegExp(`lists 1 members where the stack's pinned listing has ${pinned.listing.members}`));
+  assert.deepEqual(d.calls.run.filter(([c]) => c === 'tar' || c === 'unzip'), [], 'nothing unpacked');
+  assert.ok(!fs.existsSync(path.join(p.cwd, 'proj', 'media', 'runtimes', 'audio-cpp', 'v0.9.6', 'audio-v0.9.6-bin-windows-x64-cuda12.4', '.unpacked.json')));
+});
+
 test('links inside media/ and symlinked target files are refused before any run or download', async t => {
   const outside = useDir(t, 'cts-link-out-');
   fs.writeFileSync(path.join(outside, 'secret.txt'), 'x');

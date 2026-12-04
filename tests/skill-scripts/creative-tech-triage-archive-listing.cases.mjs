@@ -651,7 +651,7 @@ test('every pinned runtime archive in the shipped stacks carries a valid listing
       }
     }
   }
-  assert.equal(pinned, 34, 'the 25 archives, with the nine stable-diffusion.cpp builds shared by the image and video stacks');
+  assert.equal(pinned, 34, 'the 25 archives, with nine stable-diffusion.cpp archives (eight builds and one companion) in both the image and video stacks');
 });
 
 // ------------------------------------------------------------------------------------------------ 5. apply-archive-listings
