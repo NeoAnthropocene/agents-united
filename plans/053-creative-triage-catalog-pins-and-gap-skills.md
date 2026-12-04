@@ -625,7 +625,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Open points: the turbo LoRA's source (the official template points to an owner outside D23, and the bytes of the Comfy-Org copy are unverified); no sourced memory figure; a new slot for the audio VAE; a system-memory rule for about 42 GB of files.
   - **MiniMax H3 Image:** not offered. Its licence has the same territory terms, and nothing fits below 24 GB.
   - **MOSS Image:** a follow-up pull request on the stable-diffusion.cpp lane, labelled untested. Its prompting card is in PRM-2 batch 4.
-  - **Qwen-Image 2.1:** offered as an alternative, never as the default pick, with one line saying the licence is non-commercial; the user decides. The turbo LoRAs are left out: their publisher is outside D23.
+  - **Qwen-Image 2.1:** offered as an alternative, never as the default pick, with one line saying the licence allows non-commercial use only, which it defines as research or evaluation only, and that commercial use needs a separate licence from the maker; the user decides. The turbo LoRAs are left out: their publisher is outside D23.
   - **Video upscaling:** no to the community node that runs Kandinsky ImageSR frame by frame. The maker's own video upscaler comes as a later pull request, after the Wan pilots.
   - **Pilots:**
     - The ComfyUI pilot uses a fresh ComfyUI copy.
@@ -653,7 +653,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - **Third party:** one user's post on film looks. It is cited only as "one user reports"; nothing is copied, and it sells a prompt pack.
     - **Not used:** the forum showcase thread, which this team did not read.
     - **No custom node** is named. The maker card's line about a ComfyUI Manager plugin is not used; Comfy's templates run MOSS on built-in nodes.
-  - **Qwen-Image 2.1:** the card had no line saying its licence is non-commercial. It now says so, from the LICENSE file at the README's sha: research or evaluation use only, and commercial use needs a separate licence from the maker. It also says that by repository policy the model is an alternative and never the default pick.
+  - **Qwen-Image 2.1:** the card had no line saying its licence is non-commercial. It now says so, from the LICENSE file at the README's sha (`d26bb612`, the same bytes as `main` on 2026-12-04): non-commercial use only, which the licence defines as research or evaluation only, and any commercial use needs a separate licence from the maker. It also says that by repository policy the model is an alternative and never the default pick.
   - **Workers:**
     - **Build:** Antigravity Gemini (Neon orchestrator) through the router, from sources the lead had read. It could not run tests, so the lead ran them.
     - **Lead's check:** every card claim and number checked against the source text. It found one wrong sha (a 404) and two LLaDA phrases beyond the source, all fixed.

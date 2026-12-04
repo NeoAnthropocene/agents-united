@@ -31,7 +31,7 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 
 - The maker highlights typography, portrait lighting and texture detail for base. The Turbo maker page shows portrait photography, posters, and interface and information layouts. [S4] [S5]
 - The maker pages give no list of weak styles. [S4] [S5]
-- Licence note: the Qwen Research License grants use for non-commercial purposes only (research or evaluation); commercial use needs a separate licence from the maker. [S8] By this repository's policy (maintainer, 2026-12-04), offer it as an alternative, never as the default pick, and let the user decide.
+- Licence note: the Qwen Research License allows non-commercial use only, and it defines non-commercial as research or evaluation only; any commercial use needs a separate licence from the maker. [S8] By this repository's policy (maintainer, 2026-12-04), offer it as an alternative, never as the default pick, and let the user decide.
 
 ## Failures and fixes
 
