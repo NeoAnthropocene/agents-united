@@ -31,6 +31,7 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 
 - The maker highlights typography, portrait lighting and texture detail for base. The Turbo maker page shows portrait photography, posters, and interface and information layouts. [S4] [S5]
 - The maker pages give no list of weak styles. [S4] [S5]
+- Licence note: the Qwen Research License grants use for non-commercial purposes only (research or evaluation); commercial use needs a separate licence from the maker. Offer this model as an alternative, never as the default pick, and let the user decide. [S8]
 
 ## Failures and fixes
 
@@ -65,4 +66,5 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 - [S5] https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/raw/fc13ba1986fcb905854dc8de2f52eee395f49b5b/README.md, Qwen Research License, read 2026-11-30
 - [S6] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/guides/edit.md, MIT, read 2026-11-30
 - [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
+- [S8] https://huggingface.co/Qwen/Qwen-Image-2.1/raw/d26bb61231c349cf6b7896fa83353113880e1ba3/LICENSE, Qwen Research License, read 2026-12-04
 - Left out: a prompt length cap, a maker base guidance default, a Turbo reference limit and a maker default canvas size because the pinned sources give no values for them.
