@@ -32,6 +32,10 @@ Map `image-creation`'s placement ratios (`feed` 4:5, `story` 9:16, `banner` 16:9
 | `sd-turbo` | image | See the Numbers table of `models/sd-turbo.md` |
 | `sdxl-turbo` | image | See the Numbers table of `models/sdxl-turbo.md` |
 | `sdxs` | image | See the Numbers table of `models/sdxs.md` |
+| `z-image` | image | See the Numbers table of `models/z-image.md` |
+| `ovis-image` | image | See the Numbers table of `models/ovis-image.md` |
+| `llada-image` | image | See the Numbers table of `models/llada-image.md` (editing, Base and Turbo, requires the stricter edit multiple listed there; the edit square there is Base-only guidance) |
+| `moss-image` | image | See the Numbers table of `models/moss-image.md` |
 
 ## Sources
 

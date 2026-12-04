@@ -49,6 +49,11 @@ const CARDS: Record<string, string> = {
   'sd-turbo': 'SD-Turbo',
   'sdxl-turbo': 'SDXL-Turbo',
   sdxs: 'SDXS',
+  // PRM-2 batch 4: Z-Image (base), Ovis-Image, LLaDA-Image and MOSS Image.
+  'z-image': 'Z-Image',
+  'ovis-image': 'Ovis-Image',
+  'llada-image': 'LLaDA-Image',
+  'moss-image': 'MOSS Image',
 };
 
 function section(text: string, heading: string): string {
@@ -167,9 +172,11 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
       expect(tags.length, row).toBeGreaterThan(0);
       for (const tag of tags) expect(defined.has(tag), `${row} cites ${tag}`).toBe(true);
     }
-    // Outside the Numbers table, a card states no size, step, cfg, frame or fps number of its own.
+    // Outside the Numbers table, a card states no size, step, cfg, frame, fps or prompt-weight number of its own.
     const rest = text().replace(numbers, '').replace(sources, '');
     expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
+    // Codex review of batch 4: a prompt weight such as (phrase:1.2) is a number too. Checked on the batch 4 cards; earlier cards predate the rule.
+    if (['z-image', 'ovis-image', 'llada-image', 'moss-image'].includes(card)) expect(rest).not.toMatch(/\(\w[^()]*:\d+\.\d+\)/);
   });
 });
 
@@ -178,6 +185,7 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
 describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
   const RECIPES = path.resolve('tests/fixtures/sdcpp-recipes', RUNTIME_TAG);
   const BATCH3 = new Set(['sd-turbo', 'sdxl-turbo', 'sdxs']);
+  const BATCH4 = new Set(['z-image', 'ovis-image', 'llada-image', 'moss-image']);
   const ROWS: Array<[card: string, row: string, recipe: string, key: 'steps' | 'cfg_scale' | 'sampling_method' | 'scheduler' | 'flow_shift' | 'size_multiple' | 'size' | 'custom_sigmas']> = [
     ['chroma', 'Steps', 'chroma', 'steps'],
     ['chroma', 'CFG scale', 'chroma', 'cfg_scale'],
@@ -219,6 +227,37 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     ['sdxs', 'CFG scale', 'sdxs', 'cfg_scale'],
     ['sdxs', 'Size multiple', 'sdxs', 'size_multiple'],
     ['sdxs', 'Default size in recipe', 'sdxs', 'size'],
+    ['z-image', 'Steps', 'z-image', 'steps'],
+    ['z-image', 'CFG scale', 'z-image', 'cfg_scale'],
+    ['z-image', 'Sampler', 'z-image', 'sampling_method'],
+    ['z-image', 'Default size in recipe', 'z-image', 'size'],
+    ['ovis-image', 'Steps', 'ovis-image', 'steps'],
+    ['ovis-image', 'CFG scale', 'ovis-image', 'cfg_scale'],
+    ['ovis-image', 'Sampler', 'ovis-image', 'sampling_method'],
+    ['ovis-image', 'Default size in recipe', 'ovis-image', 'size'],
+    ['llada-image', 'Steps, base', 'llada-image', 'steps'],
+    ['llada-image', 'Steps, Turbo', 'llada-image-turbo', 'steps'],
+    ['llada-image', 'CFG scale, base', 'llada-image', 'cfg_scale'],
+    ['llada-image', 'CFG scale, Turbo', 'llada-image-turbo', 'cfg_scale'],
+    ['llada-image', 'Sampler and scheduler', 'llada-image', 'sampling_method'],
+    ['llada-image', 'Sampler and scheduler', 'llada-image', 'scheduler'],
+    ['llada-image', 'Sampler and scheduler', 'llada-image-turbo', 'sampling_method'],
+    ['llada-image', 'Size multiple', 'llada-image', 'size_multiple'],
+    ['llada-image', 'Size multiple', 'llada-image-turbo', 'size_multiple'],
+    ['llada-image', 'Default size in recipe', 'llada-image', 'size'],
+    ['llada-image', 'Default size in recipe', 'llada-image-turbo', 'size'],
+    ['moss-image', 'Steps', 'moss-image-base', 'steps'],
+    ['moss-image', 'Steps', 'moss-image-sft', 'steps'],
+    ['moss-image', 'CFG scale', 'moss-image-base', 'cfg_scale'],
+    ['moss-image', 'CFG scale', 'moss-image-sft', 'cfg_scale'],
+    ['moss-image', 'Sampler', 'moss-image-base', 'sampling_method'],
+    ['moss-image', 'Sampler', 'moss-image-sft', 'sampling_method'],
+    ['moss-image', 'Flow shift', 'moss-image-base', 'flow_shift'],
+    ['moss-image', 'Flow shift', 'moss-image-sft', 'flow_shift'],
+    ['moss-image', 'Size multiple', 'moss-image-base', 'size_multiple'],
+    ['moss-image', 'Size multiple', 'moss-image-sft', 'size_multiple'],
+    ['moss-image', 'Default size in recipe', 'moss-image-base', 'size'],
+    ['moss-image', 'Default size in recipe', 'moss-image-sft', 'size'],
   ];
   it('the Wan 2.2 card, the VID-1 promptGuide target, has a TI2V-5B section that names its checker id', () => {
     const card = read(path.join(REFS, 'models', 'wan22-a14b.md'));
@@ -270,6 +309,43 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     });
   });
 
+  describe('MOSS Image Numbers rows state the maker and ComfyUI template values in their own clauses', () => {
+    const rowCells = (label: string): { clauses: string[]; sources: string } => {
+      const numbers = section(read(path.join(REFS, 'models', 'moss-image.md')), 'Numbers');
+      const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
+      expect(row, `a "${label}" row`).toBeDefined();
+      const cells = row!.split('|').map(cell => cell.trim());
+      return {
+        clauses: cells[2]!.split(';').map(part => part.trim()),
+        sources: cells[3]!,
+      };
+    };
+
+    it('Steps row states maker default 50 and ComfyUI template 25 steps in their own clauses', () => {
+      const { clauses, sources } = rowCells('Steps');
+      expect(clauses).toContain('maker default `50` and "Best results are achieved with >= 50 steps" (`num_inference_steps=50` in Diffusers examples)');
+      expect(clauses).toContain('ComfyUI templates run `25` steps');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
+    });
+
+    it('CFG scale row states maker default 3 and ComfyUI template CFG 2.5 in their own clauses', () => {
+      const { clauses, sources } = rowCells('CFG scale');
+      expect(clauses).toContain('maker default `3` (`3.0`), recommended range `3.0` to `6.0` (raise for short prompts)');
+      expect(clauses).toContain('ComfyUI templates use CFG `2.5`');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
+    });
+
+    it('Sampler row states maker Euler and ComfyUI template er_sde in their own clauses', () => {
+      const { clauses, sources } = rowCells('Sampler');
+      expect(clauses).toContain('maker recommends Flow-matching `Euler`');
+      expect(clauses).toContain('ComfyUI templates use `er_sde` with `simple` scheduler');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
+    });
+  });
+
   it.each(ROWS)('%s row "%s" quotes %s.json %s', (card, label, recipe, key) => {
     const pinned = JSON.parse(fs.readFileSync(path.join(RECIPES, `${recipe}.json`), 'utf8')) as {
       size_multiple?: number;
@@ -305,7 +381,7 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     } else {
       const file = `${recipe}.json`.replace(/[.-]/g, ch => `\\${ch}`);
       expect(row).toMatch(new RegExp('`(?:' + key + ': )?' + String(value) + '`[^;|]*?`' + file + '`'));
-      if (BATCH3.has(card)) {
+      if (BATCH3.has(card) || BATCH4.has(card)) {
         // Codex review of batch 3: the recipe's own source tag is in this row's Source cell, and the value carries its recipe role.
         const sources = section(read(path.join(REFS, 'models', `${card}.md`)), 'Sources');
         const recipeTag = /^- (\[S\d+\]) /.exec(sources.split('\n').find(line => line.includes(`/${recipe}.json (copied from `)) ?? '')?.[1];
