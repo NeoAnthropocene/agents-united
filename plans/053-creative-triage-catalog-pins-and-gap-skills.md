@@ -612,3 +612,54 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Protections:** `deviations` is validated. A pin appears exactly once at our version in every runtime lock and nowhere else in a build lock; a left-out package is in no lock; an added package is in every runtime lock; the fit note names each package and each pinned version as a whole token and says how many stated ways; label and fit note say "changed by us" and "untested". The old `pinChanges` and `leftOut` fields are refused.
   - **Reviews:** Codex GPT-6.2, read-only, found 4 high, 3 medium and 3 low; all were fixed. Then Gemini 4 Neon on Antigravity, read-only, cross-host from the builder and Codex, reviewed the fix batch: 0 high, 3 medium, 2 low. Fixed: the fit-note check now needs whole package names and whole versions in the same clause; the processor fall-back is fitted against, and counted in, the disk other entries take; the torchmcubes tested-pins row records the README read; every CMake build must declare optional CUDA kernels or a required toolkit; the cases that the toolkit rule had bent were straightened and fetch-level cases added.
   - **Unverified:** nothing was installed, built or run. Pilots still needed are listed in `references/3d.md`.
+
+- **2026-12-04. The maintainer's decisions of the day.** #325 (Wan 2.2 TI2V-5B in ComfyUI), #326 (runtime-archive listing pins) and #327 (TripoSR) are merged.
+  - **Ratified:**
+    - TripoSR's six deviations from the makers' requirements, as #327 lists them.
+    - The one checksum read of the torchmcubes `README.md` for the locally built package.
+    - Teams run targeted checks; CI runs the full suite.
+  - **The 8 GB ComfyUI Wan 2.2 entry** keeps its recommendation mark while it is untested.
+  - **Custom nodes:** none in the ComfyUI lanes. An exception needs the maintainer's ruling for that one node, after a security and maintenance check. In the maintainer's words: "Should almost always use ComfyUI's native nodes."
+  - **MiniMax H3 video:** "Stays out, but add to a follow-up job."
+    - The follow-up job: a ComfyUI entry on built-in nodes only, hidden for projects made in the EU, the UK, the Republic of Korea and the USA (the licence grants no use there), labelled untested.
+    - Open points: the turbo LoRA's source (the official template points to an owner outside D23, and the bytes of the Comfy-Org copy are unverified); no sourced memory figure; a new slot for the audio VAE; a system-memory rule for about 42 GB of files.
+  - **MiniMax H3 Image:** not offered. Its licence has the same territory terms, and nothing fits below 24 GB.
+  - **MOSS Image:** a follow-up pull request on the stable-diffusion.cpp lane, labelled untested. Its prompting card is in PRM-2 batch 4.
+  - **Qwen-Image 2.1:** offered as an alternative, never as the default pick, with one line saying the licence is non-commercial; the user decides. The turbo LoRAs are left out: their publisher is outside D23.
+  - **Video upscaling:** no to the community node that runs Kandinsky ImageSR frame by frame. The maker's own video upscaler comes as a later pull request, after the Wan pilots.
+  - **Pilots:**
+    - The ComfyUI pilot uses a fresh ComfyUI copy.
+    - Both Wan 2.2 pilots run on the maintainer's 16 GB machine.
+    - The 60-minute limit is per pilot run; downloads and setup do not count.
+    - The 3D pilots follow, TripoSR first.
+    - Tests that need large new downloads may run on a second machine.
+
+- **2026-12-04. PRM-2 batch 4 done: Z-Image, Ovis-Image, LLaDA-Image and MOSS Image.** The branch `claude/plan-053-prm2-batch4-49ef79` was cut at `dev` `030dc85b`.
+  - **The cards:**
+    - **The next cards in the research's order.** After the Turbo row that batch 3 took, the next ungated row of its sizes table is Z-Image (base). SD3.5 and the FLUX rows are gated (D50). Its Apache maker-card row continues with Ovis and LLaDA.
+    - **MOSS Image was added** at the orchestrator's request.
+    - **What they share:** all four use an LLM text encoder and take a real negative prompt at guided CFG (LLaDA-Image-Turbo excepted).
+    - **No stack entry:** none of the four has one. MOSS Image gets one in Team 3D's later PR, which sets its Stack entry line, and the Qwen-Image 2.1 one.
+    - **LingBot-Video is left for a video card of its own:** its model wants a JSON caption from a 27B rewriter.
+  - **Checker ids:** `z-image`, `ovis-image`, `llada-image`, `llada-image-turbo` and `moss-image`.
+    - **`moss-image`** blocks a missing `--diffusion-model`, `--llm`, `--tokenizer`, or `--vae`/`--tae`, and a size off the multiple of 16. It accepts the command lines of `docs/models/moss_image.md`.
+    - **LLaDA** blocks a missing tokenizer or connectors file, an edit without `-r`, an edit off the multiple of 32, and editing with the published text-to-image-only connectors. It warns on a Base edit off 1024×1024. Turbo also warns outside 2 to 4 steps or at a CFG other than 1.
+    - **Z-Image and MOSS** warn on a pixel area outside the makers' ranges. Z-Image also warns on a CFG outside 3.0 to 5.0.
+    - **Unchanged:** existing ids behave as before.
+  - **Sources (D50):** all read first-hand on 2026-12-04.
+    - **Runtime:** from stable-diffusion.cpp at `0d71f963`, `docs/models/` `z_image.md`, `ovis_image.md`, `llada_image.md` and `moss_image.md`, plus six recipes, copied unchanged as fixtures.
+    - **Makers:** the Hugging Face READMEs at recorded shas (Tongyi-MAI/Z-Image, ATH-MaaS/Ovis-Image-7B, inclusionAI/LLaDA-Image and -Turbo, OpenMOSS-Team/MOSS-Image-Base and -SFT), and the MOSS user guide in `OpenMOSS/MOSS-Image` at `a8b4ca1e`. All are Apache-2.0 and ungated.
+    - **Comfy-Org:** the MOSS tutorial, and the `MOSSImageLayoutPrompt` node page. The node page says it was AI-generated, so it is used only where the maker agrees.
+    - **Third party:** one user's post on film looks. It is cited only as "one user reports"; nothing is copied, and it sells a prompt pack.
+    - **Not used:** the forum showcase thread, which this team did not read.
+    - **No custom node** is named. The maker card's line about a ComfyUI Manager plugin is not used; Comfy's templates run MOSS on built-in nodes.
+  - **Qwen-Image 2.1:** the card had no line saying its licence is non-commercial. It now says so, from the LICENSE file at the README's sha: research or evaluation use only, and commercial use needs a separate licence from the maker. It also says that by repository policy the model is an alternative and never the default pick.
+  - **Workers:**
+    - **Build:** Antigravity Gemini (Neon orchestrator) through the router, from sources the lead had read. It could not run tests, so the lead ran them.
+    - **Lead's check:** every card claim and number checked against the source text. It found one wrong sha (a 404) and two LLaDA phrases beyond the source, all fixed.
+  - **Review:** Codex GPT-6.2 Astra, high, read-only, cross-host from the builder: 2 high, 5 medium and 5 low.
+    - **Fixed:** file flags followed by another option count as missing; LLaDA edits refuse the text-to-image-only connectors; the new ids need `--diffusion-model` (not `-m`); the LLaDA Turbo step range is 2 to 4; Z-Image and MOSS warn on area, and Z-Image on CFG; the new parsing is scoped to the new ids; the tests now check per axis and per clause (two seeded errors that had passed now fail); the MOSS card separates its three image routes, moves the prompt-weight example into Numbers and attributes the layout controls source by source; the LLaDA edit square in `sizes.md` is Base-only guidance; the Qwen licence tag ends at the licence terms.
+    - **Declined:** step warnings for Z-Image and MOSS, because the pinned recipes default to 20 steps, below the makers' ranges, and the cards say so.
+    - The fix batch had no further review.
+  - **Checks on the final tip:** `npm run typecheck`; `generative-media-prompting-skill`, `-checker` and `skill-layout` (413 passed); `skill-check` and `tested-pins` (346 passed, 5 skipped); `tested-pins.mjs --check` (274). Team 3D's planned `image.a.moss-image` command line passes `check-params.mjs --model moss-image` with no block or warning. The full suite was not run locally; CI runs it.
+  - **Unverified:** no model ran a prompt from these cards, nothing was downloaded or run, and there was no WSL run.
