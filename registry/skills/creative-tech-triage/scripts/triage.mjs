@@ -203,14 +203,16 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const comfyEntry = comfy ? entriesById.get(comfy.entry) : null;
   const evidence = comfyEntry?.evidence;
   const installComfy = Boolean(comfy && !machine.comfyui);
-  const updateComfy = Boolean(comfy && machine.comfyui && comfyEntry?.minComfyui
-    && !meetsVersionFloor(machine.comfyuiVersion, comfyEntry.minComfyui));
+  // Every ComfyUI pick's floor is checked, not only the first pick's (a mixed request can put an entry without a floor first).
+  const floorEntry = machine.comfyui ? unique(picks.filter(p => p.runtime === 'comfyui').map(p => p.entry)).map(id => entriesById.get(id))
+    .find(e => e?.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, e.minComfyui)) : undefined;
+  const updateComfy = Boolean(floorEntry);
   const comfyVersionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
-  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${comfyEntry.minComfyuiReason}` : null;
+  const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${floorEntry.minComfyuiReason}` : null;
   const comfyStep = installComfy ? comfyInstallText(machine) : comfyUpdateStep;
   if (installComfy) machineWide.push('ComfyUI');
   const notes = [...skipped];
-  for (const p of picks) notes.push(...p.notes.map(n => `${p.label}: ${n}`));
+  for (const n of unique(picks.flatMap(p => p.notes.map(x => `${p.label}: ${x}`)))) notes.push(n);
   for (const note of unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => e.fitNote))) {
     notes.push(note);
   }
@@ -235,10 +237,11 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     card.description = `Not suitable on this computer: ${why}.`;
     return { card, covered, uncovered };
   }
-  const where = p => p.runtime === 'comfyui' ? `in ComfyUI on the NVIDIA card${p.verdict === 'fits-offload' ? ', with idle parts in system memory' : ''}`
+  const where = p => p.runtime === 'comfyui'
+    ? `${bare(p.label).includes('ComfyUI') ? '' : 'in ComfyUI '}on the NVIDIA card${p.verdict === 'fits-offload' ? ', with idle parts in system memory' : ''}${p.clip !== undefined ? ` (${p.clip} per clip: ${p.frames} frames at ${p.fps} fps)` : ''}`
     : p.clip !== undefined ? videoWhere(p) : p.device === 'cpu' ? 'running slowly on the processor'
-    : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
-      : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
+      : p.verdict === 'fits-offload' ? 'on the graphics card with the text encoder in system memory'
+        : `on the ${p.device === 'metal' ? 'Apple graphics chip' : 'graphics card'}`;
   const what = picks.map(p => `${needName(p.need)} with ${bare(p.label)} ${where(p)}`);
   const heads = unique(picks.map(p => p.headsUp).filter(Boolean));
   const fallbackD = uncovered.filter(n => dTasks.includes(n));
@@ -261,7 +264,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     notCovered.length ? `${needList(notCovered)} ${plural(notCovered) ? 'are' : 'is'} not covered by this option` : null,
     heads.length ? `licence heads-up: ${heads.join('; ')}` : null,
     use === 'company' ? 'company use: the copyright line is added' : null,
-    ...picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label))),
+    ...unique(picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label)))),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => `${e.fitNote[0].toLowerCase()}${e.fitNote.slice(1).replace(/\.$/, '')}`)),
     verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
   const local = picks.some(p => entriesById.get(p.entry).licence.modelCard)
@@ -420,15 +424,79 @@ function cardD({ stack, needs }) {
 }
 
 /** Build the option cards and the `ask-user` request from a sheet, a stack and the answers. */
+/**
+ * Apply the same-model rule for option A ComfyUI entries that carry `sameModelAs`: compare against what
+ * non-ComfyUI entries alone pick per need, trimming ComfyUI tasks where a stronger model wins and setting
+ * `comfyuiPreferred` / `comfyuiInstallAlternative` on the returned machine object.
+ */
+export function resolveComfySameModel({ stack, machine, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', fits, recordedEncoderBytes = null }) {
+  if (!Array.isArray(stack?.entries)) return { stack, machine };
+  const hasSameModel = stack.entries.some(e => e.option === 'A' && e.status !== 'held' && !e.alternative && isText(e.sameModelAs));
+  if (!hasSameModel) return { stack, machine };
+  const evalNeeds = Array.isArray(needs) && needs.length > 0 ? needs : (NEEDS_BY_MODALITY[stack.modality] ?? []);
+  const primaryNonComfy = stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held') && e.runtime !== 'comfyui');
+  // Compare only the needs a same-model entry serves, so another need (LTX audio) does not spend the disk the comparison counts.
+  const sameModelTasks = new Set(stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && !e.alternative && isText(e.sameModelAs)).flatMap(e => e.tasks));
+  const compareNeeds = evalNeeds.filter(n => sameModelTasks.has(n));
+  const sdPicked = pickModels({ machine, stack: { ...stack, entries: primaryNonComfy }, needs: compareNeeds, language, use, regionEuUkKr, regionUs, recordedEncoderBytes });
+  const idxOf = id => stack.entries.findIndex(x => x.id === id);
+  let installPreferred = false;
+  const adjustedEntries = [];
+  for (const e of stack.entries) {
+    if (e.option !== 'A' || e.status === 'held' || e.alternative || !isText(e.sameModelAs)) {
+      adjustedEntries.push(e);
+      continue;
+    }
+    const sameIdx = idxOf(e.sameModelAs);
+    const eFits = Boolean(fits(e));
+    const allowedTasks = [];
+    for (const n of e.tasks) {
+      if (!evalNeeds.includes(n)) continue;
+      const sdPick = sdPicked.picks.find(p => p.need === n);
+      if (machine.comfyui) {
+        const orderOk = !sdPick || (sameIdx >= 0 && idxOf(sdPick.entry) >= sameIdx);
+        if (orderOk && (eFits || !sdPick)) allowedTasks.push(n);
+      } else {
+        const belowOk = e.installWhen !== 'below-maker-size' || sdPick?.makerSize === false;
+        if (sdPick?.entry === e.sameModelAs && belowOk && eFits) {
+          allowedTasks.push(n);
+          installPreferred = true;
+        }
+      }
+    }
+    if (allowedTasks.length > 0) {
+      adjustedEntries.push(allowedTasks.length === e.tasks.length ? e : { ...e, tasks: allowedTasks });
+    }
+  }
+  return {
+    stack: { ...stack, entries: adjustedEntries },
+    machine: {
+      ...machine,
+      comfyuiPreferred: Boolean(machine.comfyui || installPreferred),
+      comfyuiInstallAlternative: Boolean(!machine.comfyui && installPreferred),
+    },
+  };
+}
+
+/**
+ * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
+ */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
-  const machine = deriveMachine(sheet);
+  const baseMachine = deriveMachine(sheet);
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
-  const fits = entry => {
-    const r = fitFor(stack.modality)(machine, stack.runtimes.find(x => x.id === entry.runtime), entry, {
+  const fitCheck = m => entry => {
+    const r = fitFor(stack.modality)(m, stack.runtimes.find(x => x.id === entry.runtime), entry, {
       ...(isLtxSdcpp(entry) && Number.isSafeInteger(recordedEncoderBytes) ? { recordedEncoderBytes } : {}),
     });
     return r.verdict !== 'no-fit' && r.verdict !== 'unknown';
   };
+  const resolved = resolveComfySameModel({
+    stack, machine: baseMachine, needs, language, use, regionEuUkKr, regionUs,
+    fits: fitCheck(baseMachine), recordedEncoderBytes,
+  });
+  stack = resolved.stack;
+  const machine = resolved.machine;
+  const fits = fitCheck(machine);
   const altMap = routeAlternatives(stack, machine, needs, fits);
   const alternatives = [...altMap.entries()].map(([id, label]) => {
     const e = fullEntriesById.get(id);
@@ -493,7 +561,8 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
-  const aUntested = picked.picks.some(p => fullEntriesById.get(p.entry)?.untested === true);
+  // An untested entry withholds the mark unless the stack says it is marked anyway (markedWhileUntested); its fit note still shows.
+  const aUntested = picked.picks.some(p => fullEntriesById.get(p.entry)?.untested === true && fullEntriesById.get(p.entry)?.markedWhileUntested !== true);
   const aGood = allFits && !aUntested && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   const dCoversAll = needs.every(n => d.tasks.includes(n));
@@ -650,7 +719,7 @@ export function renderStackPage(stack) {
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
-      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url}), read ${e.licence.readOn}.`] : []),
+      ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url})${e.licence.readOn ? `, read ${e.licence.readOn}` : ''}.`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']

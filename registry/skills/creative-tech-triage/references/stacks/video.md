@@ -198,6 +198,19 @@ Evidence: sizes and SHA-256 from the maintainer's signed-in listing of the gated
 | ltx25_distilled_int8_comfy | int8-convrot | audio_vae | Lightricks/LTX-2.5 | 69ecadd49325... | vae/ltx-2.5-audio-vae-bf16.safetensors | 364866540 | c52733d37f6a7fb7... |
 | ltx25_distilled_int8_comfy | int8-convrot | upscaler | Lightricks/LTX-2.5 | 69ecadd49325... | latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors | 995778752 | eb5a71fe4068ee87... |
 
+### Wan 2.2 TI2V-5B in ComfyUI (text and image to video) (`video.a.wan22-ti2v-5b.comfy`)
+
+Tasks: text-to-video, image-to-video. Languages: any. Maker: Wan-AI/Wan2.2-TI2V-5B.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Workflow: Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Every node in the pinned graph is comfy-core. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates). Floor: ComfyUI version 0.3.45 or newer (the pinned template's core nodes are stamped with ComfyUI 0.3.45; no older core was checked). Model sizes are heuristic budgets from [the listing](https://huggingface.co/api/models/Comfy-Org/Wan-2.2/tree/5df3a4a3ed0628002308022198249dbbbd045d09?recursive=true), read 2026-12-03. [Licence](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B).
+Evidence: sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-03; not downloaded. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| wan22_ti2v_5b_comfy_fp16 | f16 | diffusion_model | Comfy-Org/Wan-2.2 | 5df3a4a3ed06... | split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors | 9999658848 | 456f901338bd9ead... |
+| wan22_ti2v_5b_comfy_fp16 | f16 | text_encoder | Comfy-Org/Wan-2.1 | d6258323e18f... | split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors | 6735906897 | c3355d30191f1f06... |
+| wan22_ti2v_5b_comfy_fp16 | f16 | vae | Comfy-Org/Wan-2.2 | 5df3a4a3ed06... | split_files/vae/wan2.2_vae.safetensors | 1409400960 | e40321bd36b97099... |
+
 ### LTX-2.5 dev in stable-diffusion.cpp (experimental) (`video.a.ltx25.sdcpp`)
 
 Tasks: video-with-audio. Languages: any. Makers: Lightricks/LTX-2.5 (gated).

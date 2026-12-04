@@ -76,7 +76,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler'];
+export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -341,16 +341,18 @@ export function validateStack(stack) {
         }
         if (seenRuntimes.has(item.runtime)) bad(`routeOrder lists runtime ${item.runtime} twice`);
         seenRuntimes.add(item.runtime);
-        if (item.when !== undefined && !['apple-silicon', 'comfyui-found'].includes(item.when)) {
-          bad(`routeOrder ${item.runtime}: when must be apple-silicon or comfyui-found`);
+        if (item.when !== undefined && !['apple-silicon', 'comfyui-found', 'comfyui-preferred'].includes(item.when)) {
+          bad(`routeOrder ${item.runtime}: when must be apple-silicon, comfyui-found or comfyui-preferred`);
         }
-        if (item.alternativeLabels !== undefined) {
-          if (!isObject(item.alternativeLabels)) {
-            bad(`routeOrder ${item.runtime}: alternativeLabels must be an object`);
-          } else {
-            for (const [need, label] of Object.entries(item.alternativeLabels)) {
-              if (!knownNeeds.includes(need) || !isText(label)) {
-                bad(`routeOrder ${item.runtime}: alternativeLabels must map known needs to non-empty text`);
+        for (const key of ['alternativeLabels', 'alternativeLabelsWhenInstall']) {
+          if (item[key] !== undefined) {
+            if (!isObject(item[key])) {
+              bad(`routeOrder ${item.runtime}: ${key} must be an object`);
+            } else {
+              for (const [need, label] of Object.entries(item[key])) {
+                if (!knownNeeds.includes(need) || !isText(label)) {
+                  bad(`routeOrder ${item.runtime}: ${key} must map known needs to non-empty text`);
+                }
               }
             }
           }
@@ -381,6 +383,20 @@ export function validateStack(stack) {
       const one = has('entry') && isText(c.entry);
       const many = has('entries') && Array.isArray(c.entries) && c.entries.length > 0 && c.entries.every(isText);
       if (!isObject(c) || !isText(c.domain) || has('entry') === has('entries') || !(one || many)) bad(`entry ${entry.id}: option C needs a catalog pointer { domain, entry } or { domain, entries }`);
+    }
+  }
+  for (const entry of stack.entries) {
+    if (!isObject(entry)) continue;
+    if (entry.sameModelAs !== undefined) {
+      if (entry.option !== 'A' || !isText(entry.sameModelAs) || !ids.has(entry.sameModelAs) || entry.sameModelAs === entry.id) {
+        bad(`entry ${entry.id}: sameModelAs must name another entry in the stack`);
+      }
+    }
+    if (entry.installWhen !== undefined && entry.installWhen !== 'below-maker-size') {
+      bad(`entry ${entry.id}: installWhen must be below-maker-size`);
+    }
+    if (entry.installWhen !== undefined && entry.sameModelAs === undefined) {
+      bad(`entry ${entry.id}: installWhen requires sameModelAs`);
     }
   }
   validateTargets(stack, bad);
@@ -732,6 +748,8 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (usesException && (entry.fit !== 'mlx-peak' || entry.runtime !== 'fastmetal')) bad(`entry ${entry.id}: ${FAST_MODE_EXCEPTION.repo} is allowed only for the FastMetal fast mode`);
   if (entry.route !== undefined && !isSafeSegment(entry.route)) bad(`entry ${entry.id}: route must be a safe path segment`);
   if (entry.untested !== undefined && entry.untested !== true) bad(`entry ${entry.id}: untested must be true when present`);
+  if (entry.markedWhileUntested !== undefined && entry.markedWhileUntested !== true) bad(`entry ${entry.id}: markedWhileUntested must be true when present`);
+  else if (entry.markedWhileUntested === true && (entry.untested !== true || !isText(entry.fitNote))) bad(`entry ${entry.id}: markedWhileUntested requires untested: true and a fitNote`);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
@@ -1026,7 +1044,7 @@ export function orderedPackages(entry, device) {
 }
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
-export const isAllowedPrecision = (entry, pkg) => (entry.runtime === 'comfyui' && pkg.precision === 'int8-convrot')
+export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
   || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
   || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
@@ -1037,14 +1055,16 @@ export const entryRoute = entry => entry.route ?? entry.runtime;
 /**
  * The runtimes option A tries on this machine, best first, from the stack's `routeOrder` (null when the stack has none).
  * An item with `when: "apple-silicon"` applies only when `machine.apple`, one with `when: "comfyui-found"` only when
- * `machine.comfyui`; an item without `when` always applies.
+ * `machine.comfyui`, one with `when: "comfyui-preferred"` when `machine.comfyuiPreferred` (or `machine.comfyui`); an item
+ * without `when` always applies.
  */
 export function routeOrder(stack, machine) {
   if (!Array.isArray(stack?.routeOrder)) return null;
   return stack.routeOrder.filter(item => (
     item.when === 'apple-silicon' ? Boolean(machine?.apple)
       : item.when === 'comfyui-found' ? Boolean(machine?.comfyui)
-        : item.when === undefined
+        : item.when === 'comfyui-preferred' ? Boolean(machine?.comfyuiPreferred ?? machine?.comfyui)
+          : item.when === undefined
   ));
 }
 
@@ -1070,7 +1090,9 @@ export function routeAlternatives(stack, machine, needs, fits) {
   for (const e of primary) {
     const eIdx = rank.get(e.runtime);
     if (eIdx === undefined || eIdx === 0) continue;
-    const labels = order[eIdx].alternativeLabels;
+    const labels = (machine?.comfyuiInstallAlternative && isObject(order[eIdx].alternativeLabelsWhenInstall))
+      ? { ...(order[eIdx].alternativeLabels ?? {}), ...order[eIdx].alternativeLabelsWhenInstall }
+      : order[eIdx].alternativeLabels;
     if (!isObject(labels)) continue;
     const earlier = order.slice(0, eIdx);
     if (needs !== null) {
