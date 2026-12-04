@@ -867,6 +867,9 @@ test('offerForCompany validation refuses Python-runtime entry', () => {
   assert.equal(errors.filter(e => /offerForCompany/.test(e)).length, 1);
 });
 
+const NC_HEADS_UP = 'non-commercial use only, which the licence defines as research or evaluation only; commercial use needs a separate licence from the maker';
+const NC_SENTENCE = `${NC_HEADS_UP[0].toUpperCase()}${NC_HEADS_UP.slice(1)}.`;
+
 test('MOSS and Qwen-Image 2.1 on nvidia-24: default stays Z-Image Turbo, both appear in askRoute with Qwen heads-up for company and personal work', async t => {
   for (const extra of [[], ['--use', 'personal']]) {
     const { result, out } = await run(t, 'nvidia-24', 'image', extra);
@@ -877,10 +880,76 @@ test('MOSS and Qwen-Image 2.1 on nvidia-24: default stays Z-Image Turbo, both ap
     const qwenStart = a.description.indexOf(QWEN_LABEL);
     assert.ok(qwenStart !== -1, a.description);
     const qwenText = a.description.slice(qwenStart);
-    assert.ok(qwenText.includes('non-commercial use only; commercial use needs a separate licence from the maker'), qwenText);
+    assert.ok(qwenText.includes(NC_HEADS_UP), qwenText);
     assert.doesNotMatch(qwenText, /personal use only|licence does not allow company use/);
     assert.doesNotMatch(out, /personal use only|licence does not allow company use/);
   }
+});
+
+test('askRoute includes the full non-commercial heads-up sentence on the Qwen option for both company and personal work, and not on MOSS', async t => {
+  for (const extra of [[], ['--use', 'personal']]) {
+    const { result } = await run(t, 'nvidia-24', 'image', extra);
+    const qwenOpt = result.askRoute.options.find(o => o.label === QWEN_LABEL);
+    const mossOpt = result.askRoute.options.find(o => o.label === MOSS_LABEL);
+    assert.ok(qwenOpt.description.includes(NC_SENTENCE), qwenOpt.description);
+    assert.ok(!mossOpt.description.toLowerCase().includes('non-commercial') && !mossOpt.description.includes(NC_HEADS_UP), mossOpt.description);
+  }
+});
+
+test('company use skips a commercial: "no" entry with offerForCompany when it has no static alternative', () => {
+  const stack = readJson(IMAGE);
+  const qwen = stack.entries.find(e => e.id === QWEN);
+  delete qwen.alternative;
+  stack.entries = [qwen, ...stack.entries.filter(e => e.id !== QWEN)];
+  const result = triage.buildOptions({ sheet: readJson(sheetPath('nvidia-24')), stack, needs: ['image'], use: 'company' });
+  const a = result.options.find(o => o.letter === 'A');
+  assert.deepEqual(a.picks.map(p => p.entry), [Z]);
+  assert.ok(a.notes.some(n => /Qwen-Image 2\.1.*licence does not allow company use/.test(n)), a.notes.join('\n'));
+});
+
+test('mixed route disk budget: on nvidia-24 with 20 GiB free, Z-Image Turbo + klein fit while Qwen and MOSS routes are skipped', async t => {
+  const stack = readJson(IMAGE);
+  const pkgDisk = (entryId, pkgId) => lib.packageBytes(stack.entries.find(e => e.id === entryId).packages.find(p => p.id === pkgId)) * 1.2;
+  const cudaBytes = lib.buildBytes(stack.runtimes[0].builds.find(b => b.os === 'windows' && b.arch === 'x64' && b.backend === 'cuda'));
+  assert.ok((pkgDisk(Z, 'z_image_turbo_q6_k') + pkgDisk(K, 'flux2_klein_4b_q8_0') + cudaBytes) / lib.GIB <= 20);
+  assert.ok((pkgDisk(QWEN, 'qwen_image_21_q4_k') + pkgDisk(K, 'flux2_klein_4b_q8_0') + cudaBytes) / lib.GIB > 20);
+  assert.ok((pkgDisk(QWEN, 'qwen_image_21_q8_0') + cudaBytes) / lib.GIB <= 20);
+  assert.ok((pkgDisk(QWEN, 'qwen_image_21_q8_0') + pkgDisk(K, 'flux2_klein_4b_q4_0') + cudaBytes) / lib.GIB > 20);
+
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.freeDiskGiB = 20;
+  assert.ok(specs.validateSheet(sheet));
+  const sheetFile = writeJson(useDir(t), 'nvidia-24-20g.json', sheet);
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetFile, '--stack', IMAGE, '--need', 'image,image-edit', '--json'], deps);
+  assert.equal(out.code, 0, out.err);
+  const result = JSON.parse(out.out);
+  const a = result.options[0];
+  assert.deepEqual(a.picks.map(p => [p.need, p.entry, p.precision]), [['image', Z, 'q6_k'], ['image-edit', K, 'q8_0']]);
+  assert.equal(Object.hasOwn(a, 'alternatives'), false);
+  assert.equal(Object.hasOwn(result, 'askRoute'), false);
+  assert.ok(!a.description.includes(QWEN_LABEL) && !a.description.includes(MOSS_LABEL), a.description);
+
+  const withoutAlts = readJson(IMAGE);
+  withoutAlts.entries = withoutAlts.entries.filter(e => e.id !== MOSS && e.id !== QWEN);
+  const withoutOut = await triage.runCli(['options', '--sheet', sheetFile, '--stack', writeJson(useDir(t), 'no-alts.json', withoutAlts), '--need', 'image,image-edit', '--json'], deps);
+  assert.equal(withoutOut.code, 0, withoutOut.err);
+  assert.deepEqual(a.picks, JSON.parse(withoutOut.out).options[0].picks);
+});
+
+test('mixed route disk budget: when combined fit succeeds at a lower rung, the alternate record and card use the lower rung', () => {
+  const stack = readJson(IMAGE);
+  const altEdit = structuredClone(stack.entries.find(e => e.id === K));
+  Object.assign(altEdit, { id: 'image.a.alt-edit', label: 'Alt Edit (image edits)', tasks: ['image-edit'], alternative: 'Another editor', route: 'alt-edit' });
+  stack.entries.push(altEdit);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.freeDiskGiB = 20;
+  const result = triage.buildOptions({ sheet, stack, needs: ['image', 'image-edit'] });
+  const a = result.options[0];
+  const alt = a.alternatives?.find(x => x.route === 'alt-edit');
+  assert.ok(alt, 'expected alt-edit route when lower rung fits with kept default');
+  assert.deepEqual(alt.picks.map(p => [p.need, p.entry, p.precision]), [['image-edit', 'image.a.alt-edit', 'q4_0']]);
+  assert.ok(a.description.includes('Another editor'), a.description);
 });
 
 test('Qwen-Image 2.1 is never the default pick even after a pilot, and is not offered when no default entry fits', async t => {
@@ -935,8 +1004,8 @@ test('fetch dry run enforces route and per-licence acceptance for Qwen-Image 2.1
   const APACHE = 'Apache License 2.0';
 
   await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(QWEN, QWEN_LIC), ACCEPT(QWEN, APACHE)] }) } }, ['--entry', QWEN], /another way to run option A/);
-  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, QWEN_LIC)] }) } }, ['--entry', QWEN], /has not been accepted/);
-  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, APACHE)] }) } }, ['--entry', QWEN], /has not been accepted/);
+  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, QWEN_LIC)] }) } }, ['--entry', QWEN], /the licence Apache License 2\.0 of Qwen-Image 2\.1 .* has not been accepted/);
+  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, APACHE)] }) } }, ['--entry', QWEN], /the licence Qwen Research License Agreement of Qwen-Image 2\.1 .* has not been accepted/);
 
   const qwenSetup = setup(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, QWEN_LIC), ACCEPT(QWEN, APACHE)] }) } });
   const qwenDry = await qwenSetup.fetch(['--entry', QWEN, '--sheet', sheetPath('nvidia-24'), '--dry-run']);

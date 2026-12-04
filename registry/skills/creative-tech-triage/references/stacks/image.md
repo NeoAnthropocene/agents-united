@@ -88,7 +88,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 ### Qwen-Image 2.1 (text to image, non-commercial licence, untested) (`image.a.qwen-image-21`)
 
 Tasks: image. Languages: any. Makers: Qwen/Qwen-Image-2.1, Qwen/Qwen3-VL-8B-Instruct-GGUF.
-Licence: Qwen Research License Agreement (no SPDX id), commercial use no, shown for company work too as an alternative with that heads-up; the user decides, Release date September 20, 2026, read first-hand on 2026-12-04. Section 2a grants use "FOR NON-COMMERCIAL PURPOSES ONLY"; section 2b asks for a separate licence from the maker for any commercial use. No region is excluded; section 4a asks for compliance with export controls. The Hub card of the Comfy-Org repackage names the same licence (qwen-research)..
+Licence: Qwen Research License Agreement (no SPDX id), commercial use no, shown for company work too as an alternative with that heads-up; the user decides, Release date September 20, 2026, read first-hand on 2026-12-04. Section 1(i) defines "Non-Commercial" as "for research or evaluation purposes only"; section 2a grants use "FOR NON-COMMERCIAL PURPOSES ONLY"; section 2b asks for a separate licence from the maker for any commercial use. No region is excluded; section 4a asks for compliance with export controls. The Hub card of the Comfy-Org repackage names the same licence (qwen-research)..
 Licence of Qwen/Qwen3-VL-8B-Instruct-GGUF: Apache License 2.0 (Apache-2.0), commercial use yes, The Hub card licence is apache-2.0 at the pinned revision; the repository has no LICENSE file..
 Non-commercial alternative for images: Qwen-Image 2.1, untested.
 Evidence: verified-listing. Pilots: none (unverified).
@@ -172,7 +172,7 @@ A found ComfyUI is used first (with an update step when below a version floor or
 
 ## Notes
 
-- Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.
+- Every revision of the Z-Image Turbo, FLUX.2 klein 4B and mflux entries is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.
 - stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), after the seven-day minimum.
 - stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.
 - Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.

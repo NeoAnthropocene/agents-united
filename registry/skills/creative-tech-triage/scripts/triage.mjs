@@ -80,6 +80,8 @@ function headsUp(entry) {
   return entryLicences(entry).map(({ repo, licence }) => `${repo}: ${licenceHeadsUp(licence) ?? `${licence.name}, no conditions`}`).join('; ');
 }
 
+export const NON_COMMERCIAL_HEADS_UP = 'non-commercial use only, which the licence defines as research or evaluation only; commercial use needs a separate licence from the maker';
+
 function licenceHeadsUp(l) {
   if (l.commercial === 'yes' && !l.credit && !isText(l.note)) return null;
   const parts = [];
@@ -87,7 +89,7 @@ function licenceHeadsUp(l) {
     parts.push(`annual revenue threshold USD ${l.revenueLimitUsd.toLocaleString('en-US')}. ${l.condition}`);
   } else if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
   if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
-  if (l.commercial === 'no') parts.push(l.offerForCompany === true ? 'non-commercial use only; commercial use needs a separate licence from the maker' : 'personal use only');
+  if (l.commercial === 'no') parts.push(l.offerForCompany === true ? NON_COMMERCIAL_HEADS_UP : 'personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
   const said = parts.filter(Boolean);
   // The card description supplies the final punctuation.
@@ -138,7 +140,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           const langs = entry.languages ?? ['any'];
           if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
           const licences = entryLicences(entry).map(x => x.licence);
-          if (licences.some(l => l.commercial === 'no' && l.offerForCompany !== true) && use === 'company') { note('licence does not allow company use'); continue; }
+          if (licences.some(l => l.commercial === 'no' && !(l.offerForCompany === true && isText(entry.alternative) && entry._staticAlt !== false)) && use === 'company') { note('licence does not allow company use'); continue; }
           const excluded = licences.flatMap(l => l.excludesRegions ?? []);
           const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
           if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
@@ -526,15 +528,36 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       })) continue;
     }
     const alternateStack = { ...stack, entries: labelEntries };
-    const alternatePicks = pickModels({ ...context, stack: alternateStack, recordedEncoderBytes });
+    let alternatePicks = pickModels({ ...context, stack: alternateStack, recordedEncoderBytes });
     if (!picked.picks.length || !alternatePicks.picks.length) continue;
+    const defaultNeeds = unique(picked.picks.map(p => p.need));
+    const altNeeds = unique(alternatePicks.picks.map(p => p.need));
+    const kept = defaultNeeds.filter(n => !altNeeds.includes(n));
+    if (kept.length) {
+      const labelIds = new Set(labelEntries.map(e => e.id));
+      const keptByEntry = new Map();
+      for (const p of picked.picks) {
+        if (!kept.includes(p.need)) continue;
+        if (!keptByEntry.has(p.entry)) keptByEntry.set(p.entry, []);
+        keptByEntry.get(p.entry).push(p.need);
+      }
+      const keptEntries = [...keptByEntry.entries()].map(([id, tasks]) => ({ ...fullEntriesById.get(id), tasks }));
+      const combined = pickModels({ ...context, stack: { ...stack, entries: [...labelEntries, ...keptEntries] }, recordedEncoderBytes });
+      const labelOk = altNeeds.every(n => combined.picks.some(p => p.need === n && labelIds.has(p.entry)));
+      const keptOk = kept.every(n => combined.picks.some(p => p.need === n && keptByEntry.has(p.entry) && !labelIds.has(p.entry)));
+      if (!labelOk || !keptOk) continue;
+      alternatePicks = { ...combined, picks: combined.picks.filter(p => labelIds.has(p.entry)) };
+    }
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
     const routeIds = unique(alternatePicks.picks.map(p => entryRoute(fullEntriesById.get(p.entry))));
     if (routeIds.length === 1) {
       records.push({ label, route: routeIds[0], picks: alternate.picks });
-      const kept = unique(picked.picks.map(p => p.need)).filter(n => !alternatePicks.picks.some(p => p.need === n));
-      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : ''}` });
+      const hasNonCommercialOffer = alternatePicks.picks.some(p =>
+        entryLicences(fullEntriesById.get(p.entry)).some(({ licence: l }) => l?.commercial === 'no' && l?.offerForCompany === true));
+      const keptSentence = kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : '';
+      const ncSentence = hasNonCommercialOffer ? ` ${NON_COMMERCIAL_HEADS_UP[0].toUpperCase()}${NON_COMMERCIAL_HEADS_UP.slice(1)}.` : '';
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}` });
     }
   }
   let askRoute = null;
