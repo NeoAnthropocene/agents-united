@@ -10,7 +10,7 @@ import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import * as collector from '../../scripts/runtime-archive-listings.mjs';
 import * as applier from '../../scripts/apply-archive-listings.mjs';
-import { LEAK, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { LEAK, makeDeps, ok, readJson, sheetPath, useDir, withoutListings, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url));
 const Z = 'image.a.z-image-turbo';
@@ -189,6 +189,7 @@ function withLinuxArchive(buf, asset = 'sd-test-linux-cpu.zip') {
   const stack = readJson(IMAGE);
   const b = stack.runtimes[0].builds.find(x => x.os === 'linux' && x.backend === 'cpu');
   Object.assign(b, { asset, bytes: buf.length, sha256: sha(buf) });
+  delete b.listing; // the shipped pin lists the real archive, not this fixture
   return { stack, asset };
 }
 
@@ -632,11 +633,32 @@ test('collector resumes from state.json, deletes leftover .part files, supports 
   }
 });
 
+test('every pinned runtime archive in the shipped stacks carries a valid listing pin, and each stack still validates', () => {
+  const dir = path.dirname(IMAGE);
+  let pinned = 0;
+  for (const file of ['sound.json', 'image.json', 'video.json', '3d.json']) {
+    const stack = readJson(path.join(dir, file));
+    assert.deepEqual(lib.validateStack(stack), [], file);
+    for (const runtime of stack.runtimes ?? []) {
+      for (const build of (runtime.builds ?? []).filter(b => b.kind !== 'pypi-wheel')) {
+        for (const item of [build, ...(build.companion ? [build.companion] : [])]) {
+          assert.equal(item.listing?.schema, lib.LISTING_SCHEMA, `${file} ${item.asset}`);
+          assert.match(item.listing.sha256, /^[0-9a-f]{64}$/);
+          assert.ok(Number.isInteger(item.listing.members) && item.listing.members >= 1, `${file} ${item.asset}`);
+          assert.ok(Number.isInteger(item.listing.links) && item.listing.links <= item.listing.members, `${file} ${item.asset}`);
+          pinned += 1;
+        }
+      }
+    }
+  }
+  assert.equal(pinned, 34, 'the 25 archives, with nine stable-diffusion.cpp archives (eight builds and one companion) in both the image and video stacks');
+});
+
 // ------------------------------------------------------------------------------------------------ 5. apply-archive-listings
 
 test('apply sets listing on matching builds only, skips refused or mismatched ones, preserves key order, and passes validateStack', async t => {
   const root = useDir(t);
-  const stack = readJson(IMAGE);
+  const stack = withoutListings(readJson(IMAGE)); // the shipped stack now carries real pins; this case starts from none
   const sd = stack.runtimes.find(r => r.id === 'stable-diffusion-cpp');
   const winCpu = sd.builds.find(b => b.os === 'windows' && b.backend === 'cpu');
   const winCuda = sd.builds.find(b => b.os === 'windows' && b.backend === 'cuda');
@@ -1256,7 +1278,7 @@ test('apply preserves untouched compact stacks byte-identical, refuses duplicate
 });
 
 test('apply skips, and never throws on, a matching row whose sha256 or bytes have the wrong type', () => {
-  const stack = readJson(IMAGE);
+  const stack = withoutListings(readJson(IMAGE));
   const r = stack.runtimes[0];
   const b = r.builds[0];
   const listing = { schema: lib.LISTING_SCHEMA, sha256: 'd'.repeat(64), members: 2, links: 0 };

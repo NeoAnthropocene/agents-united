@@ -12,6 +12,20 @@ export const sheetPath = name => path.join(here, 'sheets', `${name}.json`);
 export const stackPath = name => path.join(here, 'stacks', `${name}.json`);
 export const recordedPath = name => path.join(here, 'recorded', `${name}.json`);
 export const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+/**
+ * A stack without its pinned archive listings. Tests hand fetch stand-in or fixture archives under a shipped build, and the
+ * build's real listing pin would refuse them (fail closed), so a fetch test drops the pins it cannot meet. Changes `stack`.
+ */
+export function withoutListings(stack) {
+  for (const runtime of stack.runtimes ?? []) {
+    for (const build of runtime.builds ?? []) {
+      delete build.listing;
+      if (build.companion) delete build.companion.listing;
+    }
+  }
+  return stack;
+}
 export const MIRROR = 'audio-cpp/audio.cpp-gguf';
 export const CLASSES = ['cpu-only-16', 'nvidia-8', 'nvidia-24', 'nvidia-4', 'apple-silicon-16', 'amd-8'];
 

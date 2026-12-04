@@ -12,7 +12,7 @@ import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs
 import * as specs from '../../registry/skills/system-specs/scripts/specs.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
-import { CLASSES, LEAK, listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { CLASSES, LEAK, listing, makeDeps, ok, readJson, sheetPath, useDir, withoutListings, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url));
 const CATALOG_DIR = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
@@ -202,7 +202,7 @@ const RECORD = (over = {}) => ({ pick: 'A', answeredBy: 'user', licenceAccepted:
 
 function project(t, { record = RECORD(), stack = readJson(IMAGE), withRecord = true } = {}) {
   const cwd = useDir(t);
-  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const stackFile = writeJson(cwd, 'stack.json', withoutListings(stack));
   if (withRecord) writeJson(cwd, 'proj/media/project.json', { triage: { image: record } });
   else fs.mkdirSync(path.join(cwd, 'proj'));
   return { cwd, stackFile, stack };
