@@ -20,7 +20,13 @@
           "backend": "cpu",
           "asset": "sd-master-0d71f96-bin-win-cpu-x64.zip",
           "bytes": 19008855,
-          "sha256": "ba3e524523297902c9db1ec0e43e0bcbaf4067b4e053bd899b30c138ff1edda2"
+          "sha256": "ba3e524523297902c9db1ec0e43e0bcbaf4067b4e053bd899b30c138ff1edda2",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "e2455260db5fdc83d30e9bcfba43df9f91c5b9ac2ad5f89c2cb62e1c8e93cd0a",
+            "members": 25,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -31,11 +37,23 @@
           "companion": {
             "asset": "cudart-sd-bin-win-cu12-x64.zip",
             "bytes": 563452046,
-            "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d"
+            "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d",
+            "listing": {
+              "schema": "creative-tech-triage-listing/1",
+              "sha256": "a4fe269a535a9977e9f64d06cb9d65526cda80b531b6d84ee92f947ed7f46968",
+              "members": 3,
+              "links": 0
+            }
           },
           "asset": "sd-master-0d71f96-bin-win-cuda12-x64.zip",
           "bytes": 413016565,
-          "sha256": "b2db431b50e5c5b87c25b6b52006627eae866193634112f68c57daf7c1c8cb0d"
+          "sha256": "b2db431b50e5c5b87c25b6b52006627eae866193634112f68c57daf7c1c8cb0d",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "531841202e55839a69aeaf74a61317bb5fd29e3c405e25797531091e3ac3194a",
+            "members": 27,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -43,7 +61,13 @@
           "backend": "vulkan",
           "asset": "sd-master-0d71f96-bin-win-vulkan-x64.zip",
           "bytes": 30965090,
-          "sha256": "0c11ec33b9c1a636f9f72e2bc537384b6c88cf88cd72c97d53f3d834980f27e8"
+          "sha256": "0c11ec33b9c1a636f9f72e2bc537384b6c88cf88cd72c97d53f3d834980f27e8",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "72b26adb9460eb1c4638de01106e679f263a4a5d50c760f277086bd6661964c8",
+            "members": 26,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -52,7 +76,13 @@
           "variant": "rocm-10.1.0",
           "asset": "sd-master-0d71f96-bin-win-rocm-10.1.0-x64.zip",
           "bytes": 284834468,
-          "sha256": "19caa544c530f7454e602c2584a1489e81e2638656d08d09fc39c784bb40a22b"
+          "sha256": "19caa544c530f7454e602c2584a1489e81e2638656d08d09fc39c784bb40a22b",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "336f4e640db7b969fe75095c28e4d132373c5f9fd5a51d955f63c0f3631e996c",
+            "members": 10,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -61,7 +91,13 @@
           "note": "Built on Ubuntu 26.04; older distributions are unverified.",
           "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64.zip",
           "bytes": 30827904,
-          "sha256": "c710c9413aac5b3cab4a2a0260b1e5488d0abd8659254466523d2433c3cba421"
+          "sha256": "c710c9413aac5b3cab4a2a0260b1e5488d0abd8659254466523d2433c3cba421",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "4e9428661f2254d644f3295e0fdaf6decbafc4804a5b78c597866f02bfe69a73",
+            "members": 42,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -70,7 +106,13 @@
           "note": "Built on Ubuntu 26.04; also the route for NVIDIA cards on Linux, since the release has no Linux CUDA build.",
           "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip",
           "bytes": 43914377,
-          "sha256": "c2f2e775734b628235062609eaa70ae57ce836902a7107704cdeb87b6b7e91cb"
+          "sha256": "c2f2e775734b628235062609eaa70ae57ce836902a7107704cdeb87b6b7e91cb",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "3e770cddd96b7a2407af6a0a6fe5541e060d87ed66ff5f990d304fe2c1acb0ef",
+            "members": 43,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -79,7 +121,13 @@
           "variant": "rocm-10.1.0",
           "asset": "sd-master-0d71f96-bin-Linux-Ubuntu-24.04-x86_64-rocm-10.1.0.zip",
           "bytes": 323476075,
-          "sha256": "a46c34098f10d72afdef7aab7a809583911f8ec8f173067a96c51c13fe6e80fe"
+          "sha256": "a46c34098f10d72afdef7aab7a809583911f8ec8f173067a96c51c13fe6e80fe",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "d6cf4f16b952cf1f923d24178212b079ed880094cd6cf1848cc646ad29f4bd4f",
+            "members": 44,
+            "links": 12
+          }
         },
         {
           "os": "macos",
@@ -88,7 +136,13 @@
           "note": "Built on macOS 26.7.2; older macOS versions are unverified. There is no Intel Mac build.",
           "asset": "sd-master-0d71f96-bin-Darwin-macOS-26.7.2-arm64.zip",
           "bytes": 39655803,
-          "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20"
+          "sha256": "38d306272a99ad139889412ea1bd7632ac56670c658512a4cf8b75190cdeff20",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "9870a07c5eaef61843683eea46e03843a7b197558c3085a2076d7e33bf7d811b",
+            "members": 9,
+            "links": 0
+          }
         }
       ]
     },

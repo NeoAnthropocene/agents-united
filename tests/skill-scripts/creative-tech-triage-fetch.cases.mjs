@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import {
-  LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
+  LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, withoutListings, writeJson,
 } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const HUB = '1.2.3';
@@ -563,7 +563,8 @@ test('refuses .cmd/.bat shims and invalid repo, maker and file.path characters',
 });
 
 test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cpu for ACE-Step, or both when both picked', async t => {
-  const soundFile = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const shipped = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const soundFile = writeJson(useDir(t), 'sound.json', withoutListings(readJson(shipped))); // stand-in archives cannot meet the real listing pins
   const soundStack = readJson(soundFile);
   const stableId = 'sound.a.stable-audio-3-small-music';
   const aceId = 'sound.a.ace-step-1-5-turbo';

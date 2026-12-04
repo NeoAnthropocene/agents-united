@@ -12,9 +12,11 @@ import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage
 import { COMFY_INSTALL_STEP, comfyuiVersion, deriveMachine, hasComfyui, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
-import { listing, makeDeps, ok, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { listing, makeDeps, ok, readJson, sheetPath, useDir, withoutListings, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const video = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/video.json', import.meta.url));
+/** The video stack for a fetch run: the stand-in runtime archives cannot meet its real listing pins. */
+const fetchVideo = t => writeJson(useDir(t), 'video.json', withoutListings(readJson(video)));
 const id = 'video.a.ltx25.int8-comfy';
 const sdId = 'video.a.ltx25.sdcpp';
 const need = 'video-with-audio';
@@ -266,7 +268,7 @@ test('sd.cpp dry-run requires a fitting sheet and plans the same package as the 
   const licence = find(stack).licence.name;
   writeJson(cwd, 'proj/media/project.json', { triage: { video: { pick: 'A', answeredBy: 'user',
     licenceAccepted: [{ entry: sdId, licence, on: '2026-12-02' }], hfLogin: true, largeDownloadApproved: true } } });
-  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--dry-run'];
+  const args = ['--stack', fetchVideo(t), '--project', 'proj', '--entry', sdId, '--dry-run'];
   assert.match((await fetchStack(args, deps)).err, /--sheet/);
   const dryRun = () => fetchStack([...args, '--sheet', writeJson(cwd, 'sheet.json', sheet)], deps);
   sheet.gpus[0].vramGiB = 12;
@@ -279,7 +281,7 @@ test('sd.cpp dry-run requires a fitting sheet and plans the same package as the 
   assert.match(result.out, /14\.45 GB/);
   assert.match(result.out, /encoderConversionApproved/);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
-  const realArgs = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet)];
+  const realArgs = ['--stack', fetchVideo(t), '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet)];
   const unapproved = makeLtxFetchDeps(cwd);
   const permittedDownloads = await fetchStack([...realArgs, '--runtime'], unapproved.deps);
   assert.equal(permittedDownloads.code, 0, permittedDownloads.err);
@@ -300,7 +302,7 @@ test('fetch-stack runs one approved conversion with the pinned runtime and skips
   const sheet = readJson(sheetPath('nvidia-24'));
   sheet.os.family = 'linux';
   sheet.gpus[0].vramGiB = 48;
-  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet), '--runtime'];
+  const args = ['--stack', fetchVideo(t), '--project', 'proj', '--entry', sdId, '--sheet', writeJson(cwd, 'sheet.json', sheet), '--runtime'];
   const inputFile = entry.packages[0].files.find(f => f.slot === 'llm');
   const input = path.join(cwd, 'proj', 'media', 'models', 'video', inputFile.repo, ...inputFile.path.split('/'));
   const plan = await fetchStack([...args, '--dry-run'], harness.deps);
@@ -336,7 +338,7 @@ test('fetch-stack reports an approved conversion failure as exit 4 after the mod
   sheet.os.family = 'linux';
   sheet.gpus[0].vramGiB = 48;
   const sheetFile = writeJson(cwd, 'sheet.json', sheet);
-  const args = ['--stack', video, '--project', 'proj', '--entry', sdId, '--sheet', sheetFile, '--runtime'];
+  const args = ['--stack', fetchVideo(t), '--project', 'proj', '--entry', sdId, '--sheet', sheetFile, '--runtime'];
   const result = await fetchStack(args, harness.deps);
   assert.equal(result.code, 4);
   assert.match(result.err, /stopped after writing:.*conversion/i);

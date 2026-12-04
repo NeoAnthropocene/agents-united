@@ -23,7 +23,13 @@
           "bytes": 715040905,
           "sha256": "d2ea7b57174d3bff438064faf0b5fbcc55c29c31e6bba5f41030936fa366ed48",
           "variant": "cuda13",
-          "note": "Marked experimental by the release workflow. CUDA 13.1 build for Turing (RTX 20) and newer; it bundles the CUDA runtime; the release names no minimum driver. Pascal and Volta cards need the separate cuda12 build, which is not pinned here."
+          "note": "Marked experimental by the release workflow. CUDA 13.1 build for Turing (RTX 20) and newer; it bundles the CUDA runtime; the release names no minimum driver. Pascal and Volta cards need the separate cuda12 build, which is not pinned here.",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "fb9b5ac6bb04fc4d86a77aa504e70df8737d1e957d6f6814e452944fc06f6171",
+            "members": 9,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -31,7 +37,13 @@
           "backend": "vulkan",
           "asset": "trellis-vulkan-windows-x64.zip",
           "bytes": 14131887,
-          "sha256": "d6c70678635f5367f9aa93261e9310e7c0c327ca8395399cf2ef869ccc2e72ba"
+          "sha256": "d6c70678635f5367f9aa93261e9310e7c0c327ca8395399cf2ef869ccc2e72ba",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "09459f8c1976081cff10cbe9efa1ae4bda5683931fe7335950a194638845f5b6",
+            "members": 6,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -39,7 +51,13 @@
           "backend": "rocm",
           "asset": "trellis-rocm-windows-x64.zip",
           "bytes": 190947402,
-          "sha256": "87c3b3eaf14f241fdccc4618430329dd5c74033de191ced189cd889d1288f145"
+          "sha256": "87c3b3eaf14f241fdccc4618430329dd5c74033de191ced189cd889d1288f145",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "ae679188ecf9ebba5dcade89910240b9d4fcd74d234d605c50baf7c33469933f",
+            "members": 6,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -49,7 +67,13 @@
           "bytes": 715328705,
           "sha256": "5257d222a7a4becb9a125aa80b24328f91da22987777d86b312bad4ab237edae",
           "variant": "cuda13",
-          "note": "CUDA 13.1 build for Turing (RTX 20) and newer; it bundles the CUDA runtime; the release names no minimum driver. Pascal and Volta cards need the separate cuda12 build, which is not pinned here."
+          "note": "CUDA 13.1 build for Turing (RTX 20) and newer; it bundles the CUDA runtime; the release names no minimum driver. Pascal and Volta cards need the separate cuda12 build, which is not pinned here.",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "f2639399c33eb03b04da99d0a6a1988fa7aad5586dfd681be796156a8623c952",
+            "members": 24,
+            "links": 14
+          }
         },
         {
           "os": "linux",
@@ -57,7 +81,13 @@
           "backend": "vulkan",
           "asset": "trellis-vulkan-linux-x64.tar.gz",
           "bytes": 16128213,
-          "sha256": "8c2ed7f76ab9f09d3e24dae82b1a52a75d308e853bdfd289e26d57b1f422f33b"
+          "sha256": "8c2ed7f76ab9f09d3e24dae82b1a52a75d308e853bdfd289e26d57b1f422f33b",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "02d7a8be85d9f06e64e5e9dbc02da86fdd0afbf1ebe4a69737365af9ae17ab7f",
+            "members": 15,
+            "links": 8
+          }
         },
         {
           "os": "linux",
@@ -65,7 +95,13 @@
           "backend": "rocm",
           "asset": "trellis-rocm-linux-x64.tar.gz",
           "bytes": 194792838,
-          "sha256": "128ec2abd7364186ca9b079855f3f4564d7589cef88ee0f62c380c644b4be884"
+          "sha256": "128ec2abd7364186ca9b079855f3f4564d7589cef88ee0f62c380c644b4be884",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "fd906125064ab4786763d7fe06eb00373d19159309fb6eeb6d4073ca35f58797",
+            "members": 15,
+            "links": 8
+          }
         }
       ]
     },

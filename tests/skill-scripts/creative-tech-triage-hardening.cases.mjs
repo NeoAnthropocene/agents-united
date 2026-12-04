@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
-import { LEAK, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { LEAK, listing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, withoutListings, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url));
 const Z = 'image.a.z-image-turbo';
@@ -208,7 +208,7 @@ const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
  */
 function setup(t, { record = RECORD(), stack = readJson(IMAGE), archives = {}, corrupt = {}, refuseAt = null, list, platform = 'linux' } = {}) {
   const cwd = useDir(t);
-  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const stackFile = writeJson(cwd, 'stack.json', withoutListings(stack));
   writeJson(cwd, 'proj/media/project.json', { triage: { image: record } });
   const store = new Map();
   const rows = new Map(stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages).flatMap(p => p.files).map(f => [`${f.repo}/${f.path}`, f]));
