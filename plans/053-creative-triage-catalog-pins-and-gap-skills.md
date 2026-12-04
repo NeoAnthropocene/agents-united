@@ -632,7 +632,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - **Pilot A** (DynamicVRAM, `--reserve-vram 7.7`): failed marks 2 and 3. Sampling took about 9.45 GiB above idle and the untiled decode 12.54 GiB above idle, both whole card. The reserve is not a cap on this loader.
     - **Run 2** (DynamicVRAM, `--vram-headroom 8`): failed marks 2 and 3. Sampling held at 6.26 GiB, but the untiled decode took 11.60 GiB.
     - **Run 3** (older loader, `--disable-dynamic-vram --reserve-vram 9`): failed marks 2 and 3. Sampling took 8.77 GiB and decode 10.20 GiB. Why sampling sits that high is open.
-    - **Run 4** (as run 2, with the core `VAEDecodeTiled` node at its defaults): **passed mark 2**. The runner peaked at 6.69 GiB for about one second at the hand-off from the text encoder to the diffusion model. Sampling held at 6.26 GiB and the decode took 3.85 GiB; the whole card peaked 6.81 GiB above idle. Mark 3 failed, with about 10.9 GB shared.
+    - **Run 4** (as run 2, with the core `VAEDecodeTiled` node at its defaults): **passed mark 2**. The runner peaked at 6.69 GiB for about one second at the hand-off from the text encoder to the diffusion model. Sampling held at 6.26 GiB and the decode took 3.85 GiB; the whole card peaked 6.81 GiB above idle. Mark 3 failed, with up to 10,887 MiB shared.
     - **Run 5** (run 4 plus `--disable-pinned-memory`, as a control): passed mark 2, with the runner at 6.53 GiB and the whole card 6.83 GiB above idle.
       - Shared memory stayed flat at 330 MiB, against 52 MiB at idle.
       - Step speed was unchanged at 10.45 s/it, and the clip was byte-identical to run 4's.
@@ -643,7 +643,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - For about one second, at the hand-off from the text encoder, the whole card stood at 8,320 and 8,336 MiB in total, 128 and 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use. What a real 8 GB card does there is not verified.
   - **stable-diffusion.cpp, Pilot B:** f16 rung at the maker's size, segmented, with `--offload-to-cpu --max-vram 6 --vae-tiling --temporal-tiling`, at the pin `0d71f963`.
     - The clip finished in 12m11s, so mark 1 passed.
-    - The log shows the 6,144 MiB budget, but the runner held about 8.97 GiB throughout, with a peak of 10.49 GiB while loading the text encoder. Mark 2 failed.
-    - Shared memory rose to 16.65 GB, which matches the pinned host buffers of the three models. Mark 3 failed by its wording.
+    - The log shows the 6,144 MiB budget, but the runner peaked at 10.49 GiB while loading the text encoder, then held up to 8.97 GiB: 8.92 to 8.97 GiB through sampling and decode. It dipped only at the hand-off to the decode (6.31 GiB) and at exit (4.49 GiB). Mark 2 failed.
+    - Shared memory rose to 16,653 MiB. That matches in size the three models' pinned host buffers, 16,642 MiB. Mark 3 failed by its wording.
     - So the stable-diffusion.cpp lane keeps 832x480 on 8 GB, and there is no segmented-fit change.
   - **Unverified:** nothing was run on a real 8 GB card. The cause of the 3 GiB that Pilot B held over its budget is unverified, and so is the reason for run 3's sampling level.

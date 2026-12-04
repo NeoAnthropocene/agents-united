@@ -35,6 +35,7 @@ Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` a
     - The whole card peaked at 6.81 to 6.83 GiB above idle, which is 8,320 and 8,336 MiB in total.
     - The tiled decode took at most 4.98 GiB in the ComfyUI process.
     - A clip took about 4 minutes 15 seconds.
+  - **Shared GPU memory (an observation, not advice):** ComfyUI's pinned host memory shows in Windows as shared GPU memory. In our capped runs, the tiled run with pinned memory on showed up to 10,887 MiB of shared GPU memory. A control run with pinned memory switched off showed 330 MiB, against 52 MiB at idle. The step speed was the same, and the clip was byte-identical. So in these runs the shared figure was not a spill.
   - **Caveat:** for about one second, at the hand-off from the text encoder to the diffusion model, the whole card stood 128 to 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use in that total. What a real 8 GB card does at that point is not verified.
 
 ## LTX-2.5 (ComfyUI)
