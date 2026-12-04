@@ -306,6 +306,89 @@ const MODELS = Object.freeze({
     requiresWanPair: false,
     sampling: Object.freeze({ steps: 1, cfg: 1, severity: 'block' }),
   }),
+
+  // PRM-2 batch 4.
+  // Card: references/models/z-image.md (sources there, read 2026-12-04). Undistilled base: negative prompt active; z-image.json has no size_multiple and maker states none.
+  'z-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    llmLabel: 'Qwen3 text encoder',
+  }),
+
+  // Card: references/models/ovis-image.md (sources there, read 2026-12-04). ovis-image.json has no size_multiple and maker states none.
+  'ovis-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: null,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    llmLabel: 'Ovis 2.5 text encoder',
+  }),
+
+  // Card: references/models/llada-image.md (sources there, read 2026-12-04). Multiple 16 in llada-image.json and docs/models/llada_image.md;
+  // editing requires dimensions divisible by 32 and Base edits at 1024x1024 (at 512x512 Base returns the reference nearly unchanged).
+  'llada-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    editSizeMultiple: 32,
+    editRecommendedSize: '1024x1024',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    llmLabel: 'matching LLaDA2 text encoder of the same checkpoint',
+  }),
+
+  // Card: references/models/llada-image.md, section "Turbo" (sources there, read 2026-12-04).
+  // docs/models/llada_image.md: use 4 steps and --cfg-scale 1.0 for LLaDA-Image-Turbo (guidance distilled away; higher CFG degrades output);
+  // llada-image-turbo.json: size_multiple 16, steps 4, cfg_scale 1; editing requires dimensions divisible by 32.
+  'llada-image-turbo': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    editSizeMultiple: 32,
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    llmLabel: 'matching LLaDA2 text encoder of the same checkpoint',
+    sampling: Object.freeze({ stepsMax: 4, cfg: 1, severity: 'warn' }),
+  }),
+
+  // Card: references/models/moss-image.md (sources there, read 2026-12-04). Multiple 16 in moss-image-base.json, moss-image-sft.json, docs/models/moss_image.md and maker guide.
+  'moss-image': Object.freeze({
+    video: false,
+    ignoresNegative: false,
+    sizeMultiple: 16,
+    sizeMultipleSeverity: 'block',
+    buckets: null,
+    sizeRange: null,
+    framesRule: null,
+    requiredModelArgs: Object.freeze([]),
+    requiresWanPair: false,
+    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'vae-or-tae']),
+    llmLabel: 'Qwen3.5 9B text encoder',
+  }),
 });
 
 function usageError(message) {
@@ -370,6 +453,8 @@ const SINGLE_VALUE_FLAGS = new Map([
   ['--t5xxl', 't5xxl'],
   ['--vae', 'vae'],
   ['--llm', 'llm'],
+  ['--tokenizer', 'tokenizer'],
+  ['--embeddings-connectors', 'connectors'],
   ['--sigmas', 'sigmas'],
   ['--qwen-image-layers', 'qwenImageLayers'],
   ['--tae', 'tae'],
@@ -415,6 +500,8 @@ function parseSdArgs(sdArgs) {
     vae: undefined,
     tae: undefined,
     llm: undefined,
+    tokenizer: undefined,
+    connectors: undefined,
     sigmas: undefined,
     qwenImageLayers: undefined,
     equalsForms: [],
@@ -554,7 +641,19 @@ function checkRequiredFiles(spec, parsed, block) {
   if (want.includes('llm') && !hasValue(parsed.llm) && !parsed.missingKeys.has('llm')) {
     block.push({
       rule: 'llm-missing',
-      message: 'Pass the Qwen2.5-VL text encoder with --llm; the pinned recipe lists it as required.',
+      message: `Pass the ${spec.llmLabel ?? 'Qwen2.5-VL text encoder'} with --llm; the pinned recipe lists it as required.`,
+    });
+  }
+  if (want.includes('tokenizer') && !hasValue(parsed.tokenizer) && !parsed.missingKeys.has('tokenizer')) {
+    block.push({
+      rule: 'tokenizer-missing',
+      message: 'Pass the external tokenizer.json with --tokenizer; the pinned recipe lists it as required.',
+    });
+  }
+  if (want.includes('connectors') && !hasValue(parsed.connectors) && !parsed.missingKeys.has('connectors')) {
+    block.push({
+      rule: 'connectors-missing',
+      message: 'Pass the matching connectors file with --embeddings-connectors; the pinned recipe lists it as required.',
     });
   }
 }
@@ -604,26 +703,28 @@ function checkNumericFlags(parsed, block) {
   }
 }
 
-function checkSizeMultiple(spec, parsed, block, warn) {
-  if (spec.sizeMultiple === null) return false;
+function checkSizeMultiple(spec, mode, parsed, block, warn) {
+  const isEditMode = mode === 'edit-single' || mode === 'edit-multi-ref';
+  const multiple = isEditMode && spec.editSizeMultiple != null ? spec.editSizeMultiple : spec.sizeMultiple;
+  if (multiple === null) return false;
   const bad = [];
   if (parsed.width !== undefined) {
     const w = parsePositiveInt(parsed.width);
-    if (w !== null && w % spec.sizeMultiple !== 0) {
-      bad.push(`-W ${parsed.width} (nearest: ${nearestMultiplePair(w, spec.sizeMultiple)})`);
+    if (w !== null && w % multiple !== 0) {
+      bad.push(`-W ${parsed.width} (nearest: ${nearestMultiplePair(w, multiple)})`);
     }
   }
   if (parsed.height !== undefined) {
     const h = parsePositiveInt(parsed.height);
-    if (h !== null && h % spec.sizeMultiple !== 0) {
-      bad.push(`-H ${parsed.height} (nearest: ${nearestMultiplePair(h, spec.sizeMultiple)})`);
+    if (h !== null && h % multiple !== 0) {
+      bad.push(`-H ${parsed.height} (nearest: ${nearestMultiplePair(h, multiple)})`);
     }
   }
   if (bad.length > 0) {
     const target = (spec.sizeMultipleSeverity ?? 'block') === 'warn' ? warn : block;
     target.push({
       rule: 'size-multiple',
-      message: `Width and height must be multiples of ${spec.sizeMultiple}: ${bad.join(', ')}.`,
+      message: `Width and height must be multiples of ${multiple}: ${bad.join(', ')}.`,
     });
     return true;
   }
@@ -795,7 +896,7 @@ function checkVideoAndInputs(spec, mode, parsed, block) {
   }
 }
 
-function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
+function checkWarnings(spec, mode, parsed, hasSizeMultipleError, warn) {
   if (parsed.negativePrompt !== undefined && parsed.negativePrompt.trim().length > 0) {
     const cfgNum = parsed.cfgScale !== undefined && parsed.cfgScale.trim() !== ''
       ? Number(parsed.cfgScale)
@@ -833,6 +934,11 @@ function checkWarnings(spec, parsed, hasSizeMultipleError, warn) {
         warn.push({
           rule: 'size-unusual',
           message: `Size ${key} (${area} px) exceeds the model area range (max ${spec.sizeRange.maxArea} px).`,
+        });
+      } else if ((mode === 'edit-single' || mode === 'edit-multi-ref') && spec.editRecommendedSize && key !== spec.editRecommendedSize) {
+        warn.push({
+          rule: 'size-unusual',
+          message: `Edit size ${key} differs from ${spec.editRecommendedSize}; the runtime doc states to edit the 50-step base model at ${spec.editRecommendedSize} (at 512x512 it returns the reference nearly unchanged).`,
         });
       } else if (spec.buckets !== null && key !== spec.recipeDefaultSize && !spec.buckets.includes(key)) {
         warn.push({
@@ -883,13 +989,13 @@ function main(argv) {
   checkNumericFlags(parsed, block);
   checkRequiredFiles(spec, parsed, block);
   checkQwenInputs(spec, parsed, block);
-  const hasSizeMultipleError = checkSizeMultiple(spec, parsed, block, warn);
+  const hasSizeMultipleError = checkSizeMultiple(spec, mode, parsed, block, warn);
   checkFrames(spec, parsed, block, warn);
   checkSampling(spec, parsed, block, warn);
   checkRequiredModelArgs(spec, parsed, block);
   checkWanPair(spec, parsed, block);
   checkVideoAndInputs(spec, mode, parsed, block);
-  checkWarnings(spec, parsed, hasSizeMultipleError, warn);
+  checkWarnings(spec, mode, parsed, hasSizeMultipleError, warn);
 
   process.stdout.write(`${JSON.stringify({ model, mode, block, warn })}\n`);
   return block.length > 0 ? 1 : 0;
