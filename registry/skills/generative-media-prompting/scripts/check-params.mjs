@@ -25,6 +25,12 @@ const MODES = Object.freeze(new Set([
   'multi-shot',
 ]));
 
+// Published text-to-image-only connectors in docs/models/llada_image.md; editing requires connectors containing SigVQ.
+const LLADA_T2I_ONLY_CONNECTORS = Object.freeze([
+  'llada-image-connectors.safetensors',
+  'llada-image-turbo-connectors.safetensors',
+]);
+
 const MODELS = Object.freeze({
   // Card: references/models/z-image-turbo.md (sources there, read 2026-11-30). Guidance 0 for Turbo (maker README), so a negative prompt is ignored.
   // No size multiple and no size range: the maker states neither for Turbo (the pixel range in its README is for the base model), and the
@@ -309,18 +315,20 @@ const MODELS = Object.freeze({
 
   // PRM-2 batch 4.
   // Card: references/models/z-image.md (sources there, read 2026-12-04). Undistilled base: negative prompt active; z-image.json has no size_multiple and maker states none.
+  // Maker README: Resolution 512x512 to 2048x2048 (total pixel area, any aspect ratio) and Guidance scale 3.0 - 5.0; no step warning because z-image.json defaults to 20 steps.
   'z-image': Object.freeze({
     video: false,
     ignoresNegative: false,
     sizeMultiple: null,
     sizeMultipleSeverity: 'block',
     buckets: null,
-    sizeRange: null,
+    sizeRange: Object.freeze({ minSide: null, minArea: 512 * 512, maxArea: 2048 * 2048 }),
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
-    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    requiredFiles: Object.freeze(['diffusion-model', 'llm', 'vae-or-tae']),
     llmLabel: 'Qwen3 text encoder',
+    sampling: Object.freeze({ cfgMin: 3, cfgMax: 5, severity: 'warn' }),
   }),
 
   // Card: references/models/ovis-image.md (sources there, read 2026-12-04). ovis-image.json has no size_multiple and maker states none.
@@ -334,7 +342,7 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
-    requiredFiles: Object.freeze(['model', 'llm', 'vae-or-tae']),
+    requiredFiles: Object.freeze(['diffusion-model', 'llm', 'vae-or-tae']),
     llmLabel: 'Ovis 2.5 text encoder',
   }),
 
@@ -352,7 +360,8 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
-    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    requiredFiles: Object.freeze(['diffusion-model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    editDisallowedConnectors: LLADA_T2I_ONLY_CONNECTORS,
     llmLabel: 'matching LLaDA2 text encoder of the same checkpoint',
   }),
 
@@ -370,23 +379,25 @@ const MODELS = Object.freeze({
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
-    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    requiredFiles: Object.freeze(['diffusion-model', 'llm', 'tokenizer', 'connectors', 'vae-or-tae']),
+    editDisallowedConnectors: LLADA_T2I_ONLY_CONNECTORS,
     llmLabel: 'matching LLaDA2 text encoder of the same checkpoint',
-    sampling: Object.freeze({ stepsMax: 4, cfg: 1, severity: 'warn' }),
+    sampling: Object.freeze({ stepsMin: 2, stepsMax: 4, cfg: 1, severity: 'warn' }),
   }),
 
   // Card: references/models/moss-image.md (sources there, read 2026-12-04). Multiple 16 in moss-image-base.json, moss-image-sft.json, docs/models/moss_image.md and maker guide.
+  // Maker User Guide extrapolates from 0.25M (512x512) to 4M (2K); use 512*512 and 2048*2048 as the total pixel area bounds.
   'moss-image': Object.freeze({
     video: false,
     ignoresNegative: false,
     sizeMultiple: 16,
     sizeMultipleSeverity: 'block',
     buckets: null,
-    sizeRange: null,
+    sizeRange: Object.freeze({ minSide: null, minArea: 512 * 512, maxArea: 2048 * 2048 }),
     framesRule: null,
     requiredModelArgs: Object.freeze([]),
     requiresWanPair: false,
-    requiredFiles: Object.freeze(['model', 'llm', 'tokenizer', 'vae-or-tae']),
+    requiredFiles: Object.freeze(['diffusion-model', 'llm', 'tokenizer', 'vae-or-tae']),
     llmLabel: 'Qwen3.5 9B text encoder',
   }),
 });
@@ -453,14 +464,28 @@ const SINGLE_VALUE_FLAGS = new Map([
   ['--t5xxl', 't5xxl'],
   ['--vae', 'vae'],
   ['--llm', 'llm'],
-  ['--tokenizer', 'tokenizer'],
-  ['--embeddings-connectors', 'connectors'],
   ['--sigmas', 'sigmas'],
   ['--qwen-image-layers', 'qwenImageLayers'],
   ['--tae', 'tae'],
   ['--taesd', 'tae'],
   ['--high-noise-diffusion-model', 'highNoiseDiffusionModel'],
 ]);
+
+// Scoped to models whose requiredFiles use these slots so existing ids keep their exact 030dc85b CLI parsing.
+const SCOPED_FILE_FLAGS = new Map([
+  ['--tokenizer', Object.freeze({ key: 'tokenizer', slot: 'tokenizer' })],
+  ['--embeddings-connectors', Object.freeze({ key: 'connectors', slot: 'connectors' })],
+]);
+
+// Required file slots whose flags treat a following CLI option (e.g. --tokenizer --offload-to-cpu) as a missing value.
+const SLOT_TO_FILE_KEYS = Object.freeze({
+  'diffusion-model': Object.freeze(['diffusionModel']),
+  llm: Object.freeze(['llm']),
+  'vae-or-tae': Object.freeze(['vae', 'tae']),
+  vae: Object.freeze(['vae']),
+  tokenizer: Object.freeze(['tokenizer']),
+  connectors: Object.freeze(['connectors']),
+});
 
 // cfgScale is here so a following flag is reported as a missing value, not read as the value (Copilot review of PRM-2 batch 3); it is not a whole-number field.
 const NUMERIC_VALUE_KEYS = new Set(['width', 'height', 'videoFrames', 'fps', 'steps', 'cfgScale']);
@@ -479,7 +504,12 @@ const ARRAY_VALUE_FLAGS = new Map([
   ['--model-args', 'modelArgs'],
 ]);
 
-function parseSdArgs(sdArgs) {
+function parseSdArgs(sdArgs, spec) {
+  const requiredSlots = new Set(spec.requiredFiles ?? []);
+  const requiredFileKeys = new Set();
+  for (const slot of requiredSlots) {
+    for (const key of SLOT_TO_FILE_KEYS[slot] ?? []) requiredFileKeys.add(key);
+  }
   const parsed = {
     width: undefined,
     height: undefined,
@@ -526,12 +556,16 @@ function parseSdArgs(sdArgs) {
       continue;
     }
 
-    const singleKey = SINGLE_VALUE_FLAGS.get(flag);
+    const scopedFile = SCOPED_FILE_FLAGS.get(flag);
+    const singleKey = scopedFile
+      ? (requiredSlots.has(scopedFile.slot) ? scopedFile.key : undefined)
+      : SINGLE_VALUE_FLAGS.get(flag);
     if (singleKey) {
+      const rejectOptionValue = NUMERIC_VALUE_KEYS.has(singleKey) || requiredFileKeys.has(singleKey);
       if (i + 1 >= sdArgs.length) {
         parsed.missingValues.push(flag);
         parsed.missingKeys.add(singleKey);
-      } else if (NUMERIC_VALUE_KEYS.has(singleKey) && /^--?[A-Za-z]/.test(sdArgs[i + 1])) {
+      } else if (rejectOptionValue && /^--?[A-Za-z]/.test(sdArgs[i + 1])) {
         parsed.missingValues.push(flag);
         parsed.missingKeys.add(singleKey);
       } else {
@@ -612,12 +646,18 @@ function checkEqualsForms(parsed, block) {
   }
 }
 
-function checkRequiredFiles(spec, parsed, block) {
+function checkRequiredFiles(spec, mode, parsed, block) {
   const want = spec.requiredFiles ?? [];
   if (want.includes('model') && !hasValue(parsed.diffusionModel) && !hasValue(parsed.modelPath) && !parsed.missingKeys.has('diffusionModel') && !parsed.missingKeys.has('modelPath')) {
     block.push({
       rule: 'diffusion-model-missing',
       message: 'Pass the model file with --diffusion-model (or the full model with -m/--model); the CLI stops without one.',
+    });
+  }
+  if (want.includes('diffusion-model') && !hasValue(parsed.diffusionModel) && !parsed.missingKeys.has('diffusionModel')) {
+    block.push({
+      rule: 'diffusion-model-missing',
+      message: 'Pass the diffusion model file with --diffusion-model; the pinned recipe requires the diffusion_model slot (-m/--model does not fill it).',
     });
   }
   if (want.includes('t5xxl') && !hasValue(parsed.t5xxl) && !parsed.missingKeys.has('t5xxl')) {
@@ -655,6 +695,19 @@ function checkRequiredFiles(spec, parsed, block) {
       rule: 'connectors-missing',
       message: 'Pass the matching connectors file with --embeddings-connectors; the pinned recipe lists it as required.',
     });
+  }
+  if (
+    (mode === 'edit-single' || mode === 'edit-multi-ref') &&
+    spec.editDisallowedConnectors &&
+    hasValue(parsed.connectors)
+  ) {
+    const file = basename(parsed.connectors.trim());
+    if (spec.editDisallowedConnectors.includes(file)) {
+      block.push({
+        rule: 'connectors-no-sigvq',
+        message: `Editing requires connectors that include the SigVQ encoder (${file} is text-to-image only): pass the matching -edit file (llada-image-connectors-edit.safetensors or llada-image-turbo-connectors-edit.safetensors) or a self-built file with sigvq.`,
+      });
+    }
   }
 }
 
@@ -776,17 +829,18 @@ function checkSampling(spec, parsed, block, warn) {
         }
       }
     } else if (sampling.stepsMax !== undefined) {
+      const stepsMin = sampling.stepsMin ?? 1;
       if (parsed.steps === undefined) {
         target.push({
           rule: 'steps-unusual',
-          message: `The maker states sampling in 1 to ${sampling.stepsMax} steps; omitting --steps runs the runtime default of 20 steps.`,
+          message: `The maker states sampling in ${stepsMin} to ${sampling.stepsMax} steps; omitting --steps runs the runtime default of 20 steps.`,
         });
       } else {
         const stepsNum = parsePositiveInt(parsed.steps);
-        if (stepsNum !== null && stepsNum > sampling.stepsMax) {
+        if (stepsNum !== null && (stepsNum < stepsMin || stepsNum > sampling.stepsMax)) {
           target.push({
             rule: 'steps-unusual',
-            message: `The maker states sampling in 1 to ${sampling.stepsMax} steps (got --steps ${parsed.steps}).`,
+            message: `The maker states sampling in ${stepsMin} to ${sampling.stepsMax} steps (got --steps ${parsed.steps}).`,
           });
         }
       }
@@ -810,6 +864,24 @@ function checkSampling(spec, parsed, block, warn) {
         rule,
         message: `${reason} (${detail}).`,
       });
+    }
+  }
+
+  if (
+    sampling.cfgMin !== undefined &&
+    sampling.cfgMax !== undefined &&
+    parsed.cfgScale !== undefined &&
+    !parsed.missingKeys.has('cfgScale')
+  ) {
+    const trimmed = parsed.cfgScale.trim();
+    if (PLAIN_DECIMAL.test(trimmed)) {
+      const cfgNum = Number(trimmed);
+      if (Number.isFinite(cfgNum) && (cfgNum < sampling.cfgMin || cfgNum > sampling.cfgMax)) {
+        target.push({
+          rule: 'cfg-unusual',
+          message: `The maker recommends --cfg-scale in ${sampling.cfgMin.toFixed(1)} to ${sampling.cfgMax.toFixed(1)} (got --cfg-scale ${parsed.cfgScale}).`,
+        });
+      }
     }
   }
 }
@@ -978,7 +1050,7 @@ function main(argv) {
 
   const { model } = options;
   const spec = MODELS[model];
-  const parsed = parseSdArgs(argv.slice(sepIndex + 1));
+  const parsed = parseSdArgs(argv.slice(sepIndex + 1), spec);
   const mode = options.mode ?? inferMode(spec, parsed);
 
   const block = [];
@@ -987,7 +1059,7 @@ function main(argv) {
   checkMissingValues(parsed, block);
   checkEqualsForms(parsed, block);
   checkNumericFlags(parsed, block);
-  checkRequiredFiles(spec, parsed, block);
+  checkRequiredFiles(spec, mode, parsed, block);
   checkQwenInputs(spec, parsed, block);
   const hasSizeMultipleError = checkSizeMultiple(spec, mode, parsed, block, warn);
   checkFrames(spec, parsed, block, warn);
