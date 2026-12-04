@@ -1599,7 +1599,7 @@
       "needsSignIn": false,
       "untested": true,
       "markedWhileUntested": true,
-      "fitNote": "Not yet tested by us: the 8 GB fit rests on Comfy-Org's statement for ComfyUI's native offloading; no pilot has run.",
+      "fitNote": "Not yet tested by us on a real 8 GB card: the 8 GB fit rests on Comfy-Org's statement for ComfyUI's native offloading and on one capped run with the tiled decode, measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card.",
       "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
       "sameModelAs": "video.a.wan22-ti2v-5b",
       "installWhen": "below-maker-size",
@@ -1633,7 +1633,7 @@
         "customNodes": [],
         "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
         "readOn": "2026-12-03",
-        "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Every node in the pinned graph is comfy-core."
+        "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Decode with the core VAEDecodeTiled node (tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8, its defaults) in place of the template's VAEDecode: in a capped run the untiled decode alone took about 11.6 GiB. Every node used is comfy-core."
       },
       "minComfyui": ">=0.3.45",
       "minComfyuiReason": "the pinned template's core nodes are stamped with ComfyUI 0.3.45; no older core was checked",

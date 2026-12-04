@@ -395,3 +395,20 @@ test('R-L1. an old record with no route: a sheetless fetch of the 5B or Wan 2.1 
   const ok = await fetchStack(['--project', 'proj', '--entry', a14bT2vId, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
   assert.equal(ok.code, 0, ok.err);
 });
+
+test('N. the 8 GB entry decodes with the core VAEDecodeTiled node, stays untested and keeps its mark (Plan 053 capped runs)', () => {
+  const entry = findComfy(readJson(video));
+  // The template's untiled VAEDecode took about 11.6 GiB on its own in the capped run; the tiled node held the whole job within the budget.
+  assert.match(entry.workflow.configuration, /core VAEDecodeTiled node/);
+  assert.match(entry.workflow.configuration, /tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8/);
+  assert.match(entry.workflow.configuration, /in place of the template's VAEDecode/);
+  assert.deepEqual(entry.workflow.customNodes, []);
+  assert.equal(entry.untested, true);
+  assert.equal(entry.markedWhileUntested, true);
+  assert.match(entry.fitNote, /^Not yet tested by us on a real 8 GB card/);
+  assert.match(entry.fitNote, /measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card/);
+  // The stand-in cap and the control flag are never something the user is told to run.
+  for (const text of [entry.workflow.configuration, entry.fitNote]) {
+    assert.equal(/--vram-headroom|--disable-pinned-memory/.test(text), false, text);
+  }
+});
