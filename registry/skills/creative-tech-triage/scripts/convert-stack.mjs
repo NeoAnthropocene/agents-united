@@ -1097,11 +1097,17 @@ snapshot.mkdir(parents=True)
 (cache / "refs").mkdir()
 (cache / "refs/main").write_text(rev)
 shutil.copyfile(models / "facebook/dino-vitb16/config.json", snapshot / "config.json")
-model = TSR(OmegaConf.load(maker / "config.yaml"))
+cfg = OmegaConf.load(maker / "config.yaml")
+OmegaConf.resolve(cfg)
+model = TSR(cfg)
 model.load_state_dict(weights)
 model.to(device).eval()
 model.renderer.set_chunk_size(8192)
-rgba = np.asarray(resize_foreground(cutout(), 0.85)).astype(np.float32) / 255.0
+try:
+    foreground = cutout()
+except (Exception, SystemExit) as error:
+    raise SystemExit("TripoSR: the BiRefNet cut-out is untested in this environment and failed (" + str(error) + "). A PNG with an alpha channel works without it.")
+rgba = np.asarray(resize_foreground(foreground, 0.85)).astype(np.float32) / 255.0
 rgb = rgba[:, :, :3] * rgba[:, :, 3:] + (1 - rgba[:, :, 3:]) * 0.5
 scene = model([Image.fromarray((rgb * 255).astype(np.uint8))], device=device)
 model.extract_mesh(scene, True, resolution=64)[0].export(output)

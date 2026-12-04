@@ -10821,17 +10821,22 @@
     {
       "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
       "text": "omegaconf==2.3.0",
-      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
+      "reason": "Quotes TripoSR's maker pin in pinChanges.why, the pin we lifted to omegaconf 2.4.0; nothing installs 2.3.0."
     },
     {
-      "path": "registry/skills/creative-tech-triage/references/stacks/3d.md",
-      "text": "omegaconf==2.3.0",
-      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "\"ours\": \"2.4.0\"",
+      "reason": "The omegaconf version we lifted TripoSR's maker pin to (changed by us, untested); every package lock pins that wheel by SHA-256."
     },
     {
-      "path": "registry/skills/creative-tech-triage/references/3d.md",
-      "text": "omegaconf==2.3.0",
-      "reason": "Quotes the maker's pin that keeps TripoSR held (its antlr dependency ships only as a source distribution); nothing installs it."
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "\"ours\": \"0.17.3\"",
+      "reason": "The huggingface-hub version TripoSR's locks resolve to with BiRefNet's floor not applied (changed by us, untested); every package lock pins that wheel by SHA-256."
+    },
+    {
+      "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+      "text": "transformers==4.35.0",
+      "reason": "Quotes TripoSR's maker pin in pinChanges.why; every package lock pins that wheel by SHA-256."
     }
   ]
 }

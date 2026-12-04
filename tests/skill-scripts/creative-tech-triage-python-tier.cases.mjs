@@ -12,7 +12,7 @@ import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
-test('shipped Python catalogue entries are fully hashed; TripoSG is offered with its locks, TripoSR and SF3D stay held', () => {
+test('shipped Python catalogue entries are fully hashed; TripoSG and TripoSR are offered with their locks, SF3D stays held', () => {
   const stack = readJson(catalogue);
   assert.deepEqual(lib.validateStack(stack), []);
   for (const id of ['triposg', 'sf3d', 'triposr']) {
@@ -35,6 +35,45 @@ test('shipped Python catalogue entries are fully hashed; TripoSG is offered with
         assert.ok(lock.packages.length >= 60 && lock.packages.every(p => p.sha256.length && p.sha256.every(h => /^[0-9a-f]{64}$/.test(h))), key);
         assert.deepEqual(entry.python.buildRequirements[key].packages.map(p => p.name).sort(), ['packaging', 'setuptools', 'wheel']);
       }
+    } else if (id === 'triposr') {
+      assert.equal(entry.status, 'candidate');
+      assert.equal(entry.holdReason, undefined);
+      assert.equal(entry.untested, true);
+      assert.equal(entry.python.requires, '>=3.10');
+      assert.deepEqual(Object.keys(entry.python.requirements), ['linux-x86_64-cu126', 'linux-x86_64-cu130', 'linux-x86_64-cpu', 'windows-x86_64-cu126', 'windows-x86_64-cu130', 'windows-x86_64-cpu']);
+      assert.deepEqual(Object.keys(entry.python.buildRequirements), Object.keys(entry.python.requirements));
+      for (const [key, lock] of Object.entries(entry.python.requirements)) {
+        const dev = key.split('-').pop();
+        assert.equal(lock.python, '3.10');
+        assert.equal(lock.index, 'https://download.pytorch.org/whl/' + dev);
+        const pick = n => lock.packages.find(p => p.name === n)?.version;
+        assert.equal(pick('torch'), '2.14.1+' + dev);
+        // the two changes made by us, and the maker pins that stay
+        assert.equal(pick('omegaconf'), '2.4.0');
+        assert.equal(pick('huggingface-hub'), '0.17.3');
+        assert.equal(pick('transformers'), '4.35.0');
+        assert.equal(pick('pillow'), '10.1.0');
+        assert.equal(pick('trimesh'), '4.0.5');
+        assert.equal(pick('antlr4-python3-runtime'), undefined);
+        // demo-only requirement left out
+        assert.equal(pick('gradio'), undefined);
+        // tsr, the runner and the BiRefNet cut-out import these; setup installs with --no-deps, so each must be in the lock
+        for (const name of ['torchvision', 'timm', 'kornia', 'safetensors', 'einops', 'scipy', 'rembg', 'imageio', 'numpy', 'packaging', 'xatlas', 'moderngl']) assert.ok(pick(name), key + ' lacks ' + name);
+        assert.ok(lock.packages.length >= 55 && lock.packages.every(p => p.sha256.length && p.sha256.every(h => /^[0-9a-f]{64}$/.test(h))), key);
+        assert.deepEqual(entry.python.buildRequirements[key].packages.map(p => p.name).sort(),
+          ['exceptiongroup', 'packaging', 'pathspec', 'pybind11', 'scikit-build-core', 'tomli', 'typing-extensions']);
+      }
+      assert.deepEqual(entry.python.pinChanges.map(c => [c.package, c.of, c.maker, c.ours, c.tested]), [
+        ['omegaconf', 'VAST-AI-Research/TripoSR', '==2.3.0', '2.4.0', false],
+        ['huggingface-hub', 'ZhengPeng7/BiRefNet', '>0.25', '0.17.3', false],
+      ]);
+      assert.match(entry.python.pinChanges[0].why, /2\.3\.1 still needs antlr4-python3-runtime 4\.9/);
+      assert.deepEqual(entry.python.leftOut.map(x => [x.package, x.of]), [['gradio', 'VAST-AI-Research/TripoSR']]);
+      assert.match(entry.python.leftOut[0].why, /demo-only requirement/);
+      assert.match(entry.label, /changed by us, untested/);
+      assert.match(entry.fitNote, /omegaconf 2\.3\.0 to 2\.4\.0.*huggingface-hub.*0\.17\.3 with transformers 4\.35\.0.*changed by us, untested.*heuristic until a pilot/s);
+      assert.ok(entry.licence.condition.includes('https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/README.md'));
+      assert.ok(entry.licence.condition.includes('https://github.com/VAST-AI-Research/TripoSR/blob/107cefdc244c39106fa830359024f6a2f1c78871/LICENSE'));
     } else {
       assert.equal(entry?.status, 'held');
       assert.deepEqual(entry.python.requirements, {});
@@ -45,8 +84,10 @@ test('shipped Python catalogue entries are fully hashed; TripoSG is offered with
     const files = [...entry.packages.flatMap(p => p.files), ...entry.python.code.files, ...(source.kind === 'git' ? source.files : [source])];
     assert.deepEqual(files.filter(f => !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')).map(f => f.path), [], id);
   }
-  const triposr = stack.entries.find(e => e.id === '3d.a.triposr');
-  assert.match(triposr.holdReason, /omegaconf==2.3.0.*antlr4-python3-runtime 4.9.3.*only as a source distribution/);
+  // TripoSG's locks are untouched by the TripoSR lift
+  const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify([triposg.python.requirements, triposg.python.buildRequirements])).digest('hex'),
+    '9efe5aff6351cf91d320a5b1d4e2500a55defce8f4f9e6e6877a18be8682081f');
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
   assert.match(sf3d.holdReason, /uv_unwrapper \(11 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
@@ -1000,14 +1041,10 @@ test('buildOptions applies TripoSG commercial and region restrictions and offers
   assert.equal(offered.picks[0].device, 'cuda');
 });
 
-test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft instead of no conditions', () => {
+test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft; the option names both pins changed by us and is not recommended', () => {
   const stack = readJson(catalogue);
   stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposr');
   const triposr = stack.entries[0];
-  triposr.status = 'candidate';
-  delete triposr.holdReason;
-  triposr.python.requirements = makeLockMap(['linux-x86_64-cu126', 'linux-x86_64-cpu']);
-  triposr.python.buildRequirements = makeLockMap(['linux-x86_64-cu126', 'linux-x86_64-cpu']);
   assert.deepEqual(lib.validateStack(stack), []);
   const sheet = readJson(sheetPath('nvidia-8'));
   sheet.os.family = 'linux';
@@ -1016,6 +1053,10 @@ test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft instead of
   assert.equal(res.available, true);
   assert.doesNotMatch(res.description, /MPL-2\.0, no conditions/);
   assert.match(res.description, /File-level copyleft \(MPL-2\.0\): a separate yes or no is asked before the build/);
+  assert.equal(res.picks[0].entry, '3d.a.triposr');
+  assert.ok(res.notes.includes(triposr.fitNote), JSON.stringify(res.notes));
+  assert.match(triposr.fitNote, /omegaconf 2\.3\.0 to 2\.4\.0/);
+  assert.equal(res.recommended, false);
 });
 
 function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x86_64-cu130'], needsCuda = true, cudaOptional = false } = {}) {
@@ -2277,3 +2318,67 @@ test('Plan 053 3D-3 guard 25: TripoSG embedded runner loads pipeline with local_
   assert.match(convert.PYTHON_RUNNERS.triposg, /TripoSGPipeline\.from_pretrained\([^\n]*local_files_only=True/);
 });
 
+
+function pinFixture() {
+  const stack = fixture();
+  const e = stack.entries[0];
+  e.label = 'test mesh (package pins changed by us, untested)';
+  e.untested = true;
+  e.fitNote = 'Example 0.9 to 1.0 was changed by us, untested.';
+  e.python.pinChanges = [{ package: 'Example', of: exception.repo, maker: '==0.9', ours: '1.0', tested: false, why: 'the maker pin does not resolve from wheels' }];
+  e.python.leftOut = [{ package: 'gradio', of: exception.repo, why: 'demo-only requirement' }];
+  return stack;
+}
+
+test('pinChanges: a pin changed by us is accepted when every lock carries it and the entry says it is untested', () => {
+  assert.deepEqual(lib.validateStack(pinFixture()), []);
+  const held = pinFixture();
+  held.entries[0].status = 'held';
+  held.entries[0].holdReason = 'waiting';
+  held.entries[0].python.requirements = {};
+  held.entries[0].python.buildRequirements = {};
+  assert.deepEqual(lib.validateStack(held), []);
+});
+
+const NOT_CARRIED = /python pinChanges\[0\]: requirements\[linux-x86_64-cpu\] does not carry Example 1\.0/;
+const BAD_CHANGE = /python pinChanges\[0\] needs package, of \(a maker repository\), maker, ours, tested: false and why/;
+const NOT_LABELLED = /python pinChanges need untested: true, and a label and fitNote saying "changed by us" and "untested"/;
+for (const [label, mutate, message] of [
+  ['a lock with another version', e => { e.python.requirements['linux-x86_64-cpu'].packages[0].version = '0.9'; }, NOT_CARRIED],
+  ['a lock without the package', e => { e.python.requirements['linux-x86_64-cpu'].packages[0].name = 'other'; }, NOT_CARRIED],
+  ['tested true', e => { e.python.pinChanges[0].tested = true; }, BAD_CHANGE],
+  ['of not a maker repository', e => { e.python.pinChanges[0].of = 'someone/else'; }, BAD_CHANGE],
+  ['a bad version', e => { e.python.pinChanges[0].ours = '1.0; rm'; }, BAD_CHANGE],
+  ['a bad package name', e => { e.python.pinChanges[0].package = '--index-url'; }, BAD_CHANGE],
+  ['no maker requirement', e => { e.python.pinChanges[0].maker = ''; }, BAD_CHANGE],
+  ['no reason', e => { delete e.python.pinChanges[0].why; }, BAD_CHANGE],
+  ['an empty list', e => { e.python.pinChanges = []; }, /python pinChanges must be a non-empty list/],
+  ['untested missing', e => { delete e.untested; }, NOT_LABELLED],
+  ['a label that does not say so', e => { e.label = 'test mesh'; }, NOT_LABELLED],
+  ['a label without untested', e => { e.label = 'test mesh (changed by us)'; }, NOT_LABELLED],
+  ['fitNote missing', e => { delete e.fitNote; }, NOT_LABELLED],
+  ['a fitNote without the package', e => { e.fitNote = 'a pin was changed by us, untested'; }, /python pinChanges\[0\]: fitNote must name Example and 1\.0/],
+  ['a leftOut package in a lock', e => { e.python.leftOut[0].package = 'EXAMPLE'; }, /python leftOut\[0\]: EXAMPLE is in requirements\[windows-x86_64-cu126\]/],
+  ['a leftOut entry without a reason', e => { e.python.leftOut[0].why = ''; }, /python leftOut\[0\] needs package, of \(a maker repository\) and why/],
+  ['an empty leftOut list', e => { e.python.leftOut = []; }, /python leftOut must be a non-empty list/],
+]) test('pinChanges refuses ' + label, () => {
+  const stack = pinFixture();
+  mutate(stack.entries[0]);
+  assert.match(lib.validateStack(stack).join('\n'), message);
+});
+
+test('TripoSR runner resolves its config as the maker loader does, and names the untested cut-out when it fails', () => {
+  const { triposr } = convert.PYTHON_RUNNERS;
+  const load = triposr.indexOf('cfg = OmegaConf.load(maker / "config.yaml")');
+  const resolve = triposr.indexOf('OmegaConf.resolve(cfg)');
+  const build = triposr.indexOf('model = TSR(cfg)');
+  assert.ok(load >= 0 && load < resolve && resolve < build, 'load, resolve, then TSR');
+  assert.ok(triposr.includes('try:\n    foreground = cutout()\nexcept (Exception, SystemExit) as error:\n'
+    + '    raise SystemExit("TripoSR: the BiRefNet cut-out is untested in this environment and failed (" + str(error) + "). '
+    + 'A PNG with an alpha channel works without it.")\n'));
+  assert.match(triposr, /resize_foreground\(foreground, 0\.85\)/);
+  assert.doesNotMatch(triposr, /resize_foreground\(cutout\(\)/);
+  // a picture with a usable alpha channel returns before BiRefNet is loaded
+  assert.ok(triposr.indexOf('return rgba') < triposr.indexOf('BiRefNet_config.py'));
+  assert.ok(triposr.indexOf('foreground = cutout()') > triposr.indexOf('model.to(device).eval()'));
+});
