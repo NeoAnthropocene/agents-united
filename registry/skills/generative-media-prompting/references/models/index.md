@@ -16,3 +16,7 @@
 - [SD-Turbo](sd-turbo.md) covers text-to-image and image-to-image.
 - [SDXL-Turbo](sdxl-turbo.md) covers text-to-image and image-to-image.
 - [SDXS](sdxs.md) covers text-to-image.
+- [Z-Image](z-image.md) covers text-to-image.
+- [Ovis-Image](ovis-image.md) covers text-to-image.
+- [LLaDA-Image](llada-image.md) covers text-to-image and single-reference editing.
+- [MOSS Image](moss-image.md) covers text-to-image.
