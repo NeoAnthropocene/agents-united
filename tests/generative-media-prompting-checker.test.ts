@@ -1041,7 +1041,13 @@ describe('check-params.mjs on Z-Image, Ovis-Image, LLaDA-Image and MOSS Image (P
       expect(missingLlm.block).toEqual(['llm-missing']);
       expect(missingLlm.parsed?.block[0]?.message).toMatch(expectedLlm);
       expect(checkModel(card, [...base, ...dm, ...llm, ...extra], 't2i').block).toEqual(['vae-missing']);
-      expect(checkModel(card, [...base, '-m', 'full.gguf', ...llm, '--tae', 'tae.safetensors', ...extra], 't2i').block).toEqual([]);
+      expect(checkModel(card, [...base, ...dm, ...llm, '--tae', 'tae.safetensors', ...extra], 't2i').block).toEqual([]);
+      if (card === 'qwen-image-21') {
+        expect(checkModel(card, [...base, '-m', 'full.gguf', ...llm, '--tae', 'tae.safetensors', ...extra], 't2i').block).toEqual([]);
+      } else {
+        expect(checkModel(card, [...base, '-m', 'full.gguf', ...llm, ...vae, ...extra], 't2i').block).toEqual(['diffusion-model-missing']);
+        expect(checkModel(card, [...base, '--model', 'full.gguf', ...llm, ...vae, ...extra], 't2i').block).toEqual(['diffusion-model-missing']);
+      }
     }
 
     expect(checkModel('moss-image', [...base, ...dm, ...llm, ...vae], 't2i').block).toEqual(['tokenizer-missing']);
@@ -1063,15 +1069,41 @@ describe('check-params.mjs on Z-Image, Ovis-Image, LLaDA-Image and MOSS Image (P
     expect(checkModel('llada-image', ['-p', 'change sign', '-W', '1024', '-H', '1024', ...files], 'edit-single').block).toContain('reference-missing');
     expect(checkModel('llada-image-turbo', ['-p', 'change sign', '-W', '1024', '-H', '1024', ...files], 'edit-single').block).toContain('reference-missing');
 
-    // 1040 is divisible by 16 (valid in t2i) but not by 32 (blocked in edit-single).
+    // 1040 is divisible by 16 (valid in t2i) but not by 32 (blocked in edit-single on either axis); 1056 is divisible by 32 but not 64.
     expect(checkModel('llada-image', ['-p', 'a lighthouse', '-W', '1040', '-H', '1024', ...files], 't2i').block).toEqual([]);
-    const baseOff32 = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1040', '-H', '1024', ...files], 'edit-single');
-    expect(baseOff32.status).toBe(1);
-    expect(baseOff32.block).toContain('size-multiple');
+    expect(checkModel('llada-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1040', ...files], 't2i').block).toEqual([]);
 
-    const turboOff32 = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1040', '-H', '1024', '--steps', '4', '--cfg-scale', '1', ...files], 'edit-single');
-    expect(turboOff32.status).toBe(1);
-    expect(turboOff32.block).toContain('size-multiple');
+    const baseWidthOff32 = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1040', '-H', '1024', ...files], 'edit-single');
+    expect(baseWidthOff32.status).toBe(1);
+    expect(baseWidthOff32.block).toContain('size-multiple');
+
+    const baseHeightOff32 = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1040', ...files], 'edit-single');
+    expect(baseHeightOff32.status).toBe(1);
+    expect(baseHeightOff32.block).toContain('size-multiple');
+
+    const turboWidthOff32 = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1040', '-H', '1024', '--steps', '4', '--cfg-scale', '1', ...files], 'edit-single');
+    expect(turboWidthOff32.status).toBe(1);
+    expect(turboWidthOff32.block).toContain('size-multiple');
+
+    const turboHeightOff32 = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1040', '--steps', '4', '--cfg-scale', '1', ...files], 'edit-single');
+    expect(turboHeightOff32.status).toBe(1);
+    expect(turboHeightOff32.block).toContain('size-multiple');
+
+    // Divisible by 32 but not 64 passes the edit multiple rule on both axes.
+    const turbo32Not64W = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1056', '-H', '1024', '--steps', '4', '--cfg-scale', '1', ...files], 'edit-single');
+    expect(turbo32Not64W.status).toBe(0);
+    expect(turbo32Not64W.block).toEqual([]);
+    expect(turbo32Not64W.warn).toEqual([]);
+
+    const turbo32Not64H = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1056', '--steps', '4', '--cfg-scale', '1', ...files], 'edit-single');
+    expect(turbo32Not64H.status).toBe(0);
+    expect(turbo32Not64H.block).toEqual([]);
+    expect(turbo32Not64H.warn).toEqual([]);
+
+    const base32Not64 = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1056', '-H', '1024', ...files], 'edit-single');
+    expect(base32Not64.status).toBe(0);
+    expect(base32Not64.block).toEqual([]);
+    expect(base32Not64.warn).toEqual(['size-unusual']);
 
     // Base edit warns at 512x512 and passes cleanly at 1024x1024; Turbo edits cleanly at 512x512 without size-unusual.
     const baseEdit512 = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '512', '-H', '512', ...files], 'edit-single');
@@ -1090,15 +1122,201 @@ describe('check-params.mjs on Z-Image, Ovis-Image, LLaDA-Image and MOSS Image (P
     expect(turboEdit512.warn).toEqual([]);
   });
 
-  it('warns on LLaDA-Image-Turbo for steps above 4 or omitted, cfg not 1 or omitted, and -n at unit CFG', () => {
+  it('warns on LLaDA-Image-Turbo for steps outside 2 to 4 or omitted, cfg not 1 or omitted, and -n at unit CFG', () => {
     const { extra } = RECIPE_TO_CARD['llada-image-turbo']!;
     const base = ['-p', 'a lighthouse', '-W', '1024', '-H', '1024', ...extra];
 
-    expect(checkModel('llada-image-turbo', [...base, '--steps', '8', '--cfg-scale', '1'], 't2i').warn).toEqual(['steps-unusual']);
-    expect(checkModel('llada-image-turbo', [...base, '--cfg-scale', '1'], 't2i').warn).toEqual(['steps-unusual']);
+    for (const badStep of ['1', '5']) {
+      const res = checkModel('llada-image-turbo', [...base, '--steps', badStep, '--cfg-scale', '1'], 't2i');
+      expect(res.status, `steps=${badStep}`).toBe(0);
+      expect(res.block, `steps=${badStep}`).toEqual([]);
+      expect(res.warn, `steps=${badStep}`).toEqual(['steps-unusual']);
+      expect(res.parsed?.warn[0]?.message, `steps=${badStep}`).toMatch(/2 to 4/);
+    }
+    for (const goodStep of ['2', '4']) {
+      const res = checkModel('llada-image-turbo', [...base, '--steps', goodStep, '--cfg-scale', '1'], 't2i');
+      expect(res.status, `steps=${goodStep}`).toBe(0);
+      expect(res.block, `steps=${goodStep}`).toEqual([]);
+      expect(res.warn, `steps=${goodStep}`).toEqual([]);
+    }
+    const omittedSteps = checkModel('llada-image-turbo', [...base, '--cfg-scale', '1'], 't2i');
+    expect(omittedSteps.warn).toEqual(['steps-unusual']);
+    expect(omittedSteps.parsed?.warn[0]?.message).toMatch(/2 to 4/);
+
+    // Other models keep their 1 to 4 steps message unchanged.
+    const sdTurboOne = checkModel('sd-turbo', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '1', '--cfg-scale', '1']);
+    expect(sdTurboOne.warn).toEqual([]);
+    const sdTurboEight = checkModel('sd-turbo', ['-p', 'a lighthouse', '-W', '512', '-H', '512', '--steps', '8', '--cfg-scale', '1']);
+    expect(sdTurboEight.warn).toEqual(['steps-unusual']);
+    expect(sdTurboEight.parsed?.warn[0]?.message).toMatch(/1 to 4/);
+
     expect(checkModel('llada-image-turbo', [...base, '--steps', '4', '--cfg-scale', '5'], 't2i').warn).toEqual(['cfg-unusual']);
     expect(checkModel('llada-image-turbo', [...base, '--steps', '4'], 't2i').warn).toEqual(['cfg-unusual']);
     expect(checkModel('llada-image-turbo', [...base, '--steps', '4', '--cfg-scale', '1', '-n', 'blurry'], 't2i').warn).toEqual(['negative-ignored']);
+  });
+
+  it('blocks missing-value when required file flags are followed by another option and leaves that option to the parser', () => {
+    const mossMissingTok = checkModel('moss-image', [
+      '-p', 'a lighthouse', '-W', '1024', '-H', '1024',
+      '--diffusion-model', 'moss-base.safetensors', '--llm', 'qwen35.gguf', '--vae', 'flux2_ae.safetensors',
+      '--tokenizer', '--offload-to-cpu',
+    ], 't2i');
+    expect(mossMissingTok.status).toBe(1);
+    expect(mossMissingTok.block).toEqual(['missing-value']);
+
+    // Leaves --vae to the parser, so vae-missing is not raised.
+    const mossTokBeforeVae = checkModel('moss-image', [
+      '-p', 'a lighthouse', '-W', '1024', '-H', '1024',
+      '--diffusion-model', 'moss-base.safetensors', '--llm', 'qwen35.gguf',
+      '--tokenizer', '--vae', 'flux2_ae.safetensors',
+    ], 't2i');
+    expect(mossTokBeforeVae.status).toBe(1);
+    expect(mossTokBeforeVae.block).toEqual(['missing-value']);
+
+    const lladaMissingConn = checkModel('llada-image', [
+      '-p', 'a lighthouse', '-W', '1024', '-H', '1024',
+      '--diffusion-model', 'llada-base.gguf', '--llm', 'llada-base-llm.gguf', '--tokenizer', 'tokenizer.json', '--vae', 'llada_vae.safetensors',
+      '--embeddings-connectors', '--offload-to-cpu',
+    ], 't2i');
+    expect(lladaMissingConn.status).toBe(1);
+    expect(lladaMissingConn.block).toEqual(['missing-value']);
+
+    const lladaTurboConnBeforeVae = checkModel('llada-image-turbo', [
+      '-p', 'a lighthouse', '-W', '1024', '-H', '1024', '--steps', '4', '--cfg-scale', '1',
+      '--diffusion-model', 'llada-turbo.gguf', '--llm', 'llada-turbo-llm.gguf', '--tokenizer', 'tokenizer.json',
+      '--embeddings-connectors', '--vae', 'llada_vae.safetensors',
+    ], 't2i');
+    expect(lladaTurboConnBeforeVae.status).toBe(1);
+    expect(lladaTurboConnBeforeVae.block).toEqual(['missing-value']);
+
+    const zImageMissingDm = checkModel('z-image', [
+      '-p', 'a lighthouse', '-W', '1024', '-H', '1024',
+      '--diffusion-model', '--llm', 'qwen3.gguf', '--vae', 'ae.safetensors',
+    ], 't2i');
+    expect(zImageMissingDm.status).toBe(1);
+    expect(zImageMissingDm.block).toEqual(['missing-value']);
+  });
+
+  it('blocks published text-to-image-only connectors in LLaDA edit modes while accepting -edit and self-built filenames', () => {
+    const baseFiles = (conn: string) => [
+      '--diffusion-model', 'llada-base.gguf', '--llm', 'llada-base-llm.gguf',
+      '--tokenizer', 'tokenizer.json', '--embeddings-connectors', conn, '--vae', 'llada_vae.safetensors',
+    ];
+    const turboFiles = (conn: string) => [
+      '--diffusion-model', 'llada-turbo.gguf', '--llm', 'llada-turbo-llm.gguf',
+      '--tokenizer', 'tokenizer.json', '--embeddings-connectors', conn, '--vae', 'llada_vae.safetensors',
+      '--steps', '4', '--cfg-scale', '1',
+    ];
+
+    for (const conn of ['llada-image-connectors.safetensors', 'models/llada-image-connectors.safetensors']) {
+      const editSingle = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1024', ...baseFiles(conn)]);
+      expect(editSingle.status).toBe(1);
+      expect(editSingle.parsed?.mode).toBe('edit-single');
+      expect(editSingle.block).toEqual(['connectors-no-sigvq']);
+      const msg = editSingle.parsed?.block[0]?.message ?? '';
+      expect(msg).toMatch(/SigVQ/);
+      expect(msg).toMatch(/-edit/);
+      expect(msg).toMatch(/sigvq/);
+
+      const editMulti = checkModel('llada-image', ['-p', 'combine', '-r', 'a.png', '-r', 'b.png', '-W', '1024', '-H', '1024', ...baseFiles(conn)]);
+      expect(editMulti.status).toBe(1);
+      expect(editMulti.parsed?.mode).toBe('edit-multi-ref');
+      expect(editMulti.block).toEqual(['connectors-no-sigvq']);
+
+      const t2i = checkModel('llada-image', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024', ...baseFiles(conn)], 't2i');
+      expect(t2i.status).toBe(0);
+      expect(t2i.block).toEqual([]);
+      expect(t2i.warn).toEqual([]);
+    }
+
+    for (const conn of ['llada-image-connectors-edit.safetensors', 'llada_connectors.safetensors']) {
+      const ok = checkModel('llada-image', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1024', ...baseFiles(conn)], 'edit-single');
+      expect(ok.status).toBe(0);
+      expect(ok.block).toEqual([]);
+      expect(ok.warn).toEqual([]);
+    }
+
+    for (const conn of ['llada-image-turbo-connectors.safetensors', 'models/llada-image-turbo-connectors.safetensors']) {
+      const editSingle = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1024', ...turboFiles(conn)]);
+      expect(editSingle.status).toBe(1);
+      expect(editSingle.parsed?.mode).toBe('edit-single');
+      expect(editSingle.block).toEqual(['connectors-no-sigvq']);
+
+      const editMulti = checkModel('llada-image-turbo', ['-p', 'combine', '-r', 'a.png', '-r', 'b.png', '-W', '1024', '-H', '1024', ...turboFiles(conn)]);
+      expect(editMulti.status).toBe(1);
+      expect(editMulti.parsed?.mode).toBe('edit-multi-ref');
+      expect(editMulti.block).toEqual(['connectors-no-sigvq']);
+
+      const t2i = checkModel('llada-image-turbo', ['-p', 'a lighthouse', '-W', '1024', '-H', '1024', ...turboFiles(conn)], 't2i');
+      expect(t2i.status).toBe(0);
+      expect(t2i.block).toEqual([]);
+      expect(t2i.warn).toEqual([]);
+    }
+
+    for (const conn of ['llada-image-turbo-connectors-edit.safetensors', 'my-turbo-sigvq.safetensors']) {
+      const ok = checkModel('llada-image-turbo', ['-p', 'change sign', '-r', 'in.png', '-W', '1024', '-H', '1024', ...turboFiles(conn)], 'edit-single');
+      expect(ok.status).toBe(0);
+      expect(ok.block).toEqual([]);
+      expect(ok.warn).toEqual([]);
+    }
+  });
+
+  it('warns size-unusual outside the pixel-area bounds on Z-Image and MOSS Image and cfg-unusual on explicit out-of-range Z-Image CFG', () => {
+    const zExtra = RECIPE_TO_CARD['z-image']!.extra;
+    for (const [w, h] of [['512', '512'], ['256', '1024'], ['1024', '4096']]) {
+      const ok = checkModel('z-image', ['-p', 'a lighthouse', '-W', w, '-H', h, ...zExtra], 't2i');
+      expect(ok.status, `${w}x${h}`).toBe(0);
+      expect(ok.block, `${w}x${h}`).toEqual([]);
+      expect(ok.warn, `${w}x${h}`).toEqual([]);
+    }
+    for (const [w, h] of [['256', '1020'], ['64', '64'], ['2048', '2112'], ['2048', '2560']]) {
+      const bad = checkModel('z-image', ['-p', 'a lighthouse', '-W', w, '-H', h, ...zExtra], 't2i');
+      expect(bad.status, `${w}x${h}`).toBe(0);
+      expect(bad.block, `${w}x${h}`).toEqual([]);
+      expect(bad.warn, `${w}x${h}`).toEqual(['size-unusual']);
+    }
+
+    for (const cfg of ['3.0', '4', '5.0']) {
+      const ok = checkModel('z-image', ['-p', 'a lighthouse', '-W', '720', '-H', '1280', '--cfg-scale', cfg, ...zExtra], 't2i');
+      expect(ok.status, `cfg=${cfg}`).toBe(0);
+      expect(ok.warn, `cfg=${cfg}`).toEqual([]);
+    }
+    for (const cfg of ['2.9', '5.1', '12']) {
+      const bad = checkModel('z-image', ['-p', 'a lighthouse', '-W', '720', '-H', '1280', '--cfg-scale', cfg, ...zExtra], 't2i');
+      expect(bad.status, `cfg=${cfg}`).toBe(0);
+      expect(bad.block, `cfg=${cfg}`).toEqual([]);
+      expect(bad.warn, `cfg=${cfg}`).toEqual(['cfg-unusual']);
+    }
+    expect(checkModel('z-image', ['-p', 'a lighthouse', '-W', '720', '-H', '1280', ...zExtra], 't2i').warn).toEqual([]);
+    for (const steps of ['2', '20']) {
+      expect(checkModel('z-image', ['-p', 'a lighthouse', '-W', '720', '-H', '1280', '--steps', steps, ...zExtra], 't2i').warn).toEqual([]);
+    }
+
+    const mossExtra = RECIPE_TO_CARD['moss-image-base']!.extra;
+    for (const [w, h] of [['512', '512'], ['256', '1024'], ['1024', '4096']]) {
+      const ok = checkModel('moss-image', ['-p', 'a lighthouse', '-W', w, '-H', h, ...mossExtra], 't2i');
+      expect(ok.status, `moss ${w}x${h}`).toBe(0);
+      expect(ok.block, `moss ${w}x${h}`).toEqual([]);
+      expect(ok.warn, `moss ${w}x${h}`).toEqual([]);
+    }
+    for (const [w, h] of [['256', '1008'], ['2048', '2112'], ['2048', '2560']]) {
+      const bad = checkModel('moss-image', ['-p', 'a lighthouse', '-W', w, '-H', h, ...mossExtra], 't2i');
+      expect(bad.status, `moss ${w}x${h}`).toBe(0);
+      expect(bad.block, `moss ${w}x${h}`).toEqual([]);
+      expect(bad.warn, `moss ${w}x${h}`).toEqual(['size-unusual']);
+    }
+  });
+
+  it('scopes --tokenizer and --embeddings-connectors parsing so existing ids keep 030dc85b behaviour', () => {
+    const zTurbo = checkModel('z-image-turbo', ['-p', 'a fox', '-W', '1024', '-H', '1024', '--tokenizer']);
+    expect(zTurbo.status).toBe(0);
+    expect(zTurbo.block).toEqual([]);
+    expect(zTurbo.warn).toEqual([]);
+
+    const sdxl = checkModel('sdxl', ['-p', 'a fox', '-W', '1024', '-H', '1024', '--embeddings-connectors']);
+    expect(sdxl.status).toBe(0);
+    expect(sdxl.block).toEqual([]);
+    expect(sdxl.warn).toEqual([]);
   });
 
   it('blocks off-16 sizes on MOSS Image and warns on -n only at explicit unit CFG', () => {

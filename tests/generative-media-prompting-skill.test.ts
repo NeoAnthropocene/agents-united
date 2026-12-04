@@ -172,9 +172,9 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
       expect(tags.length, row).toBeGreaterThan(0);
       for (const tag of tags) expect(defined.has(tag), `${row} cites ${tag}`).toBe(true);
     }
-    // Outside the Numbers table, a card states no size, step, cfg, frame or fps number of its own.
+    // Outside the Numbers table, a card states no size, step, cfg, frame, fps or prompt-weight number of its own.
     const rest = text().replace(numbers, '').replace(sources, '');
-    expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
+    expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d|\(\w[^()]*:\d+(\.\d+)?\)/i);
   });
 });
 
@@ -304,6 +304,43 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
     });
     it('labels the generic required-flags row as A14B and points to the TI2V-5B section', () => {
       expect(rowCells('Required model flags (A14B; TI2V-5B: see its section)').value).toContain('`--high-noise-diffusion-model');
+    });
+  });
+
+  describe('MOSS Image Numbers rows state the maker and ComfyUI template values in their own clauses', () => {
+    const rowCells = (label: string): { clauses: string[]; sources: string } => {
+      const numbers = section(read(path.join(REFS, 'models', 'moss-image.md')), 'Numbers');
+      const row = numbers.split('\n').find(line => line.startsWith(`| ${label} |`));
+      expect(row, `a "${label}" row`).toBeDefined();
+      const cells = row!.split('|').map(cell => cell.trim());
+      return {
+        clauses: cells[2]!.split(';').map(part => part.trim()),
+        sources: cells[3]!,
+      };
+    };
+
+    it('Steps row states maker default 50 and ComfyUI template 25 steps in their own clauses', () => {
+      const { clauses, sources } = rowCells('Steps');
+      expect(clauses).toContain('maker default `50` and "Best results are achieved with >= 50 steps" (`num_inference_steps=50` in Diffusers examples)');
+      expect(clauses).toContain('ComfyUI templates run `25` steps');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
+    });
+
+    it('CFG scale row states maker default 3 and ComfyUI template CFG 2.5 in their own clauses', () => {
+      const { clauses, sources } = rowCells('CFG scale');
+      expect(clauses).toContain('maker default `3` (`3.0`), recommended range `3.0` to `6.0` (raise for short prompts)');
+      expect(clauses).toContain('ComfyUI templates use CFG `2.5`');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
+    });
+
+    it('Sampler row states maker Euler and ComfyUI template er_sde in their own clauses', () => {
+      const { clauses, sources } = rowCells('Sampler');
+      expect(clauses).toContain('maker recommends Flow-matching `Euler`');
+      expect(clauses).toContain('ComfyUI templates use `er_sde` with `simple` scheduler');
+      expect(sources).toContain('[S6]');
+      expect(sources).toContain('[S7]');
     });
   });
 
