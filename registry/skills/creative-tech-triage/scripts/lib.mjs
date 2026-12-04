@@ -546,49 +546,60 @@ const sourcePath = value => safeRelative(value) && value.split('/').every(part =
   /^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(part) && !part.endsWith('.') && !/^(?:con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part));
 
 /**
- * A maker's package pin that we changed (`pinChanges`), or a maker requirement we left out (`leftOut`). Every lock must
- * carry the changed version and none may carry a left-out package. A changed pin is untested until a pilot, so the entry
- * must say so in its label and fit note (the option text).
+ * How an entry's environment differs from its makers' (`deviations`): a changed pin (`pin`), a maker requirement left out
+ * (`left-out`) or a package added (`added`). Every runtime lock carries a changed pin exactly once at our version and no
+ * build lock carries another version; no lock carries a left-out package; every runtime lock carries an added one. Each
+ * change is ours and untested until a pilot, so the label and the fit note (the option text) say so, and the fit note names
+ * each package (and each changed version) and how many ways the environment differs.
  */
-function validatePinChanges(entry, held, bad) {
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function validateDeviations(entry, held, bad) {
   const p = entry.python;
+  if (p.pinChanges !== undefined || p.leftOut !== undefined) bad('pinChanges and leftOut are replaced by deviations');
+  if (p.deviations === undefined) return;
+  if (!Array.isArray(p.deviations) || !p.deviations.length) { bad('deviations must be a non-empty list'); return; }
   const norm = name => String(name).toLowerCase().replace(/[-_.]+/g, '-');
   const makers = new Set([...(Array.isArray(entry.makers) ? entry.makers : []), p.code?.repo].filter(Boolean));
-  const locks = isObject(p.requirements) ? Object.entries(p.requirements).filter(([, l]) => isObject(l) && Array.isArray(l.packages)) : [];
-  if (p.pinChanges !== undefined) {
-    if (!Array.isArray(p.pinChanges) || !p.pinChanges.length) bad('pinChanges must be a non-empty list');
-    else {
-      p.pinChanges.forEach((c, i) => {
-        if (!isObject(c) || typeof c.package !== 'string' || !PIP_NAME.test(c.package) || !makers.has(c.of) || !isText(c.maker)
-          || typeof c.ours !== 'string' || !PIP_VERSION.test(c.ours) || c.tested !== false || !isText(c.why)) {
-          bad(`pinChanges[${i}] needs package, of (a maker repository), maker, ours, tested: false and why`);
-          return;
-        }
-        if (!held) {
-          for (const [id, lock] of locks) {
-            if (!lock.packages.some(r => norm(r?.name) === norm(c.package) && r.version === c.ours)) bad(`pinChanges[${i}]: requirements[${id}] does not carry ${c.package} ${c.ours}`);
-          }
-        }
-        if (isText(entry.fitNote) && !(entry.fitNote.includes(c.package) && entry.fitNote.includes(c.ours))) bad(`pinChanges[${i}]: fitNote must name ${c.package} and ${c.ours}`);
-      });
-      const says = text => isText(text) && /changed by us/i.test(text) && /untested/i.test(text);
-      if (entry.untested !== true || !says(entry.label) || !says(entry.fitNote)) bad('pinChanges need untested: true, and a label and fitNote saying "changed by us" and "untested"');
+  const lockList = key => isObject(p[key]) ? Object.entries(p[key]).filter(([, l]) => isObject(l) && Array.isArray(l.packages)) : [];
+  const runtimeLocks = lockList('requirements'), buildLocks = lockList('buildRequirements');
+  const note = isText(entry.fitNote) ? entry.fitNote : null;
+  const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const namesVersion = (pkg, version) => note !== null && norm(note).includes(norm(pkg))
+    && (version === undefined || new RegExp('(?<![0-9A-Za-z.])' + escape(version) + '(?![0-9A-Za-z]|\\.[0-9])').test(note));
+  p.deviations.forEach((d, i) => {
+    const pin = d?.kind === 'pin';
+    if (!isObject(d) || !['pin', 'left-out', 'added'].includes(d.kind) || typeof d.package !== 'string' || !PIP_NAME.test(d.package)
+      || !makers.has(d.of) || d.tested !== false || !isText(d.why)
+      || (pin && (!isText(d.maker) || typeof d.ours !== 'string' || !PIP_VERSION.test(d.ours)))) {
+      bad(`deviations[${i}] needs kind (pin, left-out or added), package, of (a maker repository), tested: false and why, and a pin needs maker and ours`);
+      return;
     }
-  }
-  if (p.leftOut !== undefined) {
-    if (!Array.isArray(p.leftOut) || !p.leftOut.length) bad('leftOut must be a non-empty list');
-    else {
-      p.leftOut.forEach((x, i) => {
-        if (!isObject(x) || typeof x.package !== 'string' || !PIP_NAME.test(x.package) || !makers.has(x.of) || !isText(x.why)) {
-          bad(`leftOut[${i}] needs package, of (a maker repository) and why`);
-          return;
-        }
-        for (const [id, lock] of locks) {
-          if (lock.packages.some(r => norm(r?.name) === norm(x.package))) bad(`leftOut[${i}]: ${x.package} is in requirements[${id}]`);
-        }
-      });
+    const same = r => norm(r?.name) === norm(d.package);
+    if (pin && !held) {
+      for (const [id, lock] of runtimeLocks) {
+        const hits = lock.packages.filter(same);
+        if (hits.length !== 1 || hits[0].version !== d.ours) bad(`deviations[${i}]: requirements[${id}] must carry ${d.package} ${d.ours} exactly once`);
+      }
     }
-  }
+    if (pin) {
+      for (const [id, lock] of buildLocks) {
+        for (const r of lock.packages.filter(same)) if (r.version !== d.ours) bad(`deviations[${i}]: buildRequirements[${id}] carries ${d.package} ${r.version}`);
+      }
+    }
+    if (d.kind === 'left-out') {
+      for (const [key, locks] of [['requirements', runtimeLocks], ['buildRequirements', buildLocks]]) {
+        for (const [id, lock] of locks) if (lock.packages.some(same)) bad(`deviations[${i}]: ${d.package} is in ${key}[${id}]`);
+      }
+    }
+    if (d.kind === 'added' && !held) {
+      for (const [id, lock] of runtimeLocks) if (!lock.packages.some(same)) bad(`deviations[${i}]: requirements[${id}] does not carry ${d.package}`);
+    }
+    if (note !== null && !namesVersion(d.package, pin ? d.ours : undefined)) bad(`deviations[${i}]: fitNote must name ${d.package}${pin ? ' and ' + d.ours : ''}`);
+  });
+  const says = text => isText(text) && /changed by us/i.test(text) && /untested/i.test(text);
+  if (entry.untested !== true || !says(entry.label) || !says(entry.fitNote)) bad('deviations need untested: true, and a label and fitNote saying "changed by us" and "untested"');
+  const count = (COUNT_WORDS[p.deviations.length] ?? String(p.deviations.length)) + ' stated ways';
+  if (note !== null && !note.includes(count)) bad(`deviations: fitNote must say "${count}"`);
 }
 
 function validatePython(entry, modality, report) {
@@ -670,7 +681,7 @@ function validatePython(entry, modality, report) {
       if (!Object.hasOwn(p.requirements, id)) bad(`buildRequirements has extra lock ${id} not in requirements`);
     }
   }
-  validatePinChanges(entry, held, bad);
+  validateDeviations(entry, held, bad);
   if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
     k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');

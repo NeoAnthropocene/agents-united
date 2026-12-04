@@ -55,23 +55,34 @@ test('shipped Python catalogue entries are fully hashed; TripoSG and TripoSR are
         assert.equal(pick('pillow'), '10.1.0');
         assert.equal(pick('trimesh'), '4.0.5');
         assert.equal(pick('antlr4-python3-runtime'), undefined);
-        // demo-only requirement left out
-        assert.equal(pick('gradio'), undefined);
+        // left out by us: a demo-only requirement, a package that needs a newer huggingface-hub, and a duplicate cv2 provider
+        for (const name of ['gradio', 'accelerate', 'opencv-python']) assert.equal(pick(name), undefined, key + ' carries ' + name);
+        // added by us: the processor onnxruntime, so that rembg (imported by tsr.utils) imports
+        assert.ok(pick('onnxruntime'), key + ' lacks onnxruntime');
+        assert.equal(lock.packages.filter(p => p.name === 'onnxruntime-gpu').length, 0);
         // tsr, the runner and the BiRefNet cut-out import these; setup installs with --no-deps, so each must be in the lock
-        for (const name of ['torchvision', 'timm', 'kornia', 'safetensors', 'einops', 'scipy', 'rembg', 'imageio', 'numpy', 'packaging', 'xatlas', 'moderngl']) assert.ok(pick(name), key + ' lacks ' + name);
+        for (const name of ['torchvision', 'timm', 'kornia', 'safetensors', 'einops', 'scipy', 'rembg', 'imageio', 'numpy', 'packaging', 'xatlas', 'moderngl', 'opencv-python-headless', 'pymatting']) assert.ok(pick(name), key + ' lacks ' + name);
         assert.ok(lock.packages.length >= 55 && lock.packages.every(p => p.sha256.length && p.sha256.every(h => /^[0-9a-f]{64}$/.test(h))), key);
         assert.deepEqual(entry.python.buildRequirements[key].packages.map(p => p.name).sort(),
           ['exceptiongroup', 'packaging', 'pathspec', 'pybind11', 'scikit-build-core', 'tomli', 'typing-extensions']);
       }
-      assert.deepEqual(entry.python.pinChanges.map(c => [c.package, c.of, c.maker, c.ours, c.tested]), [
-        ['omegaconf', 'VAST-AI-Research/TripoSR', '==2.3.0', '2.4.0', false],
-        ['huggingface-hub', 'ZhengPeng7/BiRefNet', '>0.25', '0.17.3', false],
+      assert.deepEqual(entry.python.deviations.map(d => [d.kind, d.package, d.of, d.maker ?? null, d.ours ?? null, d.tested]), [
+        ['pin', 'omegaconf', 'VAST-AI-Research/TripoSR', '==2.3.0', '2.4.0', false],
+        ['pin', 'huggingface-hub', 'ZhengPeng7/BiRefNet', '>0.25', '0.17.3', false],
+        ['left-out', 'gradio', 'VAST-AI-Research/TripoSR', null, null, false],
+        ['left-out', 'accelerate', 'ZhengPeng7/BiRefNet', null, null, false],
+        ['left-out', 'opencv-python', 'ZhengPeng7/BiRefNet', null, null, false],
+        ['added', 'onnxruntime', 'VAST-AI-Research/TripoSR', null, null, false],
       ]);
-      assert.match(entry.python.pinChanges[0].why, /2\.3\.1 still needs antlr4-python3-runtime 4\.9/);
-      assert.deepEqual(entry.python.leftOut.map(x => [x.package, x.of]), [['gradio', 'VAST-AI-Research/TripoSR']]);
-      assert.match(entry.python.leftOut[0].why, /demo-only requirement/);
+      assert.equal(entry.python.pinChanges, undefined);
+      assert.equal(entry.python.leftOut, undefined);
+      assert.match(entry.python.deviations[0].why, /2\.3\.1 still needs antlr4-python3-runtime 4\.9/);
+      assert.match(entry.python.deviations[2].why, /demo-only requirement/);
+      assert.match(entry.fitNote, /differs from the makers' in six stated ways, each changed by us, untested/);
+      const readme = entry.python.build.source.files.find(x => x.path === 'README.md');
+      assert.deepEqual(readme, { path: 'README.md', bytes: 3084, sha256: 'a7237dc170aa32c90a7d7ccf81c54c0822e8a710517847a921de849d416c378e' });
       assert.match(entry.label, /changed by us, untested/);
-      assert.match(entry.fitNote, /omegaconf 2\.3\.0 to 2\.4\.0.*huggingface-hub.*0\.17\.3 with transformers 4\.35\.0.*changed by us, untested.*heuristic until a pilot/s);
+      assert.match(entry.fitNote, /omegaconf 2\.3\.0 to 2\.4\.0.*huggingface-hub 0\.17\.3 with transformers 4\.35\.0.*gradio left out.*accelerate left out.*opencv-python left out.*onnxruntime added.*heuristic until a pilot/s);
       assert.ok(entry.licence.condition.includes('https://huggingface.co/stabilityai/TripoSR/blob/5b521936b01fbe1890f6f9baed0254ab6351c04a/README.md'));
       assert.ok(entry.licence.condition.includes('https://github.com/VAST-AI-Research/TripoSR/blob/107cefdc244c39106fa830359024f6a2f1c78871/LICENSE'));
     } else {
@@ -472,6 +483,9 @@ test('Python mode requires --sheet, shows resolved paths and version in dry-run,
   assert.equal(build.opts.env.PATH, expectedPrefix);
 
   const fBind = project(t);
+  // A build without optional CUDA kernels takes the CUDA lock without a toolkit, so the device can change under the digest.
+  fBind.p.build.cudaOptional = false;
+  fBind.save();
   await fBind.approve();
   fBind.deps.resolve = tool => tool === 'cc' ? '/other-cc/cc' : '/fake/' + tool;
   const pathChanged = await fBind.go();
@@ -1175,9 +1189,10 @@ for (const [label, needsCuda, folder] of [
   ['required CUDA with nvcc beside CMake', true, 'C:\\CMake'],
 ]) test(label + ' refuses preview and approved setup before writing', async t => {
   const f = windowsCudaProject(t, { needsCuda, cudaOptional: !needsCuda });
+  // Both builds take the CUDA lock only with a matching toolkit (optional CUDA kernels included).
+  f.setToolkits([{ envName: 'CUDA_HOME', dir: 'C:\\CUDA', version: '12.6' }]);
   if (needsCuda) {
     f.p.build.needs.push('cmake');
-    f.setToolkits([{ envName: 'CUDA_HOME', dir: 'C:\\CUDA', version: '12.6' }]);
     const resolve = f.deps.resolve;
     f.deps.resolve = name => name === 'cmake' ? 'C:\\CMake\\cmake.exe' : resolve(name);
     f.fakeToolBytes.set('C:\\CMake\\cmake.exe', Buffer.from('cmake'));
@@ -1438,29 +1453,96 @@ test('Plan 053 3D-3: Linux machine with only Windows locks is not offered', asyn
   assert.equal(f.trapCalls.fetch.length, 0);
 });
 
-test('Plan 053 3D-3: cudaOptional build passes no CUDA env vars, dry run says CPU kernels, and build PATH holds no nvcc', async t => {
+test('TripoSR lift: a cudaOptional build on the NVIDIA card takes the matching CUDA toolkit, so CMake finds the CUDA build of PyTorch', async t => {
   const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true });
-  f.setToolkits([
-    { envName: 'CUDA_HOME', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
-    { envName: 'CUDA_PATH', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
-    { envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' },
-  ]);
+  f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu126/);
+  assert.match(dry.out, /CUDA toolkit: C:\\CUDA\\v12\.6 \(12\.6\.85\)/);
+  assert.doesNotMatch(dry.out, /CPU kernels/);
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.equal(build.opts.env.CUDA_HOME, 'C:\\CUDA\\v12.6');
+  assert.ok(build.opts.env.PATH.startsWith('C:\\CUDA\\v12.6\\bin;'));
+});
+
+test('TripoSR lift: a cudaOptional build reaches the cu130 lock when only a CUDA 13 toolkit is present', async t => {
+  const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true });
+  f.setToolkits([{ envName: 'CUDA_PATH_V13_0', dir: 'C:\\CUDA\\v13.0', version: '13.0.1' }]);
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu130/);
+  assert.match(dry.out, /CUDA toolkit: C:\\CUDA\\v13\.0 \(13\.0\.1\)/);
+});
+
+test('TripoSR lift: without a matching toolkit a cudaOptional build falls to the processor-only lock and says what would enable the card', async t => {
+  const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true, lockKeys: ['windows-x86_64-cu126', 'windows-x86_64-cpu'] });
   const origIsFile = f.deps.isFile;
   f.deps.isFile = file => file === 'C:\\WrongCuda\\bin\\nvcc.exe' || origIsFile(file);
   const dry = await f.approve();
-  assert.match(dry.out, /windows-x86_64-cu126/);
-  assert.match(dry.out, /CPU kernels/);
-
+  assert.match(dry.out, / on cpu/);
+  assert.match(dry.out, /windows-x86_64-cpu/);
+  assert.match(dry.out, /processor-only lock windows-x86_64-cpu: a CUDA 12 toolkit would enable the NVIDIA card; found none/);
+  assert.doesNotMatch(dry.out, /windows-x86_64-cu126/);
   const res = await f.go();
   assert.equal(res.code, 0, res.err);
   const build = f.calls.find(c => c.args[0] === 'build');
   assert.equal(build.opts.env.CUDA_HOME, undefined);
   assert.equal(build.opts.env.CUDA_PATH, undefined);
-  assert.equal(build.opts.env.CUDA_PATH_V12_6, undefined);
   for (const dir of build.opts.env.PATH.split(';')) {
     assert.equal(f.deps.isFile(path.win32.join(dir, 'nvcc.exe')), false, 'build PATH folder must not hold nvcc: ' + dir);
   }
-  assert.ok(!build.opts.env.PATH.includes('C:\\WrongCuda\\bin'));
+  const install = f.calls.find(c => c.args.includes('--require-hashes'));
+  assert.ok(install.args.includes('https://download.pytorch.org/whl/cpu'), install.args.join(' '));
+});
+
+test('TripoSR lift: without a matching toolkit and without a processor-only lock, a cudaOptional build is not offered and writes nothing', async t => {
+  const f = windowsCudaProject(t, { needsCuda: false, cudaOptional: true, lockKeys: ['windows-x86_64-cu126'] });
+  const before = byteListing(f.root);
+  const res = await f.go('--dry-run');
+  assert.equal(res.code, 2, res.err);
+  assert.match(res.err, /not offered here: needs a CUDA 12 toolkit; found none/);
+  assert.deepEqual(byteListing(f.root), before);
+  assert.deepEqual(f.urls, []);
+});
+
+test('TripoSR lift: selectPythonRoute falls back only for a cudaOptional build, never for one that needs the toolkit', () => {
+  const machine = { family: 'windows', arch: 'x64', memoryGiB: 32, freeDiskGiB: 200, backends: { cuda: 'present' },
+    gpu: { vendor: 'nvidia', name: 'NVIDIA GeForce RTX 4070', vramGiB: 12 }, compiler: 'present', cmake: 'present', python: '3.10.8' };
+  const runtime = { kind: 'python' };
+  const entry = fixture().entries[0];
+  entry.python.requirements = makeLockMap(['windows-x86_64-cu126', 'windows-x86_64-cpu']);
+  entry.python.buildRequirements = makeLockMap(['windows-x86_64-cu126', 'windows-x86_64-cpu']);
+  const deps = { platform: 'win32', env: {}, isDir: () => false, isFile: () => false, realpath: p => p };
+  const fit = fit3d.pickEntry3d(machine, runtime, entry);
+  assert.equal(fit.device, 'cuda');
+  const optional = fit3d.selectPythonRoute(deps, entry, machine, runtime, fit);
+  assert.equal(optional.device, 'cpu');
+  assert.equal(optional.lockId, 'windows-x86_64-cpu');
+  assert.equal(optional.fit.device, 'cpu');
+  assert.match(optional.note, /a CUDA 12 toolkit would enable the NVIDIA card; found none/);
+  // The processor route must fit on its own: with too little RAM for it, the CUDA error stands. (A runner without a
+  // checkpoint buffer, so that the CUDA route does not need that RAM too.)
+  const noCkpt = structuredClone(entry);
+  noCkpt.python.runner = 'triposg';
+  const smallRam = { ...machine, memoryGiB: 1 };
+  const smallFit = fit3d.pickEntry3d(smallRam, runtime, noCkpt);
+  assert.equal(smallFit.device, 'cuda');
+  assert.notEqual(fit3d.pickEntry3d({ ...smallRam, backends: { cuda: 'absent' } }, runtime, noCkpt).device, 'cpu');
+  const noCpu = fit3d.selectPythonRoute(deps, noCkpt, smallRam, runtime, smallFit);
+  assert.equal(noCpu.device, 'cuda');
+  assert.match(noCpu.error, /needs a CUDA 12 toolkit; found none/);
+  // A build that needs the toolkit never falls back, even when its CUDA kernels are also marked optional.
+  const both = structuredClone(entry);
+  both.python.build.needs = ['c-compiler', 'cuda-toolkit'];
+  const bothRoute = fit3d.selectPythonRoute(deps, both, machine, runtime, fit);
+  assert.equal(bothRoute.device, 'cuda');
+  assert.match(bothRoute.error, /needs a CUDA 12 toolkit; found none/);
+  entry.python.build.cudaOptional = false;
+  entry.python.build.needs = ['c-compiler', 'cuda-toolkit'];
+  const required = fit3d.selectPythonRoute(deps, entry, machine, runtime, fit);
+  assert.equal(required.device, 'cuda');
+  assert.match(required.error, /needs a CUDA 12 toolkit; found none/);
 });
 
 test('Plan 053 3D-3: setupDigest binds lock id, toolkit folder and toolkit version', async t => {
@@ -2319,20 +2401,24 @@ test('Plan 053 3D-3 guard 25: TripoSG embedded runner loads pipeline with local_
 });
 
 
-function pinFixture() {
+function devFixture() {
   const stack = fixture();
   const e = stack.entries[0];
-  e.label = 'test mesh (package pins changed by us, untested)';
+  e.label = 'test mesh (environment changed by us in three ways, untested)';
   e.untested = true;
-  e.fitNote = 'Example 0.9 to 1.0 was changed by us, untested.';
-  e.python.pinChanges = [{ package: 'Example', of: exception.repo, maker: '==0.9', ours: '1.0', tested: false, why: 'the maker pin does not resolve from wheels' }];
-  e.python.leftOut = [{ package: 'gradio', of: exception.repo, why: 'demo-only requirement' }];
+  e.fitNote = 'This environment differs from the makers\' in three stated ways, each changed by us, untested: Example 0.9 to 1.0; gradio left out; Extra_Pkg added.';
+  e.python.deviations = [
+    { kind: 'pin', package: 'Example', of: exception.repo, maker: '==0.9', ours: '1.0', tested: false, why: 'the maker pin does not resolve from wheels' },
+    { kind: 'left-out', package: 'gradio', of: exception.repo, tested: false, why: 'demo-only requirement' },
+    { kind: 'added', package: 'extra-pkg', of: exception.repo, tested: false, why: 'a maker dependency imports it' },
+  ];
+  for (const lock of Object.values(e.python.requirements)) lock.packages.push({ name: 'extra_pkg', version: '2.0', sha256: [hash] });
   return stack;
 }
 
-test('pinChanges: a pin changed by us is accepted when every lock carries it and the entry says it is untested', () => {
-  assert.deepEqual(lib.validateStack(pinFixture()), []);
-  const held = pinFixture();
+test('deviations: changes by us are accepted when every lock agrees and the entry says how many and that they are untested', () => {
+  assert.deepEqual(lib.validateStack(devFixture()), []);
+  const held = devFixture();
   held.entries[0].status = 'held';
   held.entries[0].holdReason = 'waiting';
   held.entries[0].python.requirements = {};
@@ -2340,45 +2426,59 @@ test('pinChanges: a pin changed by us is accepted when every lock carries it and
   assert.deepEqual(lib.validateStack(held), []);
 });
 
-const NOT_CARRIED = /python pinChanges\[0\]: requirements\[linux-x86_64-cpu\] does not carry Example 1\.0/;
-const BAD_CHANGE = /python pinChanges\[0\] needs package, of \(a maker repository\), maker, ours, tested: false and why/;
-const NOT_LABELLED = /python pinChanges need untested: true, and a label and fitNote saying "changed by us" and "untested"/;
+const NOT_CARRIED = /python deviations\[0\]: requirements\[linux-x86_64-cpu\] must carry Example 1\.0 exactly once/;
+const BAD_DEVIATION = /python deviations\[0\] needs kind \(pin, left-out or added\), package, of \(a maker repository\), tested: false and why, and a pin needs maker and ours/;
+const NOT_LABELLED = /python deviations need untested: true, and a label and fitNote saying "changed by us" and "untested"/;
 for (const [label, mutate, message] of [
   ['a lock with another version', e => { e.python.requirements['linux-x86_64-cpu'].packages[0].version = '0.9'; }, NOT_CARRIED],
   ['a lock without the package', e => { e.python.requirements['linux-x86_64-cpu'].packages[0].name = 'other'; }, NOT_CARRIED],
-  ['tested true', e => { e.python.pinChanges[0].tested = true; }, BAD_CHANGE],
-  ['of not a maker repository', e => { e.python.pinChanges[0].of = 'someone/else'; }, BAD_CHANGE],
-  ['a bad version', e => { e.python.pinChanges[0].ours = '1.0; rm'; }, BAD_CHANGE],
-  ['a bad package name', e => { e.python.pinChanges[0].package = '--index-url'; }, BAD_CHANGE],
-  ['no maker requirement', e => { e.python.pinChanges[0].maker = ''; }, BAD_CHANGE],
-  ['no reason', e => { delete e.python.pinChanges[0].why; }, BAD_CHANGE],
-  ['an empty list', e => { e.python.pinChanges = []; }, /python pinChanges must be a non-empty list/],
+  ['a lock with the package twice', e => { e.python.requirements['linux-x86_64-cpu'].packages.push({ name: 'example', version: '0.9', sha256: [hash] }); }, NOT_CARRIED],
+  ['a build lock with another version', e => { e.python.buildRequirements['linux-x86_64-cpu'].packages[0].version = '0.9'; }, /python deviations\[0\]: buildRequirements\[linux-x86_64-cpu\] carries Example 0\.9/],
+  ['tested true', e => { e.python.deviations[0].tested = true; }, BAD_DEVIATION],
+  ['of not a maker repository', e => { e.python.deviations[0].of = 'someone/else'; }, BAD_DEVIATION],
+  ['a bad version', e => { e.python.deviations[0].ours = '1.0; rm'; }, BAD_DEVIATION],
+  ['a bad package name', e => { e.python.deviations[0].package = '--index-url'; }, BAD_DEVIATION],
+  ['a pin without the maker requirement', e => { e.python.deviations[0].maker = ''; }, BAD_DEVIATION],
+  ['no reason', e => { delete e.python.deviations[0].why; }, BAD_DEVIATION],
+  ['an unknown kind', e => { e.python.deviations[0].kind = 'swap'; }, BAD_DEVIATION],
+  ['an empty list', e => { e.python.deviations = []; }, /python deviations must be a non-empty list/],
   ['untested missing', e => { delete e.untested; }, NOT_LABELLED],
   ['a label that does not say so', e => { e.label = 'test mesh'; }, NOT_LABELLED],
   ['a label without untested', e => { e.label = 'test mesh (changed by us)'; }, NOT_LABELLED],
   ['fitNote missing', e => { delete e.fitNote; }, NOT_LABELLED],
-  ['a fitNote without the package', e => { e.fitNote = 'a pin was changed by us, untested'; }, /python pinChanges\[0\]: fitNote must name Example and 1\.0/],
-  ['a leftOut package in a lock', e => { e.python.leftOut[0].package = 'EXAMPLE'; }, /python leftOut\[0\]: EXAMPLE is in requirements\[windows-x86_64-cu126\]/],
-  ['a leftOut entry without a reason', e => { e.python.leftOut[0].why = ''; }, /python leftOut\[0\] needs package, of \(a maker repository\) and why/],
-  ['an empty leftOut list', e => { e.python.leftOut = []; }, /python leftOut must be a non-empty list/],
-]) test('pinChanges refuses ' + label, () => {
-  const stack = pinFixture();
+  ['a fitNote without the package', e => { e.fitNote = e.fitNote.replace('Example 0.9', 'a pin 0.9'); }, /python deviations\[0\]: fitNote must name Example and 1\.0/],
+  ['a fitNote with a longer version', e => { e.fitNote = e.fitNote.replace('to 1.0;', 'to 1.0.1;'); }, /python deviations\[0\]: fitNote must name Example and 1\.0/],
+  ['a fitNote with the wrong count', e => { e.fitNote = e.fitNote.replace('three stated ways', 'two stated ways'); }, /python deviations: fitNote must say "three stated ways"/],
+  ['a left-out package in a runtime lock', e => { e.python.deviations[1].package = 'EXAMPLE'; }, /python deviations\[1\]: EXAMPLE is in requirements\[windows-x86_64-cu126\]/],
+  ['a left-out package in a build lock', e => { e.python.buildRequirements['macos-arm64-cpu'].packages.push({ name: 'Gradio', version: '4.8.0', sha256: [hash] }); }, /python deviations\[1\]: gradio is in buildRequirements\[macos-arm64-cpu\]/],
+  ['an added package missing from a lock', e => { e.python.requirements['macos-arm64-mps'].packages.pop(); }, /python deviations\[2\]: requirements\[macos-arm64-mps\] does not carry extra-pkg/],
+  ['the old pinChanges field', e => { e.python.pinChanges = []; }, /python pinChanges and leftOut are replaced by deviations/],
+]) test('deviations refuses ' + label, () => {
+  const stack = devFixture();
   mutate(stack.entries[0]);
   assert.match(lib.validateStack(stack).join('\n'), message);
 });
 
-test('TripoSR runner resolves its config as the maker loader does, and names the untested cut-out when it fails', () => {
-  const { triposr } = convert.PYTHON_RUNNERS;
+test('TripoSR runner resolves its config as the maker loader does, names only a failed BiRefNet cut-out as untested, and never uses rembg', () => {
+  const { triposr, triposg } = convert.PYTHON_RUNNERS;
   const load = triposr.indexOf('cfg = OmegaConf.load(maker / "config.yaml")');
   const resolve = triposr.indexOf('OmegaConf.resolve(cfg)');
   const build = triposr.indexOf('model = TSR(cfg)');
   assert.ok(load >= 0 && load < resolve && resolve < build, 'load, resolve, then TSR');
-  assert.ok(triposr.includes('try:\n    foreground = cutout()\nexcept (Exception, SystemExit) as error:\n'
-    + '    raise SystemExit("TripoSR: the BiRefNet cut-out is untested in this environment and failed (" + str(error) + "). '
-    + 'A PNG with an alpha channel works without it.")\n'));
-  assert.match(triposr, /resize_foreground\(foreground, 0\.85\)/);
-  assert.doesNotMatch(triposr, /resize_foreground\(cutout\(\)/);
-  // a picture with a usable alpha channel returns before BiRefNet is loaded
+  // the alpha fast path: a PNG with some see-through and some solid pixels returns before BiRefNet is touched
+  assert.ok(triposr.includes('if image.format == "PNG" and rgba.getchannel("A").getextrema()[0] < 255 and rgba.getchannel("A").getextrema()[1] > 0:\n        return rgba\n'));
   assert.ok(triposr.indexOf('return rgba') < triposr.indexOf('BiRefNet_config.py'));
-  assert.ok(triposr.indexOf('foreground = cutout()') > triposr.indexOf('model.to(device).eval()'));
+  // only the BiRefNet part is wrapped: opening or decoding the picture keeps its own error
+  const tryAt = triposr.indexOf('    try:\n        from safetensors.torch import load_file');
+  assert.ok(tryAt > triposr.indexOf('rgba = image.convert("RGBA")'), 'Image.open and the alpha check stay outside the wrapper');
+  assert.ok(triposr.includes('    except (Exception, SystemExit) as error:\n        if cutout_untested:\n            raise SystemExit(cutout_untested + " (" + str(error) + ")")\n        raise\n'));
+  assert.ok(triposr.includes('cutout_untested = "TripoSR: the BiRefNet cut-out is untested in this environment and failed. A PNG with usable transparency (some pixels see-through, some solid) works without it."'));
+  assert.ok(triposr.indexOf('cutout_untested = "TripoSR') < triposr.indexOf('foreground = cutout()'));
+  assert.match(triposr, /resize_foreground\(foreground, 0\.85\)/);
+  // TripoSG keeps the plain error
+  assert.ok(triposg.includes('cutout_untested = None'));
+  assert.doesNotMatch(triposg, /cutout_untested = "/);
+  // rembg is installed only so that tsr.utils imports: the runner never reaches rembg.remove or rembg.new_session
+  assert.doesNotMatch(triposr, /rembg|remove_background|new_session|session=/);
+  assert.match(triposr, /from tsr\.utils import resize_foreground\n/);
 });

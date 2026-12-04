@@ -183,7 +183,9 @@ export function selectPythonLock(deps, p, machine, device) {
   if (!candidates.length) {
     return { error: 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device, skipped: [] };
   }
-  if (device !== 'cuda' || !p.build.needs.includes('cuda-toolkit')) {
+  // A build against a CUDA build of PyTorch needs a CUDA toolkit of the same major even when its own CUDA kernels are
+  // optional: CMake's find_package(Torch) looks for the toolkit that PyTorch was built with.
+  if (device !== 'cuda' || !(p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional === true)) {
     return { lockId: candidates[0], toolkit: null, skipped: [] };
   }
   const skipped = [];
@@ -199,6 +201,27 @@ export function selectPythonLock(deps, p, machine, device) {
   const found = [...new Set(toolkits.map(tk => tk.version))];
   const skipNote = skipped.length ? ` (${skipped.join('; ')})` : '';
   return { error: `needs a CUDA ${majorsText} toolkit; found ${found.length ? found.join(', ') : 'none'}${skipNote}`, skipped };
+}
+
+/**
+ * The device, lock and toolkit for a Python-tier entry, from its fit. A build whose CUDA kernels are optional still needs a
+ * CUDA toolkit on the NVIDIA card; without a matching one it uses the processor-only lock when the processor route fits,
+ * with a note saying which toolkit would enable the card. A build that needs the toolkit never falls back.
+ */
+export function selectPythonRoute(deps, entry, machine, runtime, fit) {
+  const p = entry.python;
+  const device = fit?.device ?? (p.devices.includes('cpu') ? 'cpu' : p.devices[0]);
+  const picked = selectPythonLock(deps, p, machine, device);
+  if (!picked.error || device !== 'cuda' || p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional !== true || !machine) {
+    return { ...picked, device, fit, note: null };
+  }
+  const cpuMachine = { ...machine, backends: { ...(machine.backends ?? {}), cuda: 'absent' } };
+  const cpuFit = pickEntry3d(cpuMachine, runtime, fit?.pkg ? { ...entry, packages: [fit.pkg] } : entry);
+  if (cpuFit?.device !== 'cpu' || !cpuFit.pkg) return { ...picked, device, fit, note: null };
+  const cpu = selectPythonLock(deps, p, machine, 'cpu');
+  if (cpu.error) return { ...picked, device, fit, note: null };
+  const why = picked.error.replace(/^needs (a CUDA [^;]+ toolkit);/, '$1 would enable the NVIDIA card;');
+  return { ...cpu, device: 'cpu', fit: cpuFit, note: 'processor-only lock ' + cpu.lockId + ': ' + why };
 }
 
 /** Resolve the compiler (and CMake/tar/uv as requested) on PATH without running anything. */

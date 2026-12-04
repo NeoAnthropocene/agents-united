@@ -45,7 +45,7 @@ import {
 import {
   DISK_FACTOR, PYTHON_POLICY, conversionBytes, convertedBytes, discoverCudaToolkits, envLookup, pickEntry3d,
   pythonBuildBytes, pythonConsentProblem, pythonDiskNeedBytes, pythonHostMismatch, pythonUnavailableReason,
-  resolvePythonTools, selectPythonLock, validate3dEntry,
+  resolvePythonTools, selectPythonRoute, validate3dEntry,
 } from './fit-3d.mjs';
 export { discoverCudaToolkits };
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
@@ -1048,30 +1048,38 @@ def load_module(name, file):
     spec.loader.exec_module(module)
     return module
 
+# A runner whose BiRefNet cut-out is untested in its environment sets this; a failed cut-out then says so.
+cutout_untested = None
+
 def cutout():
     image = Image.open(image_path)
     rgba = image.convert("RGBA")
     if image.format == "PNG" and rgba.getchannel("A").getextrema()[0] < 255 and rgba.getchannel("A").getextrema()[1] > 0:
         return rgba
-    from safetensors.torch import load_file
-    from torchvision import transforms
-    folder = models / "ZhengPeng7/BiRefNet"
-    package = types.ModuleType("verified_birefnet")
-    package.__path__ = [str(folder)]
-    sys.modules[package.__name__] = package
-    config = load_module("verified_birefnet.BiRefNet_config", folder / "BiRefNet_config.py")
-    module = load_module("verified_birefnet.birefnet", folder / "birefnet.py")
-    net = module.BiRefNet(config.BiRefNetConfig(bb_pretrained=False))
-    net.load_state_dict(load_file(str(folder / "model.safetensors")))
-    net.to(device).eval()
-    prep = transforms.Compose([transforms.Resize((1024, 1024)), transforms.ToTensor(),
-        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
-    mask = net(prep(rgba.convert("RGB")).unsqueeze(0).to(device))[-1].sigmoid().cpu()[0]
-    rgba.putalpha(transforms.ToPILImage()(mask).resize(rgba.size))
-    lo, hi = rgba.getchannel("A").getextrema()
-    if lo == 255 or hi == 0:
-        raise SystemExit("cut-out produced no usable alpha channel")
-    return rgba
+    try:
+        from safetensors.torch import load_file
+        from torchvision import transforms
+        folder = models / "ZhengPeng7/BiRefNet"
+        package = types.ModuleType("verified_birefnet")
+        package.__path__ = [str(folder)]
+        sys.modules[package.__name__] = package
+        config = load_module("verified_birefnet.BiRefNet_config", folder / "BiRefNet_config.py")
+        module = load_module("verified_birefnet.birefnet", folder / "birefnet.py")
+        net = module.BiRefNet(config.BiRefNetConfig(bb_pretrained=False))
+        net.load_state_dict(load_file(str(folder / "model.safetensors")))
+        net.to(device).eval()
+        prep = transforms.Compose([transforms.Resize((1024, 1024)), transforms.ToTensor(),
+            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
+        mask = net(prep(rgba.convert("RGB")).unsqueeze(0).to(device))[-1].sigmoid().cpu()[0]
+        rgba.putalpha(transforms.ToPILImage()(mask).resize(rgba.size))
+        lo, hi = rgba.getchannel("A").getextrema()
+        if lo == 255 or hi == 0:
+            raise SystemExit("cut-out produced no usable alpha channel")
+        return rgba
+    except (Exception, SystemExit) as error:
+        if cutout_untested:
+            raise SystemExit(cutout_untested + " (" + str(error) + ")")
+        raise
 `;
 
 export const PYTHON_RUNNERS = Object.freeze({
@@ -1103,10 +1111,8 @@ model = TSR(cfg)
 model.load_state_dict(weights)
 model.to(device).eval()
 model.renderer.set_chunk_size(8192)
-try:
-    foreground = cutout()
-except (Exception, SystemExit) as error:
-    raise SystemExit("TripoSR: the BiRefNet cut-out is untested in this environment and failed (" + str(error) + "). A PNG with an alpha channel works without it.")
+cutout_untested = "TripoSR: the BiRefNet cut-out is untested in this environment and failed. A PNG with usable transparency (some pixels see-through, some solid) works without it."
+foreground = cutout()
 rgba = np.asarray(resize_foreground(foreground, 0.85)).astype(np.float32) / 255.0
 rgb = rgba[:, :, :3] * rgba[:, :, 3:] + (1 - rgba[:, :, 3:]) * 0.5
 scene = model([Image.fromarray((rgb * 255).astype(np.uint8))], device=device)
@@ -1270,12 +1276,12 @@ async function pythonMode(ctx) {
   const unavailable = reason => refuse('not offered here: ' + reason + (b.fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY);
   const modelProblem = scanModelFolders(deps, project, modelsDir, entry, originals);
   if (modelProblem) return refuse(modelProblem);
-  const fit = machine ? pickEntry3d(machine, runtime, { ...entry, packages: [pkg] }) : null;
-  if (fit && !fit.pkg) return unavailable(fit.reason);
-  const device = fit?.device ?? (p.devices.includes('cpu') ? 'cpu' : p.devices[0]);
-  const lockSelection = selectPythonLock(deps, p, machine, device);
-  if (lockSelection.error) return unavailable(lockSelection.error);
-  const { lockId, toolkit, skipped } = lockSelection;
+  const firstFit = machine ? pickEntry3d(machine, runtime, { ...entry, packages: [pkg] }) : null;
+  if (firstFit && !firstFit.pkg) return unavailable(firstFit.reason);
+  const route = selectPythonRoute(deps, { ...entry, packages: [pkg] }, machine, runtime, firstFit);
+  if (route.error) return unavailable(route.error);
+  const { lockId, toolkit, device, fit } = route;
+  const skipped = [...(route.note ? [route.note] : []), ...(route.skipped ?? [])];
   const reqLock = p.requirements[lockId], buildLock = p.buildRequirements[lockId];
   const tools = await pythonTools(deps, p, uvPath, toolkit);
   if (tools.error) return unavailable(tools.error);

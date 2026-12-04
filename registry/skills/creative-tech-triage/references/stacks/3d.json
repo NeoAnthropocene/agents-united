@@ -7704,7 +7704,7 @@
     {
       "id": "3d.a.triposr",
       "option": "A",
-      "label": "TripoSR (a quick untextured mesh from a photo; two package pins changed by us, untested)",
+      "label": "TripoSR (a quick untextured mesh from a photo; environment changed by us, untested)",
       "tasks": [
         "3d-realistic"
       ],
@@ -7714,7 +7714,7 @@
       "runtime": "python-tier",
       "status": "candidate",
       "untested": true,
-      "fitNote": "TripoSR runs with two package pins that differ from its makers: omegaconf 2.3.0 to 2.4.0 (the maker's pin needs a source-only antlr4 runtime), and BiRefNet's huggingface-hub floor (above 0.25) not applied, so the cut-out runs on huggingface-hub 0.17.3 with transformers 4.35.0. Both are changed by us, untested; every fit figure is a heuristic until a pilot.",
+      "fitNote": "This environment differs from the makers' in six stated ways, each changed by us, untested: omegaconf 2.3.0 to 2.4.0 (the maker's pin needs a source-only antlr4 runtime); BiRefNet's huggingface-hub floor (above 0.25) not applied, so the locks pair huggingface-hub 0.17.3 with transformers 4.35.0; gradio left out (a demo-only requirement); accelerate left out (it needs a newer huggingface-hub and BiRefNet's code never imports it); opencv-python left out (rembg brings opencv-python-headless); onnxruntime added (the processor package, so that rembg imports). Every fit figure is a heuristic until a pilot.",
       "maker": "stabilityai/TripoSR",
       "makerGated": false,
       "needsSignIn": false,
@@ -7864,6 +7864,11 @@
                 "sha256": "393eaf2b92b3d49bea139e39b6fd205b6e99c499999986aec5554586a830dfdd"
               },
               {
+                "path": "README.md",
+                "bytes": 3084,
+                "sha256": "a7237dc170aa32c90a7d7ccf81c54c0822e8a710517847a921de849d416c378e"
+              },
+              {
                 "path": "_torch_dep.py",
                 "bytes": 1599,
                 "sha256": "dbd97b58ab3b8887a7a56d5200fa125c6d45b0f169e1f89df026436f5e15581a"
@@ -7944,8 +7949,9 @@
           "cudaOptional": true,
           "cudaNote": "Built without the CUDA toolkit, torchmcubes runs marching cubes on the processor (the maker README)."
         },
-        "pinChanges": [
+        "deviations": [
           {
+            "kind": "pin",
             "package": "omegaconf",
             "of": "VAST-AI-Research/TripoSR",
             "maker": "==2.3.0",
@@ -7954,19 +7960,41 @@
             "why": "The maker pins omegaconf==2.3.0, which needs antlr4-python3-runtime 4.9.*, published on PyPI only as a source distribution; 2.3.1 still needs antlr4-python3-runtime 4.9.*; 2.4.0 has the antlr runtime built in (its release notes) and is the smallest step that installs from wheels. The maintainer approved the lift on 2026-12-04. The maker code calls OmegaConf.load, OmegaConf.resolve and OmegaConf.merge with OmegaConf.structured dataclass configs, and config.yaml has one ${tokenizer.num_channels} reference; 2.4.0 changes how such a reference merged into a structured config is resolved, so the runner resolves the config first, as the maker's loader does."
           },
           {
+            "kind": "pin",
             "package": "huggingface-hub",
             "of": "ZhengPeng7/BiRefNet",
             "maker": ">0.25",
             "ours": "0.17.3",
             "tested": false,
             "why": "The maker's transformers==4.35.0 needs tokenizers 0.14.x, which caps huggingface-hub below 0.18, so BiRefNet's floor is not applied in TripoSR's locks only (the orchestrator's decision of 2026-12-04). BiRefNet's birefnet.py and BiRefNet_config.py at the pinned revision import no huggingface_hub; they use transformers PretrainedConfig, PreTrainedModel, config_class and post_init, which 4.35.0 has (read, not run). TripoSG's locks keep the floor."
-          }
-        ],
-        "leftOut": [
+          },
           {
+            "kind": "left-out",
             "package": "gradio",
             "of": "VAST-AI-Research/TripoSR",
+            "tested": false,
             "why": "demo-only requirement left out: only gradio_app.py imports gradio; the tsr package the runner loads does not."
+          },
+          {
+            "kind": "left-out",
+            "package": "accelerate",
+            "of": "ZhengPeng7/BiRefNet",
+            "tested": false,
+            "why": "accelerate 0.32 and later import split_torch_state_dict_into_shards from huggingface-hub, which 0.17.3 does not have; birefnet.py and BiRefNet_config.py at the pinned revision never import accelerate (read, not run)."
+          },
+          {
+            "kind": "left-out",
+            "package": "opencv-python",
+            "of": "ZhengPeng7/BiRefNet",
+            "tested": false,
+            "why": "rembg brings opencv-python-headless, and two packages that both provide cv2 overwrite each other; birefnet.py never imports cv2 and the maker tsr code does not either (read, not run)."
+          },
+          {
+            "kind": "added",
+            "package": "onnxruntime",
+            "of": "VAST-AI-Research/TripoSR",
+            "tested": false,
+            "why": "tsr.utils imports rembg, and rembg imports onnxruntime at import time but declares it only as an extra; the plain processor package is added so that the import succeeds. The runner never creates a rembg session, so no rembg model is fetched or run."
           }
         ],
         "requirements": {
@@ -7974,14 +8002,6 @@
             "python": "3.10",
             "index": "https://download.pytorch.org/whl/cu126",
             "packages": [
-              {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
               {
                 "name": "attrs",
                 "version": "26.1.0",
@@ -8002,6 +8022,14 @@
                 "version": "2.1.1",
                 "sha256": [
                   "83e9a75d1911279afd89352c68b45348559d1fc0506b054b346651b5e7fee29f"
+                ]
+              },
+              {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
                 ]
               },
               {
@@ -8059,6 +8087,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -8147,6 +8182,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -8642,16 +8685,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -8756,6 +8814,20 @@
                 "sha256": [
                   "439217116152244369caf3d9f1caf2f9fe29b03bd79e88d2928c8e718c95d680",
                   "b3346e0e6f79180833aebaac088ae926340586cf6d7d991b9eb125b65f72313a"
+                ]
+              },
+              {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
                 ]
               },
               {
@@ -9609,14 +9681,6 @@
             "index": "https://download.pytorch.org/whl/cu130",
             "packages": [
               {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
-              {
                 "name": "attrs",
                 "version": "26.1.0",
                 "sha256": [
@@ -9636,6 +9700,14 @@
                 "version": "2.1.1",
                 "sha256": [
                   "83e9a75d1911279afd89352c68b45348559d1fc0506b054b346651b5e7fee29f"
+                ]
+              },
+              {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
                 ]
               },
               {
@@ -9703,6 +9775,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -9791,6 +9870,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -10273,16 +10360,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -10387,6 +10489,20 @@
                 "sha256": [
                   "439217116152244369caf3d9f1caf2f9fe29b03bd79e88d2928c8e718c95d680",
                   "b3346e0e6f79180833aebaac088ae926340586cf6d7d991b9eb125b65f72313a"
+                ]
+              },
+              {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
                 ]
               },
               {
@@ -11240,14 +11356,6 @@
             "index": "https://download.pytorch.org/whl/cpu",
             "packages": [
               {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
-              {
                 "name": "attrs",
                 "version": "26.1.0",
                 "sha256": [
@@ -11270,6 +11378,14 @@
                 ]
               },
               {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
+                ]
+              },
+              {
                 "name": "einops",
                 "version": "0.7.0",
                 "sha256": [
@@ -11283,6 +11399,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -11371,6 +11494,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -11720,16 +11851,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -11834,6 +11980,20 @@
                 "sha256": [
                   "439217116152244369caf3d9f1caf2f9fe29b03bd79e88d2928c8e718c95d680",
                   "b3346e0e6f79180833aebaac088ae926340586cf6d7d991b9eb125b65f72313a"
+                ]
+              },
+              {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
                 ]
               },
               {
@@ -12653,14 +12813,6 @@
             "index": "https://download.pytorch.org/whl/cu126",
             "packages": [
               {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
-              {
                 "name": "attrs",
                 "version": "26.1.0",
                 "sha256": [
@@ -12690,6 +12842,14 @@
                 ]
               },
               {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
+                ]
+              },
+              {
                 "name": "einops",
                 "version": "0.7.0",
                 "sha256": [
@@ -12703,6 +12863,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -12791,6 +12958,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -13140,16 +13315,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -13257,6 +13447,20 @@
                 ]
               },
               {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
+                ]
+              },
+              {
                 "name": "psutil",
                 "version": "7.2.2",
                 "sha256": [
@@ -13289,6 +13493,14 @@
                 "sha256": [
                   "656e16f07c941b8792c8cd341b49791e74d1949ceae4d8c45fb4e10d3c6e7d77",
                   "6ad3f787f90d7720b60e9734c33588cb30f98a66abf7bd772fa499d3a32b466a"
+                ]
+              },
+              {
+                "name": "pyreadline3",
+                "version": "3.5.6",
+                "sha256": [
+                  "61e53218b99656091ddb077df9e71f25850e72e030b6183b39c9b7e6e4f4a9bf",
+                  "8449b734232e42a5dcd74048e39b60db2839a4c38cf3ae2bf7707d58b5389c0d"
                 ]
               },
               {
@@ -14085,14 +14297,6 @@
             "index": "https://download.pytorch.org/whl/cu130",
             "packages": [
               {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
-              {
                 "name": "attrs",
                 "version": "26.1.0",
                 "sha256": [
@@ -14122,6 +14326,14 @@
                 ]
               },
               {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
+                ]
+              },
+              {
                 "name": "einops",
                 "version": "0.7.0",
                 "sha256": [
@@ -14135,6 +14347,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -14223,6 +14442,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -14572,16 +14799,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -14689,6 +14931,20 @@
                 ]
               },
               {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
+                ]
+              },
+              {
                 "name": "psutil",
                 "version": "7.2.2",
                 "sha256": [
@@ -14721,6 +14977,14 @@
                 "sha256": [
                   "656e16f07c941b8792c8cd341b49791e74d1949ceae4d8c45fb4e10d3c6e7d77",
                   "6ad3f787f90d7720b60e9734c33588cb30f98a66abf7bd772fa499d3a32b466a"
+                ]
+              },
+              {
+                "name": "pyreadline3",
+                "version": "3.5.6",
+                "sha256": [
+                  "61e53218b99656091ddb077df9e71f25850e72e030b6183b39c9b7e6e4f4a9bf",
+                  "8449b734232e42a5dcd74048e39b60db2839a4c38cf3ae2bf7707d58b5389c0d"
                 ]
               },
               {
@@ -15517,14 +15781,6 @@
             "index": "https://download.pytorch.org/whl/cpu",
             "packages": [
               {
-                "name": "accelerate",
-                "version": "0.32.1",
-                "sha256": [
-                  "3999acff0237cd0d4f9fd98b42d5a3163544777b53fc4f1eec886b77e992d177",
-                  "71fcf4be00872194071de561634268b71417d7f5b16b178e2fa76b6f117c52b0"
-                ]
-              },
-              {
                 "name": "attrs",
                 "version": "26.1.0",
                 "sha256": [
@@ -15554,6 +15810,14 @@
                 ]
               },
               {
+                "name": "coloredlogs",
+                "version": "15.0.1",
+                "sha256": [
+                  "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+                  "7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0"
+                ]
+              },
+              {
                 "name": "einops",
                 "version": "0.7.0",
                 "sha256": [
@@ -15567,6 +15831,13 @@
                 "sha256": [
                   "2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1",
                   "ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d"
+                ]
+              },
+              {
+                "name": "flatbuffers",
+                "version": "25.12.19",
+                "sha256": [
+                  "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4"
                 ]
               },
               {
@@ -15655,6 +15926,14 @@
                 "sha256": [
                   "40439632b211311f788964602bf8b0d9d6b7a2314fba4e8d67b2ce3ecea0e3fd",
                   "545eb3665f6ac587add946e73984148f2ea5c7877eac2e845549730570c1933a"
+                ]
+              },
+              {
+                "name": "humanfriendly",
+                "version": "10.0",
+                "sha256": [
+                  "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+                  "6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc"
                 ]
               },
               {
@@ -16004,16 +16283,31 @@
                 ]
               },
               {
-                "name": "opencv-python",
-                "version": "4.11.0.86",
+                "name": "onnxruntime",
+                "version": "1.23.2",
                 "sha256": [
-                  "03d60ccae62304860d232272e4a4fda93c39d595780cb40b161b310244b736a4",
-                  "085ad9b77c18853ea66283e98affefe2de8cc4c1f43eda4c100cf9b2721142ec",
-                  "1b92ae2c8852208817e6776ba1ea0d6b1e0a1b5431e971a2a0ddd2a8cc398202",
-                  "432f67c223f1dc2824f5e73cdfcd9db0efc8710647d4e813012195dc9122a52a",
-                  "6b02611523803495003bd87362db3e1d2a0454a6a63025dc6658a9830570aa0d",
-                  "810549cb2a4aedaa84ad9a1c92fbfdfc14090e2749cedf2c1589ad8359aa169b",
-                  "9d05ef13d23fe97f575153558653e2d6e87103995d54e6a35db3f282fe1f9c66"
+                  "0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc",
+                  "0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77",
+                  "162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95",
+                  "1f9cc0a55349c584f083c1c076e611a7c35d5b867d5d6e6d6c823bf821978088",
+                  "218295a8acae83905f6f1aed8cacb8e3eb3bd7513a13fe4ba3b2664a19fc4a6b",
+                  "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+                  "2ff531ad8496281b4297f32b83b01cdd719617e2351ffe0dba5684fb283afa1f",
+                  "45d127d6e1e9b99d1ebeae9bcd8f98617a812f53f46699eafeb976275744826b",
+                  "4ca88747e708e5c67337b0f65eed4b7d0dd70d22ac332038c9fc4635760018f7",
+                  "6f91d2c9b0965e86827a5ba01531d5b669770b01775b23199565d6c1f136616c",
+                  "76ff670550dc23e58ea9bc53b5149b99a44e63b34b524f7b8547469aaa0dcb8c",
+                  "87d8b6eaf0fbeb6835a60a4265fde7a3b60157cf1b2764773ac47237b4d48612",
+                  "8bace4e0d46480fbeeb7bbe1ffe1f080e6663a42d1086ff95c1551f2d39e7872",
+                  "8f7d1fe034090a1e371b7f3ca9d3ccae2fabae8c1d8844fb7371d1ea38e8e8d2",
+                  "902c756d8b633ce0dedd889b7c08459433fbcf35e9c38d1c03ddc020f0648c6e",
+                  "9d2385e774f46ac38f02b3a91a91e30263d41b2f1f4f26ae34805b2a9ddef466",
+                  "a7730122afe186a784660f6ec5807138bf9d792fa1df76556b27307ea9ebcbe3",
+                  "b28740f4ecef1738ea8f807461dd541b8287d5650b5be33bca7b474e3cbd1f36",
+                  "b8f029a6b98d3cf5be564d52802bb50a8489ab73409fa9db0bf583eabb7c2321",
+                  "bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6",
+                  "da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e",
+                  "e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145"
                 ]
               },
               {
@@ -16121,6 +16415,20 @@
                 ]
               },
               {
+                "name": "protobuf",
+                "version": "7.36.2",
+                "sha256": [
+                  "497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb",
+                  "89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2",
+                  "912c1221170e16c08d1f086762f563dd61ff83c18b5fa6652952dfaded66f728",
+                  "a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353",
+                  "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+                  "cbc70b17ee27e28894c7fee8bb04be1abead49e936bc70eb60052531eee2079e",
+                  "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+                  "f4fee11ec330d238b34a05c9b675f693c20415d1c5bd7d5320cc2f8a798eb9cf"
+                ]
+              },
+              {
                 "name": "psutil",
                 "version": "7.2.2",
                 "sha256": [
@@ -16153,6 +16461,14 @@
                 "sha256": [
                   "656e16f07c941b8792c8cd341b49791e74d1949ceae4d8c45fb4e10d3c6e7d77",
                   "6ad3f787f90d7720b60e9734c33588cb30f98a66abf7bd772fa499d3a32b466a"
+                ]
+              },
+              {
+                "name": "pyreadline3",
+                "version": "3.5.6",
+                "sha256": [
+                  "61e53218b99656091ddb077df9e71f25850e72e030b6183b39c9b7e6e4f4a9bf",
+                  "8449b734232e42a5dcd74048e39b60db2839a4c38cf3ae2bf7707d58b5389c0d"
                 ]
               },
               {

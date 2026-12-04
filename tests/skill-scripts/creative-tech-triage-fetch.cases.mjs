@@ -872,6 +872,12 @@ function pythonFetchStack(override = {}) {
       index: 'https://download.pytorch.org/whl/cu126',
       packages: [{ name: 'example', version: '1.0', sha256: [hash] }],
     },
+    // Without a CUDA toolkit on the sheet, the optional-CUDA build falls to this processor-only lock.
+    'linux-x86_64-cpu': {
+      python: '3.10',
+      index: 'https://download.pytorch.org/whl/cpu',
+      packages: [{ name: 'example', version: '1.0', sha256: [hash] }],
+    },
   };
   const entry = {
     id: '3d.a.triposr', option: 'A', label: 'TripoSR', tasks: ['3d-realistic'], maker: 'stabilityai/TripoSR',
