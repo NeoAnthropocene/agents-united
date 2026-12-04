@@ -13,8 +13,11 @@
  *   a processor alone:         never tried; the class "too slow for generated video" (the reason `too-slow`).
  */
 import {
-  ALLOWED_OWNERS, FAST_MODE_EXCEPTION, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes, safeRelative,
+  ALLOWED_OWNERS, FAST_MODE_EXCEPTION, GIB, GPU_BACKENDS, HEX40, buildBytes, deviceOptions, isAllowedPrecision, isCount, isObject, isText, isValidDate, newFileBytes, orderedPackages, packageBytes, safeRelative,
 } from './lib.mjs';
+
+/** A Hugging Face or GitHub repository name: owner/name, one slash. */
+const OWNER_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
 export const TOO_SLOW_REASON = 'too-slow';
@@ -117,27 +120,32 @@ const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
  * Validate the video fields of an option A entry (`fit`, `jobs`, the files of each package); pushes error texts through `bad`.
  * An entry is a video entry when it names `fit` or `jobs` or serves a video need.
  */
+function validateVideoJobs(entry, bad) {
+  if (!Array.isArray(entry.jobs) || entry.jobs.length === 0) {
+    bad(`entry ${entry.id}: jobs must be a non-empty list`);
+    return;
+  }
+  for (const job of entry.jobs) {
+    if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
+    if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
+    if (!isCount(job.fps) || job.fps < 1) bad(`entry ${entry.id}: ${job.clip}: fps must be a positive whole number (the maker's sample_fps, passed as --fps)`);
+    if (job.makerSize !== undefined && job.makerSize !== false) bad(`entry ${entry.id}: ${job.clip}: makerSize must be false when present`);
+    if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
+      bad(`entry ${entry.id}: ${job.clip}: activationGiB must be a positive number`);
+    }
+  }
+}
+
 export function validateVideoEntry(entry, bad) {
   const ltx = isLtxSdcpp(entry);
-  if (ltx || entry.runtime === 'comfyui') validateLtxAccess(entry, bad);
+  if (ltx || entry.fit === 'comfy-int8') validateLtxAccess(entry, bad);
   if (entry.fit === 'mlx-peak') return validateMlxVideo(entry, bad);
-  if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8') return validateComfyVideo(entry, bad);
+  if (entry.runtime === 'comfyui' || entry.fit === 'comfy-int8' || entry.fit === 'comfy-offload') return validateComfyVideo(entry, bad);
   if (ltx && entry.encoderConversion === undefined) bad(`entry ${entry.id}: LTX stable-diffusion.cpp requires an encoderConversion block`);
   const video = entry.fit !== undefined || entry.jobs !== undefined || (Array.isArray(entry.tasks) && entry.tasks.some(t => VIDEO_TASKS.includes(t)));
   if (!video) return;
   if (entry.fit !== 'largest-component') bad(`entry ${entry.id}: fit must be largest-component`);
-  if (!Array.isArray(entry.jobs) || entry.jobs.length === 0) bad(`entry ${entry.id}: jobs must be a non-empty list`);
-  else {
-    for (const job of entry.jobs) {
-      if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
-      if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
-      if (!isCount(job.fps) || job.fps < 1) bad(`entry ${entry.id}: ${job.clip}: fps must be a positive whole number (the maker's sample_fps, passed as --fps)`);
-      if (job.makerSize !== undefined && job.makerSize !== false) bad(`entry ${entry.id}: ${job.clip}: makerSize must be false when present`);
-      if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
-        bad(`entry ${entry.id}: ${job.clip}: activationGiB must be a positive number`);
-      }
-    }
-  }
+  validateVideoJobs(entry, bad);
   if (!Array.isArray(entry.packages)) return;
   const packages = entry.packages.filter(p => isObject(p) && Array.isArray(p.files));
   const count = (pkg, slot) => pkg.files.filter(f => isObject(f) && f.slot === slot).length;
@@ -153,6 +161,7 @@ export function validateVideoEntry(entry, bad) {
     for (const slot of ltx ? ['llm', 'vae', 'audio_vae'] : ['t5xxl', 'vae']) {
       if (count(pkg, slot) === 0) bad(`entry ${entry.id}: package ${pkg.id} needs exactly one ${slot} file`);
     }
+    if (count(pkg, 'text_encoder') > 0) bad(`entry ${entry.id}: package ${pkg.id}: the text_encoder slot is for ComfyUI entries only (stable-diffusion.cpp loads the encoder as t5xxl or llm)`);
     for (const f of pkg.files) {
       if (!isObject(f)) continue;
       const repo = String(f.repo);
@@ -206,15 +215,19 @@ function pickComfyVideo(machine, entry, { packageId = null, usedDiskBytes = 0, f
   const pkg = entry.packages.find(p => packageId === null || p.id === packageId);
   if (!pkg) return no('missing package');
   const downloadBytes = packageBytes(pkg);
-  if (offload && !Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
-  if (offload && downloadBytes / GIB * h.offloadFileMultiplier + h.offloadReserveGiB > machine.memoryGiB) return no('memory');
+  // comfy-offload: the recommendation is ours and the files do not fit a card of that size, so system memory is checked on every card.
+  const ramRule = offload || entry.fit === 'comfy-offload';
+  if (ramRule && !Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  if (ramRule && downloadBytes / GIB * h.offloadFileMultiplier + h.offloadReserveGiB > machine.memoryGiB) return no('memory');
   const addedFileBytes = newFileBytes(pkg, filesCounted);
   const diskNeedBytes = addedFileBytes * 1.2;
   if (Number.isFinite(machine.freeDiskGiB) && usedDiskBytes + diskNeedBytes > machine.freeDiskGiB * GIB) return no('disk');
+  const job = entry.fit === 'comfy-offload' && Array.isArray(entry.jobs) ? entry.jobs[0] : null;
   return {
     verdict: offload ? 'fits-offload' : 'fits', device: 'cuda', pkg, build: null,
     needGiB: offload ? h.minimumVramGiB : h.recommendedVramGiB, availableGiB, addedFileBytes, downloadBytes, diskNeedBytes,
     notes: [`NVIDIA fit and download budget are heuristics, unverified. Fit source (read ${h.readOn}): ${h.source}`],
+    ...(job ? { clip: job.clip, frames: job.frames, fps: job.fps } : {}),
   };
 }
 
@@ -236,27 +249,50 @@ function validateLtxAccess(entry, bad) {
 function validateComfyVideo(entry, bad) {
   const problem = msg => bad(`entry ${entry.id}: ${msg}`);
   const h = entry.fitHeuristic;
+  const offload = entry.fit === 'comfy-offload';
   if (!isObject(h) || ![h.minimumVramGiB, h.recommendedVramGiB, h.offloadFileMultiplier, h.offloadReserveGiB]
-    .every(v => Number.isFinite(v) && v > 0) || h.minimumVramGiB > h.recommendedVramGiB || !isText(h.source) || !h.source.startsWith('https://') || !isValidDate(h.readOn)) {
+    .every(v => Number.isFinite(v) && v > 0) || h.minimumVramGiB > h.recommendedVramGiB || !isText(h.source) || !h.source.startsWith('https://') || !isValidDate(h.readOn)
+    || (offload && (!isText(h.minimumSource) || !h.minimumSource.startsWith('https://')))) {
     problem('the ComfyUI fit needs sourced thresholds and offload allowances');
   }
-  if (entry.fit !== 'comfy-int8' || entry.runtime !== 'comfyui') problem('comfy-int8 requires the ComfyUI runtime');
+  if ((entry.fit !== 'comfy-int8' && !offload) || entry.runtime !== 'comfyui') problem('ComfyUI video fit requires fit comfy-int8 or comfy-offload with the ComfyUI runtime');
   if (!isText(entry.evidence?.status) || !entry.evidence?.source?.startsWith?.('https://') || !isValidDate(entry.evidence?.readOn)) {
     problem('the download budget needs a dated listing and its evidence');
   }
-  if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
+  if (offload) {
+    validateVideoJobs(entry, bad);
+    const w = entry.workflow;
+    if (!HEX40.test(w?.revision ?? '') || !Array.isArray(w?.customNodes) || w.customNodes.length !== 0 || !OWNER_NAME.test(String(w?.repo ?? ''))
+      || !Array.isArray(w?.templates) || w.templates.length === 0 || !w.templates.every(p => isText(p) && safeRelative(p) && p.endsWith('.json'))) {
+      problem('requires a pinned workflow revision and an empty customNodes array');
+    }
+  } else if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
     || entry.workflow.customNodes.some(n => !isText(n?.name) || !isText(n?.owner) || !HEX40.test(n?.revision ?? '') || !isText(n?.licence)))) {
     problem('hold this workflow until it and all required custom node packs are pinned and licensed');
   }
+  const requiredSlots = offload ? ['diffusion_model', 'text_encoder', 'vae'] : ['diffusion_model', 'llm', 'vae', 'audio_vae', 'upscaler'];
   for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
     if (!Array.isArray(pkg?.files)) continue;
-    const requiredSlots = ['diffusion_model', 'llm', 'vae', 'audio_vae', 'upscaler'];
-    if (pkg.files.length !== requiredSlots.length) problem('pin only the five files needed for the two-stage workflow');
+    if (pkg.files.length !== requiredSlots.length) {
+      problem(offload ? 'pin only the diffusion_model, text_encoder and vae files' : 'pin only the five files needed for the two-stage workflow');
+    }
     for (const slot of requiredSlots) {
       if (pkg.files.filter(f => f?.slot === slot).length !== 1) problem(`needs exactly one ${slot} file`);
     }
-    if (pkg.precision !== 'int8-convrot' || pkg.files.some(f => f?.repo !== entry.maker || f.gated !== entry.makerGated || !HEX40.test(f?.revision ?? '')
-      || !f?.path?.endsWith?.('.safetensors'))) problem('requires maker safetensors pinned at a full commit');
+    if (offload) {
+      if (!isAllowedPrecision(entry, pkg)) problem(`package ${pkg.id}: comfy-offload package precision must be f16, bf16 or a GGUF rank (int8-convrot is for comfy-int8)`);
+      for (const f of pkg.files) {
+        const repo = String(f?.repo ?? '');
+        const allowed = OWNER_NAME.test(repo) && (repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]));
+        if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source (owner/name)`);
+        if (!HEX40.test(String(f?.revision ?? ''))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit`);
+        if (!f?.path?.endsWith?.('.safetensors')) problem(`${f?.path ?? 'file'} must end in .safetensors`);
+        if (f?.gated !== false) problem(`${f?.path ?? 'file'} must set gated: false`);
+      }
+    } else if (pkg.precision !== 'int8-convrot' || pkg.files.some(f => f?.repo !== entry.maker || f.gated !== entry.makerGated || !HEX40.test(f?.revision ?? '')
+      || !f?.path?.endsWith?.('.safetensors'))) {
+      problem('requires maker safetensors pinned at a full commit');
+    }
   }
 }
 

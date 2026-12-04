@@ -12,6 +12,19 @@ The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/v
 
 Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the MiniMax family are not in this stack.
 
+## Wan 2.2 TI2V-5B in ComfyUI (8 GB and up)
+
+Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`.
+
+> "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading." — [Comfy-Org Wan 2.2 tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2) (read 2026-12-03)
+
+- **Fit.** The minimum is 8 GiB of NVIDIA memory, from the sentence above. The 16 GiB recommendation is ours, not sourced. System memory must hold the three files × 1.1 + 4 GiB, about 22.6 GiB, on every card: the files total 16.90 GiB, more than a 16 GB card holds. So 32 GB machines qualify, and 16 GB machines keep today's result.
+- **When it is the default way.**
+  - With ComfyUI found, it is the default wherever stable-diffusion.cpp would pick the same 5B, a later entry or nothing. A card that fits Wan 2.2 A14B (24 GB) keeps the A14B.
+  - Without ComfyUI, it is the default only where stable-diffusion.cpp would run the 5B below the maker's size (8 GB cards). Then the ComfyUI install step is shown, and stable-diffusion.cpp at 832x480 is the "Route without an install". A 12 GB card without ComfyUI keeps stable-diffusion.cpp at the maker's size.
+- **Version floor.** The template's nodes are stamped with ComfyUI 0.3.45. That is recorded as the floor; no older core was checked.
+- **Status:** **not yet tested by us**; no pilot has run. Option A still carries the mark here, by the maintainer's ruling of 2026-12-04.
+
 ## LTX-2.5 (ComfyUI)
 
 For `video-with-audio`, use the pinned native Text-to-Video or Image-to-Video template with prompt enhancement off. Both graphs use ComfyUI core nodes and built-in Markdown notes. No custom node pack is required. Register the project's `media/models/video` as an extra model path after approval. Keep the generated soundtrack as source material for the Sound Designer. [Maker's integration guide](https://docs.ltx.io/open-source-model/integration-tools/comfy-ui) and [pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates), read 2026-12-01.

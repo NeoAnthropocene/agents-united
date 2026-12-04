@@ -190,13 +190,18 @@
     },
     {
       "runtime": "comfyui",
-      "when": "comfyui-found"
+      "when": "comfyui-preferred"
     },
     {
       "runtime": "stable-diffusion-cpp",
       "alternativeLabels": {
         "video-with-audio": "Alternative for synced audio",
-        "text-to-video": "Slower option with stable-diffusion.cpp"
+        "text-to-video": "Slower option with stable-diffusion.cpp",
+        "image-to-video": "Slower option with stable-diffusion.cpp"
+      },
+      "alternativeLabelsWhenInstall": {
+        "text-to-video": "Route without an install: stable-diffusion.cpp",
+        "image-to-video": "Route without an install: stable-diffusion.cpp"
       }
     }
   ],
@@ -1578,6 +1583,110 @@
         "status": "sizes and SHA-256 from the maintainer's signed-in listing of the gated repository, read 2026-12-01 at revision 69ecadd4...; not downloaded, not verified against the bytes",
         "source": "https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442",
         "readOn": "2026-12-01"
+      }
+    },
+    {
+      "id": "video.a.wan22-ti2v-5b.comfy",
+      "option": "A",
+      "label": "Wan 2.2 TI2V-5B in ComfyUI (text and image to video)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "runtime": "comfyui",
+      "maker": "Wan-AI/Wan2.2-TI2V-5B",
+      "status": "candidate",
+      "needsSignIn": false,
+      "untested": true,
+      "markedWhileUntested": true,
+      "fitNote": "Not yet tested by us: the 8 GB fit rests on Comfy-Org's statement for ComfyUI's native offloading; no pilot has run.",
+      "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
+      "sameModelAs": "video.a.wan22-ti2v-5b",
+      "installWhen": "below-maker-size",
+      "fit": "comfy-offload",
+      "jobs": [
+        {
+          "clip": "1280×704, about 5 s",
+          "frames": 121,
+          "fps": 24,
+          "activationGiB": 5
+        }
+      ],
+      "fitHeuristic": {
+        "minimumVramGiB": 8,
+        "minimumSource": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+        "minimumQuote": "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading.",
+        "recommendedVramGiB": 16,
+        "recommendedNote": "Ours, not sourced: from this size the card has headroom; system memory is still checked on every card, because the three files total 16.90 GiB.",
+        "offloadFileMultiplier": 1.1,
+        "offloadReserveGiB": 4,
+        "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+        "readOn": "2026-12-03"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "e7cd011d4ded3411c2f481200544f0be6fdc962e",
+        "templates": [
+          "templates/video_wan2_2_5B_ti2v.json"
+        ],
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
+        "readOn": "2026-12-03",
+        "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Every node in the pinned graph is comfy-core."
+      },
+      "minComfyui": ">=0.3.45",
+      "minComfyuiReason": "the pinned template's core nodes are stamped with ComfyUI 0.3.45; no older core was checked",
+      "packages": [
+        {
+          "id": "wan22_ti2v_5b_comfy_fp16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+              "bytes": 9999658848,
+              "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.1",
+              "revision": "d6258323e18f14c60d37899da97ca555f3118259",
+              "path": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "bytes": 6735906897,
+              "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68",
+              "gated": false,
+              "slot": "text_encoder"
+            },
+            {
+              "repo": "Comfy-Org/Wan-2.2",
+              "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+              "path": "split_files/vae/wan2.2_vae.safetensors",
+              "bytes": 1409400960,
+              "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-03; not downloaded",
+        "source": "https://huggingface.co/api/models/Comfy-Org/Wan-2.2/tree/5df3a4a3ed0628002308022198249dbbbd045d09?recursive=true",
+        "readOn": "2026-12-03"
       }
     },
     {
