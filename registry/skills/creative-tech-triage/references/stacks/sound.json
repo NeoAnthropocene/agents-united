@@ -20,7 +20,13 @@
           "backend": "cpu",
           "asset": "audio-v0.9.6-bin-windows-x64-cpu.zip",
           "bytes": 35341052,
-          "sha256": "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7"
+          "sha256": "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "e75225bca23e271ca179ae2f3c690968a8bbfa3cb06a3720a4b0de96a48aa638",
+            "members": 322,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -32,11 +38,23 @@
           "companion": {
             "asset": "audio-v0.9.6-cudart-windows-x64-cuda13.3.zip",
             "bytes": 575457454,
-            "sha256": "79cb17e005b0f614b2938dc3294c98e80ee9aafd696492ccefb0247faef4aac2"
+            "sha256": "79cb17e005b0f614b2938dc3294c98e80ee9aafd696492ccefb0247faef4aac2",
+            "listing": {
+              "schema": "creative-tech-triage-listing/1",
+              "sha256": "8fc93349ea419ce373dbb8bcb39c896dcd92e9633d2ef4691549bb8d61f928dd",
+              "members": 4,
+              "links": 0
+            }
           },
           "asset": "audio-v0.9.6-bin-windows-x64-cuda13.3.zip",
           "bytes": 282519671,
-          "sha256": "05e3f7ac7753992e57caeeb223af45669a85e4cd56a539f16453cdb3e78ef494"
+          "sha256": "05e3f7ac7753992e57caeeb223af45669a85e4cd56a539f16453cdb3e78ef494",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "7715948f5766d0f0636238376523c87ae6aa9e21705de937969346ecd975cc0b",
+            "members": 333,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -47,11 +65,23 @@
           "companion": {
             "asset": "audio-v0.9.6-cudart-windows-x64-cuda12.4.zip",
             "bytes": 607273675,
-            "sha256": "283fbf6927021b8e73cd22e6c3c300c2d12adb66361bc1d392401e1ca2759297"
+            "sha256": "283fbf6927021b8e73cd22e6c3c300c2d12adb66361bc1d392401e1ca2759297",
+            "listing": {
+              "schema": "creative-tech-triage-listing/1",
+              "sha256": "f9648302b7fc164f5b20d6b324ecbc78cc7f80688de938a2eb23ee7eb7da1d66",
+              "members": 4,
+              "links": 0
+            }
           },
           "asset": "audio-v0.9.6-bin-windows-x64-cuda12.4.zip",
           "bytes": 471249296,
-          "sha256": "ff7783e29b02e9006fa4304b9cdeffa030cd5a184998090f769f0a1d221b2698"
+          "sha256": "ff7783e29b02e9006fa4304b9cdeffa030cd5a184998090f769f0a1d221b2698",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "f83aec798e3b4e4ecbea16eccae3f9fdee5ea1cbc3df0452122febcc2579a05c",
+            "members": 333,
+            "links": 0
+          }
         },
         {
           "os": "windows",
@@ -59,7 +89,13 @@
           "backend": "vulkan",
           "asset": "audio-v0.9.6-bin-windows-x64-vulkan.zip",
           "bytes": 87148788,
-          "sha256": "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa"
+          "sha256": "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "323b4587ef1c01e6f4677007dd9a814f2fc31fdefc3eb6731ae59d9ed4938959",
+            "members": 322,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -67,7 +103,13 @@
           "backend": "cpu",
           "asset": "audio-v0.9.6-bin-ubuntu-x64-cpu.tar.gz",
           "bytes": 70024372,
-          "sha256": "18f6f745c006eaaca3bbe6955ec2de4964bf29a25fab409c46b23616c65a652a"
+          "sha256": "18f6f745c006eaaca3bbe6955ec2de4964bf29a25fab409c46b23616c65a652a",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "96092a88aecabedbf79cb516aef4bc565a57d003eb7f5508921df3c4bd39dda4",
+            "members": 314,
+            "links": 0
+          }
         },
         {
           "os": "linux",
@@ -75,7 +117,13 @@
           "backend": "vulkan",
           "asset": "audio-v0.9.6-bin-ubuntu-x64-vulkan.tar.gz",
           "bytes": 122264103,
-          "sha256": "23cdb1b4466d65d6f03f105c9d84694c6a1616d4788592b3bf64fef1bd003d70"
+          "sha256": "23cdb1b4466d65d6f03f105c9d84694c6a1616d4788592b3bf64fef1bd003d70",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "a27d644660948f1fb4eaa1950a5b96319b30b3c0c4838f5e615ec4e93041ab41",
+            "members": 314,
+            "links": 0
+          }
         },
         {
           "os": "macos",
@@ -83,7 +131,13 @@
           "backend": "metal",
           "asset": "audio-v0.9.6-bin-macos-arm64-metal.tar.gz",
           "bytes": 40423741,
-          "sha256": "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0"
+          "sha256": "11848bf10d1142f18ec852051ff8dcd90c12b65b95e6f902b487bae565e3dfe0",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "c0ff8cd0b40a2faae620ec929722bc92904a3a6b2501bdaafec0a42cf214d889",
+            "members": 314,
+            "links": 0
+          }
         },
         {
           "os": "macos",
@@ -91,7 +145,13 @@
           "backend": "metal",
           "asset": "audio-v0.9.6-bin-macos-x64-metal.tar.gz",
           "bytes": 43083262,
-          "sha256": "a3e082a554a0e2752aabb610dcd30971a4bd1145d5db1e6e41b9f03e26f58c82"
+          "sha256": "a3e082a554a0e2752aabb610dcd30971a4bd1145d5db1e6e41b9f03e26f58c82",
+          "listing": {
+            "schema": "creative-tech-triage-listing/1",
+            "sha256": "26d16bcfc69f70be97c603e3a28307b2cfe2470a8d027981e9deee33db696cf5",
+            "members": 314,
+            "links": 0
+          }
         }
       ]
     }
