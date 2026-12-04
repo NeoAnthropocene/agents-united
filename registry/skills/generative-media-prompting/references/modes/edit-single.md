@@ -1,7 +1,7 @@
 # Single-reference edit (`edit-single`)
 
 Use when: editing one input image by instruction (changing an object, attribute, text, background or style) without a mask.
-Cards that support it: [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image-edit](../models/qwen-image-edit.md), [qwen-image-21](../models/qwen-image-21.md).
+Cards that support it: [flux2-klein-4b](../models/flux2-klein-4b.md), [qwen-image-edit](../models/qwen-image-edit.md), [qwen-image-21](../models/qwen-image-21.md), [llada-image](../models/llada-image.md).
 Related: [qwen-image-layered](../models/qwen-image-layered.md) decomposes a given image into layers; it is not this mode's task.
 
 ## How to phrase it
