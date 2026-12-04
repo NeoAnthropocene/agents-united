@@ -9,7 +9,7 @@ LLaDA-Image is a unified text-to-image and instruction-guided editing family usi
 
 ## Prompt
 
-Pass a plain natural-language scene description or edit instruction in `-p`: `docs/models/llada_image.md` notes that prompt templating is handled automatically by the runtime. Expand brief requests into concrete scene details or clear edit targets before running (see `../expand-prompt.md`), and put exact words to render in quotes. The maker documents Chinese and English text rendering; use English by default under the Skill's language rule. [S1] [S4] [S5]
+Pass a plain natural-language scene description or edit instruction in `-p`: `docs/models/llada_image.md` notes that prompt templating is handled automatically by the runtime. Expand brief requests into concrete scene details or clear edit targets before running (see `../expand-prompt.md`). The maker card is tagged English and Chinese and reports benchmark scores in both; use English by default under the Skill's language rule. [S1] [S4] [S5]
 
 ## Negative prompt
 
@@ -28,7 +28,7 @@ LLaDA-Image-Turbo is the Twin-DMD distilled variant for fast generation and edit
 
 ## Styles
 
-- Strong (maker claim): photorealistic scenes with natural lighting, lifelike details and coherent compositions; Chinese and English text rendering and creative poster generation across diverse visual styles; instruction-guided editing with content preservation. [S4] [S5]
+- Strong (maker claim): photorealistic scenes with natural lighting, lifelike details and coherent compositions; high-quality text rendering and creative poster generation across diverse visual styles; instruction-guided editing with content preservation. [S4] [S5]
 - Weak: not listed by the maker. [S4] [S5]
 
 ## Failures and fixes

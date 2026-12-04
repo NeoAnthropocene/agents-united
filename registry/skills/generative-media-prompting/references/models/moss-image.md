@@ -73,7 +73,7 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 - [S1] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/moss_image.md, MIT, read 2026-12-04
 - [S2] tests/fixtures/sdcpp-recipes/master-1117-0d71f96/moss-image-base.json (copied from https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/moss-image-base.json), MIT, read 2026-12-04
 - [S3] tests/fixtures/sdcpp-recipes/master-1117-0d71f96/moss-image-sft.json (copied from https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/moss-image-sft.json), MIT, read 2026-12-04
-- [S4] https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/raw/85975793d8b3d432f1b6e827f352abaa4c2a4c0d3/README.md, Apache-2.0, read 2026-12-04
+- [S4] https://huggingface.co/OpenMOSS-Team/MOSS-Image-Base/raw/85975793d8b3d432f1b6e27f352abaa4c2a4c0d3/README.md, Apache-2.0, read 2026-12-04
 - [S5] https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/raw/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/README.md, Apache-2.0, read 2026-12-04
 - [S6] https://raw.githubusercontent.com/OpenMOSS/MOSS-Image/a8b4ca1e2b4b6e863fb9ba054addf084fa5a4484/USERGUIDE.md, Apache-2.0, read 2026-12-04
 - [S7] https://docs.comfy.org/tutorials/image/moss-image/moss-image, Comfy-Org docs, read 2026-12-04
