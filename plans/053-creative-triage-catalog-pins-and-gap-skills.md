@@ -613,7 +613,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Reviews:** Codex GPT-6.2, read-only, found 4 high, 3 medium and 3 low; all were fixed. Then Gemini 4 Neon on Antigravity, read-only, cross-host from the builder and Codex, reviewed the fix batch: 0 high, 3 medium, 2 low. Fixed: the fit-note check now needs whole package names and whole versions in the same clause; the processor fall-back is fitted against, and counted in, the disk other entries take; the torchmcubes tested-pins row records the README read; every CMake build must declare optional CUDA kernels or a required toolkit; the cases that the toolkit rule had bent were straightened and fetch-level cases added.
   - **Unverified:** nothing was installed, built or run. Pilots still needed are listed in `references/3d.md`.
 
-- **2026-12-04. Low-VRAM video pilots: ComfyUI fits 8 GB with a tiled decode, stable-diffusion.cpp does not hold its cap (Team LOWVRAM).** Base: `dev` at `030dc85b` (#327 merged).
+- **2026-12-04. Low-VRAM video pilots: with a tiled decode ComfyUI stays within the runner mark, but stable-diffusion.cpp does not hold its cap (Team LOWVRAM).** Base: `dev` at `030dc85b` (#327 merged).
   - **Evidence label for every figure here:** measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card.
   - **How the runs were done:**
     - One machine: an RTX 4080 SUPER (16,375 MiB) with 1.3 GiB of desktop use at idle.
@@ -636,11 +636,11 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - **Run 5** (run 4 plus `--disable-pinned-memory`, as a control): passed mark 2, with the runner at 6.53 GiB and the whole card 6.83 GiB above idle.
       - Shared memory stayed flat at 330 MiB, against 52 MiB at idle.
       - Step speed was unchanged at 10.45 s/it, and the clip was byte-identical to run 4's.
-      - So the shared rise in the other runs was pinned host memory, not a spill. The flat 278 MiB left is still growth by the mark's wording.
+      - Comparing runs 4 and 5 puts most of run 4's shared-memory rise down to pinned host buffers, not a spill. The other runs' rises have the same shape, but no control run was made for them. The flat 278 MiB left over is unexplained, and it is still growth by the mark's wording.
   - **Verdict for ComfyUI:** the 8 GB entry decodes with `VAEDecodeTiled` (tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8) in place of the template's `VAEDecode`. The change is in the entry's workflow text and in `references/video.md`, with a case.
     - The entry stays untested and keeps its mark, by the maintainer's ruling.
     - `--vram-headroom` was only the stand-in cap and `--disable-pinned-memory` only a control; neither is given to users.
-    - For about one second at the hand-off from the text encoder, the whole card stood about 130 to 150 MiB above 8,192 MiB in total. What a real 8 GB card does there is not verified.
+    - For about one second, at the hand-off from the text encoder, the whole card stood at 8,320 and 8,336 MiB in total, 128 and 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use. What a real 8 GB card does there is not verified.
   - **stable-diffusion.cpp, Pilot B:** f16 rung at the maker's size, segmented, with `--offload-to-cpu --max-vram 6 --vae-tiling --temporal-tiling`, at the pin `0d71f963`.
     - The clip finished in 12m11s, so mark 1 passed.
     - The log shows the 6,144 MiB budget, but the runner held about 8.97 GiB throughout, with a peak of 10.49 GiB while loading the text encoder. Mark 2 failed.
