@@ -483,8 +483,9 @@ test('Python mode requires --sheet, shows resolved paths and version in dry-run,
   assert.equal(build.opts.env.PATH, expectedPrefix);
 
   const fBind = project(t);
-  // A build without optional CUDA kernels takes the CUDA lock without a toolkit, so the device can change under the digest.
+  // A setup.py build without CUDA kernels takes the CUDA lock without a toolkit, so the device can change under the digest.
   fBind.p.build.cudaOptional = false;
+  fBind.p.build.needs = ['c-compiler'];
   fBind.save();
   await fBind.approve();
   fBind.deps.resolve = tool => tool === 'cc' ? '/other-cc/cc' : '/fake/' + tool;
@@ -631,12 +632,17 @@ function asWindowsProject(f) {
   return f;
 }
 
-test('Windows build env passes ProgramFiles(x86) and omits CUDA_HOME unless cuda-toolkit is needed', async t => {
+test('Windows build env passes ProgramFiles(x86) and omits CUDA_HOME when no CUDA toolkit is picked', async t => {
   const f = asWindowsProject(project(t));
+  // A setup.py build without CUDA kernels takes the CUDA lock without a toolkit; the CUDA variables in the user's environment stay out.
+  f.p.build.cudaOptional = false;
+  f.p.build.needs = ['c-compiler'];
+  f.save();
   f.deps.env['ProgramFiles(x86)'] = 'C:\\Program Files (x86)';
   f.deps.env.CUDA_HOME = '/fake/cuda';
   f.deps.env.CUDA_PATH = '/fake/cuda';
-  await f.approve();
+  const dry = await f.approve();
+  assert.match(dry.out, /windows-x86_64-cu126/);
   const result = await f.go();
   assert.equal(result.code, 0, result.err);
   const build = f.calls.find(c => c.args[0] === 'build');
@@ -1184,13 +1190,15 @@ test('CUDA toolkit plan line identifies the real nvcc and its hash', async t => 
   for (const value of [dir, '12.6.1', realNvcc, sha('local nvcc')]) assert.ok(line.includes(value), value);
 });
 
-for (const [label, needsCuda, folder] of [
+for (const [label, needsCuda, folder, cudaOptional = !needsCuda] of [
   ['optional CUDA with nvcc beside the compiler', false, 'C:\\Tools'],
   ['required CUDA with nvcc beside CMake', true, 'C:\\CMake'],
+  ['a CPU-kernel build with no toolkit picked and nvcc beside the compiler', false, 'C:\\Tools', false],
 ]) test(label + ' refuses preview and approved setup before writing', async t => {
-  const f = windowsCudaProject(t, { needsCuda, cudaOptional: !needsCuda });
-  // Both builds take the CUDA lock only with a matching toolkit (optional CUDA kernels included).
-  f.setToolkits([{ envName: 'CUDA_HOME', dir: 'C:\\CUDA', version: '12.6' }]);
+  const f = windowsCudaProject(t, { needsCuda, cudaOptional });
+  // Optional and required CUDA builds take the CUDA lock only with a matching toolkit; a CPU-kernel build takes none.
+  if (needsCuda || cudaOptional) f.setToolkits([{ envName: 'CUDA_HOME', dir: 'C:\\CUDA', version: '12.6' }]);
+  else { f.p.build.needs = ['c-compiler']; f.save(); }
   if (needsCuda) {
     f.p.build.needs.push('cmake');
     const resolve = f.deps.resolve;
@@ -1521,6 +1529,13 @@ test('TripoSR lift: selectPythonRoute falls back only for a cudaOptional build, 
   assert.equal(optional.lockId, 'windows-x86_64-cpu');
   assert.equal(optional.fit.device, 'cpu');
   assert.match(optional.note, /a CUDA 12 toolkit would enable the NVIDIA card; found none/);
+  // The processor route is fitted against the disk other entries already take.
+  const GIB = 1024 ** 3;
+  const cpuNeed = fit3d.pickEntry3d({ ...machine, backends: { cuda: 'absent' } }, runtime, entry).diskNeedBytes;
+  const crowded = fit3d.selectPythonRoute(deps, entry, machine, runtime, fit, { usedDiskBytes: machine.freeDiskGiB * GIB - cpuNeed + 1 });
+  assert.equal(crowded.device, 'cuda');
+  assert.match(crowded.error, /needs a CUDA 12 toolkit; found none/);
+  assert.equal(fit3d.selectPythonRoute(deps, entry, machine, runtime, fit, { usedDiskBytes: machine.freeDiskGiB * GIB - cpuNeed }).device, 'cpu');
   // The processor route must fit on its own: with too little RAM for it, the CUDA error stands. (A runner without a
   // checkpoint buffer, so that the CUDA route does not need that RAM too.)
   const noCkpt = structuredClone(entry);
@@ -2453,10 +2468,25 @@ for (const [label, mutate, message] of [
   ['a left-out package in a build lock', e => { e.python.buildRequirements['macos-arm64-cpu'].packages.push({ name: 'Gradio', version: '4.8.0', sha256: [hash] }); }, /python deviations\[1\]: gradio is in buildRequirements\[macos-arm64-cpu\]/],
   ['an added package missing from a lock', e => { e.python.requirements['macos-arm64-mps'].packages.pop(); }, /python deviations\[2\]: requirements\[macos-arm64-mps\] does not carry extra-pkg/],
   ['the old pinChanges field', e => { e.python.pinChanges = []; }, /python pinChanges and leftOut are replaced by deviations/],
+  ['the old leftOut field', e => { e.python.leftOut = []; }, /python pinChanges and leftOut are replaced by deviations/],
+  ['a CMake build marked neither cudaOptional nor cuda-toolkit', e => { e.python.build.cudaOptional = false; }, /python build that needs cmake must set cudaOptional: true or need cuda-toolkit/],
+  ['a fitNote naming only a longer package', e => { e.fitNote = e.fitNote.replace('gradio left out', 'gradio-client left out'); }, /python deviations\[1\]: fitNote must name gradio$/m],
+  ['a fitNote with a local version suffix', e => { e.fitNote = e.fitNote.replace('to 1.0;', 'to 1.0+local;'); }, /python deviations\[0\]: fitNote must name Example and 1\.0/],
+  ['a fitNote with a post-release suffix', e => { e.fitNote = e.fitNote.replace('to 1.0;', 'to 1.0-post1;'); }, /python deviations\[0\]: fitNote must name Example and 1\.0/],
+  ['a fitNote with the version in another clause', e => { e.fitNote = e.fitNote.replace('Example 0.9 to 1.0;', 'Example changed; Other 1.0;'); }, /python deviations\[0\]: fitNote must name Example and 1\.0/],
 ]) test('deviations refuses ' + label, () => {
   const stack = devFixture();
   mutate(stack.entries[0]);
   assert.match(lib.validateStack(stack).join('\n'), message);
+});
+
+test('deviations: the shipped TripoSR fitNote must name opencv-python itself, not only opencv-python-headless', () => {
+  const stack = JSON.parse(fs.readFileSync(catalogue, 'utf8'));
+  const e = stack.entries.find(x => x.id === '3d.a.triposr');
+  assert.deepEqual(lib.validateStack(stack), []);
+  const i = e.python.deviations.findIndex(d => d.package === 'opencv-python');
+  e.fitNote = e.fitNote.replace('opencv-python left out (rembg brings opencv-python-headless)', 'rembg brings opencv-python-headless');
+  assert.match(lib.validateStack(stack).join('\n'), new RegExp('python deviations\\[' + i + '\\]: fitNote must name opencv-python$', 'm'));
 });
 
 test('TripoSR runner resolves its config as the maker loader does, names only a failed BiRefNet cut-out as untested, and never uses rembg', () => {

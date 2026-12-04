@@ -564,8 +564,21 @@ function validateDeviations(entry, held, bad) {
   const runtimeLocks = lockList('requirements'), buildLocks = lockList('buildRequirements');
   const note = isText(entry.fitNote) ? entry.fitNote : null;
   const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const namesVersion = (pkg, version) => note !== null && norm(note).includes(norm(pkg))
-    && (version === undefined || new RegExp('(?<![0-9A-Za-z.])' + escape(version) + '(?![0-9A-Za-z]|\\.[0-9])').test(note));
+  // The package as a whole name (any of - _ . between its parts, any case), not inside a longer name such as
+  // opencv-python-headless; a pin's version as a whole token (not 0.17.30, 0.17.3.1, 0.17.3+local or 0.17.3-post1)
+  // in the same clause as the name, that is before the next semicolon.
+  const namesVersion = (pkg, version) => {
+    if (note === null) return false;
+    const name = new RegExp('(?<![0-9A-Za-z._-])' + pkg.split(/[-_.]+/).map(escape).join('[-_.]+') + '(?![0-9A-Za-z]|[-_.][0-9A-Za-z])', 'gi');
+    const token = version === undefined ? null
+      : new RegExp('(?<![0-9A-Za-z.+-])' + escape(version) + '(?![0-9A-Za-z+]|[-_.][0-9A-Za-z])');
+    for (const m of note.matchAll(name)) {
+      if (token === null) return true;
+      const rest = note.slice(m.index + m[0].length);
+      if (token.test(rest.slice(0, rest.includes(';') ? rest.indexOf(';') : rest.length))) return true;
+    }
+    return false;
+  };
   p.deviations.forEach((d, i) => {
     const pin = d?.kind === 'pin';
     if (!isObject(d) || !['pin', 'left-out', 'added'].includes(d.kind) || typeof d.package !== 'string' || !PIP_NAME.test(d.package)
@@ -629,6 +642,11 @@ function validatePython(entry, modality, report) {
   const b = p.build, source = b?.source;
   if (!isText(b?.package) || !PIP_NAME.test(b.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
     || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
+  // A CMake build finds PyTorch through find_package(Torch), which on a CUDA build of PyTorch needs the CUDA toolkit; it must
+  // say so (cudaOptional or cuda-toolkit), so that the CUDA route asks for a matching toolkit.
+  if (Array.isArray(b?.needs) && b.needs.includes('cmake') && !b.needs.includes('cuda-toolkit') && b.cudaOptional !== true) {
+    bad('build that needs cmake must set cudaOptional: true or need cuda-toolkit (find_package(Torch) needs the CUDA toolkit on a CUDA build of PyTorch)');
+  }
   if (source?.kind === 'sdist') {
     if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
       || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');

@@ -184,7 +184,8 @@ export function selectPythonLock(deps, p, machine, device) {
     return { error: 'no package lock for ' + machine.family + '-' + lockArch(machine.arch) + '-' + device, skipped: [] };
   }
   // A build against a CUDA build of PyTorch needs a CUDA toolkit of the same major even when its own CUDA kernels are
-  // optional: CMake's find_package(Torch) looks for the toolkit that PyTorch was built with.
+  // optional: CMake's find_package(Torch) looks for the toolkit that PyTorch was built with. The validator makes every
+  // CMake build declare cudaOptional or cuda-toolkit; a build marked neither compiles no code against PyTorch's CMake config.
   if (device !== 'cuda' || !(p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional === true)) {
     return { lockId: candidates[0], toolkit: null, skipped: [] };
   }
@@ -206,9 +207,10 @@ export function selectPythonLock(deps, p, machine, device) {
 /**
  * The device, lock and toolkit for a Python-tier entry, from its fit. A build whose CUDA kernels are optional still needs a
  * CUDA toolkit on the NVIDIA card; without a matching one it uses the processor-only lock when the processor route fits,
- * with a note saying which toolkit would enable the card. A build that needs the toolkit never falls back.
+ * with a note saying which toolkit would enable the card. A build that needs the toolkit never falls back. `opts.usedDiskBytes`
+ * is the disk other entries already take; the processor route is fitted against it.
  */
-export function selectPythonRoute(deps, entry, machine, runtime, fit) {
+export function selectPythonRoute(deps, entry, machine, runtime, fit, opts = {}) {
   const p = entry.python;
   const device = fit?.device ?? (p.devices.includes('cpu') ? 'cpu' : p.devices[0]);
   const picked = selectPythonLock(deps, p, machine, device);
@@ -216,7 +218,7 @@ export function selectPythonRoute(deps, entry, machine, runtime, fit) {
     return { ...picked, device, fit, note: null };
   }
   const cpuMachine = { ...machine, backends: { ...(machine.backends ?? {}), cuda: 'absent' } };
-  const cpuFit = pickEntry3d(cpuMachine, runtime, fit?.pkg ? { ...entry, packages: [fit.pkg] } : entry);
+  const cpuFit = pickEntry3d(cpuMachine, runtime, fit?.pkg ? { ...entry, packages: [fit.pkg] } : entry, { usedDiskBytes: opts.usedDiskBytes ?? 0 });
   if (cpuFit?.device !== 'cpu' || !cpuFit.pkg) return { ...picked, device, fit, note: null };
   const cpu = selectPythonLock(deps, p, machine, 'cpu');
   if (cpu.error) return { ...picked, device, fit, note: null };
