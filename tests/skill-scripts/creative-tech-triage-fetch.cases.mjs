@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import {
-  LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson,
+  LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, withoutListings, writeJson,
 } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const HUB = '1.2.3';
@@ -563,7 +563,8 @@ test('refuses .cmd/.bat shims and invalid repo, maker and file.path characters',
 });
 
 test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cpu for ACE-Step, or both when both picked', async t => {
-  const soundFile = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const shipped = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const soundFile = writeJson(useDir(t), 'sound.json', withoutListings(readJson(shipped))); // stand-in archives cannot meet the real listing pins
   const soundStack = readJson(soundFile);
   const stableId = 'sound.a.stable-audio-3-small-music';
   const aceId = 'sound.a.ace-step-1-5-turbo';
@@ -616,6 +617,23 @@ test('shipped sound.json --runtime on nvidia-8 picks cuda12.4 + companion, or cp
   // Each build unpacks into its own folder, the companion beside its main archive: no build overwrites another.
   const unpackDirs = d3.calls.run.filter(([c]) => c === 'tar').map(([, a]) => path.basename(a[a.indexOf('-C') + 1]));
   assert.deepEqual(unpackDirs, ['audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cuda12.4', 'audio-v0.9.6-bin-windows-x64-cpu']);
+});
+
+test('the shipped sound.json listing pin, unchanged, refuses an archive that lists differently: exit 4, nothing unpacked', async t => {
+  const soundFile = path.resolve(here, '../../../registry/skills/creative-tech-triage/references/stacks/sound.json');
+  const soundStack = readJson(soundFile);
+  const stableId = 'sound.a.stable-audio-3-small-music';
+  const pinned = soundStack.runtimes.flatMap(r => r.builds).find(b => b.asset === 'audio-v0.9.6-bin-windows-x64-cuda12.4.zip');
+  assert.ok(pinned.listing.members > 1, 'the shipped build carries its real listing pin');
+  const p = project(t, { stack: soundStack, record: RECORD({ licenceAccepted: [ACCEPTED(stableId, 'Stability AI Community License')] }) });
+  const f = fakes(soundStack);
+  const rename = (from, to) => { fs.renameSync(from, to); if (f.store.has(from)) { f.store.set(to, f.store.get(from)); f.store.delete(from); } };
+  const d = makeDeps(p.cwd, { run: f.run, download: f.download, hashFile: f.hashFile, rename, listArchive: async () => ({ members: [{ name: 'bin/runtime', type: 'file' }] }) });
+  const r = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', stableId, '--sheet', sheetPath('nvidia-8'), '--runtime'], d.deps);
+  assert.equal(r.code, 4, r.out + r.err);
+  assert.match(r.err, new RegExp(`lists 1 members where the stack's pinned listing has ${pinned.listing.members}`));
+  assert.deepEqual(d.calls.run.filter(([c]) => c === 'tar' || c === 'unzip'), [], 'nothing unpacked');
+  assert.ok(!fs.existsSync(path.join(p.cwd, 'proj', 'media', 'runtimes', 'audio-cpp', 'v0.9.6', 'audio-v0.9.6-bin-windows-x64-cuda12.4', '.unpacked.json')));
 });
 
 test('links inside media/ and symlinked target files are refused before any run or download', async t => {
