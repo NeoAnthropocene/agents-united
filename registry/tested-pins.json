@@ -5136,6 +5136,45 @@
       "status": "candidate"
     },
     {
+      "id": "hf-video-wan22-ti2v-5b-comfy-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Wan-2.2",
+      "source": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/vae/wan2.2_vae.safetensors",
+      "pin": {
+        "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+        "path": "split_files/vae/wan2.2_vae.safetensors",
+        "bytes": 1409400960,
+        "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "entry": "video.a.wan22-ti2v-5b.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0 for Comfy-Org/Wan-2.2; used by the ComfyUI Wan 2.2 TI2V-5B entry whose maker Wan-AI/Wan2.2-TI2V-5B is apache-2.0 and ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/video.json",
+          "match": "5df3a4a3ed0628002308022198249dbbbd045d09"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-03",
+        "by": "Team LOWVRAM (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-03: https://huggingface.co/api/models/Comfy-Org/Wan-2.2/tree/5df3a4a3ed0628002308022198249dbbbd045d09?recursive=true -> split_files/vae/wan2.2_vae.safetensors: 1409400960 bytes, lfs.oid e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-02",
+      "status": "candidate"
+    },
+    {
       "id": "hf-video-wan2-2-ti2v-5b-gguf-wan2-2-ti2v-5b-q8-0",
       "kind": "hf-file",
       "name": "QuantStack/Wan2.2-TI2V-5B-GGUF",
