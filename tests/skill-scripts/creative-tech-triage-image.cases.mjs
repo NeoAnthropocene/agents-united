@@ -18,6 +18,12 @@ const IMAGE = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/
 const CATALOG_DIR = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
 const Z = 'image.a.z-image-turbo';
 const K = 'image.a.flux2-klein-4b';
+const MOSS = 'image.a.moss-image';
+const QWEN = 'image.a.qwen-image-21';
+const STACK_3D = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url));
+const MOSS_LABEL = 'Another model for images: MOSS Image, untested';
+const QWEN_LABEL = 'Non-commercial alternative for images: Qwen-Image 2.1, untested';
+const MFLUX_LABEL = 'Faster option on Apple silicon (heuristic)';
 const HUB = '2.4.0';
 
 async function run(t, sheet, need, extra = [], stackFile = IMAGE) {
@@ -142,7 +148,8 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
   for (const e of stack.entries.filter(x => x.option === 'A')) {
     for (const p of e.packages) {
       if (e.runtime === 'stable-diffusion-cpp') {
-        assert.deepEqual(p.files.map(f => f.slot).sort(), ['diffusion_model', 'llm', 'vae'], p.id);
+        const expected = e.id === MOSS ? ['diffusion_model', 'llm', 'tokenizer', 'vae'] : ['diffusion_model', 'llm', 'vae'];
+        assert.deepEqual(p.files.map(f => f.slot).sort(), expected, p.id);
       }
       for (const f of p.files) {
         assert.match(f.revision, /^[0-9a-f]{40}$/);
@@ -151,6 +158,20 @@ test('shipped image stack: passes validation, pins every file by a 40-character 
       }
     }
   }
+  const moss = stack.entries.find(e => e.id === MOSS);
+  const qwen = stack.entries.find(e => e.id === QWEN);
+  for (const e of [moss, qwen]) {
+    assert.equal(e.option, 'A');
+    assert.equal(e.untested, true);
+    assert.ok(lib.isText(e.fitNote), e.id);
+    assert.ok(lib.isText(e.alternative), e.id);
+    assert.ok(lib.isText(e.route), e.id);
+  }
+  assert.equal(moss.route, 'moss-image');
+  assert.equal(qwen.route, 'qwen-image-21');
+  assert.notEqual(moss.route, qwen.route);
+  assert.equal(qwen.licence.commercial, 'no');
+  assert.equal(qwen.licence.offerForCompany, true);
   assert.equal(stack.runtimes[0].tag, 'master-1117-0d71f96');
   assert.match(stack.runtimes[0].commit, /^[0-9a-f]{40}$/);
 });
@@ -425,11 +446,12 @@ test('32 GB Apple silicon sheet offers FLUX.2 klein 4B on mflux as a structured 
   const { result } = await run(t, 'apple-silicon-32', 'image,image-edit');
   const a = result.options[0];
   assert.deepEqual(a.picks.map(p => p.entry), [Z, K]);
-  assert.equal(a.alternatives.length, 1);
-  assert.equal(a.alternatives[0].route, 'mflux');
-  assert.equal(a.alternatives[0].label, 'Faster option on Apple silicon (heuristic)');
-  assert.deepEqual(a.alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_K], ['image-edit', MFLUX_K]]);
-  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', 'Faster option on Apple silicon (heuristic)']);
+  assert.equal(a.alternatives.length, 3);
+  assert.deepEqual(a.alternatives.map(x => x.route), ['moss-image', 'qwen-image-21', 'mflux']);
+  const mfluxAlt = a.alternatives.find(x => x.route === 'mflux');
+  assert.equal(mfluxAlt.label, MFLUX_LABEL);
+  assert.deepEqual(mfluxAlt.picks.map(p => [p.need, p.entry]), [['image', MFLUX_K], ['image-edit', MFLUX_K]]);
+  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', MOSS_LABEL, QWEN_LABEL, MFLUX_LABEL]);
   const routeSaid = [result.askRoute.question, ...result.askRoute.options.flatMap(o => [o.label, o.description])].join('\n');
   assert.doesNotMatch(routeSaid, STEP_ID);
   assert.doesNotMatch(routeSaid, /\b(?:bf16|f16|gguf|safetensors)\b|--[a-z]/i);
@@ -438,7 +460,7 @@ test('32 GB Apple silicon sheet offers FLUX.2 klein 4B on mflux as a structured 
   const text = await triage.runCli(['options', '--sheet', sheetPath('apple-silicon-32'), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
   assert.equal(text.code, 0, text.err);
   assert.equal((text.out.match(/```ask-user/g) ?? []).length, 2);
-  assert.ok(text.out.includes('Ask only after the user picks A, before the licence step. Record route: "mflux" for Faster option on Apple silicon (heuristic); Default records route: null, which replaces an earlier choice; a timeout is no answer.'));
+  assert.ok(text.out.includes(`Ask only after the user picks A, before the licence step. Record route: "moss-image" for ${MOSS_LABEL}, "qwen-image-21" for ${QWEN_LABEL}, "mflux" for ${MFLUX_LABEL}; Default records route: null, which replaces an earlier choice; a timeout is no answer.`));
   assert.doesNotMatch(text.out, STEP_ID);
 });
 
@@ -446,22 +468,25 @@ test('64 GB Apple silicon sheet offers Z-Image Turbo for images and FLUX.2 klein
   const { result } = await run(t, 'apple-silicon-64', 'image,image-edit');
   const a = result.options[0];
   assert.deepEqual(a.picks.map(p => p.entry), [Z, K]);
-  assert.equal(a.alternatives.length, 1);
-  assert.equal(a.alternatives[0].route, 'mflux');
-  assert.deepEqual(a.alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z], ['image-edit', MFLUX_K]]);
-  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', 'Faster option on Apple silicon (heuristic)']);
+  assert.equal(a.alternatives.length, 3);
+  assert.deepEqual(a.alternatives.map(x => x.route), ['moss-image', 'qwen-image-21', 'mflux']);
+  const mfluxAlt = a.alternatives.find(x => x.route === 'mflux');
+  assert.deepEqual(mfluxAlt.picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z], ['image-edit', MFLUX_K]]);
+  assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', MOSS_LABEL, QWEN_LABEL, MFLUX_LABEL]);
 });
 
 test('review: a route that covers only some needs says which needs stay with the default way', async t => {
   const stack = readJson(IMAGE);
   stack.entries = stack.entries.filter(e => e.id !== MFLUX_K);
   const { result } = await run(t, 'apple-silicon-64', 'image,image-edit', [], writeJson(useDir(t), 'mflux-z-only.json', stack));
-  assert.deepEqual(result.options[0].alternatives[0].picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z]]);
-  assert.match(result.askRoute.options[1].description, /Image edits stay with the default way\.$/);
+  const mfluxAlt = result.options[0].alternatives.find(x => x.route === 'mflux');
+  const mfluxOpt = result.askRoute.options.find(o => o.label === MFLUX_LABEL);
+  assert.deepEqual(mfluxAlt.picks.map(p => [p.need, p.entry]), [['image', MFLUX_Z]]);
+  assert.match(mfluxOpt.description, /Image edits stay with the default way\.$/);
   assert.doesNotMatch(result.askRoute.options[0].description, /default way/);
 });
 
-test('every other sheet keeps byte-identical options output to the stack without mflux and emits no askRoute or alternatives', async t => {
+test('every other sheet keeps byte-identical options output to the stack without mflux and emits no mflux route', async t => {
   const sheetsDir = path.dirname(sheetPath('apple-silicon-16'));
   const otherSheets = fs.readdirSync(sheetsDir)
     .filter(f => f.endsWith('.json') && !['apple-silicon-32.json', 'apple-silicon-64.json'].includes(f))
@@ -474,14 +499,15 @@ test('every other sheet keeps byte-identical options output to the stack without
   for (const sheet of otherSheets) {
     const withMflux = await run(t, sheet, 'image,image-edit');
     const noMflux = await run(t, sheet, 'image,image-edit', [], noMfluxFile);
+    assert.equal(withMflux.out, noMflux.out, sheet);
     assert.deepEqual(withMflux.result, noMflux.result, sheet);
-    assert.equal(Object.hasOwn(withMflux.result, 'askRoute'), false, sheet);
-    assert.equal(Object.hasOwn(withMflux.result.options[0], 'alternatives'), false, sheet);
+    assert.ok((withMflux.result.options[0].alternatives ?? []).every(x => x.route !== 'mflux'), sheet);
     const { deps } = makeDeps(useDir(t));
     const text = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', IMAGE, '--need', 'image,image-edit'], deps);
+    const noMfluxText = await triage.runCli(['options', '--sheet', sheetPath(sheet), '--stack', noMfluxFile, '--need', 'image,image-edit'], deps);
     assert.equal(text.code, 0, text.err);
-    assert.equal((text.out.match(/```ask-user/g) ?? []).length, withMflux.result.askUser ? 1 : 0, sheet);
-    assert.doesNotMatch(text.out, /Ask only after the user picks A/, sheet);
+    assert.equal(text.out, noMfluxText.out, sheet);
+    assert.doesNotMatch(text.out, /"mflux"/, sheet);
   }
 });
 
@@ -786,4 +812,159 @@ test('helper lane detects ComfyUI when recorded only in sheet.tools (with or wit
   const blocked = triage.renderHelperPicks(stack.helpers, unreadable, false, stack.runtimes).join('\n');
   assert.match(blocked, /Step: update ComfyUI \(installed version could not be read\):/);
   assert.doesNotMatch(blocked, /Install the current ComfyUI release|stable-diffusion\.cpp/);
+});
+
+// ------------------------------------------------------------------------------------------------ MOSS Image and Qwen-Image 2.1
+
+test('slot validation: tokenizer validates and an unknown slot name is refused', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  const broken = readJson(IMAGE);
+  broken.entries.find(e => e.id === MOSS).packages[0].files[2].slot = 'unknown_slot';
+  assert.match(lib.validateStack(broken).join(), /entry image\.a\.moss-image: slot must be one of .*tokenizer/);
+});
+
+test('offerForCompany validation refuses non-true value "yes"', () => {
+  const stack = readJson(IMAGE);
+  stack.entries.find(e => e.id === QWEN).licence.offerForCompany = 'yes';
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.qwen-image-21:.*offerForCompany.*must be true/);
+});
+
+test('offerForCompany validation refuses commercial: "yes" licence', () => {
+  const stack = readJson(IMAGE);
+  stack.entries.find(e => e.id === MOSS).licence.offerForCompany = true;
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.moss-image:.*offerForCompany.*commercial.*"no"/);
+});
+
+test('offerForCompany validation refuses entry without static alternative', () => {
+  const stack = readJson(IMAGE);
+  delete stack.entries.find(e => e.id === QWEN).alternative;
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.qwen-image-21:.*offerForCompany.*alternative/);
+});
+
+test('offerForCompany validation refuses licence without condition', () => {
+  const stack = readJson(IMAGE);
+  stack.entries.find(e => e.id === QWEN).licence.condition = null;
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.qwen-image-21:.*offerForCompany.*condition/);
+  stack.entries.find(e => e.id === QWEN).licence.condition = '';
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.qwen-image-21:.*offerForCompany.*condition/);
+});
+
+test('offerForCompany validation refuses licence without https url', () => {
+  const stack = readJson(IMAGE);
+  stack.entries.find(e => e.id === QWEN).licence.url = 'http://huggingface.co/Qwen/Qwen-Image-2.1';
+  assert.match(lib.validateStack(stack).join(), /entry image\.a\.qwen-image-21:.*offerForCompany.*https url/);
+});
+
+test('offerForCompany validation refuses Python-runtime entry', () => {
+  const stack3d = readJson(STACK_3D);
+  const triposg = stack3d.entries.find(e => e.id === '3d.a.triposg');
+  triposg.alternative = 'Alternative 3D model';
+  triposg.python.build.licence.condition = 'Non-commercial only.';
+  triposg.python.build.licence.offerForCompany = true;
+  const errors = lib.validateStack(stack3d);
+  assert.match(errors.join(), /entry 3d\.a\.triposg:.*offerForCompany.*Python runtime/);
+  assert.equal(errors.filter(e => /offerForCompany/.test(e)).length, 1);
+});
+
+test('MOSS and Qwen-Image 2.1 on nvidia-24: default stays Z-Image Turbo, both appear in askRoute with Qwen heads-up for company and personal work', async t => {
+  for (const extra of [[], ['--use', 'personal']]) {
+    const { result, out } = await run(t, 'nvidia-24', 'image', extra);
+    const a = result.options[0];
+    assert.deepEqual(a.picks.map(p => p.entry), [Z]);
+    assert.deepEqual(a.alternatives.map(x => x.route), ['moss-image', 'qwen-image-21']);
+    assert.deepEqual(result.askRoute.options.map(o => o.label), ['Default', MOSS_LABEL, QWEN_LABEL]);
+    const qwenStart = a.description.indexOf(QWEN_LABEL);
+    assert.ok(qwenStart !== -1, a.description);
+    const qwenText = a.description.slice(qwenStart);
+    assert.ok(qwenText.includes('non-commercial use only; commercial use needs a separate licence from the maker'), qwenText);
+    assert.doesNotMatch(qwenText, /personal use only|licence does not allow company use/);
+    assert.doesNotMatch(out, /personal use only|licence does not allow company use/);
+  }
+});
+
+test('Qwen-Image 2.1 is never the default pick even after a pilot, and is not offered when no default entry fits', async t => {
+  const dir = useDir(t);
+  const stack = readJson(IMAGE);
+  const qwen = stack.entries.find(e => e.id === QWEN);
+  qwen.pilots = [{ machineClass: 'nvidia-24gb', on: '2026-12-04', evidence: 'pilot verified' }];
+  delete qwen.untested;
+  delete qwen.fitNote;
+  assert.deepEqual(lib.validateStack(stack), []);
+  const { result } = await run(t, 'nvidia-24', 'image', [], writeJson(dir, 'qwen-piloted.json', stack));
+  const a = result.options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [Z]);
+  assert.ok(a.alternatives.some(x => x.route === 'qwen-image-21'));
+
+  for (const id of [Z, K]) {
+    const entry = stack.entries.find(e => e.id === id);
+    entry.status = 'held';
+    entry.holdReason = 'held for test';
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const { result: noDefault } = await run(t, 'nvidia-24', 'image', [], writeJson(dir, 'qwen-no-default.json', stack));
+  assert.deepEqual(noDefault.options[0].picks, []);
+  assert.equal(noDefault.options[0].available, false);
+  assert.equal(Object.hasOwn(noDefault, 'askRoute'), false);
+  assert.equal(Object.hasOwn(noDefault.options[0], 'alternatives'), false);
+});
+
+test('untested MOSS and Qwen alternatives do not change the recommendation mark on nvidia-24', async t => {
+  const dir = useDir(t);
+  const stack = readJson(IMAGE);
+  stack.entries = stack.entries.filter(e => e.id !== MOSS && e.id !== QWEN);
+  const { result: full } = await run(t, 'nvidia-24', 'image');
+  const { result: without } = await run(t, 'nvidia-24', 'image', [], writeJson(dir, 'without-new.json', stack));
+  assert.deepEqual(full.options.filter(o => o.recommended).map(o => o.letter), ['A']);
+  assert.deepEqual(full.options.filter(o => o.recommended).map(o => o.letter), without.options.filter(o => o.recommended).map(o => o.letter));
+});
+
+test('a commercial: "no" licence without offerForCompany is still skipped for company work alongside Qwen', async t => {
+  const dir = useDir(t);
+  const stack = readJson(IMAGE);
+  Object.assign(stack.entries.find(e => e.id === K).licence, { name: 'Example Non-Commercial Licence', spdx: null, commercial: 'no' });
+  const { result } = await run(t, 'nvidia-24', 'image,image-edit', [], writeJson(dir, 'mixed-nc.json', stack));
+  const a = result.options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [Z]);
+  assert.match(a.notes.join('\n'), /FLUX\.2 klein 4B.*licence does not allow company use/);
+  assert.ok(a.alternatives.some(x => x.route === 'qwen-image-21'));
+});
+
+test('fetch dry run enforces route and per-licence acceptance for Qwen-Image 2.1 and lists all files including MOSS tokenizer', async t => {
+  const QWEN_LIC = 'Qwen Research License Agreement';
+  const APACHE = 'Apache License 2.0';
+
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(QWEN, QWEN_LIC), ACCEPT(QWEN, APACHE)] }) } }, ['--entry', QWEN], /another way to run option A/);
+  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, QWEN_LIC)] }) } }, ['--entry', QWEN], /has not been accepted/);
+  await refused(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, APACHE)] }) } }, ['--entry', QWEN], /has not been accepted/);
+
+  const qwenSetup = setup(t, { project: { record: RECORD({ route: 'qwen-image-21', licenceAccepted: [ACCEPT(QWEN, QWEN_LIC), ACCEPT(QWEN, APACHE)] }) } });
+  const qwenDry = await qwenSetup.fetch(['--entry', QWEN, '--sheet', sheetPath('nvidia-24'), '--dry-run']);
+  assert.equal(qwenDry.code, 0, qwenDry.err);
+  assert.match(qwenDry.out, /3 file\(s\)/);
+  assert.match(qwenDry.out, /qwen_image_2\.1-Q8_0\.gguf/);
+  assert.match(qwenDry.out, /Qwen3VL-8B-Instruct-Q8_0\.gguf/);
+  assert.match(qwenDry.out, /vae\/qwen_image_2\.1_vae_bf16\.safetensors/);
+  assert.equal(qwenSetup.calls.run.length + qwenSetup.calls.download.length, 0);
+
+  await refused(t, { project: { record: RECORD({ licenceAccepted: [ACCEPT(MOSS, APACHE)] }) } }, ['--entry', MOSS], /another way to run option A/);
+
+  const mossSetup = setup(t, { project: { record: RECORD({ route: 'moss-image', licenceAccepted: [ACCEPT(MOSS, APACHE)] }) } });
+  const mossDry = await mossSetup.fetch(['--entry', MOSS, '--sheet', sheetPath('nvidia-24'), '--dry-run']);
+  assert.equal(mossDry.code, 0, mossDry.err);
+  assert.match(mossDry.out, /4 file\(s\)/);
+  assert.match(mossDry.out, /MOSS-Image-SFT-Q8_0\.gguf/);
+  assert.match(mossDry.out, /Qwen3\.5-9B-Q8_0\.gguf/);
+  assert.match(mossDry.out, /tokenizer\/tokenizer\.json/);
+  assert.match(mossDry.out, /vae\/flux2-vae\.safetensors/);
+  assert.equal(mossSetup.calls.run.length + mossSetup.calls.download.length, 0);
+});
+
+test('the image stack page shows Qwen offerForCompany sentence and MOSS tokenizer slot', async t => {
+  const { deps } = makeDeps(path.dirname(IMAGE));
+  const check = await triage.runCli(['page', 'image.json', '--check'], deps);
+  assert.equal(check.code, 0, check.err);
+  const page = fs.readFileSync(IMAGE.replace(/\.json$/, '.md'), 'utf8');
+  assert.match(page, /Qwen Research License Agreement \(no SPDX id\), commercial use no, shown for company work too as an alternative with that heads-up; the user decides/);
+  assert.match(page, /\| moss_image_sft_q8_0 \| q8_0 \| tokenizer \| OpenMOSS-Team\/MOSS-Image-SFT \| .* \| tokenizer\/tokenizer\.json \|/);
 });

@@ -76,7 +76,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler'];
+export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -731,6 +731,39 @@ function validatePython(entry, modality, report) {
   }
 }
 
+function isHttpsUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\/\S+$/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && Boolean(url.host) && !url.username && !url.password;
+  } catch { return false; }
+}
+
+function validateOfferForCompany(entry, python, bad) {
+  for (const { repo, licence } of entryLicences(entry)) {
+    if (!isObject(licence) || licence.offerForCompany === undefined) continue;
+    if (licence.offerForCompany !== true) {
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} must be true when present`);
+      continue;
+    }
+    if (licence.commercial !== 'no') {
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} is allowed only when commercial is "no"`);
+    }
+    if (!isText(entry.alternative)) {
+      bad(`entry ${entry.id}: offerForCompany requires a static alternative label`);
+    }
+    if (python) {
+      bad(`entry ${entry.id}: offerForCompany is not allowed on a Python runtime`);
+    }
+    if (!isHttpsUrl(licence.url)) {
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} requires an https url`);
+    }
+    if (!isText(licence.condition)) {
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} requires a non-empty condition`);
+    }
+  }
+}
+
 function validateEntryA(entry, runtimes, modality, bad) {
   const python = runtimes.get(entry.runtime)?.kind === 'python';
   if (python) validatePython(entry, modality, bad);
@@ -742,6 +775,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   for (const { repo, licence } of entryLicences(entry)) {
     if (isObject(licence) && licence.note !== undefined && !isText(licence.note)) bad(`entry ${entry.id}: the licence note of ${repo} must be non-empty text`);
   }
+  validateOfferForCompany(entry, python, bad);
   const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
   const usesException = (Array.isArray(entry.makers) && entry.makers.some(isRife))
     || (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => isRife(f?.repo))));

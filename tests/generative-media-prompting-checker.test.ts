@@ -66,8 +66,8 @@ describe('check-params.mjs against Option A image stack entries', () => {
   // mflux entries name the same prompt cards but take no stable-diffusion.cpp command line.
   const optionA = stack.entries.filter(entry => entry.option === 'A' && entry.runtime !== 'mflux');
 
-  it('finds both Option A image entries', () => {
-    expect(optionA.map(entry => entry.id)).toEqual(['image.a.z-image-turbo', 'image.a.flux2-klein-4b']);
+  it('finds the four Option A image entries on stable-diffusion.cpp', () => {
+    expect(optionA.map(entry => entry.id)).toEqual(['image.a.z-image-turbo', 'image.a.flux2-klein-4b', 'image.a.moss-image', 'image.a.qwen-image-21']);
   });
 
   it.each(optionA)('passes a command line built from $id flags, steps and card size', entry => {

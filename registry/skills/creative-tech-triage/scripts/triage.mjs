@@ -87,7 +87,7 @@ function licenceHeadsUp(l) {
     parts.push(`annual revenue threshold USD ${l.revenueLimitUsd.toLocaleString('en-US')}. ${l.condition}`);
   } else if (l.commercial === 'conditional') parts.push(revenueText(l) || (l.credit ? null : l.condition) || 'free only under conditions');
   if (l.commercial === 'unclear') parts.push('the licence terms are unclear, read them before use');
-  if (l.commercial === 'no') parts.push('personal use only');
+  if (l.commercial === 'no') parts.push(l.offerForCompany === true ? 'non-commercial use only; commercial use needs a separate licence from the maker' : 'personal use only');
   if (l.credit) parts.push(`it needs the credit line "${l.credit}"`);
   const said = parts.filter(Boolean);
   // The card description supplies the final punctuation.
@@ -138,7 +138,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
           const langs = entry.languages ?? ['any'];
           if (language && !langs.includes('any') && !langs.includes(language)) { note(`it does not cover the language ${cleanLabel(language)}`); continue; }
           const licences = entryLicences(entry).map(x => x.licence);
-          if (licences.some(l => l.commercial === 'no') && use === 'company') { note('licence does not allow company use'); continue; }
+          if (licences.some(l => l.commercial === 'no' && l.offerForCompany !== true) && use === 'company') { note('licence does not allow company use'); continue; }
           const excluded = licences.flatMap(l => l.excludesRegions ?? []);
           const blocked = ['eu', 'uk', 'kr'].filter(r => excluded.includes(r));
           if (blocked.length && regionEuUkKr === 'yes') { note(`not offered in ${list(blocked.map(r => REGION_NAMES[r]))}`); continue; }
@@ -710,7 +710,7 @@ export function renderStackPage(stack) {
     for (const e of entries) out.push(...render(e));
   };
   section('Option A: free models on this computer', 'A', e => {
-    const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.${l.note ? ` ${l.note}` : ''}`;
+    const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.commercial === 'no' && l.offerForCompany === true ? ', shown for company work too as an alternative with that heads-up; the user decides' : ''}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.${l.note ? ` ${l.note}` : ''}`;
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
