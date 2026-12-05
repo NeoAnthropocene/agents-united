@@ -112,7 +112,7 @@ for (const [sheet, want] of Object.entries(EXPECTED)) {
       assert.deepEqual(shape(result), want[label]);
       assert.equal(result.options.filter(o => o.recommended).length, 1);
       const a = result.options[0];
-      assert.equal(a.verified, false, 'no pilot has run');
+      assert.equal(a.verified, false, 'no pilot record for this machine class');
       assert.deepEqual(result.askUser.options.map(o => o.label[0]), ['A', 'B', 'C', 'D']);
       assert.equal(result.askUser.question, 'How should the video clips for this project be made?');
       assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);

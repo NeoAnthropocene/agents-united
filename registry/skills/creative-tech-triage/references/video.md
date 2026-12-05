@@ -1,6 +1,6 @@
 # Video: the fit rule, the licence card and the smoke test
 
-The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Wan shares its [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md) pin with image. Wan needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9).
+The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Wan shares its [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md) pin with image. Wan needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9). The one exception is the capped ComfyUI runs, which are measured figures and carry their own label.
 
 ## The default set (D33)
 
@@ -14,7 +14,7 @@ Each Wan package is loaded in named slots: the diffusion model (`--diffusion-mod
 
 ## Wan 2.2 TI2V-5B in ComfyUI (8 GB and up)
 
-Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`.
+Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` at the maker's 1280x704, 121-frame, 24 fps size using three comfy-core files: `wan2.2_ti2v_5B_fp16.safetensors` (`Comfy-Org/Wan-2.2`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`Comfy-Org/Wan-2.1`), and the shared `wan2.2_vae.safetensors`. It decodes with the core `VAEDecodeTiled` node (tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8, the node's defaults) in place of the template's `VAEDecode`; the capped runs below show why.
 
 > "The Wan2.2 5B version should fit well on 8GB vram with the ComfyUI native offloading." — [Comfy-Org Wan 2.2 tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2) (read 2026-12-03)
 
@@ -23,7 +23,20 @@ Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` a
   - With ComfyUI found, it is the default wherever stable-diffusion.cpp would pick the same 5B, a later entry or nothing. A card that fits Wan 2.2 A14B (24 GB) keeps the A14B.
   - Without ComfyUI, it is the default only where stable-diffusion.cpp would run the 5B below the maker's size (8 GB cards). Then the ComfyUI install step is shown, and stable-diffusion.cpp at 832x480 is the "Route without an install". A 12 GB card without ComfyUI keeps stable-diffusion.cpp at the maker's size.
 - **Version floor.** The template's nodes are stamped with ComfyUI 0.3.45. That is recorded as the floor; no older core was checked.
-- **Status:** **not yet tested by us**; no pilot has run. Option A still carries the mark here, by the maintainer's ruling of 2026-12-04.
+- **Status:** **not yet tested by us** on a real 8 GB card. Option A still carries the mark here, by the maintainer's ruling of 2026-12-04.
+- **Capped runs, 2026-12-04:** measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card.
+  - **Setup:**
+    - ComfyUI at `5f0c464` with the default loader (DynamicVRAM, comfy-aimdo 0.6.0);
+    - `--vram-headroom 8` as the stand-in cap on a 16,375 MiB RTX 4080 SUPER;
+    - this template at 1280x704, 121 frames, 24 fps and 20 steps.
+  - **With the template's untiled `VAEDecode`:** one run. Sampling stayed within the budget, but the decode alone took about 11.6 GiB in the ComfyUI process.
+  - **With the tiled decode above:** two runs.
+    - The ComfyUI process stayed within 7.0 GiB above idle.
+    - The whole card peaked at 6.81 to 6.83 GiB above idle, which is 8,320 and 8,336 MiB in total.
+    - The tiled decode took at most 4.98 GiB in the ComfyUI process.
+    - A clip took about 4 minutes 15 seconds.
+  - **Shared GPU memory (an observation, not advice):** ComfyUI's pinned host memory shows in Windows as shared GPU memory. In our capped runs, the tiled run with pinned memory on showed up to 10,887 MiB of shared GPU memory. A control run with pinned memory switched off showed 330 MiB, against 52 MiB at idle. The step speed was the same, and the clip was byte-identical. So in these runs the shared figure was not a spill.
+  - **Caveat:** for about one second, at the hand-off from the text encoder to the diffusion model, the whole card stood 128 to 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use in that total. What a real 8 GB card does at that point is not verified.
 
 ## LTX-2.5 (ComfyUI)
 

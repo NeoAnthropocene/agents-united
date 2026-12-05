@@ -664,7 +664,42 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks on the final tip:** `npm run typecheck`; `generative-media-prompting-skill`, `-checker` and `skill-layout` (413 passed); `skill-check` and `tested-pins` (346 passed, 5 skipped); `tested-pins.mjs --check` (274). Team 3D's planned `image.a.moss-image` command line passes `check-params.mjs --model moss-image` with no block or warning. The full suite was not run locally; CI runs it.
   - **Unverified:** no model ran a prompt from these cards, nothing was downloaded or run, and there was no WSL run.
 
-- **2026-12-04. MOSS Image and Qwen-Image 2.1 as image alternatives (Team 3D).** Base: `dev` at `030dc85b` (#327 merged); `dev` at `5c6c87f0` (#328, the cards) merged in, after which the MOSS Image and Qwen-Image 2.1 cards name these entries in their Stack entry lines. Both are documented for the pinned stable-diffusion.cpp build (`master-1117-0d71f96`, commit `0d71f963`), whose `docs/models/moss_image.md`, `docs/models/qwen_image_2.1.md` and server recipes name both models.
+- **2026-12-04. Low-VRAM video pilots: with a tiled decode ComfyUI stays within the runner mark, but stable-diffusion.cpp does not hold its cap (Team LOWVRAM).** Base: `dev` at `030dc85b` (#327 merged).
+  - **Evidence label for every figure here:** measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card.
+  - **How the runs were done:**
+    - One machine: an RTX 4080 SUPER (16,375 MiB) with 1.3 GiB of desktop use at idle.
+    - One run at a time, each capped at 60 minutes.
+    - The model files were checked against their pins before use.
+  - **The pass mark:**
+    - (1) the full clip finishes;
+    - (2) the runner's own dedicated memory stays at or below 7.0 GiB above idle;
+    - (3) Windows' shared graphics memory does not grow.
+  - **Measurement:**
+    - The runner's own per-process counters, including the child process that a venv launcher starts.
+    - Whole-card samples from nvidia-smi as the cross-check.
+    - Adapter and per-process Shared Usage.
+    - Pilot A's per-process counter missed the runner; that was fixed before every later run.
+  - **ComfyUI, five runs.** All used ComfyUI at `5f0c464` with no custom nodes and the pinned 5B template at 1280x704, 121 frames, 24 fps, 20 steps. Every clip finished, so mark 1 passed every time.
+    - **Pilot A** (DynamicVRAM, `--reserve-vram 7.7`): failed marks 2 and 3. Sampling took about 9.45 GiB above idle and the untiled decode 12.54 GiB above idle, both whole card. The reserve is not a cap on this loader.
+    - **Run 2** (DynamicVRAM, `--vram-headroom 8`): failed marks 2 and 3. Sampling held at 6.26 GiB, but the untiled decode took 11.60 GiB.
+    - **Run 3** (older loader, `--disable-dynamic-vram --reserve-vram 9`): failed marks 2 and 3. Sampling took 8.77 GiB and decode 10.20 GiB. Why sampling sits that high is open.
+    - **Run 4** (as run 2, with the core `VAEDecodeTiled` node at its defaults): **passed mark 2**. The runner peaked at 6.69 GiB for about one second at the hand-off from the text encoder to the diffusion model. Sampling held at 6.26 GiB and the decode took 3.85 GiB; the whole card peaked 6.81 GiB above idle. Mark 3 failed, with up to 10,887 MiB shared.
+    - **Run 5** (run 4 plus `--disable-pinned-memory`, as a control): passed mark 2, with the runner at 6.53 GiB and the whole card 6.83 GiB above idle.
+      - Shared memory stayed flat at 330 MiB, against 52 MiB at idle.
+      - Step speed was unchanged at 10.45 s/it, and the clip was byte-identical to run 4's.
+      - Comparing runs 4 and 5 puts most of run 4's shared-memory rise down to pinned host buffers, not a spill. The other runs' rises have the same shape, but no control run was made for them. The flat 278 MiB left over is unexplained, and it is still growth by the mark's wording.
+  - **Verdict for ComfyUI:** the 8 GB entry decodes with `VAEDecodeTiled` (tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8) in place of the template's `VAEDecode`. The change is in the entry's workflow text and in `references/video.md`, with a case.
+    - The entry stays untested and keeps its mark, by the maintainer's ruling.
+    - `--vram-headroom` was only the stand-in cap and `--disable-pinned-memory` only a control; neither is given to users.
+    - For about one second, at the hand-off from the text encoder, the whole card stood at 8,320 and 8,336 MiB in total, 128 and 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use. What a real 8 GB card does there is not verified.
+  - **stable-diffusion.cpp, Pilot B:** f16 rung at the maker's size, segmented, with `--offload-to-cpu --max-vram 6 --vae-tiling --temporal-tiling`, at the pin `0d71f963`.
+    - The clip finished in 12m11s, so mark 1 passed.
+    - The log shows the 6,144 MiB budget, but the runner peaked at 10.49 GiB while loading the text encoder, then held up to 8.97 GiB: 8.92 to 8.97 GiB through sampling and decode. It dipped only at the hand-off to the decode (6.31 GiB) and at exit (4.49 GiB). Mark 2 failed.
+    - Shared memory rose to 16,653 MiB. That matches in size the three models' pinned host buffers, 16,642 MiB. Mark 3 failed by its wording.
+    - So the stable-diffusion.cpp lane keeps 832x480 on 8 GB, and there is no segmented-fit change.
+  - **Unverified:** nothing was run on a real 8 GB card. The cause of the 3 GiB that Pilot B held over its budget is unverified, and so is the reason for run 3's sampling level.
+
+- **2026-12-04. MOSS Image and Qwen-Image 2.1 as image alternatives (Team 3D).** Base: `dev` at `030dc85b` (#327 merged); `dev` at `5c6c87f0` (#328, the cards) and `dev` at `9d59076a` (#329, the low-VRAM pilots) merged in, after which the MOSS Image and Qwen-Image 2.1 cards name these entries in their Stack entry lines. Both are documented for the pinned stable-diffusion.cpp build (`master-1117-0d71f96`, commit `0d71f963`), whose `docs/models/moss_image.md`, `docs/models/qwen_image_2.1.md` and server recipes name both models.
   - **Shape:** two option A entries, `image.a.moss-image` and `image.a.qwen-image-21`, each a static alternative with its own route, `untested` with a fit note that says it rests only on the file-size rule. The default picks and the mark do not change. Three packages each, Q8_0 to Q4_K, never lower; 13 new candidate pins (287 in all), sizes and SHA-256 from the Hub listings only, no file bytes read.
   - **MOSS Image:** Apache-2.0. A fourth slot, `tokenizer` (`--tokenizer`), holds the maker's `tokenizer/tokenizer.json`; the text encoder is unsloth's Qwen3.5-9B GGUF and the VAE the full FLUX.2 VAE from Comfy-Org.
   - **Qwen-Image 2.1, by the maintainer's decision:** the Qwen Research License (non-commercial, which it defines as research or evaluation only) is shown to everyone, company work included, with one line saying commercial use needs a separate licence from the maker; the user decides. A new licence field, `offerForCompany`, carries this, and the validation allows it only on a non-commercial licence of a non-Python entry that is an alternative, so it can never become the default pick, even after a pilot. TripoSG's licence, by contrast, stays hidden for company work, because the Python tier needs a recorded personal use. The turbo LoRAs are left out (publisher outside D23).

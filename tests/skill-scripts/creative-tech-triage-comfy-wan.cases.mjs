@@ -395,3 +395,27 @@ test('R-L1. an old record with no route: a sheetless fetch of the 5B or Wan 2.1 
   const ok = await fetchStack(['--project', 'proj', '--entry', a14bT2vId, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
   assert.equal(ok.code, 0, ok.err);
 });
+
+test('N. the 8 GB entry decodes with the core VAEDecodeTiled node, stays untested and keeps its mark (Plan 053 capped runs)', () => {
+  const entry = findComfy(readJson(video));
+  const prose = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url)), 'utf8');
+  const section = prose.split('## Wan 2.2 TI2V-5B in ComfyUI')[1].split('\n## ')[0];
+  const proseInstruction = section.split('\n').find(line => line.includes('VAEDecodeTiled'));
+  assert.ok(proseInstruction, 'expected the decode instruction in references/video.md');
+  // In the capped runs, the template's untiled VAEDecode broke the runner mark (7.0 GiB above idle); the tiled node kept within it.
+  for (const instruction of [entry.workflow.configuration, proseInstruction]) {
+    assert.match(instruction, /VAEDecodeTiled/);
+    assert.match(instruction, /in place of the template's `?VAEDecode`?/);
+    for (const setting of [/tile_size 512\b/, /overlap 64\b/, /temporal_size 64\b/, /temporal_overlap 8\b/]) assert.match(instruction, setting);
+    // The stand-in cap and the control flag are never something the user is told to run.
+    assert.equal(/--vram-headroom|--disable-pinned-memory/.test(instruction), false, instruction);
+  }
+  assert.match(entry.fitNote, /VAEDecodeTiled/);
+  assert.equal(/--vram-headroom|--disable-pinned-memory/.test(entry.fitNote), false);
+  assert.deepEqual(entry.workflow.customNodes, []);
+  assert.equal(entry.untested, true);
+  assert.equal(entry.markedWhileUntested, true);
+  assert.deepEqual(entry.pilots, []);
+  assert.match(entry.fitNote, /^Not yet tested by us on a real 8 GB card/);
+  assert.match(entry.fitNote, /measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card/);
+});
