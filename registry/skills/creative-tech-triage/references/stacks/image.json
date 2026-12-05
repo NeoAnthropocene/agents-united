@@ -432,6 +432,354 @@
       }
     },
     {
+      "id": "image.a.moss-image",
+      "option": "A",
+      "label": "MOSS Image SFT (text to image, untested)",
+      "tasks": [
+        "image"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "route": "moss-image",
+      "alternative": "Another model for images: MOSS Image, untested",
+      "untested": true,
+      "fitNote": "MOSS Image is untested here: neither the maker nor Comfy-Org gives a memory figure, so its fit rests only on this stack's file-size rule at up to 1024 x 1024 (the maker recommends 1 to 2 megapixels)",
+      "maker": "OpenMOSS-Team/MOSS-Image-SFT",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "cpuPrefer": "q4_k",
+      "offload": true,
+      "flags": {
+        "diffusion_model": "--diffusion-model",
+        "llm": "--llm",
+        "tokenizer": "--tokenizer",
+        "vae": "--vae"
+      },
+      "steps": 20,
+      "promptGuide": "generative-media-prompting/references/models/moss-image.md",
+      "packages": [
+        {
+          "id": "moss_image_sft_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "leejet/MOSS-Image-SFT-GGUF",
+              "revision": "2df0cb525ccf55467c6f8a9ee52fa8310db23b34",
+              "path": "MOSS-Image-SFT-Q8_0.gguf",
+              "bytes": 5705571168,
+              "sha256": "740040af6492ae5f951d5b7a8cb56927c1a02e64696f4bd4bd124bb798ce5635",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3.5-9B-GGUF",
+              "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+              "path": "Qwen3.5-9B-Q8_0.gguf",
+              "bytes": 9527502048,
+              "sha256": "809626574d0cb43d4becfa56169980da2bb448f2299270f7be443cb89d0a6ae4",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "OpenMOSS-Team/MOSS-Image-SFT",
+              "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 19989325,
+              "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+              "gated": false,
+              "slot": "tokenizer"
+            },
+            {
+              "repo": "Comfy-Org/MOSS-Image",
+              "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+              "path": "vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "moss_image_sft_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "leejet/MOSS-Image-SFT-GGUF",
+              "revision": "2df0cb525ccf55467c6f8a9ee52fa8310db23b34",
+              "path": "MOSS-Image-SFT-Q6_K.gguf",
+              "bytes": 4553644896,
+              "sha256": "122876a8bbb1a03fe748ee278b643641d503da731ed06e3445d17f574b11d7ca",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3.5-9B-GGUF",
+              "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+              "path": "Qwen3.5-9B-Q4_K_M.gguf",
+              "bytes": 5680522464,
+              "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "OpenMOSS-Team/MOSS-Image-SFT",
+              "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 19989325,
+              "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+              "gated": false,
+              "slot": "tokenizer"
+            },
+            {
+              "repo": "Comfy-Org/MOSS-Image",
+              "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+              "path": "vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "moss_image_sft_q4_k",
+          "precision": "q4_k",
+          "files": [
+            {
+              "repo": "leejet/MOSS-Image-SFT-GGUF",
+              "revision": "2df0cb525ccf55467c6f8a9ee52fa8310db23b34",
+              "path": "MOSS-Image-SFT-Q4_K.gguf",
+              "bytes": 3327400800,
+              "sha256": "902dbb0364d8b313cd91792b3cfe7c87b987386f0c5414986f3f1027b82b2225",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "unsloth/Qwen3.5-9B-GGUF",
+              "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+              "path": "Qwen3.5-9B-Q4_K_M.gguf",
+              "bytes": 5680522464,
+              "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "OpenMOSS-Team/MOSS-Image-SFT",
+              "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+              "path": "tokenizer/tokenizer.json",
+              "bytes": 19989325,
+              "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+              "gated": false,
+              "slot": "tokenizer"
+            },
+            {
+              "repo": "Comfy-Org/MOSS-Image",
+              "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+              "path": "vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/LICENSE",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 (commit 0d71f963af9c94941f4a67e8ea145935651dd756) docs/models/moss_image.md (files, CLI options, --tokenizer, the FLUX.2 VAE) and examples/server/recipes/moss-image-sft.json (20 steps, CFG 3, 1024 x 1024); Hub API trees of leejet/MOSS-Image-SFT-GGUF, unsloth/Qwen3.5-9B-GGUF, OpenMOSS-Team/MOSS-Image-SFT and Comfy-Org/MOSS-Image at the pinned revisions; OpenMOSS-Team/MOSS-Image-SFT card licence apache-2.0, ungated",
+        "readOn": "2026-12-04"
+      }
+    },
+    {
+      "id": "image.a.qwen-image-21",
+      "option": "A",
+      "label": "Qwen-Image 2.1 (text to image, non-commercial licence, untested)",
+      "tasks": [
+        "image"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "stable-diffusion-cpp",
+      "route": "qwen-image-21",
+      "alternative": "Non-commercial alternative for images: Qwen-Image 2.1, untested",
+      "untested": true,
+      "fitNote": "Qwen-Image 2.1 is untested here: neither the maker nor Comfy-Org gives a memory figure, so its fit rests only on this stack's file-size rule at up to 1024 x 1024; the maker's native size is 2048 x 2048, which needs more memory than that rule counts",
+      "maker": "Qwen/Qwen-Image-2.1",
+      "makers": [
+        "Qwen/Qwen-Image-2.1",
+        "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "cpuPrefer": "q4_k",
+      "offload": true,
+      "flags": {
+        "diffusion_model": "--diffusion-model",
+        "llm": "--llm",
+        "vae": "--vae"
+      },
+      "steps": 20,
+      "promptGuide": "generative-media-prompting/references/models/qwen-image-21.md",
+      "packages": [
+        {
+          "id": "qwen_image_21_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "leejet/Qwen-Image-2.1-GGUF",
+              "revision": "0bca76da6edd8a18211e9717454615c1bbaaf6ed",
+              "path": "qwen_image_2.1-Q8_0.gguf",
+              "bytes": 7687155744,
+              "sha256": "f8b244b00937f0e444a40dbf7866460871b89b30142594973b6012d1b471dc0a",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+              "revision": "f982a07559d4a2f6c8744d840bf6fccab30eea96",
+              "path": "Qwen3VL-8B-Instruct-Q8_0.gguf",
+              "bytes": 8709519456,
+              "sha256": "0d264b3941185d00a74f75c4245521dae088ff1efc90ab8d1754e83f5844adb0",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+              "bytes": 675509688,
+              "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "qwen_image_21_q6_k",
+          "precision": "q6_k",
+          "files": [
+            {
+              "repo": "leejet/Qwen-Image-2.1-GGUF",
+              "revision": "0bca76da6edd8a18211e9717454615c1bbaaf6ed",
+              "path": "qwen_image_2.1-Q6_K.gguf",
+              "bytes": 5996851232,
+              "sha256": "1c51d1a8e6cf2b215719dea0c4f0f4cbfff9214a1c7571e57913f57d6a9c3c12",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+              "revision": "f982a07559d4a2f6c8744d840bf6fccab30eea96",
+              "path": "Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+              "bytes": 5027784800,
+              "sha256": "67d1659bfe71b89d50b45a4ad1a9e5b997e5bb16ce5da66a6a6167abd569e9e2",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+              "bytes": 675509688,
+              "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        },
+        {
+          "id": "qwen_image_21_q4_k",
+          "precision": "q4_k",
+          "files": [
+            {
+              "repo": "leejet/Qwen-Image-2.1-GGUF",
+              "revision": "0bca76da6edd8a18211e9717454615c1bbaaf6ed",
+              "path": "qwen_image_2.1-Q4_K.gguf",
+              "bytes": 4197494816,
+              "sha256": "29f9c83c249ff0292fb2943fceddfa2319b446601866c82a4f8be062abea72c2",
+              "gated": false,
+              "slot": "diffusion_model"
+            },
+            {
+              "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+              "revision": "f982a07559d4a2f6c8744d840bf6fccab30eea96",
+              "path": "Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+              "bytes": 5027784800,
+              "sha256": "67d1659bfe71b89d50b45a4ad1a9e5b997e5bb16ce5da66a6a6167abd569e9e2",
+              "gated": false,
+              "slot": "llm"
+            },
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+              "bytes": 675509688,
+              "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+              "gated": false,
+              "slot": "vae"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Qwen Research License Agreement",
+        "spdx": null,
+        "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/d26bb61231c349cf6b7896fa83353113880e1ba3/LICENSE",
+        "commercial": "no",
+        "condition": "Release date September 20, 2026, read first-hand on 2026-12-04. Section 1(i) defines \"Non-Commercial\" as \"for research or evaluation purposes only\"; section 2a grants use \"FOR NON-COMMERCIAL PURPOSES ONLY\"; section 2b asks for a separate licence from the maker for any commercial use. No region is excluded; section 4a asks for compliance with export controls. The Hub card of the Comfy-Org repackage names the same licence (qwen-research).",
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": [],
+        "offerForCompany": true
+      },
+      "licences": {
+        "Qwen/Qwen3-VL-8B-Instruct-GGUF": {
+          "name": "Apache License 2.0",
+          "spdx": "Apache-2.0",
+          "url": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/blob/f982a07559d4a2f6c8744d840bf6fccab30eea96/README.md",
+          "commercial": "yes",
+          "condition": "The Hub card licence is apache-2.0 at the pinned revision; the repository has no LICENSE file.",
+          "revenueLimitUsd": null,
+          "credit": null,
+          "excludesRegions": []
+        }
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "stable-diffusion.cpp master-1117-0d71f96 (commit 0d71f963af9c94941f4a67e8ea145935651dd756) docs/models/qwen_image_2.1.md (files, CLI options, the Qwen3-VL-8B-Instruct GGUF text encoder) and examples/server/recipes/qwen-image-21.json (20 steps, 1024 x 1024); Hub API trees of leejet/Qwen-Image-2.1-GGUF, Qwen/Qwen3-VL-8B-Instruct-GGUF and Comfy-Org/Qwen-Image-2.1 at the pinned revisions; Qwen/Qwen-Image-2.1 LICENSE at the pinned revision, ungated",
+        "readOn": "2026-12-04"
+      }
+    },
+    {
       "id": "image.b.image-gen",
       "option": "B",
       "label": "The image-gen server (Gemini, OpenAI or Seedream)",
@@ -691,12 +1039,13 @@
     }
   ],
   "notes": [
-    "Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.",
+    "Every revision of the Z-Image Turbo, FLUX.2 klein 4B and mflux entries is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.",
     "stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), after the seven-day minimum.",
     "stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.",
     "Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.",
     "On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.",
     "Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.",
+    "MOSS Image and Qwen-Image 2.1 (added 2026-12-04, revisions read that day through the Hub API, every repository ungated, no pickle file) are second ways to make images, never the default pick: each is an alternative the user chooses after picking option A. Qwen-Image 2.1 carries a non-commercial licence; it is shown for company work too, with that heads-up, and the user decides. Both are untested, so neither takes the recommendation mark.",
     "Every route is unverified on every machine class: no pilots yet."
   ],
   "helpers": [

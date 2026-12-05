@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md), [edit-single](../modes/edit-single.md), [edit-multi-ref](../modes/edit-multi-ref.md), [transparent-rgba](../modes/transparent-rgba.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/qwen_image_2.1.md; recipes qwen-image-21.json, qwen-image-21-turbo.json).
-Stack entry: no stack entry yet; the files are named when the stack adds one.
+Stack entry: creative-tech-triage stack entry `image.a.qwen-image-21` holds the files and revisions.
 Prompt family: natural language with optional negative at guided CFG
 
 ## Prompt

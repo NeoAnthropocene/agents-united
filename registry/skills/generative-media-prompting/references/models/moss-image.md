@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/moss_image.md; recipes moss-image-base.json, moss-image-sft.json); ComfyUI's own templates run MOSS Image on built-in nodes only.
-Stack entry: no stack entry yet; the files are named when the stack adds one.
+Stack entry: creative-tech-triage stack entry `image.a.moss-image` holds the files and revisions.
 Prompt family: natural language, tag sequences (Base) or JSON layout, with negative
 
 MOSS Image (Base and SFT) uses a diffusion transformer, the Qwen3.5 9B text encoder with an external `tokenizer.json`, and the FLUX.2 VAE. The supervised fine-tuned **SFT** checkpoint gives clearer text grouping and more organized layouts, while **Base** has no post-training or CFG distillation and is intended for fine-tuning and LoRA work (the maker advises freezing the text encoder when post-training Base). This card covers text-to-image only. Three image routes are left out: image editing needs a LoRA (the edit LoRAs listed in `docs/models/moss_image.md` are from third parties, not the maker); the runtime's inline prompt images go through the Qwen3.5 vision weights and are not covered here; and in ComfyUI the `ref_image (for llm)` input reaches only the prompt enhancer, not the diffusion model. [S1] [S4] [S5] [S6] [S7]

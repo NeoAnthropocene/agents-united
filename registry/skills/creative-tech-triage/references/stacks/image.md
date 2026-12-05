@@ -63,6 +63,48 @@ Evidence: verified-listing. Pilots: none (unverified).
 | flux2_klein_4b_q4_0 | q4_0 | llm | unsloth/Qwen3-4B-GGUF | 22c9fc8a8c77... | Qwen3-4B-Q4_K_M.gguf | 2497281312 | f6f8517777098610... |
 | flux2_klein_4b_q4_0 | q4_0 | vae | Comfy-Org/Flux-2-Klein-4B | 5b3abca5c0dc... | split_files/vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
 
+### MOSS Image SFT (text to image, untested) (`image.a.moss-image`)
+
+Tasks: image. Languages: en, zh. Maker: OpenMOSS-Team/MOSS-Image-SFT.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Another model for images: MOSS Image, untested.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| moss_image_sft_q8_0 | q8_0 | diffusion_model | leejet/MOSS-Image-SFT-GGUF | 2df0cb525ccf... | MOSS-Image-SFT-Q8_0.gguf | 5705571168 | 740040af6492ae5f... |
+| moss_image_sft_q8_0 | q8_0 | llm | unsloth/Qwen3.5-9B-GGUF | 3885219b6810... | Qwen3.5-9B-Q8_0.gguf | 9527502048 | 809626574d0cb43d... |
+| moss_image_sft_q8_0 | q8_0 | tokenizer | OpenMOSS-Team/MOSS-Image-SFT | f972bd4b4b9e... | tokenizer/tokenizer.json | 19989325 | 06b9509352d2af50... |
+| moss_image_sft_q8_0 | q8_0 | vae | Comfy-Org/MOSS-Image | 2929efe3cdd5... | vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
+| moss_image_sft_q6_k | q6_k | diffusion_model | leejet/MOSS-Image-SFT-GGUF | 2df0cb525ccf... | MOSS-Image-SFT-Q6_K.gguf | 4553644896 | 122876a8bbb1a03f... |
+| moss_image_sft_q6_k | q6_k | llm | unsloth/Qwen3.5-9B-GGUF | 3885219b6810... | Qwen3.5-9B-Q4_K_M.gguf | 5680522464 | 03b74727a860a563... |
+| moss_image_sft_q6_k | q6_k | tokenizer | OpenMOSS-Team/MOSS-Image-SFT | f972bd4b4b9e... | tokenizer/tokenizer.json | 19989325 | 06b9509352d2af50... |
+| moss_image_sft_q6_k | q6_k | vae | Comfy-Org/MOSS-Image | 2929efe3cdd5... | vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
+| moss_image_sft_q4_k | q4_k | diffusion_model | leejet/MOSS-Image-SFT-GGUF | 2df0cb525ccf... | MOSS-Image-SFT-Q4_K.gguf | 3327400800 | 902dbb0364d8b313... |
+| moss_image_sft_q4_k | q4_k | llm | unsloth/Qwen3.5-9B-GGUF | 3885219b6810... | Qwen3.5-9B-Q4_K_M.gguf | 5680522464 | 03b74727a860a563... |
+| moss_image_sft_q4_k | q4_k | tokenizer | OpenMOSS-Team/MOSS-Image-SFT | f972bd4b4b9e... | tokenizer/tokenizer.json | 19989325 | 06b9509352d2af50... |
+| moss_image_sft_q4_k | q4_k | vae | Comfy-Org/MOSS-Image | 2929efe3cdd5... | vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
+
+### Qwen-Image 2.1 (text to image, non-commercial licence, untested) (`image.a.qwen-image-21`)
+
+Tasks: image. Languages: any. Makers: Qwen/Qwen-Image-2.1, Qwen/Qwen3-VL-8B-Instruct-GGUF.
+Licence: Qwen Research License Agreement (no SPDX id), commercial use no, shown for company work too as an alternative with that heads-up; the user decides, Release date September 20, 2026, read first-hand on 2026-12-04. Section 1(i) defines "Non-Commercial" as "for research or evaluation purposes only"; section 2a grants use "FOR NON-COMMERCIAL PURPOSES ONLY"; section 2b asks for a separate licence from the maker for any commercial use. No region is excluded; section 4a asks for compliance with export controls. The Hub card of the Comfy-Org repackage names the same licence (qwen-research)..
+Licence of Qwen/Qwen3-VL-8B-Instruct-GGUF: Apache License 2.0 (Apache-2.0), commercial use yes, The Hub card licence is apache-2.0 at the pinned revision; the repository has no LICENSE file..
+Non-commercial alternative for images: Qwen-Image 2.1, untested.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen_image_21_q8_0 | q8_0 | diffusion_model | leejet/Qwen-Image-2.1-GGUF | 0bca76da6edd... | qwen_image_2.1-Q8_0.gguf | 7687155744 | f8b244b00937f0e4... |
+| qwen_image_21_q8_0 | q8_0 | llm | Qwen/Qwen3-VL-8B-Instruct-GGUF | f982a07559d4... | Qwen3VL-8B-Instruct-Q8_0.gguf | 8709519456 | 0d264b3941185d00... |
+| qwen_image_21_q8_0 | q8_0 | vae | Comfy-Org/Qwen-Image-2.1 | aacf31a6d48e... | vae/qwen_image_2.1_vae_bf16.safetensors | 675509688 | bb21f7473051e1ac... |
+| qwen_image_21_q6_k | q6_k | diffusion_model | leejet/Qwen-Image-2.1-GGUF | 0bca76da6edd... | qwen_image_2.1-Q6_K.gguf | 5996851232 | 1c51d1a8e6cf2b21... |
+| qwen_image_21_q6_k | q6_k | llm | Qwen/Qwen3-VL-8B-Instruct-GGUF | f982a07559d4... | Qwen3VL-8B-Instruct-Q4_K_M.gguf | 5027784800 | 67d1659bfe71b89d... |
+| qwen_image_21_q6_k | q6_k | vae | Comfy-Org/Qwen-Image-2.1 | aacf31a6d48e... | vae/qwen_image_2.1_vae_bf16.safetensors | 675509688 | bb21f7473051e1ac... |
+| qwen_image_21_q4_k | q4_k | diffusion_model | leejet/Qwen-Image-2.1-GGUF | 0bca76da6edd... | qwen_image_2.1-Q4_K.gguf | 4197494816 | 29f9c83c249ff029... |
+| qwen_image_21_q4_k | q4_k | llm | Qwen/Qwen3-VL-8B-Instruct-GGUF | f982a07559d4... | Qwen3VL-8B-Instruct-Q4_K_M.gguf | 5027784800 | 67d1659bfe71b89d... |
+| qwen_image_21_q4_k | q4_k | vae | Comfy-Org/Qwen-Image-2.1 | aacf31a6d48e... | vae/qwen_image_2.1_vae_bf16.safetensors | 675509688 | bb21f7473051e1ac... |
+
 ### Z-Image Turbo with mflux (`image.a.mflux-z-image-turbo`)
 
 Tasks: image. Languages: any. Makers: Tongyi-MAI/Z-Image-Turbo.
@@ -130,10 +172,11 @@ A found ComfyUI is used first (with an update step when below a version floor or
 
 ## Notes
 
-- Every revision is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.
+- Every revision of the Z-Image Turbo, FLUX.2 klein 4B and mflux entries is a commit read on 2026-11-30 through the Hub API; every repository was ungated on that day and holds no pickle file.
 - stable-diffusion.cpp cuts a release for every merged commit and warns that options may change; this stack pins master-1117-0d71f96 (2026-11-22), after the seven-day minimum.
 - stable-diffusion.cpp has no model manager and checks no hashes: fetch-stack checks the size and SHA-256 of every file.
 - Fit: the files of a package load together, so the memory need is their sum x 1.25 + 1 GiB at up to 1024 x 1024. When the set does not fit a graphics card, the text encoder stays in system memory (--clip-on-cpu --vae-on-cpu --vae-tiling) and the card needs only the diffusion model x 1.25 + 1 GiB.
 - On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.
 - Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.
+- MOSS Image and Qwen-Image 2.1 (added 2026-12-04, revisions read that day through the Hub API, every repository ungated, no pickle file) are second ways to make images, never the default pick: each is an alternative the user chooses after picking option A. Qwen-Image 2.1 carries a non-commercial licence; it is shown for company work too, with that heads-up, and the user decides. Both are untested, so neither takes the recommendation mark.
 - Every route is unverified on every machine class: no pilots yet.
