@@ -1599,7 +1599,7 @@
       "needsSignIn": false,
       "untested": true,
       "markedWhileUntested": true,
-      "fitNote": "Not yet tested by us: the 8 GB fit rests on Comfy-Org's statement for ComfyUI's native offloading; no pilot has run.",
+      "fitNote": "Not yet tested by us on a real 8 GB card. Decode with the core VAEDecodeTiled node in place of the template's VAEDecode. Two capped runs with it kept ComfyUI within its budget (measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card), but the whole card stood up to 144 MiB above 8 GiB for about one second, so the fit on a real 8 GB card is unverified.",
       "promptGuide": "generative-media-prompting/references/models/wan22-a14b.md",
       "sameModelAs": "video.a.wan22-ti2v-5b",
       "installWhen": "below-maker-size",
@@ -1633,7 +1633,7 @@
         "customNodes": [],
         "source": "https://docs.comfy.org/tutorials/video/wan/wan2_2",
         "readOn": "2026-12-03",
-        "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Every node in the pinned graph is comfy-core."
+        "configuration": "Wan 2.2 5B text-to-video and image-to-video at 1280x704, 121 frames, 24 fps (the template's Wan22ImageToVideoLatent defaults). Decode with the core VAEDecodeTiled node (tile_size 512, overlap 64, temporal_size 64, temporal_overlap 8, its defaults) in place of the template's VAEDecode; references/video.md gives the capped runs behind this. Every node used is comfy-core."
       },
       "minComfyui": ">=0.3.45",
       "minComfyuiReason": "the pinned template's core nodes are stamped with ComfyUI 0.3.45; no older core was checked",
@@ -2036,6 +2036,6 @@
     "The TI2V-5B job 832×480, about 2 s is marked makerSize false: the maker's SUPPORTED_SIZES for ti2v-5B (wan/configs/__init__.py at Wan2.2 commit 1ea34ff48f87168174e12956e200b1d908b1c5ff) lists only 1280×704 and 704×1280, and only the stable-diffusion.cpp example uses 480×832. Option A says so wherever that job is offered: the size is smaller than the maker supports, so quality may be lower (unverified).",
     "Every Wan set pairs the text encoder of the same quant name as the diffusion model. The TI2V-5B f16 set and the 1.3B sets use Comfy-Org safetensors, since no 1.3B GGUF exists in an allowed source and QuantStack has no F16 GGUF; a local conversion is a user step.",
     "The sets share files (the umt5 text encoder and the Wan 2.1 VAE), which the project holds once.",
-    "Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilots yet."
+    "Option C makes composed motion (HTML, titles and motion graphics), not photoreal footage. Every route is unverified on every machine class: no pilot record yet. The capped ComfyUI runs in references/video.md were on a 16 GB card held to an 8 GB budget, not on a real 8 GB card."
   ]
 }
