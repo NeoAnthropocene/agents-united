@@ -201,6 +201,20 @@ test('the video reference states the below-maker fact for 8 GB, the 1280×704 nu
   assert.match(page, /--video-frames 33 --fps <16 for A14B and the 1\.3B model, 24 for the 5B model>/);
 });
 
+test('the Wan smoke test gives the 5B model the maker\'s guidance and shift, per model, and names the dark-lower-part case', () => {
+  const page = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
+  const at = page.indexOf('## The Wan smoke test (D29)');
+  assert.ok(at >= 0, 'the heading "## The Wan smoke test (D29)" is missing');
+  const fence = /```text\n([^\n]*)\n```/.exec(page.slice(at));
+  assert.ok(fence, 'no ```text block follows the Wan smoke test heading');
+  const command = fence[1];
+  assert.ok(command.includes('<sampling flags: --cfg-scale 5.0 --flow-shift 5.0 for the 5B model;'), 'the 5B pair is not the first item of the per-model sampling flags');
+  const before = command.slice(0, command.indexOf('<sampling flags:'));
+  assert.ok(!before.includes('--cfg-scale') && !before.includes('--flow-shift'), 'a sampling flag sits outside the per-model list');
+  assert.ok(page.includes('**The 5B model: `--cfg-scale 5.0 --flow-shift 5.0`.**'));
+  assert.match(page, /A clip lit at the top and near black below means the sampling flags are wrong, not the rung or the build/);
+});
+
 test('the stack validation wants a positive whole frame rate on every video job and a boolean makerSize', () => {
   const mutate = (id, fn) => { const s = readJson(VIDEO); fn(s.entries.find(e => e.id === id)); return lib.validateStack(s).join(); };
   for (const bad of [undefined, 0, -16, 1.5, '24', Number.NaN, null]) {

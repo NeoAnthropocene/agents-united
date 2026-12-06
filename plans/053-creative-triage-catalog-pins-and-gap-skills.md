@@ -708,6 +708,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The log shows the 6,144 MiB budget, but the runner peaked at 10.49 GiB while loading the text encoder, then held up to 8.97 GiB: 8.92 to 8.97 GiB through sampling and decode. It dipped only at the hand-off to the decode (6.31 GiB) and at exit (4.49 GiB). Mark 2 failed.
     - Shared memory rose to 16,653 MiB. That matches in size the three models' pinned host buffers, 16,642 MiB. Mark 3 failed by its wording.
     - So the stable-diffusion.cpp lane keeps 832x480 on 8 GB, and there is no segmented-fit change.
+    - **Corrected 2026-12-07:** the clip was not usable (the lower part of every frame near black), and its picture was not judged at the time. See the 2026-12-07 entry.
   - **Unverified:** nothing was run on a real 8 GB card. The cause of the 3 GiB that Pilot B held over its budget is unverified, and so is the reason for run 3's sampling level.
 
 - **2026-12-04. MOSS Image and Qwen-Image 2.1 as image alternatives (Team 3D).** Base: `dev` at `030dc85b` (#327 merged); `dev` at `5c6c87f0` (#328, the cards) and `dev` at `9d59076a` (#329, the low-VRAM pilots) merged in, after which the MOSS Image and Qwen-Image 2.1 cards name these entries in their Stack entry lines. Both are documented for the pinned stable-diffusion.cpp build (`master-1117-0d71f96`, commit `0d71f963`), whose `docs/models/moss_image.md`, `docs/models/qwen_image_2.1.md` and server recipes name both models.
@@ -975,3 +976,36 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - From #338: the comment above `downloadWheel` that the `wheelFailure` rename changed.
     - Earlier follow-ups stand: the clean-up error that replaces a tool's message, the early lock release, the conversion route's networked install, and an automated Windows build test with the real backend.
   - **Unverified:** the Skill's own setup run with this code (attempt 08d, which needs its own go-ahead), and with it R3 and R4 for a Skill run. The hard-link refusal relies on `lstat`'s `nlink`, which was seen only on NTFS (Windows) and on the WSL side where the cases ran; other file systems are not tried. The size and content of uv's `.gitignore` are known for uv 0.13.5 only.
+
+- **2026-12-07. Wan 2.2 TI2V-5B sampling flags on stable-diffusion.cpp, and the picture rule for pilots (Team NODE).** Base: `dev` at `5ecc15a2`. All the runs below took place on one machine with a 16 GB card. They used the f16 files (the same pins as Pilot B), the pin `0d71f963`, 20 steps, euler and the maker's standard negative prompt. Each run had the maintainer's go-ahead.
+  - **Correction to Pilot B (S0):** Pilot B's clip in the 2026-12-04 entry was not usable: the lower part of every frame was near black. Its picture was not judged at the time; that entry recorded only time and memory marks, which stand.
+  - **The picture rule, for every pilot from now on:** no pilot run counts as passed until a person has looked at its output.
+    - The picture mark used here: a five-frame contact sheet of the decoded clip, viewed by the lead, with a judgement in words on the whole picture (lit and natural, not only lit).
+    - Two numbers sit beside it, on full-range luma: the median ratio r of the bottom third's mean to the top third's, and the lowest mean of the bottom sixth.
+    - The numbers are a guide, not the gate. Here r ≥ 0.250 was set from one ComfyUI clip, and the bottom sixth had to be ≥ 9.
+    - C3 missed r (0.2140) and is usable by its picture; F2 passed both numbers and was garish.
+  - **Tiling isolation** (2026-12-06, cfg 6.0 and shift 3.0 as on the tool's Wan page and, until this slice, in the catalog's smoke command):
+    - R0 repeated Pilot B's case (1280x704, 17 frames, `--offload-to-cpu --max-vram 6 --vae-tiling --temporal-tiling`; 22:18:04–22:19:53): r 0.0417, dark.
+    - R1 to R4 (832x480, 33 frames; 22:21:07–22:29:09) dropped the flags one by one, down to none in R4. Each ended dark with the same final latent, r 0.0435 to 0.0430.
+    - So `--vae-tiling`, `--temporal-tiling`, the `--max-vram` budget and the VAE decode are not the cause; the fault is already in the final latent.
+    - F1 (seed 43; 22:49:59–22:50:38): r 0.0645, dark.
+    - F2 (a bright prompt; 22:52:31–22:53:09): r 0.5214, lit but garish, so not usable.
+    - F3 (480x832; 22:54:27–22:55:02): r 0.0017, dark.
+    - F4 (the DiT's flash attention off; 22:56:09–22:57:00): r 0.0417, dark.
+    - Seed, orientation and flash attention are not the cause either.
+  - **The cause, the sampling pair:**
+    - G1 (cfg 5.0, shift 5.0, otherwise R4; 23:39:42–23:40:22): r 0.2632, lit and natural, usable.
+    - C1 (seed 43; 2026-12-07 00:13:36–00:14:14): r 0.4263, usable.
+    - C2 (the bright prompt; 00:15:13–00:15:48): r 0.6294, usable.
+    - C3 (R0's case at the new pair; 00:16:52–00:18:40): r 0.2140, a dim scene, usable by its picture.
+    - Reading the pinned source found no bug in the latent scaling, the positions or the tiler. The runtime's own default shift for this model is 5.0 (`src/model/integrations/wan.cpp` lines 117–127), which the page's 3.0 overrides.
+  - **What changed:**
+    - `references/video.md`: the Wan smoke command takes its sampling flags per model, and the 5B model gets the maker's `--cfg-scale 5.0 --flow-shift 5.0`, with the sources and the evidence.
+    - A14B and the 1.3B model keep the Wan page's flags, marked unverified, with the maker's values named.
+    - The smoke check names a clip that is lit at the top and near black below as a sign of wrong sampling flags.
+    - A new case in `creative-tech-triage-video.cases.mjs` pins the 5B pair and the per-model form.
+  - **What the runs do not show:**
+    - `--max-vram 6` on a 16 GB card is a weak stand-in for an 8 GB card: C3 peaked at 11.9 GB on the whole card.
+    - The `proj` latent preview is not a reliable gate. It was dark in G1 and C3 while the clips were lit.
+    - The `q6_k` rung, a real 8 or 12 GB card, a 121-frame clip, and A14B and the 1.3B model at the maker's values are untested.
+  - **The maintainer's ruling (2026-12-07):** A14B and the 1.3B model keep the Wan page's flags, marked unverified ("Yes, leave them"). A test of those two models is a follow-up.
