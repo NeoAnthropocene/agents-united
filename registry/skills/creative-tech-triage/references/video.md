@@ -189,6 +189,6 @@ Bounds:
 - One clip of 33 frames (about 2 s at 16 fps, 1.4 s at 24 fps) and no retry loop. The 5B model at 832 × 480 is below the maker's sizes, so a poor look there may be the size and not the rung.
 - A time cap of **20 minutes**. State the estimate for the class before the run, and stop when the projected time is more than twice that estimate. The projection comes from the progress lines the runtime prints.
 - Do not write to the user's own folders. The clip goes to `media/specs/`.
-- Look at the clip: a black or noise clip means the rung or the build is wrong. Report it, and try one rung up only with the user's go-ahead. A clip lit at the top and near black below means the sampling flags are wrong, not the rung or the build: check them against the list above.
+- Look at the clip: a black or noise clip means the rung or the build is wrong. Report it, and try one rung up only with the user's go-ahead. A clip lit at the top and near black below came from the sampling flags in our 5B pilot, not from the rung or the build: check the flags against the list above first.
 
 Report the time, the peak memory if the system shows it, and whether the clip looks right. These are the first real figures for that machine class; until then every card says "unverified on <class>".
