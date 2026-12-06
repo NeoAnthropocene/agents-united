@@ -731,3 +731,28 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks (tip `55598412`, run by the Haiku worker):** the 17 `creative-tech-triage` case files with `node --test`, 848 tests, all passed on Windows and again in WSL (Node 22.14.0); among them fetch 61 and python-tier 190. `tests/creative-tech-triage.test.ts` passed 1 of 1 on each side, with both 30-second timeouts. `tests/docs-links-and-plans-index.test.ts` passed 5 of 5 on Windows. `npm run typecheck` exited 0. No pin changed, so `tests/tested-pins.test.ts` was not needed. No full suite was run locally; CI runs it.
   - **Open:** `convert-stack.mjs` has the same gap for 3D entries outside the Python tier. It runs a converter on files fetch already verified, without a use recheck. Codex noted it, and this slice did not change it.
   - **Unverified:** nothing was downloaded, installed or run against the network. No real project record was tried; every case uses the test harness.
+
+- **2026-12-06. Convert rechecks company use outside the Python tier (Team FIX).** Base: `dev` at `01d40883` (#332 merged). Closes the gap the #332 entry left open.
+  - **What changed:** the use gate from #332 now lives in `lib.mjs` as `companyUseProblem`, and fetch and convert share it. Fetch's messages and placement are unchanged. `convert-stack.mjs` calls it for entries outside the Python tier, straight after the licence check and before the approval checks. The refusal therefore lands before anything is written, on the dry run and the real run, `--delete-originals` included. The rule is the one from #332:
+    - A licence with commercial "no" is refused for company use at either answer level, and for a missing or malformed answer.
+    - `offerForCompany` with a text alternative label stays the one exception.
+    - An explicit `null` answer now reads as malformed, both in this gate and in `pythonConsentProblem` (use and both region answers). Before, it was dropped, so a stale per-modality answer could stand alone.
+    - No message text, pin, stack entry or triage offer changed.
+    - Shipped entries the convert gate touches today: 0. The only 3D entry with a commercial "no" licence is TripoSG, on the Python tier.
+  - **Red first:**
+    - Convert cases against the `01d40883` scripts: 68 passed, 3 failed. That covers company use, a stale per-modality personal answer against a top-level company answer, and a missing or malformed answer. The lead also saw the real path go red on its own (68 passed, 3 failed).
+    - The `null` cases failed one each before their fix: convert 72 with 1 failing, fetch 62 with 1 failing, python-tier 191 with 1 failing.
+    - The deletion-approved refusal case failed against the old convert script.
+  - **Builder and review:**
+    - Claude Sonnet 5.5 subagents built it from the lead's briefs, and a Claude Haiku 5.5 subagent ran the checks. The lead (Claude Opus 5.5) read every diff and reran the red runs.
+    - Codex (GPT-6.2 Sol, medium, read-only, through the router, one run) found 0 high, 2 medium and 2 low.
+    - Taken: the explicit `null` (medium), exact missing-answer messages (low), and a byte check plus a deletion-approved refusal case (low).
+    - Declined (medium): the record changing while a conversion runs. Convert reads all consent once at the start, for every gate, the Python tier included. The recheck before publishing guards the files, not consent.
+    - The fixes made after the review had no further outside review.
+  - **Checks (tip `a3d5712b`, run by the Haiku worker):**
+    - The 17 `creative-tech-triage` case files with `node --test`: 855 tests, all passed on Windows and again in WSL (Node 22.14.0). Among them: convert 72, fetch 62, python-tier 191.
+    - `tests/creative-tech-triage.test.ts` passed 1 of 1 on each side, with both 30-second timeouts.
+    - `npm run typecheck` exited 0.
+    - No pin changed. No full suite was run locally; CI runs it.
+  - **Open:** none from this gap. A record edited while a conversion is running is not rechecked (declined above).
+  - **Unverified:** nothing was downloaded, installed or run against the network. No real converter ran, and no real project record was tried; every case uses the test harness.
