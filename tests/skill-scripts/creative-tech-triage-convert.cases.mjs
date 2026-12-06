@@ -39,7 +39,7 @@ const recordFor = (over = {}) => ({
  * A project with the originals fetched (stand-in files, a manifest with one folder per repository) and the fakes of uv, the
  * downloader and the converter. `go(extra, over)` runs the command line; the project and the store of hashes persist across runs.
  */
-function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '', projectName = 'proj', approvedPackage = F16 } = {}) {
+function setup(t, { record = recordFor(), withRecord = true, withManifest = true, editStack = null, salt = '', projectName = 'proj', approvedPackage = F16, triageUse = undefined } = {}) {
   const cwd = useDir(t);
   const stack = readJson(STACK);
   for (const script of entryOf(stack).convert.scripts) {
@@ -57,7 +57,7 @@ function setup(t, { record = recordFor(), withRecord = true, withManifest = true
   const stackFile = writeJson(cwd, 'stack.json', stack);
   const project = path.join(cwd, projectName);
   const models = path.join(project, 'media', 'models', '3d');
-  if (withRecord) writeJson(cwd, `${projectName}/media/project.json`, { triage: { '3d': record } });
+  if (withRecord) writeJson(cwd, `${projectName}/media/project.json`, { triage: { '3d': record, ...(triageUse === undefined ? {} : { use: triageUse }) } });
   else fs.mkdirSync(project, { recursive: true });
   const store = new Map();
   const rows = [];
@@ -1476,4 +1476,49 @@ test('unreadable conversion records and manifests refuse at preflight and before
       }
     }
   }
+});
+
+// ------------------------------------------------------------------------------------------------ the company-use recheck (Plan 053)
+
+// Every licence of the entry changes alike, so the equal-name terms stay consistent and the stack stays valid.
+const noCommercial = (extra = {}) => stack => { const e = entryOf(stack); for (const l of [e.licence, ...Object.values(e.licences)]) Object.assign(l, { commercial: 'no' }, extra); };
+const COMPANY_REFUSAL = `refused: the licence MIT of ${entryOf(readJson(STACK)).label} does not allow company use`;
+const MISSING_USE = /does not allow commercial use and the use answer is missing; record use and region answers through the triage first/;
+
+test('a licence that says commercial "no" refuses company use before anything is written, on the dry run and the real run', async t => {
+  for (const extra of [['--dry-run'], []]) {
+    const s = await refused(t, { editStack: noCommercial(), record: recordFor({ use: 'company' }) }, extra, /does not allow company use/);
+    const { run } = await s.go(extra);
+    assert.equal(run.err.trim(), COMPANY_REFUSAL);
+    assert.equal(run.code, 2);
+  }
+});
+
+test('a stale per-modality personal answer does not hide a company answer at the top level', async t => {
+  for (const extra of [['--dry-run'], []]) {
+    const s = await refused(t, { editStack: noCommercial(), record: recordFor({ use: 'personal' }), triageUse: 'company' }, extra, /does not allow company use/);
+    assert.equal((await s.go(extra)).run.err.trim(), COMPANY_REFUSAL);
+  }
+});
+
+test('a commercial "no" licence with no use answer, or a malformed one, is refused with the missing-answer text', async t => {
+  for (const extra of [['--dry-run'], []]) {
+    await refused(t, { editStack: noCommercial() }, extra, MISSING_USE);
+    await refused(t, { editStack: noCommercial(), record: recordFor({ use: 'both' }) }, extra, MISSING_USE);
+    await refused(t, { editStack: noCommercial(), record: recordFor({ use: 'personal' }), triageUse: 'both' }, extra, MISSING_USE);
+  }
+});
+
+test('guards: personal use goes ahead, and a licence offered for company work with a static alternative goes ahead', async t => {
+  const personal = setup(t, { editStack: noCommercial(), record: recordFor({ use: 'personal' }) });
+  assert.equal((await personal.go(['--dry-run'])).run.code, 0);
+  assert.equal((await personal.go([])).run.code, 0);
+  const offered = noCommercial({ offerForCompany: true });
+  const company = setup(t, { editStack: stack => { offered(stack); entryOf(stack).alternative = 'a static alternative label'; }, record: recordFor({ use: 'company' }) });
+  const dry = await company.go(['--dry-run']);
+  assert.equal(dry.run.code, 0, dry.run.err);
+  const real = await company.go([]);
+  assert.equal(real.run.code, 0, real.run.err);
+  const open = setup(t, { record: recordFor({ use: 'company' }) });
+  assert.equal((await open.go(['--dry-run'])).run.code, 0, 'a commercial yes licence is not touched');
 });
