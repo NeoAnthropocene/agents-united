@@ -1066,6 +1066,24 @@ test('Python mode consent counts both answer levels: a cautious top-level answer
   assert.equal((await fUs.go('--dry-run')).code, 0, 'no at one level only still passes');
 });
 
+test('Python mode reads an explicit null use or region answer as missing, at either level', async t => {
+  const fUse = project(t);
+  fUse.p.code.licence = { name: 'NC-1.0', commercial: 'no', url: 'https://example.org/nc' };
+  fUse.record.licenceAccepted.push({ entry: fUse.entry.id, licence: 'NC-1.0', ...yes });
+  fUse.record.use = 'personal'; fUse.topTriage.use = null; fUse.save();
+  const useNull = await fUse.go('--dry-run');
+  assert.equal(useNull.code, 2, useNull.err);
+  assert.match(useNull.err, /does not allow commercial use and the use answer is missing; record use and region answers through the triage first/);
+
+  const fEu = project(t);
+  fEu.p.code.licence = { name: 'EU-Restrict', commercial: 'yes', url: 'https://example.org/eu', excludesRegions: ['eu', 'uk', 'kr'] };
+  fEu.record.licenceAccepted.push({ entry: fEu.entry.id, licence: 'EU-Restrict', ...yes });
+  fEu.record.regionEuUkKr = 'no'; fEu.topTriage.regionEuUkKr = null; fEu.save();
+  const euNull = await fEu.go('--dry-run');
+  assert.equal(euNull.code, 2, euNull.err);
+  assert.match(euNull.err, /excludes regions \(EU\/UK\/South Korea\) and the region answer is missing; record use and region answers through the triage first/);
+});
+
 test('buildOptions applies TripoSG commercial and region restrictions and offers it for personal use outside EU/UK/KR', () => {
   const stack = readJson(catalogue);
   stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposg');

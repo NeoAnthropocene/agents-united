@@ -272,7 +272,7 @@ export function pythonConsentProblem(entry, record, triage) {
   const licences = entryLicences(entry);
   // Both answer levels count: the most cautious present answer wins; any invalid answer reads as missing.
   const answer = (key, allowed, cautious) => {
-    const present = [record[key], triage?.[key]].filter(v => v !== undefined && v !== null);
+    const present = [record[key], triage?.[key]].filter(v => v !== undefined);
     if (!present.length || present.some(v => !allowed.includes(v))) return undefined;
     return present.includes(cautious) ? cautious : allowed.find(v => v !== cautious);
   };
