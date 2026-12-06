@@ -167,6 +167,20 @@ function runtimeBuildPresent(deps, projectAbs, runtime, build) {
 }
 
 /** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
+/**
+ * Use gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`): a licence that says commercial "no"
+ * is not run for company use, unless it is offered for company work with a static alternative label (as the triage does).
+ * Returns refusal text or null.
+ */
+function useProblem(entry, record, triage) {
+  const nc = entryLicences(entry).find(l => l.licence.commercial === 'no' && !(l.licence.offerForCompany === true && isText(entry.alternative)));
+  if (!nc) return null;
+  const use = record.use ?? triage?.use;
+  const name = `the licence ${cleanLabel(nc.licence.name)} of ${entry.label}`;
+  if (use !== 'personal' && use !== 'company') return `${name} does not allow commercial use and the use answer is missing; record use and region answers through the triage first`;
+  return use === 'company' ? `${name} does not allow company use` : null;
+}
+
 function readRecord(deps, projectAbs, modality) {
   const recFile = path.join(projectAbs, 'media', 'project.json');
   const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
@@ -254,6 +268,8 @@ export async function runCli(argv, deps) {
         return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
+    const useErr = stack.runtimes?.find?.(r => r.id === entry.runtime)?.kind === 'python' ? null : useProblem(entry, record, triage);
+    if (useErr) return refuse(useErr);
     if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
   for (const entry of entries) {
