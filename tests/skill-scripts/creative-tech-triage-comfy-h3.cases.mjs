@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { isAllowedPrecision, SLOTS, validateStack, deriveMachine } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import fs from 'node:fs';
+import { entryLicences, isAllowedPrecision, SLOTS, validateStack, deriveMachine } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
 import { buildOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
@@ -171,7 +172,7 @@ test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, fi
   assert.equal(e.fitHeuristic.recommendedVramGiB, 24);
   assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced/);
   assert.equal(e.fitHeuristic.recommendedNote, 'Ours, not sourced. To be revisited after a pilot.');
-  assert.deepEqual(e.jobs.map(j => [j.clip, j.frames, j.fps, j.frameRule, j.activationGiB]), [['1344x768, about 5 s', 124, 24, '17n+5', 5], ['864x480, about 5 s', 124, 24, '17n+5', 3]]);
+  assert.deepEqual(e.jobs.map(j => [j.clip, j.frames, j.fps, j.frameRule, j.activationGiB]), [['864x480, about 5 s', 124, 24, '17n+5', 3], ['1344x768, about 5 s', 124, 24, '17n+5', 5]]);
   const files = e.packages[0].files;
   assert.deepEqual(files.map(f => f.slot), ['diffusion_model', 'text_encoder', 'vae', 'audio_vae', 'lora']);
   assert.deepEqual(files.filter(f => f.optional).map(f => f.slot), ['lora']);
@@ -199,7 +200,7 @@ test('S2. hidden for projects made in the EU, the UK, Korea and the USA, with no
     assert.ok(!/MiniMax/.test(card.description), `${region}/${us}`);
   }
   const { card, alt } = buildFor('nvidia-24');
-  assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '1344x768, about 5 s', 124, 24]]);
+  assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '864x480, about 5 s', 124, 24]]);
   assert.match(card.description, /Another model for video: MiniMax H3, untested\./);
   assert.match(card.description, /not yet tested by us on any card/);
 });
@@ -306,6 +307,69 @@ test('S8. the optional LoRA is in the download list and its bytes are in the tot
   assert.match(res.out, /minimax_h3_fl2v_turbo_8step_v1\.0_comfyui_bf16\.safetensors/);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
   assert.deepEqual(listing(cwd), before);
+});
+
+// ------------------------------------------------------------------------------------------------ revision 2
+const fetchRecord = (cwd, over = {}, top = {}) => {
+  const entry = shippedEntry(readJson(video));
+  writeJson(cwd, 'proj/media/project.json', {
+    triage: { ...top, video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, needs: T2V, route: 'minimax-h3', regionEuUkKr: 'no', regionUs: 'no', licenceAccepted: [{ entry: shippedId, licence: entry.licence.name, on: '2026-12-06' }], ...over } },
+  });
+};
+const fetchH3 = async (t, over, top) => {
+  const cwd = useDir(t);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const sheetFile = writeJson(cwd, 'n24.json', sheet);
+  fetchRecord(cwd, over, top);
+  return fetchStack(['--project', 'proj', '--entry', shippedId, '--stack', video, '--sheet', sheetFile, '--dry-run'], makeDeps(cwd).deps);
+};
+
+test('R2-1. the entry has its own route id: a record that says comfyui (a prior ComfyUI pick) is refused, minimax-h3 is not', async t => {
+  assert.equal(shippedEntry(readJson(video)).route, 'minimax-h3');
+  const wrong = await fetchH3(t, { route: 'comfyui' });
+  assert.equal(wrong.code, 2);
+  assert.match(wrong.err, /is another way to run option A, and the user has not chosen it/);
+  const right = await fetchH3(t, { route: 'minimax-h3' });
+  assert.equal(right.code, 0, right.err);
+  // The triage offers that route id in the follow-up question, as it does for MOSS Image.
+  const { result } = buildFor('nvidia-24');
+  assert.ok(result.askRoute.options.some(o => o.label === ALT), 'the route question lists the alternative');
+  assert.equal(buildFor('nvidia-24').alt.route, 'minimax-h3');
+});
+
+test('R2-2. fetch refuses a region-excluded entry outside the Python tier unless both region answers are no', async t => {
+  const refusals = [
+    [{ regionEuUkKr: 'yes' }, {}, /not offered in the EU, the UK or South Korea/],
+    [{ regionUs: 'yes' }, {}, /not offered in the USA/],
+    [{ regionUs: undefined }, {}, /region answer is missing; record use and region answers through the triage first/],
+    [{ regionEuUkKr: undefined }, {}, /region answer is missing/],
+    [{ regionUs: 'maybe' }, {}, /region answer is missing/],
+    [{}, { regionEuUkKr: 'yes' }, /not offered in the EU, the UK or South Korea/],
+    [{ regionUs: 'no' }, { regionUs: 'yes' }, /not offered in the USA/],
+  ];
+  for (const [over, top, said] of refusals) {
+    const r = await fetchH3(t, over, top);
+    assert.equal(r.code, 2, JSON.stringify([over, top]));
+    assert.match(r.err, said, JSON.stringify([over, top]));
+  }
+  const ok = await fetchH3(t, {}, { regionEuUkKr: 'no', regionUs: 'no' });
+  assert.equal(ok.code, 0, ok.err);
+  assert.equal((await fetchH3(t, {})).code, 0);
+});
+
+test('R2-2b. no other shipped option A entry outside the Python tier excludes a region, so no other fetch is newly refused', () => {
+  const dir = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/', import.meta.url));
+  const found = [];
+  for (const name of fs.readdirSync(dir).filter(n => n.endsWith('.json'))) {
+    const stack = readJson(dir + name);
+    const kind = id => stack.runtimes?.find(r => r.id === id)?.kind;
+    for (const e of stack.entries.filter(x => x.option === 'A')) {
+      if (kind(e.runtime) !== 'python' && entryLicences(e).some(l => (l.licence.excludesRegions ?? []).length > 0)) found.push(e.id);
+    }
+  }
+  assert.deepEqual(found, [shippedId]);
 });
 
 test('G1. a lora file is refused outside a comfy-offload entry: stable-diffusion.cpp video entries and other stacks do not take one', () => {
