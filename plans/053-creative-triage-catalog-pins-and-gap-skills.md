@@ -970,8 +970,8 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `npm run typecheck` exited 0.
     - No full suite was run locally; CI runs it.
   - **Follow-ups:**
-    - From #338: the sanitizer's string-sequence end alternative reads `\u001b\|\u009c` where `\u001b\|\u009c` was meant (harmless today).
+    - From #338: in `sanitizeOutput`, the optional end of a string sequence is written `(?:\u0007|\u001b\|\u009c)` in the regex source. That means BEL, or the three-character sequence ESC, a literal bar, U+009C (the escaped bar is not an alternative). What was meant is BEL, or ESC followed by a backslash (the 7-bit string terminator), or U+009C alone; in the regex source that needs two backslashes before the bar: `(?:\u0007|\u001b\\|\u009c)`. Judged harmless in the #338 review; a stray backslash may be left in the shown output.
     - From #338: `RETRY_WAITS_MS` holds 30000, which is never used with `MAX_TRIES` 3, and the case-file comment says "(2, 8 and 30 seconds)".
     - From #338: the comment above `downloadWheel` that the `wheelFailure` rename changed.
     - Earlier follow-ups stand: the clean-up error that replaces a tool's message, the early lock release, the conversion route's networked install, and an automated Windows build test with the real backend.
-  - **Unverified:** the Skill's own setup run with this code (attempt 08d, which needs its own go-ahead), and with it R3 and R4 for a Skill run.
+  - **Unverified:** the Skill's own setup run with this code (attempt 08d, which needs its own go-ahead), and with it R3 and R4 for a Skill run. The hard-link refusal relies on `lstat`'s `nlink`, which was seen only on NTFS (Windows) and on the WSL side where the cases ran; other file systems are not tried. The size and content of uv's `.gitignore` are known for uv 0.13.5 only.
