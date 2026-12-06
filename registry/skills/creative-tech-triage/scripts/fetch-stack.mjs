@@ -282,10 +282,10 @@ export async function runCli(argv, deps) {
         return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
-    const useErr = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python' ? null : companyUseProblem(entry, record, triage);
+    const onPythonTier = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python';
+    const useErr = onPythonTier ? null : companyUseProblem(entry, record, triage);
     if (useErr) return refuse(useErr);
-    const isPythonEntry = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python';
-    const regionErr = isPythonEntry ? null : regionProblem(entry, record, triage);
+    const regionErr = onPythonTier ? null : regionProblem(entry, record, triage);
     if (regionErr) return refuse(regionErr);
     if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
