@@ -1,8 +1,8 @@
 # Plan 053: Creative tech triage, the external Skill catalog, tested pins and the first gap Skills
 
-Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) and milestone 4 (VID-1, 3D-2, PRM-1, PRM-2 batch 1) are built; see the Log. Every other step is not built.
+Status: **In progress.** Written 2026-11-29 from the Skill-gap research of 2026-11-27 to 2026-11-29 and the maintainer's answers in it. Milestone 1 (PIN-0, PIN-1, CAT-0, CAT-1, KEY-0, KEY-1, TRI-0, TRI-1, 3D-0, GAP-1) and milestone 2 (PIN-2, IMG-5, 3D-4, PRM-3, GAP-2, GAP-3, GAP-4a to GAP-4c, GAP-4d as a catalog entry, UI-1 build only, IMG-4, VID-4, TRI-2, SND-2, KEY-2, KEY-3, KEY-4, CAT-2) and milestone 3 (SND-1, IMG-1, IMG-2, 3D-1, KEY-5 with one Skill, the hardening of the shared download script) and milestone 4 (VID-1, 3D-2, PRM-1, PRM-2 batch 1) are built; see the Log. Built since milestone 4: follow-ups including the sound refresh (Qwen3-ASR 1.7B), archive-listing and conversion-script fixes and PRM-2 batch 2 (#315); TRI-3 (#316); IMG-3 (the mflux and helper cards) and KEY-5 batch 2 (#317); VID-2 (LTX-2.5 in both lanes) and the helper card upscalers (#318); the prompting references index (#319); KEY-5 batch 3 (#320); PRM-2 batch 3 (#321); the IMG-3 mflux choice flow and VID-3 (FastMetal-QAD, held) (#322); pinned runtime-archive listings and their application across the four stacks (#323, #326); 3D-3 Python tier with TripoSG (#324) and TripoSR (#327); the 8 GB ComfyUI Wan 2.2 TI2V-5B entry (#325), which decodes tiled since the pilots on a 16 GB card held to an 8 GB budget (#329); PRM-2 batch 4 (#328); and MOSS Image and Qwen-Image 2.1 as image alternatives (#330). Offered but untested on target hardware: the mflux image entries (second way to run option A on Apple silicon), LTX-2.5 and the SeedVR2 and Kandinsky ImageSR 2.0 upscalers, TripoSG (personal projects outside the EU, the UK and South Korea), TripoSR (six stated environment deviations), `video.a.wan22-ti2v-5b.comfy` (keeps its recommendation mark while untested on a real 8 GB card), and the MOSS Image and Qwen-Image 2.1 alternatives. The Log records no pilot run other than the low-VRAM video pilots of 2026-12-04, which ran on a 16 GB card held to an 8 GB budget and not on a real 8 GB card. Held and not offered: Rakkase (card and candidate pins only), Phonon 2.5 (until the runtime can load it), Real-ESRGAN-ncnn-vulkan, VID-3 FastMetal-QAD (no hash-locked install path), SF3D and the TRELLIS.2 ONNX build. Still not built or open: UI-2 (release gate not before 2026-12-13), the optional PIN-3, further PRM-2 batches (the gated SD3.5 and FLUX rows under D50, and a separate LingBot-Video card), unblocking VID-3 once a hash-locked install path exists, any further KEY-5 batches if later Skills qualify (batch 3 found no other Skill that qualified), and the follow-up jobs recorded in the Log (MiniMax H3 video and the maker's own Kandinsky video upscaler after the Wan pilots). GAP-5, UI-3 and the sound prompt cards stay not scheduled. Pull requests #308 to #330 are merged into `dev`; see the Log.
 Decisions: ADRs 0085 (tested pins), 0086 (external Skill catalog), 0087 (host-neutral Skill keys), 0088 (creative tech triage) and 0089 (the deferred 3D routes) record D1 to D30 and D34. The remaining answers are carried in "Decisions settled in the research" until their steps record them. On 2026-11-30 the maintainer decided that D26 stays as written: no pickle exception for Rakkase (see the Log).
-Base: origin/dev `55bbb700` (#304).
+Base: origin/dev `55bbb700` (#304). On 2026-12-05 `dev` stood at `0246f272` (#330), with #308 to #330 merged.
 
 ## Why
 
@@ -307,11 +307,22 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 
 ## Start here (next session)
 
-1. Read this plan, then the report for the stream at hand (see "Evidence and its limits").
-2. Nothing waits for an answer. If the maintainer has named pilot machines since (O9), note them here before TRI-2.
-3. Fetch `origin/dev`, check the next free ADR number and plan numbers against open pull requests.
-4. Wave 1: write PIN-0, CAT-0 and KEY-0 as three small ADR pull requests, each from D1 to D15 above.
-5. Then PIN-1, tests first.
+1. Read the Status paragraph and the Log from the 2026-12-04 entries onward; the Log is the record. Fetch `origin/dev` and check open pull requests before starting anything.
+2. Pilots owed. Each run needs the maintainer's go-ahead for that exact run; one run at a time; 60 minutes at most per run (downloads and setup do not count).
+   - `video.a.wan22-ti2v-5b.comfy` on a real 8 GB NVIDIA card. A pass lifts its `untested` mark. Every pilot figure so far was measured on a 16 GB card held to an 8 GB budget.
+   - Optional: one stable-diffusion.cpp run with `--disable-prefetch`; the cause of Pilot B's overshoot above its `--max-vram` budget is unverified (from the hand-over of 2026-12-05, not in the Log).
+   - The 3D pilots: TripoSR first, then TripoSG.
+   - `image.a.moss-image` and `image.a.qwen-image-21` are `untested`; no run has been asked for (from the hand-over of 2026-12-05, not in the Log).
+3. Build slices still open.
+   - PRM-2, further batches. The next rows in the research's order (SD3.5 and the FLUX rows) are gated: read D50 and ask the maintainer how those listings are to be read.
+   - The MiniMax H3 video follow-up job. Its open points are in the Log entry "The maintainer's decisions of the day" (2026-12-04).
+   - The maker's own Kandinsky video upscaler, a later pull request after the Wan pilots. It is reported to run only through a custom node, which needs the maintainer's ruling for that one node after a security and maintenance check (from the hand-over of 2026-12-05, not in the Log).
+   - A fix candidate from the review of #330: fetch does not recheck company use against a licence whose commercial answer is "no" for stacks that do not use Python; it cannot be reached through the Qwen-Image 2.1 entry today (from the hand-over of 2026-12-05, not in the Log).
+   - FastMetal has no hash-locked install path yet; VID-3 is held on it.
+   - KEY-5 may take further batches; batch 3 found no other Skill that qualified.
+   - UI-2 is not before 2026-12-13. PIN-3 is optional.
+4. Held or kept out. Held: SF3D, the TRELLIS.2 ONNX build and Real-ESRGAN-ncnn-vulkan (each by the maintainer's decision), plus Phonon 2.5 (held until the runtime can load it). Kept out by the maintainer's decision: MiniMax H3 Image, WanGP. FastMetal and mflux stay "not yet tested by us": nothing has run on a Mac. No Apple-silicon Mac is at hand to run them (this last sentence is from the hand-over of 2026-12-05, not in the Log).
+5. Follow "How every step runs": new pins start as `candidate`, and every fit, size and speed figure is a heuristic until a pilot runs.
 
 ## Log
 
@@ -705,3 +716,5 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Qwen-Image 2.1, by the maintainer's decision:** the Qwen Research License (non-commercial, which it defines as research or evaluation only) is shown to everyone, company work included, with one line saying commercial use needs a separate licence from the maker; the user decides. A new licence field, `offerForCompany`, carries this, and the validation allows it only on a non-commercial licence of a non-Python entry that is an alternative, so it can never become the default pick, even after a pilot. TripoSG's licence, by contrast, stays hidden for company work, because the Python tier needs a recorded personal use. The turbo LoRAs are left out (publisher outside D23).
   - **Left out:** edits for both (Qwen would need its vision projector file; MOSS edits need LoRAs from outside D23), MiniMax H3 Image (region exclusion, no GGUF), mflux and ComfyUI entries.
   - **Unverified:** nothing was downloaded or run; every fit figure is the heuristic.
+
+- **2026-12-06. Plan housekeeping.** Base: `dev` at `0246f272` (#330). Updated the Status paragraph, the Base line and the Start here section to match the Log, and added a dated status paragraph to `plans/README.md`. No file outside `plans/` changed. Nothing was downloaded, installed or run.
