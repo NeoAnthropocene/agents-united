@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as convert from '../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs';
-import { ok, listing, byteListing, makeDeps, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { ok, listing, byteListing, makeDeps, useDir, writeJson, fakeClock, scriptedBody } from '../fixtures/creative-tech-triage/helpers.mjs';
 import assert from 'node:assert/strict';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
@@ -126,6 +126,9 @@ test('shipped TripoSG entryLicences include non-commercial diso and region-restr
 });
 
 const hash = 'a'.repeat(64);
+// The bytes of a locked wheel: every package of a fixture lock has a wheel of its own bytes, whose hash the lock carries.
+const wheelBytesOf = name => Buffer.from('wheel ' + name);
+const wheelHash = name => crypto.createHash('sha256').update(wheelBytesOf(name)).digest('hex');
 const revision = 'b'.repeat(40);
 const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
 const exception = { repo: 'stabilityai/TripoSR', revision: '5b521936b01fbe1890f6f9baed0254ab6351c04a', path: 'model.ckpt',
@@ -134,7 +137,7 @@ const lockIndex = key => {
   const device = key.split('-')[2];
   return 'https://download.pytorch.org/whl/' + (device.startsWith('cu') ? device : 'cpu');
 };
-const makeLockMap = (keys, { python = '3.10', pkg = { name: 'example', version: '1.0', sha256: [hash] } } = {}) =>
+const makeLockMap = (keys, { python = '3.10', pkg = { name: 'example', version: '1.0', sha256: [wheelHash('example')] } } = {}) =>
   Object.fromEntries(keys.map(key => [key, { python, index: lockIndex(key), packages: [structuredClone(pkg)] }]));
 const DEFAULT_LOCK_KEYS = ['windows-x86_64-cu126', 'windows-x86_64-cpu', 'linux-x86_64-cu126', 'linux-x86_64-cpu', 'macos-arm64-mps', 'macos-arm64-cpu'];
 function fixture() {
@@ -317,6 +320,13 @@ test('pickPython requires cuda backend present for cuda and macMinGiB for mps', 
 });
 
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+/** After a stop that is not a verification failure the verified downloads stay: everything else is as before, and the run folder and lock are gone. */
+function sameOutsideStore(f, before) {
+  const outside = ([rel]) => !/(^|\/)\.python(\/|$)/.test(rel);
+  assert.deepEqual(byteListing(f.root).filter(outside), before.filter(outside));
+  assert.deepEqual(fs.readdirSync(path.join(f.models, '.python', f.entry.id)).filter(n => !n.startsWith('downloads-')), []);
+  assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
+}
 const yes = { on: '2026-12-03', answeredBy: 'user' };
 function project(t, runner = 'triposr') {
   const root = useDir(t), stack = fixture(), entry = stack.entries[0], p = entry.python;
@@ -352,6 +362,36 @@ function project(t, runner = 'triposr') {
   for (const name of ['c compiler', 'cmake']) sheetData.tools.find(x => x.name === name).status = 'present';
   writeJson(root, 'sheet.json', sheetData);
   const calls = [], urls = [], sourceResponse = { bytes: src };
+  // The wheel downloads: a fake clock, the listings the fake index serves, and the wheel bytes the fake stream serves. `urls` stays
+  // the source files only; the listing reads and the wheel streams are recorded apart. `hooks` lets a case change what is served:
+  // script(filename, bytes) gives the steps of a stream, mutateListing({ url, files }) the files of a JSON listing, and
+  // rawListing(url) a whole body (or null for the default) for a URL.
+  const clock = fakeClock(), listingUrls = [], streamUrls = [], wheels = new Map();
+  const hooks = { script: null, mutateListing: null, rawListing: null, status: null }; // status(url) forces an HTTP status on a listing
+  const bytesOfFile = filename => {
+    const name = filename.split('-')[0].replace(/_/g, '-').toLowerCase();
+    return wheels.get(name) ?? wheelBytesOf(name);
+  };
+  const normName = n => n.toLowerCase().replace(/[-_.]+/g, '-');
+  const listingBody = url => {
+    const m = /^https:\/\/pypi\.org\/simple\/([^/]+)\/$/.exec(url) ?? /^https:\/\/download\.pytorch\.org\/whl\/[^/]+\/([^/]+)\/$/.exec(url);
+    if (!m) return null;
+    const status = hooks.status?.(url);
+    if (status) throw Object.assign(new Error('status'), { code: 'STATUS', status });
+    const raw = hooks.rawListing?.(url);
+    if (raw) return Buffer.from(raw);
+    const onPypi = url.startsWith('https://pypi.org/');
+    const found = new Map();
+    for (const r of [...Object.values(p.requirements), ...Object.values(p.buildRequirements)].flatMap(l => l.packages)) {
+      if (normName(r.name) !== m[1] || String(r.version).includes('+') === onPypi) continue;
+      const filename = r.name.replace(/-/g, '_') + '-' + r.version + '-py3-none-any.whl';
+      const origin = onPypi ? 'https://files.pythonhosted.org/packages/ab/cd' : 'https://download-r2.pytorch.org/whl/cu126';
+      found.set(filename, { filename, url: origin + '/' + encodeURIComponent(filename), hashes: { sha256: r.sha256[0] }, size: bytesOfFile(filename).length });
+    }
+    if (!found.size) throw Object.assign(new Error('status'), { code: 'STATUS', status: 404 });
+    const files = hooks.mutateListing ? hooks.mutateListing({ url, files: [...found.values()] }) : [...found.values()];
+    return Buffer.from(JSON.stringify({ meta: { 'api-version': '1.0' }, name: m[1], files }));
+  };
   const fakeToolBytes = new Map();
   const toolHash = file => {
     const buf = fakeToolBytes.get(file) ?? Buffer.from('fake-tool:' + file);
@@ -366,7 +406,19 @@ function project(t, runner = 'triposr') {
     hashFile: file => (file === original || (file.endsWith(path.join(f.repo, f.path)) && fs.readFileSync(file).equals(src)))
       ? { bytes: f.bytes, sha256: f.sha256 }
       : (fakeToolBytes.has(file) || isFakeTool(file)) ? toolHash(file) : lib.sha256File(file),
-    fetchBytes: async (url, opts) => { urls.push({ url, opts }); return sourceResponse.bytes; },
+    now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer,
+    fetchBytes: async (url, opts) => {
+      let body;
+      try { body = listingBody(url); } catch (err) { listingUrls.push({ url, opts }); throw err; }
+      if (body) { listingUrls.push({ url, opts }); return body; }
+      urls.push({ url, opts });
+      return sourceResponse.bytes;
+    },
+    fetchStream: async (url, opts) => {
+      streamUrls.push({ url, opts });
+      const filename = decodeURIComponent(url.split('/').pop()), bytes = bytesOfFile(filename);
+      return { status: 200, body: scriptedBody(clock, hooks.script ? hooks.script(filename, bytes) : [{ after: 0, bytes }]) };
+    },
     runEnv: async (cmd, args, opts) => {
       calls.push({ cmd, args, opts });
       if (args[0] === 'python') return ok('/fake/python3.10');
@@ -388,7 +440,20 @@ function project(t, runner = 'triposr') {
     record.pythonTierApproved = { ...yes, setupDigest: dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1] }; save();
     return dry;
   };
-  return { root, models, stack, entry, p, original, record, topTriage, save, calls, trapCalls, urls, sourceResponse, deps, fakeToolBytes, go, goRaw, approve, sheetData };
+  return { root, models, stack, entry, p, original, record, topTriage, save, calls, trapCalls, urls, sourceResponse, deps, fakeToolBytes, go, goRaw, approve, sheetData,
+    clock, listingUrls, streamUrls, wheels, hooks };
+}
+/** Lock these wheels (name -> bytes, or null for the default bytes) in every lock of the project and save the stack. */
+function useWheels(f, spec) {
+  const packages = Object.entries(spec).map(([name, bytes]) => {
+    if (bytes) f.wheels.set(name, bytes);
+    return { name, version: '1.0', sha256: [sha(f.wheels.get(name) ?? wheelBytesOf(name))] };
+  });
+  for (const key of Object.keys(f.p.requirements)) {
+    f.p.requirements[key].packages = structuredClone(packages);
+    f.p.buildRequirements[key].packages = structuredClone(packages);
+  }
+  f.save();
 }
 
 test('setup preview is read only; approved git build and offline smoke use isolated child environments', async t => {
@@ -409,7 +474,8 @@ test('setup preview is read only; approved git build and offline smoke use isola
   assert.ok(f.urls.every(u => u.url.startsWith('https://raw.githubusercontent.com/') && u.url.includes(revision)));
   const install = f.calls.find(c => c.args.includes('--require-hashes'));
   for (const flag of ['--no-config', '--no-python-downloads', '--no-deps', '--only-binary', ':all:']) assert.ok(install.args.includes(flag));
-  assert.equal(install.opts.env.HTTPS_PROXY, 'fixture-proxy');
+  // the install reads the store offline: no network variable reaches it
+  assert.equal(install.opts.env.HTTPS_PROXY, undefined);
   const build = f.calls.find(c => c.args[0] === 'build');
   for (const flag of ['--wheel', '--no-build-isolation', '--no-config']) assert.ok(build.args.includes(flag));
   assert.equal(build.opts.env.INCLUDE, 'fixture-include');
@@ -545,7 +611,9 @@ function sdistProject(t) {
   const members = [{ name: 'mesh-1.0/setup.py', type: 'file' }];
   f.deps.listArchive = async () => ({ members });
   const row = { filename: pin.filename, hashes: { sha256: pin.sha256 }, url: 'https://files.pythonhosted.org/packages/example/' + pin.filename };
+  const indexFetch = f.deps.fetchBytes;
   f.deps.fetchBytes = async (url, opts) => {
+    if (/^https:\/\/(pypi\.org\/simple|download\.pytorch\.org\/whl\/[^/]+)\/(?!mesh\/)[^/]+\/$/.test(url)) return indexFetch(url, opts);
     f.urls.push({ url, opts });
     if (url === pin.index + '/mesh/') {
       assert.match(opts.headers.Accept, /json/);
@@ -782,7 +850,7 @@ test('extra wheel makes the whole build fail and restores the original file tree
     return r;
   };
   const result = await f.go();
-  assert.equal(result.code, 4); assert.deepEqual(byteListing(f.root), before);
+  assert.equal(result.code, 4); sameOutsideStore(f, before);
 });
 
 test('embedded runners use verified local cutout and explicit offline loaders', () => {
@@ -878,7 +946,7 @@ test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh
   const twoRes = await fTwoWheels.go();
   assert.equal(twoRes.code, 4, twoRes.err);
   assert.match(twoRes.err, /exactly one wheel/);
-  assert.deepEqual(byteListing(fTwoWheels.root), beforeWheels);
+  sameOutsideStore(fTwoWheels, beforeWheels);
 
   // 7. python-tier.json record changing mid-build
   const fMid = project(t);
@@ -1148,8 +1216,8 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   for (const key of lockKeys) {
     const dev = key.split('-')[2];
     const index = 'https://download.pytorch.org/whl/' + (dev.startsWith('cu') ? dev : 'cpu');
-    reqLocks[key] = { python: '3.10', index, packages: [{ name: 'torch', version: '2.6.0+' + dev, sha256: [hash] }] };
-    buildLocks[key] = { python: '3.10', index, packages: [{ name: 'setuptools', version: '75.0.0', sha256: [hash] }] };
+    reqLocks[key] = { python: '3.10', index, packages: [{ name: 'torch', version: '2.6.0+' + dev, sha256: [wheelHash('torch')] }] };
+    buildLocks[key] = { python: '3.10', index, packages: [{ name: 'setuptools', version: '75.0.0', sha256: [wheelHash('setuptools')] }] };
   }
   f.p.requirements = reqLocks;
   f.p.buildRequirements = buildLocks;
@@ -1284,7 +1352,7 @@ test('nvcc introduced into the venv during install is refused before the build',
   const result = await f.go();
   assert.match(result.err, /not offered here: an nvcc outside the picked CUDA toolkit is on the build PATH/);
   assert.ok(!f.calls.some(c => c.args[0] === 'build'));
-  assert.deepEqual(byteListing(f.root), before);
+  sameOutsideStore(f, before);
 });
 
 test('a folder containing the Windows PATH separator cannot add unchecked build folders', async t => {
@@ -1367,9 +1435,8 @@ test('Plan 053 3D-3: only CUDA 13.0 present picks cu130 lock and names 13.0 tool
   const res = await f.go();
   assert.equal(res.code, 0, res.err);
   const install = f.calls.find(c => c.args.includes('--require-hashes'));
-  const idx = install.args.indexOf('--extra-index-url');
-  assert.notEqual(idx, -1);
-  assert.equal(install.args[idx + 1], 'https://download.pytorch.org/whl/cu130');
+  assert.equal(install.args.includes('--extra-index-url'), false);
+  assert.ok(f.listingUrls.some(u => u.url === 'https://download.pytorch.org/whl/cu130/torch/'), 'the lock index is read for torch');
   const reqText = fs.readFileSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'requirements.txt'), 'utf8');
   assert.match(reqText, /torch==2\.6\.0\+cu130/);
   assert.doesNotMatch(reqText, /cu126/);
@@ -1559,7 +1626,7 @@ test('TripoSR lift: without a matching toolkit a cudaOptional build falls to the
     assert.equal(f.deps.isFile(path.win32.join(dir, 'nvcc.exe')), false, 'build PATH folder must not hold nvcc: ' + dir);
   }
   const install = f.calls.find(c => c.args.includes('--require-hashes'));
-  assert.ok(install.args.includes('https://download.pytorch.org/whl/cpu'), install.args.join(' '));
+  assert.ok(f.listingUrls.some(u => u.url === 'https://download.pytorch.org/whl/cpu/torch/'), 'the lock index is read for torch');
 });
 
 test('TripoSR lift: without a matching toolkit and without a processor-only lock, a cudaOptional build is not offered and writes nothing', async t => {
@@ -1724,8 +1791,9 @@ test('Fix 9: Python tier disk peak counts smoke run copies (two sets of model by
   const bytes = lib.packageBytes(pkg);
   const build = fit3d.pythonBuildBytes(p);
   const GIB = 1024 ** 3;
-  const oldNeedGiB = ((bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
-  const newNeedGiB = ((2 * bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
+  // the wheel store adds the environment once more
+  const oldNeedGiB = ((bytes + 2 * p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
+  const newNeedGiB = ((2 * bytes + 2 * p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR) / GIB;
   const sheet = readJson(sheetPath('nvidia-8'));
   sheet.os.family = 'linux';
   sheet.gpus.find(g => g.kind === 'dedicated').vramGiB = 12;
@@ -1739,7 +1807,7 @@ test('Fix 9: Python tier disk peak counts smoke run copies (two sets of model by
   const enoughNew = { ...baseMachine, freeDiskGiB: Math.ceil(newNeedGiB) + 1 };
   const fits = pickEntry3d(enoughNew, stack.runtimes[0], entry);
   assert.equal(fits.verdict, 'fits');
-  assert.equal(fits.diskNeedBytes, (2 * bytes + p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR);
+  assert.equal(fits.diskNeedBytes, (2 * bytes + 2 * p.environmentBytes.cuda + build) * fit3d.DISK_FACTOR);
 });
 
 test('Fix 1: toolkit resolves real paths, deduplicates, requires executable nvcc on POSIX, skips disagreeing version.json/var, and binds nvcc hash', async t => {
@@ -2318,7 +2386,7 @@ test('Plan 053 3D-3 guard 18: single built wheel must match the named build pack
   assert.equal(res.code, 4, res.err);
   assert.match(res.err, /build must produce exactly one wheel of the named package/);
   assert.ok(!f.calls.some(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl'))));
-  assert.deepEqual(byteListing(f.root), before);
+  sameOutsideStore(f, before);
 });
 
 test('Plan 053 3D-3 guard 19: built wheel is re-hashed before pip install runs', async t => {
@@ -2329,7 +2397,7 @@ test('Plan 053 3D-3 guard 19: built wheel is re-hashed before pip install runs',
   let wheelChecks = 0;
   f.deps.hashFile = async file => {
     const h = await origHashFile(file);
-    if (file.endsWith('.whl') && ++wheelChecks === 1) {
+    if (file.endsWith('mesh-1-py3-none-any.whl') && ++wheelChecks === 1) {
       fs.appendFileSync(file, 'tampered');
     }
     return h;
@@ -2466,7 +2534,7 @@ test('Plan 053 3D-3 guard 24: base environment sets UV_OFFLINE=1 for venv, build
   assert.equal(buildCall.opts.env.UV_OFFLINE, '1');
   assert.equal(wheelInstall.opts.env.UV_OFFLINE, '1');
   assert.equal(smokeCall.opts.env.UV_OFFLINE, '1');
-  assert.equal(reqInstall.opts.env.UV_OFFLINE, '0');
+  assert.equal(reqInstall.opts.env.UV_OFFLINE, '1');
 });
 
 test('Plan 053 3D-3 guard 25: TripoSG embedded runner loads pipeline with local_files_only=True', () => {
@@ -2569,4 +2637,470 @@ test('TripoSR runner resolves its config as the maker loader does, names only a 
   // rembg is installed only so that tsr.utils imports: the runner never reaches rembg.remove or rembg.new_session
   assert.doesNotMatch(triposr, /rembg|remove_background|new_session|session=/);
   assert.match(triposr, /from tsr\.utils import resize_foreground\n/);
+});
+
+// ------------------------------------------------------------------------------------------------ Plan 053: the wheel store
+// Setup downloads the locked wheels itself (a no-progress rule, a kept store for a retry), then installs offline from the store.
+
+const MIN = 60 * 1000;
+const entryDirOf = f => path.join(f.models, '.python', f.entry.id);
+const lockRows = f => [...Object.values(f.p.requirements)[0].packages, ...Object.values(f.p.buildRequirements)[0].packages];
+const lockDigestOf = f => sha(convert.requirementsText(lockRows(f)));
+const storeDirOf = f => path.join(entryDirOf(f), 'downloads-' + lockDigestOf(f).slice(0, 16));
+const storeNamesOf = f => (fs.existsSync(entryDirOf(f)) ? fs.readdirSync(entryDirOf(f)) : []).filter(n => n.startsWith('downloads-'));
+const wheelFile = name => name + '-1.0-py3-none-any.whl';
+const STORE_PATH = /\.python\/3d\.a\.triposr\/downloads-[0-9a-f]{16}/;
+const failBuild = f => {
+  const run = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args[0] !== 'build') return run(cmd, args, opts);
+    f.calls.push({ cmd, args, opts });
+    return { status: 'ok', code: 1, out: '', stdout: '' };
+  };
+};
+const isGone = f => {
+  assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false, 'the lock is gone');
+  assert.equal(fs.existsSync(path.join(entryDirOf(f), 'run-fixture')), false, 'the run folder is gone');
+};
+const partsIn = dir => (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter(n => n.endsWith('.part'));
+const readStoreRecord = f => readJson(path.join(storeDirOf(f), 'downloads.json'));
+/** Three wheels, the third of which stalls after its first bytes (6 minutes with no byte). */
+async function stalledProject(t) {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null, gamma: null });
+  f.hooks.script = (name, bytes) => name.startsWith('gamma') ? [{ after: 0, bytes: bytes.subarray(0, 4) }, { after: 6 * MIN, bytes: bytes.subarray(4) }] : [{ after: 0, bytes }];
+  await f.approve();
+  const r = await f.go();
+  return { f, r };
+}
+
+test('wheel store 1: a slow download that keeps sending bytes is not stopped; setup goes on to the offline install and removes the store', async t => {
+  const f = project(t);
+  useWheels(f, { slow: Buffer.alloc(40, 7) });
+  f.hooks.script = (name, bytes) => Array.from({ length: bytes.length }, (_, i) => ({ after: MIN, bytes: bytes.subarray(i, i + 1) }));
+  await f.approve();
+  const start = f.clock.t;
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(f.clock.t - start, 40 * MIN);
+  assert.equal(f.streamUrls.length, 1);
+  assert.ok(f.calls.find(c => c.args.includes('--offline')), 'the install is offline');
+  assert.deepEqual(storeNamesOf(f), []);
+  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].status !== undefined, true);
+  assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
+});
+
+test('wheel store 2: a stall (no byte for 6 minutes) stops with exit 4, keeps the finished wheels, lists them, leaves no part and cleans up', async t => {
+  const { f, r } = await stalledProject(t);
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /download stopped: no bytes for 5 minutes \(gamma-1\.0-py3-none-any\.whl\)/);
+  assert.match(r.err, /kept 2 of 3 verified wheel file\(s\), 21 bytes, in /);
+  assert.match(r.err, STORE_PATH);
+  assert.doesNotMatch(r.err, /[A-Za-z]:[\\/]/, 'the path is relative');
+  assert.match(r.err.trim(), /run setup again to resume, or delete that folder$/);
+  assert.deepEqual(storeNamesOf(f), [path.basename(storeDirOf(f))]);
+  assert.deepEqual(fs.readdirSync(storeDirOf(f)).sort(), ['alpha-1.0-py3-none-any.whl', 'beta-1.0-py3-none-any.whl', 'downloads.json']);
+  assert.deepEqual(partsIn(storeDirOf(f)), []);
+  const rec = readStoreRecord(f);
+  assert.equal(rec.schema, 'creative-tech-triage-python-downloads/1');
+  assert.equal(rec.lockDigest, lockDigestOf(f));
+  assert.deepEqual(rec.files.map(x => [x.name, x.bytes, x.sha256]).sort(),
+    [['alpha-1.0-py3-none-any.whl', 11, sha(wheelBytesOf('alpha'))], ['beta-1.0-py3-none-any.whl', 10, sha(wheelBytesOf('beta'))]]);
+  isGone(f);
+  assert.equal(fs.existsSync(path.join(f.models, 'python-tier.json')), false, 'nothing is recorded');
+  assert.equal(f.calls.some(c => c.args.includes('--offline')), false, 'no install after a stop');
+});
+
+test('wheel store 3: a retry with the store present requests only the missing files, then installs and removes the store', async t => {
+  const { f } = await stalledProject(t);
+  f.hooks.script = null;
+  f.streamUrls.length = 0;
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(f.streamUrls.map(u => decodeURIComponent(u.url.split('/').pop())), [wheelFile('gamma')]);
+  assert.ok(f.calls.find(c => c.args.includes('--offline')));
+  assert.deepEqual(storeNamesOf(f), []);
+});
+
+test('wheel store 4: a kept wheel whose bytes no longer match is exit 3 and the store is removed', async t => {
+  const { f } = await stalledProject(t);
+  fs.writeFileSync(path.join(storeDirOf(f), wheelFile('alpha')), 'tampered after the stop');
+  f.hooks.script = null;
+  f.streamUrls.length = 0;
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /alpha-1\.0-py3-none-any\.whl/);
+  assert.deepEqual(storeNamesOf(f), []);
+  assert.equal(f.streamUrls.length, 0, 'nothing is downloaded after a bad kept file');
+  isGone(f);
+});
+
+test('wheel store 5: the 8-hour cap stops a download that never stalls (a chunk every 4 minutes), with exit 4 and the finished wheels kept', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, big: Buffer.alloc(130, 1) });
+  f.hooks.script = (name, bytes) => name.startsWith('big') ? Array.from({ length: bytes.length }, (_, i) => ({ after: 4 * MIN, bytes: bytes.subarray(i, i + 1) })) : [{ after: 0, bytes }];
+  await f.approve();
+  const start = f.clock.t;
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.ok(f.clock.t - start >= 8 * 60 * MIN);
+  assert.match(r.err, /download stopped: the 8-hour limit for one setup attempt was reached \(big-1\.0-py3-none-any\.whl\)/);
+  assert.match(r.err, /kept 1 of 2 verified wheel file\(s\), 11 bytes, in /);
+  assert.deepEqual(fs.readdirSync(storeDirOf(f)).sort(), ['alpha-1.0-py3-none-any.whl', 'downloads.json']);
+  assert.deepEqual(readStoreRecord(f).files.map(x => x.name), ['alpha-1.0-py3-none-any.whl']);
+  isGone(f);
+});
+
+test('wheel store 6a: a build failure after the downloads keeps the store and says so (exit 4)', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  failBuild(f);
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /failed/);
+  assert.match(r.err, /kept 2 of 2 verified wheel file\(s\), 21 bytes, in /);
+  assert.match(r.err, STORE_PATH);
+  assert.deepEqual(fs.readdirSync(storeDirOf(f)).sort(), ['alpha-1.0-py3-none-any.whl', 'beta-1.0-py3-none-any.whl', 'downloads.json']);
+  isGone(f);
+});
+
+test('wheel store 6b: a fresh download whose hash does not match is exit 3 and the store is removed', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  f.hooks.script = (name, bytes) => [{ after: 0, bytes: name.startsWith('beta') ? Buffer.from('wheel XXXX') : bytes }];
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+});
+
+test('wheel store 7a: a leftover part is deleted and that file is downloaded again from zero', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, gamma: null });
+  await f.approve();
+  fs.mkdirSync(storeDirOf(f), { recursive: true });
+  fs.writeFileSync(path.join(storeDirOf(f), wheelFile('gamma') + '.part'), 'left by an unclean stop');
+  fs.writeFileSync(path.join(storeDirOf(f), 'stray.part'), 'x');
+  const seen = [];
+  f.hooks.script = (name, bytes) => { seen.push(partsIn(storeDirOf(f))); return [{ after: 0, bytes }]; };
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(seen, [[], []], 'no leftover part when a download starts');
+  assert.equal(f.streamUrls.length, 2, 'both files are downloaded, the gamma one from zero');
+  assert.deepEqual(storeNamesOf(f), []);
+});
+
+test('wheel store 7b: a corrupt downloads.json is ignored and rewritten; a good kept wheel is not downloaded again', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  failBuild(f);
+  await f.approve();
+  fs.mkdirSync(storeDirOf(f), { recursive: true });
+  fs.writeFileSync(path.join(storeDirOf(f), wheelFile('alpha')), wheelBytesOf('alpha'));
+  fs.writeFileSync(path.join(storeDirOf(f), 'downloads.json'), '{ not json');
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.deepEqual(f.streamUrls.map(u => decodeURIComponent(u.url.split('/').pop())), [wheelFile('beta')]);
+  const rec = readStoreRecord(f);
+  assert.deepEqual(rec.files.map(x => x.name).sort(), [wheelFile('alpha'), wheelFile('beta')]);
+  assert.equal(rec.lockDigest, lockDigestOf(f));
+});
+
+for (const [label, make] of [
+  ['a stray text file', dir => fs.writeFileSync(path.join(dir, 'notes.txt'), 'x')],
+  ['a wheel nobody planned', dir => fs.writeFileSync(path.join(dir, 'other-1.0-py3-none-any.whl'), 'x')],
+  ['a folder', dir => fs.mkdirSync(path.join(dir, 'folder'))],
+]) test('wheel store 7c: ' + label + ' in the kept folder is exit 3 and removes the store', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null });
+  await f.approve();
+  fs.mkdirSync(storeDirOf(f), { recursive: true });
+  make(storeDirOf(f));
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /unknown file in the kept downloads folder: /);
+  assert.deepEqual(storeNamesOf(f), []);
+  assert.equal(f.streamUrls.length, 0);
+  isGone(f);
+});
+
+test('wheel store 7d: a link in the kept folder is exit 3 and removes the store; what it points to is left alone', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null });
+  await f.approve();
+  fs.mkdirSync(storeDirOf(f), { recursive: true });
+  const target = path.join(f.root, 'outside.whl');
+  fs.writeFileSync(target, wheelBytesOf('alpha'));
+  try { fs.symlinkSync(target, path.join(storeDirOf(f), wheelFile('alpha'))); } catch (e) { return t.skip('symlinks cannot be made here: ' + e.code); }
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.deepEqual(storeNamesOf(f), []);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'wheel alpha');
+});
+
+for (const name of ['con', 'nul', 'com1']) test('wheel store 8: a listing that offers only a Windows device name (' + name + ') with the lock hash is exit 3 and writes nothing', async t => {
+  const f = project(t);
+  useWheels(f, { [name]: null });
+  await f.approve();
+  const before = byteListing(f.root);
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, new RegExp('no wheel of ' + name + ' 1\\.0'));
+  assert.deepEqual(byteListing(f.root), before);
+  assert.equal(f.streamUrls.length, 0);
+});
+for (const bad of ['../example-1.0-py3-none-any.whl', 'a/example-1.0-py3-none-any.whl', 'a\\example-1.0-py3-none-any.whl', 'example-1.0-py3-none-any.whl:stream', 'example-1.0-py3-none-any.tar.gz']) {
+  test('wheel store 8: a listed file name of ' + JSON.stringify(bad) + ' is exit 3 and writes nothing', async t => {
+    const f = project(t);
+    await f.approve();
+    f.hooks.mutateListing = ({ files }) => files.map(x => ({ ...x, filename: bad }));
+    const before = byteListing(f.root);
+    const r = await f.go();
+    assert.equal(r.code, 3, r.err);
+    assert.deepEqual(byteListing(f.root), before);
+    assert.equal(f.streamUrls.length, 0);
+  });
+}
+
+test('wheel store 9: each distinct row is read once, PyPI first with the PEP 691 Accept header and the listing cap; rows that choose the same file download it once', async t => {
+  const f = project(t);
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(f.listingUrls.length, 1, 'the runtime and build locks carry the same row, so it is read once');
+  assert.equal(f.listingUrls[0].url, 'https://pypi.org/simple/example/');
+  assert.equal(f.listingUrls[0].opts.headers.Accept, 'application/vnd.pypi.simple.v1+json');
+  assert.equal(f.listingUrls[0].opts.maxBytes, 32 * 1024 * 1024);
+  assert.deepEqual(f.streamUrls.map(u => u.url), ['https://files.pythonhosted.org/packages/ab/cd/example-1.0-py3-none-any.whl']);
+  assert.ok(f.streamUrls[0].opts.signal instanceof AbortSignal);
+  assert.equal(f.trapCalls.fetch.length, 1, 'the stream is recorded by the fetch trap');
+});
+
+test('wheel store 10a: a file URL on another host is exit 3 naming the host, and nothing is downloaded', async t => {
+  const f = project(t);
+  await f.approve();
+  f.hooks.mutateListing = ({ files }) => files.map(x => ({ ...x, url: 'https://evil.test/packages/' + x.filename }));
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /wheel URL host evil\.test is not allowed/);
+  assert.match(r.err, /example/);
+  assert.equal(f.streamUrls.length, 0);
+  assert.deepEqual(storeNamesOf(f), []);
+});
+
+for (const [label, make] of [
+  ['http', u => u.replace('https://', 'http://')],
+  ['credentials', u => u.replace('https://', 'https://user:pw@')],
+  ['a query', u => u + '?token=1'],
+]) test('wheel store 10b: a file URL with ' + label + ' is exit 3', async t => {
+  const f = project(t);
+  await f.approve();
+  f.hooks.mutateListing = ({ files }) => files.map(x => ({ ...x, url: make(x.url) }));
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.equal(f.streamUrls.length, 0);
+  assert.doesNotMatch(r.err, /pw@|token=1/);
+});
+
+/** A project that locks torch 2.14.1+cu126, which PyPI does not have: its listing is the lock index's. */
+function torchProject(t) {
+  const f = project(t);
+  useWheels(f, { torch: null });
+  for (const key of Object.keys(f.p.requirements)) for (const lock of [f.p.requirements[key], f.p.buildRequirements[key]]) lock.packages[0].version = '2.14.1+cu126';
+  f.save();
+  return f;
+}
+const TORCH_FILE = 'torch-2.14.1+cu126-cp310-cp310-manylinux_2_28_x86_64.whl';
+const torchHtml = (hexHash, href = 'https://download-r2.pytorch.org/whl/cu126/' + encodeURIComponent(TORCH_FILE)) =>
+  `<!DOCTYPE html><html><body><a href="${href}#sha256=${hexHash}">${TORCH_FILE}</a><br/></body></html>`;
+
+for (const absent of [404, 403]) test('wheel store 10c: a ' + absent + ' from PyPI falls back to the lock index; its HTML listing (PEP 503) gives the file and the hash from the fragment, which the lock must have', async t => {
+  const f = torchProject(t);
+  f.hooks.status = url => url.startsWith('https://pypi.org/') ? absent : null;
+  f.hooks.rawListing = url => /\/whl\/[a-z0-9]+\/torch\/$/.test(url) ? torchHtml(wheelHash('torch')) : null;
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(f.listingUrls.map(u => u.url.replace(/\/whl\/[a-z0-9]+\//, '/whl/X/')), ['https://pypi.org/simple/torch/', 'https://download.pytorch.org/whl/X/torch/']);
+  assert.equal(f.listingUrls[1].opts.headers.Accept, 'application/vnd.pypi.simple.v1+json, text/html;q=0.1');
+  assert.equal(f.listingUrls[1].opts.maxBytes, 32 * 1024 * 1024);
+  assert.deepEqual(f.streamUrls.map(u => u.url), ['https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp310-cp310-manylinux_2_28_x86_64.whl']);
+});
+
+for (const [pypi, index] of [[404, 404], [403, 404], [404, 403], [403, 403]]) test('wheel store 10g: PyPI answering ' + pypi + ' and the lock index ' + index + ' means the package is on neither: exit 3, no download', async t => {
+  const f = torchProject(t);
+  f.hooks.status = url => url.startsWith('https://pypi.org/') ? pypi : index;
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /no wheel of torch 2\.14\.1\+cu126/);
+  assert.equal(f.listingUrls.length, 2);
+  assert.equal(f.streamUrls.length, 0);
+  isGone(f);
+});
+
+test('wheel store 10h: any other status from the lock index (here 500) is a network failure (exit 4)', async t => {
+  const f = torchProject(t);
+  f.hooks.status = url => url.startsWith('https://pypi.org/') ? 403 : 500;
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.equal(f.streamUrls.length, 0);
+});
+
+test('wheel store 10d: a fragment hash the lock does not have leaves no candidate (exit 3), and the lock decides either way', async t => {
+  const f = torchProject(t);
+  f.hooks.rawListing = url => /\/whl\/[a-z0-9]+\/torch\/$/.test(url) ? torchHtml(hash) : null;
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /no wheel of torch 2\.14\.1\+cu126/);
+  assert.equal(f.streamUrls.length, 0);
+});
+
+test('wheel store 10e: a relative href that resolves to the index host itself is refused for files', async t => {
+  const f = torchProject(t);
+  f.hooks.rawListing = url => /\/whl\/[a-z0-9]+\/torch\/$/.test(url) ? torchHtml(wheelHash('torch'), encodeURIComponent(TORCH_FILE)) : null;
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /wheel URL host download\.pytorch\.org is not allowed/);
+  assert.equal(f.streamUrls.length, 0);
+});
+
+test('wheel store 10f: any listing failure other than a 404 is a network failure (exit 4), without a fallback to the lock index', async t => {
+  const f = torchProject(t);
+  await f.approve();
+  const base = f.deps.fetchBytes;
+  f.deps.fetchBytes = async (url, opts) => {
+    if (!url.startsWith('https://pypi.org/simple/')) return base(url, opts);
+    f.listingUrls.push({ url, opts });
+    throw Object.assign(new Error('status'), { code: 'STATUS', status: 500 });
+  };
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.deepEqual(f.listingUrls.map(u => u.url), ['https://pypi.org/simple/torch/']);
+  assert.equal(f.streamUrls.length, 0);
+  isGone(f);
+});
+
+test('wheel store 11a: more bytes than the listed size is exit 3 and removes the store', async t => {
+  const f = project(t);
+  await f.approve();
+  f.hooks.mutateListing = ({ files }) => files.map(x => ({ ...x, size: 5 }));
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /larger than its listed size/);
+  assert.equal(f.streamUrls[0].opts.signal.aborted, true);
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+});
+
+test('wheel store 11b: with no listed size the cap is FALLBACK_MAX_BYTES (4 GiB); a chunk that takes the total past it is exit 3', async t => {
+  const f = project(t);
+  await f.approve();
+  f.hooks.mutateListing = ({ files }) => files.map(({ size, ...x }) => x);
+  // a chunk that reports more than 4 GiB without allocating it
+  const huge = Object.defineProperties(Buffer.from('x'), { length: { value: 4 * 1024 ** 3 + 1 }, byteLength: { value: 4 * 1024 ** 3 + 1 } });
+  f.hooks.script = () => [{ after: 0, bytes: huge }];
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /larger than/);
+  assert.deepEqual(storeNamesOf(f), []);
+});
+
+test('wheel store 12a: the install is offline from the store: --offline --no-index --find-links <store> --require-hashes --no-deps --only-binary :all:, UV_OFFLINE 1 and no network variable', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  await f.approve();
+  const storeAtInstall = [];
+  const run = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    if (args.includes('--offline')) storeAtInstall.push(fs.readdirSync(storeDirOf(f)).sort());
+    return run(cmd, args, opts);
+  };
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  const installs = f.calls.filter(c => c.args[0] === 'pip' && c.args.includes('--require-hashes'));
+  assert.equal(installs.length, 1);
+  const { args, opts } = installs[0];
+  for (const flag of ['--no-config', '--no-python-downloads', '--offline', '--no-index', '--require-hashes', '--no-deps', '--only-binary']) assert.ok(args.includes(flag), flag);
+  assert.equal(args[args.indexOf('--find-links') + 1], storeDirOf(f));
+  assert.equal(args[args.indexOf('--only-binary') + 1], ':all:');
+  assert.equal(path.basename(args[args.indexOf('-r') + 1]), 'requirements.txt');
+  for (const flag of ['--index-url', '--extra-index-url']) assert.equal(args.includes(flag), false, flag);
+  assert.equal(opts.env.UV_OFFLINE, '1');
+  for (const name of ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY']) assert.equal(opts.env[name], undefined, name);
+  assert.equal(opts.timeoutMs, 20 * 60 * 1000);
+  assert.deepEqual(storeAtInstall[0], ['alpha-1.0-py3-none-any.whl', 'beta-1.0-py3-none-any.whl', 'downloads.json']);
+});
+
+for (const [label, tamper] of [
+  ['a store wheel', f => fs.writeFileSync(path.join(storeDirOf(f), wheelFile('alpha')), 'changed after download')],
+  ['requirements.txt', f => {
+    const file = path.join(entryDirOf(f), 'run-fixture', 'requirements.txt');
+    try { fs.chmodSync(file, 0o644); } catch {}
+    fs.appendFileSync(file, '# changed');
+  }],
+]) test('wheel store 12b: ' + label + ' changed after the download is caught by the re-hash before the install (exit 3), and the store is removed', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  f.hooks.script = (name, bytes) => { if (name.startsWith('beta')) tamper(f); return [{ after: 0, bytes }]; };
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.equal(f.calls.some(c => c.args.includes('--offline')), false, 'the install never ran');
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+});
+
+test('wheel store 13: the dry run prints the package and stop lines (and the kept-count line only when a store exists), writes nothing and reads no network', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  const before = byteListing(f.root);
+  const dry = await f.go('--dry-run');
+  assert.equal(dry.code, 0, dry.err);
+  assert.deepEqual(byteListing(f.root), before);
+  for (const list of [f.urls, f.listingUrls, f.streamUrls, f.trapCalls.fetch]) assert.equal(list.length, 0);
+  const device = / on (cuda|cpu|mps)\n/.exec(dry.out)[1];
+  const env = f.p.environmentBytes[device];
+  assert.match(dry.out, new RegExp('^packages: 4 locked wheels from pypi\\.org and download\\.pytorch\\.org; download size about ' + env + ' bytes \\(heuristic; the listings are read at setup\\)$', 'm'));
+  assert.match(dry.out, /^downloads stop only when no bytes arrive for 5 minutes, or after 8 hours in all; a stopped download keeps its verified files for a retry$/m);
+  assert.doesNotMatch(dry.out, /kept from an earlier attempt/);
+  const at = s => dry.out.indexOf(s);
+  assert.ok(at('lock:') >= 0 && at('lock:') < at('packages:') && at('packages:') < at('downloads stop only') && at('downloads stop only') < at('runner SHA-256'));
+  // the disk figure counts the store: the environment once more
+  const pkgBytes = lib.packageBytes(f.entry.packages[0]);
+  const need = Math.ceil((2 * pkgBytes + 2 * env + fit3d.pythonBuildBytes(f.p)) * fit3d.DISK_FACTOR);
+  assert.match(dry.out, new RegExp('disk: ' + need + ' bytes \\(heuristic\\)'));
+  // with a store: the count of regular .whl files only, each one hashed again before use
+  const store = storeDirOf(f);
+  fs.mkdirSync(path.join(store, 'folder.whl'), { recursive: true });
+  fs.writeFileSync(path.join(store, wheelFile('alpha')), wheelBytesOf('alpha'));
+  fs.writeFileSync(path.join(store, wheelFile('beta')), wheelBytesOf('beta'));
+  fs.writeFileSync(path.join(store, 'downloads.json'), '{}');
+  fs.writeFileSync(path.join(store, 'gamma-1.0-py3-none-any.whl.part'), 'xxxx');
+  const kept = byteListing(f.root);
+  const again = await f.go('--dry-run');
+  assert.equal(again.code, 0, again.err);
+  assert.deepEqual(byteListing(f.root), kept);
+  assert.match(again.out, new RegExp('^kept from an earlier attempt: 2 wheel file\\(s\\), 21 bytes, in \\S*' + STORE_PATH.source + ' \\(each is hashed again before use\\)$', 'm'));
+  assert.ok(again.out.indexOf('downloads stop only') < again.out.indexOf('kept from an earlier attempt'));
+  assert.equal(f.trapCalls.fetch.length, 0);
+});
+
+test('wheel store 14: the disk need is the environment twice, so the store has room; a listed size beyond the heuristic that the disk cannot hold is exit 2', async t => {
+  const f = project(t);
+  const p = f.p, pkg = f.entry.packages[0];
+  assert.equal(fit3d.pythonDiskNeedBytes(pkg, p, 'cuda'), (2 * lib.packageBytes(pkg) + 2 * p.environmentBytes.cuda + fit3d.pythonBuildBytes(p)) * fit3d.DISK_FACTOR);
+  assert.equal(fit3d.pythonDiskNeedBytes(pkg, p, 'cpu'), (2 * lib.packageBytes(pkg) + 2 * p.environmentBytes.cpu + fit3d.pythonBuildBytes(p)) * fit3d.DISK_FACTOR);
+  await f.approve();
+  f.hooks.mutateListing = ({ files }) => files.map(x => ({ ...x, size: 200 * 1024 ** 3 }));
+  const r = await f.go();
+  assert.equal(r.code, 2, r.err);
+  assert.match(r.err, /disk/i);
+  assert.equal(f.streamUrls.length, 0);
+  isGone(f);
 });

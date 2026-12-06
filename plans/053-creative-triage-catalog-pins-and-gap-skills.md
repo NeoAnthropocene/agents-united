@@ -756,3 +756,30 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - No pin changed. No full suite was run locally; CI runs it.
   - **Open:** none from this gap. A record edited while a conversion is running is not rechecked (declined above).
   - **Unverified:** nothing was downloaded, installed or run against the network. No real converter ran, and no real project record was tried; every case uses the test harness.
+
+- **2026-12-06. The Python tier downloads its locked wheels itself and resumes a stopped download (Team PILOT).** Base: `dev` at `1bc20532`. Cause: the TripoSR pilot's setup.
+  - **The pilot so far** (RTX 4080 SUPER, Windows 11, the stand-alone uv 0.13.5):
+    - Fetch: 7 files verified in 2,171 s, about 7.8 Mbit/s.
+    - Setup: stopped by the fixed 20-minute cap on the `uv pip install` step, at about 12 Mbit/s, with 1.55 GB of a package set the heuristic puts at 6 GB.
+    - Everything was cleaned up, so a retry would have started from zero and stopped again.
+    - The torchmcubes build never started, so R3 (CMake 4.0.1) and R4 (MSVC 14.40 with CUDA 12.9) are still untested.
+    - No retry until this change is merged and the maintainer gives a new go-ahead.
+  - **Why not keep uv's cache:** uv's documentation does not say whether a cache hit is checked against `--require-hashes`. It also says the cache must never be modified directly, and uv 0.13.0 changed its format. So keeping that cache cannot be shown to keep the hash lock.
+  - **What changed:**
+    - Setup now reads the PEP 691 listing on PyPI for each distinct lock row and, only when PyPI has nothing fitting (403 or 404 count as absent), the lock index's PEP 503 HTML listing.
+    - It picks one file per row whose SHA-256 is in the lock, by a fixed order. No tie is refused, musllinux never fits, and among equals the oldest manylinux, then the file name, decides.
+    - File names are checked strictly before anything is written.
+    - Files are accepted only over https from `files.pythonhosted.org` or `download-r2.pytorch.org` (the host the PyTorch index's links name), with no credentials, query or redirect.
+    - Each file streams to a `.part` file, hashed on the way, under a no-progress rule. Both thresholds are ours: no bytes for 5 minutes, or 8 hours for one attempt's download step in all. A file is also limited to its listed size, or 4 GiB when the listing gives none.
+    - `uv pip install` then runs `--offline --no-index --find-links <store> --require-hashes` with no network variables. Every store wheel is re-hashed just before the install.
+    - The store `media/models/3d/.python/<entry>/downloads-<16 hex of the lock>/` is kept on every stop except a verification failure, and the message gives count, bytes and path.
+    - A retry re-hashes the kept files and downloads only the missing ones. A leftover `.part` is deleted, so a cut-off file restarts from zero. `downloads.json` is a report only.
+    - The store is removed on success and on any verification failure, including an unknown file or a link in the store.
+    - The disk heuristic counts the environment twice (the store sits beside the environment until setup ends).
+    - The dry run states the two limits and any kept files.
+    - `setupDigest`, `pythonTierApproved`, the consents and the locks are unchanged.
+  - **Proof against the real listings:** for TripoSR `windows-x86_64-cu126`, the lock the pilot uses, the branch's own selection code chose a file for 70 of 70 rows. Every chosen hash is in its lock row: 68 files are on files.pythonhosted.org and torch and torchvision are on download-r2.pytorch.org. The read was listing pages only, with no wheel requested. The orchestrator had earlier read the PyTorch listing itself between 14:42 and 14:46 (+01:00). Every other lock is not checked against a listing.
+  - **Red first:** the cases were written before the code and run against stubs: 91 new cases failed and the 191 existing python-tier cases passed.
+  - **Follow-ups:**
+    - The conversion route's own install (trellis.cpp's converter, `convert-stack.mjs` near line 816) still uses one `uv pip install` with network access and the 20-minute cap.
+    - A killed run leaves the lock and its `run-*` folder behind, and setup refuses until they are deleted. That is not new, and the kept wheels survive it.

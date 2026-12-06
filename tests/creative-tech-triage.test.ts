@@ -17,6 +17,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
     'tests/skill-scripts/creative-tech-triage-makers.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-convert.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-python-tier.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-wheel-store.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-lib.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-archive-listing.cases.mjs',
   ], { encoding: 'utf8', windowsHide: true, timeout: 120000 });

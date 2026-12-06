@@ -51,6 +51,10 @@ export { discoverCudaToolkits };
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
 import { companyUseProblem, fileTarget, targetKey } from './lib.mjs';
 import { killTree } from '../../system-specs/scripts/specs.mjs';
+import {
+  ATTEMPT_MS, FALLBACK_MAX_BYTES, LISTING_MAX_BYTES, PYPI_FILES, PYPI_LISTING, PYTORCH_FILES,
+  checkFileUrl, downloadWheel, normalizeName, parseListing, selectWheel,
+} from './wheel-store.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
 const VENV_TIMEOUT_MS = 10 * 60 * 1000;
@@ -397,6 +401,12 @@ export async function runCli(argv, deps) {
   }
 }
 
+/** The streaming fetch of the wheel downloads: a redirect is an error, and the caller's signal can abort the read. */
+export const makeFetchStream = fetchFn => async (url, { signal }) => {
+  const res = await fetchFn(url, { redirect: 'error', signal });
+  return { status: res.status, body: res.body };
+};
+
 async function runInner(argv, deps, state) {
   if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
   const parsed = parseArgv(argv, { stack: 'value', project: 'value', entry: 'value', package: 'value', sheet: 'value', run: 'value', out: 'value', 'dry-run': 'bool', 'delete-originals': 'bool' });
@@ -418,7 +428,7 @@ async function runInner(argv, deps, state) {
     // Streamed: the body is read chunk by chunk and cancelled once more than `maxBytes` (the pinned size) has arrived.
     fetchBytes: async (url, { timeoutMs, maxBytes = Infinity, headers }) => {
       const res = await globalThis.fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
-      if (res.status !== 200) throw new Error('status');
+      if (res.status !== 200) throw Object.assign(new Error('status'), { code: 'STATUS', status: res.status });
       const tooLarge = () => Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
       if (Number(res.headers.get('content-length')) > maxBytes) { await res.body?.cancel().catch(() => {}); throw tooLarge(); }
       if (!res.body) return Buffer.alloc(0);
@@ -434,6 +444,9 @@ async function runInner(argv, deps, state) {
       }
       return Buffer.concat(chunks);
     },
+    fetchStream: makeFetchStream((url, init) => globalThis.fetch(url, init)),
+    setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: handle => clearTimeout(handle),
+    openNew: file => { const fd = fs.openSync(file, 'wx', 0o600); return { write: buf => fs.writeSync(fd, buf), close: () => fs.closeSync(fd) }; },
     ...given,
   };
   const cwd = path.resolve(deps.cwd());
@@ -1312,7 +1325,10 @@ async function pythonMode(ctx) {
   const runner = PYTHON_RUNNERS[p.runner], runnerHash = sha256Text(runner);
   const root = path.join(modelsDir, '.python'), entryDir = path.join(root, entry.id), lock = path.join(root, 'lock');
   const recordFile = path.join(modelsDir, 'python-tier.json');
-  for (const target of [root, entryDir, lock, recordFile]) {
+  const requirements = [...reqLock.packages, ...buildLock.packages];
+  const lockDigest = sha256Text(requirementsText(requirements));
+  const storeDir = path.join(entryDir, 'downloads-' + lockDigest.slice(0, 16));
+  for (const target of [root, entryDir, lock, recordFile, storeDir]) {
     const problem = checkSafePath(deps, project, target, 'Python setup');
     if (problem) return refuse(problem);
   }
@@ -1344,12 +1360,22 @@ async function pythonMode(ctx) {
   if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
   const disk = fit?.diskNeedBytes ?? pythonDiskNeedBytes(pkg, p, device);
-  const requirements = [...reqLock.packages, ...buildLock.packages];
   const cudaLine = boundToolkit
     ? 'CUDA toolkit: ' + boundToolkit.dir + ' (' + boundToolkit.version + '), nvcc: ' + boundToolkit.nvcc + ', SHA-256: ' + boundToolkit.nvccSha256
     : device === 'cuda' && !b.needs.includes('cuda-toolkit')
       ? 'CUDA toolkit: none passed to the build (building CPU kernels)'
       : null;
+  const storeRel = posix(path.relative(project, storeDir));
+  let keptLine = null;
+  if (exists(storeDir)) {
+    let count = 0, bytes = 0;
+    for (const name of deps.readDir(storeDir)) {
+      if (!name.endsWith('.whl')) continue;
+      const st = deps.lstat(path.join(storeDir, name));
+      if (st.isFile() && !st.isSymbolicLink()) { count++; bytes += st.size; }
+    }
+    keptLine = 'kept from an earlier attempt: ' + count + ' wheel file(s), ' + bytes + ' bytes, in ' + storeRel + ' (each is hashed again before use)';
+  }
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
     'build PATH: ' + buildPath.value,
@@ -1358,6 +1384,9 @@ async function pythonMode(ctx) {
     'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
     'uv build --no-config --wheel --no-build-isolation --python <venv python> --out-dir <run>/wheels <verified source>',
     'lock: ' + lockId + ' (Python ' + reqLock.python + ', index ' + reqLock.index + ', ' + requirements.length + ' pinned requirements); disk: ' + Math.ceil(disk) + ' bytes (heuristic)',
+    'packages: ' + requirements.length + ' locked wheels from pypi.org and ' + new URL(reqLock.index).host + '; download size about ' + p.environmentBytes[device] + ' bytes (heuristic; the listings are read at setup)',
+    'downloads stop only when no bytes arrive for 5 minutes, or after 8 hours in all; a stopped download keeps its verified files for a retry',
+    ...(keptLine ? [keptLine] : []),
     'runner SHA-256: ' + runnerHash, 'setupDigest: ' + digest, PYTHON_QUESTION].join('\n') + '\n';
   if (opts['dry-run']) return { code: 0, out: plan, err: '' };
   if (exists(lock)) return refuse('another Python tier operation holds the lock');
@@ -1365,6 +1394,8 @@ async function pythonMode(ctx) {
 
   const created = [];
   let ownsLock = false, scratch = null, keepSetup = false, ownsDir = false;
+  let storeActive = false, dropStore = false;
+  const planned = new Map(), have = new Map();
   const lockText = JSON.stringify({ runId, at: deps.now() });
   const check = (condition, message, exit = 4) => { if (!condition) throw Object.assign(new Error(message), { exit }); };
   const safe = target => check(!unsafe(target), 'unsafe path in the run folder');
@@ -1465,9 +1496,89 @@ async function pythonMode(ctx) {
       const lockPin = { bytes: Buffer.byteLength(lockData), sha256: sha256Text(lockData) };
       deps.writeNew(lockFile, lockData); lockReadOnly(lockFile);
       await call(uvPath, ['venv', '--no-config', '--no-python-downloads', '--python', interpreter, envDir]);
-      await call(uvPath, ['pip', 'install', '--no-config', '--python', py, '--no-python-downloads', '--require-hashes', '--no-deps', '--only-binary', ':all:',
-        '--index-url', 'https://pypi.org/simple', '--extra-index-url', reqLock.index, '-r', lockFile],
-      { ...allowedEnv(deps.env, deps.platform, { network: true }), UV_OFFLINE: '0' }, scratch, PIP_TIMEOUT_MS, () => match(lockFile, lockPin));
+      // Resolve: the locked wheel of every distinct row, from the PyPI listing or else the lock index's. The lock's hash decides.
+      const [lockOs, lockArchName] = lockId.split('-');
+      const target = { python: reqLock.python, os: lockOs, arch: lockArchName };
+      const listings = new Map();
+      const readListing = async (url, accept) => {
+        if (!listings.has(url)) {
+          let got;
+          try { got = { bytes: await deps.fetchBytes(url, { headers: { Accept: accept }, maxBytes: LISTING_MAX_BYTES, timeoutMs: FETCH_TIMEOUT_MS }) }; }
+          catch (err) {
+            if (err?.code === 'STATUS' && (err.status === 404 || err.status === 403)) got = { absent: true };
+            else check(false, 'listing ' + new URL(url).host + ' could not be read (' + (err?.code === 'STATUS' ? 'status ' + err.status : err?.message || 'error') + ')', err?.code === 'TOO_LARGE' ? 3 : 4);
+          }
+          listings.set(url, got);
+        }
+        return listings.get(url);
+      };
+      const distinct = new Map();
+      for (const r of requirements) distinct.set(JSON.stringify([normalizeName(r.name), String(r.version), r.sha256.map(h => String(h).toLowerCase()).sort()]), r);
+      for (const r of distinct.values()) {
+        const listed = normalizeName(r.name) + '/';
+        let chosen = null, failure = null;
+        for (const [url, accept, origin] of [
+          [PYPI_LISTING + '/' + listed, 'application/vnd.pypi.simple.v1+json', PYPI_FILES],
+          [reqLock.index + '/' + listed, 'application/vnd.pypi.simple.v1+json, text/html;q=0.1', PYTORCH_FILES],
+        ]) {
+          const got = await readListing(url, accept);
+          if (got.absent) { failure = failure ?? selectWheel([], r, target).error; continue; }
+          const sel = selectWheel(parseListing(got.bytes, url), r, target);
+          if (sel.file) { chosen = { file: sel.file, origin }; break; }
+          failure = sel.error;
+        }
+        check(chosen, failure ?? selectWheel([], r, target).error, 3);
+        const bad = checkFileUrl(chosen.file.url, chosen.file.filename, chosen.origin);
+        check(!bad, (bad ?? '') + ' (' + r.name + ' ' + r.version + ')', 3);
+        const was = planned.get(chosen.file.filename);
+        check(!was || was.sha256 === chosen.file.sha256, 'two locked rows list different bytes for ' + chosen.file.filename, 3);
+        if (!was) planned.set(chosen.file.filename, { filename: chosen.file.filename, url: chosen.file.url, sha256: chosen.file.sha256.toLowerCase(), size: chosen.file.size });
+      }
+      const listedBytes = [...planned.values()].reduce((sum, w) => sum + (w.size ?? 0), 0), heuristic = p.environmentBytes[device];
+      if (listedBytes > heuristic && Number.isFinite(machine?.freeDiskGiB)) {
+        const need = disk + (listedBytes - heuristic) * DISK_FACTOR;
+        check(need <= machine.freeDiskGiB * GIB, 'the listed wheels need more disk than is free: about ' + Math.ceil(need) + ' bytes at the peak', 2);
+      }
+      // The store: kept files are hashed again; a leftover part is deleted; anything unplanned is refused.
+      safe(storeDir);
+      try { deps.mkdirNew(storeDir, 0o700); } catch (err) { if (err.code !== 'EEXIST' || !deps.lstat(storeDir).isDirectory()) throw err; }
+      storeActive = true;
+      for (const name of deps.readDir(storeDir)) {
+        const full = path.join(storeDir, name);
+        const st = deps.lstat(full);
+        if (name === 'downloads.json') continue;
+        if (st.isFile() && !st.isSymbolicLink() && /\.(?:part|tmp)$/.test(name)) { deps.unlink(full); continue; }
+        const want = planned.get(name);
+        check(want && st.isFile() && !st.isSymbolicLink(), 'unknown file in the kept downloads folder: ' + name, 3);
+        safe(full);
+        const got = await hashIfThere(deps, full);
+        check(got?.sha256 === want.sha256, 'verification failed for ' + name, 3);
+        have.set(name, { name, bytes: got.bytes, sha256: got.sha256 });
+      }
+      const recordStore = () => writeAtomic(deps, path.join(storeDir, 'downloads.json'),
+        JSON.stringify({ schema: 'creative-tech-triage-python-downloads/1', lockDigest, files: [...have.values()] }, null, 2) + '\n');
+      if (have.size) recordStore();
+      // Download the missing files one at a time under one deadline for the whole step.
+      const deadlineAt = deps.now() + ATTEMPT_MS;
+      for (const w of planned.values()) {
+        if (have.has(w.filename)) continue;
+        const full = path.join(storeDir, w.filename), part = full + '.part';
+        safe(full); safe(part);
+        try {
+          const done = await downloadWheel({ url: w.url, part, final: full, sha256: w.sha256, size: w.size, maxBytes: w.size ?? FALLBACK_MAX_BYTES, deadlineAt, deps });
+          have.set(w.filename, { name: w.filename, bytes: done.bytes, sha256: done.sha256 });
+        } catch (err) {
+          if (err?.stop === 'idle') check(false, 'download stopped: no bytes for 5 minutes (' + w.filename + ')');
+          if (err?.stop === 'cap') check(false, 'download stopped: the 8-hour limit for one setup attempt was reached (' + w.filename + ')');
+          throw Object.assign(new Error(w.filename + ': ' + (err?.message ?? 'download failed')), { exit: err?.exit ?? 4 });
+        }
+        recordStore();
+      }
+      await call(uvPath, ['pip', 'install', '--no-config', '--python', py, '--no-python-downloads', '--offline', '--no-index', '--find-links', storeDir,
+        '--require-hashes', '--no-deps', '--only-binary', ':all:', '-r', lockFile], {}, scratch, PIP_TIMEOUT_MS, async () => {
+        await match(lockFile, lockPin);
+        for (const w of planned.values()) await match(path.join(storeDir, w.filename), have.get(w.filename));
+      });
       if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
       await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, PATH: buildPath.value }, scratch, PIP_TIMEOUT_MS, async () => {
         if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
@@ -1491,6 +1602,7 @@ async function pythonMode(ctx) {
       deps.removeTree(scratch); scratch = null;
       writeAtomic(deps, recordFile, JSON.stringify({ schema: PYTHON_SCHEMA, entries: { ...previous.entries, [entry.id]: row } }, null, 2) + '\n');
       keepSetup = true;
+      dropStore = true;
     } else {
       const inspectInput = () => {
         check(!projectPath(deps, opts.project).error && !unsafe(input), 'the --run input path is unsafe or a link', 2);
@@ -1539,11 +1651,25 @@ async function pythonMode(ctx) {
     }
     result = { code: 0, out: plan + (smoke ? 'mesh written\n' : 'wheel recorded\n'), err: '' };
   } catch (error) {
-    result = { code: error.exit ?? (ownsLock ? 4 : 1), out: plan, err: (error.exit ? error.message : 'Python tier operation failed (' + (error.code ?? 'error') + ')') + '\n' };
+    let message = error.exit ? error.message : 'Python tier operation failed (' + (error.code ?? 'error') + ')';
+    if (storeActive) {
+      // a verification failure removes the store; any other stop keeps what was verified, for a retry
+      let count = 0, bytes = 0;
+      for (const w of planned.values()) {
+        try {
+          const st = deps.lstat(path.join(storeDir, w.filename));
+          if (st.isFile() && !st.isSymbolicLink()) { count++; bytes += st.size; }
+        } catch { /* not downloaded */ }
+      }
+      if (error.exit === 3 || count === 0) dropStore = true;
+      else message += '; kept ' + count + ' of ' + planned.size + ' verified wheel file(s), ' + bytes + ' bytes, in ' + storeRel + '; run setup again to resume, or delete that folder';
+    }
+    result = { code: error.exit ?? (ownsLock ? 4 : 1), out: plan, err: message + '\n' };
   } finally {
     const kept = [];
     const remove = (file, fn) => { try { fn(file); } catch { kept.push(path.basename(file)); } };
     if (scratch && exists(scratch)) remove(scratch, deps.removeTree);
+    if (storeActive && dropStore && exists(storeDir)) remove(storeDir, deps.removeTree);
     if (ownsDir && !keepSetup) remove(dir, deps.removeTree);
     if (ownsLock && deps.readText(lock) === lockText) remove(lock, deps.unlink);
     if (!keepSetup) for (const folder of created.reverse()) {

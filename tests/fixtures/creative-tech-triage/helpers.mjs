@@ -60,7 +60,7 @@ export function writeJson(dir, name, value, { crlf = false } = {}) {
 export const ok = (stdout = '') => ({ status: 'ok', code: 0, out: stdout, stdout });
 
 /**
- * Dependencies on a real temporary folder, with `run`, `fetch` and `download` as recording traps. Pass fakes in `over`; a fake is
+ * Dependencies on a real temporary folder, with `run`, `fetch` (also `fetchStream`) and `download` as recording traps. Pass fakes in `over`; a fake is
  * wrapped so every call is recorded in `calls`. A call to a trap that has no fake throws.
  */
 export function makeDeps(cwd, over = {}) {
@@ -88,9 +88,58 @@ export function makeDeps(cwd, over = {}) {
     run: wrap('run', over.run),
     fetch: wrap('fetch', over.fetch),
     download: wrap('download', over.download),
+    fetchStream: wrap('fetch', over.fetchStream), // recorded with fetch, so the shape of `calls` stays the same
   };
   return { deps, calls };
 }
 
 /** A path that would leak the machine: a drive path, a home folder, or the temporary folder. */
 export const LEAK = /[A-Za-z]:[\\/]|\/home\/|\/Users\/|fakeuser|FAKE-HOST|sentinelname|SENTINELHOST/;
+
+/**
+ * A fake clock for the wheel downloads. `setTimer` records a timer; `advance(ms)` moves the time forward and fires, in order,
+ * every timer that falls due on the way (and returns how many fired). Nothing here waits in real time.
+ */
+export function fakeClock(start = Date.parse('2026-11-29T12:00:00Z')) {
+  const clock = {
+    t: start, timers: [], now: () => clock.t,
+    setTimer: (fn, ms) => { const handle = { fn, at: clock.t + ms, live: true }; clock.timers.push(handle); return handle; },
+    clearTimer: handle => { if (handle) handle.live = false; },
+    live: () => clock.timers.filter(h => h.live).length,
+    advance(ms) {
+      const end = clock.t + ms;
+      let fired = 0;
+      for (;;) {
+        const due = clock.timers.filter(h => h.live && h.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        due.live = false; clock.t = Math.max(clock.t, due.at); due.fn(); fired++;
+      }
+      clock.t = end;
+      return fired;
+    },
+  };
+  return clock;
+}
+
+/**
+ * The body of a fake download: an async iterable that yields `steps` one by one. Each `next()` first advances the fake clock by
+ * the step's `after` (firing any timer due on the way) and resolves the chunk only if no timer fired; if one did, the read
+ * never resolves, as a stalled connection would not. `after` may be left out (0).
+ */
+export function scriptedBody(clock, steps) {
+  return {
+    [Symbol.asyncIterator]() {
+      let i = 0;
+      return {
+        async next() {
+          await null; // a timer set right after next() is called must be registered before the clock moves
+          if (i >= steps.length) return { done: true, value: undefined };
+          const step = steps[i++];
+          if (clock.advance(step.after ?? 0)) return new Promise(() => {});
+          return { done: false, value: step.bytes };
+        },
+        async return() { return { done: true, value: undefined }; },
+      };
+    },
+  };
+}

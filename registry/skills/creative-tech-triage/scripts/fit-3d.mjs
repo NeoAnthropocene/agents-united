@@ -77,9 +77,12 @@ export function pythonBuildBytes(p) {
   return 1e9 + [...p.code.files, ...sources].reduce((sum, f) => sum + f.bytes, 0);
 }
 
-/** Disk peak for the Python tier: originals, smoke run's scratch copies, environment, and build bytes, times 1.1. */
+/**
+ * Disk peak for the Python tier: originals, smoke run's scratch copies, the environment, the downloaded wheel store (about the size
+ * of the environment again, heuristic; setup compares the listed sizes), and build bytes, times 1.1.
+ */
 export function pythonDiskNeedBytes(pkg, p, device) {
-  return (2 * packageBytes(pkg) + p.environmentBytes[device] + pythonBuildBytes(p)) * DISK_FACTOR;
+  return (2 * packageBytes(pkg) + 2 * p.environmentBytes[device] + pythonBuildBytes(p)) * DISK_FACTOR;
 }
 
 export const PYTHON_POLICY = 'The tier never installs uv, Python, a compiler or a CUDA toolkit and never uses sudo.';
