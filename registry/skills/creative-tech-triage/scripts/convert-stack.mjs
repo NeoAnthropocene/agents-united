@@ -1473,7 +1473,7 @@ mesh.export(output)
 `,
 });
 
-export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null) {
+export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null, cmakeBuild = null) {
   return sha256Text(canonical({
     id: entry.id, maker: entry.maker, makers: entry.makers, packages: entry.packages, python: entry.python,
     device, lockId, buildPath,
@@ -1485,6 +1485,8 @@ export function setupDigest(entry, device, toolchain, runnerHash, packageId = en
       nvccSha256: cudaToolkit.nvccSha256 ?? null,
     } : null,
     toolchain, runnerHash, packageId,
+    // only when set (Windows with a CUDA toolkit): every other digest stays as it was
+    ...(cmakeBuild ? { cmakeBuild } : {}),
   }));
 }
 
@@ -1496,6 +1498,31 @@ async function hashExecutable(deps, file) {
   } catch {
     return null;
   }
+}
+
+// ours: the folder after "Microsoft Visual Studio" names the release; CMake's generator for it is fixed here, never guessed.
+const VS_GENERATORS = { 2017: 'Visual Studio 15 2017', 2019: 'Visual Studio 16 2019', 2022: 'Visual Studio 17 2022', 18: 'Visual Studio 18 2026' };
+const VS_COMPILER = /^(.+)\\VC\\Tools\\MSVC\\([0-9][0-9.]*)\\bin\\Host([A-Za-z0-9]+)\\([A-Za-z0-9]+)\\cl\.exe$/i;
+/**
+ * The CMake generator variables of a Windows build with a bound CUDA toolkit, all taken from the bound compiler path
+ * <instance>\VC\Tools\MSVC\<version>\bin\Host<host>\<target>\cl.exe. Without them MSBuild takes the newest CUDA build customization
+ * of Visual Studio and may use another compiler. Returns { generator, instance, platform, toolset } or { error }.
+ */
+export function cmakeGenerator(compilerPath, toolkitDir) {
+  const m = VS_COMPILER.exec(String(compilerPath ?? '').replace(/\//g, '\\'));
+  if (!m) return { error: 'the compiler path is not <Visual Studio folder>\\VC\\Tools\\MSVC\\<version>\\bin\\Host<host>\\<target>\\cl.exe, so the CMake generator, instance and toolset cannot be derived' };
+  const [, instance, version, hostRaw, targetRaw] = m;
+  const parts = instance.split('\\');
+  const at = parts.findIndex(x => x.toLowerCase() === 'microsoft visual studio');
+  const release = at >= 0 ? parts[at + 1] : undefined;
+  const generator = release !== undefined && Object.hasOwn(VS_GENERATORS, release) ? VS_GENERATORS[release] : null;
+  if (!generator) return { error: 'the Visual Studio folder "' + cleanLabel(release ?? '') + '" is not 2017, 2019, 2022 or 18, so the CMake generator cannot be derived' };
+  const target = { x64: 'x64', arm64: 'ARM64' }[targetRaw.toLowerCase()];
+  if (!target) return { error: 'the compiler target "' + cleanLabel(targetRaw) + '" is not x64 or arm64, so the CMake platform cannot be derived' };
+  const host = hostRaw.toLowerCase();
+  if (!['x64', 'x86', 'arm64'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64, x86 or arm64, so the CMake toolset cannot be derived' };
+  if (/[,=]/.test(String(toolkitDir))) return { error: 'the CUDA toolkit folder holds a comma or an equals sign, which the CMake toolset cannot carry' };
+  return { generator, instance, platform: target, toolset: 'cuda=' + toolkitDir + ',version=' + version + ',host=' + host };
 }
 
 async function pythonTools(deps, p, uv, toolkit = null) {
@@ -1517,16 +1544,23 @@ async function pythonTools(deps, p, uv, toolkit = null) {
     const val = envLookup(deps.env, key, win);
     if (val !== undefined) buildEnv[key] = val;
   }
-  let boundToolkit = null;
+  let boundToolkit = null, cmakeBuild = null;
   if (toolkit) {
     const nvccHash = await hashExecutable(deps, toolkit.nvcc);
     if (!nvccHash) return { error: 'could not read nvcc executable' };
     boundToolkit = { ...toolkit, nvccBytes: nvccHash.bytes, nvccSha256: nvccHash.sha256 };
     buildEnv.CUDA_HOME = toolkit.dir;
     buildEnv.CUDA_PATH = toolkit.dir;
+    if (win) {
+      const cl = bound.find(x => x.kind === 'compiler');
+      const cm = cmakeGenerator(cl?.path, toolkit.dir);
+      if (cm.error) return { error: cm.error };
+      Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
+      cmakeBuild = cm;
+    }
     names.push({ kind: 'cuda-toolkit', version: toolkit.version });
   }
-  return { paths, names, bound, buildEnv, toolkit: boundToolkit };
+  return { paths, names, bound, buildEnv, toolkit: boundToolkit, cmakeBuild };
 }
 
 function pythonBuildPath(deps, tools, venvBin) {
@@ -1663,7 +1697,7 @@ async function pythonMode(ctx) {
   const buildPath = pythonBuildPath(deps, tools, path.dirname(py));
   const pathProblem = buildPath.error || buildPath.conflict();
   if (pathProblem) return unavailable(pathProblem);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
@@ -1686,6 +1720,7 @@ async function pythonMode(ctx) {
   }
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
+    ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset] : []),
     'build PATH: ' + buildPath.value,
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),

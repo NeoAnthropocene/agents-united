@@ -397,7 +397,7 @@ function project(t, runner = 'triposr') {
     const buf = fakeToolBytes.get(file) ?? Buffer.from('fake-tool:' + file);
     return { bytes: buf.length, sha256: sha(buf) };
   };
-  const isFakeTool = file => typeof file === 'string' && (file.startsWith('/fake/') || file.startsWith('/tool-') || file.startsWith('/other-') || file.startsWith('C:\\Tools\\'));
+  const isFakeTool = file => typeof file === 'string' && (file.startsWith('/fake/') || file.startsWith('/tool-') || file.startsWith('/other-') || file.startsWith('C:\\Tools\\') || file.startsWith('C:\\Program Files\\'));
   const { deps, calls: trapCalls } = makeDeps(root, {
     env: { PATH: '/fake', HTTPS_PROXY: 'fixture-proxy', TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: '1', INCLUDE: 'fixture-include' },
     runId: () => 'fixture', resolve: tool => '/fake/' + tool,
@@ -685,7 +685,7 @@ function asWindowsProject(f) {
   f.deps.env.SystemRoot = 'C:\\Windows';
   const isDir = f.deps.isDir;
   f.deps.isDir = dir => dir === 'C:\\Windows\\System32' || isDir(dir);
-  f.deps.resolve = tool => ({ uv: 'C:\\Tools\\uv.exe', cl: 'C:\\Tools\\cl.exe', cmake: 'C:\\Tools\\cmake.exe', tar: 'C:\\Tools\\tar.exe' }[tool] ?? null);
+  f.deps.resolve = tool => ({ uv: 'C:\\Tools\\uv.exe', cl: VS22, cmake: 'C:\\Tools\\cmake.exe', tar: 'C:\\Tools\\tar.exe' }[tool] ?? null);
   const origRun = f.deps.runEnv;
   f.deps.runEnv = async (cmd, args, opts) => {
     if (args[0] === 'python') { f.calls.push({ cmd, args, opts }); return ok('C:\\Python310\\python.exe'); }
@@ -1205,6 +1205,11 @@ test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft; the optio
   assert.equal(res.recommended, false);
 });
 
+const VS_ROOT = 'C:\\Program Files\\Microsoft Visual Studio\\';
+const vsCl = (year, edition = 'Community', version = '14.40.33807', host = 'HostX64', target = 'x64') =>
+  VS_ROOT + year + '\\' + edition + '\\VC\\Tools\\MSVC\\' + version + '\\bin\\' + host + '\\' + target + '\\cl.exe';
+const VS22 = vsCl('2022');
+const VS22_DIR = path.win32.dirname(VS22);
 function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x86_64-cu130'], needsCuda = true, cudaOptional = false } = {}) {
   const f = project(t);
   f.p.devices = ['cuda', 'cpu'];
@@ -1236,7 +1241,7 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   f.deps.isDir = dir => dir === 'C:\\Windows\\System32';
   f.deps.resolve = tool => ({
     uv: 'C:\\Tools\\uv.exe',
-    cl: 'C:\\Tools\\cl.exe',
+    cl: VS22,
     cmake: 'C:\\Tools\\cmake.exe',
     nvcc: 'C:\\WrongCuda\\bin\\nvcc.exe',
   }[tool] ?? null);
@@ -1317,9 +1322,9 @@ test('CUDA toolkit plan line identifies the real nvcc and its hash', async t => 
 });
 
 for (const [label, needsCuda, folder, cudaOptional = !needsCuda] of [
-  ['optional CUDA with nvcc beside the compiler', false, 'C:\\Tools'],
+  ['optional CUDA with nvcc beside the compiler', false, VS22_DIR],
   ['required CUDA with nvcc beside CMake', true, 'C:\\CMake'],
-  ['a CPU-kernel build with no toolkit picked and nvcc beside the compiler', false, 'C:\\Tools', false],
+  ['a CPU-kernel build with no toolkit picked and nvcc beside the compiler', false, VS22_DIR, false],
 ]) test(label + ' refuses preview and approved setup before writing', async t => {
   const f = windowsCudaProject(t, { needsCuda, cudaOptional });
   // Optional and required CUDA builds take the CUDA lock only with a matching toolkit; a CPU-kernel build takes none.
@@ -1903,7 +1908,7 @@ test('Fix 2: build PATH holds only toolkit/tools/venv/OS dirs in exact order and
   assert.equal(winRes.code, 0, winRes.err);
   const winBuild = fWin.calls.find(c => c.args[0] === 'build');
   const winScripts = path.join(fWin.models, '.python', fWin.entry.id, 'run-fixture', 'venv', 'Scripts');
-  assert.equal(winBuild.opts.env.PATH, ['C:\\CUDA\\v12.6\\bin', 'C:\\Tools', winScripts, 'C:\\Windows\\System32', 'C:\\Windows'].join(';'));
+  assert.equal(winBuild.opts.env.PATH, ['C:\\CUDA\\v12.6\\bin', VS22_DIR, 'C:\\Tools', winScripts, 'C:\\Windows\\System32', 'C:\\Windows'].join(';'));
   assert.ok(!winBuild.opts.env.PATH.includes('Noise'));
 
   // Compiler bytes change on git+cmake fixture
@@ -3652,4 +3657,122 @@ test('failed tool 13: a successful offline smoke run (--run/--out) also removes 
   const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(r.code, 0, r.err);
   assert.equal(fs.existsSync(logFileOf(f)), false);
+});
+
+// ------------------------------------------------------------------------------------------------ Plan 053: the CMake generator of a Windows CUDA build
+
+const TOOLKIT = 'C:\\CUDA\\v12.9';
+/** A Windows project with a bound CUDA toolkit and the compiler at `cl` (default: Visual Studio 2022 Community). */
+function cmakeProject(t, { cl = VS22, dir = TOOLKIT, toolkit = true } = {}) {
+  const f = windowsCudaProject(t, { needsCuda: toolkit, cudaOptional: false });
+  const resolve = f.deps.resolve;
+  f.deps.resolve = tool => (tool === 'cl' ? cl : resolve(tool));
+  if (toolkit) f.setToolkits([{ envName: 'CUDA_HOME', dir, version: '12.9.1' }]);
+  else { f.p.build.needs = ['c-compiler']; f.save(); }
+  return f;
+}
+const buildEnvOf = f => f.calls.find(c => c.args[0] === 'build')?.opts.env;
+const CMAKE_KEYS = ['CMAKE_GENERATOR', 'CMAKE_GENERATOR_INSTANCE', 'CMAKE_GENERATOR_PLATFORM', 'CMAKE_GENERATOR_TOOLSET'];
+
+test('cmake generator 1: Windows with a bound toolkit and the 2022 Community compiler gives the exact generator, instance, platform and toolset, and a plan line', async t => {
+  const f = cmakeProject(t);
+  const dry = await f.approve();
+  const instance = VS_ROOT + '2022\\Community';
+  const toolset = 'cuda=' + TOOLKIT + ',version=14.40.33807,host=x64';
+  assert.ok(dry.out.split('\n').includes('build generator: Visual Studio 17 2022 (instance ' + instance + '), platform x64, toolset ' + toolset), dry.out);
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  const env = buildEnvOf(f);
+  assert.deepEqual(CMAKE_KEYS.map(k => env[k]), ['Visual Studio 17 2022', instance, 'x64', toolset]);
+  assert.equal(env.CUDA_HOME, TOOLKIT);
+  assert.equal(env.CUDA_PATH, TOOLKIT);
+  for (const c of f.calls.filter(c => c.args[0] !== 'build')) assert.deepEqual(CMAKE_KEYS.filter(k => k in c.opts.env), [], 'only the build gets them');
+});
+
+for (const [label, cl, generator, platform, host] of [
+  ['18 BuildTools', vsCl('18', 'BuildTools', '14.50.35717'), 'Visual Studio 18 2026', 'x64', 'x64'],
+  ['2019 BuildTools', vsCl('2019', 'BuildTools', '14.29.30133'), 'Visual Studio 16 2019', 'x64', 'x64'],
+  ['2017 Professional', vsCl('2017', 'Professional', '14.16.27023'), 'Visual Studio 15 2017', 'x64', 'x64'],
+  ['an arm64 target with an x64 host, in lower case path words', vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'arm64').replace('\\VC\\Tools\\MSVC\\', '\\vc\\tools\\msvc\\').replace('\\bin\\HostX64\\arm64\\cl.exe', '\\bin\\hostx64\\ARM64\\CL.EXE'), 'Visual Studio 17 2022', 'ARM64', 'x64'],
+]) test('cmake generator 2: ' + label + ' gives ' + generator, async t => {
+  const f = cmakeProject(t, { cl });
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  const env = buildEnvOf(f);
+  assert.equal(env.CMAKE_GENERATOR, generator);
+  assert.equal(env.CMAKE_GENERATOR_PLATFORM, platform);
+  assert.match(env.CMAKE_GENERATOR_TOOLSET, new RegExp('^cuda=.+,version=14\\.\\d+\\.\\d+,host=' + host + '$'));
+  assert.equal(env.CMAKE_GENERATOR_INSTANCE.toLowerCase(), cl.toLowerCase().split('\\vc\\tools\\')[0]);
+});
+
+test('cmake generator 3: no toolkit on Windows, or a toolkit on Linux, adds no CMAKE_ variable and no plan line', async t => {
+  const w = cmakeProject(t, { toolkit: false });
+  const dry = await w.approve();
+  assert.doesNotMatch(dry.out, /build generator:/);
+  assert.equal((await w.go()).code, 0);
+  assert.deepEqual(Object.keys(buildEnvOf(w)).filter(k => k.startsWith('CMAKE_')), []);
+  const l = sdistProject(t);
+  const dryL = await l.approve();
+  assert.doesNotMatch(dryL.out, /build generator:/);
+  assert.equal((await l.go()).code, 0);
+  const env = buildEnvOf(l);
+  assert.equal(env.CUDA_HOME, '/fake/cuda');
+  assert.deepEqual(Object.keys(env).filter(k => k.startsWith('CMAKE_')), []);
+});
+
+for (const [label, cl, dir, what] of [
+  ['a compiler path outside the Visual Studio layout', 'C:\\Tools\\cl.exe', TOOLKIT, /compiler path/],
+  ['an unknown Visual Studio folder (2030)', vsCl('2030'), TOOLKIT, /2030/],
+  ['a custom folder instead of a year', 'C:\\Program Files\\Microsoft Visual Studio\\Custom\\Community\\VC\\Tools\\MSVC\\14.40.33807\\bin\\HostX64\\x64\\cl.exe', TOOLKIT, /Custom/],
+  ['an x86 target', vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'x86'), TOOLKIT, /target/],
+  ['a comma in the toolkit folder', VS22, 'C:\\CUDA,v12.9', /toolkit folder/],
+  ['an equals sign in the toolkit folder', VS22, 'C:\\CUDA=v12.9', /toolkit folder/],
+]) test('cmake generator 4: ' + label + ' stops setup with exit 2 and no build', async t => {
+  const f = cmakeProject(t);
+  await f.approve();
+  const before = byteListing(f.root);
+  const resolve = f.deps.resolve;
+  if (cl !== VS22) f.deps.resolve = tool => (tool === 'cl' ? cl : resolve(tool));
+  if (dir !== TOOLKIT) f.setToolkits([{ envName: 'CUDA_HOME', dir, version: '12.9.1' }]);
+  for (const args of [['--dry-run'], []]) {
+    const r = await f.go(...args);
+    assert.equal(r.code, 2, r.err);
+    assert.match(r.err, what);
+    assert.match(r.err, /generator|CMake/i);
+  }
+  assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('cmake generator 5: the digest changes with the generator, instance, version, host or toolkit folder, and is unchanged without the generator', async t => {
+  const stack = fixture(), entry = stack.entries[0];
+  const tk = { dir: 'C:\\CUDA\\v12.9', version: '12.9.1' };
+  const cm = { generator: 'Visual Studio 17 2022', instance: VS_ROOT + '2022\\Community', platform: 'x64', toolset: 'cuda=C:\\CUDA\\v12.9,version=14.40.33807,host=x64' };
+  const digest = (toolkit, c) => convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', toolkit, null, c);
+  const base = digest(tk, cm);
+  for (const [name, c] of [
+    ['generator', { ...cm, generator: 'Visual Studio 16 2019' }],
+    ['instance', { ...cm, instance: VS_ROOT + '2022\\BuildTools' }],
+    ['platform', { ...cm, platform: 'ARM64' }],
+    ['version', { ...cm, toolset: cm.toolset.replace('14.40.33807', '14.41.1') }],
+    ['host', { ...cm, toolset: cm.toolset.replace('host=x64', 'host=x86') }],
+    ['toolkit folder', { ...cm, toolset: cm.toolset.replace('v12.9', 'v12.8') }],
+  ]) assert.notEqual(digest(tk, c), base, name);
+  assert.notEqual(digest(tk, cm), digest(tk, null), 'with and without the generator differ');
+  // byte-identical to the digest before this change when no generator is bound (values computed from the code before it)
+  const pinned = convert.setupDigest({ id: 'e', maker: 'm', makers: null, packages: [{ id: 'p' }], python: { a: 1 } }, 'cuda', [], hash, 'p', 'windows-x86_64-cu126', { dir: 'CUDA_DIR', version: '12.6.85' }, 'BP');
+  assert.equal(pinned, 'e83e94aa84cf2d98472cb7cda6bc93cf2aef179d95a7a6ebb7d76b13dd05b073');
+  const cpu = convert.setupDigest({ id: 'e', maker: 'm', makers: null, packages: [{ id: 'p' }], python: { a: 1 } }, 'cpu', [], hash, 'p', 'linux-x86_64-cpu', null, '/x');
+  assert.equal(cpu, '9d3934be1ebf952499bf742fb15d3ec7b40f3c6b10cc3cd4556fa19fb629e913');
+});
+
+test('cmake generator 6: the approved digest binds the generator values: a different compiler instance needs a new go-ahead', async t => {
+  const f = cmakeProject(t);
+  await f.approve();
+  const resolve = f.deps.resolve;
+  f.deps.resolve = tool => (tool === 'cl' ? vsCl('2019', 'BuildTools', '14.29.30133') : resolve(tool));
+  const r = await f.go();
+  assert.equal(r.code, 2, r.err);
+  assert.match(r.err, /setupDigest changed/);
 });
