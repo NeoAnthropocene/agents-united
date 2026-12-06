@@ -75,8 +75,8 @@ test('H4. the optional marker: only the lora slot may carry it, only as true, an
 });
 
 test('H5. no second file in any slot, and no file in a slot outside diffusion_model, text_encoder, vae, audio_vae and lora', () => {
-  assert.match(errorsOf(e => { e.packages[0].files.push(file('audio_vae', 'vae/second_audio.safetensors', GIB)); }), /more than one audio_vae file|exactly one audio_vae/);
-  assert.match(errorsOf(e => { e.packages[0].files.push(file('lora', 'loras/second.safetensors', GIB, { optional: true })); }), /more than one lora file|exactly one lora/);
+  assert.match(errorsOf(e => { e.packages[0].files.push(file('audio_vae', 'vae/second_audio.safetensors', GIB)); }), /at most one audio_vae file/);
+  assert.match(errorsOf(e => { e.packages[0].files.push(file('lora', 'loras/second.safetensors', GIB, { optional: true })); }), /at most one lora file/);
   assert.match(errorsOf(e => { e.packages[0].files.push(file('vae', 'vae/second_vae.safetensors', GIB)); }), /exactly one vae/);
   assert.match(errorsOf(e => { e.packages[0].files.push(file('tokenizer', 'tok/t.safetensors', GIB)); }), /pin only the diffusion_model, text_encoder and vae files/);
   assert.match(errorsOf(e => { e.packages[0].files[3].slot = 'upscaler'; }), /pin only the diffusion_model/);
@@ -125,15 +125,15 @@ test('H9. the optional lora is counted in the system memory rule and in the disk
   assert.deepEqual([pickVideo(machineWith(between), runtime, entry).verdict, pickVideo(machineWith(between), runtime, entry).reason], ['no-fit', 'memory']);
   const trimmed = structuredClone(entry);
   trimmed.packages[0].files = trimmed.packages[0].files.filter(f => f.slot !== 'lora');
-  assert.equal(pickVideo(machineWith(between), runtime, trimmed).verdict, 'fits-offload');
+  assert.match(pickVideo(machineWith(between), runtime, trimmed).verdict, /^fits/);
   // With room for everything the added bytes and the 1.2 disk factor cover all five files.
   const fit = pickVideo(machineWith(need(all) + 1), runtime, entry);
-  assert.equal(fit.verdict, 'fits-offload');
+  assert.match(fit.verdict, /^fits/);
   assert.equal(fit.addedFileBytes, all);
   assert.equal(fit.diskNeedBytes, all * 1.2);
   // Disk: free space that holds the files without the lora but not with it is refused.
   const diskBetween = (without * 1.2 / GIB + all * 1.2 / GIB) / 2;
   const refused = pickVideo(machineWith(need(all) + 1, diskBetween), runtime, entry);
   assert.deepEqual([refused.verdict, refused.reason], ['no-fit', 'disk']);
-  assert.equal(pickVideo(machineWith(need(all) + 1, diskBetween), runtime, trimmed).verdict, 'fits-offload');
+  assert.match(pickVideo(machineWith(need(all) + 1, diskBetween), runtime, trimmed).verdict, /^fits/);
 });

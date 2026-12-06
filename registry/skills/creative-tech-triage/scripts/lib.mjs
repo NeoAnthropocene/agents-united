@@ -76,7 +76,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer'];
+export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer', 'lora'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -1079,6 +1079,9 @@ export function orderedPackages(entry, device) {
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
 export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
+  // comfy-offload takes int8-convrot only when the package says so AND its diffusion_model file is an int8_convrot file (Wan's f16 package cannot claim it).
+  || (entry.fit === 'comfy-offload' && pkg.precision === 'int8-convrot' && Array.isArray(pkg.files)
+    && pkg.files.some(f => f?.slot === 'diffusion_model' && typeof f.path === 'string' && f.path.toLowerCase().includes('int8_convrot')))
   || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
   || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
