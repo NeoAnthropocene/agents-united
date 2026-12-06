@@ -199,6 +199,15 @@ test('a commercial "no" licence on a non-Python runtime needs a recorded use ans
   await refused(t, { project: { stack: ncStack(), record: ncRecord({ use: 'both' }) } }, ['--entry', SPEECH], pattern);
 });
 
+test('an explicit null use answer at the top level reads as missing, also beside a personal sound answer', async t => {
+  const s = setup(t, { project: { stack: ncStack(), record: ncRecord() } });
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { use: null, sound: ncRecord({ use: 'personal' }) } });
+  const run = await s.fetch(['--entry', SPEECH]);
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, exactRefusal('the licence Example NC Licence of Speech 82M does not allow commercial use and the use answer is missing; record use and region answers through the triage first'));
+  noDownload(s.calls);
+});
+
 test('personal use of a commercial "no" licence goes ahead, and so does the offered alternative for company use', async t => {
   const personal = setup(t, { project: { stack: ncStack(), record: ncRecord({ use: 'personal' }) } });
   const a = await personal.fetch(['--entry', SPEECH, '--dry-run']);

@@ -507,6 +507,23 @@ export function entryLicences(entry) {
   });
 }
 
+/**
+ * Use gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`): a licence that says commercial "no"
+ * is not run for company use, unless it is offered for company work with a static alternative label (as the triage does).
+ * Returns refusal text or null.
+ */
+export function companyUseProblem(entry, record, triage) {
+  const nc = entryLicences(entry).find(l => l.licence.commercial === 'no' && !(l.licence.offerForCompany === true && isText(entry.alternative)));
+  if (!nc) return null;
+  // Both answers count: a stale per-modality answer must not hide a company answer at the top level.
+  const answers = [record.use, triage?.use].filter(u => u !== undefined);
+  const name = `the licence ${cleanLabel(nc.licence.name)} of ${entry.label}`;
+  if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
+    return `${name} does not allow commercial use and the use answer is missing; record use and region answers through the triage first`;
+  }
+  return answers.includes('company') ? `${name} does not allow company use` : null;
+}
+
 /** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
 export function gateNotice(entry) {
   const card = entry.licence?.modelCard;
