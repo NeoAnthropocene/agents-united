@@ -427,7 +427,11 @@ function project(t, runner = 'triposr') {
         const bin = path.join(args.at(-1), 'bin');
         fs.mkdirSync(bin, { recursive: true }); fs.writeFileSync(path.join(bin, 'python'), 'fake interpreter');
       }
-      if (args[0] === 'build') fs.writeFileSync(path.join(args[args.indexOf('--out-dir') + 1], wheel), 'fake wheel');
+      if (args[0] === 'build') {
+        const out = args[args.indexOf('--out-dir') + 1];
+        fs.writeFileSync(path.join(out, wheel), 'fake wheel');
+        fs.writeFileSync(path.join(out, '.gitignore'), '*'); // the real uv writes this 1-byte file beside the wheel
+      }
       if (args[0] === '-I' && !args.includes('--version')) fs.writeFileSync(args.at(-1), 'glTF');
       return ok();
     },
@@ -853,6 +857,69 @@ test('extra wheel makes the whole build fail and restores the original file tree
   };
   const result = await f.go();
   assert.equal(result.code, 4); sameOutsideStore(f, before);
+});
+
+// uv build writes a 1-byte .gitignore ("*") into its --out-dir. Only that one regular file of at most 64 bytes may sit beside the wheel.
+const BUILD_MSG = /build must produce exactly one wheel of the named package/;
+async function buildWith(t, tweak) {
+  const f = project(t);
+  await f.approve();
+  const before = byteListing(f.root), run = f.deps.runEnv;
+  f.deps.runEnv = async (cmd, args, opts) => {
+    const r = await run(cmd, args, opts);
+    if (args[0] === 'build') tweak(args[args.indexOf('--out-dir') + 1]);
+    return r;
+  };
+  return { f, before, res: await f.go() };
+}
+function refused({ f, before, res }) {
+  assert.equal(res.code, 4, res.err);
+  assert.match(res.err, BUILD_MSG);
+  assert.ok(!f.calls.some(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl'))));
+  sameOutsideStore(f, before);
+}
+test('uv build .gitignore: setup passes, the record holds the wheel, and the .gitignore is neither recorded nor installed', async t => {
+  const f = project(t); await f.approve();
+  const res = await f.go();
+  assert.equal(res.code, 0, res.err);
+  const build = f.calls.find(c => c.args[0] === 'build');
+  assert.ok(build);
+  const rec = readJson(path.join(f.models, 'python-tier.json'));
+  assert.equal(rec.entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+  assert.ok(!JSON.stringify(rec).includes('gitignore'));
+  const installs = f.calls.filter(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl')));
+  assert.equal(installs.length, 1);
+  const files = installs[0].args.filter(a => /\.whl$/.test(String(a)));
+  assert.equal(files.length, 1);
+  assert.match(files[0], /mesh-1-py3-none-any\.whl$/);
+  assert.ok(!installs[0].args.some(a => String(a).includes('gitignore')));
+});
+test('uv build with no .gitignore at all still passes', async t => {
+  const { f, res } = await buildWith(t, out => fs.rmSync(path.join(out, '.gitignore')));
+  assert.equal(res.code, 0, res.err);
+  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+});
+test('uv build .gitignore as a folder is refused', async t => {
+  refused(await buildWith(t, out => { fs.rmSync(path.join(out, '.gitignore')); fs.mkdirSync(path.join(out, '.gitignore')); }));
+});
+test('uv build .gitignore as a symbolic link is refused', async t => {
+  let made = true;
+  const r = await buildWith(t, out => {
+    const g = path.join(out, '.gitignore');
+    fs.rmSync(g);
+    try { fs.writeFileSync(path.join(out, '..', 'target.txt'), '*'); fs.symlinkSync(path.join(out, '..', 'target.txt'), g); } catch { made = false; }
+  });
+  if (!made) return t.skip('symlinks cannot be made here');
+  refused(r);
+});
+test('uv build .gitignore over 64 bytes is refused, 64 bytes passes', async t => {
+  refused(await buildWith(t, out => fs.writeFileSync(path.join(out, '.gitignore'), '*'.repeat(65))));
+  const ok64 = await buildWith(t, out => fs.writeFileSync(path.join(out, '.gitignore'), '*'.repeat(64)));
+  assert.equal(ok64.res.code, 0, ok64.res.err);
+});
+test('uv build: a second wheel or any other extra file next to .gitignore is refused', async t => {
+  refused(await buildWith(t, out => fs.writeFileSync(path.join(out, 'mesh-2-py3-none-any.whl'), 'second')));
+  refused(await buildWith(t, out => fs.writeFileSync(path.join(out, 'x.pth'), 'import os')));
 });
 
 test('embedded runners use verified local cutout and explicit offline loaders', () => {
