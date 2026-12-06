@@ -756,3 +756,25 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - No pin changed. No full suite was run locally; CI runs it.
   - **Open:** none from this gap. A record edited while a conversion is running is not rechecked (declined above).
   - **Unverified:** nothing was downloaded, installed or run against the network. No real converter ran, and no real project record was tried; every case uses the test harness.
+- **2026-12-06. Kandinsky ImageSR held until its pilot; helper card corrected (Team NODE).** Base: `dev` at `1bc20532` (#333 merged). Follows the read-only check of the maker's ImageSR custom node at `ef545de2` (report in the side-session notes, not in the repository).
+  - **Rulings (maintainer, 2026-12-06):**
+    - Kandinsky 6.0 VSR 2.0 (`kandinsky6-sr`, the video upscaler node): pilot only, pinned at `45594943c2929538392ca3bf6272621b6dc7740c`, after the Wan and MiniMax H3 pilots, in a fresh ComfyUI copy. No pilot plan yet; nothing in the repository changed for it.
+    - (a) ImageSR, hold until pilot: not shown as a pick until one capped pilot passes on the 16 GB NVIDIA card, in a fresh ComfyUI copy, with the package installed from the pinned commit, after the Wan and MiniMax H3 pilots. If it passes, it stays as a ruled custom-node exception.
+    - (b) Full correction of the helper card now.
+    - (c) follows from (a): the offer is held as data. (d) The pin is the commit `ef545de25a07f03b6dc2cc533b13ac73245fdb2d`, not a Comfy Registry version (no Registry version states its commit).
+  - **What changed:**
+    - `references/stacks/image.json`: the Kandinsky helper is `status: "held"` with a `holdReason`; every other field is unchanged. `image.md` regenerated with the Skill's `page` command and now shows "Held: …". No script change and no `SKILL.md` change: `fitComfyHelpers` already skips helpers that are not `candidate`.
+    - `references/helpers.md`: the card says the offer is held and why; marks it a custom-node exception under the 2026-12-04 rule; gives the commit-pinned install (`pip install --dry-run` first, then the same command, then copy `comfyui/` from the same commit); says not to use ComfyUI Manager or the node's own `pyproject.toml` (it names the package from Git main with no commit); says the install runs pip in ComfyUI's Python with open dependency ranges; says why the **model** field must be the local bundle path (its default Hub id downloads from main, unpinned); notes ComfyUI PR #18117, a built-in route, open and unmerged; keeps the 8 GiB starting point labelled a heuristic.
+    - `registry/tested-pins.json`: new row `kandinsky-image-sr-package` (git-commit `ef545de2`, MIT, candidate, monthly, next review 2027-01-06); `tested-pins.md` regenerated.
+    - Tests: a new case, `the shipped image stack holds Kandinsky ImageSR until its pilot`. The floor, update-step and ordering cases now run on a copy of the stack with the helper set back to candidate, assertions unchanged (image cases, and one ltx case).
+  - **Red first:** the new case failed against the unheld data (1 failed: the found-ComfyUI lookup still listed Kandinsky after SeedVR2).
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 subagent built it from the lead's brief. The lead (Claude Opus 5.5) read every diff and checked each card statement against the node check.
+    - Outside review: pending.
+  - **Checks:**
+    - The 17 `creative-tech-triage` case files with `node --test`: 856 tests, all passed on Windows and again in WSL (Node 22.14.0).
+    - `tests/creative-tech-triage.test.ts` passed 1 of 1 on each side, with both 30-second timeouts. `tests/tested-pins.test.ts` 99 passed and `tests/docs-links-and-plans-index.test.ts` 5 passed on Windows.
+    - `node scripts/tested-pins.mjs --check`: ok (288 entries). The image page `--check`: current.
+    - No full suite was run locally; CI runs it.
+  - **Open:** the ImageSR pilot (after the Wan and MiniMax H3 pilots); re-check PR #18117 before it. Whether ComfyUI 0.47.0 meets the package's `transformers` and `diffusers` ranges.
+  - **Unverified:** nothing was downloaded, installed, converted or run. Sizes and hashes come from the owners' listings. The install commands and the 8 GiB heuristic are untested until the pilot.
