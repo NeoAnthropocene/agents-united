@@ -10,7 +10,7 @@ The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/v
 | Both needs on a mid-size card or a Mac | Wan 2.2 TI2V 5B | One model does both needs. 720p at 24 fps. |
 | The smallest cards | Wan 2.1 T2V 1.3B | Text to video only. 480p at 16 fps. |
 
-Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the MiniMax family are not in this stack.
+Each Wan package is loaded in named slots: the diffusion model (`--diffusion-model`), for A14B the second expert (`--high-noise-diffusion-model`), the text encoder (`--t5xxl`) and the VAE (`--vae`). The two A14B experts run one after the other. HunyuanVideo 1.5 and the pi-H3 variant of MiniMax H3 are not in this stack; the MiniMax H3 base model is, as a ComfyUI entry (below).
 
 ## Wan 2.2 TI2V-5B in ComfyUI (8 GB and up)
 
@@ -37,6 +37,18 @@ Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` a
     - A clip took about 4 minutes 15 seconds.
   - **Shared GPU memory (an observation, not advice):** ComfyUI's pinned host memory shows in Windows as shared GPU memory. In our capped runs, the tiled run with pinned memory on showed up to 10,887 MiB of shared GPU memory. A control run with pinned memory switched off showed 330 MiB, against 52 MiB at idle. The step speed was the same, and the clip was byte-identical. So in these runs the shared figure was not a spill.
   - **Caveat:** for about one second, at the hand-off from the text encoder to the diffusion model, the whole card stood 128 to 144 MiB above 8,192 MiB, with 1.3 GiB of desktop use in that total. What a real 8 GB card does at that point is not verified.
+
+## MiniMax H3 (base) in ComfyUI (16 GB and up, NVIDIA CUDA only)
+
+Entry `video.a.minimax-h3.comfy` runs `templates/video_minimax_h3_t2v.json` or `templates/video_minimax_h3_i2v.json` (Comfy-Org/workflow_templates at `e7cd011d`, MIT) with every node comfy-core and no custom node pack. The template's defaults are kept: res_multistep with the simple scheduler, BasicGuider, 20 steps, 124 frames at 24 fps (frames follow the rule 17n+5 here, not Wan's 4n+1), 864x480 by default. The two clip sizes in the stack are 1344x768 and 864x480, about 5 s each. The five files come from `Comfy-Org/MiniMax-H3` at one pinned revision: the INT8 ConvRot diffusion model, the NVFP4 text encoder, the INT8 video VAE, the FP32 audio VAE and the optional turbo LoRA.
+
+- **Status: not yet tested by us.** No run on any card. It is offered with that label and without the recommended mark. Every figure below is a heuristic, unmeasured.
+- **Fit.** The minimum is 16 GiB of NVIDIA memory and the recommended size is 24 GiB; both are ours, not sourced. The Comfy documentation lists builds by file size ([MiniMax H3 page](https://docs.comfy.org/tutorials/video/minimax/minimax-h3)) but names no card for this build. The recommendation is to be revisited after a pilot. System memory must hold all the files × 1.1 + 4 GiB, about 47.06 GiB, so a 16 GB card with 32 GB of system memory is refused by the memory rule and one with 64 GB is not. Mac, AMD and CPU-only machines are refused: the lane needs NVIDIA CUDA.
+- **The optional LoRA.** `minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` is downloaded with the package, so the download, memory and disk rules count it: five files, 42,030,035,159 bytes (39.14 GiB), disk × 1.2. "Optional" means the workflow runs without it. The template ships with its "Enable Lightning LoRA" switch off and 20 steps; switching it on gives 8 steps, faster, with a quality we have not checked. The file is pinned from the Comfy-Org copy; its SHA-256 equals the maker's copy (`lightx2v/Minimax-h3-Turbo`).
+- **Version floor.** ComfyUI 0.36.0 or newer, a floor that is ours: the Comfy documentation gives 0.30.0 or newer for the base templates and says the int8 video VAE decodes about 2x faster on 0.36.0 or newer. No stated floor for the int8 VAE was found.
+- **Region.** The licence does not grant use in the EU, the UK, the Republic of Korea or the USA, so the entry is hidden for projects made there. It is hidden when the first region answer is yes for the EU, the UK or Korea, and when the USA answer is yes; the USA question is asked when this entry would be the pick.
+- **Licence.** MiniMax H3 Community License Agreement. Commercial use is conditional: a yearly revenue above 20 million USD needs a separate prior written authorisation from MiniMax (licence IV.1), which is not a paid licence. The credit line "MiniMax H3" is shown (IV.2). Downstream users must be bound to terms at least as protective (V.2); outputs must not be used to train other AI models (V.3); machine-generated content must be disclosed when published (acceptable use policy 12). [Pinned licence](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), read 2026-12-06.
+- **Sizes and hashes** come from the owners' Hugging Face listings (API tree, `lfs.oid`), read 2026-12-06; nothing was downloaded.
 
 ## LTX-2.5 (ComfyUI)
 
