@@ -881,10 +881,11 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Declined: a failure before setup reaches the store (a source file that does not verify, a listing) leaves an existing store alone, because it says nothing about the wheels; and the glibc floor, because the Skill does not know the host's glibc (now a stated limit in 3d.md).
     - Each fix got a case that was seen failing first. The fixes had no further outside review.
   - **Checks (merge tip `58215d81`; only this Log text changed after it):**
-    - The 17 `creative-tech-triage` case files with `node --test`: 976 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store file.
+    - The 17 `creative-tech-triage` case files with `node --test`: 976 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store cases file.
     - `tests/creative-tech-triage.test.ts` passed 1 of 1 on Windows with both 30-second timeouts. In WSL the vitest wrapper cannot load this worktree's Windows-installed rollup, so the WSL evidence is the 17 case files above.
     - `npm run typecheck` exited 0.
     - No pin and no lock changed. `SKILL.md` did not change. No full suite was run locally; CI runs it.
+  - **CI fix (no outside review):** the first CI run failed one test, `tests/skill-layout.test.ts`, because the new `scripts/wheel-store.mjs` was not named in `SKILL.md`. Every file under a Skill's `scripts/` must be, and the check has no way to declare an imported-only module. `SKILL.md` is at its character limit, so the module's code moved into `convert-stack.mjs`, its only user. The cases now import from there, and no behaviour changed. Checks on the fixed tip: `tests/skill-layout.test.ts` and `tests/creative-tech-triage.test.ts` passed on Windows (84 tests, both 30-second timeouts); the 17 case files passed 976 of 976 on Windows and in WSL (Node 22.14.0); `npm run typecheck` exited 0. In WSL the vitest files cannot run with this worktree's Windows-installed rollup.
   - **Follow-ups:**
     - The conversion route's own install (trellis.cpp's converter, `convert-stack.mjs` near line 816) still uses one `uv pip install` with network access and the 20-minute cap.
     - A killed run leaves the lock and its `run-*` folder behind, and setup refuses until they are deleted. That is not new, and the kept wheels survive it.

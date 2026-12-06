@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import * as ws from '../../registry/skills/creative-tech-triage/scripts/wheel-store.mjs';
+import * as ws from '../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs';
 import * as convert from '../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs';
 import { fakeClock, scriptedBody, useDir } from '../fixtures/creative-tech-triage/helpers.mjs';
 
