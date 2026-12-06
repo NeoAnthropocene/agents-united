@@ -516,7 +516,7 @@ export function companyUseProblem(entry, record, triage) {
   const nc = entryLicences(entry).find(l => l.licence.commercial === 'no' && !(l.licence.offerForCompany === true && isText(entry.alternative)));
   if (!nc) return null;
   // Both answers count: a stale per-modality answer must not hide a company answer at the top level.
-  const answers = [record.use, triage?.use].filter(u => u !== undefined && u !== null);
+  const answers = [record.use, triage?.use].filter(u => u !== undefined);
   const name = `the licence ${cleanLabel(nc.licence.name)} of ${entry.label}`;
   if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
     return `${name} does not allow commercial use and the use answer is missing; record use and region answers through the triage first`;
