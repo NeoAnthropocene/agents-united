@@ -1,11 +1,13 @@
 // The widened comfy-offload fit (MiniMax H3 shape): optional audio_vae and lora files, int8-convrot, the 17n+5 frame rule.
-// The entry here is a synthetic one built from the shipped Wan entry; no H3 entry ships in this step. Fake data only.
+// Cases H1 to H9 use a synthetic entry built from the shipped Wan entry. Cases S1 to S8 load the shipped MiniMax H3 entry. Fake data only.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { isAllowedPrecision, SLOTS, validateStack, deriveMachine } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
-import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { buildOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import { listing, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const video = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/video.json', import.meta.url));
 const wanId = 'video.a.wan22-ti2v-5b.comfy';
@@ -136,4 +138,146 @@ test('H9. the optional lora is counted in the system memory rule and in the disk
   const refused = pickVideo(machineWith(need(all) + 1, diskBetween), runtime, entry);
   assert.deepEqual([refused.verdict, refused.reason], ['no-fit', 'disk']);
   assert.match(pickVideo(machineWith(need(all) + 1, diskBetween), runtime, trimmed).verdict, /^fits/);
+});
+
+// ------------------------------------------------------------------------------------------------ the shipped MiniMax H3 entry
+const shippedId = 'video.a.minimax-h3.comfy';
+const shippedEntry = stack => stack.entries.find(e => e.id === shippedId);
+const TOTAL_BYTES = 20970379616 + 15687142551 + 2811065184 + 605254808 + 1956193000;
+const T2V = ['text-to-video'];
+/** The shipped stack with only the H3 entry left among the option A entries, so a card shows what the rules say about it alone. */
+const onlyH3 = () => {
+  const stack = readJson(video);
+  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === shippedId);
+  return stack;
+};
+const cardFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', comfyui = { status: 'found', via: 'folder', version: '0.47.0' } } = {}) => {
+  const sheet = readJson(sheetPath(sheetName));
+  sheet.memoryGiB = memoryGiB;
+  sheet.comfyui = comfyui;
+  const result = buildOptions({ sheet, stack: onlyH3(), needs: T2V, use, regionEuUkKr: region, regionUs: us });
+  return { result, card: result.options[0] };
+};
+
+test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, five files with the optional LoRA, no 12 GB claim', () => {
+  const stack = readJson(video);
+  assert.deepEqual(validateStack(stack), []);
+  const e = shippedEntry(stack);
+  assert.equal(e.runtime, 'comfyui');
+  assert.equal(e.fit, 'comfy-offload');
+  assert.equal(e.untested, true);
+  assert.equal(e.markedWhileUntested, undefined);
+  assert.match(e.fitNote, /^Not yet tested by us/);
+  assert.equal(e.needsSignIn, false);
+  assert.deepEqual(e.pilots, []);
+  assert.equal(e.fitHeuristic.minimumVramGiB, 16);
+  assert.equal(e.fitHeuristic.recommendedVramGiB, 24);
+  assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced/);
+  assert.equal(e.fitHeuristic.recommendedNote, 'Ours, not sourced. To be revisited after a pilot.');
+  assert.deepEqual(e.jobs.map(j => [j.clip, j.frames, j.fps, j.frameRule, j.activationGiB]), [['1344x768, about 5 s', 124, 24, '17n+5', 5], ['864x480, about 5 s', 124, 24, '17n+5', 3]]);
+  const files = e.packages[0].files;
+  assert.deepEqual(files.map(f => f.slot), ['diffusion_model', 'text_encoder', 'vae', 'audio_vae', 'lora']);
+  assert.deepEqual(files.filter(f => f.optional).map(f => f.slot), ['lora']);
+  assert.ok(files.every(f => f.gated === false && /^[0-9a-f]{64}$/.test(f.sha256)));
+  assert.equal(files.reduce((s, f) => s + f.bytes, 0), TOTAL_BYTES);
+  assert.equal(e.packages[0].precision, 'int8-convrot');
+  assert.equal(e.minComfyui, '>=0.36.0');
+  assert.match(e.minComfyuiReason, /floor is ours/);
+  assert.deepEqual(e.licence.excludesRegions, ['eu', 'uk', 'kr', 'us']);
+  assert.equal(e.licence.revenueLimitUsd, 20000000);
+  assert.equal(e.licence.credit, 'MiniMax H3');
+  assert.doesNotMatch(JSON.stringify(e), /12 ?GB|12 ?GiB/);
+});
+
+test('S2. hidden for projects made in the EU, the UK, Korea and the USA; offered, labelled untested, where the answers are no', () => {
+  for (const [region, us, said] of [['yes', 'no', /not offered in the EU, the UK, South Korea/], ['no', 'yes', /not offered in the USA/]]) {
+    const { card } = cardFor('nvidia-24', { region, us });
+    assert.deepEqual(card.picks, [], `${region}/${us}`);
+    assert.ok(card.notes.some(n => said.test(n)), `${region}/${us}: ${card.notes.join(' | ')}`);
+  }
+  const { result, card } = cardFor('nvidia-24');
+  assert.deepEqual(card.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '1344x768, about 5 s', 124, 24]]);
+  assert.match(card.description, /not yet tested by us/);
+  assert.ok(card.notes.some(n => /^Not yet tested by us/.test(n)));
+  // The USA question is still open: the entry is held out until it is answered.
+  const open = cardFor('nvidia-24', { us: 'unknown' });
+  assert.deepEqual(open.card.picks, []);
+  assert.equal(open.result.askUs, true);
+});
+
+test('S3. an untested entry does not carry the mark: with the catalog, option C is recommended over the H3 option A', async t => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const cwd = useDir(t);
+  const file = writeJson(cwd, 'n24.json', sheet);
+  const out = await runCli(['options', '--sheet', file, '--stack', video, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--json'], makeDeps(cwd).deps);
+  assert.equal(out.code, 0, out.err);
+  const options = JSON.parse(out.out).options;
+  assert.deepEqual(options[0].picks.map(p => p.entry), [shippedId]);
+  assert.equal(options.find(o => o.letter === 'A').recommended, false);
+  assert.equal(options.find(o => o.recommended).letter, 'C');
+});
+
+test('S4. the card floor is 16 GiB of ours: 8 and 12 GB cards are refused, a 16 GB card fits with offload', () => {
+  for (const name of ['nvidia-8', 'nvidia-12']) {
+    const { card } = cardFor(name);
+    assert.deepEqual(card.picks, [], name);
+    assert.match(card.description, /does not fit this computer \(memory\)/, name);
+  }
+  const { card } = cardFor('nvidia-16');
+  assert.deepEqual(card.picks.map(p => [p.entry, p.verdict]), [[shippedId, 'fits-offload']]);
+});
+
+test('S5. the system memory rule counts all five files: 47.06 GiB, so a 16 GB card with 32 GB is refused and with 64 GB fits', () => {
+  assert.equal(Math.round((TOTAL_BYTES / GIB * 1.1 + 4) * 100) / 100, 47.06);
+  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 32 }).card.picks, []);
+  assert.match(cardFor('nvidia-16', { memoryGiB: 32 }).card.description, /\(memory\)/);
+  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 47 }).card.picks, [], '47 GiB is below 47.06');
+  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 48 }).card.picks.map(p => p.verdict), ['fits-offload']);
+  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 64 }).card.picks.map(p => p.verdict), ['fits-offload']);
+});
+
+test('S6. the lane needs NVIDIA CUDA: a Mac and an AMD card are refused, a computer without a graphics card is too slow', () => {
+  for (const name of ['apple-silicon-16', 'amd-8']) {
+    const { card } = cardFor(name);
+    assert.deepEqual(card.picks, [], name);
+    assert.match(card.description, /requires NVIDIA CUDA/, name);
+  }
+  assert.deepEqual(cardFor('cpu-only-16').card.picks, []);
+});
+
+test('S7. company use shows the licence condition, the credit line and the downstream rules', () => {
+  const { card } = cardFor('nvidia-24', { use: 'company' });
+  assert.match(card.description, /separate prior written authorisation from MiniMax \(licence IV\.1\), not a paid licence/);
+  assert.match(card.description, /bound to terms at least as protective \(V\.2\)/);
+  assert.match(card.description, /not be used to train other AI models \(V\.3\)/);
+  assert.match(card.description, /disclosed when published \(acceptable use policy 12\)/);
+  assert.match(card.description, /credit line "MiniMax H3"/);
+  assert.match(card.description, /USD 20,000,000/);
+});
+
+test('S8. the optional LoRA is in the download list and its bytes are in the total', async t => {
+  const { card } = cardFor('nvidia-24');
+  assert.equal(card.picks[0].downloadBytes, TOTAL_BYTES);
+  assert.match(card.description, /about 42\.03 GB/);
+  assert.ok(card.notes.some(n => /five files, 42,030,035,159 bytes \(39\.14 GiB\), system memory 39\.14 x 1\.1 \+ 4 = 47\.06 GiB/.test(n)));
+
+  const cwd = useDir(t);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const sheetFile = writeJson(cwd, 'n24.json', sheet);
+  const entry = shippedEntry(readJson(video));
+  writeJson(cwd, 'proj/media/project.json', {
+    triage: { video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, needs: T2V, route: 'comfyui', licenceAccepted: [{ entry: shippedId, licence: entry.licence.name, on: '2026-12-06' }] } },
+  });
+  const before = listing(cwd);
+  const { deps, calls } = makeDeps(cwd);
+  const res = await fetchStack(['--project', 'proj', '--entry', shippedId, '--stack', video, '--sheet', sheetFile, '--dry-run'], deps);
+  assert.equal(res.code, 0, res.err);
+  for (const f of entry.packages[0].files) assert.ok(res.out.includes(f.path), `the download list names ${f.path}`);
+  assert.match(res.out, /minimax_h3_fl2v_turbo_8step_v1\.0_comfyui_bf16\.safetensors/);
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+  assert.deepEqual(listing(cwd), before);
 });

@@ -1723,7 +1723,7 @@
       "fitHeuristic": {
         "minimumVramGiB": 16,
         "minimumSource": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
-        "minimumNote": "Ours, not sourced. The page lists builds by file size and does not say which card runs this build; the 16 GiB floor is our choice, set where its smallest build is listed at 16 GB. No 12 GB claim is made.",
+        "minimumNote": "Ours, not sourced. The page lists builds by file size and does not say which card runs this build; the 16 GiB floor is our choice, set where its smallest build is listed at 16 GB.",
         "recommendedVramGiB": 24,
         "recommendedNote": "Ours, not sourced. To be revisited after a pilot.",
         "offloadFileMultiplier": 1.1,
