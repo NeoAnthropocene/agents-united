@@ -533,3 +533,29 @@ test('U11. two H3 entries with distinct routes split the needs: USA no shows bot
   assert.match(answeredNo.options[0].description, /MiniMax H3, untested/);
   assert.ok(answeredNo.options[0].description.includes('MiniMax H3 (base, INT8 ConvRot)'));
 });
+
+test('U12. a label that mixes H3 with a non-static entry that excludes the USA: the new pick under USA no is the non-static entry, so no question is asked', () => {
+  // Route order here: stable-diffusion.cpp first (the default), ComfyUI second with its text-to-video route label set to H3's label, so the
+  // ComfyUI Wan entry (a route alternative, not a static one) joins H3's label. That Wan entry is made USA-excluded.
+  const stack = readJson(video);
+  const sd = stack.routeOrder.find(r => r.runtime === 'stable-diffusion-cpp');
+  const comfy = stack.routeOrder.find(r => r.runtime === 'comfyui');
+  delete sd.alternativeLabels;
+  delete sd.alternativeLabelsWhenInstall;
+  delete comfy.when;
+  comfy.alternativeLabels = { 'text-to-video': ALT };
+  stack.routeOrder = [sd, comfy];
+  stack.entries.find(e => e.id === wanId).licence.excludesRegions = ['us'];
+  // A 16 GB card with 40 GiB of system memory: H3 needs 47.06 GiB, so it does not fit; the Wan entry does.
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.memoryGiB = 40;
+  sheet.comfyui = found;
+  const build = us => buildOptions({ sheet, stack, needs: T2V, use: 'company', regionEuUkKr: 'no', regionUs: us });
+  assert.equal(pickVideo(machineWith(40, 2000, 'nvidia-16'), comfyRuntime(stack), shippedEntry(stack)).verdict, 'no-fit');
+  const answeredNo = build('no');
+  const alt = (answeredNo.options[0].alternatives ?? []).find(a => a.label === ALT);
+  assert.deepEqual(alt?.picks.map(p => p.entry), [wanId], 'with USA no the mixed label shows the non-static Wan entry and not H3');
+  const unknown = build('unknown');
+  assert.equal(unknown.askUs, false);
+  assert.ok(!renderOptions(unknown).includes(ASK_LINE));
+});
