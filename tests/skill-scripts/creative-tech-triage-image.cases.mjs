@@ -1037,3 +1037,24 @@ test('the image stack page shows Qwen offerForCompany sentence and MOSS tokenize
   assert.match(page, /Qwen Research License Agreement \(no SPDX id\), commercial use no, shown for company work too as an alternative with that heads-up; the user decides/);
   assert.match(page, /\| moss_image_sft_q8_0 \| q8_0 \| tokenizer \| OpenMOSS-Team\/MOSS-Image-SFT \| .* \| tokenizer\/tokenizer\.json \|/);
 });
+
+test('the shipped image stack holds Kandinsky ImageSR until its pilot', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+  const found = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'held-found.json', sheet)], deps);
+  assert.equal(found.code, 0, found.err);
+  assert.match(found.out, /Upscaling: SeedVR2 3B INT8 ConvRot with ComfyUI/);
+  assert.doesNotMatch(found.out, /Upscaling:[^\n]*Kandinsky/);
+  assert.doesNotMatch(found.out, /update ComfyUI[^\n]*Kandinsky/);
+
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  const install = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install', '--sheet', writeJson(dir, 'held-install.json', sheet)], deps);
+  assert.equal(install.code, 0, install.err);
+  assert.match(install.out, /SeedVR2 3B INT8 ConvRot/);
+  assert.doesNotMatch(install.out, /Kandinsky/);
+
+  const page = triage.renderStackPage(readJson(IMAGE));
+  assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:[^\n]*16 GB[^\n]*pilot/);
+});
