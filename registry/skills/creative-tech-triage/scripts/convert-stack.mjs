@@ -1503,29 +1503,38 @@ async function hashExecutable(deps, file) {
 // ours: the folder after "Microsoft Visual Studio" names the release; CMake's generator for it is fixed here, never guessed.
 const VS_GENERATORS = { 2017: 'Visual Studio 15 2017', 2019: 'Visual Studio 16 2019', 2022: 'Visual Studio 17 2022', 18: 'Visual Studio 18 2026' };
 const VS_COMPILER = /^(.+)\\VC\\Tools\\MSVC\\([0-9][0-9.]*)\\bin\\Host([A-Za-z0-9]+)\\([A-Za-z0-9]+)\\cl\.exe$/i;
+// ours: the compiler target each lock architecture needs, in CMake's platform spelling.
+const LOCK_TARGETS = { x86_64: 'x64', arm64: 'ARM64' };
 /**
  * The CMake generator variables of a Windows build with a bound CUDA toolkit, all taken from the bound compiler path
  * <instance>\VC\Tools\MSVC\<version>\bin\Host<host>\<target>\cl.exe. Without them MSBuild takes the newest CUDA build customization
- * of Visual Studio and may use another compiler. Returns { generator, instance, platform, toolset } or { error }.
+ * of Visual Studio and may use another compiler. `lockArch` is the architecture of the picked lock (x86_64 or arm64): the compiler
+ * target must be the one it needs. Returns { generator, instance, platform, toolset } or { error }.
  */
-export function cmakeGenerator(compilerPath, toolkitDir) {
+export function cmakeGenerator(compilerPath, toolkitDir, lockArch) {
   const m = VS_COMPILER.exec(String(compilerPath ?? '').replace(/\//g, '\\'));
   if (!m) return { error: 'the compiler path is not <Visual Studio folder>\\VC\\Tools\\MSVC\\<version>\\bin\\Host<host>\\<target>\\cl.exe, so the CMake generator, instance and toolset cannot be derived' };
   const [, instance, version, hostRaw, targetRaw] = m;
+  if (/[,=]/.test(instance)) return { error: 'the Visual Studio folder holds a comma or an equals sign, which the CMake generator instance cannot carry' };
   const parts = instance.split('\\');
-  const at = parts.findIndex(x => x.toLowerCase() === 'microsoft visual studio');
-  const release = at >= 0 ? parts[at + 1] : undefined;
+  const at = parts.map((x, i) => (x.toLowerCase() === 'microsoft visual studio' ? i : -1)).filter(i => i >= 0);
+  if (at.length !== 1) return { error: 'the Visual Studio folder must hold exactly one "Microsoft Visual Studio" segment, so the CMake generator cannot be derived' };
+  const release = parts[at[0] + 1];
   const generator = release !== undefined && Object.hasOwn(VS_GENERATORS, release) ? VS_GENERATORS[release] : null;
   if (!generator) return { error: 'the Visual Studio folder "' + cleanLabel(release ?? '') + '" is not 2017, 2019, 2022 or 18, so the CMake generator cannot be derived' };
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return { error: 'the compiler version "' + cleanLabel(version) + '" is not three numbers, so the CMake toolset cannot be derived' };
   const target = { x64: 'x64', arm64: 'ARM64' }[targetRaw.toLowerCase()];
   if (!target) return { error: 'the compiler target "' + cleanLabel(targetRaw) + '" is not x64 or arm64, so the CMake platform cannot be derived' };
+  const want = LOCK_TARGETS[lockArch];
+  if (!want) return { error: 'the lock architecture "' + cleanLabel(String(lockArch)) + '" has no known compiler target' };
+  if (target !== want) return { error: 'the compiler target is ' + target + ', but the picked lock needs ' + want + ', so the CMake platform cannot be derived' };
   const host = hostRaw.toLowerCase();
-  if (!['x64', 'x86', 'arm64'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64, x86 or arm64, so the CMake toolset cannot be derived' };
+  if (!['x64', 'x86'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64 or x86, so the CMake toolset cannot be derived' };
   if (/[,=]/.test(String(toolkitDir))) return { error: 'the CUDA toolkit folder holds a comma or an equals sign, which the CMake toolset cannot carry' };
   return { generator, instance, platform: target, toolset: 'cuda=' + toolkitDir + ',version=' + version + ',host=' + host };
 }
 
-async function pythonTools(deps, p, uv, toolkit = null) {
+async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
   const win = deps.platform === 'win32';
   const resolved = resolvePythonTools(deps, p, { uv, requireUv: true, requireTar: true });
   if (resolved.error) return resolved;
@@ -1553,8 +1562,18 @@ async function pythonTools(deps, p, uv, toolkit = null) {
     buildEnv.CUDA_PATH = toolkit.dir;
     if (win) {
       const cl = bound.find(x => x.kind === 'compiler');
-      const cm = cmakeGenerator(cl?.path, toolkit.dir);
+      const cm = cmakeGenerator(cl?.path, toolkit.dir, String(lockId).split('-')[1]);
       if (cm.error) return { error: cm.error };
+      // CMake falls back to its default generator when the name in CMAKE_GENERATOR is unknown, so the bound cmake must list it
+      const cmake = bound.find(x => x.kind === 'cmake');
+      if (!cmake) return { error: 'there is no bound cmake to check the Visual Studio generator against' };
+      {
+        const asked = await deps.runEnv(cmake.path, ['-E', 'capabilities'], { timeoutMs: 30000, env: allowedEnv(deps.env, deps.platform) });
+        let names = null;
+        try { if (ranOk(asked)) names = JSON.parse(asked.stdout).generators.map(g => g.name); } catch { /* unreadable */ }
+        if (!Array.isArray(names)) return { error: 'the bound cmake could not be asked for its generators (cmake -E capabilities)' };
+        if (!names.includes(cm.generator)) return { error: 'the bound cmake does not list the generator "' + cm.generator + '" (a newer cmake is needed)' };
+      }
       Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
       cmakeBuild = cm;
     }
@@ -1641,7 +1660,7 @@ async function pythonMode(ctx) {
   const { lockId, toolkit, device, fit } = route;
   const skipped = [...(route.note ? [route.note] : []), ...(route.skipped ?? [])];
   const reqLock = p.requirements[lockId], buildLock = p.buildRequirements[lockId];
-  const tools = await pythonTools(deps, p, uvPath, toolkit);
+  const tools = await pythonTools(deps, p, uvPath, toolkit, lockId);
   if (tools.error) return unavailable(tools.error);
   const boundToolkit = tools.toolkit;
   const win = deps.platform === 'win32';
