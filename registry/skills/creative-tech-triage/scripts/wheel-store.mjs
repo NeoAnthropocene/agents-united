@@ -80,7 +80,7 @@ export function checkFileUrl(url, filename, allowedOrigin) {
   if (u.protocol !== 'https:') return 'wheel URL is not https';
   if (u.origin !== allowedOrigin) return `wheel URL host ${u.host} is not allowed`;
   if (u.username || u.password) return 'wheel URL carries credentials';
-  if (u.search !== '') return 'wheel URL carries a query';
+  if (u.search !== '' || url.split('#')[0].includes('?')) return 'wheel URL carries a query';
   let last;
   try { last = decodeURIComponent(u.pathname.split('/').pop()); } catch { return 'wheel URL names no valid file'; }
   if (last !== filename) return 'wheel URL does not name the listed file';
@@ -147,53 +147,73 @@ export function selectWheel(files, row, target) {
 
 const failure = (message, exit) => Object.assign(new Error(message), { exit });
 
+const TIMEOUT = Symbol('timeout');
+
 /**
- * Stream one wheel to `part`, then rename it to `final`. Each read races a timer of min(IDLE_MS, time left to `deadlineAt`); a
- * timer win aborts, deletes the part and throws { stop: 'idle' | 'cap' }. Too many bytes, a wrong size or a wrong hash is a
- * verification failure (exit 3); a bad status or any other error is a network failure (exit 4).
+ * Stream one wheel to `part`, then rename it to `final`. The request and every read are raced against a timer of
+ * min(the idle window, the time left to `deadlineAt`); the idle window starts at the request and restarts only with a chunk that
+ * holds bytes. A timer win aborts (without waiting for the stream to cancel), deletes the part and throws
+ * { stop: 'idle' | 'cap' }; a deadline already passed stops before any request. Too many bytes, a wrong size or a wrong hash is a
+ * verification failure (exit 3); a bad status, a short write or any other error is a network failure (exit 4). `recheck` is
+ * called right before the part is opened and right before the rename, and throws when the path is no longer safe.
  */
-export async function downloadWheel({ url, part, final, sha256, size, maxBytes, deadlineAt, deps }) {
+export async function downloadWheel({ url, part, final, sha256, size, maxBytes, deadlineAt, deps, recheck }) {
   const controller = new AbortController();
   const hash = crypto.createHash('sha256');
   const limit = Number.isInteger(size) ? size : maxBytes;
-  let out = null, total = 0;
+  let out = null, iterator = null, total = 0, lastData = deps.now();
   const dropPart = () => {
     if (out) { try { out.close(); } catch { /* already closed */ } out = null; }
+    // a path that is no longer safe is not touched
+    try { recheck?.(); } catch { return; }
     try { deps.unlink(part); } catch { /* not there */ }
   };
+  const stop = () => Object.assign(new Error('download stopped'), { stop: deps.now() >= deadlineAt ? 'cap' : 'idle' });
+  // One wait: the timer is set first, then `start()` is called and raced against it. Nothing is started once the time is up.
+  const within = async start => {
+    const ms = Math.min(lastData + IDLE_MS - deps.now(), deadlineAt - deps.now());
+    if (ms <= 0) throw stop();
+    let handle;
+    const timeout = new Promise(resolve => { handle = deps.setTimer(() => resolve(TIMEOUT), ms); });
+    const started = Promise.resolve().then(start);
+    started.catch(() => {});
+    try {
+      const got = await Promise.race([started, timeout]);
+      if (got === TIMEOUT) throw stop();
+      return got;
+    } finally { deps.clearTimer(handle); }
+  };
   try {
-    const res = await deps.fetchStream(url, { signal: controller.signal });
+    if (deps.now() >= deadlineAt) throw stop();
+    const res = await within(() => deps.fetchStream(url, { signal: controller.signal }));
     if (res.status !== 200) throw failure(`download failed: status ${res.status}`, 4);
+    recheck?.();
     out = deps.openNew(part);
-    const iterator = res.body[Symbol.asyncIterator]();
+    iterator = res.body[Symbol.asyncIterator]();
     for (;;) {
-      let handle;
-      const timeout = new Promise(resolve => { handle = deps.setTimer(() => resolve('timeout'), Math.max(0, Math.min(IDLE_MS, deadlineAt - deps.now()))); });
-      let step;
-      try { step = await Promise.race([iterator.next(), timeout]); } finally { deps.clearTimer(handle); }
-      if (step === 'timeout') {
-        controller.abort();
-        try { await iterator.return?.(); } catch { /* ignored */ }
-        throw Object.assign(new Error('download stopped'), { stop: deps.now() >= deadlineAt ? 'cap' : 'idle' });
-      }
+      const step = await within(() => iterator.next());
       if (step.done) break;
       const chunk = step.value;
+      // an empty chunk is no progress: the idle window keeps running
+      if (!chunk.length) continue;
+      lastData = deps.now();
       total += chunk.length;
-      if (total > limit) {
-        controller.abort();
-        throw failure(Number.isInteger(size) ? 'larger than its listed size' : 'larger than the allowed size', 3);
-      }
+      if (total > limit) throw failure(Number.isInteger(size) ? 'larger than its listed size' : 'larger than the allowed size', 3);
       hash.update(chunk);
-      out.write(chunk);
+      const written = out.write(chunk);
+      if (typeof written === 'number' && written < chunk.length) throw failure('short write to the part file', 4);
     }
     out.close(); out = null;
     if (Number.isInteger(size) && total !== size) throw failure(`size ${total} differs from its listed size ${size}`, 3);
     const digest = hash.digest('hex');
     if (digest !== String(sha256).toLowerCase()) throw failure('hash differs from the lock', 3);
+    recheck?.();
     deps.rename(part, final);
     return { bytes: total, sha256: digest };
   } catch (err) {
     controller.abort();
+    // not awaited: a stream that never cancels must not hold the stop back
+    try { iterator?.return?.()?.catch?.(() => {}); } catch { /* ignored */ }
     dropPart();
     if (err?.stop || err?.exit) throw err;
     throw failure(`download failed: ${err?.message ?? 'error'}`, 4);

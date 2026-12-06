@@ -3104,3 +3104,207 @@ test('wheel store 14: the disk need is the environment twice, so the store has r
   assert.equal(f.streamUrls.length, 0);
   isGone(f);
 });
+
+// ------------------------------------------------------------------------------------------------ Codex review 2 (fixes 1, 2, 3, 7, 9)
+
+/** Put exactly these rows in every lock of the project (runtime and build) and save the stack. */
+function setRows(f, rows) {
+  for (const key of Object.keys(f.p.requirements)) {
+    f.p.requirements[key].packages = structuredClone(rows);
+    f.p.buildRequirements[key].packages = structuredClone(rows);
+  }
+  f.save();
+}
+const PYPI_PACKAGES = 'https://files.pythonhosted.org/packages/ab/cd/';
+const listed = (filename, hash, size) => ({ filename, url: PYPI_PACKAGES + encodeURIComponent(filename), hashes: { sha256: hash }, ...(size === undefined ? {} : { size }) });
+const SHARED = sha(wheelBytesOf('dup')), HA = 'a'.repeat(64), HB = 'b'.repeat(64);
+
+test('fix 1: two rows of one package with different hash sets are selected against the intersection: only the shared wheel is downloaded', async t => {
+  const f = project(t);
+  setRows(f, [{ name: 'dup', version: '1.0', sha256: [HA, SHARED] }, { name: 'dup', version: '1.0', sha256: [HB, SHARED] }]);
+  f.hooks.mutateListing = () => [
+    listed('dup-1.0-cp310-cp310-manylinux2014_x86_64.whl', HA, 99),
+    listed('dup-1.0-cp310-abi3-manylinux2014_x86_64.whl', HB, 99),
+    listed('dup-1.0-py3-none-any.whl', SHARED, wheelBytesOf('dup').length),
+  ];
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(f.streamUrls.map(u => decodeURIComponent(u.url.split('/').pop())), ['dup-1.0-py3-none-any.whl']);
+});
+
+test('fix 1: two rows of one package with different versions are exit 3 naming the package', async t => {
+  const f = project(t);
+  setRows(f, [{ name: 'dup', version: '1.0', sha256: [SHARED] }, { name: 'dup', version: '2.0', sha256: [SHARED] }]);
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /the lock lists dup twice with different versions/);
+  assert.equal(f.streamUrls.length, 0);
+  assert.deepEqual(storeNamesOf(f), []);
+});
+
+test('fix 1: two rows of one package whose hash sets share nothing are exit 3 naming the package', async t => {
+  const f = project(t);
+  setRows(f, [{ name: 'dup', version: '1.0', sha256: [HA] }, { name: 'dup', version: '1.0', sha256: [HB] }]);
+  f.hooks.mutateListing = () => [listed('dup-1.0-cp310-cp310-manylinux2014_x86_64.whl', HA, 99), listed('dup-1.0-py3-none-any.whl', HB, 99)];
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /the lock lists dup twice with no wheel hash in common/);
+  assert.equal(f.streamUrls.length, 0);
+});
+
+// fix 2: the whole store is listed again right before the install
+async function addInLastStream(t, add) {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  f.hooks.script = (name, bytes) => { if (name.startsWith('beta')) add(f); return [{ after: 0, bytes }]; };
+  await f.approve();
+  const r = await f.go();
+  return { f, r };
+}
+function finalCheckHeld({ f, r }, name) {
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, new RegExp('unknown file in the kept downloads folder: ' + name.replace(/\./g, '\\.')));
+  assert.equal(f.calls.some(c => c.args.includes('--offline')), false, 'the install never ran');
+  assert.deepEqual(storeNamesOf(f), [], 'the store is removed');
+  isGone(f);
+}
+
+test('fix 2: a wheel that appears in the store after the downloads, just before the install, is exit 3 and the store is removed', async t => {
+  finalCheckHeld(await addInLastStream(t, f => fs.writeFileSync(path.join(storeDirOf(f), 'extra-1.0-py3-none-any.whl'), 'late')), 'extra-1.0-py3-none-any.whl');
+});
+
+test('fix 2: a link that appears in the store after the downloads is exit 3, the store is removed and what it points to is left alone', async t => {
+  let outside = null, made = true;
+  const got = await addInLastStream(t, f => {
+    outside = path.join(f.root, 'outside-late.whl');
+    fs.writeFileSync(outside, 'outside');
+    try { fs.symlinkSync(outside, path.join(storeDirOf(f), 'link-1.0-py3-none-any.whl')); } catch { made = false; }
+  });
+  if (!made) return t.skip('symlinks cannot be made here');
+  finalCheckHeld(got, 'link-1.0-py3-none-any.whl');
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'outside');
+});
+
+test('fix 2: a folder or a .part that appears after the downloads is exit 3 too', async t => {
+  finalCheckHeld(await addInLastStream(t, f => fs.mkdirSync(path.join(storeDirOf(f), 'late-folder'))), 'late-folder');
+  finalCheckHeld(await addInLastStream(t, f => fs.writeFileSync(path.join(storeDirOf(f), 'stray-1.0-py3-none-any.whl.part'), 'x')), 'stray-1.0-py3-none-any.whl.part');
+});
+
+test('fix 2: downloads.json must be a regular file: a folder of that name is exit 3 and the store is removed', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null });
+  await f.approve();
+  fs.mkdirSync(path.join(storeDirOf(f), 'downloads.json'), { recursive: true });
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /unknown file in the kept downloads folder: downloads\.json/);
+  assert.equal(f.streamUrls.length, 0);
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+});
+
+// fix 3: an ancestor of the store is replaced by a link while a download is running
+function swapStore(f) {
+  const outside = path.join(f.root, 'outside');
+  fs.mkdirSync(outside, { recursive: true });
+  fs.writeFileSync(path.join(outside, wheelFile('alpha')), 'keep final');
+  fs.writeFileSync(path.join(outside, wheelFile('alpha') + '.part'), 'keep part');
+  const swap = () => {
+    fs.renameSync(storeDirOf(f), path.join(f.root, 'moved'));
+    fs.symlinkSync(outside, storeDirOf(f), 'junction');
+  };
+  const outsideNow = () => fs.readdirSync(outside).sort().map(n => [n, fs.readFileSync(path.join(outside, n), 'utf8')]);
+  return { swap, outsideNow };
+}
+function swapHeld(f, r, before, outsideNow) {
+  assert.notEqual(r.code, 0, 'the run does not succeed');
+  assert.deepEqual(outsideNow(), before, 'nothing outside was written, replaced or removed');
+  assert.equal(fs.lstatSync(storeDirOf(f)).isSymbolicLink(), true, 'the link is not removed or followed');
+  assert.equal(f.calls.some(c => c.args.includes('--offline')), false, 'no install');
+}
+
+test('fix 3: a store replaced by a link just before the part is opened writes nothing outside and fails the run', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null });
+  await f.approve();
+  const { swap, outsideNow } = swapStore(f);
+  const before = outsideNow();
+  f.hooks.script = (name, bytes) => { swap(); return [{ after: 0, bytes }]; };
+  let r;
+  try { r = await f.go(); } catch (e) { return t.skip('links cannot be made here: ' + e.code); }
+  swapHeld(f, r, before, outsideNow);
+});
+
+test('fix 3: a store replaced by a link while the wheel is downloading is caught before the rename; nothing outside is touched', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null });
+  f.deps.openNew = file => { fs.writeFileSync(file, '', { flag: 'wx' }); return { write: b => { fs.appendFileSync(file, b); return b.length; }, close() {} }; };
+  await f.approve();
+  const { swap, outsideNow } = swapStore(f);
+  const before = outsideNow();
+  f.hooks.script = (name, bytes) => [{ after: 0, bytes }, { get after() { swap(); return 0; }, bytes: Buffer.alloc(0) }];
+  let r;
+  try { r = await f.go(); } catch (e) { return t.skip('links cannot be made here: ' + e.code); }
+  swapHeld(f, r, before, outsideNow);
+  assert.match(r.err, /cleanup failed; kept: downloads-/, 'the link is reported as kept, not removed');
+});
+
+// fix 7: the kept count comes from what this run verified
+test('fix 7: a planned name that was not verified in this run is not counted as kept; a store with nothing verified is removed', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  f.hooks.script = (name, bytes) => {
+    fs.writeFileSync(path.join(storeDirOf(f), wheelFile('beta')), 'never verified');
+    return [{ after: 0, bytes: bytes.subarray(0, 4) }, { after: 6 * MIN, bytes: bytes.subarray(4) }];
+  };
+  await f.approve();
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /download stopped: no bytes for 5 minutes \(alpha-1\.0-py3-none-any\.whl\)/);
+  assert.doesNotMatch(r.err, /kept \d+ of/);
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+});
+
+// fix 9: the disk check counts only what is still to be downloaded, and comes after the store scan
+test('fix 9: a retry whose kept files leave a small remaining download passes the disk check, however large the kept files were listed', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  await f.approve();
+  fs.mkdirSync(storeDirOf(f), { recursive: true });
+  fs.writeFileSync(path.join(storeDirOf(f), wheelFile('alpha')), wheelBytesOf('alpha'));
+  f.hooks.mutateListing = ({ files }) => files.map(x => (x.filename.startsWith('alpha') ? { ...x, size: 200 * 1024 ** 3 } : x));
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(f.streamUrls.map(u => decodeURIComponent(u.url.split('/').pop())), [wheelFile('beta')]);
+});
+
+test('fix 9: a file with no listed size keeps the heuristic allowance in the remaining need', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  const dry = await f.approve();
+  const disk = Number(/disk: (\d+) bytes \(heuristic\)/.exec(dry.out)[1]), device = /on (cuda|cpu|mps)\n/.exec(dry.out)[1];
+  const heuristic = f.p.environmentBytes[device];
+  f.sheetData.freeDiskGiB = Math.ceil((disk + 0.2e9) / (1024 ** 3));
+  writeJson(f.root, 'sheet.json', f.sheetData);
+  // alpha is listed one byte under the heuristic, beta has no size: together they are over it, so the excess (about the whole heuristic) is added to the need, which the free disk cannot hold
+  f.hooks.mutateListing = ({ files }) => files.map(x => (x.filename.startsWith('alpha') ? { ...x, size: heuristic - 1 } : { ...x, size: undefined }));
+  const r = await f.go();
+  assert.equal(r.code, 2, r.err);
+  assert.match(r.err, /disk/i);
+  assert.equal(f.streamUrls.length, 0);
+  assert.deepEqual(storeNamesOf(f), []);
+  isGone(f);
+  // the same files, both with a listed size, add only 10 bytes over the heuristic and pass the disk check (the size mismatch is another failure)
+  const g = project(t);
+  useWheels(g, { alpha: null, beta: null });
+  await g.approve();
+  g.sheetData.freeDiskGiB = Math.ceil((disk + 0.2e9) / (1024 ** 3));
+  writeJson(g.root, 'sheet.json', g.sheetData);
+  g.hooks.mutateListing = ({ files }) => files.map(x => (x.filename.startsWith('alpha') ? { ...x, size: heuristic - 1 } : x));
+  const r2 = await g.go();
+  assert.notEqual(r2.code, 2, r2.err);
+});

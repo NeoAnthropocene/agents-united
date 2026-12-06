@@ -386,3 +386,115 @@ test('makeFetchStream passes redirect: error and the abort signal, and gives bac
   assert.equal(seen[0].init.signal, controller.signal);
   assert.deepEqual(res, { status: 200, body: 'BODY' });
 });
+
+// ------------------------------------------------------------------------------------------------ Codex review 2
+
+/** Fails after a short real wait instead of hanging when a promise never settles. */
+const settlesSoon = (promise, ms = 1500) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('hung: never settled')), ms).unref())]);
+
+test('fix 10: checkFileUrl refuses a bare ? and an empty-valued query, whatever the fragment', () => {
+  const origin = 'https://files.pythonhosted.org', name = 'example-1.0-py3-none-any.whl';
+  for (const url of ['https://files.pythonhosted.org/packages/' + name + '?', 'https://files.pythonhosted.org/packages/' + name + '?x=1', 'https://files.pythonhosted.org/packages/' + name + '?#frag']) {
+    assert.match(String(ws.checkFileUrl(url, name, origin)), /query/, url);
+  }
+  assert.equal(ws.checkFileUrl('https://files.pythonhosted.org/packages/' + name + '#sha256=' + H, name, origin), null, 'a fragment alone is not a query');
+});
+
+test('fix 4: a deadline already passed stops with cap before any request is made, even with data ready at once', async t => {
+  const r = rig(t, [step('ab')], {}, { deadlineIn: 0 });
+  const err = await rejected(settlesSoon(r.run()));
+  assert.equal(err.stop, 'cap');
+  assert.equal(r.fetches.length, 0, 'no request');
+  assert.equal(fs.existsSync(r.part), false);
+});
+
+test('fix 4: a fetch that never answers stops after 5 fake minutes (idle), and after the deadline when that comes first (cap)', async t => {
+  const hang = (r) => { r.deps.fetchStream = async (url, { signal }) => { r.fetches.push({ url, signal }); r.clock.advance(ws.IDLE_MS); return new Promise(() => {}); }; };
+  const a = rig(t, [step('ab')]), start = a.clock.t;
+  hang(a);
+  const err = await rejected(settlesSoon(a.run()));
+  assert.equal(err.stop, 'idle');
+  assert.equal(a.clock.t - start, ws.IDLE_MS);
+  assert.equal(a.fetches[0].signal.aborted, true);
+  assert.equal(fs.existsSync(a.part), false);
+  const b = rig(t, [step('ab')], {}, { deadlineIn: 2 * MIN });
+  hang(b);
+  assert.equal((await rejected(settlesSoon(b.run()))).stop, 'cap');
+});
+
+test('fix 4: empty chunks do not reset the idle window: an empty chunk every minute for 6 minutes is an idle stop', async t => {
+  const steps = [...Array.from({ length: 7 }, () => step('', MIN)), step('ab')];
+  const r = rig(t, steps), start = r.clock.t;
+  const err = await rejected(settlesSoon(r.run({ sha256: H, size: 2 })));
+  assert.equal(err.stop, 'idle');
+  assert.equal(r.clock.t - start, 5 * MIN, 'five minutes after the start of the request');
+  assert.equal(fs.existsSync(r.part), false);
+  // data in between keeps the window alive; an empty chunk in between does not hurt
+  const ok = rig(t, [step('a', 4 * MIN), step('', MIN), step('b', 3 * MIN), step('', MIN), step('c', 3 * MIN)]);
+  await settlesSoon(ok.run());
+  assert.equal(fs.readFileSync(ok.final, 'utf8'), 'abc');
+});
+
+test('fix 5: an iterator whose return() never settles still gives the stop at once and leaves no part', async t => {
+  const r = rig(t, []);
+  r.deps.fetchStream = async (url, { signal }) => {
+    r.fetches.push({ url, signal });
+    return { status: 200, body: { [Symbol.asyncIterator]: () => ({ next: () => { r.clock.advance(ws.IDLE_MS); return new Promise(() => {}); }, return: () => new Promise(() => {}) }) } };
+  };
+  const err = await rejected(settlesSoon(r.run({ sha256: H, size: 1 })));
+  assert.equal(err.stop, 'idle');
+  assert.equal(fs.existsSync(r.part), false);
+  assert.equal(r.fetches[0].signal.aborted, true);
+});
+
+test('fix 5: a return() that rejects is not an unhandled rejection and does not change the stop', async t => {
+  const r = rig(t, []);
+  r.deps.fetchStream = async () => ({ status: 200, body: { [Symbol.asyncIterator]: () => ({ next: () => { r.clock.advance(ws.IDLE_MS); return new Promise(() => {}); }, return: () => Promise.reject(new Error('cancel failed')) }) } });
+  assert.equal((await rejected(settlesSoon(r.run({ sha256: H, size: 1 })))).stop, 'idle');
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('fix 6: a write that reports fewer bytes than the chunk is a failure (exit 4); the part is removed', async t => {
+  const r = rig(t, [step('abcd')], {
+    openNew: file => { const fd = fs.openSync(file, 'wx', 0o600); return { write: b => { fs.writeSync(fd, b, 0, b.length - 1); return b.length - 1; }, close: () => fs.closeSync(fd) }; },
+  });
+  const err = await rejected(r.run());
+  assert.equal(err.exit, 4);
+  assert.match(err.message, /short write|write/i);
+  assert.equal(fs.existsSync(r.part), false);
+  assert.equal(fs.existsSync(r.final), false);
+});
+
+test('fix 6: the default openNew writes the whole chunk even when writeSync takes only a part of it', () => {
+  const written = [];
+  const fakeFs = { openSync: () => 7, writeSync: (fd, buf, offset) => { const n = Math.min(3, buf.length - offset); written.push(Buffer.from(buf.subarray(offset, offset + n))); return n; }, closeSync: () => {} };
+  const out = convert.makeOpenNew(fakeFs)('whatever.part');
+  const n = out.write(Buffer.from('0123456789'));
+  assert.equal(Buffer.concat(written).toString(), '0123456789');
+  assert.equal(n, 10);
+  const stuck = convert.makeOpenNew({ ...fakeFs, writeSync: () => 0 })('x.part');
+  assert.throws(() => stuck.write(Buffer.from('abc')));
+});
+
+test('fix 3: recheck is called right before the part is opened and right before the rename', async t => {
+  const events = [];
+  const r = rig(t, [step('ab')], {
+    openNew: file => { events.push('open'); const fd = fs.openSync(file, 'wx', 0o600); return { write: b => fs.writeSync(fd, b), close: () => fs.closeSync(fd) }; },
+    rename: (a, b) => { events.push('rename'); fs.renameSync(a, b); },
+  });
+  await r.run({ recheck: () => events.push('recheck') });
+  assert.deepEqual(events, ['recheck', 'open', 'recheck', 'rename']);
+  const bad = rig(t, [step('ab')]);
+  const err = await rejected(bad.run({ recheck: () => { if (fs.existsSync(bad.part)) throw Object.assign(new Error('unsafe path'), { exit: 4 }); } }));
+  assert.match(err.message, /unsafe path/);
+  assert.equal(fs.existsSync(bad.final), false);
+});
+
+test('fix 3: when recheck fails the part is not deleted through the changed path', async t => {
+  const r = rig(t, [step('ab')]);
+  let calls = 0;
+  const err = await rejected(r.run({ recheck: () => { if (++calls >= 2) throw Object.assign(new Error('unsafe path'), { exit: 4 }); } }));
+  assert.equal(err.exit, 4);
+  assert.equal(fs.existsSync(r.final), false);
+  assert.equal(fs.existsSync(r.part), true, 'the unsafe path is not touched, so the part stays where it is');
+});

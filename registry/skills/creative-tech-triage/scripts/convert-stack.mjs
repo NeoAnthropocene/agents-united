@@ -407,6 +407,23 @@ export const makeFetchStream = fetchFn => async (url, { signal }) => {
   return { status: res.status, body: res.body };
 };
 
+/** The part file of a download: created exclusively, and a write puts the whole chunk on disk even when the system takes it in pieces. */
+export const makeOpenNew = fsLike => file => {
+  const fd = fsLike.openSync(file, 'wx', 0o600);
+  return {
+    write: buf => {
+      let done = 0;
+      while (done < buf.length) {
+        const n = fsLike.writeSync(fd, buf, done);
+        if (!(n > 0)) throw new Error('write made no progress');
+        done += n;
+      }
+      return done;
+    },
+    close: () => fsLike.closeSync(fd),
+  };
+};
+
 async function runInner(argv, deps, state) {
   if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
   const parsed = parseArgv(argv, { stack: 'value', project: 'value', entry: 'value', package: 'value', sheet: 'value', run: 'value', out: 'value', 'dry-run': 'bool', 'delete-originals': 'bool' });
@@ -446,7 +463,7 @@ async function runInner(argv, deps, state) {
     },
     fetchStream: makeFetchStream((url, init) => globalThis.fetch(url, init)),
     setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: handle => clearTimeout(handle),
-    openNew: file => { const fd = fs.openSync(file, 'wx', 0o600); return { write: buf => fs.writeSync(fd, buf), close: () => fs.closeSync(fd) }; },
+    openNew: makeOpenNew(fs),
     ...given,
   };
   const cwd = path.resolve(deps.cwd());
@@ -1512,9 +1529,17 @@ async function pythonMode(ctx) {
         }
         return listings.get(url);
       };
-      const distinct = new Map();
-      for (const r of requirements) distinct.set(JSON.stringify([normalizeName(r.name), String(r.version), r.sha256.map(h => String(h).toLowerCase()).sort()]), r);
-      for (const r of distinct.values()) {
+      // One row per package: rows of one name must agree on the version, and a wheel must carry a hash that every row allows.
+      const groups = new Map();
+      for (const r of requirements) {
+        const key = normalizeName(r.name), hashes = r.sha256.map(h => String(h).toLowerCase());
+        const was = groups.get(key);
+        if (!was) { groups.set(key, { name: r.name, version: String(r.version), sha256: [...new Set(hashes)] }); continue; }
+        check(was.version === String(r.version), 'the lock lists ' + r.name + ' twice with different versions', 3);
+        was.sha256 = was.sha256.filter(h => hashes.includes(h));
+        check(was.sha256.length, 'the lock lists ' + r.name + ' twice with no wheel hash in common', 3);
+      }
+      for (const r of groups.values()) {
         const listed = normalizeName(r.name) + '/';
         let chosen = null, failure = null;
         for (const [url, accept, origin] of [
@@ -1534,11 +1559,6 @@ async function pythonMode(ctx) {
         check(!was || was.sha256 === chosen.file.sha256, 'two locked rows list different bytes for ' + chosen.file.filename, 3);
         if (!was) planned.set(chosen.file.filename, { filename: chosen.file.filename, url: chosen.file.url, sha256: chosen.file.sha256.toLowerCase(), size: chosen.file.size });
       }
-      const listedBytes = [...planned.values()].reduce((sum, w) => sum + (w.size ?? 0), 0), heuristic = p.environmentBytes[device];
-      if (listedBytes > heuristic && Number.isFinite(machine?.freeDiskGiB)) {
-        const need = disk + (listedBytes - heuristic) * DISK_FACTOR;
-        check(need <= machine.freeDiskGiB * GIB, 'the listed wheels need more disk than is free: about ' + Math.ceil(need) + ' bytes at the peak', 2);
-      }
       // The store: kept files are hashed again; a leftover part is deleted; anything unplanned is refused.
       safe(storeDir);
       try { deps.mkdirNew(storeDir, 0o700); } catch (err) { if (err.code !== 'EEXIST' || !deps.lstat(storeDir).isDirectory()) throw err; }
@@ -1546,7 +1566,7 @@ async function pythonMode(ctx) {
       for (const name of deps.readDir(storeDir)) {
         const full = path.join(storeDir, name);
         const st = deps.lstat(full);
-        if (name === 'downloads.json') continue;
+        if (name === 'downloads.json') { check(st.isFile() && !st.isSymbolicLink(), 'unknown file in the kept downloads folder: ' + name, 3); continue; }
         if (st.isFile() && !st.isSymbolicLink() && /\.(?:part|tmp)$/.test(name)) { deps.unlink(full); continue; }
         const want = planned.get(name);
         check(want && st.isFile() && !st.isSymbolicLink(), 'unknown file in the kept downloads folder: ' + name, 3);
@@ -1554,6 +1574,13 @@ async function pythonMode(ctx) {
         const got = await hashIfThere(deps, full);
         check(got?.sha256 === want.sha256, 'verification failed for ' + name, 3);
         have.set(name, { name, bytes: got.bytes, sha256: got.sha256 });
+      }
+      // Disk: only what is still to be downloaded counts; a missing file with no listed size keeps the heuristic allowance.
+      const missing = [...planned.values()].filter(w => !have.has(w.filename)), heuristic = p.environmentBytes[device];
+      const remaining = missing.reduce((sum, w) => sum + (w.size ?? 0), 0) + (missing.some(w => w.size === null) ? heuristic : 0);
+      if (remaining > heuristic && Number.isFinite(machine?.freeDiskGiB)) {
+        const need = disk + (remaining - heuristic) * DISK_FACTOR;
+        check(need <= machine.freeDiskGiB * GIB, 'the wheels still to download need more disk than is free: about ' + Math.ceil(need) + ' bytes at the peak', 2);
       }
       const recordStore = () => writeAtomic(deps, path.join(storeDir, 'downloads.json'),
         JSON.stringify({ schema: 'creative-tech-triage-python-downloads/1', lockDigest, files: [...have.values()] }, null, 2) + '\n');
@@ -1565,7 +1592,8 @@ async function pythonMode(ctx) {
         const full = path.join(storeDir, w.filename), part = full + '.part';
         safe(full); safe(part);
         try {
-          const done = await downloadWheel({ url: w.url, part, final: full, sha256: w.sha256, size: w.size, maxBytes: w.size ?? FALLBACK_MAX_BYTES, deadlineAt, deps });
+          const done = await downloadWheel({ url: w.url, part, final: full, sha256: w.sha256, size: w.size, maxBytes: w.size ?? FALLBACK_MAX_BYTES, deadlineAt, deps,
+            recheck: () => { safe(storeDir); safe(part); safe(full); } });
           have.set(w.filename, { name: w.filename, bytes: done.bytes, sha256: done.sha256 });
         } catch (err) {
           if (err?.stop === 'idle') check(false, 'download stopped: no bytes for 5 minutes (' + w.filename + ')');
@@ -1577,6 +1605,12 @@ async function pythonMode(ctx) {
       await call(uvPath, ['pip', 'install', '--no-config', '--python', py, '--no-python-downloads', '--offline', '--no-index', '--find-links', storeDir,
         '--require-hashes', '--no-deps', '--only-binary', ':all:', '-r', lockFile], {}, scratch, PIP_TIMEOUT_MS, async () => {
         await match(lockFile, lockPin);
+        // the whole store once more: only the planned wheels and downloads.json may be there
+        safe(storeDir);
+        for (const name of deps.readDir(storeDir)) {
+          const st = deps.lstat(path.join(storeDir, name));
+          check(st.isFile() && !st.isSymbolicLink() && (name === 'downloads.json' || planned.has(name)), 'unknown file in the kept downloads folder: ' + name, 3);
+        }
         for (const w of planned.values()) await match(path.join(storeDir, w.filename), have.get(w.filename));
       });
       if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
@@ -1654,13 +1688,7 @@ async function pythonMode(ctx) {
     let message = error.exit ? error.message : 'Python tier operation failed (' + (error.code ?? 'error') + ')';
     if (storeActive) {
       // a verification failure removes the store; any other stop keeps what was verified, for a retry
-      let count = 0, bytes = 0;
-      for (const w of planned.values()) {
-        try {
-          const st = deps.lstat(path.join(storeDir, w.filename));
-          if (st.isFile() && !st.isSymbolicLink()) { count++; bytes += st.size; }
-        } catch { /* not downloaded */ }
-      }
+      const count = have.size, bytes = [...have.values()].reduce((sum, w) => sum + w.bytes, 0);
       if (error.exit === 3 || count === 0) dropStore = true;
       else message += '; kept ' + count + ' of ' + planned.size + ' verified wheel file(s), ' + bytes + ' bytes, in ' + storeRel + '; run setup again to resume, or delete that folder';
     }
@@ -1669,7 +1697,8 @@ async function pythonMode(ctx) {
     const kept = [];
     const remove = (file, fn) => { try { fn(file); } catch { kept.push(path.basename(file)); } };
     if (scratch && exists(scratch)) remove(scratch, deps.removeTree);
-    if (storeActive && dropStore && exists(storeDir)) remove(storeDir, deps.removeTree);
+    // a store behind a path that changed (a link in place of a folder) is not removed
+    if (storeActive && dropStore && exists(storeDir)) { if (unsafe(storeDir)) kept.push(path.basename(storeDir)); else remove(storeDir, deps.removeTree); }
     if (ownsDir && !keepSetup) remove(dir, deps.removeTree);
     if (ownsLock && deps.readText(lock) === lockText) remove(lock, deps.unlink);
     if (!keepSetup) for (const folder of created.reverse()) {
