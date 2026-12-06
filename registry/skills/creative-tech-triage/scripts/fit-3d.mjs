@@ -270,9 +270,15 @@ const approvedConsent = value => isObject(value) && isValidDate(value.on) && val
 /** Shared use, region and copyleft gate for Python-tier entries; returns refusal text or null. */
 export function pythonConsentProblem(entry, record, triage) {
   const licences = entryLicences(entry);
-  const use = record.use ?? triage?.use;
-  const regionEuUkKr = record.regionEuUkKr ?? triage?.regionEuUkKr;
-  const regionUs = record.regionUs ?? triage?.regionUs;
+  // Both answer levels count: the most cautious present answer wins; any invalid answer reads as missing.
+  const answer = (key, allowed, cautious) => {
+    const present = [record[key], triage?.[key]].filter(v => v !== undefined && v !== null);
+    if (!present.length || present.some(v => !allowed.includes(v))) return undefined;
+    return present.includes(cautious) ? cautious : allowed.find(v => v !== cautious);
+  };
+  const use = answer('use', ['personal', 'company'], 'company');
+  const regionEuUkKr = answer('regionEuUkKr', ['yes', 'no'], 'yes');
+  const regionUs = answer('regionUs', ['yes', 'no'], 'yes');
   const missingAnswer = 'record use and region answers through the triage first';
   if (licences.some(l => l.licence.commercial === 'no')) {
     if (use !== 'personal' && use !== 'company') return `a licence for ${entry.label} does not allow commercial use and the use answer is missing; ${missingAnswer}`;

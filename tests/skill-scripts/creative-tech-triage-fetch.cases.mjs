@@ -133,6 +133,82 @@ test('D20: an answer that came from a timeout, or from no one, is not consent', 
   }
 });
 
+// ------------------------------------------------------------------------------------------------ company use of a non-commercial licence, any runtime
+
+const NC_NAME = 'Example NC Licence';
+const NC_ROUTE = 'nc-alt-route';
+
+/** The base stack with the speech entry (a plain, non-Python runtime) under a licence that says commercial use "no". */
+function ncStack({ offer = false } = {}) {
+  const stack = readJson(stackPath('base'));
+  const entry = stack.entries.find(e => e.id === SPEECH);
+  entry.licence = { name: NC_NAME, spdx: null, url: 'https://example.invalid/licence', commercial: 'no', condition: 'research and personal use only', revenueLimitUsd: null, credit: null, excludesRegions: [] };
+  if (offer) {
+    entry.licence.offerForCompany = true;
+    entry.alternative = 'Non-commercial alternative for speech, untested';
+    entry.route = NC_ROUTE;
+  }
+  return stack;
+}
+const ncRecord = (over = {}) => RECORD({ licenceAccepted: [ACCEPTED(SPEECH, NC_NAME)], ...over });
+
+test('company use of a commercial "no" licence is refused on a non-Python runtime, from the record or from the triage side', async t => {
+  const pattern = /the licence Example NC Licence of Speech 82M does not allow company use/;
+  await refused(t, { project: { stack: ncStack(), record: ncRecord({ use: 'company' }) } }, ['--entry', SPEECH], pattern);
+  const s = setup(t, { project: { stack: ncStack(), record: ncRecord() } });
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { use: 'company', sound: ncRecord() } });
+  const run = await s.fetch(['--entry', SPEECH]);
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, pattern);
+  assert.doesNotMatch(run.err + run.out, LEAK);
+  noDownload(s.calls);
+});
+
+const exactRefusal = text => new RegExp(`^refused: ${text.replaceAll('.', '\\.')}\\n?$`);
+
+test('a stale personal answer in the sound record does not hide a company answer at the top level', async t => {
+  const s = setup(t, { project: { stack: ncStack(), record: ncRecord() } });
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { use: 'company', sound: ncRecord({ use: 'personal' }) } });
+  const run = await s.fetch(['--entry', SPEECH]);
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+  noDownload(s.calls);
+});
+
+test('a company batch is refused for the entry whose licence says commercial "no", also when it comes second', async t => {
+  const stack = ncStack();
+  const ok1 = 'sound.a.sfx-small';
+  const record = ncRecord({ use: 'company', licenceAccepted: [ACCEPTED(ok1, 'Example Open Licence'), ACCEPTED(SPEECH, NC_NAME)] });
+  await refused(t, { project: { stack, record } }, ['--entry', ok1, '--entry', SPEECH], exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+});
+
+test('a secondary licence that says commercial "no" refuses company use and names that licence', async t => {
+  const stack = ncStack();
+  const entry = stack.entries.find(e => e.id === SPEECH);
+  const secondary = entry.licence;
+  entry.licence = { ...secondary, name: 'MIT', spdx: 'MIT', commercial: 'yes', condition: null };
+  entry.makers = [entry.maker, 'helperco/helper-model'];
+  entry.licences = { 'helperco/helper-model': secondary };
+  const record = ncRecord({ use: 'company', licenceAccepted: [ACCEPTED(SPEECH, 'MIT'), ACCEPTED(SPEECH, NC_NAME)] });
+  await refused(t, { project: { stack, record } }, ['--entry', SPEECH], exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+});
+
+test('a commercial "no" licence on a non-Python runtime needs a recorded use answer', async t => {
+  const pattern = /the licence Example NC Licence of Speech 82M does not allow commercial use and the use answer is missing; record use and region answers through the triage first/;
+  await refused(t, { project: { stack: ncStack(), record: ncRecord() } }, ['--entry', SPEECH], pattern);
+  await refused(t, { project: { stack: ncStack(), record: ncRecord({ use: 'both' }) } }, ['--entry', SPEECH], pattern);
+});
+
+test('personal use of a commercial "no" licence goes ahead, and so does the offered alternative for company use', async t => {
+  const personal = setup(t, { project: { stack: ncStack(), record: ncRecord({ use: 'personal' }) } });
+  const a = await personal.fetch(['--entry', SPEECH, '--dry-run']);
+  assert.equal(a.code, 0, a.err);
+  const offered = setup(t, { project: { stack: ncStack({ offer: true }), record: ncRecord({ use: 'company', route: NC_ROUTE }) } });
+  const b = await offered.fetch(['--entry', SPEECH, '--dry-run']);
+  assert.equal(b.code, 0, b.err);
+  assert.match(b.out, /dry run/);
+});
+
 test('D22: an entry without an accepted licence is refused, also when another entry was accepted', async t => {
   await refused(t, { project: { record: RECORD({ licenceAccepted: [] }) } }, ['--entry', MUSIC], /has not been accepted/);
   await refused(t, { project: { record: RECORD({ licenceAccepted: undefined }) } }, ['--entry', MUSIC], /has not been accepted/);

@@ -342,7 +342,8 @@ function project(t, runner = 'triposr') {
     files: [{ ...f, entry: entry.id, target: f.repo + '/' + f.path }] });
   const record = { pick: 'A', answeredBy: 'user', licenceAccepted: ['MIT', 'MPL-2.0'].map(licence => ({ entry: entry.id, licence, ...yes })),
     copyleftAccepted: [{ entry: entry.id, licence: 'MPL-2.0', ...yes }] };
-  const save = () => { writeJson(root, 'stack.json', stack); writeJson(root, 'project/media/project.json', { triage: { '3d': record } }); };
+  const topTriage = {};
+  const save = () => { writeJson(root, 'stack.json', stack); writeJson(root, 'project/media/project.json', { triage: { ...topTriage, '3d': record } }); };
   save();
   const sheetData = readJson(sheetPath('nvidia-8'));
   sheetData.os.family = 'linux';
@@ -387,7 +388,7 @@ function project(t, runner = 'triposr') {
     record.pythonTierApproved = { ...yes, setupDigest: dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1] }; save();
     return dry;
   };
-  return { root, models, stack, entry, p, original, record, save, calls, trapCalls, urls, sourceResponse, deps, fakeToolBytes, go, goRaw, approve, sheetData };
+  return { root, models, stack, entry, p, original, record, topTriage, save, calls, trapCalls, urls, sourceResponse, deps, fakeToolBytes, go, goRaw, approve, sheetData };
 }
 
 test('setup preview is read only; approved git build and offline smoke use isolated child environments', async t => {
@@ -1024,6 +1025,45 @@ test('scanModelFolders refuses stray pickle/tensor extensions while lib.isPickle
   const tooBig = await fBig.go();
   assert.equal(tooBig.code, 3, tooBig.err);
   assert.deepEqual(byteListing(fBig.root), before);
+});
+
+test('Python mode consent counts both answer levels: a cautious top-level answer is not hidden by a per-modality one', async t => {
+  // (a) use: per-modality personal + top-level company on a commercial-no licence
+  const fUse = project(t);
+  fUse.p.code.licence = { name: 'NC-1.0', commercial: 'no', url: 'https://example.org/nc' };
+  fUse.record.licenceAccepted.push({ entry: fUse.entry.id, licence: 'NC-1.0', ...yes });
+  fUse.record.use = 'personal'; fUse.topTriage.use = 'company'; fUse.save();
+  const useBoth = await fUse.go('--dry-run');
+  assert.equal(useBoth.code, 2, useBoth.err);
+  assert.match(useBoth.err, /does not allow company or non-personal use/);
+  delete fUse.topTriage.use; fUse.save();
+  assert.equal((await fUse.go('--dry-run')).code, 0, 'personal at one level only still passes');
+  delete fUse.record.use; fUse.topTriage.use = 'personal'; fUse.save();
+  assert.equal((await fUse.go('--dry-run')).code, 0, 'personal at the top level only still passes');
+  fUse.record.use = 'personal'; fUse.topTriage.use = 'personal'; fUse.save();
+  assert.equal((await fUse.go('--dry-run')).code, 0, 'personal at both levels passes');
+
+  // (b) EU/UK/KR: per-modality no + top-level yes
+  const fEu = project(t);
+  fEu.p.code.licence = { name: 'EU-Restrict', commercial: 'yes', url: 'https://example.org/eu', excludesRegions: ['eu', 'uk', 'kr'] };
+  fEu.record.licenceAccepted.push({ entry: fEu.entry.id, licence: 'EU-Restrict', ...yes });
+  fEu.record.regionEuUkKr = 'no'; fEu.topTriage.regionEuUkKr = 'yes'; fEu.save();
+  const euBoth = await fEu.go('--dry-run');
+  assert.equal(euBoth.code, 2, euBoth.err);
+  assert.match(euBoth.err, /is not offered in the EU, the UK or South Korea/);
+  delete fEu.topTriage.regionEuUkKr; fEu.save();
+  assert.equal((await fEu.go('--dry-run')).code, 0, 'no at one level only still passes');
+
+  // (c) USA: per-modality no + top-level yes
+  const fUs = project(t);
+  fUs.entry.licence = { name: 'US-Restrict', commercial: 'yes', url: 'https://example.org/us', excludesRegions: ['us'] };
+  fUs.record.licenceAccepted.push({ entry: fUs.entry.id, licence: 'US-Restrict', ...yes });
+  fUs.record.regionUs = 'no'; fUs.topTriage.regionUs = 'yes'; fUs.save();
+  const usBoth = await fUs.go('--dry-run');
+  assert.equal(usBoth.code, 2, usBoth.err);
+  assert.match(usBoth.err, /is not offered in the USA/);
+  delete fUs.topTriage.regionUs; fUs.save();
+  assert.equal((await fUs.go('--dry-run')).code, 0, 'no at one level only still passes');
 });
 
 test('buildOptions applies TripoSG commercial and region restrictions and offers it for personal use outside EU/UK/KR', () => {
