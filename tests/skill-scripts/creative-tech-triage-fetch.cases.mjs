@@ -164,6 +164,35 @@ test('company use of a commercial "no" licence is refused on a non-Python runtim
   noDownload(s.calls);
 });
 
+const exactRefusal = text => new RegExp(`^refused: ${text.replaceAll('.', '\\.')}\\n?$`);
+
+test('a stale personal answer in the sound record does not hide a company answer at the top level', async t => {
+  const s = setup(t, { project: { stack: ncStack(), record: ncRecord() } });
+  writeJson(s.cwd, 'proj/media/project.json', { triage: { use: 'company', sound: ncRecord({ use: 'personal' }) } });
+  const run = await s.fetch(['--entry', SPEECH]);
+  assert.equal(run.code, 2, run.out + run.err);
+  assert.match(run.err, exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+  noDownload(s.calls);
+});
+
+test('a company batch is refused for the entry whose licence says commercial "no", also when it comes second', async t => {
+  const stack = ncStack();
+  const ok1 = 'sound.a.sfx-small';
+  const record = ncRecord({ use: 'company', licenceAccepted: [ACCEPTED(ok1, 'Example Open Licence'), ACCEPTED(SPEECH, NC_NAME)] });
+  await refused(t, { project: { stack, record } }, ['--entry', ok1, '--entry', SPEECH], exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+});
+
+test('a secondary licence that says commercial "no" refuses company use and names that licence', async t => {
+  const stack = ncStack();
+  const entry = stack.entries.find(e => e.id === SPEECH);
+  const secondary = entry.licence;
+  entry.licence = { ...secondary, name: 'MIT', spdx: 'MIT', commercial: 'yes', condition: null };
+  entry.makers = [entry.maker, 'helperco/helper-model'];
+  entry.licences = { 'helperco/helper-model': secondary };
+  const record = ncRecord({ use: 'company', licenceAccepted: [ACCEPTED(SPEECH, 'MIT'), ACCEPTED(SPEECH, NC_NAME)] });
+  await refused(t, { project: { stack, record } }, ['--entry', SPEECH], exactRefusal('the licence Example NC Licence of Speech 82M does not allow company use'));
+});
+
 test('a commercial "no" licence on a non-Python runtime needs a recorded use answer', async t => {
   const pattern = /the licence Example NC Licence of Speech 82M does not allow commercial use and the use answer is missing; record use and region answers through the triage first/;
   await refused(t, { project: { stack: ncStack(), record: ncRecord() } }, ['--entry', SPEECH], pattern);
