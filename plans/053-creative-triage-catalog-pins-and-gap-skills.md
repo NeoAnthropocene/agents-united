@@ -880,8 +880,8 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Taken: duplicate lock rows now select against the intersection of their hashes; the whole store is listed again right before the install; each write, rename and clean-up rechecks its path; the watchdog also covers the wait for headers and ignores empty chunks; a stream that never cancels no longer holds a stop back; short writes fail; the kept count comes from the files verified in this run; the setup disk check counts only what is still to download; a bare `?` in a wheel URL is refused; 3d.md now says what a killed run leaves.
     - Declined: a failure before setup reaches the store (a source file that does not verify, a listing) leaves an existing store alone, because it says nothing about the wheels; and the glibc floor, because the Skill does not know the host's glibc (now a stated limit in 3d.md).
     - Each fix got a case that was seen failing first. The fixes had no further outside review.
-  - **Checks (tip after merging `47fe49dd`; see the PR for the exact commit):**
-    - The 17 `creative-tech-triage` case files with `node --test`: 964 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store file.
+  - **Checks (merge tip `58215d81`; only this Log text changed after it):**
+    - The 17 `creative-tech-triage` case files with `node --test`: 976 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store file.
     - `tests/creative-tech-triage.test.ts` passed 1 of 1 on Windows with both 30-second timeouts. In WSL the vitest wrapper cannot load this worktree's Windows-installed rollup, so the WSL evidence is the 17 case files above.
     - `npm run typecheck` exited 0.
     - No pin and no lock changed. `SKILL.md` did not change. No full suite was run locally; CI runs it.
