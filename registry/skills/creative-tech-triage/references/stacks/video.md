@@ -211,6 +211,22 @@ Evidence: sizes and SHA-256 from the owners' Hugging Face listings (API tree, lf
 | wan22_ti2v_5b_comfy_fp16 | f16 | text_encoder | Comfy-Org/Wan-2.1 | d6258323e18f... | split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors | 6735906897 | c3355d30191f1f06... |
 | wan22_ti2v_5b_comfy_fp16 | f16 | vae | Comfy-Org/Wan-2.2 | 5df3a4a3ed06... | split_files/vae/wan2.2_vae.safetensors | 1409400960 | e40321bd36b97099... |
 
+### MiniMax H3 (base, INT8 ConvRot) in ComfyUI (text and image to video) (`video.a.minimax-h3.comfy`)
+
+Tasks: text-to-video, image-to-video. Languages: any. Maker: MiniMaxAI/MiniMax-H3.
+Licence: MiniMax H3 Community License Agreement (LicenseRef-MiniMax-H3-Community), commercial use conditional, Yearly revenue above 20 million USD needs a separate prior written authorisation from MiniMax (licence IV.1), not a paid licence; downstream users must be bound to terms at least as protective (V.2); outputs must not be used to train other AI models (V.3); machine-generated content must be disclosed when published (acceptable use policy 12), revenue limit USD 20000000, credit "MiniMax H3", not offered in eu, uk, kr, us.
+Another model for video: MiniMax H3, untested.
+Workflow: MiniMax H3 text-to-video and image-to-video as the pinned templates ship them: res_multistep sampler with the simple scheduler, BasicGuider, 20 steps, the "Enable Lightning LoRA" switch off, 124 frames at 24 fps, 864x480 by default (0.4 MP, the template's resolution selector). Every node used is comfy-core. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/e7cd011d4ded3411c2f481200544f0be6fdc962e/templates). Floor: ComfyUI version 0.36.0 or newer (the floor is ours: the Comfy docs give 0.30.0 or newer for the base templates and say the int8 video VAE decodes about 2x faster on 0.36.0 or newer; no stated floor for the int8 VAE was found). Model sizes are heuristic budgets from [the listing](https://huggingface.co/api/models/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a?recursive=true), read 2026-12-06. [Licence](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), read 2026-12-06.
+Evidence: sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-06; not downloaded. The optional LoRA is pinned from the Comfy-Org copy; its SHA-256 equals lightx2v/Minimax-h3-Turbo at ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e, the LoRA's maker. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| minimax_h3_int8_comfy | int8-convrot | diffusion_model | Comfy-Org/MiniMax-H3 | 4b53a3519143... | diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors | 20970379616 | e889202c41dafb67... |
+| minimax_h3_int8_comfy | int8-convrot | text_encoder | Comfy-Org/MiniMax-H3 | 4b53a3519143... | text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors | 15687142551 | 35a88d51044231fe... |
+| minimax_h3_int8_comfy | int8-convrot | vae | Comfy-Org/MiniMax-H3 | 4b53a3519143... | vae/minimax_h3_video_vae_int8_convrot.safetensors | 2811065184 | 52a2c8c73583c86e... |
+| minimax_h3_int8_comfy | int8-convrot | audio_vae | Comfy-Org/MiniMax-H3 | 4b53a3519143... | vae/minimax_h3_audio_vae_fp32.safetensors | 605254808 | 8e505d95dd1561d4... |
+| minimax_h3_int8_comfy | int8-convrot | lora | Comfy-Org/MiniMax-H3 | 4b53a3519143... | loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors | 1956193000 | 2339acdf19bfe123... |
+
 ### LTX-2.5 dev in stable-diffusion.cpp (experimental) (`video.a.ltx25.sdcpp`)
 
 Tasks: video-with-audio. Languages: any. Makers: Lightricks/LTX-2.5 (gated).

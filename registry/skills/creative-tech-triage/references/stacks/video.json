@@ -1690,6 +1690,144 @@
       }
     },
     {
+      "id": "video.a.minimax-h3.comfy",
+      "option": "A",
+      "label": "MiniMax H3 (base, INT8 ConvRot) in ComfyUI (text and image to video)",
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ],
+      "runtime": "comfyui",
+      "route": "minimax-h3",
+      "alternative": "Another model for video: MiniMax H3, untested",
+      "maker": "MiniMaxAI/MiniMax-H3",
+      "status": "candidate",
+      "needsSignIn": false,
+      "untested": true,
+      "fitNote": "Not yet tested by us on any card. Every size, memory and speed figure is a heuristic, unmeasured; the makers publish no memory figure. The optional LoRA is downloaded with the package, so the download, memory and disk rules count it: five files, 42,030,035,159 bytes (39.14 GiB), system memory 39.14 x 1.1 + 4 = 47.06 GiB, disk x 1.2. Optional means the workflow runs without it: the template ships with its \"Enable Lightning LoRA\" switch off (20 steps); switching it on gives 8 steps, faster, with a quality we have not checked.",
+      "fit": "comfy-offload",
+      "jobs": [
+        {
+          "clip": "864x480, about 5 s",
+          "frames": 124,
+          "frameRule": "17n+5",
+          "fps": 24,
+          "activationGiB": 3
+        },
+        {
+          "clip": "1344x768, about 5 s",
+          "frames": 124,
+          "frameRule": "17n+5",
+          "fps": 24,
+          "activationGiB": 5
+        }
+      ],
+      "fitHeuristic": {
+        "minimumVramGiB": 16,
+        "minimumSource": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
+        "minimumNote": "Ours, not sourced. The page lists builds by file size and does not say which card runs this build; the 16 GiB floor is our choice, set where its smallest build is listed at 16 GB.",
+        "recommendedVramGiB": 24,
+        "recommendedNote": "Ours, not sourced. To be revisited after a pilot.",
+        "offloadFileMultiplier": 1.1,
+        "offloadReserveGiB": 4,
+        "source": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
+        "readOn": "2026-12-06"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "e7cd011d4ded3411c2f481200544f0be6fdc962e",
+        "templates": [
+          "templates/video_minimax_h3_t2v.json",
+          "templates/video_minimax_h3_i2v.json"
+        ],
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
+        "readOn": "2026-12-06",
+        "configuration": "MiniMax H3 text-to-video and image-to-video as the pinned templates ship them: res_multistep sampler with the simple scheduler, BasicGuider, 20 steps, the \"Enable Lightning LoRA\" switch off, 124 frames at 24 fps, 864x480 by default (0.4 MP, the template's resolution selector). Every node used is comfy-core."
+      },
+      "minComfyui": ">=0.36.0",
+      "minComfyuiReason": "the floor is ours: the Comfy docs give 0.30.0 or newer for the base templates and say the int8 video VAE decodes about 2x faster on 0.36.0 or newer; no stated floor for the int8 VAE was found",
+      "packages": [
+        {
+          "id": "minimax_h3_int8_comfy",
+          "precision": "int8-convrot",
+          "files": [
+            {
+              "slot": "diffusion_model",
+              "repo": "Comfy-Org/MiniMax-H3",
+              "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+              "path": "diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+              "bytes": 20970379616,
+              "sha256": "e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a",
+              "gated": false
+            },
+            {
+              "slot": "text_encoder",
+              "repo": "Comfy-Org/MiniMax-H3",
+              "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+              "path": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+              "bytes": 15687142551,
+              "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+              "gated": false
+            },
+            {
+              "slot": "vae",
+              "repo": "Comfy-Org/MiniMax-H3",
+              "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+              "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+              "bytes": 2811065184,
+              "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+              "gated": false
+            },
+            {
+              "slot": "audio_vae",
+              "repo": "Comfy-Org/MiniMax-H3",
+              "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+              "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+              "bytes": 605254808,
+              "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+              "gated": false
+            },
+            {
+              "slot": "lora",
+              "repo": "Comfy-Org/MiniMax-H3",
+              "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+              "path": "loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+              "bytes": 1956193000,
+              "sha256": "2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e",
+              "gated": false,
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MiniMax H3 Community License Agreement",
+        "spdx": "LicenseRef-MiniMax-H3-Community",
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+        "commercial": "conditional",
+        "revenueLimitUsd": 20000000,
+        "revenueUse": "commercial",
+        "condition": "Yearly revenue above 20 million USD needs a separate prior written authorisation from MiniMax (licence IV.1), not a paid licence; downstream users must be bound to terms at least as protective (V.2); outputs must not be used to train other AI models (V.3); machine-generated content must be disclosed when published (acceptable use policy 12)",
+        "credit": "MiniMax H3",
+        "quote": "more than 20 million US dollars (or equivalent in other currencies) in yearly revenue",
+        "readOn": "2026-12-06",
+        "excludesRegions": [
+          "eu",
+          "uk",
+          "kr",
+          "us"
+        ]
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-06; not downloaded. The optional LoRA is pinned from the Comfy-Org copy; its SHA-256 equals lightx2v/Minimax-h3-Turbo at ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e, the LoRA's maker",
+        "source": "https://huggingface.co/api/models/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a?recursive=true",
+        "readOn": "2026-12-06"
+      }
+    },
+    {
       "id": "video.a.ltx25.sdcpp",
       "option": "A",
       "label": "LTX-2.5 dev in stable-diffusion.cpp (experimental)",
