@@ -55,6 +55,7 @@ import { killTree } from '../../system-specs/scripts/specs.mjs';
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
 const VENV_TIMEOUT_MS = 10 * 60 * 1000;
 const PIP_TIMEOUT_MS = 20 * 60 * 1000;
+const UV_GITIGNORE_MAX_BYTES = 64; // uv build writes a 1-byte .gitignore ("*") beside the wheel; nothing else may sit there
 const CONVERT_TIMEOUT_MS = 60 * 60 * 1000;
 const QUANTIZE_TIMEOUT_MS = 30 * 60 * 1000;
 const UV_URL = 'https://docs.astral.sh/uv/getting-started/installation/';
@@ -2020,7 +2021,11 @@ async function pythonMode(ctx) {
         const conflict = buildPath.conflict();
         if (conflict) check(false, unavailable(conflict).err.trim(), 2);
       });
-      const names = deps.readDir(wheels);
+      const names = deps.readDir(wheels).filter(name => {
+        if (name !== '.gitignore') return true;
+        let st; try { st = deps.lstat(path.join(wheels, name)); } catch { return true; }
+        return !(st.isFile() && !st.isSymbolicLink() && st.nlink === 1 && st.size <= UV_GITIGNORE_MAX_BYTES);
+      });
       check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])
         && names[0].split('-')[0].toLowerCase() === b.package.toLowerCase().replace(/[-_.]+/g, '_'), 'build must produce exactly one wheel of the named package');
       const wheelFile = path.join(wheels, names[0]);
