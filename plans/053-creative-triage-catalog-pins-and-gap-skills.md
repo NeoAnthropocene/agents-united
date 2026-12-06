@@ -933,3 +933,45 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The conversion route's own `uv pip install` (trellis.cpp's converter) still has one networked step under the 20-minute cap.
     - An automated Windows build test with the real backend.
   - **Unverified:** the Skill's own setup run with this code (08c), which needs the maintainer's new recorded approval on the merged code's dry run. Whether CMake 4.0.1 handles a Visual Studio 2017 or 2019 instance, an ARM64 target, or a second Visual Studio 2022 instance through these values is not tried.
+- **2026-12-06. The wheel check allows the `.gitignore` that uv build writes (Team PILOT).** Base: `dev` at `8c264941` (#338 merged). Cause: the TripoSR pilot's setup attempt 08c.
+  - **Attempt 08c** ran the merged #338 code, with a new recorded approval (setupDigest `27e56a79…a8c2`).
+    - It resumed from the 68 kept wheels; each passed its hash again.
+    - The offline install passed. The torchmcubes build ran with the bound Visual Studio 17 2022 generator and returned success, so it got past the 08b failure.
+    - The Skill's own check then refused with "build must produce exactly one wheel of the named package" (exit 4, 652 s wall, on a line shared with another download).
+    - Nothing was installed or recorded: no `python-tier.json` row was written, and the run folder was removed. The store was kept. No `last-failure.log` was written, because no tool failed.
+    - R3 and R4 are still not shown by a Skill run.
+  - **Cause:** real uv (0.13.5) also writes a 1-byte `.gitignore` containing `*` into the `--out-dir`. The check counted every entry of the `wheels` folder.
+    - The hand builds of the #338 diagnosis already showed that `.gitignore` beside the wheel (`wheels-v2` to `v4`). Neither the lead nor the orchestrator connected it with this check.
+    - The case files' fake uv wrote no `.gitignore`, so no case could see it.
+    - It is not proven for 08c itself, because setup removed the run folder. The hand builds and the code are the evidence.
+  - **What changed in `creative-tech-triage`** (`convert-stack.mjs`, `references/3d.md`; `SKILL.md`, the pins and the locks unchanged):
+    - The `wheels` folder may hold one extra entry: `.gitignore`, as a regular file (not a symbolic link, not a folder, not a hard link: `nlink` 1) of at most 64 bytes (`UV_GITIGNORE_MAX_BYTES`).
+    - Everything else is as strict as before: exactly one wheel of the named package. Any other entry, a `.gitignore` that fails these tests, or one whose `lstat` throws, refuses with the same message and exit code.
+    - The `.gitignore` is never read, installed or recorded, and goes with the run folder.
+    - **setupDigest does not change.** It binds the stack entry, tools, build PATH, toolkit, generator values and the runner's hash, not `convert-stack.mjs` itself. So the recorded approval `27e56a79…a8c2` still holds on the pilot machine, and only the next setup attempt needs a new go-ahead.
+  - **Other strict listings,** checked by reading (lead and Codex agree):
+    - Only the wheel check lists a folder strictly after a real tool has written into it.
+    - The venv, which uv also fills with `.gitignore`, `.lock` and `CACHEDIR.TAG`, is never listed.
+    - The store is listed before the offline install, not after; uv only reads it.
+    - The conversion route checks named outputs.
+    - One unknown remains: `verifyCode` checks the maker code folder strictly before every tool call, and the smoke run uses that folder as its working directory. Whether the runner or a library writes a file there is not known until a smoke run.
+  - **Hand rehearsal of the remaining steps** (outside the Skill, in the diagnostic folder, on the maintainer's go-ahead):
+    - The Skill's own built-wheel install command, with its base environment, installed the run 4 wheel offline (exit 0, 0.6 s); the wheel's hash was the same before and after.
+    - One `-I -B` import of `torchmcubes` printed its `site-packages` path (exit 0) with no warning.
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 subagent wrote the cases and the code in two rounds from the lead's briefs. In round 1, 42 cases failed before the change: the 40 existing pass cases, once the fake uv writes `.gitignore`, the new pass case, and the 64-byte half of the size case. In round 2, the hard-link case failed first. The name and lstat cases already passed, since the check was exact before. The lead (Claude Opus 5.5) read every diff.
+    - Codex (GPT-6.2 Sol, medium, read-only, through the router), one narrow run on the first commit: 0 high, 0 medium, 4 low.
+      - Taken: a hard-linked `.gitignore` refuses; cases for `.GITIGNORE`, a trailing dot or space and a failed `lstat`, injected at the listing boundary; the install assertion counts exactly one install from the `wheels` folder and no `.gitignore` argument anywhere; the docs sentence names the `wheels` folder and every entry.
+      - Declined: a second listing of the folder just before the install. A concurrent writer inside the run folder is the same threat model as the earlier declined races in this tier.
+    - The round 2 fixes had no outside review.
+  - **Checks (tip `d1896cc8`; only this Log text changed after it):**
+    - The `creative-tech-triage` case files with `node --test --test-timeout=30000`: 1092 tests, all passed, none skipped, on Windows (Node 24.18.0) and in WSL (Node 22.14.0).
+    - `tests/creative-tech-triage.test.ts` and `tests/skill-layout.test.ts`: 84 tests passed on Windows.
+    - `npm run typecheck` exited 0.
+    - No full suite was run locally; CI runs it.
+  - **Follow-ups:**
+    - From #338: the sanitizer's string-sequence end alternative reads `\u001b\|\u009c` where `\u001b\|\u009c` was meant (harmless today).
+    - From #338: `RETRY_WAITS_MS` holds 30000, which is never used with `MAX_TRIES` 3, and the case-file comment says "(2, 8 and 30 seconds)".
+    - From #338: the comment above `downloadWheel` that the `wheelFailure` rename changed.
+    - Earlier follow-ups stand: the clean-up error that replaces a tool's message, the early lock release, the conversion route's networked install, and an automated Windows build test with the real backend.
+  - **Unverified:** the Skill's own setup run with this code (attempt 08d, which needs its own go-ahead), and with it R3 and R4 for a Skill run.
