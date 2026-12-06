@@ -1546,3 +1546,52 @@ test('a company-use refusal leaves the manifest, the record and every original b
     for (const file of s.entry.packages[0].files) assert.ok(fs.existsSync(s.abs(file.repo, ...file.path.split('/'))), 'every original is still there');
   }
 });
+
+// ---- the runner keeps the tail, in arrival order, and what it has on a timeout or an error
+
+function scriptedChild(script, { hang = false, fail = false } = {}) {
+  const spawnFn = () => {
+    const child = new EventEmitter();
+    child.pid = 1;
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.kill = () => true;
+    child.unref = () => {};
+    queueMicrotask(async () => {
+      for (const [which, text] of script) { child[which].emit('data', Buffer.from(text)); await null; }
+      if (fail) child.emit('error', Object.assign(new Error('boom'), { code: 'EIO' }));
+      else if (!hang) child.emit('close', 2);
+    });
+    return child;
+  };
+  return { spawnFn, kill: async () => {} };
+}
+
+test('the real runner: stdout and stderr are interleaved in arrival order in out, and stdout alone stays in stdout', async () => {
+  const r = await convertStack.makeEnvRunner({}, 'linux', scriptedChild([['stdout', 'o1\n'], ['stderr', 'e1\n'], ['stdout', 'o2\n'], ['stderr', 'e2\n']]))('/py', [], { timeoutMs: 1000 });
+  assert.equal(r.out, 'o1\ne1\no2\ne2\n');
+  assert.equal(r.stdout, 'o1\no2\n');
+});
+
+test('the real runner: a verbose build keeps the tail (the fatal stderr line), says earlier output was dropped, and stays bounded', async () => {
+  const chunk = 'a'.repeat(1023) + '\n';
+  const script = Array.from({ length: 3000 }, () => ['stdout', chunk]);
+  script.push(['stderr', 'FATAL: the last stderr line\n']);
+  const r = await convertStack.makeEnvRunner({}, 'linux', scriptedChild(script))('/py', [], { timeoutMs: 1000 });
+  assert.ok(r.out.endsWith('FATAL: the last stderr line\n'));
+  assert.ok(r.out.startsWith('[earlier output dropped]\n'));
+  assert.ok(Buffer.byteLength(r.out) <= 1024 * 1024 + 100, 'bounded: ' + Buffer.byteLength(r.out));
+  assert.ok(r.stdout.length <= 1024 * 1024 && !r.stdout.includes('FATAL'));
+  const small = await convertStack.makeEnvRunner({}, 'linux', scriptedChild([['stdout', 'x\n']]))('/py', [], { timeoutMs: 1000 });
+  assert.equal(small.out, 'x\n', 'nothing dropped, no marker');
+});
+
+test('the real runner: a timeout and an error return what was captured so far', async () => {
+  const t = await convertStack.makeEnvRunner({}, 'linux', scriptedChild([['stdout', 'compiling a\n'], ['stderr', 'warning b\n']], { hang: true }))('/py', [], { timeoutMs: 30 });
+  assert.equal(t.status, 'timeout');
+  assert.equal(t.out, 'compiling a\nwarning b\n');
+  assert.equal(t.stdout, 'compiling a\n');
+  const e = await convertStack.makeEnvRunner({}, 'linux', scriptedChild([['stderr', 'half a line']], { fail: true }))('/py', [], { timeoutMs: 1000 });
+  assert.equal(e.status, 'error');
+  assert.equal(e.out, 'half a line');
+});

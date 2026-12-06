@@ -241,10 +241,16 @@ test('selectWheel on an empty listing gives the error, and a tie is never a refu
 
 // ------------------------------------------------------------------------------------------------ the downloader
 
+/** A setTimer for the fake clock: a retry wait (2, 8 or 30 seconds) fires at once, the idle timers only when the clock is advanced. */
+const autoWaits = clock => (fn, ms) => {
+  const handle = clock.setTimer(fn, ms);
+  if ([2000, 8000, 30000].includes(ms)) queueMicrotask(() => clock.advance(ms));
+  return handle;
+};
 function rig(t, steps, over = {}, { deadlineIn = ws.ATTEMPT_MS } = {}) {
   const dir = useDir(t), clock = fakeClock(), fetches = [];
   const deps = {
-    now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer,
+    now: clock.now, setTimer: autoWaits(clock), clearTimer: clock.clearTimer, writeErr: () => {},
     openNew: file => { const fd = fs.openSync(file, 'wx', 0o600); return { write: b => fs.writeSync(fd, b), close: () => fs.closeSync(fd) }; },
     rename: (a, b) => fs.renameSync(a, b), unlink: file => fs.unlinkSync(file),
     fetchStream: async (url, { signal }) => { fetches.push({ url, signal }); return { status: 200, body: scriptedBody(clock, steps) }; },
@@ -360,7 +366,7 @@ test('downloadWheel: a status other than 200 is a network error (exit 4), not a 
 test('downloadWheel: a read that throws, or a fetch that throws, removes the part and is a network error (exit 4)', async t => {
   const clock = fakeClock();
   const broken = { [Symbol.asyncIterator]: () => { let n = 0; return { next: async () => { if (n++ === 0) return { done: false, value: Buffer.from('ab') }; throw new Error('connection reset'); }, return: async () => ({ done: true }) }; } };
-  const r = rig(t, [], { fetchStream: async () => ({ status: 200, body: broken }), now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer });
+  const r = rig(t, [], { fetchStream: async () => ({ status: 200, body: broken }), now: clock.now, setTimer: autoWaits(clock), clearTimer: clock.clearTimer });
   const err = await rejected(r.run({ sha256: H, size: 4, deadlineAt: clock.t + ws.ATTEMPT_MS }));
   assert.equal(err.exit, 4);
   assert.match(err.message, /connection reset/);
@@ -497,4 +503,206 @@ test('fix 3: when recheck fails the part is not deleted through the changed path
   assert.equal(err.exit, 4);
   assert.equal(fs.existsSync(r.final), false);
   assert.equal(fs.existsSync(r.part), true, 'the unsafe path is not touched, so the part stays where it is');
+});
+
+// ------------------------------------------------------------------------------------------------ bounded retries per file
+// Up to 3 tries per file with waits of 2 s then 8 s through the injected timer; the waits count toward the attempt deadline.
+
+const WAITS = [2000, 8000, 30000];
+/** A rig whose fetch answers from `answers` one per call (a function, or a status number, or an Error to reject with); retry waits fire at once on the fake clock. */
+function retryRig(t, answers, text = 'one two', { deadlineIn = ws.ATTEMPT_MS, steps = null } = {}) {
+  const clock = fakeClock(), lines = [], waits = [], fetches = [];
+  const body = Buffer.from(text), script = steps ?? [{ after: 0, bytes: body }];
+  const r = rig(t, script, {
+    now: clock.now, clearTimer: clock.clearTimer, writeErr: line => lines.push(line),
+    setTimer: (fn, ms) => {
+      const handle = clock.setTimer(fn, ms);
+      if (WAITS.includes(ms)) { waits.push(ms); queueMicrotask(() => clock.advance(ms)); }
+      return handle;
+    },
+    fetchStream: async (url, { signal }) => {
+      fetches.push({ url, signal });
+      const next = answers[Math.min(fetches.length - 1, answers.length - 1)];
+      if (next instanceof Error) throw next;
+      if (typeof next === 'number') return { status: next, body: scriptedBody(clock, []) };
+      return next(clock);
+    },
+  }, { deadlineIn });
+  const full = Buffer.concat(script.map(s => s.bytes));
+  const run = (extra = {}) => ws.downloadWheel({ url: 'https://files.pythonhosted.org/packages/w-1.0-py3-none-any.whl', part: r.part, final: r.final, sha256: sha(full),
+    size: full.length, maxBytes: 1024, deadlineAt: clock.t + deadlineIn, deps: r.deps, ...extra });
+  return { ...r, clock, lines, waits, fetches, run, body };
+}
+const good = text => clock => ({ status: 200, body: scriptedBody(clock, [{ after: 0, bytes: Buffer.from(text) }]) });
+const resetThenOk = text => clock => ({ status: 200, body: {
+  [Symbol.asyncIterator]: () => { let n = 0; return { next: async () => { if (n++ === 0) return { done: false, value: Buffer.from(text.slice(0, 3)) }; throw new Error('connection reset'); }, return: async () => ({ done: true }) }; } } });
+
+test('retry a: a fetch that rejects once (fetch failed) and then answers keeps the file; one wait of 2 seconds, one line on stderr', async t => {
+  const r = retryRig(t, [new TypeError('fetch failed'), good('one two')]);
+  const out = await r.run();
+  assert.equal(out.bytes, 7);
+  assert.equal(fs.readFileSync(r.final, 'utf8'), 'one two');
+  assert.equal(fs.existsSync(r.part), false);
+  assert.equal(r.fetches.length, 2);
+  assert.deepEqual(r.waits, [2000]);
+  assert.equal(r.lines.length, 1);
+  assert.match(r.lines[0], /w-1\.0-py3-none-any\.whl/);
+  assert.match(r.lines[0], /fetch failed/);
+  assert.doesNotMatch(r.lines[0], /[\u0000-\u0008\u000b-\u001f\u007f]/);
+});
+
+test('retry b: a body that throws mid-stream once starts again from zero and is kept; the part is dropped before the retry', async t => {
+  const r = retryRig(t, [resetThenOk('one two'), good('one two')]);
+  await r.run();
+  assert.equal(fs.readFileSync(r.final, 'utf8'), 'one two');
+  assert.equal(r.fetches.length, 2);
+  assert.equal(r.fetches[0].signal.aborted, true);
+  assert.equal(r.fetches[1].signal.aborted, false, 'a new try has its own signal');
+  assert.equal(fs.existsSync(r.part), false);
+});
+
+test('retry c: three rejections are exit 4 after 3 tries, with waits of 2 and 8 seconds, two lines, and no part left', async t => {
+  const r = retryRig(t, [new TypeError('fetch failed')]);
+  const err = await rejected(r.run());
+  assert.equal(err.exit, 4);
+  assert.match(err.message, /after 3 tries/);
+  assert.match(err.message, /fetch failed/);
+  assert.equal(r.fetches.length, 3);
+  assert.deepEqual(r.waits, [2000, 8000]);
+  assert.equal(r.lines.length, 2);
+  assert.equal(fs.existsSync(r.part), false);
+  assert.equal(fs.existsSync(r.final), false);
+  assert.equal(r.clock.live(), 0);
+});
+
+test('retry d: a hash mismatch on the first try is exit 3 at once, with one request and no wait', async t => {
+  const r = retryRig(t, [good('one two')]);
+  const err = await rejected(r.run({ sha256: H }));
+  assert.equal(err.exit, 3);
+  assert.equal(r.fetches.length, 1);
+  assert.deepEqual(r.waits, []);
+  assert.doesNotMatch(err.message, /after \d+ tries/);
+});
+
+test('retry d2: a wrong size and a file larger than its limit are not retried either', async t => {
+  const a = retryRig(t, [good('one two')]);
+  assert.equal((await rejected(a.run({ size: 99 }))).exit, 3);
+  assert.equal(a.fetches.length, 1);
+  const b = retryRig(t, [good('one two')]);
+  assert.equal((await rejected(b.run({ size: null, maxBytes: 3 }))).exit, 3);
+  assert.equal(b.fetches.length, 1);
+});
+
+test('retry e: a 404 (and any other 4xx) is exit 4 at once with one request', async t => {
+  for (const status of [404, 403, 400]) {
+    const r = retryRig(t, [status]);
+    const err = await rejected(r.run());
+    assert.equal(err.exit, 4);
+    assert.match(err.message, new RegExp('status ' + status));
+    assert.equal(r.fetches.length, 1);
+    assert.deepEqual(r.waits, []);
+    assert.doesNotMatch(err.message, /after \d+ tries/);
+  }
+});
+
+test('retry f: a wait that would end at or past the deadline is a cap stop and no further request is made', async t => {
+  // the fetch fails 1 ms in, so the first wait would end 2001 ms after the start
+  const failLate = clock => { clock.advance(1); throw new TypeError('fetch failed'); };
+  for (const deadlineIn of [1500, 2001]) {
+    const r = retryRig(t, [failLate], 'one two', { deadlineIn });
+    const err = await rejected(r.run());
+    assert.equal(err.stop, 'cap', 'deadline in ' + deadlineIn);
+    assert.equal(r.fetches.length, 1);
+    assert.deepEqual(r.waits, []);
+    assert.equal(fs.existsSync(r.part), false);
+  }
+  const later = retryRig(t, [failLate], 'one two', { deadlineIn: 10002 });
+  const err = await rejected(later.run());
+  assert.equal(err.stop, 'cap', 'the second wait (8 s) would end past the deadline');
+  assert.equal(later.fetches.length, 2);
+  assert.deepEqual(later.waits, [2000]);
+  const fits = retryRig(t, [failLate, good('one two')], 'one two', { deadlineIn: 2002 });
+  await fits.run();
+  assert.deepEqual(fits.waits, [2000], 'a wait that ends before the deadline is taken');
+});
+
+test('retry g: a 503 then a 200 is kept', async t => {
+  const r = retryRig(t, [503, good('one two')]);
+  await r.run();
+  assert.equal(fs.readFileSync(r.final, 'utf8'), 'one two');
+  assert.equal(r.fetches.length, 2);
+  assert.match(r.lines[0], /503/);
+});
+
+test('retry h: a 429 then a 200 is kept', async t => {
+  const r = retryRig(t, [429, good('one two')]);
+  await r.run();
+  assert.equal(fs.readFileSync(r.final, 'utf8'), 'one two');
+  assert.match(r.lines[0], /429/);
+});
+
+test('retry h2: three 503 answers end as exit 4 after 3 tries', async t => {
+  const r = retryRig(t, [503]);
+  const err = await rejected(r.run());
+  assert.equal(err.exit, 4);
+  assert.match(err.message, /status 503/);
+  assert.match(err.message, /after 3 tries/);
+});
+
+test('retry i: the idle stop is not retried', async t => {
+  const r = retryRig(t, [clock => ({ status: 200, body: scriptedBody(clock, [{ after: 6 * MIN, bytes: Buffer.from('ab') }]) }), good('one two')]);
+  const err = await rejected(r.run());
+  assert.equal(err.stop, 'idle');
+  assert.equal(r.fetches.length, 1);
+  assert.deepEqual(r.waits, []);
+});
+
+test('retry j: a short write and a failed path recheck are not retried', async t => {
+  const r = retryRig(t, [good('one two')]);
+  r.deps.openNew = () => ({ write: () => 1, close: () => {} });
+  const err = await rejected(r.run());
+  assert.equal(err.exit, 4);
+  assert.equal(r.fetches.length, 1);
+  const c = retryRig(t, [good('one two')]);
+  const e2 = await rejected(c.run({ recheck: () => { throw new Error('unsafe path in the run folder'); } }));
+  assert.equal(e2.exit, 4);
+  assert.equal(c.fetches.length, 1);
+});
+
+test('retry k: the wait list and the try count are constants', () => {
+  assert.deepEqual(ws.RETRY_WAITS_MS, [2000, 8000, 30000]);
+  assert.equal(ws.MAX_TRIES, 3);
+});
+
+test('retry l: when the part file cannot be reset (the path recheck throws, or unlink fails with more than ENOENT), the original error is final: exit 4, one request, no wait', async t => {
+  const a = retryRig(t, [new TypeError('fetch failed')]);
+  const e1 = await rejected(a.run({ recheck: () => { throw new Error('unsafe path in the run folder'); } }));
+  assert.equal(e1.exit, 4);
+  assert.match(e1.message, /fetch failed/);
+  assert.doesNotMatch(e1.message, /after \d+ tries/);
+  assert.equal(a.fetches.length, 1);
+  assert.deepEqual(a.waits, []);
+  const b = retryRig(t, [resetThenOk('one two'), good('one two')]);
+  b.deps.unlink = () => { throw Object.assign(new Error('busy'), { code: 'EPERM' }); };
+  const e2 = await rejected(b.run());
+  assert.equal(e2.exit, 4);
+  assert.match(e2.message, /connection reset/);
+  assert.equal(b.fetches.length, 1);
+  assert.deepEqual(b.waits, []);
+  // a part that is already gone (ENOENT) is a clean reset: the retry goes on
+  const c = retryRig(t, [resetThenOk('one two'), good('one two')]);
+  const unlink = c.deps.unlink;
+  c.deps.unlink = file => { unlink(file); throw Object.assign(new Error('gone'), { code: 'ENOENT' }); };
+  await c.run();
+  assert.equal(c.fetches.length, 2);
+});
+
+test('retry m: a last failure at or past the deadline is the cap stop, not "after 3 tries"', async t => {
+  const failLate = clock => { clock.advance(1); throw new TypeError('fetch failed'); };
+  const failPast = clock => { clock.t += 20; throw new TypeError('fetch failed'); };
+  const r = retryRig(t, [failLate, failLate, failPast], 'one two', { deadlineIn: 10010 });
+  const err = await rejected(r.run());
+  assert.equal(err.stop, 'cap');
+  assert.equal(r.fetches.length, 3);
+  assert.doesNotMatch(String(err.message), /after 3 tries/);
 });
