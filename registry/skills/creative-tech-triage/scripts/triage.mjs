@@ -484,6 +484,8 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
 export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
+  if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
+  if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   const baseMachine = deriveMachine(sheet);
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
@@ -515,21 +517,11 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const leadSentence = text => `${text.split('; ')[0].replace(/\.$/, '')}.`;
   const rtOrder = routeOrder(stack, machine);
   const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
-  for (const label of unique(alternatives.map(e => e.alternative))) {
-    const labelEntries = alternatives.filter(e => e.alternative === label);
-    if (labelEntries.some(e => !e._staticAlt)) {
-      if (!rtRank) continue;
-      const labelNeeds = unique(labelEntries.flatMap(e => e.tasks.filter(t => needs.includes(t))));
-      const labelRuntimes = unique(labelEntries.map(e => e.runtime));
-      if (!labelNeeds.length || !labelNeeds.every(n => {
-        const p = picked.picks.find(x => x.need === n);
-        const pRank = p ? rtRank.get(p.runtime) : undefined;
-        return pRank !== undefined && labelRuntimes.every(rt => rtRank.has(rt) && pRank < rtRank.get(rt));
-      })) continue;
-    }
+  // One label's picks under one set of answers; null when the label is not shown. Used once with the real answers and, to decide the USA question, once with the USA answer set to no.
+  const evaluateLabel = (labelEntries, ctx) => {
     const alternateStack = { ...stack, entries: labelEntries };
-    let alternatePicks = pickModels({ ...context, stack: alternateStack, recordedEncoderBytes });
-    if (!picked.picks.length || !alternatePicks.picks.length) continue;
+    let alternatePicks = pickModels({ ...ctx, stack: alternateStack, recordedEncoderBytes });
+    if (!picked.picks.length || !alternatePicks.picks.length) return null;
     const defaultNeeds = unique(picked.picks.map(p => p.need));
     const altNeeds = unique(alternatePicks.picks.map(p => p.need));
     const kept = defaultNeeds.filter(n => !altNeeds.includes(n));
@@ -542,12 +534,37 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
         keptByEntry.get(p.entry).push(p.need);
       }
       const keptEntries = [...keptByEntry.entries()].map(([id, tasks]) => ({ ...fullEntriesById.get(id), tasks }));
-      const combined = pickModels({ ...context, stack: { ...stack, entries: [...labelEntries, ...keptEntries] }, recordedEncoderBytes });
+      const combined = pickModels({ ...ctx, stack: { ...stack, entries: [...labelEntries, ...keptEntries] }, recordedEncoderBytes });
       const labelOk = altNeeds.every(n => combined.picks.some(p => p.need === n && labelIds.has(p.entry)));
       const keptOk = kept.every(n => combined.picks.some(p => p.need === n && keptByEntry.has(p.entry) && !labelIds.has(p.entry)));
-      if (!labelOk || !keptOk) continue;
+      if (!labelOk || !keptOk) return null;
       alternatePicks = { ...combined, picks: combined.picks.filter(p => labelIds.has(p.entry)) };
     }
+    return { alternateStack, alternatePicks, kept };
+  };
+  const isStaticUsExcluded = e => e?._staticAlt === true && entryLicences(e).some(({ licence: l }) => (l.excludesRegions ?? []).includes('us'));
+  let askUsForAlternative = false;
+  for (const label of unique(alternatives.map(e => e.alternative))) {
+    const labelEntries = alternatives.filter(e => e.alternative === label);
+    if (labelEntries.some(e => !e._staticAlt)) {
+      if (!rtRank) continue;
+      const labelNeeds = unique(labelEntries.flatMap(e => e.tasks.filter(t => needs.includes(t))));
+      const labelRuntimes = unique(labelEntries.map(e => e.runtime));
+      if (!labelNeeds.length || !labelNeeds.every(n => {
+        const p = picked.picks.find(x => x.need === n);
+        const pRank = p ? rtRank.get(p.runtime) : undefined;
+        return pRank !== undefined && labelRuntimes.every(rt => rtRank.has(rt) && pRank < rtRank.get(rt));
+      })) continue;
+    }
+    const shown = evaluateLabel(labelEntries, context);
+    // The USA question is raised when answering no would add a static entry that excludes the USA to the picks shown now.
+    if (!askUsForAlternative && regionUs === 'unknown' && regionEuUkKr === 'no' && labelEntries.some(isStaticUsExcluded)) {
+      const ifNo = evaluateLabel(labelEntries, { ...context, regionUs: 'no' });
+      const shownIds = new Set((shown?.alternatePicks.picks ?? []).map(p => p.entry));
+      if (ifNo?.alternatePicks.picks.some(p => isStaticUsExcluded(labelEntries.find(e => e.id === p.entry)) && !shownIds.has(p.entry))) askUsForAlternative = true;
+    }
+    if (!shown) continue;
+    const { alternateStack, alternatePicks, kept } = shown;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
     const routeIds = unique(alternatePicks.picks.map(p => entryRoute(fullEntriesById.get(p.entry))));
@@ -578,7 +595,8 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   if (overlaid.length) notes.push(`measured by specialist, pending sheet update: ${overlaid.join(', ')}`);
   if (!c) notes.push(cResult.reason);
   if (picked.unknownMemory) notes.push('the total memory of this computer is not determined, so no model fit can be judged; run system-specs collect --refresh');
-  if (picked.askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
+  const askUs = picked.askUs || askUsForAlternative;
+  if (askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
   if (!a.card.available && !a.card.needsStep) notes.push(a.card.description);
 
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
@@ -620,7 +638,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     device: first?.device ?? null,
     options,
     notes,
-    askUs: picked.askUs,
+    askUs,
     askUser,
     ...(askRoute ? { askRoute, needs: [...needs] } : {}),
   };

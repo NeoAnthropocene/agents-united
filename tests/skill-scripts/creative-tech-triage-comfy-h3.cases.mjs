@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { entryLicences, isAllowedPrecision, SLOTS, validateStack, deriveMachine } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
-import { buildOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { buildOptions, renderOptions, runCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { listing, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
@@ -385,4 +385,177 @@ test('G1. a lora file is refused outside a comfy-offload entry: stable-diffusion
   entry.packages[0].files[0] = { ...entry.packages[0].files[0], slot: 'lora' };
   assert.match(validateStack(image).join(String.fromCharCode(10)), /lora file is for comfy-offload entries only/);
   assert.deepEqual(validateStack(readJson(video)), [], 'the shipped H3 entry, a comfy-offload entry, still carries its lora');
+});
+
+// ------------------------------------------------------------------------------------------------ the USA question for an alternative
+const ASK_LINE = 'Ask the USA question before relying on this list.';
+const askCase = (sheetName, opts) => {
+  const r = buildFor(sheetName, opts);
+  return { ...r, text: renderOptions(r.result), routeLabels: (r.result.askRoute?.options ?? []).map(o => o.label) };
+};
+
+test('U1. USA unknown, EU/UK/Korea no, H3 fits: the USA question is raised (flag, note, render line) and H3 is not shown yet', () => {
+  const r = askCase('nvidia-24', { region: 'no', us: 'unknown' });
+  assert.equal(r.result.askUs, true);
+  assert.ok(r.result.notes.some(n => /not offered in the USA is held out until the USA question is answered/.test(n)));
+  assert.ok(r.text.includes(ASK_LINE));
+  assert.equal(r.alt, undefined);
+  assert.ok(!r.routeLabels.includes(ALT));
+  assert.ok(!/MiniMax/.test(r.card.description));
+});
+
+test('U2. not raised when the EU/UK/Korea answer is yes', () => {
+  const r = askCase('nvidia-24', { region: 'yes', us: 'unknown' });
+  assert.equal(r.result.askUs, false);
+  assert.ok(!r.text.includes(ASK_LINE));
+});
+
+test('U3. not raised when the EU/UK/Korea answer is not given (it counts as yes)', () => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const result = buildOptions({ sheet, stack: readJson(video), needs: T2V, use: 'company', regionUs: 'unknown' });
+  assert.equal(result.askUs, false);
+  assert.ok(!renderOptions(result).includes(ASK_LINE));
+});
+
+test('U4. not raised when H3 does not fit this machine', () => {
+  for (const [name, memoryGiB] of [['nvidia-8', 64], ['nvidia-12', 64], ['nvidia-16', 32], ['apple-silicon-16', 64]]) {
+    const r = askCase(name, { memoryGiB, region: 'no', us: 'unknown' });
+    assert.equal(r.result.askUs, false, name);
+    assert.ok(!r.text.includes(ASK_LINE), name);
+  }
+});
+
+test('U5. once the USA answer is recorded there is no question: yes hides H3, no shows it', () => {
+  const yes = askCase('nvidia-24', { region: 'no', us: 'yes' });
+  assert.equal(yes.result.askUs, false);
+  assert.equal(yes.alt, undefined);
+  assert.ok(!yes.text.includes(ASK_LINE));
+  const no = askCase('nvidia-24', { region: 'no', us: 'no' });
+  assert.equal(no.result.askUs, false);
+  assert.ok(no.alt);
+  assert.ok(no.routeLabels.includes(ALT));
+  assert.ok(!no.text.includes(ASK_LINE));
+});
+
+test('U6. not raised for a stack with no such alternative: the video stack without the H3 entry, the image stack and the sound stack', () => {
+  const noH3 = askCase('nvidia-24', { region: 'no', us: 'unknown', stack: withoutH3(readJson(video)) });
+  assert.equal(noH3.result.askUs, false);
+  assert.ok(!noH3.text.includes(ASK_LINE));
+  const dir = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/', import.meta.url));
+  for (const [name, needs] of [['image.json', ['text-to-image']], ['sound.json', ['sound-effects']]]) {
+    const stack = readJson(dir + name);
+    const sheet = readJson(sheetPath('nvidia-24'));
+    sheet.memoryGiB = 64;
+    sheet.comfyui = found;
+    const result = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'unknown' });
+    assert.equal(result.askUs, false, name);
+  }
+});
+
+test('U7. D33: in the asking situation the default pick and the recommended mark are the same with the USA answer unknown and no', () => {
+  for (const [name, memoryGiB] of [['nvidia-24', 64], ['nvidia-16', 64]]) {
+    const unknown = buildFor(name, { memoryGiB, region: 'no', us: 'unknown' });
+    const no = buildFor(name, { memoryGiB, region: 'no', us: 'no' });
+    assert.deepEqual(unknown.card.picks, no.card.picks, name);
+    assert.deepEqual(unknown.result.options.map(o => [o.letter, o.recommended]), no.result.options.map(o => [o.letter, o.recommended]), name);
+    assert.equal(unknown.card.picks.some(p => p.entry === shippedId), false);
+    assert.equal(unknown.result.askUs, true, name);
+  }
+});
+
+test('U8. an explicit null for regionUs or regionEuUkKr is refused as malformed, as is any other stray value', () => {
+  const run = over => {
+    const sheet = readJson(sheetPath('nvidia-24'));
+    sheet.memoryGiB = 64;
+    sheet.comfyui = found;
+    return buildOptions({ sheet, stack: readJson(video), needs: T2V, use: 'company', regionEuUkKr: 'no', regionUs: 'no', ...over });
+  };
+  assert.throws(() => run({ regionUs: null }), /regionUs/);
+  assert.throws(() => run({ regionEuUkKr: null }), /regionEuUkKr/);
+  assert.throws(() => run({ regionUs: 'maybe' }), /regionUs/);
+  assert.throws(() => run({ regionEuUkKr: 'unknown' }), /regionEuUkKr/);
+  assert.doesNotThrow(() => run({ regionUs: undefined }));
+  assert.doesNotThrow(() => run({ regionUs: 'unknown', regionEuUkKr: undefined }));
+});
+
+// ------------------------------------------------------------------------------------------------ the exact rule (review fix)
+/** The shipped stack with copies of the H3 entry under the same label; each spec is [id, route, tasks, usable] and usable copies lose the region exclusion. */
+const withCopies = (specs, { before = false } = {}) => {
+  const stack = readJson(video);
+  const h3 = shippedEntry(stack);
+  const copies = specs.map(([id, route, tasks, unrestricted]) => {
+    const c = structuredClone(h3);
+    c.id = id;
+    c.route = route;
+    c.tasks = tasks;
+    if (unrestricted) delete c.licence.excludesRegions;
+    return c;
+  });
+  const at = stack.entries.indexOf(h3);
+  stack.entries.splice(before ? at : at + 1, 0, ...copies);
+  return stack;
+};
+const askFor = (stack, needs = T2V) => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  return buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'unknown' });
+};
+
+test('U9. H3 and an unrestricted fallback under one label: the label shows now, but USA no would pick H3, so the question is asked', () => {
+  const stack = withCopies([['video.a.h3-fallback.comfy', 'minimax-h3', T2V, true]]);
+  const result = askFor(stack);
+  assert.equal(result.askUs, true);
+  assert.ok(renderOptions(result).includes(ASK_LINE));
+});
+
+test('U10. an unrestricted entry ahead of H3 takes the pick either way, so H3 is never picked and the question is not asked', () => {
+  const stack = withCopies([['video.a.h3-fallback.comfy', 'minimax-h3', T2V, true]], { before: true });
+  const result = askFor(stack);
+  assert.equal(result.askUs, false);
+  assert.ok(!renderOptions(result).includes(ASK_LINE));
+});
+
+test('U11. two H3 entries with distinct routes split the needs: USA no shows both in the description, so the question is asked even without one route', () => {
+  const needs = ['text-to-video', 'image-to-video'];
+  const stack = withCopies([['video.a.h3-second.comfy', 'minimax-h3-second', ['image-to-video'], false]]);
+  const first = shippedEntry(stack);
+  first.tasks = ['text-to-video'];
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const noAnswer = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'unknown' });
+  assert.equal(noAnswer.askUs, true);
+  const answeredNo = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'no' });
+  assert.equal(answeredNo.askUs, false);
+  assert.match(answeredNo.options[0].description, /MiniMax H3, untested/);
+  assert.ok(answeredNo.options[0].description.includes('MiniMax H3 (base, INT8 ConvRot)'));
+});
+
+test('U12. a label that mixes H3 with a non-static entry that excludes the USA: the new pick under USA no is the non-static entry, so no question is asked', () => {
+  // Route order here: stable-diffusion.cpp first (the default), ComfyUI second with its text-to-video route label set to H3's label, so the
+  // ComfyUI Wan entry (a route alternative, not a static one) joins H3's label. That Wan entry is made USA-excluded.
+  const stack = readJson(video);
+  const sd = stack.routeOrder.find(r => r.runtime === 'stable-diffusion-cpp');
+  const comfy = stack.routeOrder.find(r => r.runtime === 'comfyui');
+  delete sd.alternativeLabels;
+  delete sd.alternativeLabelsWhenInstall;
+  delete comfy.when;
+  comfy.alternativeLabels = { 'text-to-video': ALT };
+  stack.routeOrder = [sd, comfy];
+  stack.entries.find(e => e.id === wanId).licence.excludesRegions = ['us'];
+  // A 16 GB card with 40 GiB of system memory: H3 needs 47.06 GiB, so it does not fit; the Wan entry does.
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.memoryGiB = 40;
+  sheet.comfyui = found;
+  const build = us => buildOptions({ sheet, stack, needs: T2V, use: 'company', regionEuUkKr: 'no', regionUs: us });
+  assert.equal(pickVideo(machineWith(40, 2000, 'nvidia-16'), comfyRuntime(stack), shippedEntry(stack)).verdict, 'no-fit');
+  const answeredNo = build('no');
+  const alt = (answeredNo.options[0].alternatives ?? []).find(a => a.label === ALT);
+  assert.deepEqual(alt?.picks.map(p => p.entry), [wanId], 'with USA no the mixed label shows the non-static Wan entry and not H3');
+  const unknown = build('unknown');
+  assert.equal(unknown.askUs, false);
+  assert.ok(!renderOptions(unknown).includes(ASK_LINE));
 });

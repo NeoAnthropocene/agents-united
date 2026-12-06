@@ -820,8 +820,38 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - No full suite was run locally; CI runs it.
   - **Open:** the ImageSR pilot (after the Wan and MiniMax H3 pilots); re-check PR #18117 before it. Whether ComfyUI 0.47.0 meets the package's `transformers` and `diffusers` ranges.
   - **Unverified:** nothing was downloaded, installed, converted or run. Sizes and the model-file hashes come from the owners' listings; the three JSON config hashes were computed from public bytes that matched the listed Git blob IDs and sizes (as recorded in registry/tested-pins.json). The install commands and the 8 GiB heuristic are untested until the pilot.
+- **2026-12-06. The USA question for the MiniMax H3 alternative (Team PIH3).** Base: `dev` at `fd2a636b` (#334 merged); `dev` at `53906250` (#335) merged in, no rebase. This is the follow-up the #334 entry left to the maintainer.
+  - **The maintainer's ruling, quoted from the orchestrator's brief:** "Ask when H3 would show (Recommended)." The triage raises the USA question when a static alternative that excludes the USA would otherwise be shown: it fits, the EU/UK/Korea answer is no, and the USA answer is not known. Once answered, yes hides the alternative and no shows it. Nothing else about when the question is asked changes; Wan stays the default (D33).
+  - **Shape:**
+    - In `buildOptions`, the per-label work is one local function that is run twice: once with the real answers, and once with the USA answer set to "no". The question is asked when that second run picks a static entry that excludes the USA and is not already shown. It is not asked when the new pick is any other entry, and the route-count check of the route question plays no part.
+    - The default pick, the mark, the route question and the option order are unchanged. The fetch region gate from #334 is unchanged.
+    - An explicit `null`, or any other value outside the allowed strings, for `regionUs` or `regionEuUkKr` is now refused by `buildOptions`. Before, a `null` USA answer acted like "no" and showed H3. `undefined` still means not given, as in #333.
+    - `references/asking.md` says `regionUs` is also asked for such an alternative, and the Status and Region bullets of the H3 section in `references/video.md` say the same. `SKILL.md` is unchanged.
+  - **Red first:**
+    - U1 to U8 against the old `triage.mjs`: 27 passed and 3 failed (U1 the question is raised, U7 D33 in the asking situation, U8 null refused).
+    - After the review, U9 and U11 against the first fix: 31 passed and 2 failed.
+    - Mutations by the lead:
+      - Dropping the "USA unknown" condition turns U5 red.
+      - Dropping the "is the new pick static and USA-excluded" check turns U12 red (33 passed, 1 failed).
+      - Dropping the "EU/UK/Korea is no" precondition turns nothing red: the second run already hides H3 when that answer is yes, so the precondition only saves work.
+    - U10 and U12 are guards that cannot be red against the first fix. U12 needs a reordered route order, a copy of shipped data that no shipped stack uses.
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 subagent built it from the lead's briefs, and the lead (Claude Opus 5.5) read every diff.
+    - Codex (GPT-6.2 Sol, medium, read-only, Windows, through the router) reviewed `fd2a636b..7230bb6d`: 0 high, 4 medium, 2 low. Its first attempt could not run git in the worktree, so it read a diff file instead.
+    - Taken, 5:
+      - three mediums, all fixed by the exact rule above: a fallback entry under the same label, an unrelated pick appearing under "no", and the single-route check;
+      - the Status bullet, which still promised no note;
+      - U3, which now passes the USA answer explicitly.
+    - Declined, 1: refusing an explicitly passed `undefined`, which means not given, as in #333.
+    - The fixes had no further outside review.
+  - **Checks (on the merged tip `d634b8bb`):**
+    - The `creative-tech-triage` case files passed with `node --test` (30-second test timeout): 890 tests, 0 failed, on Windows (Node 24.18.0) and in WSL (Node 22.14.0). The H3 file has 34 cases.
+    - `tests/creative-tech-triage.test.ts`, `tests/tested-pins.test.ts` and `tests/docs-links-and-plans-index.test.ts` gave 105 passed on each side, with both 30-second timeouts.
+    - The video page `--check` exited 0, and `npm run typecheck` exited 0.
+    - No full suite was run locally; CI runs it.
+  - **Not verified:** no real triage session has asked the question yet. Nothing was downloaded, installed or run for this change.
 
-- **2026-12-06. The Python tier downloads its locked wheels itself and resumes a stopped download (Team PILOT).** Base: `dev` at `1bc20532`; `dev` at `53906250` (#334, #335) merged in. Cause: the TripoSR pilot's setup.
+- **2026-12-06. The Python tier downloads its locked wheels itself and resumes a stopped download (Team PILOT).** Base: `dev` at `1bc20532`; `dev` at `53906250` (#334, #335) and then at `47fe49dd` (#336) merged in. Cause: the TripoSR pilot's setup.
   - **The pilot so far** (RTX 4080 SUPER, Windows 11, the stand-alone uv 0.13.5):
     - Fetch: 7 files verified in 2,171 s, about 7.8 Mbit/s.
     - Setup: stopped by the fixed 20-minute cap on the `uv pip install` step, at about 12 Mbit/s, with 1.55 GB of a package set the heuristic puts at 6 GB.
@@ -850,7 +880,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Taken: duplicate lock rows now select against the intersection of their hashes; the whole store is listed again right before the install; each write, rename and clean-up rechecks its path; the watchdog also covers the wait for headers and ignores empty chunks; a stream that never cancels no longer holds a stop back; short writes fail; the kept count comes from the files verified in this run; the setup disk check counts only what is still to download; a bare `?` in a wheel URL is refused; 3d.md now says what a killed run leaves.
     - Declined: a failure before setup reaches the store (a source file that does not verify, a listing) leaves an existing store alone, because it says nothing about the wheels; and the glibc floor, because the Skill does not know the host's glibc (now a stated limit in 3d.md).
     - Each fix got a case that was seen failing first. The fixes had no further outside review.
-  - **Checks (tip `9913bbf4`):**
+  - **Checks (tip after merging `47fe49dd`; see the PR for the exact commit):**
     - The 17 `creative-tech-triage` case files with `node --test`: 964 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store file.
     - `tests/creative-tech-triage.test.ts` passed 1 of 1 on Windows with both 30-second timeouts. In WSL the vitest wrapper cannot load this worktree's Windows-installed rollup, so the WSL evidence is the 17 case files above.
     - `npm run typecheck` exited 0.
