@@ -861,9 +861,10 @@ test('extra wheel makes the whole build fail and restores the original file tree
 
 // uv build writes a 1-byte .gitignore ("*") into its --out-dir. Only that one regular file of at most 64 bytes may sit beside the wheel.
 const BUILD_MSG = /build must produce exactly one wheel of the named package/;
-async function buildWith(t, tweak) {
+async function buildWith(t, tweak, prep) {
   const f = project(t);
   await f.approve();
+  prep?.(f);
   const before = byteListing(f.root), run = f.deps.runEnv;
   f.deps.runEnv = async (cmd, args, opts) => {
     const r = await run(cmd, args, opts);
@@ -887,12 +888,13 @@ test('uv build .gitignore: setup passes, the record holds the wheel, and the .gi
   const rec = readJson(path.join(f.models, 'python-tier.json'));
   assert.equal(rec.entries[f.entry.id].wheel.sha256, sha('fake wheel'));
   assert.ok(!JSON.stringify(rec).includes('gitignore'));
-  const installs = f.calls.filter(c => c.args[0] === 'pip' && c.args.some(a => String(a).endsWith('.whl')));
+  const inWheels = a => String(a).includes(path.sep + 'wheels' + path.sep);
+  const installs = f.calls.filter(c => c.args[0] === 'pip' && c.args[1] === 'install' && c.args.some(inWheels));
   assert.equal(installs.length, 1);
-  const files = installs[0].args.filter(a => /\.whl$/.test(String(a)));
+  const files = installs[0].args.filter(inWheels);
   assert.equal(files.length, 1);
   assert.match(files[0], /mesh-1-py3-none-any\.whl$/);
-  assert.ok(!installs[0].args.some(a => String(a).includes('gitignore')));
+  assert.ok(!f.calls.some(c => c.args.some(a => /\.gitignore$/.test(String(a)))));
 });
 test('uv build with no .gitignore at all still passes', async t => {
   const { f, res } = await buildWith(t, out => fs.rmSync(path.join(out, '.gitignore')));
@@ -916,6 +918,34 @@ test('uv build .gitignore over 64 bytes is refused, 64 bytes passes', async t =>
   refused(await buildWith(t, out => fs.writeFileSync(path.join(out, '.gitignore'), '*'.repeat(65))));
   const ok64 = await buildWith(t, out => fs.writeFileSync(path.join(out, '.gitignore'), '*'.repeat(64)));
   assert.equal(ok64.res.code, 0, ok64.res.err);
+});
+test('uv build .gitignore as a hard link is refused', async t => {
+  let made = true;
+  const r = await buildWith(t, out => {
+    const g = path.join(out, '.gitignore'), other = path.join(out, '..', 'other-star.txt');
+    fs.rmSync(g);
+    try { fs.writeFileSync(other, '*'); fs.linkSync(other, g); } catch { made = false; }
+  });
+  if (!made) return t.skip('hard links cannot be made here');
+  refused(r);
+});
+// names that cannot exist on disk here (Windows would rewrite them) are injected at the listing boundary; the stat is a good small file
+for (const name of ['.GITIGNORE', '.gitignore.', '.gitignore ']) {
+  test('uv build: a listed ' + JSON.stringify(name) + ' beside the wheel is refused by name', async t => {
+    let wheelsDir;
+    refused(await buildWith(t, out => { wheelsDir = out; fs.rmSync(path.join(out, '.gitignore')); }, f => {
+      const readDir = f.deps.readDir, lstat = f.deps.lstat;
+      f.deps.readDir = dir => { const names = readDir(dir); return dir === wheelsDir ? [...names, name] : names; };
+      f.deps.lstat = file => wheelsDir && file === path.join(wheelsDir, name)
+        ? { isFile: () => true, isSymbolicLink: () => false, isDirectory: () => false, size: 1, nlink: 1 } : lstat(file);
+    }));
+  });
+}
+test('uv build .gitignore whose lstat throws is refused', async t => {
+  refused(await buildWith(t, () => {}, f => {
+    const lstat = f.deps.lstat;
+    f.deps.lstat = file => { if (file.endsWith(path.sep + '.gitignore')) throw Object.assign(new Error('io'), { code: 'EIO' }); return lstat(file); };
+  }));
 });
 test('uv build: a second wheel or any other extra file next to .gitignore is refused', async t => {
   refused(await buildWith(t, out => fs.writeFileSync(path.join(out, 'mesh-2-py3-none-any.whl'), 'second')));

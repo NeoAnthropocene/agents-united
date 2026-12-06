@@ -2024,7 +2024,7 @@ async function pythonMode(ctx) {
       const names = deps.readDir(wheels).filter(name => {
         if (name !== '.gitignore') return true;
         let st; try { st = deps.lstat(path.join(wheels, name)); } catch { return true; }
-        return !(st.isFile() && !st.isSymbolicLink() && st.size <= UV_GITIGNORE_MAX_BYTES);
+        return !(st.isFile() && !st.isSymbolicLink() && st.nlink === 1 && st.size <= UV_GITIGNORE_MAX_BYTES);
       });
       check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])
         && names[0].split('-')[0].toLowerCase() === b.package.toLowerCase().replace(/[-_.]+/g, '_'), 'build must produce exactly one wheel of the named package');
