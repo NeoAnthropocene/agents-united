@@ -804,6 +804,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
+      if (isObject(f) && f.slot === 'lora' && entry.fit !== 'comfy-offload') bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload entries only`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
       bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);
