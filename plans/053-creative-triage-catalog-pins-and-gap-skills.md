@@ -770,7 +770,9 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Red first:** the new case failed against the unheld data (1 failed: the found-ComfyUI lookup still listed Kandinsky after SeedVR2).
   - **Builder and review:**
     - A Claude Sonnet 5.5 subagent built it from the lead's brief. The lead (Claude Opus 5.5) read every diff and checked each card statement against the node check.
-    - Outside review: pending.
+    - Codex (GPT-6.2 Sol, medium, read-only, Windows, through the router, one run) found 0 high, 1 medium and 4 low. It confirmed the hold on every lookup path it read (found, below the floor, unreadable version, consented install, the stable-diffusion.cpp fallback, `options`, the page).
+    - Taken, all five: the card no longer says Kandinsky is offered at 0.47.0 or that an update step is shown for it while held, and the pilot gate also applies if PR #18117 merges (medium); the new case also runs ComfyUI 0.46.0 and an unreadable version on the shipped stack, with no Kandinsky pick or update reason (low; the builder showed the new assertions fail on a candidate copy at 0.46.0); the BF16 byte count is attributed to the maker listing; the plan Status no longer lists ImageSR as offered; this entry says how the three JSON config hashes were obtained.
+    - The fixes made after the review had no further outside review.
   - **Checks:**
     - The 17 `creative-tech-triage` case files with `node --test`: 856 tests, all passed on Windows and again in WSL (Node 22.14.0).
     - `tests/creative-tech-triage.test.ts` passed 1 of 1 on each side, with both 30-second timeouts. `tests/tested-pins.test.ts` 99 passed and `tests/docs-links-and-plans-index.test.ts` 5 passed on Windows.
