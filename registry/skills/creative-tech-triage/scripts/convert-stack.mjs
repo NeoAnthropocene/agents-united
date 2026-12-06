@@ -1503,6 +1503,8 @@ async function hashExecutable(deps, file) {
 // ours: the folder after "Microsoft Visual Studio" names the release; CMake's generator for it is fixed here, never guessed.
 const VS_GENERATORS = { 2017: 'Visual Studio 15 2017', 2019: 'Visual Studio 16 2019', 2022: 'Visual Studio 17 2022', 18: 'Visual Studio 18 2026' };
 const VS_COMPILER = /^(.+)\\VC\\Tools\\MSVC\\([0-9][0-9.]*)\\bin\\Host([A-Za-z0-9]+)\\([A-Za-z0-9]+)\\cl\.exe$/i;
+// ours: the spellings of PROCESSOR_ARCHITECTURE a Visual Studio build accepts, by lower-case input, with the canonical spelling.
+const ARCHITECTURES = { amd64: 'AMD64', arm64: 'ARM64', x86: 'x86' };
 // ours: the compiler target each lock architecture needs, in CMake's platform spelling.
 const LOCK_TARGETS = { x86_64: 'x64', arm64: 'ARM64' };
 /**
@@ -1531,7 +1533,7 @@ export function cmakeGenerator(compilerPath, toolkitDir, lockArch) {
   const host = hostRaw.toLowerCase();
   if (!['x64', 'x86'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64 or x86, so the CMake toolset cannot be derived' };
   if (/[,=]/.test(String(toolkitDir))) return { error: 'the CUDA toolkit folder holds a comma or an equals sign, which the CMake toolset cannot carry' };
-  return { generator, instance, platform: target, toolset: 'cuda=' + toolkitDir + ',version=' + version + ',host=' + host };
+  return { generator, instance, platform: target, host, toolset: 'cuda=' + toolkitDir + ',version=' + version + ',host=' + host };
 }
 
 async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
@@ -1574,6 +1576,14 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
         if (!Array.isArray(names)) return { error: 'the bound cmake could not be asked for its generators (cmake -E capabilities)' };
         if (!names.includes(cm.generator)) return { error: 'the bound cmake does not list the generator "' + cm.generator + '" (a newer cmake is needed)' };
       }
+      // Visual Studio's Microsoft.Cpp.ToolsetLocation.props turns a 64-bit tool request back into the 32-bit-hosted compiler unless
+      // PROCESSOR_ARCHITECTURE says the machine is 64-bit; it is not in the allowed environment, so it is read and checked here.
+      const arch = ARCHITECTURES[String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) ?? '').toLowerCase()];
+      if (envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) === undefined) return { error: 'PROCESSOR_ARCHITECTURE is not set, so the Visual Studio build cannot be told the machine architecture' };
+      if (!arch) return { error: 'PROCESSOR_ARCHITECTURE "' + cleanLabel(String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true))) + '" is not AMD64, ARM64 or x86' };
+      if (cm.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
+      cm.processorArchitecture = arch;
+      buildEnv.PROCESSOR_ARCHITECTURE = arch;
       Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
       cmakeBuild = cm;
     }
@@ -1739,7 +1749,7 @@ async function pythonMode(ctx) {
   }
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
-    ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset] : []),
+    ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset + ', PROCESSOR_ARCHITECTURE=' + tools.cmakeBuild.processorArchitecture] : []),
     'build PATH: ' + buildPath.value,
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),

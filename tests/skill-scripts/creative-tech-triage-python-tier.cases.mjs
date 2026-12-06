@@ -683,6 +683,7 @@ function asWindowsProject(f) {
   writeJson(f.root, 'sheet.json', f.sheetData);
   f.deps.platform = 'win32';
   f.deps.env.SystemRoot = 'C:\\Windows';
+  f.deps.env.PROCESSOR_ARCHITECTURE = 'AMD64';
   const isDir = f.deps.isDir;
   f.deps.isDir = dir => dir === 'C:\\Windows\\System32' || isDir(dir);
   f.deps.resolve = tool => ({ uv: 'C:\\Tools\\uv.exe', cl: VS22, cmake: 'C:\\Tools\\cmake.exe', tar: 'C:\\Tools\\tar.exe' }[tool] ?? null);
@@ -1240,7 +1241,7 @@ function windowsCudaProject(t, { lockKeys = ['windows-x86_64-cu126', 'windows-x8
   writeJson(f.root, 'sheet.json', winSheet);
 
   f.deps.platform = 'win32';
-  f.deps.env = { SystemRoot: 'C:\\Windows', PATH: 'C:\\Windows\\System32;C:\\WrongCuda\\bin' };
+  f.deps.env = { SystemRoot: 'C:\\Windows', PROCESSOR_ARCHITECTURE: 'AMD64', PATH: 'C:\\Windows\\System32;C:\\WrongCuda\\bin' };
   f.deps.isDir = dir => dir === 'C:\\Windows\\System32';
   f.deps.resolve = tool => ({
     uv: 'C:\\Tools\\uv.exe',
@@ -1933,6 +1934,7 @@ test('Fix 6: missed case-insensitive env lookup does not read an env var literal
   f.deps.env = {
     PATH: 'C:\\Windows\\System32',
     SystemRoot: 'C:\\Windows',
+    PROCESSOR_ARCHITECTURE: 'AMD64',
     undefined: 'EVIL_UNDEFINED_VAL',
   };
   f.setToolkits([{ envName: 'CUDA_PATH_V12_6', dir: 'C:\\CUDA\\v12.6', version: '12.6.85' }]);
@@ -3685,11 +3687,12 @@ test('cmake generator 1: Windows with a bound toolkit and the 2022 Community com
   const dry = await f.approve();
   const instance = VS_ROOT + '2022\\Community';
   const toolset = 'cuda=' + TOOLKIT + ',version=14.40.33807,host=x64';
-  assert.ok(dry.out.split('\n').includes('build generator: Visual Studio 17 2022 (instance ' + instance + '), platform x64, toolset ' + toolset), dry.out);
+  assert.ok(dry.out.split('\n').includes('build generator: Visual Studio 17 2022 (instance ' + instance + '), platform x64, toolset ' + toolset + ', PROCESSOR_ARCHITECTURE=AMD64'), dry.out);
   const r = await f.go();
   assert.equal(r.code, 0, r.err);
   const env = buildEnvOf(f);
   assert.deepEqual(CMAKE_KEYS.map(k => env[k]), ['Visual Studio 17 2022', instance, 'x64', toolset]);
+  assert.equal(env.PROCESSOR_ARCHITECTURE, 'AMD64');
   assert.equal(env.CUDA_HOME, TOOLKIT);
   assert.equal(env.CUDA_PATH, TOOLKIT);
   for (const c of f.calls.filter(c => c.args[0] !== 'build')) assert.deepEqual(CMAKE_KEYS.filter(k => k in c.opts.env), [], 'only the build gets them');
@@ -3879,4 +3882,83 @@ test('cmake generator 14: Windows with a toolkit and no bound cmake stops (exit 
   }
   assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
   assert.deepEqual(byteListing(f.root), before);
+});
+
+// ---- PROCESSOR_ARCHITECTURE for the Visual Studio build
+
+const archOf = f => buildEnvOf(f)?.PROCESSOR_ARCHITECTURE;
+const VS22_HOSTX86 = vsCl('2022', 'Community', '14.40.33807', 'HostX86', 'x64');
+
+for (const [label, value, key, cl, expected] of [
+  ['AMD64', 'AMD64', 'PROCESSOR_ARCHITECTURE', VS22, 'AMD64'],
+  ['lower-case amd64 is written canonically', 'amd64', 'PROCESSOR_ARCHITECTURE', VS22, 'AMD64'],
+  ['ARM64', 'ARM64', 'PROCESSOR_ARCHITECTURE', VS22, 'ARM64'],
+  ['mixed-case arm64 under a mixed-case variable name', 'Arm64', 'Processor_Architecture', VS22, 'ARM64'],
+  ['x86 with an x86 host', 'x86', 'PROCESSOR_ARCHITECTURE', VS22_HOSTX86, 'x86'],
+  ['upper-case X86 with an x86 host', 'X86', 'PROCESSOR_ARCHITECTURE', VS22_HOSTX86, 'x86'],
+  ['AMD64 with an x86 host', 'AMD64', 'PROCESSOR_ARCHITECTURE', VS22_HOSTX86, 'AMD64'],
+]) test('processor architecture 1: ' + label + ' is passed to the build as ' + expected + ' and shown in the plan', async t => {
+  const f = cmakeProject(t, { cl });
+  delete f.deps.env.PROCESSOR_ARCHITECTURE;
+  f.deps.env[key] = value;
+  const dry = await f.approve();
+  const line = dry.out.split('\n').find(l => l.startsWith('build generator:'));
+  assert.ok(line.endsWith(', PROCESSOR_ARCHITECTURE=' + expected), line);
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(archOf(f), expected);
+  assert.equal(Object.keys(buildEnvOf(f)).filter(k => k.toUpperCase() === 'PROCESSOR_ARCHITECTURE').length, 1);
+  assert.equal(buildEnvOf(f).PROCESSOR_ARCHITEW6432, undefined);
+});
+
+for (const [label, set, what] of [
+  ['a missing variable', env => { delete env.PROCESSOR_ARCHITECTURE; }, /PROCESSOR_ARCHITECTURE is not set/],
+  ['an empty value', env => { env.PROCESSOR_ARCHITECTURE = ''; }, /PROCESSOR_ARCHITECTURE/],
+  ['an unknown value (IA64)', env => { env.PROCESSOR_ARCHITECTURE = 'IA64'; }, /"IA64"/],
+  ['x86 with an x64 compiler host (a 32-bit Node)', env => { env.PROCESSOR_ARCHITECTURE = 'x86'; }, /64-bit Node/],
+]) test('processor architecture 2: ' + label + ' stops setup with exit 2 and no build', async t => {
+  const f = cmakeProject(t);
+  await f.approve();
+  set(f.deps.env);
+  const before = byteListing(f.root);
+  for (const args of [['--dry-run'], []]) {
+    const r = await f.go(...args);
+    assert.equal(r.code, 2, r.err);
+    assert.match(r.err, what);
+  }
+  assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('processor architecture 3: PROCESSOR_ARCHITEW6432 is neither read nor passed', async t => {
+  const f = cmakeProject(t);
+  f.deps.env.PROCESSOR_ARCHITEW6432 = 'AMD64';
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  assert.equal(buildEnvOf(f).PROCESSOR_ARCHITEW6432, undefined);
+  const g = cmakeProject(t);
+  g.deps.env.PROCESSOR_ARCHITECTURE = 'x86';
+  g.deps.env.PROCESSOR_ARCHITEW6432 = 'AMD64';
+  const r = await g.go('--dry-run');
+  assert.equal(r.code, 2, 'a 32-bit Node on 64-bit Windows is still refused');
+});
+
+test('processor architecture 4: Linux, and Windows without a toolkit, pass no PROCESSOR_ARCHITECTURE to the build', async t => {
+  const w = cmakeProject(t, { toolkit: false });
+  await w.approve();
+  assert.equal((await w.go()).code, 0);
+  assert.equal(archOf(w), undefined);
+  const l = sdistProject(t);
+  l.deps.env.PROCESSOR_ARCHITECTURE = 'AMD64';
+  await l.approve();
+  assert.equal((await l.go()).code, 0);
+  assert.equal(archOf(l), undefined);
+});
+
+test('processor architecture 5: the digest differs when the value differs, and a build without it is unchanged', () => {
+  const entry = fixture().entries[0];
+  const cm = { generator: 'Visual Studio 17 2022', instance: VS_ROOT + '2022\\Community', platform: 'x64', toolset: 'cuda=C:\\CUDA\\v12.9,version=14.40.33807,host=x64', processorArchitecture: 'AMD64' };
+  const digest = c => convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', { dir: 'C:\\CUDA\\v12.9', version: '12.9.1' }, null, c);
+  assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: 'ARM64' }));
+  assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: undefined }));
 });
