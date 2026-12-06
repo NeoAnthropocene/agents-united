@@ -673,3 +673,36 @@ test('retry k: the wait list and the try count are constants', () => {
   assert.deepEqual(ws.RETRY_WAITS_MS, [2000, 8000, 30000]);
   assert.equal(ws.MAX_TRIES, 3);
 });
+
+test('retry l: when the part file cannot be reset (the path recheck throws, or unlink fails with more than ENOENT), the original error is final: exit 4, one request, no wait', async t => {
+  const a = retryRig(t, [new TypeError('fetch failed')]);
+  const e1 = await rejected(a.run({ recheck: () => { throw new Error('unsafe path in the run folder'); } }));
+  assert.equal(e1.exit, 4);
+  assert.match(e1.message, /fetch failed/);
+  assert.doesNotMatch(e1.message, /after \d+ tries/);
+  assert.equal(a.fetches.length, 1);
+  assert.deepEqual(a.waits, []);
+  const b = retryRig(t, [resetThenOk('one two'), good('one two')]);
+  b.deps.unlink = () => { throw Object.assign(new Error('busy'), { code: 'EPERM' }); };
+  const e2 = await rejected(b.run());
+  assert.equal(e2.exit, 4);
+  assert.match(e2.message, /connection reset/);
+  assert.equal(b.fetches.length, 1);
+  assert.deepEqual(b.waits, []);
+  // a part that is already gone (ENOENT) is a clean reset: the retry goes on
+  const c = retryRig(t, [resetThenOk('one two'), good('one two')]);
+  const unlink = c.deps.unlink;
+  c.deps.unlink = file => { unlink(file); throw Object.assign(new Error('gone'), { code: 'ENOENT' }); };
+  await c.run();
+  assert.equal(c.fetches.length, 2);
+});
+
+test('retry m: a last failure at or past the deadline is the cap stop, not "after 3 tries"', async t => {
+  const failLate = clock => { clock.advance(1); throw new TypeError('fetch failed'); };
+  const failPast = clock => { clock.t += 20; throw new TypeError('fetch failed'); };
+  const r = retryRig(t, [failLate, failLate, failPast], 'one two', { deadlineIn: 10010 });
+  const err = await rejected(r.run());
+  assert.equal(err.stop, 'cap');
+  assert.equal(r.fetches.length, 3);
+  assert.doesNotMatch(String(err.message), /after 3 tries/);
+});
