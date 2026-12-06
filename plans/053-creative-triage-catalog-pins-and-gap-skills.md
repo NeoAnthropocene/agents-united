@@ -308,21 +308,21 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 ## Start here (next session)
 
 1. Read the Status paragraph and the Log from the 2026-12-04 entries onward; the Log is the record. Fetch `origin/dev` and check open pull requests before starting anything.
-2. Pilots owed. Each run needs the maintainer's go-ahead for that exact run; one run at a time; 60 minutes at most per run (downloads and setup do not count).
+2. Pilots owed. Each run needs the maintainer's go-ahead for that exact run; one run at a time; 60 minutes at most per pilot run (downloads and setup do not count). The shorter caps that D29 and D41 set for the smoke tests and the Mac speed test stay as written.
    - `video.a.wan22-ti2v-5b.comfy` on a real 8 GB NVIDIA card. A pass lifts its `untested` mark. Every pilot figure so far was measured on a 16 GB card held to an 8 GB budget.
-   - Optional: one stable-diffusion.cpp run with `--disable-prefetch`; the cause of Pilot B's overshoot above its `--max-vram` budget is unverified (from the hand-over of 2026-12-05, not in the Log).
+   - The stable-diffusion.cpp lane keeps 832x480 on 8 GB; a segmented fit is a second pull request, only after a capped pilot passes. The cause of Pilot B's overshoot above its `--max-vram` budget is unverified, and so is the reason for the sampling level of ComfyUI run 3. The hand-over of 2026-12-05 suggests one optional run with `--disable-prefetch` (that suggestion is not in the Log).
    - The 3D pilots: TripoSR first, then TripoSG.
-   - `image.a.moss-image` and `image.a.qwen-image-21` are `untested`; no run has been asked for (from the hand-over of 2026-12-05, not in the Log).
+   - `image.a.moss-image` and `image.a.qwen-image-21` are `untested`. The hand-over of 2026-12-05 says no run has been asked for (not in the Log).
 3. Build slices still open.
-   - PRM-2, further batches. The next rows in the research's order (SD3.5 and the FLUX rows) are gated: read D50 and ask the maintainer how those listings are to be read.
+   - PRM-2, further batches. The next rows in the research's order (SD3.5 and the FLUX rows) are gated: read D50 and ask the maintainer how those listings are to be read. LingBot-Video is left for a video card of its own.
    - The MiniMax H3 video follow-up job. Its open points are in the Log entry "The maintainer's decisions of the day" (2026-12-04).
-   - The maker's own Kandinsky video upscaler, a later pull request after the Wan pilots. It is reported to run only through a custom node, which needs the maintainer's ruling for that one node after a security and maintenance check (from the hand-over of 2026-12-05, not in the Log).
+   - The maker's own Kandinsky video upscaler, a later pull request after the Wan pilots. The hand-over of 2026-12-05 reports that it runs only through a custom node (not in the Log). By the Log, a custom node needs the maintainer's ruling for that one node, after a security and maintenance check.
    - A fix candidate from the review of #330: fetch does not recheck company use against a licence whose commercial answer is "no" for stacks that do not use Python; it cannot be reached through the Qwen-Image 2.1 entry today (from the hand-over of 2026-12-05, not in the Log).
-   - FastMetal has no hash-locked install path yet; VID-3 is held on it.
+   - FastMetal has no hash-locked install path yet; VID-3 is held on it. Two review points of VID-3 were declined and left open: the fetch fit check ignores the licence and disk filters (it refuses more, never less), and two stable-diffusion.cpp labels could share one route id, to fix before FastMetal is offered.
    - KEY-5 may take further batches; batch 3 found no other Skill that qualified.
-   - UI-2 is not before 2026-12-13. PIN-3 is optional.
-4. Held or kept out. Held: SF3D, the TRELLIS.2 ONNX build and Real-ESRGAN-ncnn-vulkan (each by the maintainer's decision), plus Phonon 2.5 (held until the runtime can load it). Kept out by the maintainer's decision: MiniMax H3 Image, WanGP. FastMetal and mflux stay "not yet tested by us": nothing has run on a Mac. No Apple-silicon Mac is at hand to run them (this last sentence is from the hand-over of 2026-12-05, not in the Log).
-5. Follow "How every step runs": new pins start as `candidate`, and every fit, size and speed figure is a heuristic until a pilot runs.
+   - UI-2: release no earlier than 2026-12-13, and only after a real-install eval passes and the pin has aged 14 days (D35). PIN-3 is optional.
+4. Held or kept out. Held: SF3D (the open_clip ruling of 2026-12-03; its second built package, uv_unwrapper, is a question with the maintainer), the TRELLIS.2 ONNX build and Real-ESRGAN-ncnn-vulkan (both by the maintainer's decision), plus Phonon 2.5 (held until the runtime can load it). Kept out by the maintainer's decision: MiniMax H3 Image, WanGP. FastMetal and mflux stay "not yet tested by us": nothing has run on a Mac. No Apple-silicon Mac is at hand to run them (this last sentence is from the hand-over of 2026-12-05, not in the Log).
+5. Follow "How every step runs": new pins start as `candidate`, and every fit, size and speed figure is a heuristic until a pilot has measured it. The only measured figures so far are those of the low-VRAM video pilots, on a 16 GB card held to an 8 GB budget.
 
 ## Log
 
@@ -717,4 +717,9 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Left out:** edits for both (Qwen would need its vision projector file; MOSS edits need LoRAs from outside D23), MiniMax H3 Image (region exclusion, no GGUF), mflux and ComfyUI entries.
   - **Unverified:** nothing was downloaded or run; every fit figure is the heuristic.
 
-- **2026-12-06. Plan housekeeping.** Base: `dev` at `0246f272` (#330). Updated the Status paragraph, the Base line and the Start here section to match the Log, and added a dated status paragraph to `plans/README.md`. No file outside `plans/` changed. Nothing was downloaded, installed or run.
+- **2026-12-06. Plan housekeeping.** Base: `dev` at `0246f272` (#330). Documentation only.
+  - **What changed:** the Status paragraph, the Base line and the "Start here (next session)" section now match the Log, and `plans/README.md` gains a dated paragraph. No file outside `plans/` changed.
+  - **Hand-over points:** "Start here" carries five points from the orchestrator's hand-over of 2026-12-05 that the Log does not record. Each is labelled where it stands.
+  - **Builder and review:** Antigravity (Orchestrator (Neon): planner Gemini 4 Neon, executor Gemini 4 Hydrogen), through the router, wrote the text from a brief. The lead read it word by word against the Log and corrected twelve wordings. Codex (GPT-6.2 Sol, medium, read-only, cross-host from the builder) found 0 high, 4 medium and 5 low; all nine were taken. The lead made those fixes, and they had no further outside review.
+  - **Check:** `tests/docs-links-and-plans-index.test.ts` alone, with both 30-second timeouts (5 passed). No typecheck and no full suite were run locally; CI runs them.
+  - **Unverified:** the hand-over points themselves. Nothing was downloaded, installed or run.
