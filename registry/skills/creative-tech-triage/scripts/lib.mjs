@@ -76,7 +76,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer'];
+export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer', 'lora'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -821,6 +821,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
+      if (isObject(f) && f.slot === 'lora' && entry.fit !== 'comfy-offload') bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload entries only`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
       bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);
@@ -1096,6 +1097,9 @@ export function orderedPackages(entry, device) {
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
 export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
+  // comfy-offload takes int8-convrot only when the package says so AND its diffusion_model file is an int8_convrot file (Wan's f16 package cannot claim it).
+  || (entry.fit === 'comfy-offload' && pkg.precision === 'int8-convrot' && Array.isArray(pkg.files)
+    && pkg.files.some(f => f?.slot === 'diffusion_model' && typeof f.path === 'string' && f.path.toLowerCase().includes('int8_convrot')))
   || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
   || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));

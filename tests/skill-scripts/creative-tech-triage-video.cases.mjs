@@ -431,7 +431,7 @@ test('shipped video stack: validates, every file pinned by a 40-character revisi
   const stack = readJson(VIDEO);
   assert.deepEqual(lib.validateStack(stack), []);
   assert.equal(stack.modality, 'video');
-  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.wan22-ti2v-5b.comfy', 'video.a.ltx25.sdcpp']);
+  assert.deepEqual(stack.entries.filter(e => e.option === 'A').map(e => e.id), [A14B_T, A14B_I, TI2V, W21, 'video.a.fastmetal-5b', 'video.a.fastmetal-14b', 'video.a.ltx25.int8-comfy', 'video.a.wan22-ti2v-5b.comfy', 'video.a.minimax-h3.comfy', 'video.a.ltx25.sdcpp']);
   for (const e of wanEntries(stack)) {
     assert.equal(e.licence.spdx, 'Apache-2.0');
     assert.equal(e.licence.commercial, 'yes');

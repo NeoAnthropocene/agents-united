@@ -19,6 +19,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
     'tests/skill-scripts/creative-tech-triage-python-tier.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-wheel-store.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-lib.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-comfy-h3.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-archive-listing.cases.mjs',
   ], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
   expect(run.status, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n')).toBe(0);
