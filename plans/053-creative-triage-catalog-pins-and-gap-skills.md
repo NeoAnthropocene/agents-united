@@ -788,7 +788,8 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
       - The widened fit would also let a Wan-shaped `comfy-offload` entry carry these slots and the 17n+5 rule. Ruling 4 asked for that widening, and the shipped Wan refusals are tested.
       - With the USA answer unknown, H3 stays hidden and the USA question is not asked for it. This fails closed and is left to the maintainer.
     - The three fixes had no further outside review.
-  - **Checks (on the merge tip `c5345851`, after the computer's crash at about 12:39 and the merge of #333):**
+    - The orchestrator then asked for two fixes, both made: the Region bullet now says the USA question is not asked for this entry, and the explicit-`null` region answers have cases, red against the old filter (21 passed, 1 failed). The maintainer has since ruled that the triage should ask the USA question when H3 would show; that is a follow-up pull request.
+  - **Checks (on the tip `7cd5e212`, after the computer's crash at about 12:39, the merge of #333 and the orchestrator's two fixes):**
     - The 18 `creative-tech-triage` case files passed with `node --test` on Windows: 877 tests, 0 failed. The same 877 passed in WSL (Node 22.14.0). The H3 file has 22 cases.
     - `tests/creative-tech-triage.test.ts`, `tests/tested-pins.test.ts` and `tests/docs-links-and-plans-index.test.ts` gave 105 passed, with both 30-second timeouts.
     - `page --check` exited 0 for the video, image, sound and 3d stacks, `scripts/tested-pins.mjs --check` exited 0, and `npm run typecheck` exited 0.
