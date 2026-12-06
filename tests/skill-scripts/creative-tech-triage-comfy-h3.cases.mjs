@@ -347,6 +347,10 @@ test('R2-2. fetch refuses a region-excluded entry outside the Python tier unless
     [{ regionEuUkKr: undefined }, {}, /region answer is missing/],
     [{ regionUs: 'maybe' }, {}, /region answer is missing/],
     [{}, { regionEuUkKr: 'yes' }, /not offered in the EU, the UK or South Korea/],
+    [{ regionUs: null }, {}, /excludes the USA and the US region answer is missing; record use and region answers through the triage first/],
+    [{ regionEuUkKr: null }, {}, /excludes regions .EU.UK.South Korea. and the region answer is missing; record use and region answers through the triage first/],
+    [{}, { regionUs: null }, /excludes the USA and the US region answer is missing; record use and region answers through the triage first/],
+    [{}, { regionEuUkKr: null }, /excludes regions .EU.UK.South Korea. and the region answer is missing; record use and region answers through the triage first/],
     [{ regionUs: 'no' }, { regionUs: 'yes' }, /not offered in the USA/],
   ];
   for (const [over, top, said] of refusals) {
