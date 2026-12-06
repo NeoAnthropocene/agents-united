@@ -890,3 +890,46 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The conversion route's own install (trellis.cpp's converter, `convert-stack.mjs` near line 816) still uses one `uv pip install` with network access and the 20-minute cap.
     - A killed run leaves the lock and its `run-*` folder behind, and setup refuses until they are deleted. That is not new, and the kept wheels survive it.
   - **Unverified:** nothing was installed or run against the network; no real wheel was downloaded and no real uv install ran. The selection proof read listing pages only. Whether uv accepts the store with `--find-links` for local-version wheels such as `torch-2.14.1+cu126` is shown only by the pilot retry, which needs the maintainer's new go-ahead after this merges.
+- **2026-12-06. Setup retries a file on connection errors, keeps a failed tool's output, and binds the Visual Studio build of a CUDA extension (Team PILOT).** Base: `dev` at `bda4fd6a` (#337 merged). Cause: the TripoSR pilot's setup attempts after #337.
+  - **The pilot after #337** (RTX 4080 SUPER, Windows 11, uv 0.13.5, CMake 4.0.1, MSVC 14.40.33807, CUDA 12.9):
+    - Attempt 08: 57 of 68 files were downloaded and verified, torch (2,602,753,858 bytes) among them. Then a single `fetch failed` on the next file stopped setup with exit 4. The kept store worked as designed.
+    - Attempt 08b: the 11 missing files arrived in under 3 minutes, and the offline install from the store passed, including the `+cu126` wheels. Then `uv build` of torchmcubes failed with exit code 2, and its output was lost: `call()` dropped it and the clean-up removed the run folder.
+  - **Diagnostic builds by hand** (outside the Skill, with the Skill's own command, trimmed PATH and allowed environment, from the kept wheels, offline):
+    - Run 1 repeated the failure. With no generator set, CMake chose "Visual Studio 17 2022". MSBuild then took the newest CUDA build customization in Visual Studio (13.0) instead of the bound 12.9 toolkit, and failed with "The CUDA Toolkit directory '' does not exist".
+    - A Ninja variation failed for lack of `rc.exe` on the trimmed PATH. A variation with the Visual Studio generator and a `cuda=` toolset built the wheel.
+    - Run 3, with this change's generator values, built the wheel but used the x86-hosted compiler. The reason is Visual Studio's `Microsoft.Cpp.ToolsetLocation.props`: it turns an x64 tool request back into x86 when `PROCESSOR_ARCHITECTURE` is not AMD64, and that variable was not in the allowed environment.
+    - Run 4, with the final values, built the wheel with `HostX64\x64` at 14.40.33807 for cl, link and nvcc's `-ccbin`, and no x86-hosted tool in the log.
+    - These are hand builds. The Skill's own setup run 08c is still what shows R3 (CMake 4.0.1) and R4 (MSVC 14.40 with CUDA 12.9) for the Skill. A successful Skill build keeps no build output, so 08c cannot show which compiler ran; the hand-build logs are that evidence.
+  - **What changed in `creative-tech-triage`** (`convert-stack.mjs`, `references/3d.md`; `SKILL.md` unchanged):
+    - **Retries:** a wheel download gets up to 3 tries on a rejected fetch, a read that throws, HTTP 5xx or 429, with waits of 2 s and 8 s inside the 8-hour limit.
+      - A retried file starts again from zero; resuming a part-done large file is not done.
+      - Never retried: a hash or size mismatch, a file larger than its limit, other 4xx, the idle and cap stops, a path recheck failure, and a part file that cannot be reset.
+      - A failure at or past the deadline is the cap stop.
+    - **A failed tool's output:** the runner keeps the tail of stdout and stderr in arrival order, on timeout and error too. A failed setup tool's message shows the last 40 lines, sanitized and labelled as data, not instructions. The whole sanitized output goes to `media/models/3d/.python/<entry>/last-failure.log`:
+      - beside the downloads folder, never inside it;
+      - created new and owner-only on Linux and macOS (on Windows it gets the project folder's rights);
+      - replaced by the next failure, and removed on success or on a failure with no output.
+      - Escape sequences (7-bit and C1), control characters and invisible format controls are removed, and the line, message and file caps hold for the final text.
+    - **The Visual Studio build:** on Windows with a bound CUDA toolkit, setup sets CMAKE_GENERATOR, CMAKE_GENERATOR_INSTANCE, CMAKE_GENERATOR_PLATFORM and CMAKE_GENERATOR_TOOLSET (`cuda=<toolkit>,version=<MSVC version>,host=<host>`), all derived from the bound `cl.exe` path. It also passes `PROCESSOR_ARCHITECTURE` (AMD64, ARM64 or x86, checked against the compiler's host).
+      - CMake 4.0's documentation for the environment variable CMAKE_GENERATOR_TOOLSET says: "This value is only applied if CMAKE_GENERATOR is set." So the values always go as a set.
+      - Setup stops with exit 2 before any build when any value cannot be derived. That covers: an unknown Visual Studio folder; a path with two "Microsoft Visual Studio" segments; a comma or equals sign in the instance or toolkit path; a version that is not three numbers; a target that does not match the lock; a host other than x64 or x86; no bound cmake, or a bound cmake whose `-E capabilities` does not list the generator; and a missing, unknown or contradicting `PROCESSOR_ARCHITECTURE`. For x86 on an x64-hosted compiler, the message says to run setup with a 64-bit Node.
+      - The values are in `setupDigest` and on the dry run's build line. Digests without these values are byte-identical. On the pilot machine the digest changes, so attempt 08c needs a new recorded approval on the merged code's dry run.
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 subagent wrote the cases (each seen failing first) and the code, in four rounds, from the lead's briefs. The lead (Claude Opus 5.5) read every diff and changed the message label to "last N of M lines".
+    - Codex run 1 (GPT-6.2 Sol, medium, read-only, through the router), on the retries and the kept output: 0 high, 5 medium, 5 low.
+      - Taken: the runner keeps the tail and returns it on timeout; a temp file is removed only if this call created it; an unresettable part file ends the retries; the deadline is checked before counting tries; the sanitizer consumes C1 and string sequences and format controls; the caps hold for the final text and the log keeps whole lines; a stale log is removed.
+      - Declined: an ancestor-directory swap race (the same threat model as the rest of setup); a Windows owner-only ACL (now a stated limit); a clean-up error that replaces the diagnostic, and the early lock release (both older than this change; follow-ups); an empty store removed after the first file fails 3 times; a verified file that settles a moment past the deadline is kept. Refused redirects stay retried.
+    - Codex run 2 (the same model, narrow), on the generator binding only: 0 high, 4 medium, 3 low.
+      - Taken: the bound cmake must list the generator; instance paths with a comma or equals sign, and paths with two "Microsoft Visual Studio" segments, are refused; the target must match the lock; hosts are limited to x64 and x86; the version must be three numbers.
+      - Declined: an automated Windows build test with the real backend. It is not done; the hand builds stand in for it.
+    - The no-bound-cmake stop and the `PROCESSOR_ARCHITECTURE` change came after both Codex runs: no outside review.
+  - **Checks (tip `c4b4d01c`; only this Log text changed after it):**
+    - The `creative-tech-triage` case files with `node --test`: 1081 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0).
+    - `tests/skill-layout.test.ts` and `tests/creative-tech-triage.test.ts` passed on Windows (84 tests).
+    - `npm run typecheck` exited 0.
+    - No pin and no lock changed. No full suite was run locally; CI runs it.
+  - **Follow-ups:**
+    - A clean-up error after a failed tool replaces the tool's message, and the lock is released before the entry folder is pruned. Both are older than this change.
+    - The conversion route's own `uv pip install` (trellis.cpp's converter) still has one networked step under the 20-minute cap.
+    - An automated Windows build test with the real backend.
+  - **Unverified:** the Skill's own setup run with this code (08c), which needs the maintainer's new recorded approval on the merged code's dry run. Whether CMake 4.0.1 handles a Visual Studio 2017 or 2019 instance, an ARM64 target, or a second Visual Studio 2022 instance through these values is not tried.
