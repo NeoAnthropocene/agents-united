@@ -120,14 +120,19 @@ const VIDEO_TASKS = ['text-to-video', 'image-to-video'];
  * Validate the video fields of an option A entry (`fit`, `jobs`, the files of each package); pushes error texts through `bad`.
  * An entry is a video entry when it names `fit` or `jobs` or serves a video need.
  */
-function validateVideoJobs(entry, bad) {
+function validateVideoJobs(entry, bad, { frameRules = false } = {}) {
   if (!Array.isArray(entry.jobs) || entry.jobs.length === 0) {
     bad(`entry ${entry.id}: jobs must be a non-empty list`);
     return;
   }
   for (const job of entry.jobs) {
     if (!isObject(job) || !isText(job.clip)) { bad(`entry ${entry.id}: a job needs a clip`); continue; }
-    if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
+    if (job.frameRule !== undefined && !frameRules) bad(`entry ${entry.id}: ${job.clip}: frameRule is only for comfy-offload entries`);
+    else if (job.frameRule !== undefined && job.frameRule !== '17n+5') bad(`entry ${entry.id}: ${job.clip}: frameRule must be 17n+5 when present`);
+    else if (job.frameRule === '17n+5') {
+      // The one named rule replaces 4n+1 for this job (MiniMax H3: 124 = 17 x 7 + 5).
+      if (!isCount(job.frames) || job.frames < 5 || (job.frames - 5) % 17 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 17n+5`);
+    } else if (!isCount(job.frames) || job.frames < 1 || (job.frames - 1) % 4 !== 0) bad(`entry ${entry.id}: ${job.clip}: frames must be 4n+1`);
     if (!isCount(job.fps) || job.fps < 1) bad(`entry ${entry.id}: ${job.clip}: fps must be a positive whole number (the maker's sample_fps, passed as --fps)`);
     if (job.makerSize !== undefined && job.makerSize !== false) bad(`entry ${entry.id}: ${job.clip}: makerSize must be false when present`);
     if (typeof job.activationGiB !== 'number' || !Number.isFinite(job.activationGiB) || job.activationGiB <= 0) {
@@ -260,7 +265,7 @@ function validateComfyVideo(entry, bad) {
     problem('the download budget needs a dated listing and its evidence');
   }
   if (offload) {
-    validateVideoJobs(entry, bad);
+    validateVideoJobs(entry, bad, { frameRules: true });
     const w = entry.workflow;
     if (!HEX40.test(w?.revision ?? '') || !Array.isArray(w?.customNodes) || w.customNodes.length !== 0 || !OWNER_NAME.test(String(w?.repo ?? ''))
       || !Array.isArray(w?.templates) || w.templates.length === 0 || !w.templates.every(p => isText(p) && safeRelative(p) && p.endsWith('.json'))) {
@@ -271,16 +276,29 @@ function validateComfyVideo(entry, bad) {
     problem('hold this workflow until it and all required custom node packs are pinned and licensed');
   }
   const requiredSlots = offload ? ['diffusion_model', 'text_encoder', 'vae'] : ['diffusion_model', 'llm', 'vae', 'audio_vae', 'upscaler'];
+  // comfy-offload may also carry one audio_vae file and one optional lora file, nothing else.
+  const extraSlots = offload ? ['audio_vae', 'lora'] : [];
   for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
     if (!Array.isArray(pkg?.files)) continue;
-    if (pkg.files.length !== requiredSlots.length) {
-      problem(offload ? 'pin only the diffusion_model, text_encoder and vae files' : 'pin only the five files needed for the two-stage workflow');
+    const extras = pkg.files.filter(f => extraSlots.includes(f?.slot)).length;
+    if (pkg.files.length !== requiredSlots.length + extras) {
+      problem(offload ? 'pin only the diffusion_model, text_encoder and vae files (plus one optional audio_vae and one optional lora file)' : 'pin only the five files needed for the two-stage workflow');
     }
     for (const slot of requiredSlots) {
       if (pkg.files.filter(f => f?.slot === slot).length !== 1) problem(`needs exactly one ${slot} file`);
     }
+    for (const slot of extraSlots) {
+      if (pkg.files.filter(f => f?.slot === slot).length > 1) problem(`needs at most one ${slot} file`);
+    }
+    for (const f of pkg.files) {
+      if (!isObject(f)) continue;
+      if (f.optional === undefined) {
+        if (offload && f.slot === 'lora') problem(`${f.path ?? 'file'}: a lora file must set optional: true`);
+      } else if (f.slot !== 'lora' || !offload) problem(`${f.path ?? 'file'}: optional is allowed only on a lora file`);
+      else if (f.optional !== true) problem(`${f.path ?? 'file'}: optional must be true`);
+    }
     if (offload) {
-      if (!isAllowedPrecision(entry, pkg)) problem(`package ${pkg.id}: comfy-offload package precision must be f16, bf16 or a GGUF rank (int8-convrot is for comfy-int8)`);
+      if (!isAllowedPrecision(entry, pkg)) problem(`package ${pkg.id}: comfy-offload package precision must be f16, bf16 or a GGUF rank (int8-convrot only when the diffusion_model file is an int8_convrot file)`);
       for (const f of pkg.files) {
         const repo = String(f?.repo ?? '');
         const allowed = OWNER_NAME.test(repo) && (repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]));

@@ -166,6 +166,34 @@ function runtimeBuildPresent(deps, projectAbs, runtime, build) {
   } catch { return false; }
 }
 
+/**
+ * Region gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`), read the same way: both answer
+ * levels count (the record and `triage`), the most cautious present answer wins, and an invalid value reads as missing.
+ * Returns refusal text or null.
+ */
+function regionProblem(entry, record, triage) {
+  const excluded = entryLicences(entry).flatMap(l => l.licence.excludesRegions ?? []);
+  if (excluded.length === 0) return null;
+  const answer = key => {
+    const present = [record[key], triage?.[key]].filter(v => v !== undefined); // an explicit null reads as malformed, as in #333
+    if (!present.length || present.some(v => v !== 'yes' && v !== 'no')) return undefined;
+    return present.includes('yes') ? 'yes' : 'no';
+  };
+  const missing = 'record use and region answers through the triage first';
+  if (excluded.some(r => ['eu', 'uk', 'kr'].includes(r))) {
+    const eu = answer('regionEuUkKr');
+    if (eu === undefined) return `${entry.label} excludes regions (EU/UK/South Korea) and the region answer is missing; ${missing}`;
+    if (eu !== 'no') return `${entry.label} is not offered in the EU, the UK or South Korea`;
+  }
+  if (excluded.includes('us')) {
+    const us = answer('regionUs');
+    if (us === undefined) return `${entry.label} excludes the USA and the US region answer is missing; ${missing}`;
+    if (us !== 'no') return `${entry.label} is not offered in the USA`;
+  }
+  if (excluded.some(r => !['eu', 'uk', 'kr', 'us'].includes(r))) return `${entry.label} excludes a region not covered by recorded triage answers`;
+  return null;
+}
+
 /** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
 function readRecord(deps, projectAbs, modality) {
   const recFile = path.join(projectAbs, 'media', 'project.json');
@@ -254,8 +282,11 @@ export async function runCli(argv, deps) {
         return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
-    const useErr = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python' ? null : companyUseProblem(entry, record, triage);
+    const onPythonTier = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python';
+    const useErr = onPythonTier ? null : companyUseProblem(entry, record, triage);
     if (useErr) return refuse(useErr);
+    const regionErr = onPythonTier ? null : regionProblem(entry, record, triage);
+    if (regionErr) return refuse(regionErr);
     if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }
   for (const entry of entries) {
