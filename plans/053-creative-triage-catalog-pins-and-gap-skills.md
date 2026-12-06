@@ -844,6 +844,18 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `setupDigest`, `pythonTierApproved`, the consents and the locks are unchanged.
   - **Proof against the real listings:** for TripoSR `windows-x86_64-cu126`, the lock the pilot uses, the branch's own selection code chose a file for 70 of 70 rows. Every chosen hash is in its lock row: 68 files are on files.pythonhosted.org and torch and torchvision are on download-r2.pytorch.org. The read was listing pages only, with no wheel requested. The orchestrator had earlier read the PyTorch listing itself between 14:42 and 14:46 (+01:00). Every other lock is not checked against a listing.
   - **Red first:** the cases were written before the code and run against stubs: 91 new cases failed and the 191 existing python-tier cases passed.
+  - **Builder and review:**
+    - Claude Sonnet 5.5 subagents wrote the cases and the code from the lead's briefs. The lead (Claude Opus 5.5) read every diff, fixed one test-helper slip (the new stream trap changed the shape of the shared call record, which broke nine video and image cases) and wrote the docs.
+    - Codex (GPT-6.2 Sol, medium, read-only, through the router, one run) found 0 high, 9 medium and 2 low.
+    - Taken: duplicate lock rows now select against the intersection of their hashes; the whole store is listed again right before the install; each write, rename and clean-up rechecks its path; the watchdog also covers the wait for headers and ignores empty chunks; a stream that never cancels no longer holds a stop back; short writes fail; the kept count comes from the files verified in this run; the setup disk check counts only what is still to download; a bare `?` in a wheel URL is refused; 3d.md now says what a killed run leaves.
+    - Declined: a failure before setup reaches the store (a source file that does not verify, a listing) leaves an existing store alone, because it says nothing about the wheels; and the glibc floor, because the Skill does not know the host's glibc (now a stated limit in 3d.md).
+    - Each fix got a case that was seen failing first. The fixes had no further outside review.
+  - **Checks (tip `9913bbf4`):**
+    - The 17 `creative-tech-triage` case files with `node --test`: 964 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0). Among them python-tier and the new wheel-store file.
+    - `tests/creative-tech-triage.test.ts` passed 1 of 1 on Windows with both 30-second timeouts. In WSL the vitest wrapper cannot load this worktree's Windows-installed rollup, so the WSL evidence is the 17 case files above.
+    - `npm run typecheck` exited 0.
+    - No pin and no lock changed. `SKILL.md` did not change. No full suite was run locally; CI runs it.
   - **Follow-ups:**
     - The conversion route's own install (trellis.cpp's converter, `convert-stack.mjs` near line 816) still uses one `uv pip install` with network access and the 20-minute cap.
     - A killed run leaves the lock and its `run-*` folder behind, and setup refuses until they are deleted. That is not new, and the kept wheels survive it.
+  - **Unverified:** nothing was installed or run against the network; no real wheel was downloaded and no real uv install ran. The selection proof read listing pages only. Whether uv accepts the store with `--find-links` for local-version wheels such as `torch-2.14.1+cu126` is shown only by the pilot retry, which needs the maintainer's new go-ahead after this merges.
