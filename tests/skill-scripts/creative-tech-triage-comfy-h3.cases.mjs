@@ -414,7 +414,7 @@ test('U3. not raised when the EU/UK/Korea answer is not given (it counts as yes)
   const sheet = readJson(sheetPath('nvidia-24'));
   sheet.memoryGiB = 64;
   sheet.comfyui = found;
-  const result = buildOptions({ sheet, stack: readJson(video), needs: T2V, use: 'company' });
+  const result = buildOptions({ sheet, stack: readJson(video), needs: T2V, use: 'company', regionUs: 'unknown' });
   assert.equal(result.askUs, false);
   assert.ok(!renderOptions(result).includes(ASK_LINE));
 });
@@ -478,4 +478,58 @@ test('U8. an explicit null for regionUs or regionEuUkKr is refused as malformed,
   assert.throws(() => run({ regionEuUkKr: 'unknown' }), /regionEuUkKr/);
   assert.doesNotThrow(() => run({ regionUs: undefined }));
   assert.doesNotThrow(() => run({ regionUs: 'unknown', regionEuUkKr: undefined }));
+});
+
+// ------------------------------------------------------------------------------------------------ the exact rule (review fix)
+/** The shipped stack with copies of the H3 entry under the same label; each spec is [id, route, tasks, usable] and usable copies lose the region exclusion. */
+const withCopies = (specs, { before = false } = {}) => {
+  const stack = readJson(video);
+  const h3 = shippedEntry(stack);
+  const copies = specs.map(([id, route, tasks, unrestricted]) => {
+    const c = structuredClone(h3);
+    c.id = id;
+    c.route = route;
+    c.tasks = tasks;
+    if (unrestricted) delete c.licence.excludesRegions;
+    return c;
+  });
+  const at = stack.entries.indexOf(h3);
+  stack.entries.splice(before ? at : at + 1, 0, ...copies);
+  return stack;
+};
+const askFor = (stack, needs = T2V) => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  return buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'unknown' });
+};
+
+test('U9. H3 and an unrestricted fallback under one label: the label shows now, but USA no would pick H3, so the question is asked', () => {
+  const stack = withCopies([['video.a.h3-fallback.comfy', 'minimax-h3', T2V, true]]);
+  const result = askFor(stack);
+  assert.equal(result.askUs, true);
+  assert.ok(renderOptions(result).includes(ASK_LINE));
+});
+
+test('U10. an unrestricted entry ahead of H3 takes the pick either way, so H3 is never picked and the question is not asked', () => {
+  const stack = withCopies([['video.a.h3-fallback.comfy', 'minimax-h3', T2V, true]], { before: true });
+  const result = askFor(stack);
+  assert.equal(result.askUs, false);
+  assert.ok(!renderOptions(result).includes(ASK_LINE));
+});
+
+test('U11. two H3 entries with distinct routes split the needs: USA no shows both in the description, so the question is asked even without one route', () => {
+  const needs = ['text-to-video', 'image-to-video'];
+  const stack = withCopies([['video.a.h3-second.comfy', 'minimax-h3-second', ['image-to-video'], false]]);
+  const first = shippedEntry(stack);
+  first.tasks = ['text-to-video'];
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.memoryGiB = 64;
+  sheet.comfyui = found;
+  const noAnswer = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'unknown' });
+  assert.equal(noAnswer.askUs, true);
+  const answeredNo = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'no' });
+  assert.equal(answeredNo.askUs, false);
+  assert.match(answeredNo.options[0].description, /MiniMax H3, untested/);
+  assert.ok(answeredNo.options[0].description.includes('MiniMax H3 (base, INT8 ConvRot)'));
 });

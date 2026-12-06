@@ -542,6 +542,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     }
     return { alternateStack, alternatePicks, kept };
   };
+  const isStaticUsExcluded = e => e?._staticAlt === true && entryLicences(e).some(({ licence: l }) => (l.excludesRegions ?? []).includes('us'));
   let askUsForAlternative = false;
   for (const label of unique(alternatives.map(e => e.alternative))) {
     const labelEntries = alternatives.filter(e => e.alternative === label);
@@ -556,13 +557,13 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       })) continue;
     }
     const shown = evaluateLabel(labelEntries, context);
-    if (!shown) {
-      if (askUsForAlternative === false && regionUs === 'unknown' && regionEuUkKr === 'no' && labelEntries.some(e => e._staticAlt && entryLicences(e).some(({ licence: l }) => (l.excludesRegions ?? []).includes('us')))) {
-        const ifNo = evaluateLabel(labelEntries, { ...context, regionUs: 'no' });
-        if (ifNo && unique(ifNo.alternatePicks.picks.map(p => entryRoute(fullEntriesById.get(p.entry)))).length === 1) askUsForAlternative = true;
-      }
-      continue;
+    // The USA question is raised when answering no would add a static entry that excludes the USA to the picks shown now.
+    if (!askUsForAlternative && regionUs === 'unknown' && regionEuUkKr === 'no' && labelEntries.some(isStaticUsExcluded)) {
+      const ifNo = evaluateLabel(labelEntries, { ...context, regionUs: 'no' });
+      const shownIds = new Set((shown?.alternatePicks.picks ?? []).map(p => p.entry));
+      if (ifNo?.alternatePicks.picks.some(p => isStaticUsExcluded(labelEntries.find(e => e.id === p.entry)) && !shownIds.has(p.entry))) askUsForAlternative = true;
     }
+    if (!shown) continue;
     const { alternateStack, alternatePicks, kept } = shown;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
