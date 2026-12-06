@@ -380,18 +380,20 @@ test('R-L4. the workflow names its repository and template, and every file repos
   assert.match(validateStack(bare).join(), /D23: the repository Comfy-Org .*not from the maker or an allowed source/);
 });
 
-test('R-L1. an old record with no route: a sheetless fetch of the 5B, Wan 2.1 or the A14B asks for --sheet (the MiniMax H3 ComfyUI entry serves the same needs on an earlier route)', async t => {
+test('R-L1. an old record with no route: a sheetless fetch of the 5B or Wan 2.1 asks for --sheet; the A14B is still accepted', async t => {
   const stack = readJson(video);
   const lic = id => ({ entry: id, licence: stack.entries.find(e => e.id === id).licence.name, on: '2026-11-30' });
   const cwd = useDir(t);
   writeJson(cwd, 'proj/media/project.json', {
     triage: { video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, licenceAccepted: [sdId, 'video.a.wan21-t2v-1.3b', a14bT2vId].map(lic) } },
   });
-  for (const id of [sdId, 'video.a.wan21-t2v-1.3b', a14bT2vId]) {
+  for (const id of [sdId, 'video.a.wan21-t2v-1.3b']) {
     const r = await fetchStack(['--project', 'proj', '--entry', id, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
     assert.notEqual(r.code, 0, id);
     assert.match(r.err, /needs --sheet to check which way this computer uses/, id);
   }
+  const ok = await fetchStack(['--project', 'proj', '--entry', a14bT2vId, '--stack', video, '--dry-run'], makeDeps(cwd).deps);
+  assert.equal(ok.code, 0, ok.err);
 });
 
 test('N. the 8 GB entry decodes with the core VAEDecodeTiled node, stays untested and keeps its mark (Plan 053 capped runs)', () => {

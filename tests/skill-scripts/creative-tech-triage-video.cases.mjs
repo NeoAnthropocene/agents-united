@@ -61,10 +61,6 @@ const wanEntries = stack => stack.entries.filter(e => [A14B_T, A14B_I, TI2V, W21
 const T2V = 'text-to-video';
 const I2V = 'image-to-video';
 const HUB = '2.4.0';
-// The MiniMax H3 entry is hidden for EU, UK and Korean projects (the default answer), and it says so in a per-model note on any machine; these
-// tests are about the Wan entries and the hardware-class lines, so that one entry's note is set aside.
-const H3_LABEL = 'MiniMax H3';
-const withoutH3 = notes => notes.filter(n => !n.startsWith(H3_LABEL));
 const TOO_SLOW = 'Not suitable on this computer: it is too slow for generated video without a graphics card or Apple silicon.';
 
 async function run(t, sheet, need, extra = [], stackFile = VIDEO) {
@@ -245,7 +241,7 @@ test('O1: without a graphics card or Apple silicon option A is one not-suitable 
   assert.equal(a.available, false);
   assert.equal(a.description, TOO_SLOW);
   assert.deepEqual(a.picks, []);
-  assert.deepEqual(withoutH3(a.notes), [], 'no per-model skip line');
+  assert.deepEqual(a.notes, [], 'no per-model skip line');
   assert.deepEqual(result.notes.filter(n => /too slow/.test(n)), [TOO_SLOW], 'said once in the notes');
   assert.equal(result.askUser.options[0].description, TOO_SLOW);
   assert.equal(result.options.find(o => o.recommended).letter, 'C');
@@ -262,7 +258,7 @@ test('O1: a card too small for every clip is a memory refusal, not the too-slow 
     const intel = await run(t, 'intel-mac-16', need);
     assert.equal(intel.result.options[0].description, TOO_SLOW, need);
     assert.match(intel.result.options[0].description, /too slow for generated video/);
-    assert.deepEqual(withoutH3(intel.result.options[0].notes), [], `${need}: no per-model skip note`);
+    assert.deepEqual(intel.result.options[0].notes, [], `${need}: no per-model skip note`);
     assert.equal(intel.result.options.find(o => o.recommended).letter, need === 'video-with-audio' ? 'B' : 'C');
   }
   const unknown = await run(t, 'unknown-memory', T2V);
@@ -318,10 +314,9 @@ test('VID-1 review 4: a graphics card with no usable backend gets its own one-li
   const a = JSON.parse(out.out).options[0];
   const LINE = 'Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion.cpp (cuda, vulkan); generated video is too slow on the processor alone.';
   assert.equal(a.available, false);
-  assert.ok(a.description.startsWith(LINE), a.description);
-  assert.equal(a.description.slice(LINE.length).replaceAll(/ MiniMax H3 [^ ].*?not offered in the EU, the UK, South Korea/g, '').trim(), '', 'nothing after the line but the H3 region note');
+  assert.equal(a.description, LINE);
   assert.deepEqual(a.picks, []);
-  assert.deepEqual(withoutH3(a.notes), []);
+  assert.deepEqual(a.notes, []);
   assert.notEqual(a.description, TOO_SLOW);
 });
 
@@ -341,7 +336,7 @@ test('review 3: a dedicated card with no runtime build for its OS gets the no-ba
       assert.match(a.description, /memory/); // CUDA is present, but the ComfyUI package cannot fit.
     } else {
       assert.match(a.description, /^Not suitable on this computer: the graphics card has no usable driver or backend for stable-diffusion\.cpp \(cuda, vulkan\)/, need);
-      assert.deepEqual(withoutH3(a.notes), [], need);
+      assert.deepEqual(a.notes, [], need);
     }
     assert.deepEqual(a.picks, []);
   }

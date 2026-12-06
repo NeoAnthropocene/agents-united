@@ -1698,6 +1698,7 @@
         "image-to-video"
       ],
       "runtime": "comfyui",
+      "alternative": "Another model for video: MiniMax H3, untested",
       "maker": "MiniMaxAI/MiniMax-H3",
       "status": "candidate",
       "needsSignIn": false,

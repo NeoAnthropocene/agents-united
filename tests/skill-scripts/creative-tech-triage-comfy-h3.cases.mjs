@@ -42,8 +42,8 @@ function withH3(mutate = () => {}) {
 }
 const errorsOf = mutate => validateStack(withH3(mutate).stack).join('\n');
 const comfyRuntime = stack => stack.runtimes.find(r => r.id === 'comfyui');
-const machineWith = (memoryGiB, freeDiskGiB = 2000) => {
-  const sheet = readJson(sheetPath('nvidia-24'));
+const machineWith = (memoryGiB, freeDiskGiB = 2000, sheetName = 'nvidia-24') => {
+  const sheet = readJson(sheetPath(sheetName));
   sheet.memoryGiB = memoryGiB;
   sheet.freeDiskGiB = freeDiskGiB;
   sheet.comfyui = found;
@@ -145,18 +145,15 @@ const shippedId = 'video.a.minimax-h3.comfy';
 const shippedEntry = stack => stack.entries.find(e => e.id === shippedId);
 const TOTAL_BYTES = 20970379616 + 15687142551 + 2811065184 + 605254808 + 1956193000;
 const T2V = ['text-to-video'];
-/** The shipped stack with only the H3 entry left among the option A entries, so a card shows what the rules say about it alone. */
-const onlyH3 = () => {
-  const stack = readJson(video);
-  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === shippedId);
-  return stack;
-};
-const cardFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', comfyui = { status: 'found', via: 'folder', version: '0.47.0' } } = {}) => {
+const ALT = 'Another model for video: MiniMax H3, untested';
+const withoutH3 = stack => ({ ...stack, entries: stack.entries.filter(e => e.id !== shippedId) });
+const buildFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', needs = T2V, stack = readJson(video), comfyui = { status: 'found', via: 'folder', version: '0.47.0' } } = {}) => {
   const sheet = readJson(sheetPath(sheetName));
   sheet.memoryGiB = memoryGiB;
   sheet.comfyui = comfyui;
-  const result = buildOptions({ sheet, stack: onlyH3(), needs: T2V, use, regionEuUkKr: region, regionUs: us });
-  return { result, card: result.options[0] };
+  const result = buildOptions({ sheet, stack, needs, use, regionEuUkKr: region, regionUs: us });
+  const card = result.options[0];
+  return { result, card, alt: (card.alternatives ?? []).find(a => a.label === ALT) };
 };
 
 test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, five files with the optional LoRA, no 12 GB claim', () => {
@@ -189,66 +186,95 @@ test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, fi
   assert.doesNotMatch(JSON.stringify(e), /12 ?GB|12 ?GiB/);
 });
 
-test('S2. hidden for projects made in the EU, the UK, Korea and the USA; offered, labelled untested, where the answers are no', () => {
-  for (const [region, us, said] of [['yes', 'no', /not offered in the EU, the UK, South Korea/], ['no', 'yes', /not offered in the USA/]]) {
-    const { card } = cardFor('nvidia-24', { region, us });
-    assert.deepEqual(card.picks, [], `${region}/${us}`);
-    assert.ok(card.notes.some(n => said.test(n)), `${region}/${us}: ${card.notes.join(' | ')}`);
-  }
-  const { result, card } = cardFor('nvidia-24');
-  assert.deepEqual(card.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '1344x768, about 5 s', 124, 24]]);
-  assert.match(card.description, /not yet tested by us/);
-  assert.ok(card.notes.some(n => /^Not yet tested by us/.test(n)));
-  // The USA question is still open: the entry is held out until it is answered.
-  const open = cardFor('nvidia-24', { us: 'unknown' });
-  assert.deepEqual(open.card.picks, []);
-  assert.equal(open.result.askUs, true);
+test('S1b. the entry is a static alternative, so it never takes the default place from Wan (D33)', () => {
+  const e = shippedEntry(readJson(video));
+  assert.equal(e.alternative, ALT);
 });
 
-test('S3. an untested entry does not carry the mark: with the catalog, option C is recommended over the H3 option A', async t => {
+test('S2. hidden for projects made in the EU, the UK, Korea and the USA, with no note; offered as an alternative, labelled untested, where the answers are no', () => {
+  for (const [region, us] of [['yes', 'no'], ['no', 'yes'], ['no', 'unknown'], ['yes', 'yes']]) {
+    const { card, alt } = buildFor('nvidia-24', { region, us });
+    assert.equal(alt, undefined, `${region}/${us}`);
+    assert.ok(!card.notes.some(n => /MiniMax/.test(n)), `${region}/${us}: no region note`);
+    assert.ok(!/MiniMax/.test(card.description), `${region}/${us}`);
+  }
+  const { card, alt } = buildFor('nvidia-24');
+  assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '1344x768, about 5 s', 124, 24]]);
+  assert.match(card.description, /Another model for video: MiniMax H3, untested\./);
+  assert.match(card.description, /not yet tested by us on any card/);
+});
+
+test('S3. D33: with ComfyUI found and region answers no, the default pick and the mark are what they are without the H3 entry (24 GB and 16 GB cards)', async t => {
+  for (const [name, memoryGiB, altVerdict] of [['nvidia-24', 64, 'fits'], ['nvidia-16', 64, 'fits-offload']]) {
+    for (const needs of [T2V, ['text-to-video', 'image-to-video']]) {
+      const withH3 = buildFor(name, { memoryGiB, needs });
+      const without = buildFor(name, { memoryGiB, needs, stack: withoutH3(readJson(video)) });
+      assert.ok(withH3.card.picks.length > 0);
+      assert.deepEqual(withH3.card.picks, without.card.picks, `${name}: the picks are unchanged`);
+      assert.deepEqual(withH3.result.options.map(o => [o.letter, o.recommended]), without.result.options.map(o => [o.letter, o.recommended]), `${name}: the mark is unchanged`);
+      assert.equal(withH3.card.picks.some(p => p.entry === shippedId), false);
+      assert.deepEqual(withH3.alt.picks.map(p => [p.entry, p.verdict]).slice(0, 1), [[shippedId, altVerdict]], `${name}: H3 is listed as the untested alternative`);
+    }
+  }
+  assert.equal(buildFor('nvidia-24').card.picks[0].entry, 'video.a.wan22-t2v-a14b');
+  assert.equal(buildFor('nvidia-16').card.picks[0].entry, 'video.a.wan22-ti2v-5b.comfy');
+  // The same through the command line with the catalog: the recommended letter is the one without H3.
+  const cwd = useDir(t);
   const sheet = readJson(sheetPath('nvidia-24'));
   sheet.memoryGiB = 64;
   sheet.comfyui = found;
-  const cwd = useDir(t);
   const file = writeJson(cwd, 'n24.json', sheet);
   const out = await runCli(['options', '--sheet', file, '--stack', video, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--json'], makeDeps(cwd).deps);
   assert.equal(out.code, 0, out.err);
-  const options = JSON.parse(out.out).options;
-  assert.deepEqual(options[0].picks.map(p => p.entry), [shippedId]);
-  assert.equal(options.find(o => o.letter === 'A').recommended, false);
-  assert.equal(options.find(o => o.recommended).letter, 'C');
+  const noH3 = writeJson(cwd, 'noh3.json', withoutH3(readJson(video)));
+  const base = await runCli(['options', '--sheet', file, '--stack', noH3, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--json'], makeDeps(cwd).deps);
+  const letters = o => JSON.parse(o.out).options.find(x => x.recommended).letter;
+  assert.equal(letters(out), letters(base));
 });
 
-test('S4. the card floor is 16 GiB of ours: 8 and 12 GB cards are refused, a 16 GB card fits with offload', () => {
+test('S4. the card floor is 16 GiB of ours: 8 and 12 GB cards do not get H3, a 16 GB card does (offload)', () => {
+  const stack = readJson(video);
+  const e = shippedEntry(stack);
+  const runtime = comfyRuntime(stack);
   for (const name of ['nvidia-8', 'nvidia-12']) {
-    const { card } = cardFor(name);
-    assert.deepEqual(card.picks, [], name);
-    assert.match(card.description, /does not fit this computer \(memory\)/, name);
+    assert.equal(buildFor(name).alt, undefined, name);
+    const fit = pickVideo(machineWith(64, 2000, name), runtime, e);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'memory'], name);
   }
-  const { card } = cardFor('nvidia-16');
-  assert.deepEqual(card.picks.map(p => [p.entry, p.verdict]), [[shippedId, 'fits-offload']]);
+  assert.deepEqual(buildFor('nvidia-16').alt.picks.map(p => p.verdict), ['fits-offload']);
 });
 
-test('S5. the system memory rule counts all five files: 47.06 GiB, so a 16 GB card with 32 GB is refused and with 64 GB fits', () => {
+test('S5. the system memory rule counts all five files: 47.06 GiB, so a 16 GB card with 32 GB gets no H3 and with 64 GB gets it', () => {
   assert.equal(Math.round((TOTAL_BYTES / GIB * 1.1 + 4) * 100) / 100, 47.06);
-  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 32 }).card.picks, []);
-  assert.match(cardFor('nvidia-16', { memoryGiB: 32 }).card.description, /\(memory\)/);
-  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 47 }).card.picks, [], '47 GiB is below 47.06');
-  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 48 }).card.picks.map(p => p.verdict), ['fits-offload']);
-  assert.deepEqual(cardFor('nvidia-16', { memoryGiB: 64 }).card.picks.map(p => p.verdict), ['fits-offload']);
+  const stack = readJson(video);
+  const runtime = comfyRuntime(stack);
+  const e = shippedEntry(stack);
+  assert.equal(buildFor('nvidia-16', { memoryGiB: 32 }).alt, undefined);
+  assert.deepEqual([pickVideo(machineWith(32, 2000, 'nvidia-16'), runtime, e).verdict, pickVideo(machineWith(47, 2000, 'nvidia-16'), runtime, e).reason], ['no-fit', 'memory'], '47 GiB is below 47.06');
+  assert.equal(buildFor('nvidia-16', { memoryGiB: 47 }).alt, undefined);
+  assert.deepEqual(buildFor('nvidia-16', { memoryGiB: 48 }).alt.picks.map(p => p.verdict), ['fits-offload']);
+  assert.deepEqual(buildFor('nvidia-16', { memoryGiB: 64 }).alt.picks.map(p => p.verdict), ['fits-offload']);
 });
 
-test('S6. the lane needs NVIDIA CUDA: a Mac and an AMD card are refused, a computer without a graphics card is too slow', () => {
-  for (const name of ['apple-silicon-16', 'amd-8']) {
-    const { card } = cardFor(name);
-    assert.deepEqual(card.picks, [], name);
-    assert.match(card.description, /requires NVIDIA CUDA/, name);
+test('S6. the lane needs NVIDIA CUDA: a Mac, an AMD card and a computer without a graphics card get no H3 and no H3 note', () => {
+  const stack = readJson(video);
+  const e = shippedEntry(stack);
+  const runtime = comfyRuntime(stack);
+  for (const name of ['apple-silicon-16', 'amd-8', 'cpu-only-16', 'intel-mac-16']) {
+    const { card, alt } = buildFor(name);
+    assert.equal(alt, undefined, name);
+    assert.ok(!card.notes.some(n => /MiniMax/.test(n)) && !/MiniMax/.test(card.description), name);
   }
-  assert.deepEqual(cardFor('cpu-only-16').card.picks, []);
+  for (const name of ['apple-silicon-16', 'amd-8']) {
+    const sheet = readJson(sheetPath(name));
+    sheet.memoryGiB = 64;
+    sheet.comfyui = found;
+    assert.match(pickVideo(deriveMachine(sheet), runtime, e).reason, /requires NVIDIA CUDA/, name);
+  }
 });
 
 test('S7. company use shows the licence condition, the credit line and the downstream rules', () => {
-  const { card } = cardFor('nvidia-24', { use: 'company' });
+  const { card } = buildFor('nvidia-24', { use: 'company' });
   assert.match(card.description, /separate prior written authorisation from MiniMax \(licence IV\.1\), not a paid licence/);
   assert.match(card.description, /bound to terms at least as protective \(V\.2\)/);
   assert.match(card.description, /not be used to train other AI models \(V\.3\)/);
@@ -258,10 +284,10 @@ test('S7. company use shows the licence condition, the credit line and the downs
 });
 
 test('S8. the optional LoRA is in the download list and its bytes are in the total', async t => {
-  const { card } = cardFor('nvidia-24');
-  assert.equal(card.picks[0].downloadBytes, TOTAL_BYTES);
+  const { card, alt } = buildFor('nvidia-24');
+  assert.equal(alt.picks[0].downloadBytes, TOTAL_BYTES);
   assert.match(card.description, /about 42\.03 GB/);
-  assert.ok(card.notes.some(n => /five files, 42,030,035,159 bytes \(39\.14 GiB\), system memory 39\.14 x 1\.1 \+ 4 = 47\.06 GiB/.test(n)));
+  assert.match(card.description, /five files, 42,030,035,159 bytes \(39\.14 GiB\), system memory 39\.14 x 1\.1 \+ 4 = 47\.06 GiB/);
 
   const cwd = useDir(t);
   const sheet = readJson(sheetPath('nvidia-24'));
