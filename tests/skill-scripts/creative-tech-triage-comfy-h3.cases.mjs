@@ -297,7 +297,7 @@ test('S8. the optional LoRA is in the download list and its bytes are in the tot
   const sheetFile = writeJson(cwd, 'n24.json', sheet);
   const entry = shippedEntry(readJson(video));
   writeJson(cwd, 'proj/media/project.json', {
-    triage: { video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, needs: T2V, route: 'comfyui', licenceAccepted: [{ entry: shippedId, licence: entry.licence.name, on: '2026-12-06' }] } },
+    triage: { video: { pick: 'A', answeredBy: 'user', use: 'company', largeDownloadApproved: true, needs: T2V, route: 'minimax-h3', regionEuUkKr: 'no', regionUs: 'no', licenceAccepted: [{ entry: shippedId, licence: entry.licence.name, on: '2026-12-06' }] } },
   });
   const before = listing(cwd);
   const { deps, calls } = makeDeps(cwd);

@@ -1698,6 +1698,7 @@
         "image-to-video"
       ],
       "runtime": "comfyui",
+      "route": "minimax-h3",
       "alternative": "Another model for video: MiniMax H3, untested",
       "maker": "MiniMaxAI/MiniMax-H3",
       "status": "candidate",
@@ -1707,18 +1708,18 @@
       "fit": "comfy-offload",
       "jobs": [
         {
-          "clip": "1344x768, about 5 s",
-          "frames": 124,
-          "frameRule": "17n+5",
-          "fps": 24,
-          "activationGiB": 5
-        },
-        {
           "clip": "864x480, about 5 s",
           "frames": 124,
           "frameRule": "17n+5",
           "fps": 24,
           "activationGiB": 3
+        },
+        {
+          "clip": "1344x768, about 5 s",
+          "frames": 124,
+          "frameRule": "17n+5",
+          "fps": 24,
+          "activationGiB": 5
         }
       ],
       "fitHeuristic": {
