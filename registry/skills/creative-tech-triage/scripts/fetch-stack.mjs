@@ -26,7 +26,7 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
   isInside, isText, isValidDate, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
-  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, entryLicences, fileTarget, targetKey, gateNotice,
+  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
@@ -166,23 +166,6 @@ function runtimeBuildPresent(deps, projectAbs, runtime, build) {
   } catch { return false; }
 }
 
-/**
- * Use gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`): a licence that says commercial "no"
- * is not run for company use, unless it is offered for company work with a static alternative label (as the triage does).
- * Returns refusal text or null.
- */
-function useProblem(entry, record, triage) {
-  const nc = entryLicences(entry).find(l => l.licence.commercial === 'no' && !(l.licence.offerForCompany === true && isText(entry.alternative)));
-  if (!nc) return null;
-  // Both answers count: a stale per-modality answer must not hide a company answer at the top level.
-  const answers = [record.use, triage?.use].filter(u => u !== undefined && u !== null);
-  const name = `the licence ${cleanLabel(nc.licence.name)} of ${entry.label}`;
-  if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
-    return `${name} does not allow commercial use and the use answer is missing; record use and region answers through the triage first`;
-  }
-  return answers.includes('company') ? `${name} does not allow company use` : null;
-}
-
 /** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
 function readRecord(deps, projectAbs, modality) {
   const recFile = path.join(projectAbs, 'media', 'project.json');
@@ -271,7 +254,7 @@ export async function runCli(argv, deps) {
         return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
       }
     }
-    const useErr = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python' ? null : useProblem(entry, record, triage);
+    const useErr = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python' ? null : companyUseProblem(entry, record, triage);
     if (useErr) return refuse(useErr);
     if (entry.needsSignIn && record.hfLogin !== true) return refuse(`${entry.label} requires a sign-in. ${gateNotice(entry)}${SIGN_IN}`);
   }

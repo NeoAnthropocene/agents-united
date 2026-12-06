@@ -49,7 +49,7 @@ import {
 } from './fit-3d.mjs';
 export { discoverCudaToolkits };
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
-import { fileTarget, targetKey } from './lib.mjs';
+import { companyUseProblem, fileTarget, targetKey } from './lib.mjs';
 import { killTree } from '../../system-specs/scripts/specs.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
@@ -505,6 +505,9 @@ async function runInner(argv, deps, state) {
   if (pythonTier) {
     const consentErr = pythonConsentProblem(entry, record, triage);
     if (consentErr) return refuse(consentErr);
+  } else {
+    const useErr = companyUseProblem(entry, record, triage);
+    if (useErr) return refuse(useErr);
   }
   if (pythonTier && !opts['dry-run'] && !approved(record.pythonTierApproved)) return refuse(PYTHON_QUESTION);
   if (!pythonTier && !opts['dry-run'] && !approved(record.conversionApproved)) {
