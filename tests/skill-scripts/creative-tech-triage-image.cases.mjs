@@ -1068,6 +1068,14 @@ test('the shipped image stack holds Kandinsky ImageSR until its pilot', async t 
   assert.match(install.out, /SeedVR2 3B INT8 ConvRot/);
   assert.doesNotMatch(install.out, /Kandinsky/);
 
+  for (const [name, version] of [['old', '0.46.0'], ['unreadable', null]]) {
+    sheet.comfyui = { status: 'found', via: 'folder', version };
+    const held = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, `held-${name}.json`, sheet)], deps);
+    assert.equal(held.code, 0, held.err);
+    assert.doesNotMatch(held.out, /Kandinsky/);
+    assert.doesNotMatch(held.out, /Comfy Kitchen/);
+  }
+
   const page = triage.renderStackPage(readJson(IMAGE));
   assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:[^\n]*pilot[^\n]*16 GB/);
 });
