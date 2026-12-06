@@ -7927,6 +7927,38 @@
       "status": "candidate"
     },
     {
+      "id": "kandinsky-image-sr-package",
+      "kind": "git-commit",
+      "name": "kandinskylab/kandinsky-image-sr",
+      "source": "https://github.com/kandinskylab/kandinsky-image-sr/tree/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/src/kandinsky_image_sr",
+      "pin": {
+        "commit": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/helpers.md",
+          "match": "kandinsky-image-sr.git@ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-06",
+        "by": "Catalog review",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/pyproject.toml declares the package, its open dependency ranges and the convrot extra comfy-kitchen>=0.2.42,<1.",
+          "https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/pyproject.toml names the package from git main without a commit, so the install names the commit itself."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-06",
+      "status": "candidate"
+    },
+    {
       "id": "comfy-kitchen-0-2-42",
       "kind": "pypi",
       "name": "comfy-kitchen",
