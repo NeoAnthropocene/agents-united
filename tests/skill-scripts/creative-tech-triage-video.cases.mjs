@@ -201,6 +201,25 @@ test('the video reference states the below-maker fact for 8 GB, the 1280×704 nu
   assert.match(page, /--video-frames 33 --fps <16 for A14B and the 1\.3B model, 24 for the 5B model>/);
 });
 
+test('the Wan smoke test gives the 5B model the maker\'s guidance and shift, per model, and names the dark-lower-part case', () => {
+  const page = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/video.md', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
+  const at = page.indexOf('## The Wan smoke test (D29)');
+  assert.ok(at >= 0, 'the heading "## The Wan smoke test (D29)" is missing');
+  const rest = page.slice(at + 1);
+  const next = rest.search(/\n## /);
+  const section = next < 0 ? page.slice(at) : page.slice(at, at + 1 + next);
+  const fence = /```text\n([^\n]*)\n```/.exec(section);
+  assert.ok(fence, 'no ```text block inside the Wan smoke test section');
+  const command = fence[1];
+  const flags = /<sampling flags: ([^>]*)>/.exec(command);
+  assert.ok(flags, 'the command has no <sampling flags: ...> placeholder');
+  assert.equal(flags[1], '--cfg-scale 5.0 --flow-shift 5.0 for the 5B model; --steps 10 --high-noise-steps 8 --cfg-scale 3.5 --flow-shift 3.0 for A14B; --cfg-scale 6.0 --flow-shift 3.0 for the 1.3B model');
+  const outside = command.replace(flags[0], '');
+  assert.ok(!outside.includes('--cfg-scale') && !outside.includes('--flow-shift'), 'a sampling flag sits outside the per-model list');
+  assert.ok(section.includes('**The 5B model: `--cfg-scale 5.0 --flow-shift 5.0`.**'));
+  assert.match(section, /A clip lit at the top and near black below came from the sampling flags in our 5B pilot, not from the rung or the build/);
+});
+
 test('the stack validation wants a positive whole frame rate on every video job and a boolean makerSize', () => {
   const mutate = (id, fn) => { const s = readJson(VIDEO); fn(s.entries.find(e => e.id === id)); return lib.validateStack(s).join(); };
   for (const bad of [undefined, 0, -16, 1.5, '24', Number.NaN, null]) {
