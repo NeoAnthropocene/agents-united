@@ -157,7 +157,7 @@ const buildFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = '
   return { result, card, alt: (card.alternatives ?? []).find(a => a.label === ALT) };
 };
 
-test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, five files with the optional LoRA, no 12 GB claim', () => {
+test('S1. the shipped entry: untested without a mark, an 8 GiB floor of ours, on simulation, five files with the optional LoRA, no 12 GB claim', () => {
   const stack = readJson(video);
   assert.deepEqual(validateStack(stack), []);
   const e = shippedEntry(stack);
@@ -166,13 +166,16 @@ test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, fi
   assert.equal(e.untested, true);
   assert.equal(e.status, 'candidate');
   assert.equal(e.markedWhileUntested, undefined);
-  assert.match(e.fitNote, /^Run by us once at each of two sizes on one machine/);
-  assert.match(e.fitNote, /Not tested on any other card, with less system memory, or for image to video/);
+  assert.match(e.fitNote, /^On cards below 16 GB this is simulated only/);
+  assert.match(e.fitNote, /It needs 47\.06 GiB of system memory/);
+  assert.match(e.fitNote, /Measured on ComfyUI 0\.47\.0 with its default loader/);
+  assert.match(e.fitNote, /Not tested on any other real card or for image to video/);
   assert.equal(e.needsSignIn, false);
   assert.deepEqual(e.pilots, [{ machineClass: 'nvidia-16gb', on: '2026-12-10', evidence: 'Plan 053 Log, entry 2026-12-10 (MiniMax H3 in ComfyUI): three runs on one machine on 2026-12-07 and 2026-12-10, 864x480 and 1344x768 at 20 steps and 1344x768 with the 8-step turbo LoRA; a 16 GB NVIDIA card with 96 GiB (about 103 GB) of system memory; less system memory is not tested' }]);
-  assert.equal(e.fitHeuristic.minimumVramGiB, 16);
+  assert.equal(e.fitHeuristic.minimumVramGiB, 8);
   assert.equal(e.fitHeuristic.recommendedVramGiB, 24);
-  assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced/);
+  assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced, and on 8 GB cards resting on simulation only/);
+  assert.match(e.fitHeuristic.minimumNote, /no such machine is available to this project/);
   assert.equal(e.fitHeuristic.recommendedNote, 'Ours, not sourced. To be revisited: one run at each size fitted on a 16 GB card (Log 2026-12-10), which is not yet enough to lower it.');
   assert.deepEqual(e.jobs.map(j => [j.clip, j.frames, j.fps, j.frameRule, j.activationGiB]), [['864x480, about 5 s', 124, 24, '17n+5', 3], ['1344x768, about 5 s', 124, 24, '17n+5', 5]]);
   const files = e.packages[0].files;
@@ -204,11 +207,11 @@ test('S2. hidden for projects made in the EU, the UK, Korea and the USA, with no
   const { card, alt } = buildFor('nvidia-24');
   assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '864x480, about 5 s', 124, 24]]);
   assert.match(card.description, /Another model for video: MiniMax H3, one pilot on a 16 GB card\./);
-  assert.match(card.description, /run by us once at each of two sizes on one machine/);
+  assert.match(card.description, /on cards below 16 GB this is simulated only/);
 });
 
 test('S3. D33: with ComfyUI found and region answers no, the default pick and the mark are what they are without the H3 entry (24 GB and 16 GB cards)', async t => {
-  for (const [name, memoryGiB, altVerdict] of [['nvidia-24', 64, 'fits'], ['nvidia-16', 64, 'fits-offload']]) {
+  for (const [name, memoryGiB, altVerdict] of [['nvidia-24', 64, 'fits'], ['nvidia-16', 64, 'fits-offload'], ['nvidia-8', 64, 'fits-offload']]) {
     for (const needs of [T2V, ['text-to-video', 'image-to-video']]) {
       const withH3 = buildFor(name, { memoryGiB, needs });
       const without = buildFor(name, { memoryGiB, needs, stack: withoutH3(readJson(video)) });
@@ -235,34 +238,18 @@ test('S3. D33: with ComfyUI found and region answers no, the default pick and th
   assert.equal(letters(out), letters(base));
 });
 
-test('S4. the card floor is 16 GiB of ours: 8 and 12 GB cards do not get H3, a 16 GB card does (offload)', () => {
+test('S4. the card floor is 8 GiB, on simulation: 8 and 12 GB cards with 64 GiB get H3 (offload), with 32 GiB the memory rule refuses it', () => {
   const stack = readJson(video);
   const e = shippedEntry(stack);
   const runtime = comfyRuntime(stack);
   for (const name of ['nvidia-8', 'nvidia-12']) {
-    assert.equal(buildFor(name).alt, undefined, name);
-    const fit = pickVideo(machineWith(64, 2000, name), runtime, e);
+    assert.deepEqual(buildFor(name, { memoryGiB: 64 }).alt.picks.map(p => p.verdict), ['fits-offload'], name);
+    assert.equal(pickVideo(machineWith(64, 2000, name), runtime, e).verdict, 'fits-offload', name);
+    const fit = pickVideo(machineWith(32, 2000, name), runtime, e);
     assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'memory'], name);
+    assert.equal(buildFor(name, { memoryGiB: 32 }).alt, undefined, `${name}: the shipped sheets' 32 GiB still get no alternative`);
   }
   assert.deepEqual(buildFor('nvidia-16').alt.picks.map(p => p.verdict), ['fits-offload']);
-});
-
-test('B1. option (b), the user\'s view: an 8 GB and a 12 GB card with 64 GiB of RAM see the H3 alternative, unverified on their class; with 32 GiB they do not; the pick and the mark are unchanged', () => {
-  for (const [name, machineClass] of [['nvidia-8', 'nvidia-8gb'], ['nvidia-12', 'nvidia-12gb']]) {
-    const { card, alt, result } = buildFor(name, { memoryGiB: 64, region: 'no', us: 'no' });
-    assert.ok(alt, `${name}: the H3 alternative is shown with 64 GiB`);
-    assert.deepEqual([alt.picks[0].entry, alt.picks[0].verdict, alt.picks[0].clip], [shippedId, 'fits-offload', '864x480, about 5 s'], name);
-    assert.ok(card.description.includes('Another model for video: MiniMax H3, one pilot on a 16 GB card.'), `${name}: the label`);
-    assert.ok(card.description.includes('simulated only'), `${name}: labelled simulated`);
-    assert.ok(card.description.includes(`unverified on ${machineClass}`), `${name}: unverified on ${machineClass}`);
-    const without = buildFor(name, { memoryGiB: 64, region: 'no', us: 'no', stack: withoutH3(readJson(video)) });
-    assert.deepEqual(card.picks, without.card.picks, `${name}: the picks are unchanged`);
-    assert.deepEqual(result.options.map(o => [o.letter, o.recommended]), without.result.options.map(o => [o.letter, o.recommended]), `${name}: the mark is unchanged`);
-    const small = buildFor(name, { memoryGiB: 32, region: 'no', us: 'no' });
-    assert.equal(small.alt, undefined, `${name}: no alternative with 32 GiB`);
-    assert.ok(!/MiniMax/.test(small.card.description), `${name}: no MiniMax in the description with 32 GiB`);
-    assert.ok(!small.card.notes.some(n => /MiniMax/.test(n)), `${name}: no MiniMax in the notes with 32 GiB`);
-  }
 });
 
 test('S5. the system memory rule counts all five files: 47.06 GiB, so a 16 GB card with 32 GB gets no H3 and with 64 GB gets it', () => {
@@ -308,7 +295,7 @@ test('S8. the optional LoRA is in the download list and its bytes are in the tot
   const { card, alt } = buildFor('nvidia-24');
   assert.equal(alt.picks[0].downloadBytes, TOTAL_BYTES);
   assert.match(card.description, /about 42\.03 GB/);
-  assert.match(card.description, /five files, 42,030,035,159 bytes \(39\.14 GiB\), system memory 39\.14 x 1\.1 \+ 4 = 47\.06 GiB/);
+  assert.match(card.description, /five files, 42,030,035,159 bytes \(39\.14 GiB\), system memory 39\.14 GiB x 1\.1 \+ 4 \u2248 47\.06 GiB/);
 
   const cwd = useDir(t);
   const sheet = readJson(sheetPath('nvidia-24'));
@@ -440,7 +427,7 @@ test('U3. not raised when the EU/UK/Korea answer is not given (it counts as yes)
 });
 
 test('U4. not raised when H3 does not fit this machine', () => {
-  for (const [name, memoryGiB] of [['nvidia-8', 64], ['nvidia-12', 64], ['nvidia-16', 32], ['apple-silicon-16', 64]]) {
+  for (const [name, memoryGiB] of [['nvidia-8', 32], ['nvidia-12', 32], ['nvidia-16', 32], ['apple-silicon-16', 64]]) {
     const r = askCase(name, { memoryGiB, region: 'no', us: 'unknown' });
     assert.equal(r.result.askUs, false, name);
     assert.ok(!r.text.includes(ASK_LINE), name);
@@ -596,7 +583,7 @@ test('P1. the 16 GB pilot record: a 16 GB machine loses "unverified on nvidia-16
     const text = altPart(withPilot.card);
     assert.equal(text.includes(`unverified on ${machineClass}`), !gone, `${name}: unverified on ${machineClass}`);
     assert.ok(altPart(emptied.card).includes(`unverified on ${machineClass}`), `${name}: without the pilot the mark is there`);
-    assert.match(text, /run by us once at each of two sizes on one machine/, name);
+    assert.match(text, /on cards below 16 GB this is simulated only/, name);
     assert.equal(withPilot.result.options.find(o => o.recommended).letter, emptied.result.options.find(o => o.recommended).letter, `${name}: the recommended letter is unchanged`);
   }
 });
