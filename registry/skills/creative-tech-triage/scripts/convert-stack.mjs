@@ -1564,13 +1564,17 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
     buildEnv.CUDA_HOME = toolkit.dir;
     buildEnv.CUDA_PATH = toolkit.dir;
     if (win) {
-      const cl = bound.find(x => x.kind === 'compiler');
-      const cm = cmakeGenerator(cl?.path, toolkit.dir, String(lockId).split('-')[1]);
-      if (cm.error) return { error: cm.error };
-      // CMake falls back to its default generator when the name in CMAKE_GENERATOR is unknown, so the bound cmake must list it
-      const cmake = bound.find(x => x.kind === 'cmake');
-      if (!cmake) return { error: 'there is no bound cmake to check the Visual Studio generator against' };
-      {
+      // A CMake generator (and the check of it against the bound cmake) belongs to a build that runs CMake, which is a build whose
+      // needs list cmake: the same rule resolvePythonTools uses to bind it. A setuptools / torch cpp_extension build (diso) does not
+      // use a generator, so it gets only the toolkit variables and PROCESSOR_ARCHITECTURE, which vcvarsall-based MSVC setup reads.
+      let cm = null;
+      if (p.build.needs.includes('cmake')) {
+        const cl = bound.find(x => x.kind === 'compiler');
+        cm = cmakeGenerator(cl?.path, toolkit.dir, String(lockId).split('-')[1]);
+        if (cm.error) return { error: cm.error };
+        // CMake falls back to its default generator when the name in CMAKE_GENERATOR is unknown, so the bound cmake must list it
+        const cmake = bound.find(x => x.kind === 'cmake');
+        if (!cmake) return { error: 'there is no bound cmake to check the Visual Studio generator against' };
         const asked = await deps.runEnv(cmake.path, ['-E', 'capabilities'], { timeoutMs: 30000, env: allowedEnv(deps.env, deps.platform) });
         let names = null;
         try { if (ranOk(asked)) names = JSON.parse(asked.stdout).generators.map(g => g.name); } catch { /* unreadable */ }
@@ -1582,11 +1586,14 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
       const arch = ARCHITECTURES[String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) ?? '').toLowerCase()];
       if (envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) === undefined) return { error: 'PROCESSOR_ARCHITECTURE is not set, so the Visual Studio build cannot be told the machine architecture' };
       if (!arch) return { error: 'PROCESSOR_ARCHITECTURE "' + cleanLabel(String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true))) + '" is not AMD64, ARM64 or x86' };
-      if (cm.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
-      cm.processorArchitecture = arch;
+      // the compiler host comes from the generator derivation, so it is compared only when there is one
+      if (cm && cm.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
       buildEnv.PROCESSOR_ARCHITECTURE = arch;
-      Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
-      cmakeBuild = cm;
+      if (cm) {
+        cm.processorArchitecture = arch;
+        Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
+        cmakeBuild = cm;
+      }
     }
     names.push({ kind: 'cuda-toolkit', version: toolkit.version });
   }
