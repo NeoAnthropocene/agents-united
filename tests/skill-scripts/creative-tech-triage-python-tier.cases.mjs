@@ -2724,7 +2724,16 @@ test('deviations: the shipped TripoSR fitNote must name opencv-python itself, no
   assert.match(lib.validateStack(stack).join('\n'), new RegExp('python deviations\\[' + i + '\\]: fitNote must name opencv-python$', 'm'));
 });
 
-test('TripoSR runner resolves its config as the maker loader does, names only a failed BiRefNet cut-out as untested, and never uses rembg', () => {
+test('TripoSG runner uses the maker settings (50 steps, guidance 7.0, seed 42, white background) and a prepare_image call the maker signature accepts', () => {
+  const { triposg } = convert.PYTHON_RUNNERS;
+  assert.ok(triposg.includes('import numpy as np\nimport trimesh\n'));
+  assert.ok(triposg.includes('image = prepare_image(str(alpha_path), bg_color=np.array([1.0, 1.0, 1.0]), rmbg_net=None)\n'));
+  assert.doesNotMatch(triposg, /prepare_image\([^\n]*device=/);
+  assert.ok(triposg.includes('result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)\n'));
+  assert.doesNotMatch(triposg, /dense_octree_depth|num_inference_steps=1\b/);
+});
+
+test('TripoSR runner resolves its config as the maker loader does, names where a failed BiRefNet cut-out has run, and never uses rembg', () => {
   const { triposr, triposg } = convert.PYTHON_RUNNERS;
   const load = triposr.indexOf('cfg = OmegaConf.load(maker / "config.yaml")');
   const resolve = triposr.indexOf('OmegaConf.resolve(cfg)');
@@ -2737,7 +2746,7 @@ test('TripoSR runner resolves its config as the maker loader does, names only a 
   const tryAt = triposr.indexOf('    try:\n        from safetensors.torch import load_file');
   assert.ok(tryAt > triposr.indexOf('rgba = image.convert("RGBA")'), 'Image.open and the alpha check stay outside the wrapper');
   assert.ok(triposr.includes('    except (Exception, SystemExit) as error:\n        if cutout_untested:\n            raise SystemExit(cutout_untested + " (" + str(error) + ")")\n        raise\n'));
-  assert.ok(triposr.includes('cutout_untested = "TripoSR: the BiRefNet cut-out is untested in this environment and failed. A PNG with usable transparency (some pixels see-through, some solid) works without it."'));
+  assert.ok(triposr.includes('cutout_untested = "TripoSR: the BiRefNet cut-out failed. It has run on one machine (Windows, a 16 GB NVIDIA card, the cu126 lock), not on every setup. A PNG with usable transparency (some pixels see-through, some solid) works without it."'));
   assert.ok(triposr.indexOf('cutout_untested = "TripoSR') < triposr.indexOf('foreground = cutout()'));
   assert.match(triposr, /resize_foreground\(foreground, 0\.85\)/);
   // TripoSG keeps the plain error
@@ -2746,6 +2755,13 @@ test('TripoSR runner resolves its config as the maker loader does, names only a 
   // rembg is installed only so that tsr.utils imports: the runner never reaches rembg.remove or rembg.new_session
   assert.doesNotMatch(triposr, /rembg|remove_background|new_session|session=/);
   assert.match(triposr, /from tsr\.utils import resize_foreground\n/);
+});
+
+test('TripoSR cut-out message says where the cut-out has run and no longer says untested', () => {
+  const { triposr } = convert.PYTHON_RUNNERS;
+  assert.ok(triposr.includes('cutout_untested = "TripoSR: the BiRefNet cut-out failed. It has run on one machine (Windows, a 16 GB NVIDIA card, the cu126 lock), not on every setup. A PNG with usable transparency (some pixels see-through, some solid) works without it."\n'));
+  assert.ok(triposr.includes('It has run on one machine (Windows, a 16 GB NVIDIA card, the cu126 lock), not on every setup.'));
+  assert.doesNotMatch(triposr, /is untested in this environment/);
 });
 
 test("TripoSR runner extracts its mesh on a 256 grid, not 64", () => {
