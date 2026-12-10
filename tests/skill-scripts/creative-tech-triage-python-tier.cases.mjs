@@ -102,6 +102,7 @@ test('shipped Python catalogue entries are fully hashed; TripoSG and TripoSR are
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
   assert.match(sf3d.holdReason, /uv_unwrapper \(11 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
+  assert.match(sf3d.holdReason, /rembg is imported at module top \(sf3d\/utils\.py:5\) although the Skill never uses it, so the lock must carry it/);
   assert.equal(sf3d.python.build.package, 'texture_baker');
   assert.equal(sf3d.python.build.source.root, 'texture_baker');
   assert.ok(sf3d.python.build.source.files.every(f => f.path.startsWith('texture_baker/')));
@@ -4201,4 +4202,10 @@ test('TripoSR keeps untested true and carries one pilot record for the nvidia-16
   assert.match(pilot.evidence, /no quality mark/);
   assert.doesNotMatch(pilot.evidence, /8 GB card (was|were) run|8 GB card verified/);
   assert.deepEqual(lib.validateStack(readJson(catalogue)), []);
+});
+
+test('SF3D runner sets the estimator field the maker names (pretrain, not pretrained)', () => {
+  const { sf3d } = convert.PYTHON_RUNNERS;
+  assert.ok(sf3d.includes('cfg.image_estimator.pretrain = '));
+  assert.ok(!sf3d.includes('image_estimator.pretrained'));
 });

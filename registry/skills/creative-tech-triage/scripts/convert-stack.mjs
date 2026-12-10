@@ -1466,7 +1466,7 @@ from safetensors.torch import load_file
 from sf3d.system import SF3D
 cfg = OmegaConf.load(maker / "config.yaml")
 cfg.image_tokenizer.pretrained_model_name_or_path = str(models / "facebook/dinov2-large")
-cfg.image_estimator.pretrained = str(models / settings["extraWeights"]["openClip"])
+cfg.image_estimator.pretrain = str(models / settings["extraWeights"]["openClip"])
 model = SF3D(cfg)
 model.load_state_dict(load_file(str(maker / "model.safetensors")))
 model.to(device).eval()
