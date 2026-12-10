@@ -689,23 +689,24 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   const stableRuntime = runtimes.find(runtime => runtime.id === 'stable-diffusion-cpp');
   const stablePicks = sheet && !comfyFound && stableRuntime
     ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
+  const cautions = picks => picks.filter(h => h.caution).map(h => ` Caution for ${h.label}: ${h.caution}.`).join('');
   return Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'upscaling' && hardwareComfyPicks.length) {
       if (!comfyFound) {
-        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${COMFY_INSTALL_STEP} See the helper card for use.`;
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${COMFY_INSTALL_STEP}${cautions(readyComfyPicks)} See the helper card for use.`;
       }
       if (!blockedComfyPicks.length) {
-        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). See the helper card for use.`;
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified).${cautions(readyComfyPicks)} See the helper card for use.`;
       }
       const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
       const reasons = blockedComfyPicks.map(h => `${h.label} (${h.minComfyuiReason})`).join('; ');
       if (readyComfyPicks.length) {
-        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}) to also offer ${reasons}. See the helper card for use.`;
+        return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}) to also offer ${reasons}.${cautions(hardwareComfyPicks)} See the helper card for use.`;
       }
-      return `${title}: ${list(hardwareComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}. See the helper card for use.`;
+      return `${title}: ${list(hardwareComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${cautions(hardwareComfyPicks)} See the helper card for use.`;
     }
     if (task === 'upscaling' && stablePicks.length) {
-      return `${title}: ${list(stablePicks.map(h => `${h.label} (${helperBuildNames[h.buildBackend]} build)`))} with stable-diffusion.cpp (fit heuristic, unverified). See the helper card for use.`;
+      return `${title}: ${list(stablePicks.map(h => `${h.label} (${helperBuildNames[h.buildBackend]} build)`))} with stable-diffusion.cpp (fit heuristic, unverified).${cautions(stablePicks)} See the helper card for use.`;
     }
     if (task === 'upscaling' && sheet && !comfyFound && sheet.os.family === 'macos') {
       return 'Upscaling: not offered here on Mac; the documentation reports SeedVR2 testing on Vulkan, not Metal. See the helper card for details.';
@@ -791,7 +792,7 @@ export function renderStackPage(stack) {
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
       const floor = h.minComfyui ? ` Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.` : '';
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
     }
     out.push('');
   }

@@ -25,15 +25,16 @@ const MOSS_LABEL = 'Another model for images: MOSS Image, untested';
 const QWEN_LABEL = 'Non-commercial alternative for images: Qwen-Image 2.1, untested';
 const MFLUX_LABEL = 'Faster option on Apple silicon (heuristic)';
 const HUB = '2.4.0';
+const KANDINSKY_CAUTION = 'it invents detail it cannot know (in the pilot a small face came back as a different face), so use it to make pictures look sharp, not to recover what was really there; photos were not tested';
 
-// The shipped stack offers Kandinsky ImageSR as a candidate after its pilot (Plan 053, 2026-12-10); the floor, update-step and
-// ordering cases still run on a copy of the stack with the helper forced to a candidate, which no longer changes the shipped data.
+// The shipped stack offers Kandinsky ImageSR as a candidate after its pilot (Plan 053, 2026-12-10). This copy overrides both the
+// status (candidate, no hold reason) and minCudaGiB (to 8), so the mechanism cases test the version floor and the update step on
+// 8 GB sheets; the shipped-stack cases at the end of the file do not use it.
 function withKandinskyCandidate(stack) {
   const helper = stack.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot');
   helper.status = 'candidate';
   delete helper.holdReason;
-  // The cases that use this copy test the version floor and the update step on 8 GB sheets, so the copy keeps the old 8 GB card
-  // floor; the shipped 12 GB floor is pinned by the two shipped-stack cases at the end of the file.
+  // The shipped 12 GB floor is pinned by the two shipped-stack cases at the end of the file.
   helper.minCudaGiB = 8;
   return stack;
 }
@@ -1069,6 +1070,8 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
   assert.equal(found.code, 0, found.err);
   assert.match(found.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
   assert.doesNotMatch(found.out, /update ComfyUI/);
+  assert.equal(helper.caution, KANDINSKY_CAUTION);
+  assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. See the helper card for use\./);
 
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.100.0' };
   const newer = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-newer.json', sheet)], deps);
@@ -1088,6 +1091,7 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
   assert.equal(old.code, 0, old.err);
   assert.match(old.out, /Upscaling: SeedVR2 7B FP8 with ComfyUI/);
   assert.doesNotMatch(old.out, /Upscaling:[^.]*Kandinsky/);
+  assert.match(old.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail/);
   assert.match(old.out, /Step: update ComfyUI \(found version 0\.46\.0\) to also offer Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
 
   sheet.comfyui = { status: 'found', via: 'folder', version: null };
@@ -1098,7 +1102,7 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
 
   const page = triage.renderStackPage(readJson(IMAGE));
   const line = page.split('\n').find(l => l.includes('Kandinsky ImageSR 2.0 INT8 ConvRot'));
-  assert.match(line, /ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\./);
+  assert.match(line, /ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\. Caution: it invents detail it cannot know/);
   assert.doesNotMatch(line, /Held:/);
 });
 
@@ -1115,8 +1119,16 @@ test('the shipped image stack does not offer Kandinsky ImageSR below its 12 GB f
     const res = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, `floor-${name}.json`, sheet)], deps);
     assert.equal(res.code, 0, res.err);
     assert.doesNotMatch(res.out, /Kandinsky/, name);
+    assert.doesNotMatch(res.out, /invents detail/, name);
     assert.match(res.out, /Upscaling: SeedVR2/, name);
   }
+  // The install path on the 8 GiB sheet does not list Kandinsky either.
+  const installBase = structuredClone(base);
+  installBase.comfyui = { status: 'not found', via: null, version: null };
+  const install8 = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install', '--sheet', writeJson(dir, 'floor-install-nvidia-8.json', installBase)], deps);
+  assert.equal(install8.code, 0, install8.err);
+  assert.match(install8.out, /Upscaling: SeedVR2/);
+  assert.doesNotMatch(install8.out, /Kandinsky|invents detail/);
   const twelve = readJson(sheetPath('nvidia-12'));
   twelve.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
   const res12 = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'floor-nvidia-12.json', twelve)], deps);
