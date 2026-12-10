@@ -247,6 +247,24 @@ test('S4. the card floor is 16 GiB of ours: 8 and 12 GB cards do not get H3, a 1
   assert.deepEqual(buildFor('nvidia-16').alt.picks.map(p => p.verdict), ['fits-offload']);
 });
 
+test('B1. option (b), the user\'s view: an 8 GB and a 12 GB card with 64 GiB of RAM see the H3 alternative, unverified on their class; with 32 GiB they do not; the pick and the mark are unchanged', () => {
+  for (const [name, machineClass] of [['nvidia-8', 'nvidia-8gb'], ['nvidia-12', 'nvidia-12gb']]) {
+    const { card, alt, result } = buildFor(name, { memoryGiB: 64, region: 'no', us: 'no' });
+    assert.ok(alt, `${name}: the H3 alternative is shown with 64 GiB`);
+    assert.deepEqual([alt.picks[0].entry, alt.picks[0].verdict, alt.picks[0].clip], [shippedId, 'fits-offload', '864x480, about 5 s'], name);
+    assert.ok(card.description.includes('Another model for video: MiniMax H3, one pilot on a 16 GB card.'), `${name}: the label`);
+    assert.ok(card.description.includes('simulated only'), `${name}: labelled simulated`);
+    assert.ok(card.description.includes(`unverified on ${machineClass}`), `${name}: unverified on ${machineClass}`);
+    const without = buildFor(name, { memoryGiB: 64, region: 'no', us: 'no', stack: withoutH3(readJson(video)) });
+    assert.deepEqual(card.picks, without.card.picks, `${name}: the picks are unchanged`);
+    assert.deepEqual(result.options.map(o => [o.letter, o.recommended]), without.result.options.map(o => [o.letter, o.recommended]), `${name}: the mark is unchanged`);
+    const small = buildFor(name, { memoryGiB: 32, region: 'no', us: 'no' });
+    assert.equal(small.alt, undefined, `${name}: no alternative with 32 GiB`);
+    assert.ok(!/MiniMax/.test(small.card.description), `${name}: no MiniMax in the description with 32 GiB`);
+    assert.ok(!small.card.notes.some(n => /MiniMax/.test(n)), `${name}: no MiniMax in the notes with 32 GiB`);
+  }
+});
+
 test('S5. the system memory rule counts all five files: 47.06 GiB, so a 16 GB card with 32 GB gets no H3 and with 64 GB gets it', () => {
   assert.equal(Math.round((TOTAL_BYTES / GIB * 1.1 + 4) * 100) / 100, 47.06);
   const stack = readJson(video);
