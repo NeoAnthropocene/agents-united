@@ -266,6 +266,7 @@ function validateHelpers(helpers, bad) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
     }
     validateMinComfyui(helper, helper.lane === 'comfyui', `helper ${helper.label}`, bad);
+    if (helper.caution !== undefined && !isText(helper.caution)) bad(`helper ${helper.label}: caution must be a non-empty text`);
     if (helper.status !== 'held' && !HEX40.test(helper.revision)) bad(`helper ${helper.label}: revision must be a 40-character hexadecimal commit`);
     if ((helper.status !== 'held' && helper.files.length === 0) || helper.files.some(f =>
       !isObject(f) || !safeRelative(f.path) || isPickle(f.path) || !isCount(f.bytes)

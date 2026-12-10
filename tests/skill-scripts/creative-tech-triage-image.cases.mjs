@@ -25,13 +25,17 @@ const MOSS_LABEL = 'Another model for images: MOSS Image, untested';
 const QWEN_LABEL = 'Non-commercial alternative for images: Qwen-Image 2.1, untested';
 const MFLUX_LABEL = 'Faster option on Apple silicon (heuristic)';
 const HUB = '2.4.0';
+const KANDINSKY_CAUTION = 'it invents detail it cannot know (in the pilot a small face came back as a different face), so use it to make pictures look sharp, not to recover what was really there; photos were not tested. It runs only through the maker\'s custom node, and its install runs pip in ComfyUI\'s Python, which can change packages other nodes use; the Skill does not run that install (see the helper card)';
 
-// The shipped stack holds Kandinsky ImageSR until its pilot; the floor, update-step and ordering mechanism is still
-// exercised on a copy of the stack where that helper is a candidate again.
+// The shipped stack offers Kandinsky ImageSR as a candidate after its pilot (Plan 053, 2026-12-10). This copy overrides both the
+// status (candidate, no hold reason) and minCudaGiB (to 8), so the mechanism cases test the version floor and the update step on
+// 8 GB sheets; the shipped-stack cases at the end of the file do not use it.
 function withKandinskyCandidate(stack) {
   const helper = stack.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot');
   helper.status = 'candidate';
   delete helper.holdReason;
+  // The shipped 12 GB floor is pinned by the two shipped-stack cases at the end of the file.
+  helper.minCudaGiB = 8;
   return stack;
 }
 const candidateStackFile = dir => writeJson(dir, 'image-kandinsky-candidate.json', withKandinskyCandidate(readJson(IMAGE)));
@@ -711,7 +715,8 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
 
   const page = triage.renderStackPage(readJson(IMAGE));
   assert.match(page, /Real-ESRGAN-ncnn-vulkan[^\n]*stable-diffusion\.cpp[^\n]*Held:[^\n]*SHA-256/);
-  assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\. Held: held until one capped pilot/);
+  assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\./);
+  assert.doesNotMatch(page.split('\n').find(line => line.includes('Kandinsky ImageSR 2.0 INT8 ConvRot')), /Held:/);
   assert.match(page, /SeedVR2 7B FP16[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.28\.0 or newer\./);
   assert.match(page, /SeedVR2 3B INT8 ConvRot[^\n]*stable-diffusion\.cpp lane/);
   assert.match(page, /A found ComfyUI is used first \(with an update step when below a version floor or unreadable\); stable-diffusion\.cpp offers SeedVR2 only when ComfyUI is not found/);
@@ -1051,31 +1056,83 @@ test('the image stack page shows Qwen offerForCompany sentence and MOSS tokenize
   assert.match(page, /\| moss_image_sft_q8_0 \| q8_0 \| tokenizer \| OpenMOSS-Team\/MOSS-Image-SFT \| .* \| tokenizer\/tokenizer\.json \|/);
 });
 
-test('the shipped image stack holds Kandinsky ImageSR until its pilot', async t => {
+test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newer and not below it', async t => {
   const dir = useDir(t);
   const { deps } = makeDeps(dir);
-  const sheet = readJson(sheetPath('nvidia-8'));
+  const sheet = readJson(sheetPath('nvidia-12'));
+  const helper = readJson(IMAGE).helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot');
+  assert.equal(helper.status, 'candidate');
+  assert.equal('holdReason' in helper, false);
+  assert.equal(helper.minCudaGiB, 12);
+
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
-  const found = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'held-found.json', sheet)], deps);
+  const found = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-found.json', sheet)], deps);
   assert.equal(found.code, 0, found.err);
-  assert.match(found.out, /Upscaling: SeedVR2 3B INT8 ConvRot with ComfyUI/);
-  assert.doesNotMatch(found.out, /Upscaling:[^\n]*Kandinsky/);
-  assert.doesNotMatch(found.out, /update ComfyUI[^\n]*Kandinsky/);
+  assert.match(found.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+  assert.doesNotMatch(found.out, /update ComfyUI/);
+  assert.equal(helper.caution, KANDINSKY_CAUTION);
+  assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. It runs only through the maker's custom node, and its install runs pip in ComfyUI's Python, which can change packages other nodes use; the Skill does not run that install \(see the helper card\)\. See the helper card for use\./);
+  assert.ok(found.out.includes("runs only through the maker's custom node"));
+  assert.ok(found.out.includes('the Skill does not run that install'));
+
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.100.0' };
+  const newer = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-newer.json', sheet)], deps);
+  assert.equal(newer.code, 0, newer.err);
+  assert.match(newer.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
+  assert.doesNotMatch(newer.out, /update ComfyUI/);
 
   sheet.comfyui = { status: 'not found', via: null, version: null };
-  const install = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install', '--sheet', writeJson(dir, 'held-install.json', sheet)], deps);
+  const install = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install', '--sheet', writeJson(dir, 'offered-install.json', sheet)], deps);
   assert.equal(install.code, 0, install.err);
-  assert.match(install.out, /SeedVR2 3B INT8 ConvRot/);
-  assert.doesNotMatch(install.out, /Kandinsky/);
+  assert.match(install.out, /SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
 
-  for (const [name, version] of [['old', '0.46.0'], ['unreadable', null]]) {
-    sheet.comfyui = { status: 'found', via: 'folder', version };
-    const held = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, `held-${name}.json`, sheet)], deps);
-    assert.equal(held.code, 0, held.err);
-    assert.doesNotMatch(held.out, /Kandinsky/);
-    assert.doesNotMatch(held.out, /Comfy Kitchen/);
-  }
+  // Below the floor the helper is not offered and the update step names it. An unreadable version still lists the helper,
+  // and the update step names it as well (the same rule the candidate-copy cases above pin).
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.46.0' };
+  const old = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-old.json', sheet)], deps);
+  assert.equal(old.code, 0, old.err);
+  assert.match(old.out, /Upscaling: SeedVR2 7B FP8 with ComfyUI/);
+  assert.doesNotMatch(old.out, /Upscaling:[^.]*Kandinsky/);
+  assert.match(old.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail/);
+  assert.match(old.out, /Step: update ComfyUI \(found version 0\.46\.0\) to also offer Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
+
+  sheet.comfyui = { status: 'found', via: 'folder', version: null };
+  const unreadable = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-unreadable.json', sheet)], deps);
+  assert.equal(unreadable.code, 0, unreadable.err);
+  assert.match(unreadable.out, /Upscaling:[^\n]*Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+  assert.match(unreadable.out, /Step: update ComfyUI \(installed version could not be read\):[^\n]*Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
 
   const page = triage.renderStackPage(readJson(IMAGE));
-  assert.match(page, /Kandinsky ImageSR 2\.0 INT8 ConvRot[^\n]*Held:[^\n]*pilot[^\n]*16 GB/);
+  const line = page.split('\n').find(l => l.includes('Kandinsky ImageSR 2.0 INT8 ConvRot'));
+  assert.match(line, /ComfyUI lane\. Floor: ComfyUI version 0\.47\.0 or newer\. Caution: it invents detail it cannot know/);
+  assert.doesNotMatch(line, /Held:/);
+});
+
+test('the shipped image stack does not offer Kandinsky ImageSR below its 12 GB floor, even at ComfyUI 0.47.0', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  // The floor is the maintainer's ruling of 2026-12-10, not a measurement on a 12 GB card.
+  assert.equal(readJson(IMAGE).helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot').minCudaGiB, 12);
+  const base = readJson(sheetPath('nvidia-8'));
+  const eleven = structuredClone(base);
+  eleven.gpus[0].vramGiB = 11;
+  for (const [name, sheet] of [['nvidia-8', base], ['eleven-gb', eleven]]) {
+    sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+    const res = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, `floor-${name}.json`, sheet)], deps);
+    assert.equal(res.code, 0, res.err);
+    assert.doesNotMatch(res.out, /Kandinsky/, name);
+    assert.doesNotMatch(res.out, /invents detail/, name);
+    assert.match(res.out, /Upscaling: SeedVR2/, name);
+  }
+  // The install path on the 8 GiB sheet does not list Kandinsky either.
+  const installBase = structuredClone(base);
+  installBase.comfyui = { status: 'not found', via: null, version: null };
+  const install8 = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install', '--sheet', writeJson(dir, 'floor-install-nvidia-8.json', installBase)], deps);
+  assert.equal(install8.code, 0, install8.err);
+  assert.match(install8.out, /Upscaling: SeedVR2/);
+  assert.doesNotMatch(install8.out, /Kandinsky|invents detail/);
+  const twelve = readJson(sheetPath('nvidia-12'));
+  twelve.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+  const res12 = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'floor-nvidia-12.json', twelve)], deps);
+  assert.match(res12.out, /Upscaling:[^\n]*Kandinsky ImageSR 2\.0 INT8 ConvRot/);
 });
