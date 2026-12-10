@@ -164,14 +164,16 @@ test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, fi
   assert.equal(e.runtime, 'comfyui');
   assert.equal(e.fit, 'comfy-offload');
   assert.equal(e.untested, true);
+  assert.equal(e.status, 'candidate');
   assert.equal(e.markedWhileUntested, undefined);
-  assert.match(e.fitNote, /^Not yet tested by us/);
+  assert.match(e.fitNote, /^Run by us once at each of two sizes on one machine/);
+  assert.match(e.fitNote, /Not tested on any other card, with less system memory, or for image to video/);
   assert.equal(e.needsSignIn, false);
   assert.deepEqual(e.pilots, []);
   assert.equal(e.fitHeuristic.minimumVramGiB, 16);
   assert.equal(e.fitHeuristic.recommendedVramGiB, 24);
   assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced/);
-  assert.equal(e.fitHeuristic.recommendedNote, 'Ours, not sourced. To be revisited after a pilot.');
+  assert.equal(e.fitHeuristic.recommendedNote, 'Ours, not sourced. To be revisited: one run at each size fitted on a 16 GB card (Log 2026-12-10), which is not yet enough to lower it.');
   assert.deepEqual(e.jobs.map(j => [j.clip, j.frames, j.fps, j.frameRule, j.activationGiB]), [['864x480, about 5 s', 124, 24, '17n+5', 3], ['1344x768, about 5 s', 124, 24, '17n+5', 5]]);
   const files = e.packages[0].files;
   assert.deepEqual(files.map(f => f.slot), ['diffusion_model', 'text_encoder', 'vae', 'audio_vae', 'lora']);
@@ -202,7 +204,7 @@ test('S2. hidden for projects made in the EU, the UK, Korea and the USA, with no
   const { card, alt } = buildFor('nvidia-24');
   assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '864x480, about 5 s', 124, 24]]);
   assert.match(card.description, /Another model for video: MiniMax H3, untested\./);
-  assert.match(card.description, /not yet tested by us on any card/);
+  assert.match(card.description, /run by us once at each of two sizes on one machine/);
 });
 
 test('S3. D33: with ComfyUI found and region answers no, the default pick and the mark are what they are without the H3 entry (24 GB and 16 GB cards)', async t => {
