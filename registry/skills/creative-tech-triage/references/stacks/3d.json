@@ -7750,7 +7750,7 @@
       "runtime": "python-tier",
       "status": "candidate",
       "untested": true,
-      "fitNote": "This environment differs from the makers' in six stated ways, each changed by us, untested: omegaconf 2.3.0 to 2.4.0 (the maker's pin needs a source-only antlr4 runtime); BiRefNet's huggingface-hub floor (above 0.25) not applied, so the locks pair huggingface-hub 0.17.3 with transformers 4.35.0; gradio left out (a demo-only requirement); accelerate left out (it needs a newer huggingface-hub and BiRefNet's code never imports it); opencv-python left out (rembg brings opencv-python-headless); onnxruntime added (the processor package, so that rembg imports). Every fit figure is a heuristic until a pilot.",
+      "fitNote": "This environment differs from the makers' in six stated ways, each changed by us, untested: omegaconf 2.3.0 to 2.4.0 (the maker's pin needs a source-only antlr4 runtime); BiRefNet's huggingface-hub floor (above 0.25) not applied, so the locks pair huggingface-hub 0.17.3 with transformers 4.35.0; gradio left out (a demo-only requirement); accelerate left out (it needs a newer huggingface-hub and BiRefNet's code never imports it); opencv-python left out (rembg brings opencv-python-headless); onnxruntime added (the processor package, so that rembg imports). Every fit figure is a heuristic until a pilot. Through the Skill at the default mesh grid (256), one run with the Skill's own background removal held 8.6 GiB above idle on a 16 GB card, and one run of a PNG with the background already removed held 5.7 GiB (Windows 11, the cu126 lock); a separate hand run of the first picture under an 8 GB limit simulated on that card finished with the whole card at 8,380 MiB, 188 MiB over 8 GiB (not a real 8 GB card). See references/3d.md.",
       "maker": "stabilityai/TripoSR",
       "makerGated": false,
       "needsSignIn": false,
@@ -18039,6 +18039,13 @@
           "cpu": 1500000000
         }
       },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-10",
+          "evidence": "Plan 053 Log, entry 2026-12-06 to 2026-12-10 (TripoSR pilot): one machine with a 16 GB NVIDIA card, Windows 11, the windows-x86_64-cu126 lock; a new setup, then the Skill's own path at grid 256, two runs on 2026-12-10: one PNG with the background already removed (+5,813 MiB above idle, 49.9 s) and one JPEG through the Skill's cut-out (+8,845 MiB above idle, 28.5 s); no quality mark; other cards, a real 8 GB card, Linux, the cu130 lock and the processor path not run"
+        }
+      ],
       "evidence": {
         "status": "candidate"
       },

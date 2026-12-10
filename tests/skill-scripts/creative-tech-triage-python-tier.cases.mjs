@@ -2748,6 +2748,12 @@ test('TripoSR runner resolves its config as the maker loader does, names only a 
   assert.match(triposr, /from tsr\.utils import resize_foreground\n/);
 });
 
+test("TripoSR runner extracts its mesh on a 256 grid, not 64", () => {
+  const { triposr } = convert.PYTHON_RUNNERS;
+  assert.ok(triposr.includes('model.extract_mesh(scene, True, resolution=256)[0].export(output)'));
+  assert.doesNotMatch(triposr, /resolution=64/);
+});
+
 // ------------------------------------------------------------------------------------------------ Plan 053: the wheel store
 // Setup downloads the locked wheels itself (a no-progress rule, a kept store for a retry), then installs offline from the store.
 
@@ -4058,4 +4064,20 @@ test('processor architecture 5: the digest differs when the value differs, and a
   const digest = c => convert.setupDigest(entry, 'cuda', [], hash, 'mesh', 'windows-x86_64-cu126', { dir: 'C:\\CUDA\\v12.9', version: '12.9.1' }, null, c);
   assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: 'ARM64' }));
   assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: undefined }));
+});
+
+test('TripoSR keeps untested true and carries one pilot record for the nvidia-16gb class (maintainer ruling of 2026-12-10)', () => {
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposr');
+  assert.equal(entry.untested, true);
+  assert.equal(Array.isArray(entry.pilots), true);
+  assert.equal(entry.pilots.length, 1);
+  const [pilot] = entry.pilots;
+  assert.equal(pilot.machineClass, 'nvidia-16gb');
+  assert.equal(pilot.on, '2026-12-10');
+  assert.equal(lib.isValidDate(pilot.on), true);
+  assert.equal(lib.isText(pilot.evidence), true);
+  assert.match(pilot.evidence, /^Plan 053 Log, entry 2026-12-06 to 2026-12-10 \(TripoSR pilot\)/);
+  assert.match(pilot.evidence, /no quality mark/);
+  assert.doesNotMatch(pilot.evidence, /8 GB card (was|were) run|8 GB card verified/);
+  assert.deepEqual(lib.validateStack(readJson(catalogue)), []);
 });

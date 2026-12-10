@@ -1441,7 +1441,7 @@ foreground = cutout()
 rgba = np.asarray(resize_foreground(foreground, 0.85)).astype(np.float32) / 255.0
 rgb = rgba[:, :, :3] * rgba[:, :, 3:] + (1 - rgba[:, :, 3:]) * 0.5
 scene = model([Image.fromarray((rgb * 255).astype(np.uint8))], device=device)
-model.extract_mesh(scene, True, resolution=64)[0].export(output)
+model.extract_mesh(scene, True, resolution=256)[0].export(output)
 `,
   triposg: runnerImports + `
 from triposg.pipelines.pipeline_triposg import TripoSGPipeline
