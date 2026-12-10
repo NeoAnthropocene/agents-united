@@ -1436,7 +1436,7 @@ model = TSR(cfg)
 model.load_state_dict(weights)
 model.to(device).eval()
 model.renderer.set_chunk_size(8192)
-cutout_untested = "TripoSR: the BiRefNet cut-out is untested in this environment and failed. A PNG with usable transparency (some pixels see-through, some solid) works without it."
+cutout_untested = "TripoSR: the BiRefNet cut-out failed. It has run on one machine (Windows, a 16 GB NVIDIA card, the cu126 lock), not on every setup. A PNG with usable transparency (some pixels see-through, some solid) works without it."
 foreground = cutout()
 rgba = np.asarray(resize_foreground(foreground, 0.85)).astype(np.float32) / 255.0
 rgb = rgba[:, :, :3] * rgba[:, :, 3:] + (1 - rgba[:, :, 3:]) * 0.5
