@@ -7806,7 +7806,8 @@
         "memory": {
           "cudaGiB": 6,
           "source": "https://github.com/VAST-AI-Research/TripoSR/blob/107cefdc244c39106fa830359024f6a2f1c78871/README.md",
-          "claim": "The default options takes about 6GB VRAM for a single image input."
+          "claim": "The default options takes about 6GB VRAM for a single image input.",
+          "measured": "Our own figures, measured once each on 2026-12-10 on a 16 GB NVIDIA card, by hand runs outside the Skill with the Skill's runner text (grid changed to 256); the maker's claim above is the maker's, not ours. With the Skill's own background removal (BiRefNet), at grid 256, under a simulated 8 GB limit (a 16 GB card, PyTorch's memory only, set with torch.cuda.set_per_process_memory_fraction; no out-of-memory error), the process ran within 6,468 MiB (its own counter peaked at 6,402 MiB). The whole card was briefly at 8,380 MiB, with 1,848 MiB of desktop use. So it is at the edge of an 8 GB card with a desktop on it. It was not run on a real 8 GB card. Without a limit the same run held 8.6 GiB (8,845 MiB) above idle; the capped run shows the run can finish with less. A pre-cut picture (usable transparency, no background removal) held 4.2 GiB (4,341 MiB) above idle at grid 256 without a limit. The raw records are in a pilot folder outside the repository."
         },
         "code": {
           "repo": "VAST-AI-Research/TripoSR",

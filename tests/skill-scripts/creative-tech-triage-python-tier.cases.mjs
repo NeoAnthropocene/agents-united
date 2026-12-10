@@ -2748,6 +2748,12 @@ test('TripoSR runner resolves its config as the maker loader does, names only a 
   assert.match(triposr, /from tsr\.utils import resize_foreground\n/);
 });
 
+test("TripoSR runner extracts its mesh on a 256 grid, not 64", () => {
+  const { triposr } = convert.PYTHON_RUNNERS;
+  assert.ok(triposr.includes('model.extract_mesh(scene, True, resolution=256)[0].export(output)'));
+  assert.doesNotMatch(triposr, /resolution=64/);
+});
+
 // ------------------------------------------------------------------------------------------------ Plan 053: the wheel store
 // Setup downloads the locked wheels itself (a no-progress rule, a kept store for a retry), then installs offline from the store.
 
