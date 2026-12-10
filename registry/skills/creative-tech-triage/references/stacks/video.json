@@ -1699,7 +1699,7 @@
       ],
       "runtime": "comfyui",
       "route": "minimax-h3",
-      "alternative": "Another model for video: MiniMax H3, untested",
+      "alternative": "Another model for video: MiniMax H3, one pilot on a 16 GB card",
       "maker": "MiniMaxAI/MiniMax-H3",
       "status": "candidate",
       "needsSignIn": false,
@@ -1820,7 +1820,13 @@
           "us"
         ]
       },
-      "pilots": [],
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-10",
+          "evidence": "Plan 053 Log, entry 2026-12-10 (MiniMax H3 in ComfyUI): three runs on one machine on 2026-12-07 and 2026-12-10, 864x480 and 1344x768 at 20 steps and 1344x768 with the 8-step turbo LoRA; a 16 GB NVIDIA card with 96 GiB (about 103 GB) of system memory; less system memory is not tested"
+        }
+      ],
       "evidence": {
         "status": "sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-06; not downloaded. The optional LoRA is pinned from the Comfy-Org copy; its SHA-256 equals lightx2v/Minimax-h3-Turbo at ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e, the LoRA's maker; the five files were later downloaded for the runs of 2026-12-07 and 2026-12-10 and each hash-checked equal to these pins (Plan 053 Log, 2026-12-10)",
         "source": "https://huggingface.co/api/models/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a?recursive=true",

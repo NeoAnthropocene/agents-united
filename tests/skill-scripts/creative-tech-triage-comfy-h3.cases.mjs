@@ -146,7 +146,7 @@ const shippedId = 'video.a.minimax-h3.comfy';
 const shippedEntry = stack => stack.entries.find(e => e.id === shippedId);
 const TOTAL_BYTES = 20970379616 + 15687142551 + 2811065184 + 605254808 + 1956193000;
 const T2V = ['text-to-video'];
-const ALT = 'Another model for video: MiniMax H3, untested';
+const ALT = 'Another model for video: MiniMax H3, one pilot on a 16 GB card';
 const withoutH3 = stack => ({ ...stack, entries: stack.entries.filter(e => e.id !== shippedId) });
 const buildFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', needs = T2V, stack = readJson(video), comfyui = { status: 'found', via: 'folder', version: '0.47.0' } } = {}) => {
   const sheet = readJson(sheetPath(sheetName));
@@ -169,7 +169,7 @@ test('S1. the shipped entry: untested without a mark, a 16 GiB floor of ours, fi
   assert.match(e.fitNote, /^Run by us once at each of two sizes on one machine/);
   assert.match(e.fitNote, /Not tested on any other card, with less system memory, or for image to video/);
   assert.equal(e.needsSignIn, false);
-  assert.deepEqual(e.pilots, []);
+  assert.deepEqual(e.pilots, [{ machineClass: 'nvidia-16gb', on: '2026-12-10', evidence: 'Plan 053 Log, entry 2026-12-10 (MiniMax H3 in ComfyUI): three runs on one machine on 2026-12-07 and 2026-12-10, 864x480 and 1344x768 at 20 steps and 1344x768 with the 8-step turbo LoRA; a 16 GB NVIDIA card with 96 GiB (about 103 GB) of system memory; less system memory is not tested' }]);
   assert.equal(e.fitHeuristic.minimumVramGiB, 16);
   assert.equal(e.fitHeuristic.recommendedVramGiB, 24);
   assert.match(e.fitHeuristic.minimumNote, /^Ours, not sourced/);
@@ -203,7 +203,7 @@ test('S2. hidden for projects made in the EU, the UK, Korea and the USA, with no
   }
   const { card, alt } = buildFor('nvidia-24');
   assert.deepEqual(alt.picks.map(p => [p.entry, p.clip, p.frames, p.fps]), [[shippedId, '864x480, about 5 s', 124, 24]]);
-  assert.match(card.description, /Another model for video: MiniMax H3, untested\./);
+  assert.match(card.description, /Another model for video: MiniMax H3, one pilot on a 16 GB card\./);
   assert.match(card.description, /run by us once at each of two sizes on one machine/);
 });
 
@@ -532,7 +532,7 @@ test('U11. two H3 entries with distinct routes split the needs: USA no shows bot
   assert.equal(noAnswer.askUs, true);
   const answeredNo = buildOptions({ sheet, stack, needs, use: 'company', regionEuUkKr: 'no', regionUs: 'no' });
   assert.equal(answeredNo.askUs, false);
-  assert.match(answeredNo.options[0].description, /MiniMax H3, untested/);
+  assert.match(answeredNo.options[0].description, /MiniMax H3, one pilot on a 16 GB card/);
   assert.ok(answeredNo.options[0].description.includes('MiniMax H3 (base, INT8 ConvRot)'));
 });
 
@@ -560,4 +560,25 @@ test('U12. a label that mixes H3 with a non-static entry that excludes the USA: 
   const unknown = build('unknown');
   assert.equal(unknown.askUs, false);
   assert.ok(!renderOptions(unknown).includes(ASK_LINE));
+});
+
+test('P1. the 16 GB pilot record: a 16 GB machine loses "unverified on nvidia-16gb" on the H3 alternative, a 24 GB machine keeps "unverified on nvidia-24gb", the fit note still shows and the mark is unchanged', () => {
+  const noPilots = readJson(video);
+  shippedEntry(noPilots).pilots = [];
+  const altPart = card => {
+    const i = card.description.indexOf(ALT);
+    assert.ok(i >= 0, 'the alternative label is in the description');
+    const rest = card.description.slice(i + ALT.length);
+    const ends = card.alternatives.map(x => x.label).filter(l => l !== ALT).map(l => rest.indexOf(l)).filter(k => k >= 0);
+    return ends.length ? rest.slice(0, Math.min(...ends)) : rest;
+  };
+  for (const [name, machineClass, gone] of [['nvidia-16', 'nvidia-16gb', true], ['nvidia-24', 'nvidia-24gb', false]]) {
+    const withPilot = buildFor(name);
+    const emptied = buildFor(name, { stack: noPilots });
+    const text = altPart(withPilot.card);
+    assert.equal(text.includes(`unverified on ${machineClass}`), !gone, `${name}: unverified on ${machineClass}`);
+    assert.ok(altPart(emptied.card).includes(`unverified on ${machineClass}`), `${name}: without the pilot the mark is there`);
+    assert.match(text, /run by us once at each of two sizes on one machine/, name);
+    assert.equal(withPilot.result.options.find(o => o.recommended).letter, emptied.result.options.find(o => o.recommended).letter, `${name}: the recommended letter is unchanged`);
+  }
 });

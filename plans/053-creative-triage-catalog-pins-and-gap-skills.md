@@ -1015,7 +1015,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks (tip `163a8a96`; only this Log text and the Status line changed after it, and `tests/docs-links-and-plans-index.test.ts` passed again on the final tip):** the `creative-tech-triage` case files with `node --test --test-timeout=30000`, 1093 tests, all passed on Windows (Node 24.18.0) and in WSL (Node 22.14.0); `tests/skill-layout.test.ts`, `tests/creative-tech-triage.test.ts` and `tests/docs-links-and-plans-index.test.ts`, 89 passed on Windows; `npm run typecheck` exited 0. No full suite was run locally; CI runs it.
   - **The maintainer's ruling (2026-12-07):** A14B and the 1.3B model keep the Wan page's flags, marked unverified ("Yes, leave them"). A test of those two models is a follow-up.
 
-- **2026-12-10. MiniMax H3 in ComfyUI: one run at each size and one with the turbo LoRA (Team PIH3).** Base: `dev` at `20ee38b0` (#340). Records the H3 runs on one machine and updates the entry's text. `untested`, the alternative label and the five `candidate` pins stay as they are.
+- **2026-12-10. MiniMax H3 in ComfyUI: one run at each size and one with the turbo LoRA (Team PIH3).** Base: `dev` at `20ee38b0` (#340). Records the H3 runs on one machine and updates the entry's text. The five pins stay `candidate`; the last commit adds the entry's pilot record (below).
   - **Go-aheads:**
     - The runs of 2026-12-07 (864x480 and 1344x768, the LoRA off) were the orchestrator's decisions under the maintainer's delegation of 2026-12-07.
     - The LoRA run of 2026-12-10 was the maintainer's ("Turbo only", 2026-12-10): no second ComfyUI copy, no pi-H3 adapter and no custom node pack.
@@ -1047,10 +1047,11 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - Loudness: A -34.2 LUFS, A2 -13.6 LUFS, A3 -12.1 LUFS.
   - **What changed:**
     - In `references/stacks/video.json`, the H3 entry's `fitNote`, `minimumNote` and `recommendedNote` now give these runs and what they do not cover. `stacks/video.md` was regenerated with the Skill's `page` command.
-    - `references/video.md`: the H3 Status bullet says "run by us once at each size, on one machine; not a pilot record", and a new "Runs" bullet gives the figures, the defects and what was not tested. The Fit and LoRA bullets cite the runs.
+    - `references/video.md`: the H3 Status bullet says "run by us once at each size, on one machine; not a pilot record" (the last commit replaces that bullet, below), and a new "Runs" bullet gives the figures, the defects and what was not tested. The Fit and LoRA bullets cite the runs.
     - The Status line and "Start here" in this plan.
     - The H3 case file's wording checks follow the new text.
-    - The 16 and 24 GiB figures, the memory rule, `untested`, `pilots` and the pins are unchanged.
+    - The 16 and 24 GiB figures, the memory rule, `untested` and the pins are unchanged.
+    - **The pilot record (the last commit, droppable; the orchestrator's proposal of 2026-12-10, not yet ruled on by the maintainer, who keeps or drops it in this pull request):** `pilots` names `nvidia-16gb` on 2026-12-10, with the evidence above; it is the first entry on `dev` to fill `pilots`. The alternative label reads "Another model for video: MiniMax H3, one pilot on a 16 GB card". The H3 Status bullet in `references/video.md` becomes "one pilot on a 16 GB card" and says why `untested` stays. `untested: true` stays because it is the switch that shows the fit note with the figures and limits. Effect: a 16 GB machine no longer sees "unverified on nvidia-16gb" on the H3 card; a 24 GB machine still sees "unverified on nvidia-24gb"; no mark changes, since H3 is never the pick (D33). The class covers every 16 GB card whatever its system memory; the pilot machine had 96 GiB (about 103 GB), and less is not tested.
   - **What the runs do not show:**
     - any other card, or one below 16 GB;
     - less system memory (the rule asks for 47.06 GiB);
