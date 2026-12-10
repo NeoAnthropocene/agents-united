@@ -1474,7 +1474,7 @@ mesh.export(output)
 `,
 });
 
-export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null, cmakeBuild = null) {
+export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null, cmakeBuild = null, buildArch = null) {
   return sha256Text(canonical({
     id: entry.id, maker: entry.maker, makers: entry.makers, packages: entry.packages, python: entry.python,
     device, lockId, buildPath,
@@ -1488,6 +1488,8 @@ export function setupDigest(entry, device, toolchain, runnerHash, packageId = en
     toolchain, runnerHash, packageId,
     // only when set (Windows with a CUDA toolkit): every other digest stays as it was
     ...(cmakeBuild ? { cmakeBuild } : {}),
+    // a Windows CUDA build that uses no CMake generator: the machine architecture passed to it; never set with cmakeBuild, so a cmake build's digest is as before
+    ...(!cmakeBuild && buildArch ? { processorArchitecture: buildArch } : {}),
   }));
 }
 
@@ -1509,6 +1511,26 @@ const ARCHITECTURES = { amd64: 'AMD64', arm64: 'ARM64', x86: 'x86' };
 // ours: the compiler target each lock architecture needs, in CMake's platform spelling.
 const LOCK_TARGETS = { x86_64: 'x64', arm64: 'ARM64' };
 /**
+ * The target and host of the bound Visual Studio compiler, read from <instance>\VC\Tools\MSVC\<version>\bin\Host<host>\<target>\cl.exe,
+ * for every Windows build with a bound CUDA toolkit: the target must be the one the picked lock needs and the host x64 or x86.
+ * `cmake` only chooses the wording of the messages (the CMake build says what it could not derive). Returns
+ * { instance, version, host, target } (target in CMake's platform spelling, host lower case) or { error }.
+ */
+export function msvcCompiler(compilerPath, lockArch, cmake = false) {
+  const m = VS_COMPILER.exec(String(compilerPath ?? '').replace(/\//g, '\\'));
+  if (!m) return { error: 'the compiler path is not <Visual Studio folder>\\VC\\Tools\\MSVC\\<version>\\bin\\Host<host>\\<target>\\cl.exe, so ' + (cmake ? 'the CMake generator, instance and toolset cannot be derived' : 'its target and host cannot be read') };
+  const [, instance, version, hostRaw, targetRaw] = m;
+  const target = { x64: 'x64', arm64: 'ARM64' }[targetRaw.toLowerCase()];
+  if (!target) return { error: 'the compiler target "' + cleanLabel(targetRaw) + '" is not x64 or arm64, so ' + (cmake ? 'the CMake platform cannot be derived' : 'it cannot be checked against the lock') };
+  const want = LOCK_TARGETS[lockArch];
+  if (!want) return { error: 'the lock architecture "' + cleanLabel(String(lockArch)) + '" has no known compiler target' };
+  if (target !== want) return { error: 'the compiler target is ' + target + ', but the picked lock needs ' + want + (cmake ? ', so the CMake platform cannot be derived' : '') };
+  const host = hostRaw.toLowerCase();
+  if (!['x64', 'x86'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64 or x86, so ' + (cmake ? 'the CMake toolset cannot be derived' : 'the build cannot be told the machine architecture') };
+  return { instance, version, host, target };
+}
+
+/**
  * The CMake generator variables of a Windows build with a bound CUDA toolkit, all taken from the bound compiler path
  * <instance>\VC\Tools\MSVC\<version>\bin\Host<host>\<target>\cl.exe. Without them MSBuild takes the newest CUDA build customization
  * of Visual Studio and may use another compiler. `lockArch` is the architecture of the picked lock (x86_64 or arm64): the compiler
@@ -1517,7 +1539,7 @@ const LOCK_TARGETS = { x86_64: 'x64', arm64: 'ARM64' };
 export function cmakeGenerator(compilerPath, toolkitDir, lockArch) {
   const m = VS_COMPILER.exec(String(compilerPath ?? '').replace(/\//g, '\\'));
   if (!m) return { error: 'the compiler path is not <Visual Studio folder>\\VC\\Tools\\MSVC\\<version>\\bin\\Host<host>\\<target>\\cl.exe, so the CMake generator, instance and toolset cannot be derived' };
-  const [, instance, version, hostRaw, targetRaw] = m;
+  const [, instance, version] = m;
   if (/[,=]/.test(instance)) return { error: 'the Visual Studio folder holds a comma or an equals sign, which the CMake generator instance cannot carry' };
   const parts = instance.split('\\');
   const at = parts.map((x, i) => (x.toLowerCase() === 'microsoft visual studio' ? i : -1)).filter(i => i >= 0);
@@ -1526,13 +1548,9 @@ export function cmakeGenerator(compilerPath, toolkitDir, lockArch) {
   const generator = release !== undefined && Object.hasOwn(VS_GENERATORS, release) ? VS_GENERATORS[release] : null;
   if (!generator) return { error: 'the Visual Studio folder "' + cleanLabel(release ?? '') + '" is not 2017, 2019, 2022 or 18, so the CMake generator cannot be derived' };
   if (!/^\d+\.\d+\.\d+$/.test(version)) return { error: 'the compiler version "' + cleanLabel(version) + '" is not three numbers, so the CMake toolset cannot be derived' };
-  const target = { x64: 'x64', arm64: 'ARM64' }[targetRaw.toLowerCase()];
-  if (!target) return { error: 'the compiler target "' + cleanLabel(targetRaw) + '" is not x64 or arm64, so the CMake platform cannot be derived' };
-  const want = LOCK_TARGETS[lockArch];
-  if (!want) return { error: 'the lock architecture "' + cleanLabel(String(lockArch)) + '" has no known compiler target' };
-  if (target !== want) return { error: 'the compiler target is ' + target + ', but the picked lock needs ' + want + ', so the CMake platform cannot be derived' };
-  const host = hostRaw.toLowerCase();
-  if (!['x64', 'x86'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64 or x86, so the CMake toolset cannot be derived' };
+  const ms = msvcCompiler(compilerPath, lockArch, true);
+  if (ms.error) return { error: ms.error };
+  const { host, target } = ms;
   if (/[,=]/.test(String(toolkitDir))) return { error: 'the CUDA toolkit folder holds a comma or an equals sign, which the CMake toolset cannot carry' };
   return { generator, instance, platform: target, host, toolset: 'cuda=' + toolkitDir + ',version=' + version + ',host=' + host };
 }
@@ -1556,7 +1574,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
     const val = envLookup(deps.env, key, win);
     if (val !== undefined) buildEnv[key] = val;
   }
-  let boundToolkit = null, cmakeBuild = null;
+  let boundToolkit = null, cmakeBuild = null, buildArch = null;
   if (toolkit) {
     const nvccHash = await hashExecutable(deps, toolkit.nvcc);
     if (!nvccHash) return { error: 'could not read nvcc executable' };
@@ -1567,9 +1585,13 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
       // A CMake generator (and the check of it against the bound cmake) belongs to a build that runs CMake, which is a build whose
       // needs list cmake: the same rule resolvePythonTools uses to bind it. A setuptools / torch cpp_extension build (diso) does not
       // use a generator, so it gets only the toolkit variables and PROCESSOR_ARCHITECTURE, which vcvarsall-based MSVC setup reads.
-      let cm = null;
-      if (p.build.needs.includes('cmake')) {
-        const cl = bound.find(x => x.kind === 'compiler');
+      const cl = bound.find(x => x.kind === 'compiler');
+      let cm = null, ms;
+      if (!p.build.needs.includes('cmake')) {
+        // no generator, but the compiler must still target what the lock needs, and its host is compared with PROCESSOR_ARCHITECTURE below
+        ms = msvcCompiler(cl?.path, String(lockId).split('-')[1]);
+        if (ms.error) return { error: ms.error };
+      } else {
         cm = cmakeGenerator(cl?.path, toolkit.dir, String(lockId).split('-')[1]);
         if (cm.error) return { error: cm.error };
         // CMake falls back to its default generator when the name in CMAKE_GENERATOR is unknown, so the bound cmake must list it
@@ -1580,15 +1602,17 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
         try { if (ranOk(asked)) names = JSON.parse(asked.stdout).generators.map(g => g.name); } catch { /* unreadable */ }
         if (!Array.isArray(names)) return { error: 'the bound cmake could not be asked for its generators (cmake -E capabilities)' };
         if (!names.includes(cm.generator)) return { error: 'the bound cmake does not list the generator "' + cm.generator + '" (a newer cmake is needed)' };
+        ms = cm;
       }
       // Visual Studio's Microsoft.Cpp.ToolsetLocation.props turns a 64-bit tool request back into the 32-bit-hosted compiler unless
       // PROCESSOR_ARCHITECTURE says the machine is 64-bit; it is not in the allowed environment, so it is read and checked here.
-      const arch = ARCHITECTURES[String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) ?? '').toLowerCase()];
+      const archKey = String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) ?? '').toLowerCase();
+      const arch = Object.hasOwn(ARCHITECTURES, archKey) ? ARCHITECTURES[archKey] : undefined;
       if (envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true) === undefined) return { error: 'PROCESSOR_ARCHITECTURE is not set, so the Visual Studio build cannot be told the machine architecture' };
       if (!arch) return { error: 'PROCESSOR_ARCHITECTURE "' + cleanLabel(String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true))) + '" is not AMD64, ARM64 or x86' };
-      // the compiler host comes from the generator derivation, so it is compared only when there is one
-      if (cm && cm.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
+      if (ms.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
       buildEnv.PROCESSOR_ARCHITECTURE = arch;
+      if (!cm) buildArch = arch;
       if (cm) {
         cm.processorArchitecture = arch;
         Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
@@ -1597,7 +1621,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
     }
     names.push({ kind: 'cuda-toolkit', version: toolkit.version });
   }
-  return { paths, names, bound, buildEnv, toolkit: boundToolkit, cmakeBuild };
+  return { paths, names, bound, buildEnv, toolkit: boundToolkit, cmakeBuild, buildArch };
 }
 
 function pythonBuildPath(deps, tools, venvBin) {
@@ -1734,7 +1758,7 @@ async function pythonMode(ctx) {
   const buildPath = pythonBuildPath(deps, tools, path.dirname(py));
   const pathProblem = buildPath.error || buildPath.conflict();
   if (pathProblem) return unavailable(pathProblem);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild, tools.buildArch);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
@@ -1757,7 +1781,7 @@ async function pythonMode(ctx) {
   }
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
-    ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset + ', PROCESSOR_ARCHITECTURE=' + tools.cmakeBuild.processorArchitecture] : []),
+    ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset + ', PROCESSOR_ARCHITECTURE=' + tools.cmakeBuild.processorArchitecture] : tools.buildArch ? ['build architecture: PROCESSOR_ARCHITECTURE=' + tools.buildArch + ' (no CMake generator: the build does not use cmake)'] : []),
     'build PATH: ' + buildPath.value,
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
