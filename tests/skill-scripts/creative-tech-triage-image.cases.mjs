@@ -25,7 +25,7 @@ const MOSS_LABEL = 'Another model for images: MOSS Image, untested';
 const QWEN_LABEL = 'Non-commercial alternative for images: Qwen-Image 2.1, untested';
 const MFLUX_LABEL = 'Faster option on Apple silicon (heuristic)';
 const HUB = '2.4.0';
-const KANDINSKY_CAUTION = 'it invents detail it cannot know (in the pilot a small face came back as a different face), so use it to make pictures look sharp, not to recover what was really there; photos were not tested';
+const KANDINSKY_CAUTION = 'it invents detail it cannot know (in the pilot a small face came back as a different face), so use it to make pictures look sharp, not to recover what was really there; photos were not tested. It runs only through the maker\'s custom node, and its install runs pip in ComfyUI\'s Python, which can change packages other nodes use; the Skill does not run that install (see the helper card)';
 
 // The shipped stack offers Kandinsky ImageSR as a candidate after its pilot (Plan 053, 2026-12-10). This copy overrides both the
 // status (candidate, no hold reason) and minCudaGiB (to 8), so the mechanism cases test the version floor and the update step on
@@ -1071,7 +1071,9 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
   assert.match(found.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
   assert.doesNotMatch(found.out, /update ComfyUI/);
   assert.equal(helper.caution, KANDINSKY_CAUTION);
-  assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. See the helper card for use\./);
+  assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. It runs only through the maker's custom node, and its install runs pip in ComfyUI's Python, which can change packages other nodes use; the Skill does not run that install \(see the helper card\)\. See the helper card for use\./);
+  assert.ok(found.out.includes("runs only through the maker's custom node"));
+  assert.ok(found.out.includes('the Skill does not run that install'));
 
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.100.0' };
   const newer = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-newer.json', sheet)], deps);
