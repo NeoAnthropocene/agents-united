@@ -3972,19 +3972,124 @@ test('cmake generator 13: the bound cmake lists the generator: present passes; a
   assert.equal((await f.go()).code, 0);
 });
 
-test('cmake generator 14: Windows with a toolkit and no bound cmake stops (exit 2): the generator cannot be shown to be known', async t => {
+test('cmake generator 14: Windows with a toolkit and a build that needs cmake, with no cmake on PATH, stops (exit 2): the generator cannot be shown to be known', async t => {
   const f = cmakeProject(t);
   await f.approve();
-  f.p.build.needs = ['c-compiler', 'cuda-toolkit'];
-  f.save();
+  const resolve = f.deps.resolve;
+  f.deps.resolve = tool => (tool === 'cmake' ? null : resolve(tool));
   const before = byteListing(f.root);
   for (const args of [['--dry-run'], []]) {
     const r = await f.go(...args);
     assert.equal(r.code, 2, r.err);
-    assert.match(r.err, /no bound cmake to check the Visual Studio generator against/);
+    assert.match(r.err, /cmake was not found on PATH/);
   }
   assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
   assert.deepEqual(byteListing(f.root), before);
+});
+
+test('cmake generator 15: Windows with a toolkit and a build that does not need cmake (a setuptools extension such as diso) asks no cmake, sets no CMAKE_GENERATOR variable, prints no generator line and binds PROCESSOR_ARCHITECTURE', async t => {
+  const f = cmakeProject(t, { cmake: false });
+  assert.deepEqual(f.p.build.needs, ['c-compiler', 'cuda-toolkit']);
+  const dry = await f.approve();
+  assert.doesNotMatch(dry.out, /build generator:/);
+  assert.ok(dry.out.split('\n').includes('build architecture: PROCESSOR_ARCHITECTURE=AMD64 (no CMake generator: the build does not use cmake)'), dry.out);
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  const env = buildEnvOf(f);
+  assert.equal(env.CUDA_HOME, TOOLKIT);
+  assert.equal(env.CUDA_PATH, TOOLKIT);
+  assert.equal(env.PROCESSOR_ARCHITECTURE, 'AMD64');
+  assert.deepEqual(Object.keys(env).filter(k => k.startsWith('CMAKE_')), []);
+  assert.equal(f.calls.some(c => c.args[0] === '-E'), false, 'cmake -E capabilities is not asked');
+});
+
+test('cmake generator 16: a build without cmake on Windows still checks the compiler target against the lock and PROCESSOR_ARCHITECTURE against the compiler host, and is not refused for CMake-only reasons', async t => {
+  const digestOf = out => out.match(/setupDigest: ([a-f0-9]{64})/)[1];
+  // an unset, unknown or inherited-property name is refused on both builds
+  for (const cmake of [false, true]) {
+    for (const [label, set, what] of [
+      ['missing', env => { delete env.PROCESSOR_ARCHITECTURE; }, /PROCESSOR_ARCHITECTURE is not set/],
+      ['unknown', env => { env.PROCESSOR_ARCHITECTURE = 'IA64'; }, /"IA64"/],
+      ['constructor', env => { env.PROCESSOR_ARCHITECTURE = 'constructor'; }, /"constructor"/],
+    ]) {
+      const f = cmakeProject(t, { cmake });
+      await f.approve();
+      set(f.deps.env);
+      for (const args of [['--dry-run'], []]) {
+        const r = await f.go(...args);
+        assert.equal(r.code, 2, label + ': ' + r.err);
+        assert.match(r.err, what, label);
+      }
+      assert.equal(f.calls.some(c => c.args[0] === 'build'), false, label);
+    }
+  }
+  // x86 with an x64-hosted compiler is refused without a generator too; ARM64 with HostX64 and x86 with HostX86 pass
+  const x = cmakeProject(t, { cmake: false });
+  await x.approve();
+  x.deps.env.PROCESSOR_ARCHITECTURE = 'x86';
+  assert.match((await x.go('--dry-run')).err, /64-bit Node/);
+  const h = cmakeProject(t, { cmake: false, cl: VS22_HOSTX86 });
+  h.deps.env.PROCESSOR_ARCHITECTURE = 'x86';
+  await h.approve();
+  assert.equal((await h.go()).code, 0);
+  assert.equal(buildEnvOf(h).PROCESSOR_ARCHITECTURE, 'x86');
+  const a = cmakeProject(t, { cmake: false });
+  a.deps.env.PROCESSOR_ARCHITECTURE = 'ARM64';
+  await a.approve();
+  assert.equal((await a.go()).code, 0);
+  // the compiler target must be the one the lock needs, with wording that does not mention CMake
+  const swapCl = async cl => {
+    const f = cmakeProject(t, { cmake: false });
+    await f.approve();
+    const resolve = f.deps.resolve;
+    f.deps.resolve = tool => (tool === 'cl' ? cl : resolve(tool));
+    return f;
+  };
+  const w = await swapCl(vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'x86'));
+  for (const args of [['--dry-run'], []]) {
+    const r = await w.go(...args);
+    assert.equal(r.code, 2, r.err);
+    assert.match(r.err, /compiler target "x86" is not x64 or arm64/);
+    assert.doesNotMatch(r.err, /CMake/);
+  }
+  const arm = await swapCl(vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'ARM64'));
+  const armRun = await arm.go('--dry-run');
+  assert.equal(armRun.code, 2, armRun.err);
+  assert.match(armRun.err, /target is ARM64, but the picked lock needs x64/);
+  assert.doesNotMatch(armRun.err, /CMake/);
+  // CMake-only reasons do not stop it: an unknown Visual Studio release and a comma in the toolkit folder
+  for (const [cl, dir] of [[vsCl('2030'), TOOLKIT], [VS22, 'C:\\CUDA,v12.9']]) {
+    const g = cmakeProject(t, { cmake: false, cl, dir });
+    await g.approve();
+    assert.equal((await g.go()).code, 0, cl + ' ' + dir);
+  }
+  // the architecture is bound into the setup digest of a build without cmake
+  const d1 = cmakeProject(t, { cmake: false });
+  const d2 = cmakeProject(t, { cmake: false });
+  d2.deps.env.PROCESSOR_ARCHITECTURE = 'ARM64';
+  assert.notEqual(digestOf((await d1.approve()).out), digestOf((await d2.approve()).out));
+  const stale = cmakeProject(t, { cmake: false });
+  await stale.approve();
+  stale.deps.env.PROCESSOR_ARCHITECTURE = 'ARM64';
+  assert.match((await stale.go()).err, /setupDigest changed/);
+});
+
+test('cmake generator 17: the setup call site binds the generator values of a build that needs cmake into the digest (a changed PROCESSOR_ARCHITECTURE needs a new go-ahead)', async t => {
+  const digestOf = out => out.match(/setupDigest: ([a-f0-9]{64})/)[1];
+  const a = cmakeProject(t, { cmake: true });
+  const b = cmakeProject(t, { cmake: true });
+  b.deps.env.PROCESSOR_ARCHITECTURE = 'ARM64';
+  // only cmakeBuild.processorArchitecture differs between the two plans, so the digest moves only if cmakeBuild reaches setupDigest
+  assert.notEqual(digestOf((await a.approve()).out), digestOf((await b.approve()).out));
+  const stale = cmakeProject(t, { cmake: true });
+  await stale.approve();
+  stale.deps.env.PROCESSOR_ARCHITECTURE = 'ARM64';
+  assert.match((await stale.go()).err, /setupDigest changed/);
+  // and the four variables still reach the build of a cmake build
+  const f = cmakeProject(t, { cmake: true });
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  for (const k of CMAKE_KEYS) assert.ok(typeof buildEnvOf(f)[k] === 'string' && buildEnvOf(f)[k] !== '', k);
 });
 
 // ---- PROCESSOR_ARCHITECTURE for the Visual Studio build
