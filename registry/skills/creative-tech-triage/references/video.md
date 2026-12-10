@@ -22,7 +22,7 @@ Entry `video.a.wan22-ti2v-5b.comfy` runs `templates/video_wan2_2_5B_ti2v.json` a
 - **When it is the default way.**
   - With ComfyUI found, it is the default wherever stable-diffusion.cpp would pick the same 5B, a later entry or nothing. A card that fits Wan 2.2 A14B (24 GB) keeps the A14B.
   - Without ComfyUI, it is the default only where stable-diffusion.cpp would run the 5B below the maker's size (8 GB cards). Then the ComfyUI install step is shown, and stable-diffusion.cpp at 832x480 is the "Route without an install". A 12 GB card without ComfyUI keeps stable-diffusion.cpp at the maker's size.
-- **Version floor.** The template's nodes are stamped with ComfyUI 0.3.45. That is recorded as the floor; no older core was checked.
+- **Version floor.** The template's nodes are stamped with ComfyUI 0.3.45. That is recorded as the floor; no older core was checked. Measured on ComfyUI at commit `5f0c464` with its default loader (DynamicVRAM); older versions within the floor are not tested.
 - **Status:** **not yet tested by us** on a real 8 GB card. Option A still carries the mark here, by the maintainer's ruling of 2026-12-04.
 - **Capped runs, 2026-12-04:** measured on a 16 GB card held to an 8 GB budget, not run on a real 8 GB card.
   - **Setup:**
