@@ -1699,12 +1699,12 @@
       ],
       "runtime": "comfyui",
       "route": "minimax-h3",
-      "alternative": "Another model for video: MiniMax H3, untested",
+      "alternative": "Another model for video: MiniMax H3, one pilot on a 16 GB card",
       "maker": "MiniMaxAI/MiniMax-H3",
       "status": "candidate",
       "needsSignIn": false,
       "untested": true,
-      "fitNote": "Not yet tested by us on any card. Every size, memory and speed figure is a heuristic, unmeasured; the makers publish no memory figure. The optional LoRA is downloaded with the package, so the download, memory and disk rules count it: five files, 42,030,035,159 bytes (39.14 GiB), system memory 39.14 x 1.1 + 4 = 47.06 GiB, disk x 1.2. Optional means the workflow runs without it: the template ships with its \"Enable Lightning LoRA\" switch off (20 steps); switching it on gives 8 steps, faster, with a quality we have not checked.",
+      "fitNote": "Run by us once at each of two sizes on one machine (a 16 GB NVIDIA card with 96 GiB (about 103 GB) of system memory): 864x480 in 340.5 s and 1344x768 in 630 s, with the card at 15,533 and 15,545 MiB of 16,376 at its peak and the ComfyUI process holding about 43,000 MiB of system memory; the turbo LoRA at 8 steps once at 1344x768 in 453 s, with a similar card peak (sampled 15,517 MiB, one outside reading of 15,528 MiB). Not tested on any other card, with less system memory, or for image to video; every other size, memory and speed figure is a heuristic, and the makers publish no memory figure. The optional LoRA is downloaded with the package, so the download, memory and disk rules count it: five files, 42,030,035,159 bytes (39.14 GiB), system memory 39.14 x 1.1 + 4 = 47.06 GiB, disk x 1.2. Optional means the workflow runs without it: the template ships with its \"Enable Lightning LoRA\" switch off (20 steps); switching it on gives 8 steps, faster in our one run, with a different picture from the same prompt and seed.",
       "fit": "comfy-offload",
       "jobs": [
         {
@@ -1725,9 +1725,9 @@
       "fitHeuristic": {
         "minimumVramGiB": 16,
         "minimumSource": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
-        "minimumNote": "Ours, not sourced. The page lists builds by file size and does not say which card runs this build; the 16 GiB floor is our choice, set where its smallest build is listed at 16 GB.",
+        "minimumNote": "Ours, not sourced. The page lists builds by file size and does not say which card runs this build; the 16 GiB floor is our choice, set where its smallest build is listed at 16 GB. One run at each size fitted on a 16 GB card with 96 GiB of system memory (Log 2026-12-10); no smaller card was tried.",
         "recommendedVramGiB": 24,
-        "recommendedNote": "Ours, not sourced. To be revisited after a pilot.",
+        "recommendedNote": "Ours, not sourced. To be revisited: one run at each size fitted on a 16 GB card (Log 2026-12-10), which is not yet enough to lower it.",
         "offloadFileMultiplier": 1.1,
         "offloadReserveGiB": 4,
         "source": "https://docs.comfy.org/tutorials/video/minimax/minimax-h3",
@@ -1820,9 +1820,15 @@
           "us"
         ]
       },
-      "pilots": [],
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-10",
+          "evidence": "Plan 053 Log, entry 2026-12-10 (MiniMax H3 in ComfyUI): three runs on one machine on 2026-12-07 and 2026-12-10, 864x480 and 1344x768 at 20 steps and 1344x768 with the 8-step turbo LoRA; a 16 GB NVIDIA card with 96 GiB (about 103 GB) of system memory; less system memory is not tested"
+        }
+      ],
       "evidence": {
-        "status": "sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-06; not downloaded. The optional LoRA is pinned from the Comfy-Org copy; its SHA-256 equals lightx2v/Minimax-h3-Turbo at ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e, the LoRA's maker",
+        "status": "sizes and SHA-256 from the owners' Hugging Face listings (API tree, lfs.oid), read 2026-12-06; not downloaded. The optional LoRA is pinned from the Comfy-Org copy; its SHA-256 equals lightx2v/Minimax-h3-Turbo at ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e, the LoRA's maker; the five files were later downloaded for the runs of 2026-12-07 and 2026-12-10 and each hash-checked equal to these pins (Plan 053 Log, 2026-12-10)",
         "source": "https://huggingface.co/api/models/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a?recursive=true",
         "readOn": "2026-12-06"
       }
