@@ -18039,6 +18039,13 @@
           "cpu": 1500000000
         }
       },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-10",
+          "evidence": "Plan 053 Log, entry 2026-12-06 to 2026-12-10 (TripoSR pilot): one machine with a 16 GB NVIDIA card, Windows 11, the windows-x86_64-cu126 lock; a new setup, then the Skill's own path at grid 256, two runs on 2026-12-10: one PNG with the background already removed (+5,813 MiB above idle, 49.9 s) and one JPEG through the Skill's cut-out (+8,845 MiB above idle, 28.5 s); no quality mark; other cards, a real 8 GB card, Linux, the cu130 lock and the processor path not run"
+        }
+      ],
       "evidence": {
         "status": "candidate"
       },

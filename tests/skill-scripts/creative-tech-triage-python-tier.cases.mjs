@@ -4065,3 +4065,19 @@ test('processor architecture 5: the digest differs when the value differs, and a
   assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: 'ARM64' }));
   assert.notEqual(digest(cm), digest({ ...cm, processorArchitecture: undefined }));
 });
+
+test('TripoSR keeps untested true and carries one pilot record for the nvidia-16gb class (maintainer ruling of 2026-12-10)', () => {
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposr');
+  assert.equal(entry.untested, true);
+  assert.equal(Array.isArray(entry.pilots), true);
+  assert.equal(entry.pilots.length, 1);
+  const [pilot] = entry.pilots;
+  assert.equal(pilot.machineClass, 'nvidia-16gb');
+  assert.equal(pilot.on, '2026-12-10');
+  assert.equal(lib.isValidDate(pilot.on), true);
+  assert.equal(lib.isText(pilot.evidence), true);
+  assert.match(pilot.evidence, /^Plan 053 Log, entry 2026-12-06 to 2026-12-10 \(TripoSR pilot\)/);
+  assert.match(pilot.evidence, /no quality mark/);
+  assert.doesNotMatch(pilot.evidence, /8 GB card (was|were) run|8 GB card verified/);
+  assert.deepEqual(lib.validateStack(readJson(catalogue)), []);
+});
