@@ -2724,6 +2724,15 @@ test('deviations: the shipped TripoSR fitNote must name opencv-python itself, no
   assert.match(lib.validateStack(stack).join('\n'), new RegExp('python deviations\\[' + i + '\\]: fitNote must name opencv-python$', 'm'));
 });
 
+test('TripoSG runner uses the maker settings (50 steps, guidance 7.0, seed 42, white background) and a prepare_image call the maker signature accepts', () => {
+  const { triposg } = convert.PYTHON_RUNNERS;
+  assert.ok(triposg.includes('import numpy as np\nimport trimesh\n'));
+  assert.ok(triposg.includes('image = prepare_image(str(alpha_path), bg_color=np.array([1.0, 1.0, 1.0]), rmbg_net=None)\n'));
+  assert.doesNotMatch(triposg, /prepare_image\([^\n]*device=/);
+  assert.ok(triposg.includes('result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)\n'));
+  assert.doesNotMatch(triposg, /dense_octree_depth|num_inference_steps=1\b/);
+});
+
 test('TripoSR runner resolves its config as the maker loader does, names only a failed BiRefNet cut-out as untested, and never uses rembg', () => {
   const { triposr, triposg } = convert.PYTHON_RUNNERS;
   const load = triposr.indexOf('cfg = OmegaConf.load(maker / "config.yaml")');

@@ -1446,14 +1446,15 @@ model.extract_mesh(scene, True, resolution=256)[0].export(output)
   triposg: runnerImports + `
 from triposg.pipelines.pipeline_triposg import TripoSGPipeline
 from scripts.image_process import prepare_image
+import numpy as np
 import trimesh
 if device != "cuda": raise SystemExit("TripoSG requires CUDA")
 image = cutout()
 alpha_path = Path(os.environ["TMPDIR"]) / "foreground.png"
 image.save(alpha_path)
-image = prepare_image(str(alpha_path), rmbg_net=None, device=device)
+image = prepare_image(str(alpha_path), bg_color=np.array([1.0, 1.0, 1.0]), rmbg_net=None)
 pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True, torch_dtype=torch.float16).to("cuda")
-result = pipe(image=image, num_inference_steps=1, dense_octree_depth=6)
+result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)
 vertices, faces = result.samples[0]
 trimesh.Trimesh(vertices.astype("float32"), faces, process=False).export(output)
 `,
