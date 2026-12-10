@@ -689,7 +689,7 @@ test('hasComfyui and comfyuiVersion detect ComfyUI from sheet.tools alone across
   const imageStack = readJson(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url)));
   const videoStack = readJson(video);
   const kandinsky = imageStack.helpers.find(h => h.label === 'Kandinsky ImageSR 2.0 INT8 ConvRot');
-  kandinsky.status = 'candidate'; // the shipped stack holds it; this case tests the ComfyUI lane detection
+  kandinsky.status = 'candidate'; // set explicitly, so this case tests the ComfyUI lane detection whatever the shipped status
   delete kandinsky.holdReason;
   for (const omitField of [false, true]) {
     const sheet = readJson(sheetPath('nvidia-24'));

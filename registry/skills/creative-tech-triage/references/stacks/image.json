@@ -1186,12 +1186,11 @@
       "lane": "comfyui",
       "minComfyui": ">=0.47.0",
       "minComfyuiReason": "requires Comfy Kitchen version 0.2.42 or newer, ComfyUI version 0.47.0 or newer",
-      "status": "held",
-      "holdReason": "held until one capped pilot passes on a 16 GB NVIDIA card in a fresh ComfyUI copy (maintainer, 2026-12-06): it runs only through a custom node and its install runs pip in ComfyUI's Python. See the helper card.",
+      "status": "candidate",
       "source": "kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot",
       "revision": "3d159c9842944eb509e954cc718c5ec83f88df15",
       "readOn": "2026-12-01",
-      "minCudaGiB": 8,
+      "minCudaGiB": 12,
       "files": [
         {
           "path": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
