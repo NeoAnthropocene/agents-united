@@ -4662,7 +4662,7 @@ test('TripoSG fit note: both SIMULATED 8 GB runs with the full label, not a real
   assert.ok(page.includes('any 16 GB NVIDIA card reads "verified", though only Windows 11 with the cu126 lock ran'));
 });
 
-test('TripoSG card: the fit note is shown, the entry is still the pick, and the Skill is not recommended while untested', () => {
+test('TripoSG card: the fit note is shown, the entry is still the pick, and option A keeps its recommended mark (markedWhileUntested, the maintainer\'s decision of 2026-12-11)', () => {
   const stack = readJson(catalogue);
   stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposg');
   const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
@@ -4677,12 +4677,12 @@ test('TripoSG card: the fit note is shown, the entry is still the pick, and the 
   assert.equal(card.available, true);
   assert.deepEqual(card.picks.map(p => p.entry), ['3d.a.triposg']);
   assert.equal(card.verified, true, 'one pilot on the nvidia-16gb class');
-  assert.equal(card.recommended, false);
+  assert.equal(triposg.markedWhileUntested, true);
+  assert.equal(card.recommended, true);
   assert.ok(card.notes.includes(triposg.fitNote));
   const text = renderOptions(result);
   assert.ok(text.includes(`   * ${triposg.fitNote}`), 'the printed card carries the fit note');
-  assert.match(text, /^A\. Open models on this computer$/m, 'option A carries no recommended mark');
-  assert.doesNotMatch(text, /A\. Open models on this computer( \[recommended\]| \(Recommended\))/);
+  assert.match(text, /^A\. Open models on this computer \[recommended\]$/m, 'option A keeps its recommended mark');
 });
 
 test('TripoSG setup digest is unchanged by the pilot slice: the pilots, untested and fitNote fields are not in it', () => {

@@ -1302,6 +1302,7 @@
       "runtime": "python-tier",
       "status": "candidate",
       "untested": true,
+      "markedWhileUntested": true,
       "fitNote": "The maker says 8 GB, but two SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) hand runs, not run on a real 8 GB card, with the cap on PyTorch's allocator only, peaked at 7.0 GiB above idle for a PNG with the background already removed and 7.2 GiB for a JPEG through the background removal, both with no out-of-memory error; each exceeded the headroom an 8 GB card would have had at those idle levels (6,239 and 6,259 MiB), so neither is an 8 GB pass. Through the Skill with the maker's settings (50 steps, guidance 7.0, seed 42, extraction grid 505), held on a 16 GB card with no limit (Windows 11, the cu126 lock), one run of the PNG held 8.0 GiB above idle (122.0 s) and one run of the JPEG through the Skill's own background removal held 10.3 GiB above idle (142.0 s); each is one run, and neither figure is what a card needs. Quality, read from shaded renders: good, with a warning. The shape is right, but fine surface detail comes out as ripples, and an open mouth gets a lumpy floor a short way inside. Every fit figure is a heuristic until more pilots. See references/3d.md.",
       "maker": "VAST-AI/TripoSG",
       "makerGated": false,

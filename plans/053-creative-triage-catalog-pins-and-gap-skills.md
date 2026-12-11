@@ -1591,7 +1591,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (396), the convert case file (75), the 3d case file (32), the typecheck and `git diff --check`. No full suite. One machine; setups 5 and 6 and the runs were one launch each.
 - **2026-12-11. TripoSG pilot (Team PILOT).** Base: `dev` at `98d931f3` (#355 merged). One machine: Windows 11, a 16 GB NVIDIA card, 96 GiB of system memory, the windows-x86_64-cu126 lock. Every figure is one run. Each run had the maintainer's typed go-ahead in the lead's session and the orchestrator's word after its look at the one before.
   - **Setup 6:** exit 0 after 132.0 s; diso 0.1.4 was built from the pinned source with MSVC 14.40 and CUDA 12.9, reusing 72 kept wheels, and the setup was recorded at digest `7d76f211…9263` with the runner of #353 (`cec9704d…7a55`).
-  - **The five runs** (the hand tests and the SIMULATED runs are outside the Skill, on the same runner text and the same setup's code):
+  - **The six runs** (the hand tests and the SIMULATED runs are outside the Skill, on the same runner text and the same setup's code):
 
     | Run | Input | Time | Idle | Card total peak | Above idle | Runner peak working set | Mesh SHA-256 | Seen by |
     |---|---|---|---|---|---|---|---|---|
@@ -1608,7 +1608,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - **The open-card peaks are not the need.** The 8.0 and 10.3 GiB above idle include PyTorch's allocator cache.
     - **Under the cap the runner's own counter reached 7,126 and 7,342 MiB, above its 6,468 MiB PyTorch budget.** The cap limits PyTorch's allocator only. The rest is the CUDA context and memory outside the allocator (a reading, not taken apart further).
     - **Neither SIMULATED run is an 8 GB pass.** At these idles an 8 GB card leaves 6,239 and 6,259 MiB.
-    - **The photo path needed about 216 MiB more than the PNG under the cap, against about 2.3 GB on the open card.**
+    - **The photo path needed about 216 MiB more than the PNG under the cap, against 2,324 MiB (about 2.3 GiB) on the open card.**
     - **The cut-out does not stay loaded.** BiRefNet runs before the pipeline loads, and its network is released when the cut-out function returns. What stays is PyTorch's cached memory, which plausibly explains most of that open-card gap; not measured further. An earlier statement that the cut-out model stays loaded beside the pipeline was wrong.
   - **The maintainer's decisions (2026-12-11, "All recommended", given in the orchestrator's session):**
     - The label keeps "9 GB or more", and a fit note says the maker says 8 GB but the SIMULATED runs did not fit; not run on a real 8 GB card.
@@ -1617,13 +1617,13 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The quality verdict: "Good, with a warning": the shape is right, but fine surface detail comes out as ripples, and an open mouth gets a lumpy floor a short way inside.
     - One `pilots` line for nvidia-16gb dated 2026-12-11. The entry stays a candidate.
   - **What changed:**
-    - **3d.json:** `3d.a.triposg` gets the `pilots` line, `untested: true` and a `fitNote` (a fit note shows on the card only with `untested`; the entry had neither before, so "the fit note stays visible" rested on a wrong premise, the orchestrator's, corrected before the build).
+    - **3d.json:** `3d.a.triposg` gets the `pilots` line, `untested: true`, `markedWhileUntested: true` and a `fitNote` (a fit note shows on the card only with `untested`; the entry had neither before, so "the fit note stays visible" rested on a wrong premise, the orchestrator's, corrected before the build).
     - **3d.md:** the TripoSG row, and a part "What one machine has shown (TripoSG)".
     - The generated stack page.
     - Four test cases.
   - **What the card says:**
     - On the shipped stack, triage's output for a realistic 3D need is unchanged on 8, 12, 16 and 24 GB NVIDIA sheets and on a processor-only sheet. TRELLIS.2 is picked wherever a pick is made, and TripoSG is never reached.
-    - On a stack filtered to TripoSG alone, the pick, the order and the refusals are unchanged. The card prints the fit note, and on 16 GB it reads verified. As for TripoSR, the untested flag withholds the "recommended" mark from TripoSG, and the native-coding option gets it.
+    - On a stack filtered to TripoSG alone, the pick, the order and the refusals are unchanged. The card prints the fit note, and on 16 GB it reads verified. Option A keeps its "recommended" mark through `markedWhileUntested: true`. The maintainer decided this on 2026-12-11, when asked "Should TripoSG keep its 'recommended' mark while it shows the new fit note?", answering "Keep the mark." The flag alone would have withheld the mark, as it does for TripoSR.
   - **The setup digest does not move.** `setupDigest` reads the entry's `id`, `maker`, `makers`, `packages` and `python`, none of which changed, and a case pins it. On the pilot, a run preview against the recorded folder at `98d931f3` printed `7d76f211…9263`.
     - A setup preview prints a different digest (`e58f345b…`): it computes the next setup's digest, and the build PATH it hashes names the next run folder.
     - So compare a recorded setup with a run preview, never with a setup preview.
