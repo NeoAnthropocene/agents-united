@@ -5605,6 +5605,7 @@ test('TripoSG without a compile step keeps candidate, is untested with a fit not
   assert.equal(entry.evidence.status, 'candidate');
   assert.equal(entry.untested, true);
   assert.equal(entry.markedWhileUntested, true);
+  assert.equal(lib.isText(entry.fitNote), true);
   assert.equal(entry.route, 'triposg-mc');
   assert.equal(entry.label, 'TripoSG without a compile step (a detailed untextured mesh from a photo, NVIDIA 9 GB or more (the maker says 8 GB))');
   assert.equal(Array.isArray(entry.pilots), true);
@@ -5630,7 +5631,8 @@ test('TripoSG without a compile step fit note: both SIMULATED 8 GB runs with the
   assert.ok(note.includes('not run on a real 8 GB card'));
   assert.ok(note.includes("with the cap on PyTorch's allocator only"));
   assert.ok(note.includes('no out-of-memory error'));
-  assert.match(note, /8,311 and 8,307 MiB[\s\S]*119 and 115 MiB over 8,192 MiB/);
+  assert.match(note, /8,311 MiB for a PNG[\s\S]*8,307 MiB for a JPEG[\s\S]*119 and 115 MiB over 8,192 MiB/);
+  assert.doesNotMatch(note, /(?:needs?|requires?) (?:6,595|6,406|8,437|8,350) MiB/);
   assert.match(note, /not shown to fit 8 GB/);
   assert.match(note, /held on a 16 GB card with no limit[\s\S]{0,200}6,595 MiB above idle[\s\S]{0,200}6,406 MiB above idle/);
   assert.match(note, /neither figure is what a card needs/);
@@ -5672,6 +5674,7 @@ test('TripoSG without a compile step card: the fit note is shown, the entry is t
   const withheld = buildOptions({ sheet, stack: withoutMark, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
   assert.equal(withheld.options[0].available, true);
   assert.equal(withheld.options[0].recommended, false, 'untested without markedWhileUntested withholds option A mark');
+  assert.ok(withheld.options[0].notes.includes(nc.fitNote), 'the fit note still shows without the mark');
 });
 
 test('TripoSG without a compile step setup digest is unchanged by the pilot slice: the pilots, untested, markedWhileUntested and fitNote fields are not in it', () => {
