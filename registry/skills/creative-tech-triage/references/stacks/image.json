@@ -1400,12 +1400,10 @@
       },
       "licences": {
         "vae/flux2-vae.safetensors": {
-          "name": "FLUX Non-Commercial License v2.1",
-          "url": "https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL",
-          "commercial": "no",
-          "condition": "The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1. This is a ruling and not a shown identity: the listing of briaai/RMBG-3.0-Comfy shows the same byte count (336,211,292) as BFL's gated FLUX.2-dev VAE, but the gated listing hides that file's hash. In short: non-commercial and non-production use only; outputs may be used for any purpose except as the licence prohibits; users may not use outputs to train a model that competes with FLUX; the licence asks for content filtering or a review of outputs, and an AI disclosure where the law requires one (see the pinned text for the exact conditions); revocable.",
-          "forbids": "commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX",
-          "needsAcceptance": true
+          "name": "Apache-2.0",
+          "url": "https://spdx.org/licenses/Apache-2.0.html",
+          "commercial": "yes",
+          "condition": "The maintainer ruled on 2026-12-11 that this file is under Apache-2.0, replacing the ruling of the same morning (FLUX Non-Commercial License v2.1). The ruling rests on BFL's flux2 README at 50fe5162777813d869182b139e83b10743caef15, which says \"The autoencoder is released under Apache 2.0\" and links ae.safetensors of black-forest-labs/FLUX.2-dev; that linked file has SHA-256 868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3 and 336,211,292 bytes, the same as this file, read through a signed-in listing of the gated repository at e8af80c9dd820ab07ee4171d024f03e5c4b3024b, which cannot be seen by an anonymous reader. Not established: whether BFL means the grant to hold for copies inside other packages. Commercial use of this file is allowed; the package as a whole stays under CC BY-NC 4.0"
         }
       },
       "workflow": {
