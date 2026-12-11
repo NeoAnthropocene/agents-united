@@ -4828,3 +4828,21 @@ test('clean-up 6: a failed setup still removes its run folder and keeps the veri
   assert.ok(!s.err.startsWith('cleanup failed'), s.err);
   assert.match(s.err, /; cleanup failed; kept: work-/);
 });
+
+test('clean-up 7: a left work folder and another left item (the downloads store) are both named in the notice of a recorded setup', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  await f.approve();
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true });
+  f.deps.removeTree = dir => {
+    if (WORK_RE.test(path.basename(dir)) || path.basename(dir).startsWith('downloads-')) throw Object.assign(new Error('held'), { code: 'EBUSY' });
+    return real(dir);
+  };
+  const clock = f.deps.setTimer;
+  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+  assert.match(r.err, /the folder \S*work-\S* could not be removed \(EBUSY\)/);
+  assert.match(r.err, /also left behind \(can be deleted\): \S*downloads-[0-9a-f]{16}/);
+});

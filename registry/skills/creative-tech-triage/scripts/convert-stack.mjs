@@ -2355,7 +2355,8 @@ async function pythonMode(ctx) {
     } else if (lockKept) {
       result = { code: 4, out: plan, err: 'the setup was recorded, but the lock file could not be removed and is left in ' + shown(lock) + '; delete it before the next Python tier operation\n' };
     } else if (leftover) {
-      result = { ...result, err: 'the setup is recorded and usable; the folder ' + shown(leftover.target) + ' could not be removed (' + leftover.code + '), holds only build left-overs and may be deleted\n' };
+      result = { ...result, err: 'the setup is recorded and usable; the folder ' + shown(leftover.target) + ' could not be removed (' + leftover.code + '), holds only build left-overs and may be deleted'
+        + (keptPaths.length > 1 ? '; also left behind (can be deleted): ' + keptPaths.filter(x => x !== leftover.target).map(shown).join(', ') : '') + '\n' };
     } else if (kept.length) {
       result = { ...result, err: 'left behind (can be deleted): ' + keptPaths.map(shown).join(', ') + '\n' };
     }
