@@ -2020,7 +2020,22 @@ async function pythonMode(ctx) {
 
   const created = [];
   let ownsLock = false, scratch = null, keepSetup = false, ownsDir = false;
-  let storeActive = false, dropStore = false;
+  let storeActive = false, dropStore = false, leftover = null;
+  // one retry layer: a folder briefly held by another process is tried again after these waits, 3500 ms in all
+  const REMOVE_WAITS_MS = [100, 200, 400, 800, 1000, 1000];
+  const REMOVE_RETRY_CODES = new Set(['EBUSY', 'ENOTEMPTY', 'EPERM', 'EACCES']);
+  // recheck runs before every attempt: a path that became unsafe (a link in place of a folder) between two tries is not removed
+  const removeRetrying = async (target, recheck) => {
+    for (let attempt = 0; ; attempt++) {
+      recheck?.();
+      try { deps.removeTree(target); return; } catch (err) {
+        if (!REMOVE_RETRY_CODES.has(err?.code) || attempt >= REMOVE_WAITS_MS.length) throw err;
+        let handle;
+        await new Promise(resolve => { handle = deps.setTimer(resolve, REMOVE_WAITS_MS[attempt]); });
+        deps.clearTimer(handle);
+      }
+    }
+  };
   const planned = new Map(), have = new Map();
   const lockText = JSON.stringify({ runId, at: deps.now() });
   const check = (condition, message, exit = 4) => { if (!condition) throw Object.assign(new Error(message), { exit }); };
@@ -2302,7 +2317,18 @@ async function pythonMode(ctx) {
       check(deps.readText(recordFile) === previous.text, 'setup record changed while building');
       const row = { status: STATUS, runId, device, lockId, setupDigest: digest, on: new Date(deps.now()).toISOString().slice(0, 10),
         toolchain: tools.names, ...(builtWheel ? { wheel: builtWheel } : {}) };
-      deps.removeTree(scratch); scratch = null;
+      // a finished setup is not thrown away because its work folder is busy: leave the folder and say so
+      const workFolder = scratch;
+      scratch = null;
+      try { await removeRetrying(workFolder, () => safe(workFolder)); } catch (err) {
+        // only a folder that stays busy (a retry code) is left behind; an unsafe path or any other failure stops the setup
+        if (!REMOVE_RETRY_CODES.has(err?.code)) throw err;
+        let there = true;
+        try { there = exists(workFolder); } catch { /* unknown: treated as left */ }
+        if (there) leftover = { target: workFolder, code: err?.code ?? 'error' };
+      }
+      safe(recordFile);
+      check(deps.readText(recordFile) === previous.text, 'setup record changed while building');
       writeAtomic(deps, recordFile, JSON.stringify({ schema: PYTHON_SCHEMA, entries: { ...previous.entries, [entry.id]: row } }, null, 2) + '\n');
       keepSetup = true;
       dropStore = true;
@@ -2364,17 +2390,42 @@ async function pythonMode(ctx) {
     }
     result = { code: error.exit ?? (ownsLock ? 4 : 1), out: plan, err: message + '\n' };
   } finally {
-    const kept = [];
-    const remove = (file, fn) => { try { fn(file); } catch { kept.push(path.basename(file)); } };
-    if (scratch && exists(scratch)) remove(scratch, deps.removeTree);
+    // every step is guarded: a probe or a removal that throws is a clean-up failure, never an escape, and the later steps still run
+    const failed = [], codes = new Map(), scratchAtEnd = scratch;
+    const step = async (file, fn) => { try { await fn(); } catch (err) { codes.set(file, err?.code ?? 'error'); if (!failed.includes(file)) failed.push(file); } };
+    if (leftover) failed.push(leftover.target);
+    await step(scratch, async () => { if (scratch && exists(scratch)) await removeRetrying(scratch, () => safe(scratch)); });
     // a store behind a path that changed (a link in place of a folder) is not removed
-    if (storeActive && dropStore && exists(storeDir)) { if (unsafe(storeDir)) kept.push(path.basename(storeDir)); else remove(storeDir, deps.removeTree); }
-    if (ownsDir && !keepSetup) remove(dir, deps.removeTree);
-    if (ownsLock && deps.readText(lock) === lockText) remove(lock, deps.unlink);
-    if (!keepSetup) for (const folder of created.reverse()) {
-      if (!deps.readDir(folder).length) remove(folder, deps.rmdir);
+    await step(storeDir, async () => { if (storeActive && dropStore && exists(storeDir)) await removeRetrying(storeDir, () => safe(storeDir)); });
+    await step(dir, async () => { if (ownsDir && !keepSetup && exists(dir)) await removeRetrying(dir, () => safe(dir)); });
+    await step(lock, async () => { if (ownsLock && deps.readText(lock) === lockText) deps.unlink(lock); });
+    if (!keepSetup) for (const folder of created.reverse()) await step(folder, async () => { if (!deps.readDir(folder).length) deps.rmdir(folder); });
+    // only what is really left is reported: a folder whose removal failed but which is gone (taken with its parent) is not
+    const left = failed.filter(file => file && (() => { try { return exists(file); } catch { return true; } })());
+    const lockKept = left.includes(lock);
+    const kept = left.filter(file => file !== lock).map(file => path.basename(file));
+    // a run that wrote its mesh but could not remove its work folder is still a success: the folder is named for what it holds
+    const workLeft = leftover ?? (smoke && scratchAtEnd && left.includes(scratchAtEnd) ? { target: scratchAtEnd, code: codes.get(scratchAtEnd) } : null);
+    const others = left.filter(file => file !== lock && file !== workLeft?.target);
+    const shown = file => { const rel = posix(path.relative(project, file)); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.basename(file); };
+    if (result.code !== 0) {
+      // a clean-up failure is added to the message; it never replaces it
+      const names = left.map(file => path.basename(file));
+      if (names.length) result = { ...result, err: result.err.replace(/\n$/, '') + '; cleanup failed; kept: ' + names.join(', ') + '\n' };
+    } else {
+      const workNote = !workLeft ? '' : smoke
+        ? 'the work folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '); it holds this run\'s staged copies of the model files (several GiB) and may be deleted'
+        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only build left-overs and may be deleted';
+      const otherNote = others.length ? 'also left behind (can be deleted): ' + others.map(shown).join(', ') : '';
+      if (lockKept) {
+        const lead = (smoke ? 'the mesh was written' : 'the setup was recorded') + ', but the lock file ' + shown(lock) + ' could not be removed and is left; delete it before the next Python tier operation';
+        result = { code: 4, out: plan, err: [lead, workNote, otherNote].filter(Boolean).join('; ') + '\n' };
+      } else if (workLeft) {
+        result = { ...result, err: [smoke ? 'the mesh was written' : 'the setup is recorded and usable', workNote, otherNote].filter(Boolean).join('; ') + '\n' };
+      } else if (kept.length) {
+        result = { ...result, err: 'left behind (can be deleted): ' + others.map(shown).join(', ') + '\n' };
+      }
     }
-    if (kept.length) result = { code: 4, out: plan, err: 'cleanup failed; kept: ' + kept.join(', ') + '\n' };
   }
   return result;
 }
