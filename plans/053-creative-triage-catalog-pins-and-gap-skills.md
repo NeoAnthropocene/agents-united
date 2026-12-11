@@ -1549,6 +1549,47 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks:** Node 24.18.0, re-run by the lead on the final commit `628d7cb6`: `node --test` for the image (90), ltx (31), 3d (32), python-tier (379), convert (75) and fetch (62) case files, all passing; `triage.mjs page` `--check` for `image.json` and `3d.json`, both current; `tested-pins.mjs --check` ok (300 entries); `vitest run` of `docs-links-and-plans-index`, `tested-pins` and `creative-tech-triage` (105 passing); `npm run typecheck` exit 0; `git diff --check` clean. No full `npm test` (CI runs it).
   - **Open:** the pilot (P1): a fresh ComfyUI copy at the v0.48.0 tag with its own go-ahead; v2 dis5k, v2 lite and v1 on two or three inputs, at resolution 1024, one machine and one run. Nothing is marked measured until then. The sample images that ship with the template repository are not cleared for use (whether MIT covers them is not established).
   - **Unverified:** nothing was downloaded, installed or run; no run happened. Sizes and hashes come from the owners' listings and the raw template bytes. The memory figures (about 1.73 GiB for the 625 MB files, 1.08 GiB for the light file, 1.52 GiB for v1, from file GiB x 1.25 + 1) and the disk figure (1.2 times the bytes) are heuristics; "about twice as fast" for the light file is the ComfyUI docs' claim. The DINOv3 text was read from Meta's own repository because Meta's licence page could not be read by a tool.
+- **2026-12-11. A Python tier setup keeps its original error and its finished setup when clean-up fails (Team PILOT).** Base: `dev` at `3578bd67` (#353 merged). Code slice only; the setups and runs below were pilot steps outside the repository.
+  - **Setup 5, as it happened.** It ran on the maintainer's typed approval of the TripoSG setup digest `7d76f211…9263`, with checkout `3578bd67` and the pilot's setup script (outside the repository).
+    - It ended with exit 4 after 738.7 s. The only error line was "cleanup failed; kept: work-…".
+    - Log `25e-triposg-setup.log`, SHA-256 `dbbcfd2f…df49`.
+    - **On disk afterwards:**
+      - The download store was kept: 72 wheels plus its record, 2,851,606,162 bytes. So the downloads had finished, and the error was not a verification error.
+      - The new run folder, with its venv, its wheel and its work folder, had been removed.
+      - The setup record and the project file were unchanged. No lock was left.
+    - **No tool failed:** the tool-failure log was not written. So the install, the build and the wheel install had all passed.
+  - **Two defects,** read from the code:
+    - **The error is lost:** a clean-up failure in `finally` replaced the original error message and code.
+    - **A finished setup is thrown away:** after the build and every check, the work folder is removed and then the record is written. If that removal throws, the catch turns it into a failure, the record is never written, and `finally` removes the whole run folder.
+    - Together they match what was on disk. The most likely throw was the removal of the work folder at the end of a good setup. The wheel-count, path and record checks just before it are not excluded, because their messages were lost too.
+  - **What held the folder is not established.** The candidates:
+    - the pilot's own setup script, which walked the `.python` folder every 20 s while the setup ran;
+    - a compiler telemetry helper that the build starts and that lingers;
+    - the virus scanner.
+  - **Setup 6:** a copy of the setup script without the walk, same digest, re-run on the maintainer's typed word. It passed in 132.0 s and recorded the setup; its work folder was removed. That is one pass, not proof.
+  - **What changed** (`convert-stack.mjs`, the Python tier setup and run path):
+    - **Retries.** A removal that fails with EBUSY, ENOTEMPTY, EPERM or EACCES is tried again after 100, 200, 400, 800, 1,000 and 1,000 ms: 3,500 ms per removal. One clean-up removes up to three folders, so it waits about 10.5 s at worst.
+      - The path is checked as safe before every try.
+      - Any other code is not retried.
+    - **A finished setup is kept** when only its work folder stays busy. The setup is recorded, and the notice says the setup is usable and names the folder as build left-overs that may be deleted.
+      - A path that turns unsafe, or any code outside the retry list, still stops the setup.
+      - The record's path and text are checked again just before it is written.
+    - **The original error comes first.** A clean-up failure is appended to it; the code stays.
+      - Every clean-up step, its checks included, is guarded, and the later steps still run.
+      - Only what still exists is named.
+    - **A run** that wrote its mesh but cannot remove its work folder now ends with exit 0, not exit 4. The notice says the folder holds the run's staged copies of the model files (several GiB) and may be deleted. The mesh is written and verified, so a busy temporary folder does not undo the run.
+    - **A lock** that cannot be removed after a success gives exit 4, worded for a setup or a run.
+    - The setup digest and the runner text do not change.
+  - **Tests:** 17 new cases in the python-tier case file, and one case changed on purpose. Case 4 expected a removal failure with a code outside the list (EINVAL) to give a recorded setup; it now expects the setup to stop. No case was removed. Each new case that can bite failed before its fix and passed after; the cases that guard against movement pass both ways.
+  - **Builder and review:**
+    - A Sonnet worker built the slice from the lead's brief. The lead read every diff and ran the checks again.
+    - One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) found 1 high, 3 medium and 4 low points; all but one were taken. Its sandbox could not run the tests, so it was a reading of the code.
+    - The orchestrator read the result and asked for three changes: an unsafe path stops the setup, the run notice says what the left folder holds, and this entry.
+  - **Follow-ups:**
+    - A Hidden+System cache folder under the work folder's home cannot be removed by retries. It is now named, and it no longer costs the setup.
+    - Turning off the compiler's telemetry helper in the build environment would move the setup digest.
+    - `scratch` is set before `makeDir` creates it. This predates the slice.
+  - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (396), the convert case file (75), the 3d case file (32), the typecheck and `git diff --check`. No full suite. One machine; setups 5 and 6 and the runs were one launch each.
 - **2026-12-11. WeVisOne-VL as a prompt-driven background-removal helper in the ComfyUI lane (Team NODE).** Base: `dev` at `924f7e6c` (#354 merged). Follows the study of 2026-12-11 (side-session notes, not in the repository), section 2. Every figure below was re-read from the owners' own listings on 2026-12-11; nothing was taken from the study unchecked. Code and data slice only: no download, setup or run.
   - **Rulings (maintainer, relayed by the orchestrator, 2026-12-11):** the maintainer answered "All recommended" to six questions on the seven models of the study; for this slice two rulings apply:
     - WeVisOne-VL becomes a background-removal helper that asks what to cut out, with no new task.
