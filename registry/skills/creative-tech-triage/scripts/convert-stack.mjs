@@ -39,7 +39,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  archiveProblem, isPickle, isPythonPickle, isAllowedPickle, PICKLE_EXCEPTION, PIP_NAME, PIP_VERSION, GIB, HEX40, HEX64, LARGE_DOWNLOAD_BYTES, cleanLabel, deriveMachine, entryLicences, isInside, isValidDate, loadSheet, loadStack,
+  archiveProblem, isPickle, isPythonPickle, isAllowedPickle, PICKLE_EXCEPTION, PIP_NAME, PIP_VERSION, GIB, HEX40, HEX64, LARGE_DOWNLOAD_BYTES, cleanLabel, deriveMachine, entryLicences, isInside, isValidDate, licenceAcceptanceProblem, loadSheet, loadStack,
   lockArch, lockCandidates, nearestRealpath, parseArgv, parseJson, parseLockId, planWrite, resolveCommand, round2, runMain, writeAtomic,
 } from './lib.mjs';
 import {
@@ -829,13 +829,8 @@ async function runInner(argv, deps, state) {
   if (entry.alternative && record.route !== entryRoute(entry)) {
     return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
   }
-  const licences = entryLicences(entry);
-  const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
-  for (const name of new Set(licences.map(l => l.licence.name))) {
-    if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
-      return refuse(`D22: the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
-    }
-  }
+  const licenceErr = licenceAcceptanceProblem(entry, record);
+  if (licenceErr) return refuse(`D22: ${licenceErr}`);
   if (pythonTier) {
     const consentErr = pythonConsentProblem(entry, record, triage);
     if (consentErr) return refuse(consentErr);

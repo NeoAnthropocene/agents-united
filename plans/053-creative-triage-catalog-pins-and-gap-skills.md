@@ -329,7 +329,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
    - Follow-ups from the TripoSG runner read (Log 2026-12-11), not built: a guard or a clear message for a cut-out that fails the maker's 1% transparency check (the Skill passes no background-removal network); the same read against the makers' sources for the other Python runners that have never run (SF3D and the rest) before any pilot of theirs.
    - The SF3D runner read asked for above is done (Log 2026-12-11, "SF3D run script read"). The six differences of the SF3D run script from the maker's settings (crop, background removal, texture size, autocast, normals, config and weight loading) wait for the maintainer's choice before the entry can leave its hold (Log 2026-12-11).
    - FastMetal has no hash-locked install path yet; VID-3 is held on it. Two review points of VID-3 were declined and left open: the fetch fit check ignores the licence and disk filters (it refuses more, never less), and two stable-diffusion.cpp labels could share one route id, to fix before FastMetal is offered.
-   - ComfyUI image entries: part 1 (validation, the staged fit, the option card) is built and in review (Log 2026-12-11, "ComfyUI image entries, part 1"). Part 2, licence acceptance for entries, licences scoped to one file and the fetch refusal, comes next on its branch; no stack carries such an entry yet.
+   - ComfyUI image entries: part 1 (validation, the staged fit, the option card) is merged (PR #364; Log 2026-12-11, "ComfyUI image entries, part 1"); part 2 (licence acceptance for entries, licences scoped to one file, one acceptance check for fetch and convert) is built on its own branch (Log 2026-12-11, "ComfyUI image entries, part 2"). No stack carries such an entry yet.
    - KEY-5 may take further batches; batch 3 found no other Skill that qualified.
    - UI-2: release no earlier than 2026-12-13, and only after a real-install eval passes and the pin has aged 14 days (D35). PIN-3 is optional.
 4. Held or kept out. Held: SF3D (the open_clip ruling of 2026-12-03; its second built package, uv_unwrapper, is a question with the maintainer), the TRELLIS.2 ONNX build and Real-ESRGAN-ncnn-vulkan (both by the maintainer's decision), plus Phonon 2.5 (held until the runtime can load it). Kept out by the maintainer's decision: MiniMax H3 Image, WanGP, and Kandinsky 6.0 VSR 2.0, the maker's video upscaler (the ruling of 2026-12-10, Log "The VSR skip": the Comfy Registry flagged two versions and the loaders at the pin still call `torch.load` without `weights_only=True`; it is looked at again when the maker fixes the loaders). FastMetal and mflux stay "not yet tested by us": nothing has run on a Mac. No Apple-silicon Mac is at hand to run them (this last sentence is from the hand-over of 2026-12-05, not in the Log).
@@ -2008,3 +2008,61 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 
     The two fixes bite: undoing either one makes its cases fail (1 and 2). After them all 21 triage case files pass (1,290 tests), the four vitest files that read the register or the card pass (158), and the 1,008 parent combinations are again identical with the MoGe lines dropped, with no output changed by the fixes.
   - **Not verified:** nothing has run; no pilot of any MoGe file. MoGe 1 is not built.
+- **2026-12-11. ComfyUI image entries, part 2: licence acceptance for entries, file licences, one acceptance check for fetch and convert (Team NODE).** Base: `plan-053/comfy-image-format` at `9036fab1` (PR #364), with its layout fix `4be7c0a8` merged in, then `dev` at `f1d1883d` (#364 merged, with Team SCOUT's RMBG-3.0 VAE slice #363). Code, reference and test slice; no stack gains such an entry; no download, setup or run.
+  - **What the orchestrator asked of it** (ruling point 2 of the part 1 entry): build licence acceptance for entries, licences scoped to one file, and the fetch refusal, without deciding that the conditional licences use acceptance; the fetch refusal is read by the orchestrator first.
+  - **One finding that shaped it:** fetch and convert already refused an entry until every licence name that `entryLicences` returns had a dated acceptance for that entry (D22). So the "fetch refusal" is not a new gate: file licences join that list, the two scripts' identical inline loops become one function, and the refusal says what a licence that needs acceptance forbids.
+  - **What changed:**
+    - `lib.mjs`:
+      - `licenceAcceptanceProblem(entry, record)`, the one D22 check for `fetch-stack.mjs` and `convert-stack.mjs` (convert keeps its `D22: ` prefix). Its text is new only for a file licence or a licence with `needsAcceptance`; that detail says what the licence forbids, to show it link first, and to record the acceptance only on the user's own yes.
+      - `licenceAcceptance`, shared by `helperAcceptance` and the new `entryAcceptance`.
+      - `entryLicences` appends the `fileLicences` items, with `file` set.
+      - The rule that two licences of one entry with one name must have identical terms (so one acceptance never covers different terms) moved from `validateMakers` to every entry.
+      - `needsAcceptance`, `forbids` and `fileLicences` are refused on every entry that is not a ComfyUI image entry, whatever its option.
+      - `printable()`, for catalogue text printed whole: control, direction-override and backtick characters become spaces, nothing is cut. The orchestrator asked for `cleanLabel` on the new texts; `cleanLabel` turns `/` into `?` and cuts at 40 characters, so a url would not open and a long licence name would not match its recorded acceptance. The legacy texts are unchanged, except that a name from `licences` is now printed whole (see Cline's review below).
+    - `fit-image.mjs`: for ComfyUI image entries,
+      - `fileLicences` keys each name exactly one pinned file (a path in two repositories is refused);
+      - every licence states `commercial` and an https url (`companyUseProblem` stops only commercial "no");
+      - `needsAcceptance` needs `forbids`;
+      - every commercial "no" licence needs `needsAcceptance` unless it has the existing `offerForCompany` + `alternative` exception;
+      - no rule for conditional licences.
+    - `triage.mjs`:
+      - the card's steps open with one acceptance step per such licence, before the install, update and sign-in steps;
+      - a route choice carries the same sentence;
+      - the heads-up and the page name a file licence by its file.
+    - `asking.md` step 3 and the ComfyUI image section of `fit-rules.md`.
+    - The order of validation messages for an invalid helper changed: the acceptance-field messages now come before "needsAcceptance is enforced only for …". No shipped stack and no existing case is affected.
+    - Convert refuses every stack but 3D before its licence check, so a ComfyUI image entry never reaches convert's use check. There is no convert case for it, and none is needed.
+  - **Builder and review:**
+    - Built by Antigravity through the host-agent-router in two runs: the slice (Orchestrator: gemini-4-carbon-high planner, gemini-4-neon-medium executor), then the fix round (Claude Sonnet 5.5, high). Neither run could run a check. Cline was at its limit, and Copilot's sandbox refused its first command for the fix round.
+    - The lead's changes:
+      - the `entryLicences` import that fetch still needs for its region check (its loss broke 73 cases);
+      - a convert case that expected the wrong licence;
+      - an unused helper;
+      - `printable` in place of `cleanLabel`;
+      - `asking.md` and `fit-rules.md` brought in line.
+    - The orchestrator read the fetch, convert and `lib.mjs` diff of `df6d1d70` first and asked for five points, all taken: the user's own word; sanitised catalogue text; commercial terms on every licence; the helper lookup against the parent, plus a two-licence helper case; and this Log line on the message order.
+    - Copilot (Fusion standard, gpt-6-luna) reviewed `df6d1d70` read-only. Its tools could neither run `git diff` nor the tests, so it read the files only. It found one low point (`needsAcceptance` and `forbids` on entries other than option A) and two case gaps (a `__proto__` key; the acceptance step against the sign-in step), all taken. It found no acceptance bypass.
+    - Cline (Kimi K3.1 Pro, high) reviewed `9036fab1..9a0e3c03` and ran the comfy-image and fetch cases. It found no way for fetch or convert to go on with a missing, wrong-entry or invalid-date acceptance. Its four points, all taken in a second fix round, built by Antigravity (Orchestrator: gemini-4-neon-high planner, gemini-4-hydrogen-high executor), which again could run no check:
+      - medium: a route choice that keeps default entries for the needs it does not cover gave no acceptance step for them; it now carries them, after its own (`CI-C12`);
+      - medium: the card shows a licence name through `printable()`, but the record must hold the raw name; a ComfyUI image entry's licence names and `fileLicences` paths must now equal their printable form, so the name shown is the name recorded (`CI-V24`);
+      - low: the refusal printed a name from `licences` through `cleanLabel`, cut at 40 characters with `/` and parentheses turned into `?`; it now prints it whole through `printable()` (`CI-L5`). This changes six shipped refusals, of TripoSG, TripoSG without a compile step and TripoSR, which now give the full name the record needs (such as "Tencent Hunyuan FlashVDM Community License", 42 characters). The lead's earlier claim that no shipped name was affected was wrong: it read the 3D licences in the wrong place;
+      - low: `CI-L4` built its expected text with the function under test; it now asserts literal text, with a url over 40 characters.
+    - The lead's changes in that round: one case's expected route (`comfyui`, not the entry id).
+    - Merging `dev` at `f1d1883d`: `asking.md` step 3 conflicted with the RMBG-3.0 VAE slice; both kept (dev's sentence on the helper with several licences, and this slice's sentence on entry licences). That slice made the VAE licence Apache-2.0, which needs no acceptance, so `CI-A1` now expects no missing licence once CC BY-NC 4.0 is recorded, and `CI-A2` gives the VAE licence an acceptance on a test-only copy.
+  - **Red first and they bite:**
+    - The slice's new cases on `9036fab1`: 10 of 12 failed. The two that passed check unchanged behaviour.
+    - The fix round's cases on `ee279df9`: 7 failed. `CI-V22` (`__proto__`) and `CI-A2` (the two-licence helper) passed, as that behaviour already existed.
+    - The second fix round's cases on `9a0e3c03`: `CI-C12`, `CI-V24` and `CI-L5` failed; the rewritten `CI-L4` passed, as `printable()` already printed text whole.
+    - The lead's hand changes on the final code, each put back: the commercial check removed (1 failed); the refusal on entries other than option A removed (2); `printable` returning text unchanged (2).
+  - **Against the parent code** (`9036fab1`, and again against `dev` at `f1d1883d` after the merge, the lead, outside the case files; the same results both times):
+    - The parent's inline D22 loop, copied verbatim, against `licenceAcceptanceProblem`, over the 30 shipped option A entries of the four stacks. The records: no field, a non-list, empty, all accepted, a wrong entry id, an invalid or null date, junk items, reversed order, each licence left out, each licence alone. 356 comparisons, 274 of them refusals: 350 identical; the six that differ are the TripoSG, TripoSG without a compile step and TripoSR refusals that now print the full licence name.
+    - `buildOptions`: 2,304 combinations, identical.
+    - The helper lookup (`renderHelperPicks`) over the shipped image stack: every sheet fixture × five ComfyUI states × install on or off × eight records (among them none, RMBG-3.0 accepted, a wrong-entry acceptance and invalid dates). 960 of 960 identical.
+    - `helperAcceptance`: 168 of 168 identical.
+    - The shipped stacks validate with 0 errors.
+  - **Checks:** Node 24.18.0, by the lead on the final code:
+    - `node --test`: comfy-image (57), image (124), makers (48), helper-pilots (6), python-tier (431), convert (76), fetch (62), comfy-h3 (36), all passing;
+    - `page --check` current for all four stacks; `tested-pins --check` ok (322 entries);
+    - vitest skill-layout, docs-links, creative-tech-triage and tested-pins (188), all passing; typecheck clean.
+  - **Open:** the first real ComfyUI image entries, each with its own listing read; whether the conditional licences also record an acceptance is decided with those models' slices, with the maintainer.
+  - **Unverified:** no run.
