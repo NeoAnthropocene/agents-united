@@ -664,20 +664,18 @@ export function validateStack(stack) {
   return errors;
 }
 
-// The record's route unlocks an alternative way, so no default way may answer to the same route. An entry that becomes
-// another way on one system (alternativeOn) carries its own route, used by no other option A entry. Static alternatives
-// may share a route with each other (the two mflux entries of image.json answer to their runtime id together).
+// An entry that becomes another way on one system (alternativeOn) carries its own route, used by no other option A entry.
+// Static alternatives and default ways may share a route id (the two mflux entries of image.json, the ComfyUI image entries).
 function validateAlternativeRoutes(entries, bad) {
   const optionA = entries.filter(entry => isObject(entry) && entry.option === 'A');
   for (const entry of optionA) {
-    if (entry.alternativeOn !== undefined && !isSafeSegment(entry.route)) {
+    if (entry.alternativeOn === undefined) continue;
+    if (!isSafeSegment(entry.route)) {
       bad(`entry ${entry.id}: an entry that becomes another way on a system must carry its own route`);
       continue;
     }
-    const isAlt = entry.alternative !== undefined;
-    if (!isAlt && entry.alternativeOn === undefined) continue;
     const route = entryRoute(entry);
-    const shared = optionA.find(other => other !== entry && entryRoute(other) === route && (entry.alternativeOn !== undefined || other.alternative === undefined));
+    const shared = optionA.find(other => other !== entry && entryRoute(other) === route);
     if (shared) bad(`entry ${entry.id}: route ${route} is shared with ${shared.id}; an alternative way needs a route of its own`);
   }
 }

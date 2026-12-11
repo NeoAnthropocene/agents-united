@@ -1219,12 +1219,12 @@ test('per-OS order: validateStack checks alternativeOn rules and per-OS copy inv
   assert.equal(companyMsgs[0].startsWith('windows:'), false, companyMsgs[0]);
 });
 
-test('per-OS order: two static alternatives may share a route, a default way may not', () => {
+test('per-OS order: static alternatives may share a route id with each other and with a default way', () => {
   const stack = readJson(stackPath('base'));
   const speech = stack.entries.find(e => e.id === 'sound.a.speech-82m');
   const music = stack.entries.find(e => e.id === 'sound.a.music-small');
   speech.alternative = 'Another way (speech)';
-  assert.ok(lib.validateStack(stack).some(m => /entry sound\.a\.speech-82m: route \S+ is shared with .*; an alternative way needs a route of its own/.test(m)), 'shares with a default way');
+  assert.ok(!lib.validateStack(stack).some(m => /an alternative way needs a route of its own/.test(m)), `shares with a default way: ${lib.validateStack(stack).join('; ')}`);
   for (const e of stack.entries.filter(e => e.option === 'A' && e.runtime === speech.runtime)) e.alternative = 'Another way (' + e.id + ')';
   assert.ok(!lib.validateStack(stack).some(m => /an alternative way needs a route of its own/.test(m)), `alternatives only: ${lib.validateStack(stack).join('; ')}`);
   assert.equal(music.runtime, speech.runtime);
