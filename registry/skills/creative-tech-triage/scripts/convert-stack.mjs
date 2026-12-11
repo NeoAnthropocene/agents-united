@@ -1560,7 +1560,8 @@ export function msvcBuildEnv(compilerPath, include, lib) {
   const marker = '\\vc\\tools\\msvc\\';
   const versionDir = vsRoot + '\\VC\\Tools\\MSVC\\' + version;
   const includeDir = versionDir + '\\include', libDir = versionDir + '\\lib\\' + targetRaw.toLowerCase();
-  const entries = value => String(value ?? '').split(';').map(x => x.trim().replace(/\//g, '\\').replace(/\\+$/, '')).filter(Boolean);
+  // . and .. are resolved first (path.win32.normalize), so an entry such as <bound>\..\<other>\include is judged by the folder it names
+  const entries = value => String(value ?? '').split(';').map(x => x.trim()).filter(Boolean).map(x => path.win32.normalize(x).replace(/\\+$/, ''));
   const problems = [];
   for (const [name, value, want] of [['INCLUDE', include, includeDir], ['LIB', lib, libDir]]) {
     const list = entries(value);
@@ -1577,9 +1578,13 @@ export function msvcBuildEnv(compilerPath, include, lib) {
     if (other) problems.push(name + ' holds an entry of another MSVC folder (' + other.replace(/[^\p{L}\p{N} ._:=,+()\\-]/gu, '?').slice(0, 200) + ')');
   }
   if (problems.length) {
-    const arm = targetRaw.toLowerCase() === 'arm64';
-    return { error: 'The build environment is not the one of the Visual Studio the Skill bound (' + clPath + '): ' + problems.join('; ') + '. Start the setup from that Visual Studio\'s \''
-      + (arm ? 'ARM64' : 'x64') + ' Native Tools Command Prompt\' (' + (arm ? 'vcvarsarm64.bat' : 'vcvars64.bat') + ' of ' + vsRoot + ') and run it again.' };
+    // the developer environment of the bound host and target: vcvarsall.bat <host>_<target>, or <arch> alone when they are the same
+    const arch = { x64: 'amd64', x86: 'x86', arm64: 'arm64' };
+    const host = arch[m[3].toLowerCase()] ?? m[3].toLowerCase(), target = arch[targetRaw.toLowerCase()] ?? targetRaw.toLowerCase();
+    const spec = host === target ? target : host + '_' + target;
+    const prompt = spec === 'amd64' ? 'its x64 Native Tools Command Prompt (vcvars64.bat' : spec === 'arm64' ? 'its ARM64 Native Tools Command Prompt (vcvarsarm64.bat' : 'its developer environment for this host and target (vcvarsall.bat ' + spec;
+    return { error: 'The build environment is not the one of the Visual Studio the Skill bound (' + clPath + '): ' + problems.join('; ') + '. Start the setup from '
+      + prompt + ' of ' + vsRoot + ') and run it again.' };
   }
   return { versionDir, include: includeDir, lib: libDir, vsRoot };
 }
@@ -1675,7 +1680,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
         const env = msvcBuildEnv(cl.path, buildEnv.INCLUDE, buildEnv.LIB);
         if (env.error) return { error: env.error };
         buildEnv.DISTUTILS_USE_SDK = '1';
-        msvcBuild = { distutilsUseSdk: '1', versionDir: env.versionDir, include: env.include, lib: env.lib, includeValue: buildEnv.INCLUDE, libValue: buildEnv.LIB };
+        msvcBuild = { distutilsUseSdk: '1', versionDir: env.versionDir, include: env.include, lib: env.lib, includeValue: buildEnv.INCLUDE, libValue: buildEnv.LIB, ...(buildEnv.LIBPATH !== undefined ? { libpathValue: buildEnv.LIBPATH } : {}) };
       }
       if (cm) {
         cm.processorArchitecture = arch;

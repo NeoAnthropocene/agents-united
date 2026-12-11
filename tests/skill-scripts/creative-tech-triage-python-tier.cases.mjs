@@ -4138,14 +4138,16 @@ test('msvc env 1: a Windows setuptools build with the bound environment gets DIS
 });
 
 test('msvc env 2: the digest binds the INCLUDE and LIB values; case, slashes and a trailing separator in the bound entries still match', async t => {
+  // one fixture, one variable changed at a time, so nothing else (the project root in the build PATH) can make the digests differ
   const a = cmakeProject(t, { cmake: false });
-  const b = cmakeProject(t, { cmake: false });
-  b.deps.env.INCLUDE = GOOD_INCLUDE + ';C:\\Extra\\include';
-  const c = cmakeProject(t, { cmake: false });
-  c.deps.env.LIB = GOOD_LIB + ';C:\\Extra\\lib';
-  const da = digestIn((await a.approve()).out);
-  assert.notEqual(da, digestIn((await b.approve()).out), 'INCLUDE differs');
-  assert.notEqual(da, digestIn((await c.approve()).out), 'LIB differs');
+  const da = digestIn((await a.go('--dry-run')).out);
+  assert.equal(digestIn((await a.go('--dry-run')).out), da, 'the same environment gives the same digest');
+  for (const [key, extra] of [['INCLUDE', ';C:\\Extra\\include'], ['LIB', ';C:\\Extra\\lib'], ['LIBPATH', ';C:\\Extra\\libpath']]) {
+    const before = a.deps.env[key];
+    a.deps.env[key] = (before ?? 'C:\\Kits\\libpath') + extra;
+    assert.notEqual(digestIn((await a.go('--dry-run')).out), da, key + ' differs');
+    if (before === undefined) delete a.deps.env[key]; else a.deps.env[key] = before;
+  }
   const stale = cmakeProject(t, { cmake: false });
   await stale.approve();
   stale.deps.env.INCLUDE += ';C:\\Extra\\include';
@@ -4164,6 +4166,7 @@ for (const [label, set, what] of [
   ['INCLUDE without the bound include folder', env => { env.INCLUDE = 'C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt'; }, /INCLUDE has no entry .*14\.40\.33807\\include/],
   ['LIB without the bound lib folder', env => { env.LIB = 'C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64'; }, /LIB has no entry .*14\.40\.33807\\lib\\x64/],
   ['INCLUDE with the folder of Visual Studio 18 (14.51)', env => { env.INCLUDE = GOOD_INCLUDE + ';' + VS18_MSVC + '\\include'; }, /INCLUDE holds an entry of another MSVC folder \(.*14\.51\.36014\)/],
+  ['INCLUDE with an entry that climbs out of the bound folder with ..', env => { env.INCLUDE = GOOD_INCLUDE + ';' + VS22_MSVC + '\\..\\14.51.36014\\include'; }, /INCLUDE holds an entry of another MSVC folder \(.*14\.51\.36014\)/],
   ['LIB with another toolset of the same Visual Studio', env => { env.LIB = GOOD_LIB + ';' + VS22_MSVC.replace('14.40.33807', '14.38.33130') + '\\lib\\x64'; }, /LIB holds an entry of another MSVC folder \(.*14\.38\.33130/],
 ]) test('msvc env 3: ' + label + ' stops setup with exit 2, names the Visual Studio and the Native Tools prompt, and builds nothing', async t => {
   const f = cmakeProject(t, { cmake: false });
@@ -4175,7 +4178,7 @@ for (const [label, set, what] of [
     assert.equal(r.code, 2, r.err);
     assert.match(r.err, what);
     assert.ok(r.err.includes('The build environment is not the one of the Visual Studio the Skill bound (' + VS22 + ')'), r.err);
-    assert.ok(r.err.includes("Start the setup from that Visual Studio's 'x64 Native Tools Command Prompt' (vcvars64.bat of " + VS_ROOT + '2022\\Community) and run it again.'), r.err);
+    assert.ok(r.err.includes('Start the setup from its x64 Native Tools Command Prompt (vcvars64.bat of ' + VS_ROOT + '2022\\Community) and run it again.'), r.err);
   }
   assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
   assert.deepEqual(byteListing(f.root), before);
@@ -4205,10 +4208,12 @@ test('msvc env 5: Linux, and Windows without a toolkit, are unchanged: no DISTUT
   assert.equal(buildEnvOf(l).DISTUTILS_USE_SDK, undefined);
 });
 
-test('msvc env 6: msvcBuildEnv gives the lib folder of an ARM64 target and names its prompt, and refuses a path outside the layout', () => {
+test('msvc env 6: msvcBuildEnv gives the lib folder of an ARM64 target, names the environment of the bound host and target, and refuses a path outside the layout', () => {
   const arm = vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'ARM64');
   assert.equal(convert.msvcBuildEnv(arm, VS22_MSVC + '\\include', VS22_MSVC + '\\lib\\arm64').lib, VS22_MSVC + '\\lib\\arm64');
-  assert.match(convert.msvcBuildEnv(arm, '', '').error, /ARM64 Native Tools Command Prompt.*vcvarsarm64\.bat/);
+  assert.match(convert.msvcBuildEnv(arm, '', '').error, /developer environment for this host and target \(vcvarsall\.bat amd64_arm64 of /, 'an x64-hosted ARM64 compiler is the amd64_arm64 cross environment');
+  assert.match(convert.msvcBuildEnv(vsCl('2022', 'Community', '14.40.33807', 'HostARM64', 'ARM64'), '', '').error, /ARM64 Native Tools Command Prompt \(vcvarsarm64\.bat/);
+  assert.match(convert.msvcBuildEnv(vsCl('2022', 'Community', '14.40.33807', 'HostX86', 'x64'), '', '').error, /vcvarsall\.bat x86_amd64 of /);
   assert.match(convert.msvcBuildEnv('C:\\Tools\\cl.exe', 'a', 'b').error, /compiler path/);
 });
 
