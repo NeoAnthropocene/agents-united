@@ -1711,3 +1711,49 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - the tests also check the printed card and the pilot evidence.
   - **Checks:** the python-tier case file (400) and the 3d case file (32), the docs-links test and `git diff --check`, after the fixes. Before them, every other `creative-tech-triage-*` case file and the typecheck, on the worker's run. No full suite.
   - **Merged with dev after #356 (TripoSG without a compile step):** `references/3d.md` and this plan conflicted. The merge keeps #356's row names and its new row; the pilot text sits in the row "TripoSG, with a compile step", and the no-compile row keeps "no pilot yet" with no figure from this pilot. The intro names both routes, and the "What one machine has shown" part names the compile entry. The "Start here" 3D line says the compile route's pilot is done and the no-compile route's pilot is still owed. #356's Log entry stays whole before this one. `3d.json` merged cleanly: only this slice's four fields on `3d.a.triposg` differ from dev, and the compile entry's pinned setup digests hold (#356's case and this slice's).
+- **2026-12-11. ComfyUI-lane background-removal pilot: BiRefNet v2 general, v2 light, v1 and WeVisOne-VL 2B INT8 (Team SCOUT).** Base: `dev` at `c6c8c570` (#358 merged). One machine: Windows 11, a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle). The server was the maintainer's own running ComfyUI 0.48.2 (local git install), not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package (1.61.13). The lead started, updated and changed no ComfyUI copy. Each step that downloaded, uploaded or ran something had the maintainer's own line, typed in the lead's session. Every figure is one run.
+  - **Before the runs:**
+    - The pilot plan and its addendum were written outside the repository and accepted by the orchestrator.
+    - The maintainer accepted the DINOv3 License for `image.helper.birefnet-v2-dis5k` ("I accept DINOv3"), recorded in the pilot project's `media/project.json`.
+    - The four model files were downloaded by the lead on the maintainer's line and checked against their pins: each size and SHA-256 equals the stack's. The three pinned templates served by that ComfyUI were byte-identical to their pins.
+    - ComfyUI v0.48.0 to v0.48.2 has eight commits. None touches the background-removal, WeVisOne or BiRefNet code; `requirements.txt` moves the template pack from 0.11.130 to 0.11.132.
+    - The pictures were the maintainer's choice, typed in the lead's session: two pictures from `Comfy-Org/workflow_templates` (1920x1280 and 2048x1522) and one 900x900 picture from the ComfyUI docs, with the words "a glass mug frozen mid-air with its splash". They are not pinned (a branch and a CDN address); their sizes and SHA-256 are in the pilot record.
+  - **The runs.** Peaks are whole-card memory above idle, sampled every 250 ms: Windows gives no per-process figure, so they include ComfyUI's own use and can miss a short peak. "Loading" is the first run after `POST /free`; "loaded" is a later run.
+
+    | Run | Helper | Loading | Loaded | Peak above idle | Fit figure | Outputs | The maintainer's verdict |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | R1 | BiRefNet v2 general (dis5k) | 4.03 s | 0.96 s | +1,701 MiB | about 1,770 MiB | clean cut-outs, a faint halo on fine hair, alpha at most 254 | "R1 output OK" |
+    | R2 | BiRefNet v2 light (lite_dis5k) | 0.97 s | 0.81 to 0.90 s | at least +1,457 MiB (188, 914 and 1,457 sampled) | about 1,110 MiB | a little more halo than the general file | "R2 output OK" |
+    | R3 | BiRefNet v1 (v1 template) | 1.05 s | 0.64 s | +2,137 to +2,184 MiB | about 1,550 MiB | cleaner hair, alpha reaches 255 | "R3 output OK" |
+    | R4 | WeVisOne-VL 2B INT8 | 2.71 s | 0.96 s | +3,515 MiB | about 4,470 MiB | the cup, splash and droplets kept; the shadow and light streaks left out; the same pixels on both runs | "R4 output OK" |
+
+    - The alpha cap of 254 in v2 comes from the `GrowMask` step of the v2 template; the v1 template reaches 255. The lead first gave another cause (the invert and join steps) and corrected it in the R3 report.
+    - The ComfyUI docs say the light file is about twice as fast. Here, once loaded, it took 0.81 to 0.90 s a picture against 0.96 s for the general file. That claim stays the docs' own, beside this one figure.
+    - Against the fit figures (file GiB x 1.25 + 1 GiB, unchanged): the general file peaked just under its figure, WeVisOne 2B about 950 MiB under, v1 about 600 MiB above, and the light file at least about 350 MiB above. The orchestrator's brief said the others were under theirs; for the light file that was not so, and the Log says what was measured.
+  - **The widget check** ("Go widget check"): the template's outer node `WeVisOne-VL Segment` promotes `task`, `query`, `individual_masks`, `max_length` and `clip_name`. A query set by script on the outer box reached `WeVisOneDetect` in the built workflow. Nothing was queued. Typing into the box by keyboard was not tested. The helper card now names the outer node's query box as the place for the user's words.
+  - **Who saw what:**
+    - The maintainer saw every output and typed each verdict quoted above.
+    - The lead looked at every output (with a check of its alpha channel), measured the times and peaks, and wrote the reports.
+    - The orchestrator read the lead's reports only; it saw no picture.
+  - **Departures from the plan, each recorded when it happened:**
+    - The four model files and the pictures were downloaded with curl. The maintainer's standing rule for hand downloads is aria2, one file over about 1 GB at a time. All four model hashes equal the pins.
+    - The maintainer's own copies of the model files were not found on the machine, so the lead downloaded them on the maintainer's line.
+    - Workflows were queued from the UI through `app.graphToPrompt` and `POST /prompt`, not with the Run button.
+    - R1 had three runs, not two, because the maintainer asked to see both pictures. Its second run was answered from ComfyUI's cache, so the loaded figure comes from the other picture. From R2 on the order was picture 1, picture 2, picture 1, and for R4 the picture was uploaded under two names so the second run was not cached.
+    - In R4 a query set on the inner `WeVisOneDetect` widget did not reach the built workflow; the subgraph kept its default. The maintainer's words were put into the built workflow directly. The widget check then showed that the outer box is the place.
+    - The lead's session restarted between the plan and R1. The plan, its addendum, the licence acceptance, the picture choice and the model hashes were carried over in the pilot record.
+  - **The Skill's own lookups (S1 to S3), at `98d931f3` and `31ba0316`, from the pilot project:**
+    - **c**, the sheet as collected (ComfyUI "not found"): "Background removal: BiRefNet. See the helper card for use." and no ComfyUI line. This is the detection gap below.
+    - **b**, with `--allow-comfyui-install`: the v2 general pick with ComfyUI, v1 as second pick, the large-photo and camouflage notes, the DINOv3 licence "accepted 2026-12-11", and at `31ba0316` the WeVisOne line. It also prints "Install the current ComfyUI release", which is wrong on a machine that has ComfyUI.
+    - **The labelled simulation**, a copy of the sheet with ComfyUI set to found (folder, 0.48.2), marked as a simulation: the right lines with no install step, matching R1, R3 and R4.
+  - **The detection gap.** The sheet said ComfyUI "not found" on a machine where it runs, because its folder is not named exactly `ComfyUI`. A proposal (outside the repository) gave four ways. The maintainer's decisions, typed in the lead's session:
+    - On the proposal's four ways: "B with A": a folder the user names, through `collect --comfyui <folder>` or `COMFYUI_PATH`, plus folders whose name starts with `ComfyUI` and the Windows portable layout. No network probe.
+    - To "Who should ask for the ComfyUI folder?": "Specialist asks".
+    - Then, in the orchestrator's session, "All recommended" to its four points: the specialist asks only when the sheet says "not found" and the task could use ComfyUI, the coordinating agent collects again with the folder, and `COMFYUI_PATH` is honoured when the user set it (the Skill never sets it); the sheet keeps its schema with one more `via` value, `named folder`; this pilot write-up; and Team SCOUT builds both slices. The fix is the next slice.
+  - **What changed:**
+    - **lib.mjs:** `validPilot`, the one pilot rule, moved here unchanged from triage.mjs and exported. `validateHelpers` refuses a malformed helper `pilots` list with that same rule.
+    - **triage.mjs:** imports `validPilot`, and the stack page adds "Pilots: nvidia-16gb (2026-12-11)." to a helper bullet that has a pilot. Nothing else.
+    - **image.json:** one `pilots` line, nvidia-16gb, 2026-12-11, on each of the four helpers that ran, with the server's limits in the evidence. Status stays `candidate`, and no fit figure changes.
+    - **helpers.md:** what the pilot showed, the light file's figure beside the docs' claim, the fit note, the outer query box, and what was not run.
+    - The generated stack page and a new case file.
+  - **Open for the maintainer:** a model entry with a pilot on the machine's class reads "verified" on the card. The helper lookup line keeps "(fit heuristic, unverified)" on nvidia-16gb, because the pilot ran on a server that was not a clean install. Whether a helper pilot should change that mark is the maintainer's choice; nothing was built for it.
