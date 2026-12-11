@@ -613,6 +613,7 @@ test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show i
   sheet.comfyui.version = '0.47.0';
   const meetsAll = await check(['--sheet', writeJson(dir, 'with-comfy-047.json', sheet)], /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
   assert.doesNotMatch(upscalingOf(meetsAll), /stable-diffusion\.cpp|Install the current ComfyUI|update ComfyUI/);
+  assert.doesNotMatch(meetsAll, /stable-diffusion\.cpp|Install the current ComfyUI/);
   assert.doesNotMatch(found, /stable-diffusion\.cpp/);
   assert.doesNotMatch(found, /Install the current ComfyUI/);
   sheet.comfyui.version = '0.27.0';
@@ -706,6 +707,7 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
     assert.equal(known.code, 0, known.err);
     assert.match(known.out, expected);
     assert.doesNotMatch(upscalingOf(known.out), /update ComfyUI/);
+    assert.doesNotMatch(known.out, /stable-diffusion\.cpp|Install the current ComfyUI/);
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, expected);
     assert.doesNotMatch(result.out, STEP_ID);
@@ -812,6 +814,7 @@ test('apple silicon with found ComfyUI 0.46.0 offers SeedVR2 without a CUDA-only
   assert.match(result.out, /Upscaling: SeedVR2 3B FP16 with ComfyUI/);
   assert.doesNotMatch(result.out, /Kandinsky/);
   assert.doesNotMatch(upscalingOf(result.out), /update ComfyUI/);
+  assert.doesNotMatch(result.out, /Install the current ComfyUI/);
   assert.doesNotMatch(result.out, /stable-diffusion\.cpp/);
 });
 
@@ -1075,6 +1078,7 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
   assert.equal(found.code, 0, found.err);
   assert.match(found.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
   assert.doesNotMatch(upscalingOf(found.out), /update ComfyUI/);
+  assert.doesNotMatch(found.out, /stable-diffusion\.cpp|Install the current ComfyUI/);
   assert.equal(helper.caution, KANDINSKY_CAUTION);
   assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. It runs only through the maker's custom node, and its install runs pip in ComfyUI's Python, which can change packages other nodes use; the Skill does not run that install \(see the helper card\)\. See the helper card for use\./);
   assert.ok(found.out.includes("runs only through the maker's custom node"));
@@ -1532,4 +1536,26 @@ test('BiRefNet: the card says how to choose the file in the v2 template', () => 
   const card = fs.readFileSync(path.join(path.dirname(IMAGE), '..', 'helpers.md'), 'utf8').replace(/\r\n/g, '\n');
   assert.match(card, /loads the general file \(dis5k\) by default: to use the light, large-photo or camouflage file, pick it in the loader, and for the large-photo file on large photos set the resolution to 2048 or more/);
   assert.match(card, /each file's full SHA-256 is on its bullet in the \[image stack\]/);
+});
+
+test('BiRefNet: below the floor or with an unreadable version, the plain BiRefNet pick stays until the update', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const UNTIL = 'Until then, use BiRefNet (the pick without ComfyUI).';
+  for (const [name, comfy] of [['below', { status: 'found', via: 'folder', version: '0.47.0' }], ['unreadable', { status: 'found', via: 'desktop app', version: null }]]) {
+    const line = lineOf(await birLookup(deps, birSheet(dir, `until-${name}`, { comfy })), 'Background removal');
+    assert.match(line, /Step: update ComfyUI/, name);
+    assert.ok(line.includes(UNTIL), `${name}: ${line}`);
+    assert.ok(line.indexOf('Step: update ComfyUI') < line.indexOf(UNTIL), name);
+  }
+  // A ComfyUI that meets the floor, and the not-found lines, do not carry the sentence.
+  const ready = lineOf(await birLookup(deps, birSheet(dir, 'until-ready')), 'Background removal');
+  assert.ok(!ready.includes('Until then'));
+  // The label is read from the stack: the first background-removal candidate without a lane.
+  const stack = readJson(IMAGE);
+  stack.helpers.find(h => h.label === 'BiRefNet' && !h.lane).label = 'Plain remover';
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+  const renamed = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes).find(l => l.startsWith('Background removal:'));
+  assert.ok(renamed.includes('Until then, use Plain remover (the pick without ComfyUI).'), renamed);
 });

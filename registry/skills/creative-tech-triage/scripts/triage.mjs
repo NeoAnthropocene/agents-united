@@ -715,9 +715,11 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
   const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
   const reasons = blocked.map(h => `${h.label} (${h.minComfyuiReason})`).join('; ');
   const tail = `${acceptedSentence}${waitingSentence} See the helper card for use.`;
+  // Below the floor the user keeps the existing pick that needs no ComfyUI.
+  const plain = helpers.find(h => h.task === 'background-removal' && h.status === 'candidate' && h.lane !== 'comfyui');
   return ready.length
     ? `${title}: ${readyText || list(ready.map(h => h.label)) + ' with ComfyUI (fit heuristic, unverified).'} Step: update ComfyUI (${versionState}) to also offer ${reasons}.${tail}`
-    : `${title}: ${list(hardware.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${tail}`;
+    : `${title}: ${list(hardware.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${plain ? ` Until then, use ${plain.label} (the pick without ComfyUI).` : ''}${tail}`;
 }
 
 export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null) {
