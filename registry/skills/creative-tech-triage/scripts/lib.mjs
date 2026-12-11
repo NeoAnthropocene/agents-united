@@ -329,6 +329,7 @@ function validateHelperLicence(helper, bad) {
   if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
   if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
   if (l.needsAcceptance !== undefined) {
+    if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`${where}: needsAcceptance is enforced only for ComfyUI background-removal helpers`);
     if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
     if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
@@ -340,12 +341,12 @@ function validateHelperWorkflow(helper, bad) {
   const w = helper.workflow;
   const where = `helper ${helper.label}: workflow`;
   if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') { bad(`${where} is only for ComfyUI background-removal helpers`); return; }
-  if (!workflowPinOk(w) || !isDigest(w.sha256) || !isText(w.licence) || !isHttpsUrl(w.source) || !isValidDate(w.readOn)) {
-    bad(`${where} needs a repo, a 40-character revision, JSON template paths, a sha256, a licence, an empty customNodes list, an https source and a read date`);
+  if (!workflowPinOk(w) || w.templates.length !== 1 || !isDigest(w.sha256) || !isText(w.licence) || !isHttpsUrl(w.source) || !isValidDate(w.readOn)) {
+    bad(`${where} needs a repo, a 40-character revision, JSON template paths, a sha256, a licence, an empty customNodes list, an https source and a read date, with exactly one template path`);
   }
 }
 
-function validateHelpers(helpers, bad) {
+function validateHelpers(helpers, bad, entryIds = new Set()) {
   if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
   const ids = new Set();
   for (const helper of helpers) {
@@ -362,6 +363,7 @@ function validateHelpers(helpers, bad) {
     if (helper.id !== undefined) {
       if (!isSafeSegment(helper.id)) bad(`helper ${helper.label}: id must be a safe id`);
       else if (ids.has(helper.id)) bad(`helper ${helper.label}: id ${helper.id} is used twice`);
+      else if (entryIds.has(helper.id)) bad(`helper ${helper.label}: id ${helper.id} is also an entry id; one acceptance must not serve both`);
       else ids.add(helper.id);
     }
     if (helper.licence !== undefined) validateHelperLicence(helper, bad);
@@ -395,7 +397,7 @@ export function validateStack(stack) {
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
   if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
   if (errors.length) return errors;
-  if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad);
+  if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad, new Set(stack.entries.map(e => e?.id)));
   const runtimes = new Map();
   for (const runtime of stack.runtimes) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }

@@ -704,7 +704,9 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
     const also = helpers.filter(s => s.alsoNote && s.status === 'candidate' && s.lane === 'comfyui' && s.task === 'background-removal'
       && usable.some(p => p !== s && p.source === s.source) && !usable.includes(s)
       && (!comfyFound || meetsVersionFloor(comfyVersion, s.minComfyui)) && fitComfyHelpers([s], sheet, s.task).length === 1);
-    readyText = `${phrases.join('; ')}.${also.length ? ` ${sentence(also.map(s => s.alsoNote).join(', '))}` : ''}`;
+    // Each alternate is a helper of its own: one that needs an acceptance is named plainly only when its own acceptance is recorded.
+    const alsoText = s => { const a = helperAcceptance(s, record); return a.needed && !a.on ? `${s.alsoNote} (needs its own ${s.licence.name} acceptance first)` : s.alsoNote; };
+    readyText = `${phrases.join('; ')}.${also.length ? ` ${sentence(also.map(alsoText).join(', '))}` : ''}`;
   }
   if (!blocked.length) {
     const install = comfyFound ? '' : ` ${COMFY_INSTALL_STEP}`;
@@ -846,7 +848,7 @@ export function renderStackPage(stack) {
       const licence = l ? ` Licence: ${l.name}, commercial use ${l.commercial}. ${l.condition}${/[.!?]$/.test(l.condition) ? '' : '.'} [Licence text](${l.url}).${l.needsAcceptance ? ` Needs the user's recorded acceptance (id \`${h.id}\`) before it is used.` : ''}` : '';
       const w = h.workflow;
       const workflow = w ? ` Pinned template: [${w.templates[0]}](https://github.com/${w.repo}/blob/${w.revision}/${w.templates[0]}), SHA-256 ${short(w.sha256, 16)}, ${w.licence}, [docs](${w.source}), read ${w.readOn}.` : '';
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}${h.id ? ` Files: ${h.files.map(f => `\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`).join('; ')}.` : ''}`);
     }
     out.push('');
   }

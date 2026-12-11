@@ -1306,7 +1306,8 @@ test('BiRefNet: a background-removal helper never appears in the Upscaling line 
 test('BiRefNet: the lookup with an accepted DINOv3 licence names v2 as ready, with the fixed wording', async t => {
   const dir = useDir(t);
   const { deps, calls } = makeDeps(dir);
-  const project = birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }]);
+  // The large-photo and camouflage files are helpers of their own: the plain wording needs an acceptance for each of them.
+  const project = birProject(dir, [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' })));
   for (const version of ['0.48.0', '0.100.0']) {
     const out = await birLookup(deps, birSheet(dir, `ready-${version}`, { comfy: { status: 'found', via: 'folder', version } }), ['--project', project]);
     const line = lineOf(out, 'Background removal');
@@ -1333,6 +1334,7 @@ test('BiRefNet: without a matching acceptance v2 is named but not as ready, the 
     'a wrong licence name': ['--project', birProject(dir, [{ ...okAcceptance, licence: 'MIT' }], 'wrongname')],
     'a wrong helper id': ['--project', birProject(dir, [{ ...okAcceptance, entry: BIR_LITE }], 'wrongid')],
     'an invalid date': ['--project', birProject(dir, [{ ...okAcceptance, on: '2026-13-40' }], 'baddate')],
+    'a date Date.parse would normalise': ['--project', birProject(dir, [{ ...okAcceptance, on: '2026-02-30' }], 'feb30')],
     'a missing date': ['--project', birProject(dir, [{ entry: BIR_V2, licence: DINOV3 }], 'nodate')],
     'a record that is not a list': ['--project', birProject(dir, { entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }, 'notlist')],
   };
@@ -1403,7 +1405,7 @@ test('BiRefNet: ComfyUI not found names the install step only with consent, and 
   const consent = lineOf(await birLookup(deps, notFound, ['--allow-comfyui-install']), 'Background removal');
   assert.match(consent, /^Background removal: BiRefNet v1 with ComfyUI \(fit heuristic, unverified\), for everyday cut-outs and soft edges such as hair\. Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\./);
   assert.match(consent, /BiRefNet v2 general \(dis5k\) is not ready to use/);
-  const accepted = lineOf(await birLookup(deps, notFound, ['--allow-comfyui-install', '--project', birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }])]), 'Background removal');
+  const accepted = lineOf(await birLookup(deps, notFound, ['--allow-comfyui-install', '--project', birProject(dir, [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' })))]), 'Background removal');
   assert.ok(accepted.startsWith(BIR_READY.replace(/\.$/, '')), accepted);
   assert.ok(accepted.includes('Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).'), accepted);
   const noSheet = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install'], deps);
@@ -1477,4 +1479,57 @@ test('BiRefNet: the tested pins hold the five files and the two template commits
     assert.deepEqual([row.status, row.licence.spdx], ['candidate', 'MIT']);
     assert.ok(row.checked.evidence.join().includes(template), commit);
   }
+});
+
+test('BiRefNet: an alternate file is named plainly only with its own acceptance, else with the note that it needs one', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheetFile = birSheet(dir, 'alt');
+  const on = entry => ({ entry, licence: DINOV3, on: '2026-12-11' });
+  const NEEDS = '(needs its own DINOv3 License acceptance first)';
+  const line = async (accepted, name) => lineOf(await birLookup(deps, sheetFile, ['--project', birProject(dir, accepted, name)]), 'Background removal');
+  const onlyV2 = await line([on(BIR_V2)], 'altv2');
+  assert.match(onlyV2, new RegExp(`For large photos use the HRSOD file at resolution 2048 or more ${NEEDS.replace(/[()]/g, '\\$&')}, for camouflaged subjects the COD file ${NEEDS.replace(/[()]/g, '\\$&')}\\.`));
+  const withHrsod = await line([on(BIR_V2), on(BIR_HRSOD)], 'althr');
+  assert.match(withHrsod, /the HRSOD file at resolution 2048 or more, for camouflaged subjects the COD file \(needs its own DINOv3 License acceptance first\)\./);
+  const withCod = await line([on(BIR_V2), on(BIR_COD)], 'altcod');
+  assert.match(withCod, /the HRSOD file at resolution 2048 or more \(needs its own DINOv3 License acceptance first\), for camouflaged subjects the COD file\./);
+  assert.ok((await line([on(BIR_V2), on(BIR_HRSOD), on(BIR_COD)], 'altall')).startsWith(BIR_READY));
+  // An acceptance of the alternates alone does not make the general file ready.
+  assert.match(await line([on(BIR_HRSOD), on(BIR_COD)], 'altnov2'), /BiRefNet v2 general \(dis5k\) is not ready to use/);
+});
+
+test('BiRefNet: needsAcceptance is allowed only where the lookup enforces it, and a helper id must not equal an entry id', () => {
+  const licence = { name: DINOV3, url: DINOV3_URL, commercial: 'yes', condition: 'c', forbids: 'f', needsAcceptance: true };
+  const errors = (helpers, mutate) => { const s = readJson(IMAGE); s.helpers = helpers; mutate?.(s); return lib.validateStack(s).join(); };
+  assert.equal(errors([fixtureBg({ id: 'image.helper.fixture', licence })]), '');
+  const upscaler = { ...fixtureBg({ id: 'image.helper.fixture', licence }), task: 'upscaling' };
+  assert.match(errors([upscaler]), /needsAcceptance is enforced only for ComfyUI background-removal helpers/);
+  const sd = { ...upscaler, lane: 'stable-diffusion-cpp', minComfyui: undefined, minComfyuiReason: undefined };
+  assert.match(errors([sd]), /needsAcceptance is enforced only for ComfyUI background-removal helpers/);
+  const laneless = fixtureBg({ id: 'image.helper.fixture', licence, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined });
+  assert.match(errors([laneless]), /needsAcceptance is enforced only/);
+  assert.match(errors([fixtureBg({ id: Z })]), /is also an entry id; one acceptance must not serve both/);
+});
+
+test('BiRefNet: a helper workflow names exactly one template', () => {
+  const s = readJson(IMAGE);
+  const h = birHelper(s, BIR_V1);
+  h.workflow.templates = [...h.workflow.templates, 'templates/other.json'];
+  assert.match(lib.validateStack(s).join(), /exactly one template path/);
+});
+
+test('BiRefNet: each helper bullet of the page shows the full SHA-256 of its model file', () => {
+  const page = triage.renderStackPage(readJson(IMAGE));
+  for (const id of [BIR_V2, BIR_LITE, BIR_HRSOD, BIR_COD, BIR_V1]) {
+    const h = birHelper(readJson(IMAGE), id);
+    const bullet = page.split('\n').find(l => l.startsWith(`- **${h.label}**`));
+    assert.ok(bullet.includes(`\`${h.files[0].path}\` (${h.files[0].bytes} bytes, SHA-256 ${h.files[0].sha256})`), id);
+  }
+});
+
+test('BiRefNet: the card says how to choose the file in the v2 template', () => {
+  const card = fs.readFileSync(path.join(path.dirname(IMAGE), '..', 'helpers.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(card, /loads the general file \(dis5k\) by default: to use the light, large-photo or camouflage file, pick it in the loader, and for the large-photo file on large photos set the resolution to 2048 or more/);
+  assert.match(card, /each file's full SHA-256 is on its bullet in the \[image stack\]/);
 });
