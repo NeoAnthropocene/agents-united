@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/z_image.md, examples/common/common.cpp; flags not confirmed there are marked).
-Stack entry: creative-tech-triage stack entry `image.a.z-image-turbo` holds the files and revisions; `image.a.mflux-z-image-turbo` (mflux on Apple silicon, held) and `image.a.z-image-turbo.comfy` (ComfyUI, candidate, with its own files and revisions) name this card for its prompt rules.
+Stack entry: creative-tech-triage stack entry `image.a.z-image-turbo` holds the files and revisions; `image.a.mflux-z-image-turbo` (mflux on Apple silicon, held) and `image.a.z-image-turbo.comfy` (ComfyUI, candidate, with its own files and revisions) name this card for its prompt rules. The flags, the sampler row and the step note below are stable-diffusion.cpp's: a ComfyUI run keeps the sampler, shift, steps and CFG of its pinned workflow template.
 Prompt family: natural language without negative
 
 ## Prompt
