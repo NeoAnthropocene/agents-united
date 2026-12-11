@@ -10,10 +10,11 @@
 import { pickEntry } from './lib.mjs';
 import { pickEntry3d } from './fit-3d.mjs';
 import { pickVideo } from './fit-video.mjs';
+import { pickImage } from './fit-image.mjs';
 
 export const FITS = {
   sound: pickEntry,
-  image: pickEntry,
+  image: pickImage,
   '3d': pickEntry3d,
   video: pickVideo,
 };
