@@ -1794,3 +1794,38 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Checks:** Node 24.18.0, run by the lead on the final code: `node --test` for the image (111), ltx (31), 3d (32), python-tier (431), convert (75), fetch (62), makers (48), hardening (69) and base (73) case files, all passing; `triage.mjs page --check` for `image.json` and `3d.json`, both current; `tested-pins.mjs --check` ok (318 entries); vitest on the docs-links, tested-pins and creative-tech-triage files, 105 passing; `npm run typecheck` clean; `git diff --check` clean; no CR in the committed files. No full `npm test` (CI runs it).
   - **Open:** the pilot, with its own go-ahead. No machine at hand is admitted by the heuristic: the machines at hand have 16 GB class cards, and the Skill's own figure for this helper is about 16.84 GiB, so the lookup would not show it there. The pilot is open without a place.
   - **Unverified:** no run; the fit is a heuristic; the identity of the VAE file is not shown.
+- **2026-12-11. ComfyUI in a folder the user names, and folders named `ComfyUI…` in the usual places (Team SCOUT).** Base: `dev` at `c6c8c570` (#358 merged). Code, text and test slice. Its source is the detection gap of the ComfyUI-lane pilot: the sheet said "not found" on a machine that runs ComfyUI 0.48.2 from a folder with another name. The pilot's own Log entry is the one just above, "ComfyUI-lane background-removal pilot" (#359).
+  - **The maintainer's decisions:**
+    - In the lead's session: "B with A" (a folder the user names, plus the `ComfyUI` name prefix and the portable layout) and "Specialist asks".
+    - In the orchestrator's session: "All recommended", which settles three points:
+      - the specialist asks only when the sheet says "not found" and the task could use ComfyUI;
+      - the coordinating agent collects again with the folder, and `COMFYUI_PATH` is honoured when the user set it (the Skill never sets it);
+      - the sheet keeps schema 4, with one more `via` value, `named folder`, which may carry a version.
+  - **What changed:**
+    - **specs.mjs:**
+      - `collect --comfyui <folder>` and `COMFYUI_PATH`, recorded as `via: named folder` with the version, never the path. `--comfyui` collects again; a folder that is not ComfyUI stops with exit 2 and writes nothing. A `COMFYUI_PATH` that holds no ComfyUI is ignored with a note.
+      - After the exact name, folders whose name starts with `ComfyUI`, or their `ComfyUI` subfolder (the portable layout), in the working folder, home and `Documents`, as `via: folder`.
+      - The addendum cannot record `named folder`.
+      - The help text.
+    - **The system-specs Skill:** version 1.4.0, one clause for the coordinating agent in an existing sentence (its SKILL.md had 8 characters left under the layout limit), and the sheet format (the `comfyui` field and the detection order).
+    - **creative-tech-triage:** an edge case in SKILL.md that points to a part "The ComfyUI folder question" in `asking.md`, with the question in fixed words.
+    - **ADR 0073:** an amendment, "A ComfyUI folder the user names".
+  - **An older reader on a sheet with the new value.** This was run once on Windows with the scripts of `c6c8c570`, on a sheet that this branch's `collect --comfyui` wrote for a stand-in ComfyUI folder:
+    - old `check`: "no usable sheet: run collect first" (exit 1);
+    - old `triage.mjs helpers`: "the sheet is not a valid system-specs sheet" (exit 1);
+    - old `collect`: collected again (exit 0) and wrote "not found".
+
+    None misread it. The sheet the new code wrote held no part of the folder's path, in either file. Case N8 pins the property an older reader relies on: a `via` value outside the list is refused.
+  - **Tests first:**
+    - Ten new cases in `system-specs-media` (N1 to N10) failed nine of ten before the code changed. N9 passed before and after: it guards that the addendum keeps refusing `named folder` once the sheet allows it.
+    - A new triage case file (NF1 to NF3). Run against the code of `c6c8c570`, NF2 and NF3 failed. NF1 passed there too: the lookup reads only the status and the version, so it guards that a named folder gives the same lines as a found folder.
+  - **Review:** Codex (GPT-6.2 Sol, medium, read-only, through the router) read the commit; the lead read every line. No high finding. Taken:
+    - a malformed argument could echo a folder (`--comfyui=<folder>`, a stray piece of an unquoted path): such arguments are now refused without being echoed (N11);
+    - an unreadable version file in a named or prefixed folder made the whole result "not determined": the two entries now confirm the folder, with `version: null` (N12). The exact name keeps the earlier rule;
+    - `--comfyui` checked the folder twice, so a folder gone in between could fall through to another source: the reading it checked is now recorded (N13);
+    - `COMFYUI_PATH` is no longer trimmed: trimming only tests whether it is blank;
+    - test gaps: the working folder in N6, a lowercase fixture with both entries in N7;
+    - docs: quoting, the note text and where it is printed, the exit-2 line of the help.
+
+    Left as they were: a drive-relative folder such as `D:tools` depends on the drive's current folder (the usual Windows rule); a short user name can survive in free text, which is an existing limit of the sheet, not of this change. The three new cases failed on the commit before the fixes.
+  - **Not verified:** the prefix rule and `COMFYUI_PATH` on a live machine (fake-runner tests only); macOS and Linux; a ComfyUI Desktop install next to a named folder. A folder outside the three places that the user does not name stays "not found".

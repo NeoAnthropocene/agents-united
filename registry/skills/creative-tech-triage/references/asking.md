@@ -19,6 +19,15 @@ One question, 2 to 4 options:
 
 The user never sees format names (GGUF, Q8_0) or model file names.
 
+## The ComfyUI folder question
+
+The sheet finds ComfyUI only in some places (see the `system-specs` sheet format). When it says ComfyUI "not found" and the task could use ComfyUI (a ComfyUI-lane pick or helper in the stack for these needs), the specialist sends the lead one `ask-user` request before the options, in these words: "Do you have ComfyUI installed on this computer? If so, which folder is it in?" Ask it once per task, never when the sheet says `found` or `not determined`, and never on a guess.
+
+- **A folder:** the lead runs `system-specs collect --comfyui <folder>`. It checks the folder and records `named folder` with the version, never the path. If the folder is not ComfyUI, collect writes nothing; say so to the lead, and ask once more only if the user offers another folder.
+- **No, no answer, or a timeout:** nothing changes; the lookup keeps its "not found" lines, and the ComfyUI install step stays behind its own consent.
+- **The user set `COMFYUI_PATH` themselves:** collect honours it; the Skill never sets `COMFYUI_PATH`.
+- The folder never enters a brief, log, record or the project files.
+
 ## The five consequence fields
 
 Every description is one or two plain sentences and carries:

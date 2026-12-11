@@ -19,6 +19,7 @@ it('creative-tech-triage script cases (triage, hf-fit, fetch-stack, probe-extra;
     'tests/skill-scripts/creative-tech-triage-python-tier.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-wheel-store.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-lib.cases.mjs',
+    'tests/skill-scripts/creative-tech-triage-named-folder.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-comfy-h3.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-archive-listing.cases.mjs',
     'tests/skill-scripts/creative-tech-triage-helper-pilots.cases.mjs',
