@@ -1978,7 +1978,20 @@ async function pythonMode(ctx) {
 
   const created = [];
   let ownsLock = false, scratch = null, keepSetup = false, ownsDir = false;
-  let storeActive = false, dropStore = false;
+  let storeActive = false, dropStore = false, leftover = null;
+  // one retry layer: a folder briefly held by another process is tried again after these waits, 3500 ms in all
+  const REMOVE_WAITS_MS = [100, 200, 400, 800, 1000, 1000];
+  const REMOVE_RETRY_CODES = new Set(['EBUSY', 'ENOTEMPTY', 'EPERM', 'EACCES']);
+  const removeRetrying = async target => {
+    for (let attempt = 0; ; attempt++) {
+      try { deps.removeTree(target); return; } catch (err) {
+        if (!REMOVE_RETRY_CODES.has(err?.code) || attempt >= REMOVE_WAITS_MS.length) throw err;
+        let handle;
+        await new Promise(resolve => { handle = deps.setTimer(resolve, REMOVE_WAITS_MS[attempt]); });
+        deps.clearTimer(handle);
+      }
+    }
+  };
   const planned = new Map(), have = new Map();
   const lockText = JSON.stringify({ runId, at: deps.now() });
   const check = (condition, message, exit = 4) => { if (!condition) throw Object.assign(new Error(message), { exit }); };
@@ -2253,7 +2266,12 @@ async function pythonMode(ctx) {
       check(deps.readText(recordFile) === previous.text, 'setup record changed while building');
       const row = { status: STATUS, runId, device, lockId, setupDigest: digest, on: new Date(deps.now()).toISOString().slice(0, 10),
         toolchain: tools.names, wheel: { name: names[0], bytes: wheel.bytes, sha256: wheel.sha256 } };
-      deps.removeTree(scratch); scratch = null;
+      // a finished setup is not thrown away because its work folder is busy: leave the folder and say so
+      const workFolder = scratch;
+      scratch = null;
+      try { await removeRetrying(workFolder); } catch (err) {
+        if (exists(workFolder)) leftover = { target: workFolder, code: err?.code ?? 'error' };
+      }
       writeAtomic(deps, recordFile, JSON.stringify({ schema: PYTHON_SCHEMA, entries: { ...previous.entries, [entry.id]: row } }, null, 2) + '\n');
       keepSetup = true;
       dropStore = true;
@@ -2315,17 +2333,32 @@ async function pythonMode(ctx) {
     }
     result = { code: error.exit ?? (ownsLock ? 4 : 1), out: plan, err: message + '\n' };
   } finally {
-    const kept = [];
-    const remove = (file, fn) => { try { fn(file); } catch { kept.push(path.basename(file)); } };
-    if (scratch && exists(scratch)) remove(scratch, deps.removeTree);
+    const kept = [], keptPaths = [];
+    let lockKept = false;
+    const remove = async (file, fn) => {
+      try { await fn(file); } catch { kept.push(path.basename(file)); keptPaths.push(file); return false; }
+      return true;
+    };
+    if (scratch && exists(scratch)) await remove(scratch, removeRetrying);
     // a store behind a path that changed (a link in place of a folder) is not removed
-    if (storeActive && dropStore && exists(storeDir)) { if (unsafe(storeDir)) kept.push(path.basename(storeDir)); else remove(storeDir, deps.removeTree); }
-    if (ownsDir && !keepSetup) remove(dir, deps.removeTree);
-    if (ownsLock && deps.readText(lock) === lockText) remove(lock, deps.unlink);
+    if (storeActive && dropStore && exists(storeDir)) { if (unsafe(storeDir)) { kept.push(path.basename(storeDir)); keptPaths.push(storeDir); } else await remove(storeDir, removeRetrying); }
+    if (ownsDir && !keepSetup) await remove(dir, removeRetrying);
+    if (ownsLock && deps.readText(lock) === lockText) lockKept = !(await remove(lock, deps.unlink));
     if (!keepSetup) for (const folder of created.reverse()) {
-      if (!deps.readDir(folder).length) remove(folder, deps.rmdir);
+      if (!deps.readDir(folder).length) await remove(folder, deps.rmdir);
     }
-    if (kept.length) result = { code: 4, out: plan, err: 'cleanup failed; kept: ' + kept.join(', ') + '\n' };
+    const shown = file => { const rel = posix(path.relative(project, file)); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.basename(file); };
+    if (result.code === 0 && leftover) kept.push(path.basename(leftover.target)), keptPaths.push(leftover.target);
+    if (result.code !== 0) {
+      // a clean-up failure is added to the message; it never replaces it
+      if (kept.length) result = { ...result, err: result.err.replace(/\n$/, '') + '; cleanup failed; kept: ' + kept.join(', ') + '\n' };
+    } else if (lockKept) {
+      result = { code: 4, out: plan, err: 'the setup was recorded, but the lock file could not be removed and is left in ' + shown(lock) + '; delete it before the next Python tier operation\n' };
+    } else if (leftover) {
+      result = { ...result, err: 'the setup is recorded and usable; the folder ' + shown(leftover.target) + ' could not be removed (' + leftover.code + '), holds only build left-overs and may be deleted\n' };
+    } else if (kept.length) {
+      result = { ...result, err: 'left behind (can be deleted): ' + keptPaths.map(shown).join(', ') + '\n' };
+    }
   }
   return result;
 }
