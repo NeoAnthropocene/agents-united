@@ -1797,8 +1797,13 @@ const RMBG3_LABEL = 'RMBG-3.0 INT8 ConvRot (personal-only alternative, never the
 const RMBG3_REV = '63880aa074782b09e7ae17184960dfd6de70ab85';
 const RMBG3_CC = 'CC BY-NC 4.0';
 const RMBG3_CC_URL = 'https://creativecommons.org/licenses/by-nc/4.0/';
+// The morning's ruling on the VAE (FLUX Non-Commercial License v2.1, needing acceptance), replaced the same day: kept here as the
+// licence an older project record may still hold, and as the shape of a second non-commercial licence in the validation fixtures.
 const RMBG3_FLUX = 'FLUX Non-Commercial License v2.1';
 const RMBG3_FLUX_URL = 'https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL';
+// The maintainer's ruling of 2026-12-11 that replaces it: the VAE file is under Apache-2.0, commercial use yes, no acceptance.
+const RMBG3_VAE = 'Apache-2.0';
+const RMBG3_VAE_URL = 'https://spdx.org/licenses/Apache-2.0.html';
 const RMBG3_TEMPLATE_COMMIT = 'eabca39e45ea28b45ebba760e0d39aad3433acfb';
 const RMBG3_TEMPLATE_SHA = '3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974';
 const RMBG3_PREFIX = 'Personal-only alternative for background removal: ';
@@ -1867,7 +1872,7 @@ test('RMBG-3.0: validation accepts alternative and multi-licence helpers and ref
   assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
 });
 
-test('RMBG-3.0: the shipped stack pins the three INT8 ConvRot files, two licences and template, with no BF16 or pickle files', () => {
+test('RMBG-3.0: the shipped stack pins the three INT8 ConvRot files, one licence to accept, the VAE under Apache-2.0 and the template, with no BF16 or pickle files', () => {
   const stack = readJson(IMAGE);
   assert.deepEqual(lib.validateStack(stack), []);
   const h = birHelper(stack, RMBG3);
@@ -1891,18 +1896,23 @@ test('RMBG-3.0: the shipped stack pins the three INT8 ConvRot files, two licence
   }
   const licences = lib.helperLicences(h);
   assert.equal(licences.length, 2);
-  const [cc, flux] = licences;
+  const [cc, vae] = licences;
   assert.deepEqual([cc.licence.name, cc.licence.url, cc.licence.commercial, cc.licence.needsAcceptance], [RMBG3_CC, RMBG3_CC_URL, 'no', true]);
   assert.match(cc.licence.forbids, /commercial use without a separate agreement with Bria/);
   assert.match(cc.licence.condition, /cc-by-nc-4\.0/);
-  assert.deepEqual([flux.scope, flux.licence.name, flux.licence.url, flux.licence.commercial, flux.licence.needsAcceptance],
-    ['vae/flux2-vae.safetensors', RMBG3_FLUX, RMBG3_FLUX_URL, 'no', true]);
-  assert.ok(flux.licence.condition.startsWith('The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1.'));
-  assert.match(flux.licence.condition, /not a shown identity[^\n]*336,211,292[^\n]*hides that file's hash/);
-  assert.match(flux.licence.condition, /see the pinned text for the exact conditions\); revocable\.$/);
-  for (const word of ['commercial or production purposes', 'military', 'surveillance', 'biometric', 'unlawful']) {
-    assert.ok(flux.licence.forbids.includes(word), `FLUX forbids includes ${word}`);
-  }
+  // The VAE keeps a scoped licence so the record says what the ruling rests on; it asks for no acceptance and forbids nothing.
+  assert.deepEqual([vae.scope, vae.licence.name, vae.licence.url, vae.licence.commercial, vae.licence.needsAcceptance, vae.licence.forbids],
+    ['vae/flux2-vae.safetensors', RMBG3_VAE, RMBG3_VAE_URL, 'yes', undefined, undefined]);
+  assert.deepEqual(lib.helperLicences(h).filter(({ licence }) => licence.needsAcceptance === true).map(({ licence }) => licence.name), [RMBG3_CC], 'one licence to accept');
+  const c = vae.licence.condition;
+  assert.ok(c.startsWith('The maintainer ruled on 2026-12-11 that this file is under Apache-2.0, replacing the ruling of the same morning (FLUX Non-Commercial License v2.1).'), c);
+  assert.ok(c.includes('50fe5162777813d869182b139e83b10743caef15'), 'README revision');
+  assert.ok(c.includes('"The autoencoder is released under Apache 2.0"'), 'README sentence, quoted');
+  assert.ok(c.includes('868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3'), 'the linked file hash');
+  assert.ok(c.includes('e8af80c9dd820ab07ee4171d024f03e5c4b3024b'), 'FLUX.2-dev revision of the signed-in listing');
+  assert.match(c, /signed-in listing[^\n]*cannot be seen by an anonymous reader/);
+  assert.match(c, /Not established: whether BFL means the grant to hold for copies inside other packages/);
+  assert.doesNotMatch(c, /not a shown identity|revocable/);
   assert.deepEqual([h.workflow.repo, h.workflow.revision, h.workflow.templates, h.workflow.sha256, h.workflow.licence, h.workflow.customNodes, h.workflow.source, h.workflow.readOn],
     ['Comfy-Org/workflow_templates', RMBG3_TEMPLATE_COMMIT, ['templates/utility_rmbg3_remove_background.json'], RMBG3_TEMPLATE_SHA, 'MIT', [], 'https://docs.comfy.org/tutorials/utility/rmbg-3-0', '2026-12-11']);
 });
@@ -1992,7 +2002,7 @@ test('RMBG-3.0: heuristic fit (~16.84 GiB) and ComfyUI floor (>=0.46.0) control 
   tightDisk.freeDiskGiB = 15;
   assert.equal(rmbg3Line(await birLookup(deps, writeJson(dir, 'rmbg3-disk.json', tightDisk), ['--project', proj])), '', 'disk < 1.2 * bytes does not fit');
 
-  // Pin the exact set of shipped test machine sheets where RMBG-3.0 appears at ComfyUI 0.48.0 in a personal project with both licences accepted.
+  // Pin the exact set of shipped test machine sheets where RMBG-3.0 appears at ComfyUI 0.48.0 in a personal project with its licence accepted (the record also holds the morning's VAE acceptance, which does no harm).
   const acceptedProj = rmbg3Project(dir, {
     use: 'personal',
     accepted: [{ entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' }, { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' }],
@@ -2007,7 +2017,7 @@ test('RMBG-3.0: heuristic fit (~16.84 GiB) and ComfyUI floor (>=0.46.0) control 
   assert.deepEqual(shownOn, ['apple-silicon-32', 'apple-silicon-64', 'nvidia-24']);
 });
 
-test('RMBG-3.0: personal project requires both licences accepted before ready, showing both links first', async t => {
+test('RMBG-3.0: personal project asks for one acceptance (CC BY-NC 4.0), link first, and an older record holding the old VAE acceptance does no harm', async t => {
   const dir = useDir(t);
   const { deps } = makeDeps(dir);
   const sheet = birSheet(dir, 'rmbg3-acc', { fixture: 'nvidia-24' });
@@ -2016,34 +2026,74 @@ test('RMBG-3.0: personal project requires both licences accepted before ready, s
   const before = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal' }, 'acc-none')]));
   assert.equal(
     before,
-    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), which forbids commercial use without a separate agreement with Bria; and FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), which forbids commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX; record one acceptance per licence (entry ${RMBG3}) only on the user's own yes, and a timeout or no answer records nothing. See the helper card for use.`,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its CC BY-NC 4.0 (${RMBG3_CC_URL}), which forbids commercial use without a separate agreement with Bria; record one acceptance per licence (entry ${RMBG3}) only on the user's own yes, and a timeout or no answer records nothing. See the helper card for use.`,
   );
   assert.ok(before.indexOf(RMBG3_CC_URL) < before.indexOf('commercial use without a separate agreement with Bria'));
-  assert.ok(before.indexOf(RMBG3_FLUX_URL) < before.indexOf('commercial or production purposes'));
+  assert.doesNotMatch(before, /FLUX|Apache|licences:/);
   assert.doesNotMatch(before, STEP_ID);
 
+  const ready = `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified). Licence: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11. See the helper card for use.`;
   const onlyCc = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accCc] }, 'acc-cc')]));
-  assert.match(onlyCc, /is not ready to use until the user has accepted its FLUX Non-Commercial License v2\.1/);
-  assert.ok(onlyCc.includes(`Already accepted: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11.`));
+  assert.equal(onlyCc, ready, 'the one CC BY-NC 4.0 acceptance makes it ready');
 
+  // A record written under the morning's ruling holds a second acceptance for the VAE; it neither blocks nor stands in for the one asked.
   const onlyFlux = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accFlux] }, 'acc-flux')]));
-  assert.match(onlyFlux, /is not ready to use until the user has accepted its CC BY-NC 4\.0/);
-  assert.ok(onlyFlux.includes(`Already accepted: FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11.`));
+  assert.equal(onlyFlux, before, 'the old VAE acceptance alone does not make it ready and is not shown');
+  const both = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accCc, accFlux] }, 'acc-both')]));
+  assert.equal(both, ready, 'the old VAE acceptance beside the CC one changes nothing');
 
   for (const [name, list] of [
     ['wrong-id', [{ ...accCc, entry: 'image.helper.other' }, accFlux]],
-    ['bad-date', [accCc, { ...accFlux, on: '2026-02-30' }]],
+    ['bad-date', [{ ...accCc, on: '2026-02-30' }, accFlux]],
   ]) {
     const partial = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: list }, `acc-${name}`)]));
-    assert.match(partial, /is not ready to use/, name);
+    assert.equal(partial, before, name);
   }
+});
 
-  const after = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accCc, accFlux] }, 'acc-both')]));
+// No shipped row has two licences to accept since the VAE ruling, but the lookup's several-licence lines still exist: pin them on a
+// test-only copy of the stack whose RMBG-3.0 VAE carries a second non-commercial licence that needs acceptance (never in image.json).
+test('Several licences to accept: a test-only helper with two non-commercial licences gets the plural lines, link first, and the plural company refusal', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'two-lic', { fixture: 'nvidia-24' });
+  const stack = readJson(IMAGE);
+  const fluxForbids = 'commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX';
+  birHelper(stack, RMBG3).licences['vae/flux2-vae.safetensors'] = {
+    name: RMBG3_FLUX, url: RMBG3_FLUX_URL, commercial: 'no', condition: 'test-only second licence', forbids: fluxForbids, needsAcceptance: true,
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  const twoLic = writeJson(dir, 'image-two-licences.json', stack);
+  const line = async (name, opts) => rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, opts, name)], twoLic));
+  const accCc = { entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' };
+  const accFlux = { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' };
+
+  const before = await line('two-none', { use: 'personal' });
+  assert.equal(
+    before,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), which forbids commercial use without a separate agreement with Bria; and FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), which forbids ${fluxForbids}; record one acceptance per licence (entry ${RMBG3}) only on the user's own yes, and a timeout or no answer records nothing. See the helper card for use.`,
+  );
+  assert.ok(before.indexOf(RMBG3_CC_URL) < before.indexOf('commercial use without a separate agreement with Bria'));
+  assert.ok(before.indexOf(RMBG3_FLUX_URL) < before.indexOf('commercial or production purposes'));
+
+  const onlyCc = await line('two-cc', { use: 'personal', accepted: [accCc] });
+  assert.match(onlyCc, /is not ready to use until the user has accepted its FLUX Non-Commercial License v2\.1/);
+  assert.ok(onlyCc.includes(`Already accepted: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11.`));
+  const onlyFlux = await line('two-flux', { use: 'personal', accepted: [accFlux] });
+  assert.match(onlyFlux, /is not ready to use until the user has accepted its CC BY-NC 4\.0/);
+  assert.ok(onlyFlux.includes(`Already accepted: FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11.`));
+
+  const after = await line('two-both', { use: 'personal', accepted: [accCc, accFlux] });
   assert.equal(
     after,
     `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified). Licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11; FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11. See the helper card for use.`,
   );
-  assert.doesNotMatch(after, /is not ready to use/);
+
+  const company = await line('two-company', { use: 'company', accepted: [accCc, accFlux] });
+  assert.equal(
+    company,
+    `${RMBG3_PREFIX}The licences CC BY-NC 4.0 and FLUX Non-Commercial License v2.1 of ${RMBG3_LABEL} do not allow company use, so it is not offered for company projects.`,
+  );
 });
 
 test('RMBG-3.0: company-use refusal blocks non-commercial helpers on company projects and withholds them when use is missing, without affecting BiRefNet v2 or WeVisOne-VL', async t => {
@@ -2057,7 +2107,7 @@ test('RMBG-3.0: company-use refusal blocks non-commercial helpers on company pro
   const companyLine = rmbg3Line(companyOut);
   assert.equal(
     companyLine,
-    `${RMBG3_PREFIX}The licences CC BY-NC 4.0 and FLUX Non-Commercial License v2.1 of ${RMBG3_LABEL} do not allow company use, so it is not offered for company projects.`,
+    `${RMBG3_PREFIX}The licence CC BY-NC 4.0 of ${RMBG3_LABEL} does not allow company use, so it is not offered for company projects.`,
   );
   assert.doesNotMatch(companyLine, /is not ready to use|https:\/\//, 'company project is refused before licences are shown');
   assert.ok(lineOf(companyOut, 'Background removal').startsWith(BIR_READY), 'BiRefNet v2 unaffected by company refusal');
@@ -2113,9 +2163,10 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   assert.ok(bullet, 'image.md bullet for RMBG-3.0');
   assert.ok(bullet.includes('ComfyUI lane. Floor: ComfyUI version 0.46.0 or newer.'));
   assert.ok(bullet.includes('Licence: CC BY-NC 4.0, commercial use no.'));
-  assert.ok(bullet.includes(`Licence of \`vae/flux2-vae.safetensors\`: ${RMBG3_FLUX}, commercial use no.`));
-  assert.ok(bullet.includes(RMBG3_CC_URL) && bullet.includes(RMBG3_FLUX_URL));
-  assert.equal(bullet.split(`Needs the user's recorded acceptance (id \`${RMBG3}\`) before it is used.`).length - 1, 2);
+  assert.ok(bullet.includes(`Licence of \`vae/flux2-vae.safetensors\`: ${RMBG3_VAE}, commercial use yes.`));
+  assert.ok(bullet.includes(RMBG3_CC_URL) && bullet.includes(RMBG3_VAE_URL));
+  assert.ok(!bullet.includes(`${RMBG3_FLUX}, commercial use no`) && !bullet.includes(RMBG3_FLUX_URL), 'the old VAE ruling is named only as the one replaced');
+  assert.equal(bullet.split(`Needs the user's recorded acceptance (id \`${RMBG3}\`) before it is used.`).length - 1, 1);
   assert.ok(bullet.includes(`https://github.com/Comfy-Org/workflow_templates/blob/${RMBG3_TEMPLATE_COMMIT}/templates/utility_rmbg3_remove_background.json`));
   for (const f of birHelper(stack, RMBG3).files) {
     assert.ok(bullet.includes(`\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`), f.path);
@@ -2127,7 +2178,7 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   assert.match(helpers, /### ComfyUI lane \(RMBG-3\.0, an alternative for personal projects\)/);
   for (const text of [
     'soft alpha matte', 'good on hair and fine edges', 'unverified here', 'never the default pick', 'company projects are refused',
-    RMBG3_CC, RMBG3_CC_URL, RMBG3_FLUX, RMBG3_FLUX_URL, RMBG3_REV,
+    RMBG3_CC, RMBG3_CC_URL, RMBG3_REV, '50fe5162777813d869182b139e83b10743caef15', 'cannot be seen by an anonymous reader',
     'diffusion_models/rmbg3_int8_convrot.safetensors', 'text_encoders/qwen3vl_4b_int8_convrot.safetensors', 'vae/flux2-vae.safetensors',
     'BF16 files', 'INT8 ConvRot comes first', '0.46.0', 'TextGenerateV2', 'TextEncodeFibo2', 'ComfySwitchNode',
     'utility_rmbg3_remove_background.json', RMBG3_TEMPLATE_SHA, 'BriaRemoveImageBackground', '16.84 GiB',
@@ -2135,9 +2186,18 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   ]) {
     assert.ok(helpers.includes(text), `helpers.md: ${text}`);
   }
+  // No sentence may still say two licences, or show the morning's VAE ruling as a licence to accept.
+  const rmbgStart = helpers.indexOf('### ComfyUI lane (RMBG-3.0');
+  const rmbgEnd = helpers.indexOf('\n### ', rmbgStart + 1);
+  const rmbgCard = helpers.slice(rmbgStart, rmbgEnd === -1 ? undefined : rmbgEnd);
+  assert.doesNotMatch(rmbgCard, /two (non-commercial )?licences|both licences|per licence/);
+  assert.ok(!rmbgCard.includes(`[${RMBG3_FLUX}]`) && !rmbgCard.includes(RMBG3_FLUX_URL), 'the morning\'s VAE licence is not linked as a licence of the file');
+  assert.ok(rmbgCard.includes(`[${RMBG3_VAE}](${RMBG3_VAE_URL}) (\`commercial: "yes"\`, no acceptance)`), 'the VAE bullet links Apache-2.0, no acceptance');
 
   const asking = read('asking.md');
-  assert.match(asking, /non-commercial licence is offered for personal projects only[^\n]*use answer \(`use`, recorded in the triage\) decides it, and a company project is refused before any licence is shown\. A helper with several licences[^\n]*one acceptance per licence \(`licenceAccepted`, `entry` set to the helper's id\) in `triage\.image`/);
+  assert.match(asking, /non-commercial licence is offered for personal projects only[^\n]*use answer \(`use`, recorded in the triage\) decides it, and a company project is refused before any licence is shown\./);
+  assert.doesNotMatch(asking, /RMBG-3\.0\) records one acceptance per licence|several licences \(such as RMBG-3\.0\)/);
+  assert.ok(asking.includes('RMBG-3.0 needs one, for CC BY-NC 4.0.'), 'asking.md names the one acceptance RMBG-3.0 needs');
 
   const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
   const h = birHelper(stack, RMBG3);
@@ -2147,6 +2207,9 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
     assert.deepEqual([rows[0].pin.bytes, rows[0].pin.sha256, rows[0].status], [f.bytes, f.sha256, 'candidate'], f.path);
     assert.ok(rows[0].usedBy.some(u => u.path.endsWith('references/stacks/image.json')), f.path);
   }
+  const vaeRow = pins.find(p => p.id === 'rmbg-3-int8-vae-comfy');
+  assert.equal(vaeRow.licence.spdx, 'Apache-2.0', 'the register records the VAE under Apache-2.0');
+  assert.doesNotMatch(vaeRow.licence.note, /FLUX Non-Commercial License v2\.1 \(https|Non-commercial and non-production use only/);
   const commitRows = pins.filter(p => p.kind === 'git-commit' && p.pin.commit === RMBG3_TEMPLATE_COMMIT);
   assert.equal(commitRows.length, 1, 'still one row for shared eabca39e commit');
   assert.ok(commitRows[0].checked.evidence.join().includes(RMBG3_TEMPLATE_SHA));
