@@ -8653,6 +8653,111 @@
       "status": "candidate"
     },
     {
+      "id": "rmbg-3-int8-diffusion-comfy",
+      "kind": "hf-file",
+      "name": "briaai/RMBG-3.0-Comfy",
+      "source": "https://huggingface.co/briaai/RMBG-3.0-Comfy/blob/63880aa074782b09e7ae17184960dfd6de70ab85/diffusion_models/rmbg3_int8_convrot.safetensors",
+      "pin": {
+        "revision": "63880aa074782b09e7ae17184960dfd6de70ab85",
+        "path": "diffusion_models/rmbg3_int8_convrot.safetensors",
+        "bytes": 8408562474,
+        "sha256": "bc29b9a87ed378596c5ca5bc0c5bdfaa8aabc8415d33f3c767f9a3cbd9fd566d"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-4.0",
+        "note": "Hub card tag license:cc-by-nc-4.0, ungated at current main revision; maker's gated briaai/RMBG-3.0 holds full CC BY-NC 4.0 LICENSE. Personal projects only; commercial use requires a separate agreement with Bria."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "63880aa074782b09e7ae17184960dfd6de70ab85"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/briaai/RMBG-3.0-Comfy read 2026-12-11 records ungated, current main revision 63880aa074782b09e7ae17184960dfd6de70ab85, card tag license:cc-by-nc-4.0, safetensors only (no pickle), and diffusion_models/rmbg3_int8_convrot.safetensors size and lfs.oid."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "rmbg-3-int8-text-encoder-comfy",
+      "kind": "hf-file",
+      "name": "briaai/RMBG-3.0-Comfy",
+      "source": "https://huggingface.co/briaai/RMBG-3.0-Comfy/blob/63880aa074782b09e7ae17184960dfd6de70ab85/text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "63880aa074782b09e7ae17184960dfd6de70ab85",
+        "path": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+        "bytes": 4858559240,
+        "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-4.0",
+        "note": "Hub card tag license:cc-by-nc-4.0, ungated at current main revision; personal projects only."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "63880aa074782b09e7ae17184960dfd6de70ab85"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/briaai/RMBG-3.0-Comfy read 2026-12-11 records ungated, current main revision 63880aa074782b09e7ae17184960dfd6de70ab85, card tag license:cc-by-nc-4.0, safetensors only (no pickle), and text_encoders/qwen3vl_4b_int8_convrot.safetensors size and lfs.oid."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "rmbg-3-int8-vae-comfy",
+      "kind": "hf-file",
+      "name": "briaai/RMBG-3.0-Comfy",
+      "source": "https://huggingface.co/briaai/RMBG-3.0-Comfy/blob/63880aa074782b09e7ae17184960dfd6de70ab85/vae/flux2-vae.safetensors",
+      "pin": {
+        "revision": "63880aa074782b09e7ae17184960dfd6de70ab85",
+        "path": "vae/flux2-vae.safetensors",
+        "bytes": 336211292,
+        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "FLUX Non-Commercial License v2.1 (https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL), by the maintainer's ruling (2026-12-11): the listing shows 336211292 bytes (same byte count as BFL's gated FLUX.2-dev VAE, whose hash is hidden by the gate, so identity of the two files is not shown). Non-commercial and non-production use only."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "63880aa074782b09e7ae17184960dfd6de70ab85"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/briaai/RMBG-3.0-Comfy read 2026-12-11 records ungated, current main revision 63880aa074782b09e7ae17184960dfd6de70ab85, safetensors only (no pickle), and vae/flux2-vae.safetensors size and lfs.oid. Maintainer's ruling applies FLUX Non-Commercial License v2.1; identity with BFL's gated FLUX.2-dev VAE is not shown."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
       "id": "birefnet-v2-comfy-workflow-template",
       "kind": "git-commit",
       "name": "Comfy-Org/workflow_templates",
@@ -8706,7 +8811,8 @@
         "method": "upstream-evidence",
         "evidence": [
           "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE",
-          "templates/utility_image_segment_wevisone_vl.json at this commit (the commit that last changed it): 32983 bytes, git blob 2579f392456f520b0b54b8aebe6b7de307883184 (equal to the GitHub contents API), SHA-256 78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6, computed in memory from the raw bytes on 2026-12-11; core nodes only (WeVisOneDetect, CLIPLoader, LoadImage, InvertMask, JoinImageWithAlpha, MaskPreview, DrawBBoxes, PreviewImage, a frontend MarkdownNote and one subgraph), no custom node; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 template above."
+          "templates/utility_image_segment_wevisone_vl.json at this commit (the commit that last changed it): 32983 bytes, git blob 2579f392456f520b0b54b8aebe6b7de307883184 (equal to the GitHub contents API), SHA-256 78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6, computed in memory from the raw bytes on 2026-12-11; core nodes only (WeVisOneDetect, CLIPLoader, LoadImage, InvertMask, JoinImageWithAlpha, MaskPreview, DrawBBoxes, PreviewImage, a frontend MarkdownNote and one subgraph), no custom node; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 template above.",
+          "templates/utility_rmbg3_remove_background.json at this commit (the commit that last changed it; previous commit aa1d4254): 79966 bytes, git blob 27c6bbfd40565450003204bf17aa667df9f6fad4 (equal to the GitHub contents API), SHA-256 3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974, computed in memory from the raw bytes on 2026-12-11; core nodes only (top-level LoadImage, ImageCompare, MaskPreview, SaveImage, MarkdownNote, and subgraph \"Remove Background (RMBG 3.0)\" holding UNETLoader, CLIPLoader, VAELoader, TextEncodeFibo2, KSampler, VAEDecode, ImageToMask, InvertMask, GrowMask, ThresholdMask, JoinImageWithAlpha, AdjustBrightness, AdjustContrast, TextGenerateV2, PrimitiveStringMultiline, ComfySwitchNode, StringFormat, PreviewAny), no custom node and does not use BriaRemoveImageBackground; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 and WeVisOne-VL templates above."
         ]
       },
       "policy": {

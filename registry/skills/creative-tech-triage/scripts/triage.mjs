@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
   BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
-  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readRecord,
+  loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, helperLicences, helperCompanyUseProblem, round2, runMain, setupMinutes, shown,
+  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readTriageRecord,
 } from './lib.mjs';
 export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
@@ -711,12 +711,13 @@ const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
  * install step is offered), `state.blocked` the ones below their floor. A pick whose licence needs an acceptance is named as ready only
  * when the record holds one; otherwise the line says to show the licence and offers the picks that need none.
  */
-function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record }) {
+function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record, triage }) {
   const { hardware, ready, blocked } = state;
-  const accepts = hardware.map(h => ({ h, ...helperAcceptance(h, record) }));
+  const usableHardware = hardware.filter(h => !helperCompanyUseProblem(h, record, triage));
+  const accepts = usableHardware.map(h => ({ h, ...helperAcceptance(h, record) }));
   const waiting = accepts.filter(a => a.needed && !a.on).map(a => a.h);
   const accepted = accepts.filter(a => a.needed && a.on && ready.includes(a.h));
-  const usable = ready.filter(h => !waiting.includes(h));
+  const usable = ready.filter(h => usableHardware.includes(h) && !waiting.includes(h));
   const waitingSentence = waiting.length ? ` ${waitingText(waiting)}` : '';
   const acceptedSentence = [...new Map(accepted.map(a => [`${a.h.licence.name}|${a.on}`, a])).values()]
     .map(a => ` Licence: ${a.h.licence.name} (${a.h.licence.url}), accepted ${a.on}.`).join('');
@@ -754,9 +755,9 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
  * its own floor on the found ComfyUI (an unreadable version does not), or ComfyUI is not found and its install step is offered. A
  * source is named once, by its first fitting file; an `alsoNote` file of the same source that fits too is named as the better choice.
  */
-function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown }) {
+function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown, record, triage }) {
   if (!sheet || !(comfyFound || allowComfyInstall)) return null;
-  const meets = h => !comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui);
+  const meets = h => (!comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui)) && !helperCompanyUseProblem(h, record, triage);
   const prompt = helpers.filter(h => h.promptNote && h.task === 'background-removal');
   const first = fitComfyHelpers(prompt, sheet, 'background-removal', { prompt: true }).find(meets);
   if (!first) return null;
@@ -765,7 +766,39 @@ function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfy
   return `To cut out only what the user names: ${first.label} with ComfyUI (fit heuristic, unverified)${better.map(h => `; ${h.alsoNote}`).join('')}; ${first.promptNote}.${install}`;
 }
 
-export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null) {
+/**
+ * Separate line(s) for ComfyUI background-removal alternatives (helpers with `alternative`): never part of the main pick or the
+ * "ready" set behind the plain-BiRefNet sentence. Non-commercial alternatives require an explicit `use` answer (`personal` vs `company`),
+ * refuse company projects in one short sentence before showing licences, and require one recorded acceptance per `needsAcceptance` licence.
+ */
+function alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown, record, triage }) {
+  if (!sheet || !(comfyFound || allowComfyInstall)) return [];
+  const meets = h => !comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui);
+  const alts = fitComfyHelpers(helpers, sheet, 'background-removal', { alternative: true }).filter(meets);
+  const out = [];
+  for (const h of alts) {
+    const useProblem = helperCompanyUseProblem(h, record, triage);
+    if (useProblem?.kind === 'missing') continue;
+    if (useProblem?.kind === 'company') {
+      out.push(`Personal-only alternative for background removal: ${sentence(`${useProblem.message}, so it is not offered for company projects`)}`);
+      continue;
+    }
+    const acc = helperAcceptance(h, record);
+    const install = comfyFound || installShown ? '' : ` ${COMFY_INSTALL_STEP}`;
+    if (acc.needed && !acc.on) {
+      const missingText = acc.missing.map(l => `${l.name} (${l.url}), which forbids ${l.forbids}`).join('; and ');
+      const already = acc.accepted.length ? ` Already accepted: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
+      const noun = acc.missing.length === 1 ? `its ${missingText}` : `its licences: ${missingText}`;
+      out.push(`Personal-only alternative for background removal: ${h.label} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted ${noun}; record one acceptance per licence (entry ${h.id}) only on the user's own yes, and a timeout or no answer records nothing.${already}${install} See the helper card for use.`);
+    } else {
+      const acceptedText = acc.accepted.length ? ` ${acc.accepted.length === 1 ? 'Licence' : 'Licences'}: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
+      out.push(`Personal-only alternative for background removal: ${h.label} with ComfyUI (fit heuristic, unverified).${install}${acceptedText} See the helper card for use.`);
+    }
+  }
+  return out;
+}
+
+export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null, triage = null) {
   const comfyFound = hasComfyui(sheet);
   const comfyVersion = comfyuiVersion(sheet);
   // The ComfyUI picks of one task: those that fit, split into the ones this ComfyUI can run and the ones below their floor.
@@ -786,7 +819,7 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   const lines = Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'background-removal') {
       const state = comfyPicks(task);
-      if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record });
+      if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record, triage });
     }
     if (task === 'upscaling' && hardwareComfyPicks.length) {
       if (!comfyFound) {
@@ -817,8 +850,11 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
     const picked = helpers.find(h => h.task === task && h.status === 'candidate' && h.lane !== 'comfyui');
     return picked ? `${title}: ${picked.label}. See the helper card for use.` : 'No background remover is offered.';
   });
-  const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: comfyPicks('background-removal').hardware.length > 0 });
-  if (promptLine) lines.splice(1, 0, promptLine);
+  const bgHasComfy = comfyPicks('background-removal').hardware.length > 0;
+  const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy, record, triage });
+  const altLines = alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy || Boolean(promptLine), record, triage });
+  const extra = [promptLine, ...altLines].filter(Boolean);
+  if (extra.length) lines.splice(1, 0, ...extra);
   // The install step is said once across all the helper lines: the first line that carries it keeps it.
   let stepShown = false;
   return lines.map(line => {
@@ -898,8 +934,9 @@ export function renderStackPage(stack) {
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
       const floor = h.minComfyui ? ` Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.` : '';
-      const l = h.licence;
-      const licence = l ? ` Licence: ${l.name}, commercial use ${l.commercial}. ${l.condition}${/[.!?]$/.test(l.condition) ? '' : '.'} [Licence text](${l.url}).${l.needsAcceptance ? ` Needs the user's recorded acceptance (id \`${h.id}\`) before it is used.` : ''}` : '';
+      const licence = helperLicences(h).map(({ scope, licence: l }) =>
+        ` Licence${scope ? ` of \`${scope}\`` : ''}: ${l.name}, commercial use ${l.commercial}. ${l.condition}${/[.!?]$/.test(l.condition) ? '' : '.'} [Licence text](${l.url}).${l.needsAcceptance ? ` Needs the user's recorded acceptance (id \`${h.id}\`) before it is used.` : ''}`,
+      ).join('');
       const w = h.workflow;
       const workflow = w ? ` Pinned template: [${w.templates[0]}](https://github.com/${w.repo}/blob/${w.revision}/${w.templates[0]}), SHA-256 ${short(w.sha256, 16)}, ${w.licence}, [docs](${w.source}), read ${w.readOn}.` : '';
       out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}${h.id ? ` Files: ${h.files.map(f => `\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`).join('; ')}.` : ''}`);
@@ -998,15 +1035,15 @@ export async function runCli(argv, deps) {
     if (loaded.error) return fail(loaded.error);
     const specs = parsed.opts.sheet ? loadSheet(deps, path.resolve(deps.cwd(), parsed.opts.sheet)) : {};
     if (specs.error) return fail(specs.error);
-    // The recorded acceptances of helper licences: read with the reader fetch-stack uses. A record that cannot be read holds none.
+    // The recorded acceptances and use answer: read from media/project.json without failing when triage.<modality> is absent.
     let record = null;
+    let triage = null;
     if (parsed.opts.project !== undefined) {
       const project = projectPath(deps, parsed.opts.project);
       if (project.error) return refuse(project.error);
-      const read = readRecord(deps, project.abs, loaded.stack.modality);
-      record = read.error ? null : read.record;
+      ({ record, triage } = readTriageRecord(deps, project.abs, loaded.stack.modality));
     }
-    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes, record);
+    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes, record, triage);
     return { code: 0, out: picks.join('\n') + '\n', err: '' };
   }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);
