@@ -702,7 +702,7 @@ export async function runCli(argv, deps) {
  */
 export const makeFetchBytes = fetchFn => async (url, { timeoutMs, maxBytes = Infinity, headers }) => {
   const res = await fetchFn(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
-  if (res.status !== 200) throw Object.assign(new Error('status'), { code: 'STATUS', status: res.status });
+  if (res.status !== 200) { await res.body?.cancel().catch(() => {}); throw Object.assign(new Error('status'), { code: 'STATUS', status: res.status }); }
   const tooLarge = () => Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
   const encoding = (res.headers.get('content-encoding') ?? '').trim().toLowerCase();
   if ((encoding === '' || encoding === 'identity') && Number(res.headers.get('content-length')) > maxBytes) { await res.body?.cancel().catch(() => {}); throw tooLarge(); }

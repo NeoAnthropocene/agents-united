@@ -4234,14 +4234,21 @@ test('fetch length 3: an encoded answer whose decoded body is longer than the pi
   await assert.rejects(encodedAnswer(Buffer.alloc(53, 0x61), { 'content-encoding': 'gzip', 'content-length': '20' })('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' });
 });
 
-test('fetch length 4: content-encoding identity (any case, padded) keeps the header check', async () => {
-  for (const enc of ['identity', ' Identity ']) {
-    await assert.rejects(encodedAnswer(Buffer.alloc(53, 0x61), { 'content-encoding': enc, 'content-length': '53' })('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' }, enc);
+test('fetch length 4: content-encoding identity (any case) keeps the header check, before the body is read', async () => {
+  for (const enc of ['identity', 'Identity']) {
+    let read = false;
+    const body = { getReader: () => { read = true; throw new Error('the body must not be read'); }, cancel: async () => {} };
+    const fetchBytes = convert.makeFetchBytes(async () => ({ status: 200, headers: new Headers({ 'content-encoding': enc, 'content-length': '53' }), body }));
+    await assert.rejects(fetchBytes('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' }, enc);
+    assert.equal(read, false, enc);
   }
 });
 
-test('fetch length 5: a non-200 answer is a STATUS error', async () => {
-  await assert.rejects(convert.makeFetchBytes(async () => new Response('x', { status: 404 }))('https://example.invalid/a', fetchOpts(52)), { code: 'STATUS', status: 404 });
+test('fetch length 5: a non-200 answer is a STATUS error, and its body is cancelled', async () => {
+  let cancelled = false;
+  const body = { getReader: () => { throw new Error('the body must not be read'); }, cancel: async () => { cancelled = true; } };
+  await assert.rejects(convert.makeFetchBytes(async () => ({ status: 404, headers: new Headers(), body }))('https://example.invalid/a', fetchOpts(52)), { code: 'STATUS', status: 404 });
+  assert.equal(cancelled, true);
 });
 
 test('fetch length 6: the setup stop names the code file that is too large, exit 3', async t => {
@@ -4263,7 +4270,9 @@ test('fetch length 7: a failed fetch names the file, exit 4; a hash mismatch nam
   assert.equal(down.code, 4, down.err);
   assert.ok(down.err.includes(name + ' could not be downloaded (status 500)'), down.err);
   f.deps.fetchBytes = base;
-  f.sourceResponse.bytes = Buffer.from('wrong');
+  const right = f.sourceResponse.bytes;
+  f.sourceResponse.bytes = Buffer.from(right.map(b => b ^ 1)); // the pinned size, other bytes: only the SHA-256 can catch it
+  assert.equal(f.sourceResponse.bytes.length, right.length);
   const bad = await f.go();
   assert.equal(bad.code, 3, bad.err);
   assert.ok(bad.err.includes('source hash or size mismatch for ' + name), bad.err);

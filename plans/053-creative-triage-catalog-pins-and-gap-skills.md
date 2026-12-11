@@ -1359,12 +1359,13 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **The stop:** the first TripoSG setup on this machine (Windows, a 16 GB NVIDIA card, the `windows-x86_64-cu126` lock) printed its plan with the approved digest, then stopped after 45 seconds with exit 3 and the bare message "larger than the pinned size". It left nothing: no run folder, and the TripoSR setup untouched. No retry.
   - **How the cause was found:**
     - Reading the code placed the message in `fetchBytes`, passed through by the pinned-source fetch: one of the 17 code files from raw.githubusercontent.com, or the diso sdist. The message named no file.
-    - The orchestrator compared the pins with the owners' listings: all 17 code sizes equal the GitHub tree at `fc5c4099`, and the sdist equals PyPI's size and SHA-256. So no pin was wrong.
+    - The orchestrator compared the pins with the owners' listings: all 17 code sizes equal the GitHub tree at `fc5c4099`, and the sdist equals PyPI's size and SHA-256. So no pinned size was wrong. The 17 code files' SHA-256 pins were not checked against the owner here; the setup checks them after the fix.
     - It then read response headers only, with no file saved. raw.githubusercontent.com answers gzip, and the Content-Length is the encoded length: `triposg/models/autoencoders/__init__.py` comes as 68 bytes against its 52-byte pin.
-    - `fetchBytes` compared that header with the decoded pin and stopped. TripoSR never met this, because its smallest pinned files (870 and 1,237 bytes) get smaller under gzip.
+    - `fetchBytes` compares that header with the decoded pin, which explains the stop. TripoSR never met this, because its smallest pinned files (870 and 1,237 bytes) get smaller under gzip.
     - Not shown by a run: that this exact file is where the setup stopped. Of the five smallest files whose headers were read, it is the only one whose gzip length is above its pin.
   - **The fix:**
     - `fetchBytes` is now the exported factory `makeFetchBytes`. Its Content-Length pre-check applies only to an answer with no Content-Encoding (or `identity`); the streamed count of decoded bytes stays the real limit, and the size and SHA-256 check after it is unchanged.
+    - A non-200 answer now has its body cancelled before the status error, as the size stops already did (from the outside review).
     - It does not ask for `Accept-Encoding: identity`, because a server may ignore that and the check has to be right whatever comes back.
     - The pinned-source stops now name the file: "`<path>` is larger than the `<n>` bytes the stack pins" (exit 3), "`<path>` could not be downloaded (...)" (exit 4), and "source hash or size mismatch for `<path>`" (exit 3).
     - The converter-script fetch, the PyPI index fetch and the listings use the same `fetchBytes` and are covered. The wheel downloader's stream does no header check, so it has no such mistake.
@@ -1374,10 +1375,10 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - a gzip answer with a 68-byte header and a 52-byte body passes at 52;
     - an unencoded answer above the pin stops before its body is read;
     - a decoded body above the pin stops;
-    - `identity` is treated as unencoded;
-    - a non-200 answer gives a status error;
-    - a setup whose code-file fetch is too large, fails, or mismatches stops and names the file;
+    - `identity`, in any case, is treated as unencoded, before the body is read;
+    - a non-200 answer gives a status error and its body is cancelled;
+    - a setup whose code-file fetch is too large, fails, or has the pinned size with other bytes stops and names the file;
     - an oversized sdist names its filename.
-    The worker showed all eight red against the code without the fix (318 of 326). The lead then put the old header check back for one run: only the gzip case failed (325 of 326), and it passed again with the fix (326 of 326).
-  - **Builder and review:** a Claude Sonnet 5.5 worker built the code commit from the lead's brief, and the lead (Claude Opus 5.5) read every diff. One read-only outside pass, named in the pull request.
+    Against the code without the fix the worker saw all eight fail (318 of 326), but five of them failed only because `makeFetchBytes` did not exist yet. So the lead also ran the cases with the factory kept and one part of the fix taken out at a time. With the old header check back, only the gzip case failed (325 of 326). With the header check and the cancel on a non-200 answer removed, the unencoded, `identity` and non-200 cases failed (323 of 326). All passed with the fix (326 of 326).
+  - **Builder and review:** a Claude Sonnet 5.5 worker built the code commit from the lead's brief, and the lead (Claude Opus 5.5) read every diff. One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) on the first two commits found no high or medium point and three low ones. All three are taken in a third commit: the cancel on a non-200 answer; two cases that passed without the behaviour in their titles (the `identity` case now has a body that fits, so only the header check can stop it, and the mismatch case keeps the pinned size, so only the SHA-256 catches it); and two claims in this entry that went further than the evidence, now narrowed.
   - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (326), the convert case file (75), the 3d case file (32), the wheel-store case file (80); `tests/docs-links-and-plans-index.test.ts`; `npm run typecheck`; `git diff --check`. No full suite.
