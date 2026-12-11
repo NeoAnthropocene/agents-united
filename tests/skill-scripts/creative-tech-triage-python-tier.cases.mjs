@@ -2746,6 +2746,9 @@ test('TripoSG runner casts the whole pipeline to float16 as the maker does, and 
   assert.ok(triposg.includes('    if "\'NoneType\' object has no attribute \'astype\'" not in str(error):\n        raise\n    raise SystemExit("TripoSG: the mesh extraction failed'));
   const empty = triposg.indexOf('if vertices is None or faces is None or len(faces) == 0:\n    raise SystemExit("TripoSG: the mesh extraction gave no faces');
   assert.ok(empty > triposg.indexOf('vertices, faces = result.samples[0]') && empty < triposg.indexOf('trimesh.Trimesh('));
+  // the maker's mesh line: float32 vertices, contiguous faces, trimesh's default processing
+  assert.ok(triposg.endsWith('\ntrimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)\n'));
+  assert.doesNotMatch(triposg, /process=False/);
 });
 
 test('TripoSR runner resolves its config as the maker loader does, names where a failed BiRefNet cut-out has run, and never uses rembg', () => {

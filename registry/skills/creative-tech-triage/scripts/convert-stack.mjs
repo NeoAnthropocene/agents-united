@@ -1473,7 +1473,7 @@ except AttributeError as error:
 vertices, faces = result.samples[0]
 if vertices is None or faces is None or len(faces) == 0:
     raise SystemExit("TripoSG: the mesh extraction gave no faces; no mesh was written")
-trimesh.Trimesh(vertices.astype("float32"), faces, process=False).export(output)
+trimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)
 `,
   sf3d: runnerImports + `
 if not settings["extraWeights"].get("openClip"):
