@@ -405,6 +405,13 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: python fallback must name another option A entry in the stack`);
     }
   }
+  // the record holds one route, so at most one entry marked offerAlone may serve a given task
+  const aloneByTask = new Map();
+  for (const entry of stack.entries) {
+    if (entry?.offerAlone !== true || !Array.isArray(entry.tasks)) continue;
+    for (const task of entry.tasks) aloneByTask.set(task, [...(aloneByTask.get(task) ?? []), entry.id]);
+  }
+  for (const [task, ids] of aloneByTask) if (ids.length > 1) bad(`offerAlone: more than one entry serves the task ${task} (${ids.join(', ')})`);
   validateTargets(stack, bad);
   return errors;
 }

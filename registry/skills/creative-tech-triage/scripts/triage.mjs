@@ -683,7 +683,9 @@ export function renderOptions(result) {
       '```',
     );
   }
-  if (result.routeAlone) {
+  if (result.routeAlone && (result.askRoute || result.routeAlone.length > 1)) {
+    lines.push('', 'Option A has more than one route choice, and the record holds one route: ask the route question where there is one and do not record the route of an entry offered alone automatically.');
+  } else if (result.routeAlone) {
     lines.push(
       '',
       `Option A runs in only one way here, so there is no route question. After the user picks A, before the licence step, record route: ${result.routeAlone.map(r => `"${r.route}" for ${r.label}`).join(', ')} without asking (fetch-stack and convert-stack refuse an alternative entry the record does not name).${Array.isArray(result.needs) ? ` Keep the asked list and record needs: ${JSON.stringify(result.needs)}.` : ''}`,

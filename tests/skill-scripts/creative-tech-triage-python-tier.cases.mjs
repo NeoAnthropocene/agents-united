@@ -5119,3 +5119,73 @@ test('convert: an entry without a build that does not fit names its fallback; wi
   assert.doesNotMatch(none.err, /; use .* instead/);
   assert.match(none.err, /own go-ahead\. The tier never installs/);
 });
+
+// ---- Review round (Codex): the no-compile way stays reachable where the compile way may not set up; one route instruction at a time
+
+test('triage: on Windows, where a missing compiler cannot be seen, the route question still offers both ways, the compile way first', () => {
+  const sheet = linuxSheet();
+  sheet.os.family = 'windows';
+  const stack = triposgOnly();
+  const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(res.options[0].picks.map(p => p.entry), [COMPILE]);
+  assert.deepEqual(res.askRoute.options.map(o => o.label), ['Default', shippedEntry(stack, NC).alternative]);
+  assert.deepEqual(res.options[0].alternatives.map(r => [r.route, r.picks.map(p => p.entry)]), [['triposg-mc', [NC]]]);
+  assert.equal(res.routeAlone, undefined);
+  assert.match(res.options[0].notes.join('\n') + res.options[0].picks.map(p => (p.notes ?? []).join('\n')).join('\n'), /cl\.exe|MSVC/);
+});
+
+test('triage: on Linux with no matching CUDA toolkit (triage cannot see one), the route question still offers both ways, the compile way first', () => {
+  const sheet = linuxSheet({ compiler: 'present', cmake: 'present' });
+  const stack = triposgOnly();
+  const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(res.options[0].picks.map(p => p.entry), [COMPILE]);
+  assert.deepEqual(res.askRoute.options.map(o => o.label), ['Default', shippedEntry(stack, NC).alternative]);
+  assert.equal(res.routeAlone, undefined);
+});
+
+test('refusal: an entry with a build that is refused for a compiler, CMake or CUDA toolkit also points to the offerAlone alternative that needs no build', () => {
+  const stack = shippedStack();
+  const trellis = shippedEntry(stack, '3d.a.trellis2').label;
+  const tail = '; use ' + trellis + ' instead; or choose TripoSG without a compile step, which needs no compiler. ' + fit3d.PYTHON_POLICY;
+  for (const reason of ['no C compiler found; the Python tier never installs one', 'cmake is absent; the Python tier never installs it',
+    'needs a CUDA 12 or 13 toolkit; found none', 'compiler was not found on PATH']) {
+    assert.equal(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, COMPILE), reason), 'not offered here: ' + reason + tail, reason);
+  }
+  // other reasons, the entry without a build, and a stack without such an alternative keep the old text
+  assert.equal(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, COMPILE), 'no package lock'), 'not offered here: no package lock; use ' + trellis + ' instead. ' + fit3d.PYTHON_POLICY);
+  assert.equal(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, NC), 'no C compiler found'), 'not offered here: no C compiler found; use ' + trellis + ' instead. ' + fit3d.PYTHON_POLICY);
+  const none = shippedStack();
+  delete shippedEntry(none, NC).offerAlone;
+  assert.equal(fit3d.pythonUnavailableReason(none, shippedEntry(none, COMPILE), 'no C compiler found'), 'not offered here: no C compiler found; use ' + trellis + ' instead. ' + fit3d.PYTHON_POLICY);
+});
+
+test('refusal: the setup digest does not read the refusal text', () => {
+  const src = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs', import.meta.url), 'utf8');
+  const from = src.indexOf('export function setupDigest');
+  const body = src.slice(from, from + src.slice(from).search(/\r?\n}\r?\n/));
+  assert.ok(body.length > 100 && body.length < 3000);
+  assert.doesNotMatch(body, /pythonUnavailableReason|not offered here|needs no compiler/);
+});
+
+test('validator: at most one offerAlone entry per stack serves a given task', () => {
+  const stack = shippedStack();
+  assert.deepEqual(lib.validateStack(stack), []);
+  const twin = structuredClone(shippedEntry(stack, NC));
+  twin.id = '3d.a.triposg-nocompile-twin';
+  twin.route = 'triposg-mc-twin';
+  twin.alternative = 'Twin way';
+  stack.entries.push(twin);
+  assert.match(lib.validateStack(stack).join('\n'), /offerAlone: more than one entry serves the task 3d-realistic \(3d\.a\.triposg-nocompile, 3d\.a\.triposg-nocompile-twin\)/);
+});
+
+test('render: the automatic route instruction is printed only when it is the one route choice in total', () => {
+  const alone = [{ route: 'triposg-mc', label: 'Way X', entry: NC }];
+  const base = { options: [{ letter: 'A', label: 'A', picks: [], notes: [], alternatives: [{ route: 'other', label: 'Way Y' }] }], notes: [], needs: ['3d-realistic'] };
+  const both = renderOptions({ ...base, routeAlone: alone, askRoute: { question: 'q', options: [] } });
+  assert.doesNotMatch(both, /so there is no route question/);
+  assert.match(both, /the record holds one route/);
+  assert.match(both, /Ask only after the user picks A/);
+  const two = renderOptions({ ...base, routeAlone: [...alone, { route: 'second', label: 'Way Z', entry: 'x' }] });
+  assert.doesNotMatch(two, /so there is no route question/);
+  assert.match(renderOptions({ ...base, routeAlone: alone }), /so there is no route question/);
+});

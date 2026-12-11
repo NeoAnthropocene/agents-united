@@ -91,7 +91,14 @@ export const PYTHON_POLICY = 'The tier never installs uv, Python, a compiler or 
 export function pythonUnavailableReason(stack, entry, reason) {
   const fallbackId = entry.python?.build ? entry.python.build.fallback : entry.python?.fallback;
   const fallback = fallbackId ? (stack.entries.find(e => e.id === fallbackId)?.label ?? 'trellis.cpp') : null;
-  return 'not offered here: ' + reason + (fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY;
+  // An entry with a build that is refused for a missing compiler, CMake or CUDA toolkit also points to the entry marked offerAlone
+  // that serves one of its tasks and builds nothing. The text is only shown; no digest reads it.
+  const alone = entry.python?.build && /compiler|cmake|CUDA[^;]* toolkit/i.test(reason)
+    ? stack.entries.find(e => e.id !== entry.id && e.offerAlone === true && e.status !== 'held' && !e.python?.build && e.python
+      && e.tasks?.some(t => entry.tasks?.includes(t))) : null;
+  const aloneText = alone ? 'or choose ' + String(alone.label).split(' (')[0] + ', which needs no compiler' : null;
+  return 'not offered here: ' + reason + (fallback ? '; use ' + fallback + ' instead' + (aloneText ? '; ' + aloneText : '') + '. '
+    : aloneText ? '; ' + aloneText.replace(/^or c/, 'c') + '. ' : '. ') + PYTHON_POLICY;
 }
 
 /** Case-sensitive or Windows case-insensitive lookup in an environment object; never reads env["undefined"]. */
