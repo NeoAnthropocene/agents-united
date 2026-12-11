@@ -1866,3 +1866,15 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `registry/tested-pins.json` and `tested-pins.md`: the row `rmbg-3-int8-vae-comfy` is now `Apache-2.0`, with the README read added to its evidence.
     - This plan: the "Start here" line and the earlier RMBG-3.0 entry now point here.
   - **The scoped licence object is kept.** The row could drop it (the primary CC BY-NC 4.0 licence alone passes validation) but then the stack would no longer say that one file of the package is under another licence, or what that rests on. Kept, it carries the ruling's evidence onto the page, asks for no acceptance, and validation still holds: an `alternative` needs one licence with commercial "no" (CC BY-NC 4.0) and every such licence needs acceptance; the Apache-2.0 one needs neither.
+  - **Red first and they bite** (run by the lead): the four changed RMBG-3.0 cases failed on the old row (stack shape, the one-acceptance line, the company sentence, the page, card and register). With the fix, putting `needsAcceptance` back on the VAE made the same four fail again. After the review, the card bullet put back to the FLUX link and an `asking.md` line saying two acceptances each failed the docs case.
+  - **Review:** Antigravity (Orchestrator: gemini-4-carbon-high planner, gemini-4-neon-medium executor, read-only) reviewed the commit through the host-agent-router, because Codex had no headroom left. The lead read every line. There were no high or medium findings. Three low findings were taken, all of them test gaps:
+    - "Apache-2.0" was looked for in the whole card, so the check could not fail; it is now checked inside the RMBG-3.0 section, with its link.
+    - The check against the old FLUX wording could not match the card's link format; it now looks for the old link instead.
+    - `asking.md` had no check that the new clause is there; one is added.
+
+    The reviewer could not run commands in its sandbox, so the lead ran the tests.
+  - **Checks:** Node 24.19.0, run by the lead on the final code:
+    - all 21 `creative-tech-triage*.cases.mjs` files pass with `node --test`, image 111 of 111 included;
+    - `triage.mjs page --check` passes for `image.json` and `3d.json`;
+    - `scripts/tested-pins.mjs --check` passes (318 entries).
+  - **Not verified:** whether BFL means its grant to hold for copies inside other packages. No run.

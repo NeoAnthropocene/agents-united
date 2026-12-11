@@ -2133,7 +2133,7 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   assert.match(helpers, /### ComfyUI lane \(RMBG-3\.0, an alternative for personal projects\)/);
   for (const text of [
     'soft alpha matte', 'good on hair and fine edges', 'unverified here', 'never the default pick', 'company projects are refused',
-    RMBG3_CC, RMBG3_CC_URL, RMBG3_VAE, RMBG3_REV, '50fe5162777813d869182b139e83b10743caef15', 'cannot be seen by an anonymous reader',
+    RMBG3_CC, RMBG3_CC_URL, RMBG3_REV, '50fe5162777813d869182b139e83b10743caef15', 'cannot be seen by an anonymous reader',
     'diffusion_models/rmbg3_int8_convrot.safetensors', 'text_encoders/qwen3vl_4b_int8_convrot.safetensors', 'vae/flux2-vae.safetensors',
     'BF16 files', 'INT8 ConvRot comes first', '0.46.0', 'TextGenerateV2', 'TextEncodeFibo2', 'ComfySwitchNode',
     'utility_rmbg3_remove_background.json', RMBG3_TEMPLATE_SHA, 'BriaRemoveImageBackground', '16.84 GiB',
@@ -2144,11 +2144,15 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   // No sentence may still say two licences, or show the morning's VAE ruling as a licence to accept.
   const rmbgStart = helpers.indexOf('### ComfyUI lane (RMBG-3.0');
   const rmbgEnd = helpers.indexOf('\n### ', rmbgStart + 1);
-  assert.doesNotMatch(helpers.slice(rmbgStart, rmbgEnd === -1 ? undefined : rmbgEnd), /two (non-commercial )?licences|both licences|per licence|FLUX Non-Commercial License v2\.1 \(`commercial: "no"`\)/);
+  const rmbgCard = helpers.slice(rmbgStart, rmbgEnd === -1 ? undefined : rmbgEnd);
+  assert.doesNotMatch(rmbgCard, /two (non-commercial )?licences|both licences|per licence/);
+  assert.ok(!rmbgCard.includes(`[${RMBG3_FLUX}]`) && !rmbgCard.includes(RMBG3_FLUX_URL), 'the morning\'s VAE licence is not linked as a licence of the file');
+  assert.ok(rmbgCard.includes(`[${RMBG3_VAE}](${RMBG3_VAE_URL}) (\`commercial: "yes"\`, no acceptance)`), 'the VAE bullet links Apache-2.0, no acceptance');
 
   const asking = read('asking.md');
   assert.match(asking, /non-commercial licence is offered for personal projects only[^\n]*use answer \(`use`, recorded in the triage\) decides it, and a company project is refused before any licence is shown\./);
   assert.doesNotMatch(asking, /RMBG-3\.0\) records one acceptance per licence|several licences \(such as RMBG-3\.0\)/);
+  assert.ok(asking.includes('RMBG-3.0 needs one, for CC BY-NC 4.0.'), 'asking.md names the one acceptance RMBG-3.0 needs');
 
   const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
   const h = birHelper(stack, RMBG3);
