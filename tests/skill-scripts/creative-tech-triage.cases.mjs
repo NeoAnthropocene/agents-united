@@ -1347,3 +1347,44 @@ test('per-OS order: on Windows the demoted way stays the pick when the way that 
   assert.deepEqual(card(res, 'A').picks.map(p => [p.need, p.entry]), [['3d-realistic', '3d.a.compile']]);
   assert.equal(res.routeAlone, undefined);
 });
+
+test("per-OS order: on Windows the static card stays when a later default way would take the demoted way's need", () => {
+  const syn = pythonPlatformStack();
+  const compile = syn.entries[0];
+  compile.id = '3d.a.compile';
+  compile.label = 'Compile Way';
+  compile.tasks = ['3d-realistic'];
+  compile.route = 'way-compile';
+  compile.alternativeOn = { windows: 'Another way (compile)' };
+  const nocompile = syn.entries[1];
+  nocompile.id = '3d.a.nocompile';
+  nocompile.label = 'No-Compile Way';
+  nocompile.tasks = ['3d-realistic'];
+  nocompile.alternative = 'Another way (nocompile)';
+  nocompile.offerAlone = true;
+  nocompile.route = 'way-nocompile';
+  const later = structuredClone(syn.entries[0]);
+  delete later.route;
+  delete later.alternativeOn;
+  later.id = '3d.a.later';
+  later.label = 'Later Default Way';
+  later.tasks = ['3d-realistic'];
+  later.maker = 'example/later';
+  later.makers = ['example/later'];
+  later.packages = [{ id: '3d_a_later', precision: 'f16', files: [{ ...later.packages[0].files[0], repo: 'example/later', path: 'model-later.safetensors' }] }];
+  later.python.code.repo = 'example/other-code';
+  syn.entries = [compile, nocompile, later];
+  assert.deepEqual(lib.validateStack(syn), []);
+
+  const plain = structuredClone(syn);
+  delete plain.entries.find(e => e.id === '3d.a.compile').alternativeOn;
+
+  const winSheet = readJson(sheetPath('nvidia-16'));
+  winSheet.os.family = 'windows';
+  const res = triage.buildOptions({ sheet: winSheet, stack: syn, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const expected = triage.buildOptions({ sheet: winSheet, stack: plain, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(res, expected);
+  assert.equal(triage.renderOptions(res), triage.renderOptions(expected));
+  assert.deepEqual(card(res, 'A').picks.map(p => [p.need, p.entry]), [['3d-realistic', '3d.a.compile']]);
+  assert.equal(res.routeAlone, undefined);
+});

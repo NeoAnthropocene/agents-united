@@ -667,23 +667,33 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   // On a sheet whose OS family is a key of an entry's alternativeOn, rebuild with that entry demoted to an alternative
   // only when the static card made it the default pick for every asked need it serves. Where another default wins the need,
   // or where the entry is the static pick for one asked need it serves but not for another, keep the static card. After the
-  // rebuild, keep the rebuilt card only when every asked need a demoted entry serves still has an option A pick (a
-  // routeAlone pick counts); otherwise return the static card so the demoted way stays the pick.
-  const demotedIds = [];
-  const demotedNeeds = [];
+  // rebuild, keep the rebuilt card only when, for each demoted entry and each asked need it serves, the rebuilt card's
+  // option A pick for that need is an entry listed in the rebuilt routeAlone whose python.code.repo equals the demoted
+  // entry's python.code.repo (the same model's way offered alone in its place); otherwise return the static card so the
+  // demoted way stays the pick.
+  const demoted = [];
   for (const entry of stack.entries) {
     if (!isObject(entry) || !isObject(entry.alternativeOn) || !Object.hasOwn(entry.alternativeOn, family)) continue;
     const servedAsked = Array.isArray(entry.tasks) ? needs.filter(n => entry.tasks.includes(n)) : [];
     if (servedAsked.length === 0) continue;
     if (servedAsked.every(n => staticDefaultPicks.some(p => p.need === n && p.entry === entry.id))) {
-      demotedIds.push(entry.id);
-      demotedNeeds.push(...servedAsked);
+      demoted.push({ entry, servedAsked });
     }
   }
-  if (!demotedIds.length) return rStatic;
-  const rRebuilt = buildOptionsForStack({ ...args, stack: withAlternativeOn(stack, family, demotedIds) });
+  if (!demoted.length) return rStatic;
+  const rRebuilt = buildOptionsForStack({ ...args, stack: withAlternativeOn(stack, family, demoted.map(d => d.entry.id)) });
   const rebuiltPicks = rRebuilt.options.find(o => o.letter === 'A')?.picks ?? [];
-  return demotedNeeds.every(n => rebuiltPicks.some(p => p.need === n)) ? rRebuilt : rStatic;
+  const rebuiltAloneIds = new Set((rRebuilt.routeAlone ?? []).map(r => r.entry));
+  const entriesById = new Map(stack.entries.map(e => [e.id, e]));
+  const replacedBySameModelAlone = demoted.every(({ entry, servedAsked }) => {
+    const repo = entry.python?.code?.repo;
+    if (!isText(repo)) return false;
+    return servedAsked.every(n => {
+      const pick = rebuiltPicks.find(p => p.need === n);
+      return Boolean(pick && rebuiltAloneIds.has(pick.entry) && entriesById.get(pick.entry)?.python?.code?.repo === repo);
+    });
+  });
+  return replacedBySameModelAlone ? rRebuilt : rStatic;
 }
 
 /** Render the options as plain text with the `ask-user` block at the end. */
