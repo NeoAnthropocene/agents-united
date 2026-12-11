@@ -285,23 +285,70 @@ export function helperLicences(helper) {
   return list;
 }
 
+const findAccepted = (list, id, name) => list.find(a => a?.entry === id && a?.licence === name && isValidDate(a?.on));
+
+/**
+ * Recorded acceptance for the `needsAcceptance: true` licences of one helper or entry (`id`).
+ * `licences` is a list of `{ licence }` items (as `helperLicences` and `entryLicences` return) or plain licence objects.
+ * Deduplicates by licence name so identical copies under one validated name ask for acceptance once.
+ */
+export function licenceAcceptance(id, licences, record) {
+  const required = [];
+  const seen = new Set();
+  for (const item of Array.isArray(licences) ? licences : []) {
+    const licence = isObject(item?.licence) ? item.licence : item;
+    if (!isObject(licence) || licence.needsAcceptance !== true || !isText(licence.name)) continue;
+    if (seen.has(licence.name)) continue;
+    seen.add(licence.name);
+    required.push(licence);
+  }
+  if (required.length === 0) return { needed: false, on: null, accepted: [], missing: [] };
+  const list = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
+  const accepted = [];
+  const missing = [];
+  for (const licence of required) {
+    const found = findAccepted(list, id, licence.name);
+    if (found) accepted.push({ licence, on: found.on });
+    else missing.push(licence);
+  }
+  return { needed: true, on: missing.length === 0 ? accepted[accepted.length - 1].on : null, accepted, missing };
+}
+
 /**
  * The recorded acceptance of a helper's licences. A helper whose licences need none is never held back (`needed` false). A helper
  * with one or more `needsAcceptance` licences is ready (`on` non-null) only when every required licence has
  * `{ entry: <helper id>, licence: <licence name>, on: <valid date> }` in the record's `licenceAccepted` list.
  */
 export function helperAcceptance(helper, record) {
-  const required = helperLicences(helper).filter(({ licence }) => licence.needsAcceptance === true).map(({ licence }) => licence);
-  if (required.length === 0) return { needed: false, on: null, accepted: [], missing: [] };
-  const list = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
-  const accepted = [];
-  const missing = [];
-  for (const licence of required) {
-    const found = list.find(a => a?.entry === helper.id && a?.licence === licence.name && isValidDate(a?.on));
-    if (found) accepted.push({ licence, on: found.on });
-    else missing.push(licence);
+  return licenceAcceptance(helper?.id, helperLicences(helper), record);
+}
+
+/** The recorded acceptance of an entry's `needsAcceptance` licences, through the same function as helpers. */
+export function entryAcceptance(entry, record) {
+  return licenceAcceptance(entry?.id, entryLicences(entry), record);
+}
+
+/**
+ * D22 acceptance check shared by fetch-stack and convert-stack: every licence returned by `entryLicences(entry)` must have
+ * `{ entry: entry.id, licence: <name>, on: <valid date> }` in `record.licenceAccepted`. Returns refusal text or null.
+ */
+export function licenceAcceptanceProblem(entry, record) {
+  const accepted = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
+  const seen = new Set();
+  for (const { file, licence } of entryLicences(entry)) {
+    const name = licence.name;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    if (findAccepted(accepted, entry.id, name)) continue;
+    const base = file
+      ? `the licence ${name} of \`${file}\` in ${entry.label} has not been accepted in the project record`
+      : `the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
+    const detail = licence.needsAcceptance === true
+      ? `; it forbids ${licence.forbids}: show the user the licence first (${licence.url}) and record the acceptance`
+      : '';
+    return `${base}${detail}`;
   }
-  return { needed: true, on: missing.length === 0 ? accepted[accepted.length - 1].on : null, accepted, missing };
+  return null;
 }
 
 /**
@@ -369,6 +416,15 @@ export function alternativeTask(helper) {
   return helper.lane === 'comfyui' && ALTERNATIVE_TASKS.includes(helper.task);
 }
 
+/** Shared validation of `needsAcceptance` and `forbids` on a helper or ComfyUI image entry licence. */
+export function validateAcceptanceFields(l, where, bad) {
+  if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
+  if (l.needsAcceptance !== undefined) {
+    if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
+    if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
+  }
+}
+
 /** Validate one licence object on a helper. */
 function validateOneHelperLicence(helper, l, where, bad) {
   if (!isObject(l)) { bad(`${where}: licence must be an object`); return; }
@@ -376,12 +432,10 @@ function validateOneHelperLicence(helper, l, where, bad) {
   if (!['yes', 'no', 'conditional', 'unclear'].includes(l.commercial)) bad(`${where}: licence commercial must be yes, no, conditional or unclear`);
   if (!isHttpsUrl(l.url)) bad(`${where}: licence needs an https url`);
   if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
-  if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
+  validateAcceptanceFields(l, where, bad);
   if (l.needsAcceptance !== undefined) {
     if (!alternativeTask(helper)) bad(`${where}: needsAcceptance is enforced only for ComfyUI ${ALTERNATIVE_TASKS.join(' and ')} helpers`);
-    if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
-    if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
   }
 }
 
@@ -589,6 +643,7 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
     if (entry.option === 'A') validateEntryA(entry, runtimes, stack.modality, bad);
+    else if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
     if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
@@ -657,6 +712,31 @@ function validateBalance(entry, bad) {
   }
 }
 
+/** Validate one scoped entry licence value (shared by `entry.licences` and `entry.fileLicences`). */
+export function validateEntryLicenceValue(entry, place, licence, bad) {
+  if (!isObject(licence) || !isText(licence.name)) bad(`entry ${entry.id}: the licence of ${place} needs a name`);
+}
+
+/** One acceptance covers one licence name, so two licences of an entry with one name must have identical terms. */
+function validateSameLicenceNames(entry, bad) {
+  const terms = licence => {
+    const copy = { ...licence };
+    delete copy.note;
+    return copy;
+  };
+  const all = entryLicences(entry)
+    .map(({ repo, file, licence }) => [file ?? repo, licence])
+    .filter(([, l]) => isObject(l) && isText(l.name));
+  const firstByName = new Map();
+  for (const [place, licence] of all) {
+    const first = firstByName.get(licence.name);
+    if (!first) { firstByName.set(licence.name, [place, licence]); continue; }
+    if (canonical(terms(first[1])) !== canonical(terms(licence))) {
+      bad(`entry ${entry.id}: ${first[0]} and ${place} share the licence name ${licence.name} but their terms differ; give each its own name`);
+    }
+  }
+}
+
 /**
  * Several makers in one entry: `makers` lists every maker repository (the entry's `maker` included), and `licences` holds the
  * licence of each repository other than `maker` (whose licence is `licence`). Both are optional; without them nothing changes.
@@ -682,23 +762,10 @@ function validateMakers(entry, bad) {
   const listed = new Set(makers ?? []);
   for (const [repo, licence] of Object.entries(licences)) {
     if (!listed.has(repo) || repo === entry.maker) bad(`entry ${entry.id}: licences has ${repo}, which is not a maker other than maker`);
-    if (!isObject(licence) || !isText(licence.name)) bad(`entry ${entry.id}: the licence of ${repo} needs a name`);
+    validateEntryLicenceValue(entry, repo, licence, bad);
   }
   for (const repo of listed) {
     if (repo !== entry.maker && !Object.hasOwn(licences, repo)) bad(`entry ${entry.id}: ${repo} is in makers and has no licence in licences`);
-  }
-  // One acceptance covers one licence name, so two licences of an entry with one name must be the same licence.
-  const terms = licence => {
-    const copy = { ...licence };
-    delete copy.note;
-    return copy;
-  };
-  const all = entryLicences(entry).map(({ repo, licence }) => [repo, licence]).filter(([, l]) => isObject(l) && isText(l.name));
-  const firstByName = new Map();
-  for (const [repo, licence] of all) {
-    const first = firstByName.get(licence.name);
-    if (!first) { firstByName.set(licence.name, [repo, licence]); continue; }
-    if (canonical(terms(first[1])) !== canonical(terms(licence))) bad(`entry ${entry.id}: ${first[0]} and ${repo} share the licence name ${licence.name} but their terms differ; give each its own name`);
   }
 }
 
@@ -719,12 +786,23 @@ function canonical(value) {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** Every licence of an entry as { repo, licence }: the maker's own first, then one per other maker repository. */
+/** Every licence of an entry as `{ repo, licence }` (plus `file` for file-scoped licences): primary, other makers, Python code/build, then `fileLicences`. */
 export function entryLicences(entry) {
   const others = isObject(entry.licences) ? Object.entries(entry.licences).map(([repo, licence]) => ({ repo, licence })) : [];
   const { code, build } = entry.python ?? {};
   if (code?.licence) others.push({ repo: code.repo, licence: code.licence });
   if (build?.licence) others.push({ repo: build.source?.kind === 'sdist' ? `pypi:${build.package}` : build.source?.repo, licence: build.licence });
+  if (isObject(entry.fileLicences)) {
+    const repoByPath = new Map();
+    for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
+      for (const f of Array.isArray(pkg?.files) ? pkg.files : []) {
+        if (isObject(f) && isText(f.path) && isText(f.repo) && !repoByPath.has(f.path)) repoByPath.set(f.path, f.repo);
+      }
+    }
+    for (const [file, licence] of Object.entries(entry.fileLicences)) {
+      others.push({ repo: repoByPath.get(file) ?? null, file, licence });
+    }
+  }
   return [{ repo: entry.maker, licence: entry.licence }, ...others].map(item => {
     const l = item.licence;
     // Keep distinct D22 acceptances when a source supplies different evidence under the same SPDX name.
@@ -1012,14 +1090,15 @@ export function isHttpsUrl(value) {
 }
 
 function validateOfferForCompany(entry, python, bad) {
-  for (const { repo, licence } of entryLicences(entry)) {
+  for (const { repo, file, licence } of entryLicences(entry)) {
     if (!isObject(licence) || licence.offerForCompany === undefined) continue;
+    const place = file ?? repo;
     if (licence.offerForCompany !== true) {
-      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} must be true when present`);
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${place} must be true when present`);
       continue;
     }
     if (licence.commercial !== 'no') {
-      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} is allowed only when commercial is "no"`);
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${place} is allowed only when commercial is "no"`);
     }
     if (!isText(entry.alternative)) {
       bad(`entry ${entry.id}: offerForCompany requires a static alternative label`);
@@ -1028,10 +1107,10 @@ function validateOfferForCompany(entry, python, bad) {
       bad(`entry ${entry.id}: offerForCompany is not allowed on a Python runtime`);
     }
     if (!isHttpsUrl(licence.url)) {
-      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} requires an https url`);
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${place} requires an https url`);
     }
     if (!isText(licence.condition)) {
-      bad(`entry ${entry.id}: offerForCompany on the licence of ${repo} requires a non-empty condition`);
+      bad(`entry ${entry.id}: offerForCompany on the licence of ${place} requires a non-empty condition`);
     }
   }
 }
@@ -1044,8 +1123,9 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (!isText(entry.maker)) bad(`entry ${entry.id}: maker is missing`);
   if (!isObject(entry.licence) || !isText(entry.licence.name)) bad(`entry ${entry.id}: licence needs a name`);
   validateMakers(entry, bad);
-  for (const { repo, licence } of entryLicences(entry)) {
-    if (isObject(licence) && licence.note !== undefined && !isText(licence.note)) bad(`entry ${entry.id}: the licence note of ${repo} must be non-empty text`);
+  validateSameLicenceNames(entry, bad);
+  for (const { repo, file, licence } of entryLicences(entry)) {
+    if (isObject(licence) && licence.note !== undefined && !isText(licence.note)) bad(`entry ${entry.id}: the licence note of ${file ?? repo} must be non-empty text`);
   }
   validateOfferForCompany(entry, python, bad);
   const isRife = repo => typeof repo === 'string' && repo.toLowerCase() === FAST_MODE_EXCEPTION.repo.toLowerCase();
@@ -1063,6 +1143,13 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (modality === 'image' && entry.runtime === 'comfyui') validateComfyImage(entry, bad);
   else {
     if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries`);
+    if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
+    for (const { repo, file, licence } of entryLicences(entry)) {
+      if (!isObject(licence)) continue;
+      const place = file ?? repo;
+      if (licence.needsAcceptance !== undefined) bad(`entry ${entry.id}: needsAcceptance on the licence of ${place} is only for ComfyUI image entries`);
+      if (licence.forbids !== undefined) bad(`entry ${entry.id}: forbids on the licence of ${place} is only for ComfyUI image entries`);
+    }
     validateBestAt(entry, bad);
     validateVideoEntry(entry, bad);
   }

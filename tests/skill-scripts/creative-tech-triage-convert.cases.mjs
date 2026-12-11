@@ -1596,3 +1596,14 @@ test('the real runner: a timeout and an error return what was captured so far', 
   assert.equal(e.status, 'error');
   assert.equal(e.out, 'half a line');
 });
+
+test('D22: convert-stack uses the shared licenceAcceptanceProblem check for missing, wrong-entry, and invalid-date acceptances', async t => {
+  const source = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs', import.meta.url)), 'utf8');
+  assert.match(source, /licenceAcceptanceProblem/);
+  const baseAccepted = recordFor().licenceAccepted;
+  await refused(t, { record: recordFor({ licenceAccepted: baseAccepted.filter(a => a.licence !== 'DINOv3 License') }) }, ['--dry-run'], /refused: D22: the licence DINOv3 License of TRELLIS\.2 \(a textured mesh from a photo\) has not been accepted in the project record/);
+  await refused(t, { record: recordFor({ licenceAccepted: [...baseAccepted.filter(a => a.licence !== 'DINOv3 License'), { entry: '3d.a.other', licence: 'DINOv3 License', on: '2026-11-29' }] }) }, ['--dry-run'], /refused: D22: the licence DINOv3 License of TRELLIS\.2/);
+  await refused(t, { record: recordFor({ licenceAccepted: [...baseAccepted.filter(a => a.licence !== 'DINOv3 License'), { entry: T, licence: 'DINOv3 License', on: '2026-02-30' }] }) }, ['--dry-run'], /refused: D22: the licence DINOv3 License of TRELLIS\.2/);
+  const okRun = await setup(t).go(['--dry-run']);
+  assert.equal(okRun.run.code, 0, okRun.run.err);
+});

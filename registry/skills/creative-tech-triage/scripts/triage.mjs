@@ -49,6 +49,7 @@ const SENT_WORDS = {
 };
 /** "a and b", "a, b and c". */
 const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
 /** Option B's first clause for one service ("X makes ... on its own servers") or several ("X for ... and Y for ... work on their own servers"). */
 function serviceSentence(services, sent) {
   if (services.length === 1) {
@@ -76,9 +77,9 @@ function revenueText(licence) {
 
 /** The short licence heads-up of an entry, or null when its licence needs none. */
 function headsUp(entry) {
-  if (!entry.licences) return licenceHeadsUp(entry.licence);
-  // Several makers: every licence is named, the clean ones too, each with its repository.
-  return entryLicences(entry).map(({ repo, licence }) => `${repo}: ${licenceHeadsUp(licence) ?? `${licence.name}, no conditions`}`).join('; ');
+  if (!entry.licences && !entry.fileLicences) return licenceHeadsUp(entry.licence);
+  // Several makers or file licences: every licence is named, the clean ones too, each with its repository or file.
+  return entryLicences(entry).map(({ repo, file, licence }) => `${file ?? repo}: ${licenceHeadsUp(licence) ?? `${licence.name}, no conditions`}`).join('; ');
 }
 
 export const NON_COMMERCIAL_HEADS_UP = 'non-commercial use only, which the licence defines as research or evaluation only; commercial use needs a separate licence from the maker';
@@ -187,6 +188,24 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   return { picks, skipped, askUs, unknownMemory, tooSlow, noBackend };
 }
 
+/** Card steps for picked entries whose licences carry `needsAcceptance`, in `entryLicences` order. */
+function acceptanceSteps(picks, entriesById) {
+  const steps = [];
+  const seen = new Set();
+  for (const id of unique(picks.map(p => p.entry))) {
+    const entry = entriesById.get(id);
+    if (!entry) continue;
+    for (const { licence: l } of entryLicences(entry)) {
+      if (l?.needsAcceptance !== true) continue;
+      const key = `${entry.id}\0${l.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      steps.push(`show the user the ${l.name} first (${l.url}), which forbids ${l.forbids}; record the acceptance before anything is fetched`);
+    }
+  }
+  return steps;
+}
+
 function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const { picks, skipped, unknownMemory } = picked;
   const covered = unique(picks.map(p => p.need));
@@ -251,6 +270,7 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const notCovered = uncovered.filter(n => !dTasks.includes(n));
   const second = [
     comfy ? `Download heuristic: about ${gb(downloadBytes)} from the pinned file sizes (${evidence.source}, read ${evidence.readOn})` : `Setup: about ${gb(downloadBytes)} to download, roughly ${setup.minutes} minutes assuming a 100 Mbit/s connection`,
+    ...acceptanceSteps(picks, entriesById),
     installComfy ? `needs a step: ${comfyInstallText(machine)} You'll be asked separately` : null,
     updateComfy ? `needs a step: ${comfyUpdateStep}` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
@@ -552,6 +572,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     const body = items.length === 1 ? clean(items[0].text) : items.map(item => needName(item.need) + ': ' + clean(item.text)).join('; ');
     return 'Best at: ' + body + '.';
   };
+  const acceptanceSentences = (picksList, byId) => acceptanceSteps(picksList, byId).map(s => ` ${sentence(s)}`).join('');
   const rtOrder = routeOrder(stack, machine);
   const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
   // One label's picks under one set of answers; null when the label is not shown. Used once with the real answers and, to decide the USA question, once with the USA answer set to no.
@@ -614,21 +635,23 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       const ncSentence = hasNonCommercialOffer ? ` ${NON_COMMERCIAL_HEADS_UP[0].toUpperCase()}${NON_COMMERCIAL_HEADS_UP.slice(1)}.` : '';
       const changedNeeds = alternatePicks.picks.filter(p => picked.picks.find(x => x.need === p.need)?.entry !== p.entry).map(p => p.need);
       const bestAt = bestAtText(alternatePicks.picks, changedNeeds);
+      const acceptanceText = acceptanceSentences(alternatePicks.picks, fullEntriesById);
       const extrasText = unique(alternatePicks.picks.map(p => p.entry))
         .flatMap(id => fullEntriesById.get(id)?.extras ?? [])
         .map(extra => ' Optional prompt rewriter: ' + extra.label + ' (' + extra.note + '), not part of the download or the fit.').join('');
-      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}${extrasText}`, bestAt, changedNeeds });
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}${acceptanceText}${extrasText}`, bestAt, changedNeeds });
     }
   }
   let askRoute = null;
   if (records.length) {
     a.card.alternatives = [...records];
     const defaultBestAt = bestAtText(picked.picks, routeOptions.flatMap(o => o.changedNeeds));
+    const defaultAcceptance = acceptanceSentences(picked.picks, fullEntriesById);
     const hasBestAt = Boolean(defaultBestAt || routeOptions.some(o => o.bestAt));
     askRoute = {
       question: 'Option A can run in more than one way on this computer. Which way should it use?',
       options: [
-        { label: hasBestAt ? 'Default (Recommended)' : 'Default', description: `${leadSentence(defaultDescription)}${defaultBestAt ? ` ${defaultBestAt}` : ''}` },
+        { label: hasBestAt ? 'Default (Recommended)' : 'Default', description: `${leadSentence(defaultDescription)}${defaultAcceptance}${defaultBestAt ? ` ${defaultBestAt}` : ''}` },
         ...routeOptions.map(o => ({ label: o.label, description: `${o.description}${o.bestAt ? ` ${o.bestAt}` : ''}` })),
       ],
     };
@@ -732,8 +755,6 @@ const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
 
 /** The user's own yes to a helper's licence is recorded before it is used: the text the lookup prints for a pick that has none yet. */
 const waitingText = waiting => waiting.map(h => `${h.label} is not ready to use until the user has accepted its ${h.licence.name}: show the user the licence first (${h.licence.url}), which forbids ${h.licence.forbids}; record the acceptance only on the user's own yes, and a timeout or no answer records nothing.`).join(' ');
-
-const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
 
 /**
  * The background-removal line of the ComfyUI lane. `state.ready` are the picks the found ComfyUI can run (or all of them when the
@@ -950,7 +971,7 @@ export function renderStackPage(stack) {
       `Licence: ${licenceText(e.licence)}`,
       ...(e.licence.modelCard ? [`The [model card](${e.licence.modelCard.url}), read ${e.licence.modelCard.readOn}, links to the licence on main. [Pinned licence](${e.licence.url}). ${e.licence.modelCard.gateNotice}`] : []),
       ...(e.hardwareNote ? [e.hardwareNote] : []),
-      ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
+      ...entryLicences(e).slice(1).map(x => `Licence of ${x.file ? `\`${x.file}\`` : x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url})${e.licence.readOn ? `, read ${e.licence.readOn}` : ''}.`] : []),

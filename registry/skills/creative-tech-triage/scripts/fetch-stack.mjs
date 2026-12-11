@@ -25,8 +25,8 @@
 import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
-  checkSafePath, isInside, isText, isValidDate, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
-  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice,
+  checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
+  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
@@ -221,14 +221,10 @@ export async function runCli(argv, deps) {
   const { record, triage } = read;
   if (record.pick !== 'A') return refuse('the recorded pick is not option A');
   if (record.answeredBy !== 'user') return refuse('the recorded answer did not come from the user (a timeout is not consent)');
-  const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
   for (const entry of entries) {
-    // One acceptance per entry and licence name: an entry with several makers needs each of its licences accepted.
-    for (const name of new Set(entryLicences(entry).map(l => l.licence.name))) {
-      if (!accepted.some(a => a?.entry === entry.id && a?.licence === name && isValidDate(a?.on))) {
-        return refuse(`the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`);
-      }
-    }
+    // One acceptance per entry and licence name: an entry with several makers or file licences needs each accepted.
+    const licenceErr = licenceAcceptanceProblem(entry, record);
+    if (licenceErr) return refuse(licenceErr);
     const onPythonTier = stack.runtimes.find(r => r.id === entry.runtime)?.kind === 'python';
     const useErr = onPythonTier ? null : companyUseProblem(entry, record, triage);
     if (useErr) return refuse(useErr);

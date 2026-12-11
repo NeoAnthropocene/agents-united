@@ -5,10 +5,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
-import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import { buildOptions, renderStackPage } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
 import { FITS } from '../../registry/skills/creative-tech-triage/scripts/fit-registry.mjs';
-import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
+import { makeDeps, readJson, sheetPath, stackPath, useDir, withoutListings, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const imageFit = await import('../../registry/skills/creative-tech-triage/scripts/fit-image.mjs').catch(() => null);
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -128,7 +129,10 @@ function fixtureStack() {
   const nonCommercial = fixtureEntry(NON_COMMERCIAL);
   nonCommercial.label = 'Fixture non-commercial alternative';
   nonCommercial.alternative = 'Non-commercial fixture alternative';
-  nonCommercial.licence = { ...nonCommercial.licence, name: 'Fixture non-commercial licence', commercial: 'no' };
+  nonCommercial.licence = {
+    ...nonCommercial.licence,
+    name: 'Fixture non-commercial licence', commercial: 'no', needsAcceptance: true, forbids: 'commercial use',
+  };
   const edit = fixtureEntry(EDIT, 'image-edit');
   edit.loraRequired = true;
   for (const pkg of edit.packages) {
@@ -699,4 +703,406 @@ test('CI-U1: every shipped stack keeps identical buildOptions JSON with the lega
     FITS.image = originalImageFit;
   }
   assert.ok(compared > 0);
+});
+
+// ------------------------------------------------------------------------------------------------ part 2: fileLicences, needsAcceptance, card, fetch
+
+test('CI-V17: fileLicences validates on ComfyUI image entries only and rejects missing, ambiguous or malformed keys', () => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  const encoderPath = `fixture/${MAIN}/${INT8}/text_encoder.safetensors`;
+  const extraLicence = {
+    name: 'Fixture VAE licence', spdx: null, url: 'https://example.invalid/vae-licence', commercial: 'yes',
+    condition: null, revenueLimitUsd: null, credit: null, excludesRegions: [],
+  };
+  assert.deepEqual(errorsFor(e => { e.fileLicences = { [vaePath]: extraLicence }; }), []);
+  // Shared path across packages in the same repo is unambiguous.
+  const shared = fixtureStack();
+  const sharedEntry = entryOf(shared);
+  sharedEntry.packages[1].files.find(f => f.slot === 'vae').path = vaePath;
+  sharedEntry.fileLicences = { [vaePath]: extraLicence };
+  assert.deepEqual(lib.validateStack(shared), []);
+
+  expectBad(e => { e.fileLicences = {}; }, /fileLicences must be a non-empty object/);
+  expectBad(e => { e.fileLicences = []; }, /fileLicences must be a non-empty object/);
+  expectBad(e => { e.fileLicences = { 'fixture/missing.safetensors': extraLicence }; }, /does not match any pinned file path/);
+  expectBad(e => { e.fileLicences = { [encoderPath]: { url: 'https://example.invalid/no-name' } }; }, /the licence of .* needs a name/);
+  expectBad(e => {
+    e.packages[1].files.find(f => f.slot === 'vae').path = vaePath;
+    e.packages[1].files.find(f => f.slot === 'vae').repo = 'unsloth/fixture-mirror';
+    e.fileLicences = { [vaePath]: extraLicence };
+  }, /is ambiguous: that path is pinned in more than one repository/);
+
+  const nonComfy = readJson(IMAGE);
+  nonComfy.entries.find(e => e.id === Z).fileLicences = { 'split_files/vae/ae.safetensors': extraLicence };
+  assert.match(lib.validateStack(nonComfy).join('\n'), /fileLicences is only for ComfyUI image entries/);
+
+  const videoStack = readJson(VIDEO);
+  const videoComfy = videoStack.entries.find(e => e.runtime === 'comfyui');
+  videoComfy.fileLicences = { [videoComfy.packages[0].files[0].path]: extraLicence };
+  assert.match(lib.validateStack(videoStack).join('\n'), /fileLicences is only for ComfyUI image entries/);
+
+  const nonA = readJson(IMAGE);
+  nonA.entries.find(e => e.option !== 'A').fileLicences = { 'x.safetensors': extraLicence };
+  assert.match(lib.validateStack(nonA).join('\n'), /fileLicences is only for ComfyUI image entries/);
+});
+
+test('CI-V18: needsAcceptance and forbids validate on ComfyUI image licences only and require forbids and https url', () => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  const encoderPath = `fixture/${MAIN}/${INT8}/text_encoder.safetensors`;
+  const okAccept = {
+    name: 'Fixture acceptance licence', spdx: null, url: 'https://example.invalid/accept', commercial: 'yes',
+    condition: 'show terms first', revenueLimitUsd: null, credit: null, excludesRegions: [],
+    needsAcceptance: true, forbids: 'redistribution without notice',
+  };
+  assert.deepEqual(errorsFor(e => { e.licence = okAccept; }), []);
+  assert.deepEqual(errorsFor(e => {
+    e.makers = [e.maker, 'Comfy-Org/fixture-vae'];
+    e.licences = { 'Comfy-Org/fixture-vae': okAccept };
+  }), []);
+  assert.deepEqual(errorsFor(e => { e.fileLicences = { [vaePath]: okAccept }; }), []);
+  // forbids alone is allowed without needsAcceptance.
+  assert.deepEqual(errorsFor(e => { e.licence.forbids = 'commercial resale'; }), []);
+  assert.deepEqual(errorsFor(e => { e.fileLicences = { [vaePath]: { ...okAccept, needsAcceptance: undefined } }; }), []);
+
+  expectBad(e => { e.licence.needsAcceptance = false; }, /licence needsAcceptance must be true when present/);
+  expectBad(e => { e.licence.needsAcceptance = 'yes'; }, /licence needsAcceptance must be true when present/);
+  expectBad(e => { e.licence.needsAcceptance = true; }, /a licence that needs acceptance needs a forbids text/);
+  expectBad(e => { e.licence.needsAcceptance = true; e.licence.forbids = '   '; }, /licence forbids must be a non-empty text/);
+  expectBad(e => { e.licence.forbids = ''; }, /licence forbids must be a non-empty text/);
+  expectBad(e => { e.fileLicences = { [encoderPath]: { ...okAccept, url: 'http://example.invalid/not-https' } }; }, /a licence that needs acceptance needs an https url/);
+  expectBad(e => { e.fileLicences = { [vaePath]: { ...okAccept, forbids: undefined } }; }, /a licence that needs acceptance needs a forbids text/);
+
+  for (const field of ['needsAcceptance', 'forbids']) {
+    const img = readJson(IMAGE);
+    const zEntry = img.entries.find(e => e.id === Z);
+    zEntry.licence[field] = field === 'needsAcceptance' ? true : 'something';
+    if (field === 'needsAcceptance') zEntry.licence.forbids = 'something';
+    assert.match(lib.validateStack(img).join('\n'), new RegExp(`${field} on the licence of ${zEntry.maker.replace('/', '\\/')} is only for ComfyUI image entries`));
+
+    const imgAlt = readJson(IMAGE);
+    const qwen = imgAlt.entries.find(e => e.id === 'image.a.qwen-image-21');
+    qwen.licences['Qwen/Qwen3-VL-8B-Instruct-GGUF'][field] = field === 'needsAcceptance' ? true : 'something';
+    if (field === 'needsAcceptance') qwen.licences['Qwen/Qwen3-VL-8B-Instruct-GGUF'].forbids = 'something';
+    assert.match(lib.validateStack(imgAlt).join('\n'), new RegExp(`${field} on the licence of Qwen/Qwen3-VL-8B-Instruct-GGUF is only for ComfyUI image entries`));
+
+    const vid = readJson(VIDEO);
+    const vc = vid.entries.find(e => e.runtime === 'comfyui');
+    vc.licence[field] = field === 'needsAcceptance' ? true : 'something';
+    if (field === 'needsAcceptance') vc.licence.forbids = 'something';
+    assert.match(lib.validateStack(vid).join('\n'), new RegExp(`${field} on the licence of .* is only for ComfyUI image entries`));
+  }
+});
+
+test('CI-V19: non-commercial ComfyUI image licences require needsAcceptance unless offerForCompany + alternative; conditional allows both', () => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  expectBad(e => { e.licence.commercial = 'no'; }, /non-commercial licence must set needsAcceptance: true/);
+  expectBad(e => {
+    e.makers = [e.maker, 'Comfy-Org/fixture-vae'];
+    e.licences = { 'Comfy-Org/fixture-vae': { ...structuredClone(e.licence), name: 'Fixture NC 2', commercial: 'no' } };
+  }, /non-commercial licence must set needsAcceptance: true/);
+  expectBad(e => {
+    e.fileLicences = { [vaePath]: { ...structuredClone(e.licence), name: 'Fixture NC File', commercial: 'no' } };
+  }, /non-commercial licence must set needsAcceptance: true/);
+  assert.deepEqual(errorsFor(() => {}, NON_COMMERCIAL), []);
+  // Company exception: offerForCompany: true with an alternative label needs no needsAcceptance.
+  assert.deepEqual(errorsFor(e => {
+    delete e.licence.needsAcceptance;
+    delete e.licence.forbids;
+    e.licence.offerForCompany = true;
+    e.licence.condition = 'research only';
+  }, NON_COMMERCIAL), []);
+  expectBad(e => {
+    delete e.licence.needsAcceptance;
+    delete e.licence.forbids;
+    delete e.alternative;
+    e.licence.offerForCompany = true;
+    e.licence.condition = 'research only';
+  }, /offerForCompany requires a static alternative label/, NON_COMMERCIAL);
+  // Conditional licences validate both without and with needsAcceptance.
+  assert.deepEqual(errorsFor(() => {}, GATED), []);
+  assert.deepEqual(errorsFor(e => {
+    e.licence.needsAcceptance = true;
+    e.licence.forbids = 'revenue above USD 1,000,000 without enterprise licence';
+  }, GATED), []);
+});
+
+test('CI-V20: two licences of one entry sharing an effective name must have identical terms', () => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  const encoderPath = `fixture/${MAIN}/${INT8}/text_encoder.safetensors`;
+  // Identical copy (even in reversed key order) is allowed.
+  assert.deepEqual(errorsFor(e => {
+    e.fileLicences = { [vaePath]: Object.fromEntries(Object.entries(structuredClone(e.licence)).reverse()) };
+  }), []);
+  // Primary vs fileLicences with differing terms is refused, naming both places.
+  expectBad(e => {
+    e.fileLicences = { [vaePath]: { ...structuredClone(e.licence), commercial: 'conditional' } };
+  }, new RegExp(`entry ${MAIN}: Comfy-Org/fixture-image and ${vaePath.replaceAll('/', '\\/')} share the licence name Fixture permissive licence but their terms differ`));
+  // Two fileLicences sharing a name with differing terms is refused, naming both files.
+  expectBad(e => {
+    e.fileLicences = {
+      [encoderPath]: { ...structuredClone(e.licence), name: 'Shared File Licence', url: 'https://example.invalid/a' },
+      [vaePath]: { ...structuredClone(e.licence), name: 'Shared File Licence', url: 'https://example.invalid/b' },
+    };
+  }, new RegExp(`${encoderPath.replaceAll('/', '\\/')} and ${vaePath.replaceAll('/', '\\/')} share the licence name Shared File Licence`));
+  // Distinct acceptanceScope gives distinct effective names, so differing terms are allowed; same effective name with differing terms is refused.
+  assert.deepEqual(errorsFor(e => {
+    e.fileLicences = {
+      [encoderPath]: { ...structuredClone(e.licence), name: 'Apache-2.0', acceptanceScope: 'encoder', url: 'https://example.invalid/a' },
+      [vaePath]: { ...structuredClone(e.licence), name: 'Apache-2.0', acceptanceScope: 'vae', url: 'https://example.invalid/b' },
+    };
+  }), []);
+  expectBad(e => {
+    e.fileLicences = {
+      [encoderPath]: { ...structuredClone(e.licence), name: 'Apache-2.0', acceptanceScope: 'same', url: 'https://example.invalid/a' },
+      [vaePath]: { ...structuredClone(e.licence), name: 'Apache-2.0', acceptanceScope: 'same', url: 'https://example.invalid/b' },
+    };
+  }, /share the licence name Apache-2\.0 \(same\) but their terms differ/);
+});
+
+test('CI-L1: entryLicences appends fileLicences last with file and repo, and renderStackPage names file licences by file', () => {
+  const stack = fixtureStack();
+  const entry = entryOf(stack);
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  entry.makers = [entry.maker, 'Comfy-Org/fixture-encoder'];
+  entry.licences = {
+    'Comfy-Org/fixture-encoder': { ...structuredClone(entry.licence), name: 'Encoder Licence' },
+  };
+  entry.fileLicences = {
+    [vaePath]: { ...structuredClone(entry.licence), name: 'VAE File Licence', commercial: 'conditional', condition: 'attribution required' },
+  };
+  const list = lib.entryLicences(entry);
+  assert.equal(list.length, 3);
+  assert.deepEqual(list.map(x => [x.repo, x.file ?? null, x.licence.name]), [
+    ['Comfy-Org/fixture-image', null, 'Fixture permissive licence'],
+    ['Comfy-Org/fixture-encoder', null, 'Encoder Licence'],
+    ['Comfy-Org/fixture-image', vaePath, 'VAE File Licence'],
+  ]);
+  const page = renderStackPage({ ...stack, entries: [entry] });
+  assert.match(page, /^Licence of Comfy-Org\/fixture-encoder: Encoder Licence/m);
+  assert.match(page, new RegExp(`^Licence of \`${vaePath.replaceAll('/', '\\/')}\`: VAE File Licence`, 'm'));
+});
+
+test('CI-L2: a non-commercial file licence withholds the entry for company use and offers it for personal use', () => {
+  const stack = fixtureStack();
+  const entry = entryOf(stack);
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  entry.fileLicences = {
+    [vaePath]: {
+      name: 'Fixture File NC Licence', spdx: null, url: 'https://example.invalid/file-nc', commercial: 'no',
+      condition: 'research only', revenueLimitUsd: null, credit: null, excludesRegions: [],
+      needsAcceptance: true, forbids: 'commercial work',
+    },
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  assert.match(lib.companyUseProblem(entry, { use: 'company' }, null), /the licence Fixture File NC Licence of Fixture staged image does not allow company use/);
+  assert.equal(lib.companyUseProblem(entry, { use: 'personal' }, null), null);
+  const company = cardFor(stack, ['image'], 'nvidia-16', 'company');
+  assert.notEqual(company.options[0].picks[0].entry, MAIN);
+  assert.ok(company.options[0].notes.some(n => n.includes('Fixture staged image: skipped for images, licence does not allow company use')));
+  const personal = cardFor(stack, ['image'], 'nvidia-16', 'personal');
+  assert.equal(personal.options[0].picks[0].entry, MAIN);
+});
+
+test('CI-C10: the card puts acceptance steps first in entryLicences order, carries them on route choices, and heads-up names file licences by file', () => {
+  const stack = fixtureStack();
+  const entry = entryOf(stack);
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  entry.licence = {
+    ...entry.licence,
+    name: 'Primary Acceptance Licence', url: 'https://example.invalid/primary-accept',
+    needsAcceptance: true, forbids: 'redistribution',
+  };
+  entry.fileLicences = {
+    [vaePath]: {
+      ...structuredClone(entry.licence),
+      name: 'File Acceptance Licence', url: 'https://example.invalid/file-accept',
+      needsAcceptance: true, forbids: 'hosted commercial service',
+    },
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  sheet.tools = sheet.tools.map(t => (t.name === 'uv' ? { ...t, status: 'absent' } : t));
+  const res = buildOptions({ sheet, stack, needs: ['image'], use: 'personal', today: Date.parse('2026-12-11T00:00:00Z') });
+  const card = res.options[0];
+  const step1 = 'show the user the Primary Acceptance Licence first (https://example.invalid/primary-accept), which forbids redistribution; record the acceptance before anything is fetched';
+  const step2 = 'show the user the File Acceptance Licence first (https://example.invalid/file-accept), which forbids hosted commercial service; record the acceptance before anything is fetched';
+  const idx1 = card.description.indexOf(step1);
+  const idx2 = card.description.indexOf(step2);
+  const idxInstall = card.description.indexOf('needs a step: Install the current ComfyUI release');
+  const idxUv = card.description.indexOf('uv has to be installed');
+  assert.ok(idx1 > 0 && idx2 > idx1, 'both acceptance steps appear in entryLicences order');
+  assert.ok(idx2 < idxInstall && idx2 < idxUv, 'acceptance steps precede install and uv steps');
+  assert.match(card.description, new RegExp(`licence heads-up: Comfy-Org/fixture-image: Primary Acceptance Licence, no conditions; ${vaePath.replaceAll('/', '\\/')}: File Acceptance Licence, no conditions`));
+
+  const defaultRoute = res.askRoute.options.find(o => o.label.startsWith('Default'));
+  const altNcRoute = res.askRoute.options.find(o => o.label === 'Non-commercial fixture alternative');
+  assert.ok(defaultRoute.description.includes('Show the user the Primary Acceptance Licence first (https://example.invalid/primary-accept), which forbids redistribution; record the acceptance before anything is fetched.'));
+  assert.ok(defaultRoute.description.includes('Show the user the File Acceptance Licence first (https://example.invalid/file-accept), which forbids hosted commercial service; record the acceptance before anything is fetched.'));
+  assert.ok(altNcRoute.description.includes('Show the user the Fixture non-commercial licence first (https://example.invalid/fixture-licence), which forbids commercial use; record the acceptance before anything is fetched.'));
+});
+
+test('CI-A1: entryAcceptance and helperAcceptance share licenceAcceptance and helper outputs are unchanged', () => {
+  const stack = fixtureStack();
+  const entry = entryOf(stack);
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  entry.licence = { ...entry.licence, name: 'Entry Primary', url: 'https://example.invalid/p', needsAcceptance: true, forbids: 'selling weights' };
+  entry.fileLicences = {
+    [vaePath]: { ...structuredClone(entry.licence), name: 'Entry File', url: 'https://example.invalid/f', needsAcceptance: true, forbids: 'public API hosting' },
+  };
+  const none = lib.entryAcceptance(entry, {});
+  assert.equal(none.needed, true);
+  assert.equal(none.on, null);
+  assert.equal(none.accepted.length, 0);
+  assert.deepEqual(none.missing.map(l => l.name), ['Entry Primary', 'Entry File']);
+
+  const partial = lib.entryAcceptance(entry, {
+    licenceAccepted: [
+      { entry: MAIN, licence: 'Entry Primary', on: '2026-12-10' },
+      { entry: 'other.entry', licence: 'Entry File', on: '2026-12-11' },
+      { entry: MAIN, licence: 'Entry File', on: '2026-02-30' },
+    ],
+  });
+  assert.equal(partial.on, null);
+  assert.deepEqual(partial.accepted.map(a => [a.licence.name, a.on]), [['Entry Primary', '2026-12-10']]);
+  assert.deepEqual(partial.missing.map(l => l.name), ['Entry File']);
+
+  const done = lib.entryAcceptance(entry, {
+    licenceAccepted: [
+      { entry: MAIN, licence: 'Entry Primary', on: '2026-12-10' },
+      { entry: MAIN, licence: 'Entry File', on: '2026-12-11' },
+    ],
+  });
+  assert.equal(done.on, '2026-12-11');
+  assert.equal(done.missing.length, 0);
+
+  // helperAcceptance matches licenceAcceptance directly and keeps shipped helper outputs identical.
+  const img = readJson(IMAGE);
+  const rmbg3 = img.helpers.find(h => h.id === 'image.helper.rmbg-3-int8');
+  const rec = { licenceAccepted: [{ entry: rmbg3.id, licence: rmbg3.licence.name, on: '2026-12-11' }] };
+  assert.deepEqual(lib.helperAcceptance(rmbg3, rec), lib.licenceAcceptance(rmbg3.id, lib.helperLicences(rmbg3), rec));
+  assert.deepEqual(lib.helperAcceptance(rmbg3, rec).missing.map(l => l.name), ['FLUX Non-Commercial License v2.1']);
+  const v1 = img.helpers.find(h => h.id === 'image.helper.birefnet-v1');
+  assert.deepEqual(lib.helperAcceptance(v1, {}), { needed: false, on: null, accepted: [], missing: [] });
+});
+
+test('CI-FE1: fetch enforces file licences and needsAcceptance with exact refusals and passes when accepted', async t => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  const makeStack = () => {
+    const stack = fixtureStack();
+    const entry = entryOf(stack);
+    entry.licence = {
+      ...entry.licence,
+      name: 'Fixture Primary Licence', url: 'https://example.invalid/primary',
+      needsAcceptance: true, forbids: 'redistribution without attribution',
+    };
+    entry.fileLicences = {
+      [vaePath]: {
+        ...structuredClone(entry.licence),
+        name: 'Fixture File Licence', url: 'https://example.invalid/file',
+        needsAcceptance: true, forbids: 'commercial service hosting',
+      },
+    };
+    return withoutListings(stack);
+  };
+  const runFetch = (tCtx, licenceAccepted) => {
+    const cwd = useDir(tCtx);
+    const stack = makeStack();
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = FOUND;
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    writeJson(cwd, 'proj/media/project.json', {
+      triage: { image: { pick: 'A', answeredBy: 'user', licenceAccepted } },
+    });
+    const { deps, calls } = makeDeps(cwd);
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', MAIN, '--sheet', sheetFile, '--dry-run'], deps)
+      .then(res => ({ res, calls }));
+  };
+
+  // Missing primary needsAcceptance
+  const r1 = await runFetch(t, []);
+  assert.equal(r1.res.code, 2);
+  assert.equal(
+    r1.res.err.trim(),
+    'refused: the licence of Fixture staged image has not been accepted in the project record; it forbids redistribution without attribution: show the user the licence first (https://example.invalid/primary) and record the acceptance',
+  );
+  assert.equal(r1.calls.run.length + r1.calls.fetch.length + r1.calls.download.length, 0);
+
+  // Primary accepted, file licence missing -> names the file and what it forbids
+  const r2 = await runFetch(t, [{ entry: MAIN, licence: 'Fixture Primary Licence', on: '2026-12-11' }]);
+  assert.equal(r2.res.code, 2);
+  assert.equal(
+    r2.res.err.trim(),
+    `refused: the licence Fixture File Licence of \`${vaePath}\` in Fixture staged image has not been accepted in the project record; it forbids commercial service hosting: show the user the licence first (https://example.invalid/file) and record the acceptance`,
+  );
+
+  // Another entry id does not count
+  const r3 = await runFetch(t, [
+    { entry: MAIN, licence: 'Fixture Primary Licence', on: '2026-12-11' },
+    { entry: GATED, licence: 'Fixture File Licence', on: '2026-12-11' },
+  ]);
+  assert.equal(r3.res.code, 2);
+  assert.match(r3.res.err, new RegExp(`the licence Fixture File Licence of \`${vaePath.replaceAll('/', '\\/')}\``));
+
+  // Invalid dates do not count
+  for (const badDate of ['2026-02-30', 'soon', null]) {
+    const r4 = await runFetch(t, [
+      { entry: MAIN, licence: 'Fixture Primary Licence', on: '2026-12-11' },
+      { entry: MAIN, licence: 'Fixture File Licence', on: badDate },
+    ]);
+    assert.equal(r4.res.code, 2);
+    assert.match(r4.res.err, /has not been accepted in the project record/);
+  }
+
+  // All accepted passes the licence step cleanly with no network calls
+  const okRun = await runFetch(t, [
+    { entry: MAIN, licence: 'Fixture Primary Licence', on: '2026-12-11' },
+    { entry: MAIN, licence: 'Fixture File Licence', on: '2026-12-11' },
+  ]);
+  assert.equal(okRun.res.code, 0, okRun.res.err);
+  assert.match(okRun.res.out, /^dry run, nothing was touched or run:/);
+  assert.equal(okRun.calls.run.length + okRun.calls.fetch.length + okRun.calls.download.length, 0);
+});
+
+test('CI-U2: shipped entries keep exact legacy fetch licence refusal text and pass when accepted', async t => {
+  const cwd = useDir(t);
+  const { deps } = makeDeps(cwd);
+  // Single-licence shipped entry (image.a.z-image-turbo)
+  const imgFile = writeJson(cwd, 'image.json', withoutListings(readJson(IMAGE)));
+  writeJson(cwd, 'proj/media/project.json', { triage: { image: { pick: 'A', answeredBy: 'user', licenceAccepted: [] } } });
+  const singleRefusal = await fetchStack.runCli(['--stack', imgFile, '--project', 'proj', '--entry', Z, '--dry-run'], deps);
+  assert.equal(singleRefusal.code, 2);
+  assert.equal(singleRefusal.err.trim(), 'refused: the licence of Z-Image Turbo (text to image) has not been accepted in the project record');
+
+  // Multi-maker shipped entry (image.a.qwen-image-21)
+  const qwenId = 'image.a.qwen-image-21';
+  writeJson(cwd, 'proj/media/project.json', {
+    triage: { image: { pick: 'A', answeredBy: 'user', use: 'personal', route: 'qwen-image-21', licenceAccepted: [{ entry: qwenId, licence: 'Qwen Research License Agreement', on: '2026-12-11' }] } },
+  });
+  const multiRefusal = await fetchStack.runCli(['--stack', imgFile, '--project', 'proj', '--entry', qwenId, '--dry-run'], deps);
+  assert.equal(multiRefusal.code, 2);
+  assert.equal(multiRefusal.err.trim(), 'refused: the licence Apache License 2.0 of Qwen-Image 2.1 (text to image, non-commercial licence, untested) has not been accepted in the project record');
+
+  writeJson(cwd, 'proj/media/project.json', {
+    triage: {
+      image: {
+        pick: 'A', answeredBy: 'user', use: 'personal', route: 'qwen-image-21',
+        licenceAccepted: [
+          { entry: qwenId, licence: 'Qwen Research License Agreement', on: '2026-12-11' },
+          { entry: qwenId, licence: 'Apache License 2.0', on: '2026-12-11' },
+        ],
+      },
+    },
+  });
+  const multiOk = await fetchStack.runCli(['--stack', imgFile, '--project', 'proj', '--entry', qwenId, '--sheet', sheetPath('nvidia-24'), '--dry-run'], deps);
+  assert.equal(multiOk.code, 0, multiOk.err);
+  assert.match(multiOk.out, /^dry run, nothing was touched or run:/);
+
+  // Sound shipped entry (sound.a.stable-audio-3-small-music)
+  const soundFile = writeJson(cwd, 'sound.json', withoutListings(readJson(stackPath('base'))));
+  writeJson(cwd, 'proj/media/project.json', { triage: { sound: { pick: 'A', answeredBy: 'user', licenceAccepted: [] } } });
+  const soundRefusal = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', 'sound.a.music-small', '--dry-run'], deps);
+  assert.equal(soundRefusal.code, 2);
+  assert.equal(soundRefusal.err.trim(), 'refused: the licence of Music Small has not been accepted in the project record');
 });

@@ -3,7 +3,8 @@
  * Node 20+, built-ins only, ESM. Nothing here reads a file, runs a process or touches the network.
  */
 import {
-  ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes, pickEntry,
+  ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, entryLicences, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes, pickEntry,
+  validateAcceptanceFields, validateEntryLicenceValue,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
@@ -127,6 +128,41 @@ export function validateComfyImage(entry, bad) {
       const allowed = REPO_RE.test(repo) && (repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]));
       if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source (owner/name)`);
       if (!HEX40.test(String(extra.revision ?? ''))) problem('extras revision must be a 40-character lowercase commit');
+    }
+  }
+  if (entry.fileLicences !== undefined) {
+    if (!isObject(entry.fileLicences) || Object.keys(entry.fileLicences).length === 0) {
+      problem('fileLicences must be a non-empty object keyed by pinned file path');
+    } else {
+      const reposByPath = new Map();
+      for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
+        for (const f of Array.isArray(pkg?.files) ? pkg.files : []) {
+          if (!isObject(f) || !isText(f.path)) continue;
+          if (!reposByPath.has(f.path)) reposByPath.set(f.path, new Set());
+          if (isText(f.repo)) reposByPath.get(f.path).add(f.repo);
+        }
+      }
+      for (const [filePath, licence] of Object.entries(entry.fileLicences)) {
+        if (!isText(filePath) || !reposByPath.has(filePath)) {
+          problem(`fileLicences key ${filePath} does not match any pinned file path of this entry`);
+        } else if (reposByPath.get(filePath).size > 1) {
+          problem(`fileLicences key ${filePath} is ambiguous: that path is pinned in more than one repository of this entry`);
+        }
+        validateEntryLicenceValue(entry, filePath, licence, bad);
+      }
+    }
+  }
+  for (const { repo, file, licence } of entryLicences(entry)) {
+    if (!isObject(licence)) continue;
+    const place = file ?? repo;
+    const where = `entry ${entry.id} (${place})`;
+    validateAcceptanceFields(licence, where, bad);
+    if (licence.needsAcceptance === true && !isHttpsUrl(licence.url)) {
+      bad(`${where}: a licence that needs acceptance needs an https url`);
+    }
+    const companyException = licence.offerForCompany === true && isText(entry.alternative);
+    if (licence.commercial === 'no' && !companyException && licence.needsAcceptance !== true) {
+      bad(`${where}: non-commercial licence must set needsAcceptance: true`);
     }
   }
 }
