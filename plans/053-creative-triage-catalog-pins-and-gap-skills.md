@@ -1765,4 +1765,4 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - the picture and request counts are given apart, with the cached request named;
     - "peak" became the highest sampled increase, with the tool named; the eight-commit claim links its comparison.
     The reviewer could not run the case files in its sandbox (`spawn EPERM`).
-  - **Checks:** the new case file (6), the image (104), lib (19), comfy-h3 (36) and 3d (32) case files, `page --check` on the 3d, sound and video stacks, and `git diff --check`. No full suite.
+  - **Checks:** the new case file (6), the image (104), lib (19), comfy-h3 (36) and 3d (32) case files, `page --check` on the 3d, sound and video stacks, and `git diff --check`; then, alone, the `creative-tech-triage` wrapper (all 18 case files, passed) and the two link tests (29 passed). No full suite.
