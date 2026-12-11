@@ -2051,6 +2051,51 @@ test('RMBG-3.0: personal project asks for one acceptance (CC BY-NC 4.0), link fi
   }
 });
 
+// No shipped row has two licences to accept since the VAE ruling, but the lookup's several-licence lines still exist: pin them on a
+// test-only copy of the stack whose RMBG-3.0 VAE carries a second non-commercial licence that needs acceptance (never in image.json).
+test('Several licences to accept: a test-only helper with two non-commercial licences gets the plural lines, link first, and the plural company refusal', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'two-lic', { fixture: 'nvidia-24' });
+  const stack = readJson(IMAGE);
+  const fluxForbids = 'commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX';
+  birHelper(stack, RMBG3).licences['vae/flux2-vae.safetensors'] = {
+    name: RMBG3_FLUX, url: RMBG3_FLUX_URL, commercial: 'no', condition: 'test-only second licence', forbids: fluxForbids, needsAcceptance: true,
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  const twoLic = writeJson(dir, 'image-two-licences.json', stack);
+  const line = async (name, opts) => rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, opts, name)], twoLic));
+  const accCc = { entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' };
+  const accFlux = { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' };
+
+  const before = await line('two-none', { use: 'personal' });
+  assert.equal(
+    before,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), which forbids commercial use without a separate agreement with Bria; and FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), which forbids ${fluxForbids}; record one acceptance per licence (entry ${RMBG3}) only on the user's own yes, and a timeout or no answer records nothing. See the helper card for use.`,
+  );
+  assert.ok(before.indexOf(RMBG3_CC_URL) < before.indexOf('commercial use without a separate agreement with Bria'));
+  assert.ok(before.indexOf(RMBG3_FLUX_URL) < before.indexOf('commercial or production purposes'));
+
+  const onlyCc = await line('two-cc', { use: 'personal', accepted: [accCc] });
+  assert.match(onlyCc, /is not ready to use until the user has accepted its FLUX Non-Commercial License v2\.1/);
+  assert.ok(onlyCc.includes(`Already accepted: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11.`));
+  const onlyFlux = await line('two-flux', { use: 'personal', accepted: [accFlux] });
+  assert.match(onlyFlux, /is not ready to use until the user has accepted its CC BY-NC 4\.0/);
+  assert.ok(onlyFlux.includes(`Already accepted: FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11.`));
+
+  const after = await line('two-both', { use: 'personal', accepted: [accCc, accFlux] });
+  assert.equal(
+    after,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified). Licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11; FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11. See the helper card for use.`,
+  );
+
+  const company = await line('two-company', { use: 'company', accepted: [accCc, accFlux] });
+  assert.equal(
+    company,
+    `${RMBG3_PREFIX}The licences CC BY-NC 4.0 and FLUX Non-Commercial License v2.1 of ${RMBG3_LABEL} do not allow company use, so it is not offered for company projects.`,
+  );
+});
+
 test('RMBG-3.0: company-use refusal blocks non-commercial helpers on company projects and withholds them when use is missing, without affecting BiRefNet v2 or WeVisOne-VL', async t => {
   const dir = useDir(t);
   const { deps } = makeDeps(dir);
