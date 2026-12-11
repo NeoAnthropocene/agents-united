@@ -4209,3 +4209,83 @@ test('SF3D runner sets the estimator field the maker names (pretrain, not pretra
   assert.ok(sf3d.includes('cfg.image_estimator.pretrain = '));
   assert.ok(!sf3d.includes('image_estimator.pretrained'));
 });
+
+// A gzip answer's Content-Length is the encoded size; only the decoded bytes are measured against the pinned size.
+const encodedAnswer = (body, headers) => convert.makeFetchBytes(async () => new Response(body, { status: 200, headers }));
+const fetchOpts = maxBytes => ({ timeoutMs: 1000, maxBytes });
+
+test('fetch length 1: a gzip answer whose encoded length is above the pinned size is read when the decoded bytes fit', async () => {
+  const body = Buffer.alloc(52, 0x61);
+  const got = await encodedAnswer(body, { 'content-encoding': 'gzip', 'content-length': '68' })('https://example.invalid/a', fetchOpts(52));
+  assert.equal(got.length, 52);
+  assert.ok(got.equals(body));
+});
+
+test('fetch length 2: with no encoding a content-length above the pinned size is TOO_LARGE before the body is read', async () => {
+  let read = false, cancelled = false;
+  const body = { getReader: () => { read = true; throw new Error('the body must not be read'); }, cancel: async () => { cancelled = true; } };
+  const fetchBytes = convert.makeFetchBytes(async () => ({ status: 200, headers: new Headers({ 'content-length': '53' }), body }));
+  await assert.rejects(fetchBytes('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' });
+  assert.equal(read, false);
+  assert.equal(cancelled, true);
+});
+
+test('fetch length 3: an encoded answer whose decoded body is longer than the pinned size is TOO_LARGE', async () => {
+  await assert.rejects(encodedAnswer(Buffer.alloc(53, 0x61), { 'content-encoding': 'gzip', 'content-length': '20' })('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' });
+});
+
+test('fetch length 4: content-encoding identity (any case) keeps the header check, before the body is read', async () => {
+  for (const enc of ['identity', 'Identity']) {
+    let read = false;
+    const body = { getReader: () => { read = true; throw new Error('the body must not be read'); }, cancel: async () => {} };
+    const fetchBytes = convert.makeFetchBytes(async () => ({ status: 200, headers: new Headers({ 'content-encoding': enc, 'content-length': '53' }), body }));
+    await assert.rejects(fetchBytes('https://example.invalid/a', fetchOpts(52)), { code: 'TOO_LARGE' }, enc);
+    assert.equal(read, false, enc);
+  }
+});
+
+test('fetch length 5: a non-200 answer is a STATUS error, and its body is cancelled', async () => {
+  let cancelled = false;
+  const body = { getReader: () => { throw new Error('the body must not be read'); }, cancel: async () => { cancelled = true; } };
+  await assert.rejects(convert.makeFetchBytes(async () => ({ status: 404, headers: new Headers(), body }))('https://example.invalid/a', fetchOpts(52)), { code: 'STATUS', status: 404 });
+  assert.equal(cancelled, true);
+});
+
+test('fetch length 6: the setup stop names the code file that is too large, exit 3', async t => {
+  const f = project(t); await f.approve(); const before = byteListing(f.root);
+  const name = f.p.code.files[0].path;
+  f.deps.fetchBytes = async () => { throw Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' }); };
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.ok(r.err.includes(name + ' is larger than the ' + f.p.code.files[0].bytes + ' bytes the stack pins'), r.err);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('fetch length 7: a failed fetch names the file, exit 4; a hash mismatch names the file, exit 3', async t => {
+  const f = project(t); await f.approve();
+  const name = f.p.code.files[0].path;
+  const base = f.deps.fetchBytes;
+  f.deps.fetchBytes = async () => { throw Object.assign(new Error('status'), { code: 'STATUS', status: 500 }); };
+  const down = await f.go();
+  assert.equal(down.code, 4, down.err);
+  assert.ok(down.err.includes(name + ' could not be downloaded (status 500)'), down.err);
+  f.deps.fetchBytes = base;
+  const right = f.sourceResponse.bytes;
+  f.sourceResponse.bytes = Buffer.from(right.map(b => b ^ 1)); // the pinned size, other bytes: only the SHA-256 can catch it
+  assert.equal(f.sourceResponse.bytes.length, right.length);
+  const bad = await f.go();
+  assert.equal(bad.code, 3, bad.err);
+  assert.ok(bad.err.includes('source hash or size mismatch for ' + name), bad.err);
+});
+
+test('fetch length 8: the sdist stop names the archive file', async t => {
+  const f = sdistProject(t); await f.approve();
+  const base = f.deps.fetchBytes;
+  f.deps.fetchBytes = async (url, opts) => {
+    if (url === f.row.url) throw Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
+    return base(url, opts);
+  };
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.ok(r.err.includes('mesh-1.0.tar.gz is larger than the '), r.err);
+});

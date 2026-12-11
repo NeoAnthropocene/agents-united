@@ -693,6 +693,33 @@ export async function runCli(argv, deps) {
   }
 }
 
+/**
+ * The bytes fetch of the pinned files and the listings: a redirect is an error, and the body is streamed and cancelled once more than `maxBytes`
+ * (the pinned, decoded size) has arrived.
+ * A Content-Length header is the length on the wire: for a gzip answer it is the encoded length, not the size of what the reader gets. So the header
+ * pre-check applies only to an answer with no Content-Encoding (or identity). It does not ask the server for `Accept-Encoding: identity`, because a
+ * server may ignore that, and the check has to be right whatever comes back. The streamed count of decoded bytes is the real limit.
+ */
+export const makeFetchBytes = fetchFn => async (url, { timeoutMs, maxBytes = Infinity, headers }) => {
+  const res = await fetchFn(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+  if (res.status !== 200) { await res.body?.cancel().catch(() => {}); throw Object.assign(new Error('status'), { code: 'STATUS', status: res.status }); }
+  const tooLarge = () => Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
+  const encoding = (res.headers.get('content-encoding') ?? '').trim().toLowerCase();
+  if ((encoding === '' || encoding === 'identity') && Number(res.headers.get('content-length')) > maxBytes) { await res.body?.cancel().catch(() => {}); throw tooLarge(); }
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) { await reader.cancel().catch(() => {}); throw tooLarge(); }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+};
+
 /** The streaming fetch of the wheel downloads: a redirect is an error, and the caller's signal can abort the read. */
 export const makeFetchStream = fetchFn => async (url, { signal }) => {
   const res = await fetchFn(url, { redirect: 'error', signal });
@@ -734,25 +761,7 @@ async function runInner(argv, deps, state) {
     runId: previous => previous === undefined
       ? `${Number(given.now()).toString(36)}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
       : sha256Text('python-tier:' + previous).slice(0, 16),
-    // Streamed: the body is read chunk by chunk and cancelled once more than `maxBytes` (the pinned size) has arrived.
-    fetchBytes: async (url, { timeoutMs, maxBytes = Infinity, headers }) => {
-      const res = await globalThis.fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
-      if (res.status !== 200) throw Object.assign(new Error('status'), { code: 'STATUS', status: res.status });
-      const tooLarge = () => Object.assign(new Error('larger than the pinned size'), { code: 'TOO_LARGE' });
-      if (Number(res.headers.get('content-length')) > maxBytes) { await res.body?.cancel().catch(() => {}); throw tooLarge(); }
-      if (!res.body) return Buffer.alloc(0);
-      const reader = res.body.getReader();
-      const chunks = [];
-      let total = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.length;
-        if (total > maxBytes) { await reader.cancel().catch(() => {}); throw tooLarge(); }
-        chunks.push(value);
-      }
-      return Buffer.concat(chunks);
-    },
+    fetchBytes: makeFetchBytes((url, init) => globalThis.fetch(url, init)),
     fetchStream: makeFetchStream((url, init) => globalThis.fetch(url, init)),
     setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: handle => clearTimeout(handle),
     openNew: makeOpenNew(fs),
@@ -1814,11 +1823,14 @@ async function pythonMode(ctx) {
       if (!(deps.platform === 'win32' && err?.code === 'EPERM')) throw err;
     }
   };
-  const fetchPin = async (url, target, pin) => {
+  const fetchPin = async (url, target, pin, label) => {
     let bytes;
     try { bytes = await deps.fetchBytes(url, { maxBytes: pin.bytes, timeoutMs: FETCH_TIMEOUT_MS }); }
-    catch (err) { check(false, err?.message || 'fetch failed', err?.code === 'TOO_LARGE' ? 3 : 4); }
-    check(Buffer.isBuffer(bytes) && bytes.length === pin.bytes && sha256Bytes(bytes) === pin.sha256.toLowerCase(), 'source hash or size mismatch', 3);
+    catch (err) {
+      if (err?.code === 'TOO_LARGE') check(false, label + ' is larger than the ' + pin.bytes + ' bytes the stack pins', 3);
+      check(false, label + ' could not be downloaded (' + (err?.code === 'STATUS' ? 'status ' + err.status : err?.message || 'fetch failed') + ')', 4);
+    }
+    check(Buffer.isBuffer(bytes) && bytes.length === pin.bytes && sha256Bytes(bytes) === pin.sha256.toLowerCase(), 'source hash or size mismatch for ' + label, 3);
     safe(target); deps.mkdir(path.dirname(target)); deps.writeNew(target, bytes); lockReadOnly(target);
   };
   const verifyCode = async () => {
@@ -1914,7 +1926,7 @@ async function pythonMode(ctx) {
       for (const folder of [code, buildDir, wheels]) makeDir(folder);
       deps.writeNew(runnerFile, runner); lockReadOnly(runnerFile);
       const gitFiles = async (pin, folder) => {
-        for (const f of pin.files) await fetchPin('https://raw.githubusercontent.com/' + pin.repo + '/' + pin.commit + '/' + f.path, path.join(folder, f.path), f);
+        for (const f of pin.files) await fetchPin('https://raw.githubusercontent.com/' + pin.repo + '/' + pin.commit + '/' + f.path, path.join(folder, f.path), f, f.path);
       };
       await gitFiles(p.code, code);
       let buildRoot = buildDir;
@@ -1933,7 +1945,7 @@ async function pythonMode(ctx) {
         const url = new URL(listed[0].url);
         check(url.origin === 'https://files.pythonhosted.org' && !url.username && !url.password && !url.search && !url.hash && url.pathname.split('/').pop() === source.filename, 'sdist URL is outside the PyPI file host', 3);
         const archive = path.join(dir, source.filename);
-        await fetchPin(url.href, archive, source);
+        await fetchPin(url.href, archive, source, source.filename);
         await match(archive, source);
         const listedArchive = await deps.listArchive(archive), top = source.filename.slice(0, -7);
         check(!listedArchive?.error, listedArchive?.error || 'sdist archive could not be listed', 3);
