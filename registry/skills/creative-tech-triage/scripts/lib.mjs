@@ -355,7 +355,18 @@ function validateMinComfyui(record, isComfy, prefix, bad) {
   }
 }
 
-const HELPER_LANES = { upscaling: ['comfyui', 'stable-diffusion-cpp'], 'background-removal': ['comfyui'] };
+const HELPER_LANES = {
+  upscaling: ['comfyui', 'stable-diffusion-cpp'],
+  'background-removal': ['comfyui'],
+  'depth-estimation': ['comfyui'],
+};
+const WORKFLOW_TASKS = ['background-removal', 'depth-estimation'];
+// ComfyUI tasks that allow personal-only alternatives with licence acceptance. Add depth estimation here for MoGe 2 and 3.
+export const ALTERNATIVE_TASKS = ['background-removal'];
+
+export function alternativeTask(helper) {
+  return helper.lane === 'comfyui' && ALTERNATIVE_TASKS.includes(helper.task);
+}
 
 /** Validate one licence object on a helper. */
 function validateOneHelperLicence(helper, l, where, bad) {
@@ -366,7 +377,7 @@ function validateOneHelperLicence(helper, l, where, bad) {
   if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
   if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
   if (l.needsAcceptance !== undefined) {
-    if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`${where}: needsAcceptance is enforced only for ComfyUI background-removal helpers`);
+    if (!alternativeTask(helper)) bad(`${where}: needsAcceptance is enforced only for ComfyUI ${ALTERNATIVE_TASKS.join(' and ')} helpers`);
     if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
     if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
@@ -399,11 +410,14 @@ function validateHelperLicence(helper, bad) {
   }
 }
 
-/** The optional workflow pin of a ComfyUI background-removal helper: the template is named and pinned for reference, never copied. */
+/** The optional workflow pin of a ComfyUI helper: the template is named and pinned for reference, never copied. */
 function validateHelperWorkflow(helper, bad) {
   const w = helper.workflow;
   const where = `helper ${helper.label}: workflow`;
-  if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') { bad(`${where} is only for ComfyUI background-removal helpers`); return; }
+  if (!WORKFLOW_TASKS.includes(helper.task) || helper.lane !== 'comfyui') {
+    bad(`${where} is only for ComfyUI background-removal and depth-estimation helpers`);
+    return;
+  }
   if (!workflowPinOk(w) || w.templates.length !== 1 || !isDigest(w.sha256) || !isText(w.licence) || !isHttpsUrl(w.source) || !isValidDate(w.readOn)) {
     bad(`${where} needs a repo, a 40-character revision, JSON template paths, a sha256, a licence, an empty customNodes list, an https source and a read date, with exactly one template path`);
   }
@@ -413,14 +427,14 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
   if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
   const ids = new Set();
   for (const helper of helpers) {
-    if (!isObject(helper) || !['background-removal', 'upscaling'].includes(helper.task) || !isText(helper.label)
+    if (!isObject(helper) || typeof helper.task !== 'string' || !Object.hasOwn(HELPER_LANES, helper.task) || !isText(helper.label)
       || !REPO_RE.test(helper.source ?? '') || !isSafeSegment(helper.revision) || !isValidDate(helper.readOn)
       || !['candidate', 'held'].includes(helper.status) || !Array.isArray(helper.files)) {
       bad('a helper needs a task, label, source, revision, read date, status and file list');
       continue;
     }
     validateStatus(helper, bad);
-    if (helper.lane !== undefined && !(HELPER_LANES[helper.task] ?? []).includes(helper.lane)) {
+    if ((helper.lane !== undefined || helper.task === 'depth-estimation') && !HELPER_LANES[helper.task].includes(helper.lane)) {
       bad(`helper ${helper.label}: invalid lane for ${helper.task}`);
     }
     if (helper.id !== undefined) {
@@ -444,10 +458,10 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
       else if (helperLicences(helper).some(({ licence }) => licence.needsAcceptance === true)) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: promptNote needs an explicit minComfyui`);
     }
-    // An alternative ComfyUI background-removal helper stands on its own line and is never joined into the main pick.
+    // An alternative ComfyUI helper stands on its own line.
     const hasNonCommercial = helperLicences(helper).some(({ licence }) => licence.commercial === 'no');
     if (helper.alternative !== undefined) {
-      if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: alternative is only for ComfyUI background-removal helpers`);
+      if (!alternativeTask(helper)) bad(`helper ${helper.label}: alternative is only for ComfyUI ${ALTERNATIVE_TASKS.join(' and ')} helpers`);
       if (helper.promptNote !== undefined) bad(`helper ${helper.label}: cannot have both promptNote and alternative`);
       if (!isObject(helper.licence)) bad(`helper ${helper.label}: alternative needs a licence object`);
       else if (!hasNonCommercial) bad(`helper ${helper.label}: alternative needs at least one licence with commercial "no"`);
@@ -455,8 +469,9 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
       else if (helperLicences(helper).some(({ licence }) => licence.commercial === 'no' && licence.needsAcceptance !== true)) bad(`helper ${helper.label}: every non-commercial licence of an alternative needs needsAcceptance`);
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: alternative needs an explicit minComfyui`);
     }
-    if (helper.task === 'background-removal' && helper.lane === 'comfyui' && hasNonCommercial && helper.alternative === undefined) {
-      bad(`helper ${helper.label}: a ComfyUI background-removal helper with a non-commercial licence must carry alternative`);
+    // Upscaling is outside this rule. Other ComfyUI tasks require the mark even before they allow personal-only alternatives.
+    if (helper.lane === 'comfyui' && helper.task !== 'upscaling' && hasNonCommercial && helper.alternative === undefined) {
+      bad(`helper ${helper.label}: a ComfyUI helper with a non-commercial licence must carry alternative`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);

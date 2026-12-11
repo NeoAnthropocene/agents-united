@@ -8789,6 +8789,146 @@
       "status": "candidate"
     },
     {
+      "id": "depth-anything-3-mono-large-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Depth-Anything-3",
+      "source": "https://huggingface.co/Comfy-Org/Depth-Anything-3/blob/8265be070134dc7459217308cdc03109bde199b0/geometry_estimation/depth_anything_3_mono_large.safetensors",
+      "pin": {
+        "revision": "8265be070134dc7459217308cdc03109bde199b0",
+        "path": "geometry_estimation/depth_anything_3_mono_large.safetensors",
+        "bytes": 1336748056,
+        "sha256": "9b44eda5bedba5b4e125686fdb79d1db309c1b9785277576eb930f885b008f96"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "8265be070134dc7459217308cdc03109bde199b0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/depth_anything_3_mono_large.safetensors. The repack is ungated at this revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "depth-anything-3-base-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Depth-Anything-3",
+      "source": "https://huggingface.co/Comfy-Org/Depth-Anything-3/blob/8265be070134dc7459217308cdc03109bde199b0/geometry_estimation/depth_anything_3_base.safetensors",
+      "pin": {
+        "revision": "8265be070134dc7459217308cdc03109bde199b0",
+        "path": "geometry_estimation/depth_anything_3_base.safetensors",
+        "bytes": 541524124,
+        "sha256": "418c0d2ea857e2d1215fa51baa46833f499a62eb2400ec63d337aa20d326414f"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "8265be070134dc7459217308cdc03109bde199b0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/depth_anything_3_base.safetensors. The repack is ungated at this revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "depth-anything-3-small-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Depth-Anything-3",
+      "source": "https://huggingface.co/Comfy-Org/Depth-Anything-3/blob/8265be070134dc7459217308cdc03109bde199b0/geometry_estimation/depth_anything_3_small.safetensors",
+      "pin": {
+        "revision": "8265be070134dc7459217308cdc03109bde199b0",
+        "path": "geometry_estimation/depth_anything_3_small.safetensors",
+        "bytes": 137254980,
+        "sha256": "9c0a53d157c5b315d4c82908a43d93eeaa3a9ac3de9d15c2b4242ef46b5508ad"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "8265be070134dc7459217308cdc03109bde199b0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/depth_anything_3_small.safetensors. The repack is ungated at this revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "depth-anything-3-metric-large-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Depth-Anything-3",
+      "source": "https://huggingface.co/Comfy-Org/Depth-Anything-3/blob/8265be070134dc7459217308cdc03109bde199b0/geometry_estimation/depth_anything_3_metric_large.safetensors",
+      "pin": {
+        "revision": "8265be070134dc7459217308cdc03109bde199b0",
+        "path": "geometry_estimation/depth_anything_3_metric_large.safetensors",
+        "bytes": 1336748056,
+        "sha256": "b6eac00c060931fb15a97c1ba77d2e49d866b83ff7da631289279b3c1c0c99c8"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "8265be070134dc7459217308cdc03109bde199b0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/depth_anything_3_metric_large.safetensors. The repack is ungated at this revision."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
       "id": "birefnet-v1-comfy-workflow-template",
       "kind": "git-commit",
       "name": "Comfy-Org/workflow_templates",
@@ -8812,7 +8952,8 @@
         "evidence": [
           "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE",
           "templates/utility_image_segment_wevisone_vl.json at this commit (the commit that last changed it): 32983 bytes, git blob 2579f392456f520b0b54b8aebe6b7de307883184 (equal to the GitHub contents API), SHA-256 78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6, computed in memory from the raw bytes on 2026-12-11; core nodes only (WeVisOneDetect, CLIPLoader, LoadImage, InvertMask, JoinImageWithAlpha, MaskPreview, DrawBBoxes, PreviewImage, a frontend MarkdownNote and one subgraph), no custom node; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 template above.",
-          "templates/utility_rmbg3_remove_background.json at this commit (the commit that last changed it; previous commit aa1d4254): 79966 bytes, git blob 27c6bbfd40565450003204bf17aa667df9f6fad4 (equal to the GitHub contents API), SHA-256 3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974, computed in memory from the raw bytes on 2026-12-11; core nodes only (top-level LoadImage, ImageCompare, MaskPreview, SaveImage, MarkdownNote, and subgraph \"Remove Background (RMBG 3.0)\" holding UNETLoader, CLIPLoader, VAELoader, TextEncodeFibo2, KSampler, VAEDecode, ImageToMask, InvertMask, GrowMask, ThresholdMask, JoinImageWithAlpha, AdjustBrightness, AdjustContrast, TextGenerateV2, PrimitiveStringMultiline, ComfySwitchNode, StringFormat, PreviewAny), no custom node and does not use BriaRemoveImageBackground; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 and WeVisOne-VL templates above."
+          "templates/utility_rmbg3_remove_background.json at this commit (the commit that last changed it; previous commit aa1d4254): 79966 bytes, git blob 27c6bbfd40565450003204bf17aa667df9f6fad4 (equal to the GitHub contents API), SHA-256 3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974, computed in memory from the raw bytes on 2026-12-11; core nodes only (top-level LoadImage, ImageCompare, MaskPreview, SaveImage, MarkdownNote, and subgraph \"Remove Background (RMBG 3.0)\" holding UNETLoader, CLIPLoader, VAELoader, TextEncodeFibo2, KSampler, VAEDecode, ImageToMask, InvertMask, GrowMask, ThresholdMask, JoinImageWithAlpha, AdjustBrightness, AdjustContrast, TextGenerateV2, PrimitiveStringMultiline, ComfySwitchNode, StringFormat, PreviewAny), no custom node and does not use BriaRemoveImageBackground; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 and WeVisOne-VL templates above.",
+          "templates/utility_depth_anything3_image_depth_estimation.json at this commit: 19951 bytes, git blob db804ccef4fbe461ac12b17251743def454cfd6a, SHA-256 42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020. The size and blob matched the contents API before the checksum was computed in memory on 2026-12-11. The template loads the Mono-Large file and uses only ComfyUI core nodes. The repository licence is MIT."
         ]
       },
       "policy": {

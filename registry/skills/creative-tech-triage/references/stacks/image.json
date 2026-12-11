@@ -1643,6 +1643,119 @@
           "sha256": "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"
         }
       ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.depth-anything-3-mono-large",
+      "label": "Depth Anything 3 Mono-Large",
+      "lane": "comfyui",
+      "minComfyui": ">=0.25.0",
+      "minComfyuiReason": "built-in Depth Anything 3 requires ComfyUI version 0.25.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/Depth-Anything-3",
+      "revision": "8265be070134dc7459217308cdc03109bde199b0",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_depth_anything3_image_depth_estimation.json"
+        ],
+        "sha256": "42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/depth-anything-3",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/depth_anything_3_mono_large.safetensors",
+          "bytes": 1336748056,
+          "sha256": "9b44eda5bedba5b4e125686fdb79d1db309c1b9785277576eb930f885b008f96"
+        }
+      ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.depth-anything-3-base",
+      "label": "Depth Anything 3 Base",
+      "lane": "comfyui",
+      "minComfyui": ">=0.25.0",
+      "minComfyuiReason": "built-in Depth Anything 3 requires ComfyUI version 0.25.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/Depth-Anything-3",
+      "revision": "8265be070134dc7459217308cdc03109bde199b0",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/depth_anything_3_base.safetensors",
+          "bytes": 541524124,
+          "sha256": "418c0d2ea857e2d1215fa51baa46833f499a62eb2400ec63d337aa20d326414f"
+        }
+      ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.depth-anything-3-small",
+      "label": "Depth Anything 3 Small",
+      "lane": "comfyui",
+      "minComfyui": ">=0.25.0",
+      "minComfyuiReason": "built-in Depth Anything 3 requires ComfyUI version 0.25.0 or newer",
+      "status": "candidate",
+      "source": "Comfy-Org/Depth-Anything-3",
+      "revision": "8265be070134dc7459217308cdc03109bde199b0",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/depth_anything_3_small.safetensors",
+          "bytes": 137254980,
+          "sha256": "9c0a53d157c5b315d4c82908a43d93eeaa3a9ac3de9d15c2b4242ef46b5508ad"
+        }
+      ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.depth-anything-3-metric-large",
+      "label": "Depth Anything 3 Metric-Large (depth in metres)",
+      "lane": "comfyui",
+      "minComfyui": ">=0.25.0",
+      "minComfyuiReason": "built-in Depth Anything 3 requires ComfyUI version 0.25.0 or newer",
+      "alsoNote": "for depth in metres, Depth Anything 3 Metric-Large",
+      "status": "candidate",
+      "source": "Comfy-Org/Depth-Anything-3",
+      "revision": "8265be070134dc7459217308cdc03109bde199b0",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "The Hub tag at the pinned revision is apache-2.0, and the maker's model-zoo table lists this variant as Apache 2.0"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/depth_anything_3_metric_large.safetensors",
+          "bytes": 1336748056,
+          "sha256": "b6eac00c060931fb15a97c1ba77d2e49d866b83ff7da631289279b3c1c0c99c8"
+        }
+      ]
     }
   ]
 }
