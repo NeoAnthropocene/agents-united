@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import { pickEntry3d } from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
-import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { buildOptions, renderOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
@@ -333,6 +333,11 @@ function project(t, runner = 'triposr') {
   const root = useDir(t), stack = fixture(), entry = stack.entries[0], p = entry.python;
   p.runner = runner;
   entry.id = '3d.a.' + runner;
+  if (runner === 'triposg-mc') {
+    // wheels only: no build and no build lock, and one more way to run option A, which the record must name
+    delete p.build; delete p.buildRequirements;
+    Object.assign(entry, { route: runner, alternative: 'Another way: wheels only, no compile step' });
+  }
   const models = path.join(root, 'project/media/models/3d');
   const src = Buffer.from('fake source');
   let wheel = 'mesh-1-py3-none-any.whl';
@@ -342,7 +347,7 @@ function project(t, runner = 'triposr') {
     p.build.source.files = [{ path: 'texture_baker/setup.py', bytes: src.length, sha256: sha(src) }];
     wheel = 'texture_baker-1-py3-none-any.whl';
   }
-  for (const f of [...p.code.files, ...p.build.source.files]) Object.assign(f, { bytes: src.length, sha256: sha(src) });
+  for (const f of [...p.code.files, ...(p.build?.source.files ?? [])]) Object.assign(f, { bytes: src.length, sha256: sha(src) });
   const f = entry.packages[0].files[0];
   if (runner !== 'triposr') Object.assign(f, { path: 'model.safetensors', bytes: src.length, sha256: sha(src) });
   if (runner === 'sf3d') p.extraWeights = { openClip: f.repo + '/' + f.path };
@@ -352,7 +357,7 @@ function project(t, runner = 'triposr') {
   writeJson(models, 'manifest.json', { schema: 'creative-tech-triage-manifest/1', modality: '3d',
     files: [{ ...f, entry: entry.id, target: f.repo + '/' + f.path }] });
   const record = { pick: 'A', answeredBy: 'user', licenceAccepted: ['MIT', 'MPL-2.0'].map(licence => ({ entry: entry.id, licence, ...yes })),
-    copyleftAccepted: [{ entry: entry.id, licence: 'MPL-2.0', ...yes }] };
+    copyleftAccepted: [{ entry: entry.id, licence: 'MPL-2.0', ...yes }], ...(runner === 'triposg-mc' ? { route: runner } : {}) };
   const topTriage = {};
   const save = () => { writeJson(root, 'stack.json', stack); writeJson(root, 'project/media/project.json', { triage: { ...topTriage, '3d': record } }); };
   save();
@@ -383,7 +388,7 @@ function project(t, runner = 'triposr') {
     if (raw) return Buffer.from(raw);
     const onPypi = url.startsWith('https://pypi.org/');
     const found = new Map();
-    for (const r of [...Object.values(p.requirements), ...Object.values(p.buildRequirements)].flatMap(l => l.packages)) {
+    for (const r of [...Object.values(p.requirements), ...Object.values(p.buildRequirements ?? {})].flatMap(l => l.packages)) {
       if (normName(r.name) !== m[1] || String(r.version).includes('+') === onPypi) continue;
       const filename = r.name.replace(/-/g, '_') + '-' + r.version + '-py3-none-any.whl';
       const origin = onPypi ? 'https://files.pythonhosted.org/packages/ab/cd' : 'https://download-r2.pytorch.org/whl/cu126';
@@ -4702,4 +4707,415 @@ test('fetch length 8: the sdist stop names the archive file', async t => {
   const r = await f.go();
   assert.equal(r.code, 3, r.err);
   assert.ok(r.err.includes('mesh-1.0.tar.gz is larger than the '), r.err);
+});
+
+// ---- TripoSG without a compile step: an entry with no build, as a separate alternative entry (Plan 053, Team NODE, 2026-12-11)
+
+const NC = '3d.a.triposg-nocompile', COMPILE = '3d.a.triposg';
+const shippedStack = () => readJson(catalogue);
+const shippedEntry = (stack, id) => stack.entries.find(e => e.id === id);
+/** A valid stack whose only entry has no build (wheels only). */
+function noBuildStack() {
+  const stack = fixture(), p = stack.entries[0].python;
+  delete p.build; delete p.buildRequirements;
+  p.runner = 'triposg-mc';
+  stack.entries[0].packages[0].files[0].path = 'model.safetensors'; // D26: the pickle is TripoSR's alone
+  return stack;
+}
+/** The shipped TripoSG entries and nothing else of option A. */
+function triposgOnly() {
+  const stack = shippedStack();
+  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id.startsWith(COMPILE));
+  delete shippedEntry(stack, NC).python.fallback; // TRELLIS.2 is not in this stack
+  assert.deepEqual(lib.validateStack(stack), []);
+  return stack;
+}
+/** A Linux sheet with a 12 GB NVIDIA card. */
+function linuxSheet({ compiler = 'present', cmake = 'present', vramGiB = 12 } = {}) {
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.os.family = 'linux';
+  sheet.gpus.find(g => g.kind === 'dedicated').vramGiB = vramGiB;
+  sheet.tools.find(t => t.name === 'c compiler').status = compiler;
+  sheet.tools.find(t => t.name === 'cmake').status = cmake;
+  return sheet;
+}
+
+test('validator: an entry with neither build nor buildRequirements passes, and the runner triposg-mc is known', () => {
+  assert.deepEqual(lib.validateStack(noBuildStack()), []);
+  const bad = noBuildStack();
+  bad.entries[0].python.runner = 'triposg-fast';
+  assert.match(lib.validateStack(bad).join('\n'), /python runner or cutout is unknown/);
+});
+
+for (const [label, drop] of [['a build without a build lock', 'buildRequirements'], ['a build lock without a build', 'build']]) {
+  test('validator: ' + label + ' is refused, the two come together or not at all', () => {
+    const stack = fixture();
+    delete stack.entries[0].python[drop];
+    assert.match(lib.validateStack(stack).join('\n'), /python build and buildRequirements must be both present or both absent/);
+  });
+}
+
+test('validator: the shipped entries are valid, the compile entry is unchanged in shape and the new one has no build', () => {
+  const stack = shippedStack();
+  assert.deepEqual(lib.validateStack(stack), []);
+  const compile = shippedEntry(stack, COMPILE), nc = shippedEntry(stack, NC);
+  assert.equal(compile.python.build.package, 'diso');
+  assert.equal(compile.python.runner, 'triposg');
+  assert.equal(nc.python.build, undefined);
+  assert.equal(nc.python.buildRequirements, undefined);
+  assert.equal(nc.python.runner, 'triposg-mc');
+});
+
+test('validator: an entry fallback must name another option A entry, and only an entry without a build carries one', () => {
+  const stack = noBuildStack();
+  assert.deepEqual(lib.validateStack(stack), [], 'no fallback is fine');
+  const point = id => {
+    const s = structuredClone(stack);
+    const other = structuredClone(s.entries[0]);
+    other.id = '3d.a.other';
+    s.entries[0].python.fallback = id;
+    s.entries.push(other);
+    return lib.validateStack(s).join('\n');
+  };
+  assert.equal(point('3d.a.other'), '');
+  assert.match(point('3d.a.missing'), /entry 3d\.a\.triposr: python fallback must name another option A entry in the stack/);
+  assert.match(point('3d.a.triposr'), /python fallback must name another option A entry/);
+  const withBuild = fixture();
+  withBuild.entries[0].python.fallback = '3d.a.other';
+  const other = structuredClone(withBuild.entries[0]);
+  other.id = '3d.a.other';
+  delete other.python.fallback;
+  withBuild.entries.push(other);
+  assert.match(lib.validateStack(withBuild).join('\n'), /python fallback is for an entry without a build/);
+  assert.equal(shippedEntry(shippedStack(), NC).python.fallback, '3d.a.trellis2');
+});
+
+test('validator: offerAlone is true and needs an alternative label', () => {
+  const stack = shippedStack();
+  const nc = shippedEntry(stack, NC);
+  assert.equal(nc.offerAlone, true);
+  assert.equal(nc.route, 'triposg-mc');
+  assert.ok(nc.alternative);
+  assert.equal(shippedEntry(stack, COMPILE).alternative, undefined, 'the compile entry is not an alternative');
+  assert.equal(shippedEntry(stack, COMPILE).offerAlone, undefined);
+  for (const change of [e => { e.offerAlone = false; }, e => { delete e.alternative; }]) {
+    const s = shippedStack();
+    change(shippedEntry(s, NC));
+    assert.match(lib.validateStack(s).join('\n'), /entry 3d\.a\.triposg-nocompile: offerAlone must be true and needs an alternative label/);
+  }
+});
+
+test('the new entry pins what the compile entry pins: the same files, code, locks and memory claim, and no diso licence', () => {
+  const stack = shippedStack();
+  const compile = shippedEntry(stack, COMPILE), nc = shippedEntry(stack, NC);
+  assert.deepEqual(nc.packages, compile.packages);
+  assert.deepEqual(nc.makers, compile.makers);
+  assert.equal(nc.maker, compile.maker);
+  for (const key of ['code', 'requirements', 'memory', 'devices', 'cutout', 'torchMin', 'requires', 'environmentBytes']) assert.deepEqual(nc.python[key], compile.python[key], key);
+  const licences = lib.entryLicences(nc);
+  assert.deepEqual(licences.map(l => l.repo), ['VAST-AI/TripoSG', 'ZhengPeng7/BiRefNet', 'VAST-AI-Research/TripoSG']);
+  assert.deepEqual(licences.map(l => l.licence.name), ['MIT', 'MIT', 'Tencent Hunyuan FlashVDM Community License']);
+  assert.ok(!licences.some(l => l.licence.commercial === 'no'), 'no licence of the new entry forbids commercial use');
+  assert.ok(!licences.some(l => l.repo === 'pypi:diso'));
+  assert.deepEqual(licences[2].licence.excludesRegions, ['eu', 'uk', 'kr']);
+  assert.match(licences[2].licence.condition, /Above 1 million monthly active users a licence must be requested from Tencent/);
+});
+
+test('the compile route did not move: its runner hash and its setup digests are pinned (computed before the new entry existed)', () => {
+  const entry = shippedEntry(shippedStack(), COMPILE);
+  const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS.triposg).digest('hex');
+  assert.equal(runnerHash, 'cec9704d44663562c5894a99a98333c31e5d98529be08444e38082de60487a55');
+  const toolchain = [{ kind: 'uv', path: '/fake/uv' }, { kind: 'compiler', path: '/fake/cc', bytes: 1, sha256: 'a'.repeat(64) }, { kind: 'python', path: '/fake/py', version: '3.10.8' }];
+  const toolkit = { dir: '/fake/cuda', version: '12.6.85', nvcc: '/fake/cuda/bin/nvcc', nvccBytes: 2, nvccSha256: 'b'.repeat(64) };
+  assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'linux-x86_64-cu126', toolkit, '/fake/cuda/bin:/fake:/usr/bin'),
+    '9e2323161d75f2b0d6adfa1634da0d3442157dcb210986431efd72af394ecc0c');
+  assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'windows-x86_64-cu126', toolkit, 'C:\\x', null, 'AMD64'),
+    'ab20c011abc838ec0c91e1e010c0d5383a57c5cad21ced525a72e0bb2fed1c88');
+});
+
+test('fit: an entry without a build needs no compiler, CMake or CUDA toolkit; the compile entry still refuses without them', () => {
+  const stack = shippedStack(), runtime = stack.runtimes.find(r => r.id === 'python-tier');
+  const bare = lib.deriveMachine(linuxSheet({ compiler: 'absent', cmake: 'absent' }));
+  const nc = pickEntry3d(bare, runtime, shippedEntry(stack, NC));
+  assert.equal(nc.verdict, 'fits', nc.reason);
+  assert.equal(nc.device, 'cuda');
+  assert.deepEqual(nc.notes.filter(n => /compiler|nvcc|CUDA_HOME/.test(n)), []);
+  const compile = pickEntry3d(bare, runtime, shippedEntry(stack, COMPILE));
+  assert.equal(compile.verdict, 'no-fit');
+  assert.match(compile.reason, /no C compiler found/);
+  // on Windows the compile entry's note about cl.exe stays, and the new entry has none
+  const win = { ...lib.deriveMachine(linuxSheet()), family: 'windows' };
+  assert.ok(pickEntry3d(win, runtime, shippedEntry(stack, COMPILE)).notes.some(n => /cl\.exe/.test(n)));
+  assert.deepEqual(pickEntry3d(win, runtime, shippedEntry(stack, NC)).notes.filter(n => /cl\.exe|compiler/.test(n)), []);
+});
+
+test('fit: tools, lock and toolkit for an entry without a build are uv and the lock only; disk counts the code files, not a build', () => {
+  const stack = shippedStack(), runtime = stack.runtimes.find(r => r.id === 'python-tier');
+  const nc = shippedEntry(stack, NC), compile = shippedEntry(stack, COMPILE);
+  const deps = { platform: 'linux', env: {}, resolve: name => (name === 'uv' ? '/fake/uv' : null) };
+  const tools = fit3d.resolvePythonTools(deps, nc.python, { uv: '/fake/uv', requireUv: true, requireTar: true });
+  assert.equal(tools.error, undefined);
+  assert.deepEqual(tools.names.map(n => n.kind), ['uv']);
+  assert.match(fit3d.resolvePythonTools(deps, compile.python, { uv: '/fake/uv', requireUv: true, requireTar: true }).error, /compiler was not found on PATH/);
+  const machine = lib.deriveMachine(linuxSheet());
+  const lock = fit3d.selectPythonLock(deps, nc.python, machine, 'cuda');
+  assert.equal(lock.error, undefined);
+  assert.equal(lock.toolkit, null);
+  assert.match(fit3d.selectPythonLock(deps, compile.python, machine, 'cuda').error, /needs a CUDA 12 or 13 toolkit; found none/);
+  assert.equal(fit3d.pythonBuildBytes(nc.python), nc.python.code.files.reduce((sum, f) => sum + f.bytes, 0));
+  assert.ok(fit3d.pythonBuildBytes(compile.python) > 1e9);
+  const fit = pickEntry3d(machine, runtime, nc);
+  const route = fit3d.selectPythonRoute(deps, nc, machine, runtime, fit);
+  assert.equal(route.error, undefined);
+  assert.equal(route.device, 'cuda');
+});
+
+test('fit: an entry without a build points to its own fallback when it does not fit; a build keeps build.fallback', () => {
+  const stack = shippedStack();
+  const trellis = shippedEntry(stack, '3d.a.trellis2').label;
+  assert.ok(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, NC), 'no package lock').startsWith('not offered here: no package lock; use ' + trellis + ' instead. '));
+  assert.ok(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, COMPILE), 'x').startsWith('not offered here: x; use ' + trellis + ' instead. '));
+  const none = structuredClone(shippedEntry(stack, NC));
+  delete none.python.fallback;
+  assert.equal(fit3d.pythonUnavailableReason(stack, none, 'x'), 'not offered here: x. ' + fit3d.PYTHON_POLICY);
+});
+
+test('triage: with both ways fitting, option A takes the compile entry and the route question offers the no-compile way, which records its own route', () => {
+  const stack = triposgOnly();
+  const res = buildOptions({ sheet: linuxSheet(), stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const a = res.options[0];
+  assert.equal(a.available, true);
+  assert.deepEqual(a.picks.map(p => p.entry), [COMPILE]);
+  assert.equal(res.routeAlone, undefined);
+  assert.equal(res.askRoute.question, 'Option A can run in more than one way on this computer. Which way should it use?');
+  assert.deepEqual(res.askRoute.options.map(o => o.label), ['Default', shippedEntry(stack, NC).alternative]);
+  assert.deepEqual(a.alternatives.map(r => [r.route, r.picks.map(p => p.entry)]), [['triposg-mc', [NC]]]);
+  assert.match(res.askRoute.options[1].label, /needs no compiler or CUDA toolkit/);
+  assert.match(renderOptions(res), /Record route: "triposg-mc" for Another way for realistic 3D models/);
+});
+
+test('triage: without a compiler the no-compile entry is offered alone, with its route recorded without a question', () => {
+  const stack = triposgOnly();
+  const res = buildOptions({ sheet: linuxSheet({ compiler: 'absent' }), stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const a = res.options[0];
+  assert.equal(a.available, true);
+  assert.deepEqual(a.picks.map(p => [p.entry, p.device]), [[NC, 'cuda']]);
+  assert.equal(res.askRoute, undefined, 'one way only: nothing to choose between');
+  assert.deepEqual(res.routeAlone, [{ route: 'triposg-mc', label: shippedEntry(stack, NC).alternative, entry: NC }]);
+  assert.deepEqual(res.needs, ['3d-realistic']);
+  assert.match(a.notes.join('\n'), /no C compiler found/, 'the compile entry says why it is out');
+  const text = renderOptions(res);
+  assert.match(text, /Option A runs in only one way here, so there is no route question\. After the user picks A, before the licence step, record route: "triposg-mc" for Another way for realistic 3D models/);
+  assert.match(text, /fetch-stack and convert-stack refuse an alternative entry the record does not name/);
+  assert.match(text, /record needs: \["3d-realistic"\]/);
+  assert.doesNotMatch(text, /Ask only after the user picks A/);
+});
+
+test('triage: offered alone only when it is marked, only when no default way covers the need, and only where it fits', () => {
+  const noFlag = triposgOnly();
+  delete shippedEntry(noFlag, NC).offerAlone;
+  const sheet = linuxSheet({ compiler: 'absent' });
+  const without = buildOptions({ sheet, stack: noFlag, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.equal(without.options[0].available, false, 'an alternative without the mark is shown only next to a default pick');
+  assert.deepEqual(without.options[0].picks, []);
+  assert.equal(without.routeAlone, undefined);
+  const small = buildOptions({ sheet: linuxSheet({ compiler: 'absent', vramGiB: 6 }), stack: triposgOnly(), needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.equal(small.options[0].available, false, 'its own fit is checked: 6 GB is below the 9 GB it needs');
+  assert.equal(small.routeAlone, undefined);
+  assert.equal(buildOptions({ sheet: linuxSheet(), stack: triposgOnly(), needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' }).routeAlone, undefined, 'not alone while the compile entry covers the need');
+});
+
+test('triage: company use is open for the no-compile entry, with the Tencent condition shown; the compile entry stays personal only', () => {
+  const stack = triposgOnly();
+  const company = buildOptions({ sheet: linuxSheet(), stack, needs: ['3d-realistic'], use: 'company', regionEuUkKr: 'no' });
+  const a = company.options[0];
+  assert.deepEqual(a.picks.map(p => p.entry), [NC], 'the compile entry is skipped for company use, and the no-compile entry takes its place');
+  assert.match(a.notes.join('\n'), /TripoSG \(a detailed[^\n]*skipped for realistic 3D models from a photo, licence does not allow company use/);
+  assert.doesNotMatch(a.notes.join('\n'), /TripoSG without a compile step[^\n]*licence does not allow company use/);
+  assert.match(a.description, /Tencent Hunyuan FlashVDM Community License/);
+  assert.match(a.description, /EUROPEAN UNION, UNITED KINGDOM AND SOUTH KORE/);
+  assert.match(a.description, /Above 1 million monthly active users a licence must be requested from Tencent/);
+  assert.doesNotMatch(a.description, /personal use only|non-commercial/i);
+  const personal = buildOptions({ sheet: linuxSheet(), stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.match(personal.options[0].description, /CC-BY-NC-4\.0[^;]*personal use only/, 'the compile entry still says personal use only (diso)');
+});
+
+test('triage: the Tencent region exclusion still refuses the no-compile entry in the EU, the UK and South Korea', () => {
+  const stack = triposgOnly();
+  const eu = buildOptions({ sheet: linuxSheet(), stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'yes' });
+  assert.equal(eu.options[0].available, false);
+  assert.deepEqual(eu.options[0].picks, []);
+  assert.equal(eu.routeAlone, undefined);
+  assert.equal(eu.askRoute, undefined);
+  const notes = eu.options[0].notes.join('\n') + '\n' + eu.notes.join('\n') + '\n' + eu.options[0].description;
+  assert.match(notes, /TripoSG without a compile step[^\n]*not offered in the EU, the UK, South Korea/);
+  assert.match(fit3d.pythonConsentProblem(shippedEntry(stack, NC), { use: 'company', regionEuUkKr: 'yes' }, {}), /is not offered in the EU, the UK or South Korea/);
+  assert.equal(fit3d.pythonConsentProblem(shippedEntry(stack, NC), { use: 'company', regionEuUkKr: 'no', regionUs: 'no' }, {}), null);
+  assert.match(fit3d.pythonConsentProblem(shippedEntry(stack, COMPILE), { use: 'company', regionEuUkKr: 'no', regionUs: 'no' }, {}), /does not allow company or non-personal use/);
+});
+
+test('runner triposg-mc: the stand-in comes before the pipeline import, DiffDMC stops when constructed, and only the flash switch differs from the compile runner', () => {
+  const { triposg, 'triposg-mc': mc } = convert.PYTHON_RUNNERS;
+  assert.ok(mc.indexOf('sys.modules["diso"] = diso\n') > 0);
+  assert.ok(mc.indexOf('sys.modules["diso"] = diso\n') < mc.indexOf('from triposg.pipelines.pipeline_triposg import TripoSGPipeline'), 'before the maker module that imports diso at its top');
+  assert.ok(mc.includes('class DiffDMC:\n    def __init__(self, *args, **kwargs):\n        raise SystemExit("TripoSG without a compile step: the flash decoder needs diso, which this route does not build")\ndiso = types.ModuleType("diso")\ndiso.DiffDMC = DiffDMC\n'));
+  assert.doesNotMatch(mc, /import diso|pip |subprocess|\bos\.system/, 'an import name only: nothing is loaded, installed or run');
+  assert.ok(mc.includes('guidance_scale=7.0, use_flash_decoder=False)\n'));
+  assert.doesNotMatch(mc, /dense_octree_depth|hierarchical_octree_depth|flash_octree_depth|num_chunks|mc_level/, "the maker's depths: the runner passes none");
+  assert.equal((mc.match(/use_flash_decoder/g) ?? []).length, 1);
+  assert.doesNotMatch(triposg, /use_flash_decoder|DiffDMC|diso/, 'the compile runner is not touched');
+  // the empty-mesh stops of the compile runner (PR 353) are here too, and the whole text is the compile text plus the three differences
+  assert.ok(mc.includes("    if \"'NoneType' object has no attribute 'astype'\" not in str(error):\n        raise\n    raise SystemExit(\"TripoSG: the mesh extraction failed"));
+  assert.ok(mc.includes('if vertices is None or faces is None or len(faces) == 0:\n    raise SystemExit("TripoSG: the mesh extraction gave no faces'));
+  assert.ok(mc.endsWith('\ntrimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)\n'));
+  assert.ok(mc.includes('.to("cuda", torch.float16)\ntry:\n'));
+  const back = mc
+    .replace(/class DiffDMC:\n(?: {4}.*\n)+diso = types\.ModuleType\("diso"\)\ndiso\.DiffDMC = DiffDMC\nsys\.modules\["diso"\] = diso\n/, '')
+    .replace(', use_flash_decoder=False)', ')')
+    .replace("the maker's hierarchical_extract_geometry prints", "the maker's flash_extract_geometry prints");
+  assert.equal(back, triposg, 'no other difference');
+});
+
+test('runner triposg-mc: only the constructor of the stand-in raises, so importing the maker module loads and nothing stops before the flash decoder is asked for', () => {
+  const { 'triposg-mc': mc } = convert.PYTHON_RUNNERS;
+  const standIn = mc.slice(mc.indexOf('class DiffDMC:'), mc.indexOf('from triposg.pipelines'));
+  assert.equal(standIn.split('\n').filter(l => /raise/.test(l)).length, 1);
+  assert.match(standIn, /def __init__\(self, \*args, \*\*kwargs\):\n        raise SystemExit/);
+  assert.doesNotMatch(standIn, /^raise/m);
+});
+
+/** A project whose entry has no build, on a machine with no compiler, CMake or tar: only uv resolves. */
+function noBuildProject(t) {
+  const f = project(t, 'triposg-mc');
+  f.deps.resolve = tool => (tool === 'uv' ? '/fake/uv' : null);
+  for (const name of ['c compiler', 'cmake']) f.sheetData.tools.find(x => x.name === name).status = 'absent';
+  writeJson(f.root, 'sheet.json', f.sheetData);
+  return f;
+}
+
+test('convert: an entry without a build previews and sets up wheels only, with no compiler, no uv build, no wheel record and no toolkit line', async t => {
+  const f = noBuildProject(t);
+  const before = byteListing(f.root);
+  const preview = await f.go('--dry-run');
+  assert.equal(preview.code, 0, preview.err);
+  assert.deepEqual(byteListing(f.root), before, 'the preview writes nothing');
+  const dry = await f.approve();
+  for (const gone of ['uv build', 'build source:', 'build PATH:', 'CUDA toolkit:', 'none passed to the build', 'May setup.py or CMake code']) assert.ok(!dry.out.includes(gone), gone);
+  for (const here of ['no build step: setup installs only the locked wheels (hash-pinned, binary only) and builds nothing: no setup.py, no CMake, no compiler',
+    "May the setup install this model's Python packages on this computer? It installs only wheels whose hashes are pinned and builds nothing: no setup.py, no CMake and no compiler runs.",
+    'lock: linux-x86_64-cu126', 'tools: uv=/fake/uv, python=']) assert.ok(dry.out.includes(here), here);
+  assert.ok(dry.out.trimEnd().endsWith('builds nothing: no setup.py, no CMake and no compiler runs.'));
+  const result = await f.go();
+  assert.equal(result.code, 0, result.err);
+  assert.ok(result.out.endsWith('environment recorded\n'));
+  assert.ok(!f.calls.some(c => c.args[0] === 'build'), 'uv build never runs');
+  assert.ok(!f.calls.some(c => c.args[0] === '-xzf'));
+  const install = f.calls.find(c => c.args.includes('--require-hashes'));
+  for (const flag of ['--no-deps', '--only-binary', ':all:', '--offline', '--no-index']) assert.ok(install.args.includes(flag), flag);
+  assert.equal(f.calls.filter(c => c.args[0] === 'pip').length, 1, 'one install: the locked wheels, no wheel of ours');
+  assert.ok(f.urls.length > 0 && f.urls.every(u => u.url.startsWith('https://raw.githubusercontent.com/example/code/')), 'only the maker code is fetched, no build source');
+  const rec = readJson(path.join(f.models, 'python-tier.json'));
+  const row = rec.entries[f.entry.id];
+  assert.deepEqual(Object.keys(row), ['status', 'runId', 'device', 'lockId', 'setupDigest', 'on', 'toolchain']);
+  assert.equal(row.device, 'cuda');
+  assert.deepEqual(row.toolchain.map(x => x.kind), ['uv', 'python']);
+  assert.ok(!fs.existsSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'wheels')), 'no wheels folder');
+  assert.ok(!fs.existsSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'source')), 'no source folder');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  const smoke = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(smoke.code, 0, smoke.err);
+  assert.ok(smoke.out.endsWith('mesh written\n'));
+  assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+  const run = f.calls.at(-1);
+  assert.equal(run.args[0], '-I');
+  assert.ok(run.args.some(a => String(a).endsWith('runner.py')));
+});
+
+test('convert: the compile entry keeps asking its own question and keeps its build lines', async t => {
+  const f = project(t);
+  const dry = await f.approve();
+  for (const here of ['uv build', 'build source:', 'build PATH:', 'May setup.py or CMake code from the pinned source run on this computer with your rights?']) assert.ok(dry.out.includes(here), here);
+  assert.ok(!dry.out.includes('no build step'));
+  const ask = project(t);
+  const refused = await ask.go();
+  assert.equal(refused.code, 2);
+  assert.match(refused.err, /May setup\.py or CMake code from the pinned source/);
+});
+
+test('convert: an entry without a build asks the wheels-only question, never the setup.py and CMake one', async t => {
+  const f = noBuildProject(t);
+  const before = byteListing(f.root);
+  const result = await f.go();
+  assert.equal(result.code, 2);
+  assert.equal(result.err, "refused: May the setup install this model's Python packages on this computer? It installs only wheels whose hashes are pinned and builds nothing: no setup.py, no CMake and no compiler runs.\n");
+  assert.doesNotMatch(result.err, /setup\.py or CMake code/);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('convert: an alternative entry runs only when the recorded route names it', async t => {
+  for (const route of [undefined, null, 'default', 'triposg', 'python-tier']) {
+    const f = noBuildProject(t);
+    if (route === undefined) delete f.record.route; else f.record.route = route;
+    f.save();
+    const before = byteListing(f.root);
+    for (const extra of [['--dry-run'], []]) {
+      const r = await f.go(...extra);
+      assert.equal(r.code, 2, String(route));
+      assert.match(r.err, /another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer/);
+    }
+    assert.deepEqual(byteListing(f.root), before, 'a refusal writes nothing');
+    assert.deepEqual(f.urls, []);
+  }
+  const chosen = noBuildProject(t);
+  assert.equal(chosen.record.route, 'triposg-mc');
+  const dry = await chosen.go('--dry-run');
+  assert.equal(dry.code, 0, dry.err);
+});
+
+test("convert: a recorded approval of one entry's setup digest never counts for the other entry", async t => {
+  const compile = project(t, 'triposg'), nc = noBuildProject(t);
+  const compileDry = await compile.approve(), ncDry = await nc.approve();
+  const digestOf = dry => dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1];
+  assert.notEqual(digestOf(compileDry), digestOf(ncDry));
+  // the project approved the compile entry's digest; asking for the other entry is a new question with a new digest
+  nc.record.pythonTierApproved = { ...yes, setupDigest: digestOf(compileDry) }; nc.save();
+  const stale = await nc.go();
+  assert.equal(stale.code, 2);
+  assert.match(stale.err, /setupDigest changed; preview setup and give the go-ahead again/);
+  assert.ok(!nc.calls.some(c => c.args[0] === 'venv'), 'nothing was set up');
+  assert.deepEqual(nc.urls, []);
+  // and the other way round
+  compile.record.pythonTierApproved = { ...yes, setupDigest: digestOf(ncDry) }; compile.save();
+  const staleCompile = await compile.go();
+  assert.equal(staleCompile.code, 2);
+  assert.match(staleCompile.err, /setupDigest changed; preview setup and give the go-ahead again/);
+  assert.deepEqual(compile.urls, []);
+  // the digest binds the entry id, and the runner it was shown with
+  const of = (entry, runner) => convert.setupDigest(entry, 'cuda', [], crypto.createHash('sha256').update(runner).digest('hex'), entry.packages[0].id, 'linux-x86_64-cu126');
+  assert.notEqual(of(compile.entry, convert.PYTHON_RUNNERS.triposg), of({ ...compile.entry, id: nc.entry.id }, convert.PYTHON_RUNNERS.triposg));
+  assert.notEqual(of(nc.entry, convert.PYTHON_RUNNERS['triposg-mc']), of(nc.entry, convert.PYTHON_RUNNERS.triposg));
+});
+
+test('convert: an entry without a build that does not fit names its fallback; without a fallback it names none', async t => {
+  const shipped = shippedStack();
+  const noPython = async (cmd, args) => {
+    assert.equal(args[0], 'python');
+    return { code: 1, status: 'ok' };
+  };
+  const f = noBuildProject(t);
+  f.stack.runtimes.push(shipped.runtimes.find(r => r.id === 'trellis-cpp'));
+  f.stack.entries.push(shippedEntry(shipped, '3d.a.trellis2'));
+  f.p.fallback = '3d.a.trellis2';
+  f.save();
+  f.deps.runEnv = noPython;
+  const result = await f.go('--dry-run');
+  assert.equal(result.code, 2);
+  assert.match(result.err, /uv python install 3\.10.*own go-ahead/);
+  assert.ok(result.err.includes('; use ' + shippedEntry(shipped, '3d.a.trellis2').label + ' instead. '), result.err);
+  const bare = noBuildProject(t);
+  bare.deps.runEnv = noPython;
+  const none = await bare.go('--dry-run');
+  assert.equal(none.code, 2);
+  assert.doesNotMatch(none.err, /; use .* instead/);
+  assert.match(none.err, /own go-ahead\. The tier never installs/);
 });

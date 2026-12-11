@@ -1517,7 +1517,8 @@ test('guards: personal use goes ahead, and a licence offered for company work wi
   assert.equal((await personal.go(['--dry-run'])).run.code, 0);
   assert.equal((await personal.go([])).run.code, 0);
   const offered = noCommercial({ offerForCompany: true });
-  const company = setup(t, { editStack: stack => { offered(stack); entryOf(stack).alternative = 'a static alternative label'; }, record: recordFor({ use: 'company' }) });
+  // an alternative entry also needs the route the user chose in the record (convert-stack now checks it as fetch-stack does)
+  const company = setup(t, { editStack: stack => { offered(stack); entryOf(stack).alternative = 'a static alternative label'; }, record: recordFor({ use: 'company', route: 'trellis-cpp' }) });
   const dry = await company.go(['--dry-run']);
   assert.equal(dry.run.code, 0, dry.run.err);
   const real = await company.go([]);
