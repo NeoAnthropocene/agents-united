@@ -1462,10 +1462,18 @@ image = cutout()
 alpha_path = Path(os.environ["TMPDIR"]) / "foreground.png"
 image.save(alpha_path)
 image = prepare_image(str(alpha_path), bg_color=np.array([1.0, 1.0, 1.0]), rmbg_net=None)
-pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True, torch_dtype=torch.float16).to("cuda")
-result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)
+pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True).to("cuda", torch.float16)
+try:
+    result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)
+except AttributeError as error:
+    # the maker's flash_extract_geometry prints a failed mesh extraction and returns (None, None); its pipeline then fails on None.astype
+    if "'NoneType' object has no attribute 'astype'" not in str(error):
+        raise
+    raise SystemExit("TripoSG: the mesh extraction failed (the maker's code printed the reason on standard output); no mesh was written")
 vertices, faces = result.samples[0]
-trimesh.Trimesh(vertices.astype("float32"), faces, process=False).export(output)
+if vertices is None or faces is None or len(faces) == 0:
+    raise SystemExit("TripoSG: the mesh extraction gave no faces; no mesh was written")
+trimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)
 `,
   sf3d: runnerImports + `
 if not settings["extraWeights"].get("openClip"):

@@ -2734,6 +2734,23 @@ test('TripoSG runner uses the maker settings (50 steps, guidance 7.0, seed 42, w
   assert.doesNotMatch(triposg, /dense_octree_depth|num_inference_steps=1\b/);
 });
 
+test('TripoSG runner casts the whole pipeline to float16 as the maker does, and stops clearly when the mesh extraction fails', () => {
+  const { triposg } = convert.PYTHON_RUNNERS;
+  // torch_dtype in from_pretrained casts only checkpoint tensors; the VAE embedder's float32 frequencies buffer needs the module-wide cast (run 1, 2026-12-11)
+  assert.ok(triposg.includes('pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True).to("cuda", torch.float16)\n'));
+  assert.doesNotMatch(triposg, /torch_dtype/);
+  // the maker's pipeline fails on None.astype when the extraction failed; that exact error becomes a clear stop, any other is raised
+  // the pipeline's own try block: the pipe call is the first line after it, and the handler follows (cutout() has an earlier try of its own)
+  assert.ok(triposg.includes('.to("cuda", torch.float16)\ntry:\n    result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)\nexcept AttributeError as error:\n'));
+  assert.ok(triposg.includes('    if "\'NoneType\' object has no attribute \'astype\'" not in str(error):\n        raise\n    raise SystemExit("TripoSG: the mesh extraction failed'));
+  const empty = triposg.indexOf('if vertices is None or faces is None or len(faces) == 0:\n    raise SystemExit("TripoSG: the mesh extraction gave no faces');
+  const unpack = triposg.indexOf('\nvertices, faces = result.samples[0]\n');
+  assert.ok(unpack >= 0 && empty > unpack && empty < triposg.indexOf('\ntrimesh.Trimesh('), 'unpack, then the empty-mesh stop, then the mesh line');
+  // the maker's mesh line: float32 vertices, contiguous faces, trimesh's default processing
+  assert.ok(triposg.endsWith('\ntrimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)\n'));
+  assert.doesNotMatch(triposg, /process=False/);
+});
+
 test('TripoSR runner resolves its config as the maker loader does, names where a failed BiRefNet cut-out has run, and never uses rembg', () => {
   const { triposr, triposg } = convert.PYTHON_RUNNERS;
   const load = triposr.indexOf('cfg = OmegaConf.load(maker / "config.yaml")');
