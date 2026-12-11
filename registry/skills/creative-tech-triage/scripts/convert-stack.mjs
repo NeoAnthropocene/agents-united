@@ -1484,7 +1484,7 @@ mesh.export(output)
 `,
 });
 
-export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null, cmakeBuild = null, buildArch = null) {
+export function setupDigest(entry, device, toolchain, runnerHash, packageId = entry.packages[0].id, lockId = null, cudaToolkit = null, buildPath = null, cmakeBuild = null, buildArch = null, msvcBuild = null) {
   return sha256Text(canonical({
     id: entry.id, maker: entry.maker, makers: entry.makers, packages: entry.packages, python: entry.python,
     device, lockId, buildPath,
@@ -1500,6 +1500,8 @@ export function setupDigest(entry, device, toolchain, runnerHash, packageId = en
     ...(cmakeBuild ? { cmakeBuild } : {}),
     // a Windows CUDA build that uses no CMake generator: the machine architecture passed to it; never set with cmakeBuild, so a cmake build's digest is as before
     ...(!cmakeBuild && buildArch ? { processorArchitecture: buildArch } : {}),
+    // the same build: DISTUTILS_USE_SDK, the MSVC include and lib folders checked, and the INCLUDE and LIB values the build is given
+    ...(msvcBuild ? { msvcBuild } : {}),
   }));
 }
 
@@ -1538,6 +1540,53 @@ export function msvcCompiler(compilerPath, lockArch, cmake = false) {
   const host = hostRaw.toLowerCase();
   if (!['x64', 'x86'].includes(host)) return { error: 'the compiler host "' + cleanLabel(hostRaw) + '" is not x64 or x86, so ' + (cmake ? 'the CMake toolset cannot be derived' : 'the build cannot be told the machine architecture') };
   return { instance, version, host, target };
+}
+
+/**
+ * The MSVC folders a setuptools build must see in INCLUDE and LIB, taken from the bound compiler path
+ * <instance>\VC\Tools\MSVC\<version>\bin\Host<host>\<target>\cl.exe: <instance>\VC\Tools\MSVC\<version>\include and ...\lib\<target>.
+ * setuptools uses the given environment whole only when DISTUTILS_USE_SDK is set; otherwise it runs vswhere and activates the newest
+ * Visual Studio it finds, which may be another one than the one bound here (and one nvcc refuses as a host compiler). So the build is
+ * given the environment as is, and only after INCLUDE and LIB are shown to belong to the bound compiler: both set; both holding the
+ * bound include and lib folders (case and a trailing separator ignored); neither holding any other \VC\Tools\MSVC\ folder (another
+ * toolset or another Visual Studio). Entries of the Windows Kits and others are not looked at. `include` and `lib` are the raw values.
+ * Returns { versionDir, include, lib, vsRoot } (the two folders) or { error }.
+ */
+export function msvcBuildEnv(compilerPath, include, lib) {
+  const clPath = String(compilerPath ?? '').replace(/\//g, '\\');
+  const m = VS_COMPILER.exec(clPath);
+  if (!m) return { error: 'the compiler path is not <Visual Studio folder>\\VC\\Tools\\MSVC\\<version>\\bin\\Host<host>\\<target>\\cl.exe, so its include and lib folders cannot be derived' };
+  const [, vsRoot, version, , targetRaw] = m;
+  const marker = '\\vc\\tools\\msvc\\';
+  const versionDir = vsRoot + '\\VC\\Tools\\MSVC\\' + version;
+  const includeDir = versionDir + '\\include', libDir = versionDir + '\\lib\\' + targetRaw.toLowerCase();
+  // . and .. are resolved first (path.win32.normalize), so an entry such as <bound>\..\<other>\include is judged by the folder it names
+  const entries = value => String(value ?? '').split(';').map(x => x.trim()).filter(Boolean).map(x => path.win32.normalize(x).replace(/\\+$/, ''));
+  const problems = [];
+  for (const [name, value, want] of [['INCLUDE', include, includeDir], ['LIB', lib, libDir]]) {
+    const list = entries(value);
+    if (!list.length) { problems.push(name + ' is not set'); continue; }
+    if (!list.some(e => e.toLowerCase() === want.toLowerCase())) problems.push(name + ' has no entry ' + want);
+    // the MSVC version folder of the first entry that is under another one; shown with its backslashes (cleanLabel would cut a path at 40 characters)
+    let other = null;
+    for (const e of list) {
+      const low = e.toLowerCase(), at = low.indexOf(marker);
+      if (at < 0) continue;
+      const end = at + marker.length + low.slice(at + marker.length).split('\\')[0].length;
+      if (low.slice(0, end) !== versionDir.toLowerCase()) { other = e.slice(0, end); break; }
+    }
+    if (other) problems.push(name + ' holds an entry of another MSVC folder (' + other.replace(/[^\p{L}\p{N} ._:=,+()\\-]/gu, '?').slice(0, 200) + ')');
+  }
+  if (problems.length) {
+    // the developer environment of the bound host and target: vcvarsall.bat <host>_<target>, or <arch> alone when they are the same
+    const arch = { x64: 'amd64', x86: 'x86', arm64: 'arm64' };
+    const host = arch[m[3].toLowerCase()] ?? m[3].toLowerCase(), target = arch[targetRaw.toLowerCase()] ?? targetRaw.toLowerCase();
+    const spec = host === target ? target : host + '_' + target;
+    const prompt = spec === 'amd64' ? 'its x64 Native Tools Command Prompt (vcvars64.bat' : spec === 'arm64' ? 'its ARM64 Native Tools Command Prompt (vcvarsarm64.bat' : 'its developer environment for this host and target (vcvarsall.bat ' + spec;
+    return { error: 'The build environment is not the one of the Visual Studio the Skill bound (' + clPath + '): ' + problems.join('; ') + '. Start the setup from '
+      + prompt + ' of ' + vsRoot + ') and run it again.' };
+  }
+  return { versionDir, include: includeDir, lib: libDir, vsRoot };
 }
 
 /**
@@ -1584,7 +1633,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
     const val = envLookup(deps.env, key, win);
     if (val !== undefined) buildEnv[key] = val;
   }
-  let boundToolkit = null, cmakeBuild = null, buildArch = null;
+  let boundToolkit = null, cmakeBuild = null, buildArch = null, msvcBuild = null;
   if (toolkit) {
     const nvccHash = await hashExecutable(deps, toolkit.nvcc);
     if (!nvccHash) return { error: 'could not read nvcc executable' };
@@ -1622,7 +1671,17 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
       if (!arch) return { error: 'PROCESSOR_ARCHITECTURE "' + cleanLabel(String(envLookup(deps.env, 'PROCESSOR_ARCHITECTURE', true))) + '" is not AMD64, ARM64 or x86' };
       if (ms.host === 'x64' && arch === 'x86') return { error: 'PROCESSOR_ARCHITECTURE is x86 but the bound compiler is hosted on x64: run setup with a 64-bit Node' };
       buildEnv.PROCESSOR_ARCHITECTURE = arch;
-      if (!cm) buildArch = arch;
+      if (!cm) {
+        buildArch = arch;
+        // setuptools' _get_vc_env takes the given environment whole only when DISTUTILS_USE_SDK is set (MSSdk is not read); without it
+        // it runs vswhere -latest and activates the newest Visual Studio, which can be another one than the bound compiler's. So the
+        // environment must be the bound one (checked here) and DISTUTILS_USE_SDK says to use it. torch's cpp_extension raises when
+        // VSCMD_ARG_TGT_ARCH is set without it. The cmake branch is not touched: CMake's generator picks its own instance, bound above.
+        const env = msvcBuildEnv(cl.path, buildEnv.INCLUDE, buildEnv.LIB);
+        if (env.error) return { error: env.error };
+        buildEnv.DISTUTILS_USE_SDK = '1';
+        msvcBuild = { distutilsUseSdk: '1', versionDir: env.versionDir, include: env.include, lib: env.lib, includeValue: buildEnv.INCLUDE, libValue: buildEnv.LIB, ...(buildEnv.LIBPATH !== undefined ? { libpathValue: buildEnv.LIBPATH } : {}) };
+      }
       if (cm) {
         cm.processorArchitecture = arch;
         Object.assign(buildEnv, { CMAKE_GENERATOR: cm.generator, CMAKE_GENERATOR_INSTANCE: cm.instance, CMAKE_GENERATOR_PLATFORM: cm.platform, CMAKE_GENERATOR_TOOLSET: cm.toolset });
@@ -1631,7 +1690,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
     }
     names.push({ kind: 'cuda-toolkit', version: toolkit.version });
   }
-  return { paths, names, bound, buildEnv, toolkit: boundToolkit, cmakeBuild, buildArch };
+  return { paths, names, bound, buildEnv, toolkit: boundToolkit, cmakeBuild, buildArch, msvcBuild };
 }
 
 function pythonBuildPath(deps, tools, venvBin) {
@@ -1768,7 +1827,7 @@ async function pythonMode(ctx) {
   const buildPath = pythonBuildPath(deps, tools, path.dirname(py));
   const pathProblem = buildPath.error || buildPath.conflict();
   if (pathProblem) return unavailable(pathProblem);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild, tools.buildArch);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild, tools.buildArch, tools.msvcBuild);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
@@ -1792,6 +1851,7 @@ async function pythonMode(ctx) {
   const plan = [entry.label + ' on ' + device, PYTHON_POLICY, 'tools: ' + tools.bound.map(t => t.kind + '=' + t.path + (t.version ? ' (' + t.version + ')' : '')).join(', ') + '; Python ' + version,
     ...(cudaLine ? [cudaLine] : []),
     ...(tools.cmakeBuild ? ['build generator: ' + tools.cmakeBuild.generator + ' (instance ' + tools.cmakeBuild.instance + '), platform ' + tools.cmakeBuild.platform + ', toolset ' + tools.cmakeBuild.toolset + ', PROCESSOR_ARCHITECTURE=' + tools.cmakeBuild.processorArchitecture] : tools.buildArch ? ['build architecture: PROCESSOR_ARCHITECTURE=' + tools.buildArch + ' (no CMake generator: the build does not use cmake)'] : []),
+    ...(tools.msvcBuild ? ['build environment: DISTUTILS_USE_SDK=1; MSVC include and lib from ' + tools.msvcBuild.versionDir + ' (no Visual Studio search)'] : []),
     'build PATH: ' + buildPath.value,
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
