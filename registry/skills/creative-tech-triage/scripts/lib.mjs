@@ -223,18 +223,32 @@ export function checkSafePath(deps, rootAbs, targetAbs, what) {
   return null;
 }
 
-/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
-export function readRecord(deps, projectAbs, modality) {
+/** Shared internal reader for `media/project.json`: safe-path check, read, and JSON parse. */
+function readProjectRecord(deps, projectAbs) {
   const recFile = path.join(projectAbs, 'media', 'project.json');
   const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
   if (linkErr) return { error: linkErr };
   const text = deps.readText(recFile);
   if (text === null || text === undefined) return { error: 'there is no project record yet (media/project.json); ask the A-D question first' };
-  let parsedRecord;
-  try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
-  const record = parsedRecord?.triage?.[modality];
+  try { return { parsed: parseJson(text) }; } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
+}
+
+/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
+export function readRecord(deps, projectAbs, modality) {
+  const res = readProjectRecord(deps, projectAbs);
+  if (res.error) return { error: res.error };
+  const record = res.parsed?.triage?.[modality];
   if (!record || typeof record !== 'object') return { error: `the project record has no triage.${modality} answer; ask the A-D question first` };
-  return { record, triage: parsedRecord.triage };
+  return { record, triage: res.parsed.triage };
+}
+
+/** Read `triage` and `triage.<modality>` without failing when the project record or modality block is missing. */
+export function readTriageRecord(deps, projectAbs, modality) {
+  const res = readProjectRecord(deps, projectAbs);
+  if (res.error) return { record: null, triage: null };
+  const triage = isObject(res.parsed?.triage) ? res.parsed.triage : null;
+  const record = isObject(triage?.[modality]) ? triage[modality] : null;
+  return { record, triage };
 }
 
 /** The project folder: inside the current folder and not a link. Returns `{ abs }` or `{ error }`. */
@@ -258,16 +272,35 @@ export function projectPath(deps, input) {
   return { abs };
 }
 
+/** Every licence of a helper as `{ scope, licence }`: the primary `licence` first, then each scoped entry in `licences`. */
+export function helperLicences(helper) {
+  const list = [];
+  if (isObject(helper?.licence)) list.push({ scope: null, licence: helper.licence });
+  if (isObject(helper?.licences)) {
+    for (const [scope, licence] of Object.entries(helper.licences)) {
+      if (isObject(licence)) list.push({ scope, licence });
+    }
+  }
+  return list;
+}
+
 /**
- * The recorded acceptance of a helper's licence. A helper whose licence does not need one is never held back (`needed` false). A helper
- * that needs one is accepted only by `{ entry: <helper id>, licence: <licence name>, on: <valid date> }` in the record's `licenceAccepted`
- * list; anything else (no record, no list, another id or name, a missing or invalid date) reads as not accepted.
+ * The recorded acceptance of a helper's licences. A helper whose licences need none is never held back (`needed` false). A helper
+ * with one or more `needsAcceptance` licences is ready (`on` non-null) only when every required licence has
+ * `{ entry: <helper id>, licence: <licence name>, on: <valid date> }` in the record's `licenceAccepted` list.
  */
 export function helperAcceptance(helper, record) {
-  if (helper.licence?.needsAcceptance !== true) return { needed: false, on: null };
-  const accepted = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
-  const found = accepted.find(a => a?.entry === helper.id && a?.licence === helper.licence.name && isValidDate(a?.on));
-  return { needed: true, on: found ? found.on : null };
+  const required = helperLicences(helper).filter(({ licence }) => licence.needsAcceptance === true).map(({ licence }) => licence);
+  if (required.length === 0) return { needed: false, on: null, accepted: [], missing: [] };
+  const list = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
+  const accepted = [];
+  const missing = [];
+  for (const licence of required) {
+    const found = list.find(a => a?.entry === helper.id && a?.licence === licence.name && isValidDate(a?.on));
+    if (found) accepted.push({ licence, on: found.on });
+    else missing.push(licence);
+  }
+  return { needed: true, on: missing.length === 0 ? accepted[accepted.length - 1].on : null, accepted, missing };
 }
 
 /**
@@ -324,10 +357,8 @@ function validateMinComfyui(record, isComfy, prefix, bad) {
 
 const HELPER_LANES = { upscaling: ['comfyui', 'stable-diffusion-cpp'], 'background-removal': ['comfyui'] };
 
-/** The optional licence of a helper: shaped like an entry's licence; `needsAcceptance` makes the helper's use wait for a recorded acceptance. */
-function validateHelperLicence(helper, bad) {
-  const l = helper.licence;
-  const where = `helper ${helper.label}`;
+/** Validate one licence object on a helper. */
+function validateOneHelperLicence(helper, l, where, bad) {
   if (!isObject(l)) { bad(`${where}: licence must be an object`); return; }
   if (!isText(l.name)) bad(`${where}: licence needs a name`);
   if (!['yes', 'no', 'conditional', 'unclear'].includes(l.commercial)) bad(`${where}: licence commercial must be yes, no, conditional or unclear`);
@@ -339,6 +370,32 @@ function validateHelperLicence(helper, bad) {
     if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
     if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
+  }
+}
+
+/** The optional licences of a helper: primary `licence` plus optional scoped `licences` (for example per-file weights and VAE). */
+function validateHelperLicence(helper, bad) {
+  const where = `helper ${helper.label}`;
+  if (helper.licence !== undefined) validateOneHelperLicence(helper, helper.licence, where, bad);
+  if (helper.licences !== undefined) {
+    if (!isObject(helper.licences) || Object.keys(helper.licences).length === 0) {
+      bad(`${where}: licences must be a non-empty object`);
+      return;
+    }
+    if (helper.alternative === undefined) bad(`${where}: licences is only allowed on a helper with alternative`);
+    if (!isObject(helper.licence)) bad(`${where}: licences requires a primary licence object`);
+    const filePaths = new Set(helper.files.filter(isObject).map(f => f.path).filter(isText));
+    for (const [scope, l] of Object.entries(helper.licences)) {
+      if (!isText(scope)) bad(`${where}: licence scope must be a non-empty text`);
+      else if (!filePaths.has(scope)) bad(`${where}: licence scope ${scope} must match a pinned file path on the helper`);
+      validateOneHelperLicence(helper, l, `${where} (${scope})`, bad);
+    }
+    const seen = new Set();
+    for (const { licence: l } of helperLicences(helper)) {
+      if (!isText(l.name)) continue;
+      if (seen.has(l.name)) bad(`${where}: duplicate licence name ${l.name}`);
+      seen.add(l.name);
+    }
   }
 }
 
@@ -372,9 +429,9 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
       else if (entryIds.has(helper.id)) bad(`helper ${helper.label}: id ${helper.id} is also an entry id; one acceptance must not serve both`);
       else ids.add(helper.id);
     }
-    if (helper.licence !== undefined) validateHelperLicence(helper, bad);
+    if (helper.licence !== undefined || helper.licences !== undefined) validateHelperLicence(helper, bad);
     if (helper.workflow !== undefined) validateHelperWorkflow(helper, bad);
-    for (const key of ['pickNote', 'alsoNote', 'promptNote']) {
+    for (const key of ['pickNote', 'alsoNote', 'promptNote', 'alternative']) {
       if (helper[key] !== undefined && !isText(helper[key])) bad(`helper ${helper.label}: ${key} must be a non-empty text`);
     }
     if (helper.pilots !== undefined && (!Array.isArray(helper.pilots) || !helper.pilots.every(p => isText(p?.machineClass) && validPilot(p, p.machineClass)))) {
@@ -384,8 +441,22 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
     if (helper.promptNote !== undefined) {
       if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: promptNote is only for ComfyUI background-removal helpers`);
       else if (!isObject(helper.licence)) bad(`helper ${helper.label}: promptNote needs a licence object`);
-      else if (helper.licence.needsAcceptance === true) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
+      else if (helperLicences(helper).some(({ licence }) => licence.needsAcceptance === true)) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: promptNote needs an explicit minComfyui`);
+    }
+    // An alternative ComfyUI background-removal helper stands on its own line and is never joined into the main pick.
+    const hasNonCommercial = helperLicences(helper).some(({ licence }) => licence.commercial === 'no');
+    if (helper.alternative !== undefined) {
+      if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: alternative is only for ComfyUI background-removal helpers`);
+      if (helper.promptNote !== undefined) bad(`helper ${helper.label}: cannot have both promptNote and alternative`);
+      if (!isObject(helper.licence)) bad(`helper ${helper.label}: alternative needs a licence object`);
+      else if (!hasNonCommercial) bad(`helper ${helper.label}: alternative needs at least one licence with commercial "no"`);
+      // the maintainer's rule (shown and accepted before use) does not hang on a data field
+      else if (helperLicences(helper).some(({ licence }) => licence.commercial === 'no' && licence.needsAcceptance !== true)) bad(`helper ${helper.label}: every non-commercial licence of an alternative needs needsAcceptance`);
+      if (helper.minComfyui === undefined) bad(`helper ${helper.label}: alternative needs an explicit minComfyui`);
+    }
+    if (helper.task === 'background-removal' && helper.lane === 'comfyui' && hasNonCommercial && helper.alternative === undefined) {
+      bad(`helper ${helper.label}: a ComfyUI background-removal helper with a non-commercial licence must carry alternative`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
@@ -645,6 +716,25 @@ export function entryLicences(entry) {
   });
 }
 
+const joinAnd = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+/** Shared company/personal use check across one or more non-commercial licences; returns `{ kind, message }` or null. */
+function nonCommercialUseCheck(nonCommercialLicences, label, record, triage) {
+  if (nonCommercialLicences.length === 0) return null;
+  // Both answers count: an explicit company answer always refuses, even if the other level is missing or malformed.
+  const answers = [record?.use, triage?.use].filter(u => u !== undefined);
+  const names = nonCommercialLicences.map(l => cleanLabel(l.name));
+  const subject = names.length === 1 ? `the licence ${names[0]} of ${label}` : `the licences ${joinAnd(names)} of ${label}`;
+  const verb = names.length === 1 ? 'does' : 'do';
+  if (answers.includes('company')) {
+    return { kind: 'company', message: `${subject} ${verb} not allow company use` };
+  }
+  if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
+    return { kind: 'missing', message: `${subject} ${verb} not allow commercial use and the use answer is missing; record use and region answers through the triage first` };
+  }
+  return null;
+}
+
 /**
  * Use gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`): a licence that says commercial "no"
  * is not run for company use, unless it is offered for company work with a static alternative label (as the triage does).
@@ -653,13 +743,16 @@ export function entryLicences(entry) {
 export function companyUseProblem(entry, record, triage) {
   const nc = entryLicences(entry).find(l => l.licence.commercial === 'no' && !(l.licence.offerForCompany === true && isText(entry.alternative)));
   if (!nc) return null;
-  // Both answers count: a stale per-modality answer must not hide a company answer at the top level.
-  const answers = [record.use, triage?.use].filter(u => u !== undefined);
-  const name = `the licence ${cleanLabel(nc.licence.name)} of ${entry.label}`;
-  if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
-    return `${name} does not allow commercial use and the use answer is missing; record use and region answers through the triage first`;
-  }
-  return answers.includes('company') ? `${name} does not allow company use` : null;
+  return nonCommercialUseCheck([nc.licence], entry.label, record, triage)?.message ?? null;
+}
+
+/**
+ * Use gate for helpers: any helper whose licence (any of its licences) says `commercial: "no"` is not offered and not ready for company
+ * projects, and stays withheld until the project's `use` answer (`personal` or `company`) is recorded. Returns `{ kind, message }` or null.
+ */
+export function helperCompanyUseProblem(helper, record, triage) {
+  const nc = helperLicences(helper).filter(({ licence }) => licence.commercial === 'no').map(({ licence }) => licence);
+  return nonCommercialUseCheck(nc, helper.label, record, triage);
 }
 
 /** Present the maker's contact-sharing terms before asking the user to agree or sign in. */
@@ -1132,10 +1225,11 @@ export function deriveMachine(sheet) {
 const COMFYUI_GPU_BACKENDS = { nvidia: 'cuda', amd: 'rocm' };
 
 /**
- * The first fitting ComfyUI variant from each source, for one task. Catalog order is the preference order. A helper with a `promptNote`
- * (it cuts out what the user names) is never in the picks of the plain task: it is returned only with `{ prompt: true }`, and then alone.
+ * The first fitting ComfyUI variant from each source, for one task. Catalog order is the preference order. Helpers with a `promptNote`
+ * (cut out what the user names) or `alternative` (personal-only alternative) never join the picks of the plain task: they are returned
+ * only when explicitly requested via `{ prompt: true }` or `{ alternative: true }`.
  */
-export function fitComfyHelpers(helpers, sheet, task, { prompt = false } = {}) {
+export function fitComfyHelpers(helpers, sheet, task, { prompt = false, alternative = false } = {}) {
   const machine = deriveMachine(sheet);
   if (!Number.isFinite(machine.memoryGiB)) return [];
   const gpu = machine.gpus.find(g => machine.backends[COMFYUI_GPU_BACKENDS[g.vendor]] === 'present');
@@ -1143,7 +1237,9 @@ export function fitComfyHelpers(helpers, sheet, task, { prompt = false } = {}) {
   const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
   const fitting = [];
   for (const helper of helpers) {
-    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task || Boolean(helper.promptNote) !== prompt || fitting.some(h => h.source === helper.source)) continue;
+    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task
+      || Boolean(helper.promptNote) !== prompt || Boolean(helper.alternative) !== alternative
+      || fitting.some(h => h.source === helper.source)) continue;
     const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
     if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
     if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;
