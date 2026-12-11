@@ -2415,7 +2415,7 @@ async function pythonMode(ctx) {
     } else {
       const workNote = !workLeft ? '' : smoke
         ? 'the work folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '); it holds this run\'s staged copies of the model files (several GiB) and may be deleted'
-        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only build left-overs and may be deleted';
+        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only setup left-overs (the package cache and temporary files) and may be deleted';
       const otherNote = others.length ? 'also left behind (can be deleted): ' + others.map(shown).join(', ') : '';
       if (lockKept) {
         const lead = (smoke ? 'the mesh was written' : 'the setup was recorded') + ', but the lock file ' + shown(lock) + ' could not be removed and is left; delete it before the next Python tier operation';

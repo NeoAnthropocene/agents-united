@@ -5245,7 +5245,7 @@ test('clean-up 2: a work folder that stays busy does not throw the finished setu
   assert.ok(fs.existsSync(path.join(runDir, 'wheels')), 'the wheel is kept');
   const [left] = workFoldersOf(f);
   assert.ok(left, 'the work folder is left');
-  assert.match(r.err, /the setup is recorded and usable; the folder \S*work-\S* could not be removed \(EBUSY\), holds only build left-overs and may be deleted/);
+  assert.match(r.err, /the setup is recorded and usable; the folder \S*work-\S* could not be removed \(EBUSY\), holds only setup left-overs \(the package cache and temporary files\) and may be deleted/);
   assert.ok(!r.err.includes('cleanup failed'));
   assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
   const leftPath = path.join(runDir, left), listing = byteListing(leftPath);
@@ -5429,7 +5429,7 @@ test('clean-up 11: a recorded setup whose lock cannot be removed is code 4, says
   const r = await f.go();
   assert.equal(r.code, 4, r.err);
   assert.match(r.err, /^the setup was recorded, but the lock file \S*lock could not be removed and is left; /);
-  assert.match(r.err, /the folder \S*work-\S* could not be removed \(EBUSY\), holds only build left-overs and may be deleted/);
+  assert.match(r.err, /the folder \S*work-\S* could not be removed \(EBUSY\), holds only setup left-overs \(the package cache and temporary files\) and may be deleted/);
   assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
 });
 
@@ -5510,8 +5510,9 @@ test('clean-up and no build: an entry without a build goes through the same succ
   assert.deepEqual(Object.keys(row), ['status', 'runId', 'device', 'lockId', 'setupDigest', 'on', 'toolchain']);
   const [left] = workFoldersOf(f);
   assert.ok(left, 'the work folder is left');
-  // the wording of what the folder holds is not pinned here: see the Log (it is open for the orchestrator)
-  assert.match(r.err, /^the setup is recorded and usable; the folder \S*work-\S* could not be removed \(EBUSY\)/);
+  // the same notice as for an entry with a build: the work folder holds setup left-overs, never a build
+  assert.match(r.err, /^the setup is recorded and usable; the folder \S*work-\S* could not be removed \(EBUSY\), holds only setup left-overs \(the package cache and temporary files\) and may be deleted\n$/);
+  assert.doesNotMatch(r.err, /build left-overs/);
   assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
   // a run on the recorded setup has no wheel to match and does not stop for it
   f.deps.removeTree = dir => fs.rmSync(dir, { recursive: true, force: true });
