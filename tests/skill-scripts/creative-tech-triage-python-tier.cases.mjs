@@ -4703,3 +4703,128 @@ test('fetch length 8: the sdist stop names the archive file', async t => {
   assert.equal(r.code, 3, r.err);
   assert.ok(r.err.includes('mesh-1.0.tar.gz is larger than the '), r.err);
 });
+
+// ------------------------------------------------------------------------------------------------ Plan 053: clean-up failures keep the original error and the finished setup
+
+const WORK_RE = /^work-/;
+/** Make removal of a folder named work-... fail with `code` for the first `times` tries (Infinity: always); count the tries. The retry waits fire at once. */
+function busyWork(f, code, times = Infinity) {
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true }), seen = { work: 0 };
+  f.deps.removeTree = dir => {
+    if (WORK_RE.test(path.basename(dir)) && seen.work++ < times) throw Object.assign(new Error('held'), { code });
+    return real(dir);
+  };
+  const clock = f.deps.setTimer;
+  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  return seen;
+}
+const workFoldersOf = f => fs.readdirSync(path.join(entryDirOf(f), 'run-fixture')).filter(n => WORK_RE.test(n));
+
+test('clean-up 1: a work folder that is busy once and then free is removed on the retry; the setup ends with no notice', async t => {
+  const f = project(t);
+  await f.approve();
+  const seen = busyWork(f, 'EBUSY', 1);
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.err, '');
+  assert.equal(seen.work, 2);
+  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+  assert.deepEqual(workFoldersOf(f), []);
+});
+
+test('clean-up 2: a work folder that stays busy does not throw the finished setup away; the notice names the folder; later setups and runs leave it alone', async t => {
+  const f = project(t);
+  const dry = await f.approve();
+  const seen = busyWork(f, 'EBUSY');
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(seen.work, 7, 'one try and six retries, then the folder is left (not tried again in the clean-up)');
+  const rec = readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id];
+  assert.equal(rec.setupDigest, dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1]);
+  assert.equal(rec.wheel.sha256, sha('fake wheel'));
+  const runDir = path.join(entryDirOf(f), 'run-fixture');
+  assert.ok(fs.existsSync(path.join(runDir, 'venv', 'bin', 'python')), 'the venv is kept');
+  assert.ok(fs.existsSync(path.join(runDir, 'wheels')), 'the wheel is kept');
+  const [left] = workFoldersOf(f);
+  assert.ok(left, 'the work folder is left');
+  assert.match(r.err, /the setup is recorded and usable; the folder \S*work-\S* could not be removed \(EBUSY\), holds only build left-overs and may be deleted/);
+  assert.ok(!r.err.includes('cleanup failed'));
+  assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
+  const leftPath = path.join(runDir, left), listing = byteListing(leftPath);
+  assert.ok(listing.length > 0);
+  // a run on the recorded setup is not refused and does not touch the folder
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  const run = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(run.code, 0, run.err);
+  assert.deepEqual(byteListing(leftPath), listing);
+  // a new setup (a new run id) does not touch it either
+  f.deps.removeTree = dir => fs.rmSync(dir, { recursive: true, force: true });
+  f.deps.runId = () => 'second';
+  await f.approve();
+  const again = await f.go();
+  assert.equal(again.code, 0, again.err);
+  assert.equal(again.err, '');
+  assert.ok(fs.existsSync(path.join(entryDirOf(f), 'run-second')), 'the new setup has its own run folder');
+  assert.deepEqual(byteListing(leftPath), listing);
+});
+
+test('clean-up 3: a setup that fails for a real reason and cannot clean up keeps its original message and code, then says what was kept', async t => {
+  const base = project(t);
+  await base.approve();
+  failBuild(base);
+  const first = await base.go();
+  assert.equal(first.code, 4, first.err);
+  assert.ok(!first.err.includes('cleanup failed'));
+  const f = project(t);
+  await f.approve();
+  failBuild(f);
+  busyWork(f, 'EBUSY');
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.ok(r.err.startsWith(first.err.replace(/\n$/, '')), r.err);
+  assert.match(r.err, /; cleanup failed; kept: work-/);
+  assert.ok(r.err.indexOf('cleanup failed') > r.err.indexOf(first.err.trim().split('\n')[0]));
+});
+
+test('clean-up 4: a removal that fails with a code outside the list is tried once', async t => {
+  const f = project(t);
+  await f.approve();
+  const seen = busyWork(f, 'EINVAL');
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  assert.equal(seen.work, 1);
+  assert.match(r.err, /could not be removed \(EINVAL\)/);
+});
+
+test('clean-up 5: the setup digest and the runner text do not move (the digest follows the temp folder, so the preview is pinned with the folder and the digest line taken out)', async t => {
+  const f = project(t);
+  const dry = await f.go('--dry-run');
+  assert.equal(dry.out.match(/runner SHA-256: ([a-f0-9]{64})/)[1], 'a2ba13e37a71dc41aa6e4bd731e7d93eca90e4fc9cffb458ab24783a49052896');
+  const stripped = dry.out.split(f.root).join('<root>').split(path.sep).join('/').replace(/^setupDigest: .*$/m, '');
+  assert.equal(sha(Buffer.from(stripped)), '12d990e1eea6210acc86c08d81f8921e93dcc4c417b12c50c69d0c9cc2cb8129');
+});
+
+test('clean-up 6: a failed setup still removes its run folder and keeps the verified downloads; the original error comes first', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  await f.approve();
+  failBuild(f);
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  isGone(f);
+  assert.equal(storeNamesOf(f).length, 1, 'the verified download store is kept');
+  assert.ok(!r.err.includes('cleanup failed'), r.err);
+  assert.ok(!r.err.startsWith('cleanup failed'));
+  // with a busy work folder as well: the run folder still goes, the store stays, the original error still comes first
+  const g = project(t);
+  useWheels(g, { alpha: null, beta: null });
+  await g.approve();
+  failBuild(g);
+  busyWork(g, 'EBUSY');
+  const s = await g.go();
+  assert.equal(s.code, 4, s.err);
+  assert.equal(fs.existsSync(path.join(entryDirOf(g), 'run-fixture')), false, 'the run folder is gone');
+  assert.equal(storeNamesOf(g).length, 1);
+  assert.ok(!s.err.startsWith('cleanup failed'), s.err);
+  assert.match(s.err, /; cleanup failed; kept: work-/);
+});
