@@ -3,30 +3,38 @@
  * Node 20+, built-ins only, ESM. Nothing here reads a file, runs a process or touches the network.
  */
 import {
-  ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, isObject, isText, isValidDate, newFileBytes, packageBytes, pickEntry,
+  ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes, pickEntry,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
 const PRECISIONS = ['int8', 'int8_convrot', 'fp16', 'bf16', 'fp32'];
 const PACKAGE_RANK = { int8: 0, int8_convrot: 0, fp16: 1, bf16: 2 };
 const SUPERLATIVE = /\b(?:best|fastest|highest|most|top|leading|state-of-the-art|unmatched|world-class)\b/i;
-const PINNED_MODEL_CARD = /^https:\/\/huggingface\.co\/(?:[^/?#]+\/)+[0-9a-f]{40}(?:\/[^?#]*)?(?:[?#].*)?$/;
+const PINNED_MODEL_CARD = /^https:\/\/huggingface\.co\/(?:[^/?#\s]+\/)+[0-9a-f]{40}(?:\/[^?#\s]*)?(?:[?#]\S*)?$/;
+
+/** The one bestAt rule for every option A entry; ComfyUI image entries require it. */
+export function validateBestAt(entry, bad, required = false) {
+  const problem = msg => bad(`entry ${entry.id}: ${msg}`);
+  if (!isText(entry.bestAt)) {
+    if (required || entry.bestAt !== undefined) problem(required && entry.bestAt === undefined ? 'bestAt is required' : 'bestAt must be non-empty text');
+    return;
+  }
+  if (entry.bestAt.length > 90 || /[\r\n]/.test(entry.bestAt) || /\. [A-Za-z]/.test(entry.bestAt)) {
+    problem('bestAt must be one line of at most 90 characters with no sentence break');
+  }
+  if (SUPERLATIVE.test(entry.bestAt)) problem("a superlative needs the owner's page and is not allowed in bestAt");
+}
 
 /** Validate one runtime: comfyui, fit: comfy-stage entry in the image modality. */
 export function validateComfyImage(entry, bad) {
   const problem = msg => bad(`entry ${entry.id}: ${msg}`);
   if (entry.fit !== 'comfy-stage' || entry.runtime !== 'comfyui') problem('ComfyUI image fit requires fit comfy-stage with the ComfyUI runtime');
   if (!isText(entry.minComfyui) || !isText(entry.minComfyuiReason)) problem('comfy-stage requires minComfyui with minComfyuiReason');
-  if (!isText(entry.evidence?.status) || !entry.evidence?.source?.startsWith?.('https://') || !isValidDate(entry.evidence?.readOn)) {
+  if (!REPO_RE.test(entry.maker ?? '')) problem('maker must be owner/repo');
+  if (!isText(entry.evidence?.status) || !isHttpsUrl(entry.evidence?.source) || !isValidDate(entry.evidence?.readOn)) {
     problem('the download budget needs a dated listing and its evidence');
   }
-  if (!isText(entry.bestAt)) problem('bestAt is required');
-  else {
-    if (entry.bestAt.length > 90 || /[\r\n]/.test(entry.bestAt) || entry.bestAt.replace(/\.$/, '').includes('.')) {
-      problem('bestAt must be one line of at most 90 characters with no internal full stop');
-    }
-    if (SUPERLATIVE.test(entry.bestAt)) problem("a superlative needs the owner's page and is not allowed in bestAt");
-  }
+  validateBestAt(entry, bad, true);
 
   const w = entry.workflow;
   if (!workflowPinOk(w)) problem('requires a pinned workflow revision and an empty customNodes array');
@@ -37,7 +45,8 @@ export function validateComfyImage(entry, bad) {
     problem('workflow.sha256 needs one 64-hex sha256 per workflow template and nothing else');
   }
   if (!isText(w?.licence)) problem('workflow licence must be text');
-  if (!isText(w?.source) || !w.source.startsWith('https://')) problem('workflow source must be an https URL');
+  if (!isHttpsUrl(w?.source)) problem('workflow source must be an https URL');
+  if (!isText(w?.configuration)) problem('workflow configuration must be text');
   if (!isValidDate(w?.readOn)) problem('workflow readOn must be a valid date');
 
   const editLora = Array.isArray(entry.tasks) && entry.tasks.length === 1 && entry.tasks[0] === 'image-edit' && entry.loraRequired === true;
@@ -58,6 +67,7 @@ export function validateComfyImage(entry, bad) {
     if (count('text_encoder') < 1 || count('text_encoder') > 2) problem(`package ${pkg.id}: needs one or two text_encoder files`);
     if (count('vae') !== 1) problem(`package ${pkg.id}: needs exactly one vae file`);
     if (count('lora') > 1) problem(`package ${pkg.id}: needs at most one lora file`);
+    if (editLora && count('lora') !== 1) problem(`package ${pkg.id}: loraRequired needs exactly one lora file`);
     if (files.some(f => !['diffusion_model', 'text_encoder', 'vae', 'lora'].includes(f.slot))) {
       problem(`package ${pkg.id}: only diffusion_model, text_encoder, vae and lora slots are allowed`);
     }
@@ -83,12 +93,23 @@ export function validateComfyImage(entry, bad) {
       if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source (owner/name)`);
       if (!HEX40.test(String(f.revision ?? ''))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit`);
       if (typeof f.gated !== 'boolean') problem(`${path || 'file'}: gated must be true or false`);
-      if (f.gated === true) gated = true;
+      if (f.gated === true) {
+        gated = true;
+        if (repo !== entry.maker && !(Array.isArray(entry.makers) && entry.makers.includes(repo))) {
+          problem(`${path || 'file'}: a gated file must come from entry.maker or entry.makers, never an allowed mirror`);
+        }
+      }
       if (!PRECISIONS.includes(f.precision)) problem(`${path || 'file'}: precision must be one of int8, int8_convrot, fp16, bf16, fp32`);
       if (f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);
+      if (f.optional !== undefined && f.optional !== true) problem(`${path || 'file'}: optional must be true when present`);
       if (f.optional !== undefined && f.slot !== 'lora') problem(`${path || 'file'}: optional is allowed only on a lora file`);
+      if (editLora && f.slot === 'lora' && f.optional !== undefined) problem(`${path || 'file'}: a required lora file must not set optional`);
       if (f.slot === 'lora' && f.optional !== true && !editLora) problem(`${path || 'file'}: a lora file must set optional: true`);
     }
+  }
+  const modelCard = entry.licence?.modelCard;
+  if (modelCard !== undefined && (!isObject(modelCard) || !isHttpsUrl(modelCard.url) || !isValidDate(modelCard.readOn))) {
+    problem('model card needs an https URL and a valid readOn');
   }
   if (gated) {
     const card = entry.licence?.modelCard;
@@ -124,12 +145,11 @@ export function comfyImageStages(pkg) {
 export function pickComfyImage(machine, entry, { usedDiskBytes = 0, filesCounted = new Set(), packageId = null } = {}) {
   const no = reason => ({ verdict: 'no-fit', reason, notes: [] });
   if (entry.status === 'held') return no('held');
-  if (machine.apple) return no('no ComfyUI image route on Apple yet');
+  if (machine.apple || machine.family === 'macos') return no('no ComfyUI image route on a Mac yet');
+  if (machine.nvidiaVramUnknown) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
+  if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
   const nvidiaGpus = machine.gpus.filter(g => g.vendor === 'nvidia');
   const gpu = nvidiaGpus.reduce((largest, candidate) => candidate.vramGiB > (largest?.vramGiB ?? -Infinity) ? candidate : largest, null);
-  if (!nvidiaGpus.length && machine.nvidiaVramUnknown && machine.family !== 'macos' && machine.backends.cuda === 'present') {
-    return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
-  }
   if (!nvidiaGpus.length || machine.backends.cuda !== 'present') return no('not offered without an NVIDIA card with CUDA');
   if (!machine.comfyui && machine.family !== 'linux' && !(machine.family === 'windows' && machine.arch === 'x64')) {
     return no('ComfyUI Desktop unavailable for this system');
@@ -144,7 +164,6 @@ export function pickComfyImage(machine, entry, { usedDiskBytes = 0, filesCounted
     const needGiB = (stages.largestBytes / GIB) * 1.25 + 1;
     const availableGiB = gpu.vramGiB;
     if (needGiB > availableGiB) continue;
-    if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
     if ((packageBytes(pkg) / GIB) * 1.1 + 4 > machine.memoryGiB) { systemMemoryBlocked = true; continue; }
     const addedFileBytes = newFileBytes(pkg, filesCounted);
     const diskNeedBytes = addedFileBytes * 1.2;
@@ -155,7 +174,8 @@ export function pickComfyImage(machine, entry, { usedDiskBytes = 0, filesCounted
     return {
       verdict: 'fits', reason: null, pkg, device: 'cuda', build: null, needGiB, availableGiB,
       downloadBytes: packageBytes(pkg), addedFileBytes, diskNeedBytes,
-      notes: [`Fit is a heuristic (the largest loading stage x 1.25 + 1 GiB on the card, the package x 1.1 + 4 GiB in system memory), unverified. Download size from the pinned listing (read ${entry.evidence.readOn}).`],
+      notes: [`Fit is a heuristic (the largest loading stage x 1.25 + 1 GiB on the card, the package x 1.1 + 4 GiB in system memory), unverified. Download size from the pinned listing (read ${entry.evidence.readOn}).`,
+        ...(!Number.isFinite(machine.freeDiskGiB) ? ['free disk unknown'] : [])],
     };
   }
   return no(diskBlocked ? 'disk' : systemMemoryBlocked ? 'system memory' : 'memory');

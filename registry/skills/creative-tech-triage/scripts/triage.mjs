@@ -540,6 +540,18 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const records = [];
   const routeOptions = [];
   const leadSentence = text => `${text.split('; ')[0].replace(/\.$/, '')}.`;
+  const bestAtText = (picks, changedNeeds) => {
+    const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
+    const needsInOrder = unique(changedNeeds).sort((a, b) => (order.includes(a) ? order.indexOf(a) : Number.MAX_SAFE_INTEGER)
+      - (order.includes(b) ? order.indexOf(b) : Number.MAX_SAFE_INTEGER));
+    const items = needsInOrder.map(need => ({ need, pick: picks.find(p => p.need === need) }))
+      .map(({ need, pick }) => ({ need, text: fullEntriesById.get(pick?.entry)?.bestAt }))
+      .filter(item => isText(item.text));
+    if (!items.length) return null;
+    const clean = value => value.replace(/\.$/, '');
+    const body = items.length === 1 ? clean(items[0].text) : items.map(item => needName(item.need) + ': ' + clean(item.text)).join('; ');
+    return 'Best at: ' + body + '.';
+  };
   const rtOrder = routeOrder(stack, machine);
   const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
   // One label's picks under one set of answers; null when the label is not shown. Used once with the real answers and, to decide the USA question, once with the USA answer set to no.
@@ -600,20 +612,24 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
         entryLicences(fullEntriesById.get(p.entry)).some(({ licence: l }) => l?.commercial === 'no' && l?.offerForCompany === true));
       const keptSentence = kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : '';
       const ncSentence = hasNonCommercialOffer ? ` ${NON_COMMERCIAL_HEADS_UP[0].toUpperCase()}${NON_COMMERCIAL_HEADS_UP.slice(1)}.` : '';
-      const bestAt = alternatePicks.picks.map(p => fullEntriesById.get(p.entry)?.bestAt).find(isText) ?? null;
-      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}`, bestAt });
+      const changedNeeds = alternatePicks.picks.filter(p => picked.picks.find(x => x.need === p.need)?.entry !== p.entry).map(p => p.need);
+      const bestAt = bestAtText(alternatePicks.picks, changedNeeds);
+      const extrasText = unique(alternatePicks.picks.map(p => p.entry))
+        .flatMap(id => fullEntriesById.get(id)?.extras ?? [])
+        .map(extra => ' Optional prompt rewriter: ' + extra.label + ' (' + extra.note + '), not part of the download or the fit.').join('');
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}${extrasText}`, bestAt, changedNeeds });
     }
   }
   let askRoute = null;
   if (records.length) {
     a.card.alternatives = [...records];
-    const defaultBestAt = picked.picks.map(p => fullEntriesById.get(p.entry)?.bestAt).find(isText) ?? null;
+    const defaultBestAt = bestAtText(picked.picks, routeOptions.flatMap(o => o.changedNeeds));
     const hasBestAt = Boolean(defaultBestAt || routeOptions.some(o => o.bestAt));
     askRoute = {
       question: 'Option A can run in more than one way on this computer. Which way should it use?',
       options: [
-        { label: hasBestAt ? 'Default (Recommended)' : 'Default', description: `${leadSentence(defaultDescription)}${defaultBestAt ? ` Best at: ${defaultBestAt}` : ''}` },
-        ...routeOptions.map(o => ({ label: o.label, description: `${o.description}${o.bestAt ? ` Best at: ${o.bestAt}` : ''}` })),
+        { label: hasBestAt ? 'Default (Recommended)' : 'Default', description: `${leadSentence(defaultDescription)}${defaultBestAt ? ` ${defaultBestAt}` : ''}` },
+        ...routeOptions.map(o => ({ label: o.label, description: `${o.description}${o.bestAt ? ` ${o.bestAt}` : ''}` })),
       ],
     };
   }

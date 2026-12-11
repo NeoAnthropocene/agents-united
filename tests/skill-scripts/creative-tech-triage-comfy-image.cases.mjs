@@ -1,12 +1,13 @@
 // Plan 053: ComfyUI image-entry validation, staged fit, option cards and byte-identical legacy output. Fixture data only; no network.
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
+import { FITS } from '../../registry/skills/creative-tech-triage/scripts/fit-registry.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const imageFit = await import('../../registry/skills/creative-tech-triage/scripts/fit-image.mjs').catch(() => null);
@@ -110,12 +111,13 @@ function fixtureStack() {
   gated.label = 'Fixture gated alternative';
   gated.alternative = 'Gated fixture alternative';
   gated.bestAt = 'Fine detail with short prompts';
+  gated.maker = 'Comfy-Org/fixture-gated-weights';
   gated.needsSignIn = true;
   gated.licence = {
     ...gated.licence,
     name: 'Fixture conditional licence', commercial: 'conditional', revenueLimitUsd: 1000000,
     modelCard: {
-      url: `https://huggingface.co/Comfy-Org/fixture-image/tree/${REV}`, readOn: '2026-12-01',
+      url: `https://huggingface.co/Comfy-Org/fixture-gated-weights/tree/${REV}`, readOn: '2026-12-01',
       gateNotice: 'The fixture gate shares contact details. ',
     },
   };
@@ -130,7 +132,7 @@ function fixtureStack() {
   const edit = fixtureEntry(EDIT, 'image-edit');
   edit.loraRequired = true;
   for (const pkg of edit.packages) {
-    pkg.files.push(fixtureFile(EDIT, pkg.id, 'lora', 'bf16', 0.25, { optional: false }));
+    pkg.files.push(fixtureFile(EDIT, pkg.id, 'lora', 'bf16', 0.25));
   }
   const extras = fixtureEntry(EXTRAS);
   extras.label = 'Fixture staged image with extras';
@@ -204,6 +206,18 @@ test('CI-V3: every package slot count and allowed slot is enforced', () => {
 
 test('CI-V4: optional is LoRA-only, and a required LoRA is restricted to an image-edit-only entry', () => {
   expectBad(e => { e.packages[0].files[0].optional = true; }, /optional is allowed only on a lora file/);
+  for (const optional of [false, 'yes', 1]) {
+    expectBad(e => { e.packages[0].files[0].optional = optional; }, /optional must be true when present/);
+  }
+  expectBad(e => {
+    e.packages[1].files = e.packages[1].files.filter(f => f.slot !== 'lora');
+  }, /package fixture_bf16: loraRequired needs exactly one lora file/, EDIT);
+  expectBad(e => {
+    e.packages[0].files.push(fixtureFile(EDIT, INT8, 'lora', 'bf16', 0.2, { pathPart: 'second_lora' }));
+  }, /loraRequired needs exactly one lora file/, EDIT);
+  expectBad(e => {
+    e.packages[0].files.find(f => f.slot === 'lora').optional = true;
+  }, /a required lora file must not set optional/, EDIT);
   expectBad(e => {
     e.packages[0].files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: false }));
   }, /lora file must set optional: true/);
@@ -275,9 +289,12 @@ test('CI-V9: minComfyui and dated listing evidence are mandatory', () => {
 
 test('CI-V10: bestAt is required, short, one line and at most one sentence', () => {
   expectBad(e => { delete e.bestAt; }, /bestAt is required/);
-  expectBad(e => { e.bestAt = 'x'.repeat(91); }, /bestAt must be one line of at most 90 characters with no internal full stop/);
-  expectBad(e => { e.bestAt = 'Two sentences. Here.'; }, /bestAt must be one line of at most 90 characters with no internal full stop/);
-  expectBad(e => { e.bestAt = 'Two lines\nhere'; }, /bestAt must be one line of at most 90 characters with no internal full stop/);
+  expectBad(e => { e.bestAt = 'x'.repeat(91); }, /bestAt must be one line of at most 90 characters with no sentence break/);
+  expectBad(e => { e.bestAt = 'Two sentences. Here.'; }, /bestAt must be one line of at most 90 characters with no sentence break/);
+  expectBad(e => { e.bestAt = 'Two lines\nhere'; }, /bestAt must be one line of at most 90 characters with no sentence break/);
+  const stack = fixtureStack();
+  entryOf(stack).bestAt = 'FLUX.2 detail at 1.5x';
+  assert.deepEqual(lib.validateStack(stack), []);
 });
 
 test('CI-V11: every listed superlative is refused as a whole word with the owner-page reason', () => {
@@ -294,6 +311,18 @@ test('CI-V12: a gated file requires sign-in and a pinned Hugging Face model-card
   expectBad(e => { delete e.licence.modelCard; }, /gated model card needs a gate notice and a pinned Hugging Face URL/, GATED);
   expectBad(e => { e.licence.modelCard.gateNotice = ''; }, /gated model card needs a gate notice and a pinned Hugging Face URL/, GATED);
   expectBad(e => { e.licence.modelCard.url = 'https://huggingface.co/Comfy-Org/fixture-image/tree/main'; }, /gated model card needs a gate notice and a pinned Hugging Face URL/, GATED);
+  expectBad(e => {
+    e.licence.modelCard.url += '/a path with spaces';
+  }, /gated model card needs a gate notice and a pinned Hugging Face URL/, GATED);
+  expectBad(e => {
+    e.packages[0].files[0].repo = 'Comfy-Org/fixture-image';
+  }, /a gated file must come from entry.maker or entry.makers/, GATED);
+  const stack = fixtureStack();
+  const entry = entryOf(stack, GATED);
+  entry.makers = [entry.maker, 'Comfy-Org/fixture-image'];
+  entry.licences = { 'Comfy-Org/fixture-image': structuredClone(entry.licence) };
+  entry.packages[0].files[0].repo = 'Comfy-Org/fixture-image';
+  assert.deepEqual(lib.validateStack(stack), []);
 });
 
 test('CI-V13: extras are optional pinned prompt-rewriter records with a D23 owner and text', () => {
@@ -312,16 +341,44 @@ test('CI-V14: comfy-stage is refused outside the image modality', () => {
   assert.match(lib.validateStack(stack).join('\n'), /fit comfy-stage is only for ComfyUI image entries/);
 });
 
+test('CI-V15: every comfy-stage field rendered by the page is validated', () => {
+  expectBad(e => { delete e.workflow.configuration; }, /workflow configuration must be text/);
+  expectBad(e => { e.maker = 'not a repository'; }, /maker must be owner\/repo/);
+  expectBad(e => { e.evidence.source = 'https://user:password@example.invalid/listing'; }, /download budget needs a dated listing and its evidence/);
+  expectBad(e => { e.workflow.source = 'https://example.invalid/a path'; }, /workflow source must be an https URL/);
+  for (const modelCard of [
+    { url: 'http://example.invalid/card', readOn: '2026-12-01' },
+    { url: 'https://example.invalid/card', readOn: '2026-02-30' },
+  ]) {
+    expectBad(e => { e.licence.modelCard = modelCard; }, /model card needs an https URL and a valid readOn/);
+  }
+});
+
+test('CI-V16: optional bestAt on any option A entry uses the comfy-stage sentence rule', () => {
+  const stack = readJson(IMAGE);
+  entryOf(stack, Z).bestAt = 'Two sentences. Here.';
+  assert.match(lib.validateStack(stack).join('\n'), /entry image.a.z-image-turbo: bestAt must be one line/);
+  entryOf(stack, Z).bestAt = 'FLUX.2 detail at 1.5x';
+  assert.deepEqual(lib.validateStack(stack), []);
+});
+
 // ------------------------------------------------------------------------------------------------ fit
 
 test('CI-F1: comfyImageStages sums text encoders and includes a required edit LoRA in diffusion', () => {
   const { comfyImageStages } = fitModule();
-  const plain = comfyImageStages(entryOf(fixtureStack()).packages[0]);
+  const basePackage = entryOf(fixtureStack()).packages[0];
+  const plain = comfyImageStages(basePackage);
   assert.deepEqual(plain, { textEncoderBytes: 4 * GIB, diffusionBytes: 11 * GIB, vaeBytes: GIB, largestBytes: 11 * GIB });
   const edit = entryOf(fixtureStack(), EDIT).packages[0];
   assert.deepEqual(comfyImageStages(edit), {
     textEncoderBytes: 4 * GIB, diffusionBytes: 11.25 * GIB, vaeBytes: GIB, largestBytes: 11.25 * GIB,
   });
+  const twoEncoders = structuredClone(basePackage);
+  twoEncoders.files.push(fixtureFile(MAIN, INT8, 'text_encoder', 'fp32', 0.5, { pathPart: 'second_encoder' }));
+  assert.equal(comfyImageStages(twoEncoders).textEncoderBytes, 4.5 * GIB);
+  const optionalLora = structuredClone(basePackage);
+  optionalLora.files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.25, { optional: true }));
+  assert.equal(comfyImageStages(optionalLora).diffusionBytes, 11 * GIB);
 });
 
 test('CI-F2: a 16 GB NVIDIA sheet fits by the largest stage when the whole-package card sum would not fit', () => {
@@ -359,13 +416,18 @@ test('CI-F5: held, Apple, CPU-only, AMD and Intel take the image-specific refusa
   held.status = 'held';
   assert.deepEqual(comfyFit(machineFor('nvidia-16'), held), { verdict: 'no-fit', reason: 'held', notes: [] });
   for (const [name, reason] of [
-    ['apple-silicon-16', 'no ComfyUI image route on Apple yet'],
+    ['apple-silicon-16', 'no ComfyUI image route on a Mac yet'],
     ['cpu-only-16', 'not offered without an NVIDIA card with CUDA'],
     ['amd-8', 'not offered without an NVIDIA card with CUDA'],
   ]) {
     const fit = comfyFit(machineFor(name));
     assert.deepEqual([fit.verdict, fit.reason], ['no-fit', reason], name);
   }
+  const macWithoutApple = comfyFit(machineFor('apple-silicon-16', sheet => {
+    sheet.os.architecture = 'x64';
+    sheet.unifiedMemory = false;
+  }));
+  assert.deepEqual([macWithoutApple.verdict, macWithoutApple.reason], ['no-fit', 'no ComfyUI image route on a Mac yet']);
   const intel = machineFor('amd-8', sheet => { sheet.gpus[0].name = 'Intel Arc Fixture'; });
   const intelFit = comfyFit(intel);
   assert.deepEqual([intelFit.verdict, intelFit.reason], ['no-fit', 'not offered without an NVIDIA card with CUDA']);
@@ -376,6 +438,8 @@ test('CI-F6: unknown NVIDIA memory and unknown system memory return unknown', ()
   assert.deepEqual([nvidia.verdict, nvidia.reason], ['unknown', 'memory unknown']);
   const system = comfyFit(machineFor('nvidia-16', sheet => { sheet.memoryGiB = null; }));
   assert.deepEqual([system.verdict, system.reason], ['unknown', 'memory unknown']);
+  assert.equal(comfyFit(machineFor('nvidia-16', sheet => { sheet.gpus[0].vramGiB = null; }), entryOf(fixtureStack()), { packageId: 'missing' }).verdict, 'unknown');
+  assert.equal(comfyFit(machineFor('nvidia-16', sheet => { sheet.memoryGiB = null; }), entryOf(fixtureStack()), { packageId: 'missing' }).verdict, 'unknown');
 });
 
 test('CI-F7: missing Desktop has the video rule, package selection is honored, and shared files count once on disk', () => {
@@ -403,6 +467,43 @@ test('CI-F8: every shipped non-ComfyUI image entry delegates to pickEntry byte-f
     }
   }
   assert.equal(compared, fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).length * stack.entries.filter(e => e.option === 'A').length);
+});
+
+test('CI-F9: card-only and mixed package failures, CUDA, earlier disk use and unknown disk are distinguished', () => {
+  const cardOnly = comfyFit(machineFor('nvidia-4'));
+  assert.deepEqual([cardOnly.verdict, cardOnly.reason], ['no-fit', 'memory']);
+  const mixedEntry = entryOf(fixtureStack());
+  mixedEntry.packages[0].files.find(f => f.slot === 'diffusion_model').bytes = 6 * GIB;
+  mixedEntry.packages[1].files.find(f => f.slot === 'diffusion_model').bytes = 11 * GIB;
+  const mixed = comfyFit(machineFor('nvidia-12', sheet => { sheet.memoryGiB = 16; }), mixedEntry);
+  assert.deepEqual([mixed.verdict, mixed.reason], ['no-fit', 'system memory']);
+  const noCuda = comfyFit(machineFor('nvidia-16', sheet => { sheet.gpuBackends.cuda = 'absent'; }));
+  assert.deepEqual([noCuda.verdict, noCuda.reason], ['no-fit', 'not offered without an NVIDIA card with CUDA']);
+  const diskMachine = machineFor('nvidia-16', sheet => { sheet.freeDiskGiB = 20; });
+  assert.equal(comfyFit(diskMachine, entryOf(fixtureStack()), { packageId: INT8 }).verdict, 'fits');
+  const disk = comfyFit(diskMachine, entryOf(fixtureStack()), { packageId: INT8, usedDiskBytes: GIB });
+  assert.deepEqual([disk.verdict, disk.reason], ['no-fit', 'disk']);
+  const unknownDisk = comfyFit(machineFor('nvidia-16', sheet => { sheet.freeDiskGiB = null; }));
+  assert.ok(unknownDisk.notes.includes('free disk unknown'));
+});
+
+test('CI-F10: hf-fit uses the staged image fit and its evidence wording', () => {
+  const table = fitTable(readJson(sheetPath('nvidia-16')), fixtureStack());
+  const fit = table.entries.find(e => e.id === MAIN).packages.find(p => p.id === INT8);
+  assert.equal(fit.needGiB, 14.75);
+  assert.equal(fit.device, 'cuda');
+  assert.equal(fit.verdict, 'fits');
+  assert.equal(fit.heuristic, 'Fit: largest loading stage x 1.25 + 1 GiB, a heuristic. Sizes: https://example.invalid/fixture-listing. Read 2026-12-01.');
+});
+
+test('CI-F11: the fetch precision gate accepts only the staged ComfyUI image rungs', () => {
+  const entry = entryOf(fixtureStack());
+  for (const precision of ['int8', 'int8_convrot', 'fp16', 'bf16']) {
+    assert.equal(lib.isAllowedPrecision(entry, { precision }), true, precision);
+  }
+  for (const precision of ['fp32', 'f16', 'q4_k_m', 'int8-convrot']) {
+    assert.equal(lib.isAllowedPrecision(entry, { precision }), false, precision);
+  }
 });
 
 // ------------------------------------------------------------------------------------------------ cards and routes
@@ -447,11 +548,22 @@ test('CI-C2: an older ComfyUI gets the update step; absent ComfyUI gets install 
   assert.doesNotMatch(off.description, /Install the current ComfyUI release/);
 });
 
-test('CI-C3: the image gate sentence names each gated repository of the picked package, not the entry maker', () => {
-  const result = cardFor(fixtureStack());
-  const text = result.options[0].description;
-  assert.match(text, /Agree to the terms at https:\/\/huggingface\.co\/Comfy-Org\/fixture-gated-weights and type hf auth login/);
-  assert.doesNotMatch(text, /Agree to the terms at https:\/\/huggingface\.co\/Comfy-Org\/fixture-image and type hf auth login/);
+test('CI-C3: the image gate names two gated repositories and falls back to the maker without one', () => {
+  const stack = fixtureStack();
+  const gated = entryOf(stack, GATED);
+  gated.makers = [gated.maker, 'Comfy-Org/fixture-gated-vae'];
+  gated.licences = { 'Comfy-Org/fixture-gated-vae': structuredClone(gated.licence) };
+  for (const pkg of gated.packages) {
+    const vae = pkg.files.find(f => f.slot === 'vae');
+    vae.repo = 'Comfy-Org/fixture-gated-vae';
+    vae.gated = true;
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const text = cardFor(stack).options[0].description;
+  assert.match(text, /https:\/\/huggingface\.co\/Comfy-Org\/fixture-gated-weights and https:\/\/huggingface\.co\/Comfy-Org\/fixture-gated-vae/);
+  const fallback = fixtureStack();
+  for (const pkg of entryOf(fallback, GATED).packages) for (const file of pkg.files) file.gated = false;
+  assert.match(cardFor(fallback).options[0].description, /Agree to the terms at https:\/\/huggingface\.co\/Comfy-Org\/fixture-gated-weights and type hf auth login/);
 });
 
 test('CI-C4: Default (Recommended) and Best at appear on the route choices that carry bestAt', () => {
@@ -462,14 +574,14 @@ test('CI-C4: Default (Recommended) and Best at appear on the route choices that 
   assert.equal(options[0].label, 'Default (Recommended)');
   assert.doesNotMatch(options[0].description, /Best at:/);
   const gated = options.find(o => o.label === 'Gated fixture alternative');
-  assert.match(gated.description, / Best at: Fine detail with short prompts$/);
+  assert.match(gated.description, / Best at: Fine detail with short prompts\.$/);
 
   const own = fixtureStack();
   entryOf(own).bestAt = 'Small fixture batches';
   entryOf(own, GATED).bestAt = undefined;
   const ownOptions = cardFor(own).askRoute.options;
   assert.equal(ownOptions[0].label, 'Default (Recommended)');
-  assert.match(ownOptions[0].description, / Best at: Small fixture batches$/);
+  assert.match(ownOptions[0].description, / Best at: Small fixture batches\.$/);
 });
 
 test('CI-C5: with no bestAt choice the route question is unchanged; extras add one note each', () => {
@@ -495,31 +607,96 @@ test('CI-C6: the non-commercial fixture has no offerForCompany and is withheld f
   assert.ok(personal.askRoute.options.some(o => o.label === 'Non-commercial fixture alternative'));
 });
 
+const twoNeedRouteStack = () => {
+  const stack = fixtureStack();
+  entryOf(stack, EDIT).bestAt = 'Small fixture edits';
+  entryOf(stack, GATED).bestAt = 'Fine detail with short prompts.';
+  const editAlternative = fixtureEntry('image.a.fixture-comfy-edit-alternative', 'image-edit');
+  editAlternative.label = 'Fixture detailed edit alternative';
+  editAlternative.alternative = 'Gated fixture alternative';
+  editAlternative.bestAt = 'Careful local edits.';
+  editAlternative.loraRequired = true;
+  for (const pkg of editAlternative.packages) pkg.files.push(fixtureFile(editAlternative.id, pkg.id, 'lora', 'bf16', 0.25));
+  stack.entries.splice(stack.entries.indexOf(entryOf(stack, EDIT)) + 1, 0, editAlternative);
+  return stack;
+};
+const bestAtText = option => option.description.match(/Best at: .*$/)[0];
+
+test('CI-C7: two changed needs list their own bestAt values in modality order, regardless of request order', () => {
+  const stack = twoNeedRouteStack();
+  assert.deepEqual(lib.validateStack(stack), []);
+  const forward = cardFor(stack, ['image', 'image-edit']).askRoute.options;
+  assert.equal(bestAtText(forward[0]), 'Best at: images: General fixture images; image edits: Small fixture edits.');
+  assert.equal(bestAtText(forward.find(o => o.label === 'Gated fixture alternative')), 'Best at: images: Fine detail with short prompts; image edits: Careful local edits.');
+  const reversed = cardFor(stack, ['image-edit', 'image']).askRoute.options;
+  assert.equal(bestAtText(reversed[0]), bestAtText(forward[0]));
+  assert.equal(bestAtText(reversed.find(o => o.label === 'Gated fixture alternative')), bestAtText(forward.find(o => o.label === 'Gated fixture alternative')));
+});
+
+test('CI-C8: a one-need alternative and the default never borrow the unchanged need bestAt', () => {
+  const stack = fixtureStack();
+  stack.routeOrder = [{ runtime: 'comfyui', when: 'comfyui-preferred' }, { runtime: 'stable-diffusion-cpp' }, { runtime: 'mflux' }];
+  entryOf(stack, EDIT).bestAt = 'Small fixture edits';
+  entryOf(stack, GATED).bestAt = 'Fine detail with short prompts.';
+  const options = cardFor(stack, ['image', 'image-edit']).askRoute.options;
+  assert.equal(bestAtText(options[0]), 'Best at: General fixture images.');
+  assert.equal(bestAtText(options.find(o => o.label === 'Gated fixture alternative')), 'Best at: Fine detail with short prompts.');
+  assert.ok(options.every(o => !o.description.includes('Small fixture edits')));
+});
+
+test('CI-C9: an alternative route describes each extras prompt rewriter once', () => {
+  const stack = fixtureStack();
+  entryOf(stack, EXTRAS).alternative = 'Extras fixture alternative';
+  const result = cardFor(stack);
+  const option = result.askRoute.options.find(o => o.label === 'Extras fixture alternative');
+  const sentence = 'Optional prompt rewriter: Fixture rewriter (fixture note), not part of the download or the fit.';
+  assert.equal(option.description.split(sentence).length - 1, 1, option.description);
+  assert.notEqual(result.options[0].picks[0].entry, EXTRAS);
+});
+
 // ------------------------------------------------------------------------------------------------ unchanged parent output
 
-test('CI-U1: all 576 shipped-image buildOptions combinations match the parent-commit JSON hash', () => {
-  const stack = readJson(IMAGE);
+test('CI-U1: every shipped stack keeps identical buildOptions JSON with the legacy image fitter', () => {
+  // The lead runs the parent-code comparison outside the case files; this case stores no output hash.
   const states = [
-    ['found-0.48.0', { status: 'found', via: 'folder', version: '0.48.0' }],
-    ['found-0.24.0', { status: 'found', via: 'folder', version: '0.24.0' }],
-    ['found-unreadable', { status: 'found', via: 'desktop app', version: null }],
-    ['not-found', { status: 'not found', via: null, version: null }],
+    { status: 'found', via: 'folder', version: '0.48.0' },
+    { status: 'found', via: 'folder', version: '0.47.0' },
+    { status: 'found', via: 'folder', version: '0.24.0' },
+    { status: 'found', via: 'desktop app', version: null },
+    { status: 'not found', via: null, version: null },
   ];
-  const matrix = {};
-  for (const file of fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).sort()) {
-    for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
-      for (const use of ['personal', 'company']) {
-        for (const [stateName, comfyui] of states) {
-          for (const allow of [false, true]) {
-            const sheet = readJson(path.join(SHEETS, file));
-            sheet.comfyui = comfyui;
-            const key = `${file}|${needs.join(',')}|${use}|${stateName}|install=${allow}`;
-            matrix[key] = JSON.stringify(buildOptions({ sheet, stack, needs, use, today: Date.parse('2026-12-11T00:00:00Z') }));
+  const originalImageFit = FITS.image;
+  let compared = 0;
+  try {
+    for (const modality of ['sound', 'image', 'video', '3d']) {
+      const stack = readJson(path.join(STACKS, modality + '.json'));
+      const needs = lib.NEEDS_BY_MODALITY[modality];
+      const needSets = [...needs.map(need => [need]), needs, [...needs].reverse()];
+      for (const file of fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).sort()) {
+        for (const comfyui of states) {
+          for (const selectedNeeds of needSets) {
+            for (const use of ['personal', 'company']) {
+              for (const regionEuUkKr of ['yes', 'no']) {
+                const sheet = readJson(path.join(SHEETS, file));
+                sheet.comfyui = comfyui;
+                const input = { sheet, stack, needs: selectedNeeds, use, regionEuUkKr, today: Date.parse('2026-12-11T00:00:00Z') };
+                FITS.image = originalImageFit;
+                const current = buildOptions(input);
+                for (const option of current.askRoute?.options ?? []) {
+                  assert.notEqual(option.label, 'Default (Recommended)');
+                  assert.ok(!option.description.includes('Best at:'));
+                }
+                FITS.image = lib.pickEntry;
+                assert.equal(JSON.stringify(buildOptions(input)), JSON.stringify(current), [modality, file, comfyui.version ?? comfyui.status, selectedNeeds.join(','), use, regionEuUkKr].join('|'));
+                compared += 1;
+              }
+            }
           }
         }
       }
     }
+  } finally {
+    FITS.image = originalImageFit;
   }
-  assert.equal(Object.keys(matrix).length, 576);
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(matrix)).digest('hex'), 'a2eec62860e66689a2e7e96d4df833413ede7a2766e4dbeba67066498d726a5c');
+  assert.ok(compared > 0);
 });

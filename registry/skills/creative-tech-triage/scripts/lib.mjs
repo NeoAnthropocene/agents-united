@@ -16,7 +16,7 @@ import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { validateVideoEntry, workflowPinOk } from './fit-video.mjs';
-import { validateComfyImage } from './fit-image.mjs';
+import { validateBestAt, validateComfyImage } from './fit-image.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
@@ -1003,7 +1003,7 @@ function validatePython(entry, modality, report) {
   }
 }
 
-function isHttpsUrl(value) {
+export function isHttpsUrl(value) {
   if (typeof value !== 'string' || !/^https:\/\/\S+$/.test(value)) return false;
   try {
     const url = new URL(value);
@@ -1063,6 +1063,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (modality === 'image' && entry.runtime === 'comfyui') validateComfyImage(entry, bad);
   else {
     if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries`);
+    validateBestAt(entry, bad);
     validateVideoEntry(entry, bad);
   }
   validateMinComfyui(entry, entry.runtime === 'comfyui', `entry ${entry.id}`, bad);
@@ -1081,7 +1082,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
-      if (isObject(f) && f.slot === 'lora' && !['comfy-offload', 'comfy-stage'].includes(entry.fit)) bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload entries only`);
+      if (isObject(f) && f.slot === 'lora' && !['comfy-offload', 'comfy-stage'].includes(entry.fit)) bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload and comfy-stage entries only`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
       bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);
@@ -1362,12 +1363,13 @@ export function orderedPackages(entry, device) {
 }
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
-export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
+export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-stage' && ['int8', 'int8_convrot', 'fp16', 'bf16'].includes(pkg.precision))
+  || (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
   // comfy-offload takes int8-convrot only when the package says so AND its diffusion_model file is an int8_convrot file (Wan's f16 package cannot claim it).
   || (entry.fit === 'comfy-offload' && pkg.precision === 'int8-convrot' && Array.isArray(pkg.files)
     && pkg.files.some(f => f?.slot === 'diffusion_model' && typeof f.path === 'string' && f.path.toLowerCase().includes('int8_convrot')))
   || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
-  || Object.hasOwn(RANK, pkg.precision)
+  || (entry.fit !== 'comfy-stage' && Object.hasOwn(RANK, pkg.precision))
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
 
 /** The route id of an option A entry: `entry.route`, else its runtime id (old records stay valid). */
