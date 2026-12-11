@@ -722,6 +722,24 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
     : `${title}: ${list(hardware.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${plain ? ` Until then, use ${plain.label} (the pick without ComfyUI).` : ''}${tail}`;
 }
 
+/**
+ * The line for a prompt-driven background remover (a helper with a `promptNote`): the one that cuts out what the user names. It stands
+ * beside the main background-removal line and never in it: such a helper is not a pick for plain background removal, and it must not
+ * decide the "ready" set that keeps the plain BiRefNet pick named below a ComfyUI floor. It is printed only when the helper fits, meets
+ * its own floor on the found ComfyUI (an unreadable version does not), or ComfyUI is not found and its install step is offered. A
+ * source is named once, by its first fitting file; an `alsoNote` file of the same source that fits too is named as the better choice.
+ */
+function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown }) {
+  if (!sheet || !(comfyFound || allowComfyInstall)) return null;
+  const meets = h => !comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui);
+  const prompt = helpers.filter(h => h.promptNote && h.task === 'background-removal');
+  const first = fitComfyHelpers(prompt, sheet, 'background-removal', { prompt: true }).find(meets);
+  if (!first) return null;
+  const better = prompt.filter(h => h !== first && h.alsoNote && h.source === first.source && meets(h) && fitComfyHelpers([h], sheet, h.task, { prompt: true }).length === 1);
+  const install = comfyFound || installShown ? '' : ` ${COMFY_INSTALL_STEP}`;
+  return `To cut out only what the user names: ${first.label} with ComfyUI (fit heuristic, unverified)${better.map(h => `; ${h.alsoNote}`).join('')}; ${first.promptNote}.${install}`;
+}
+
 export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null) {
   const comfyFound = hasComfyui(sheet);
   const comfyVersion = comfyuiVersion(sheet);
@@ -740,7 +758,7 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   const stablePicks = sheet && !comfyFound && stableRuntime
     ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
   const cautions = picks => picks.filter(h => h.caution).map(h => ` Caution for ${h.label}: ${h.caution}.`).join('');
-  return Object.entries(helperTasks).map(([task, title]) => {
+  const lines = Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'background-removal') {
       const state = comfyPicks(task);
       if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record });
@@ -774,6 +792,9 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
     const picked = helpers.find(h => h.task === task && h.status === 'candidate' && h.lane !== 'comfyui');
     return picked ? `${title}: ${picked.label}. See the helper card for use.` : 'No background remover is offered.';
   });
+  const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: comfyPicks('background-removal').hardware.length > 0 });
+  if (promptLine) lines.splice(1, 0, promptLine);
+  return lines;
 }
 
 /** Render the stack as the human-readable page (generated, never hand-edited). */

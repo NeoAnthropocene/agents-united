@@ -8583,6 +8583,76 @@
       "status": "candidate"
     },
     {
+      "id": "wevisone-vl-2b-int8-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/WeVisOne-VL",
+      "source": "https://huggingface.co/Comfy-Org/WeVisOne-VL/blob/135355350443103e34089dd39264fe0651691929/text_encoders/wevisone_vl_2b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "135355350443103e34089dd39264fe0651691929",
+        "path": "text_encoders/wevisone_vl_2b_int8_convrot.safetensors",
+        "bytes": 2890564784,
+        "sha256": "88f3b1be21ff0828f20f0a711a14e00c55f401bceafad3c8943b7ce2c577a03e"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0, not gated, read at the revision; the maker's cards and LICENSE are Apache-2.0 and the Qwen3-VL base models are Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "135355350443103e34089dd39264fe0651691929"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/WeVisOne-VL/tree/135355350443103e34089dd39264fe0651691929?recursive=true read 2026-12-11 records the size and LFS SHA-256 of wevisone_vl_2b_int8_convrot.safetensors; the repository is ungated at that revision, holds safetensors files only and no pickle file. The maker's own repositories (tencent/WeVisOne-VL-2B and -4B) hold a pickle-capable mask_decoder.pt and are never a source."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "wevisone-vl-4b-int8-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/WeVisOne-VL",
+      "source": "https://huggingface.co/Comfy-Org/WeVisOne-VL/blob/135355350443103e34089dd39264fe0651691929/text_encoders/wevisone_vl_4b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "135355350443103e34089dd39264fe0651691929",
+        "path": "text_encoders/wevisone_vl_4b_int8_convrot.safetensors",
+        "bytes": 5290417304,
+        "sha256": "4acfe262119243f5cf1bf56e8f3035b2acd6857aef7c00053cc8c5146e8721d9"
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Hub card licence apache-2.0, not gated, read at the revision; the maker's cards and LICENSE are Apache-2.0 and the Qwen3-VL base models are Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "135355350443103e34089dd39264fe0651691929"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/WeVisOne-VL/tree/135355350443103e34089dd39264fe0651691929?recursive=true read 2026-12-11 records the size and LFS SHA-256 of wevisone_vl_4b_int8_convrot.safetensors; the repository is ungated at that revision, holds safetensors files only and no pickle file. The maker's own repositories (tencent/WeVisOne-VL-2B and -4B) hold a pickle-capable mask_decoder.pt and are never a source."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
       "id": "birefnet-v2-comfy-workflow-template",
       "kind": "git-commit",
       "name": "Comfy-Org/workflow_templates",
@@ -8635,7 +8705,8 @@
         "by": "Team NODE (Plan 053)",
         "method": "upstream-evidence",
         "evidence": [
-          "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE"
+          "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE",
+          "templates/utility_image_segment_wevisone_vl.json at this commit (the commit that last changed it): 32983 bytes, git blob 2579f392456f520b0b54b8aebe6b7de307883184 (equal to the GitHub contents API), SHA-256 78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6, computed in memory from the raw bytes on 2026-12-11; core nodes only (WeVisOneDetect, CLIPLoader, LoadImage, InvertMask, JoinImageWithAlpha, MaskPreview, DrawBBoxes, PreviewImage, a frontend MarkdownNote and one subgraph), no custom node; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 template above."
         ]
       },
       "policy": {

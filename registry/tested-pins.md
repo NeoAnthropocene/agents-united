@@ -278,6 +278,8 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | seedvr2-7b-fp8 | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | seedvr2-7b-sharp-int8-convrot | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
 | seedvr2-vae | Comfy-Org/SeedVR2 | a31b4bb015e3c4c5e0f518cfbe071c808e3929ce | candidate | Apache-2.0 |  | 2026-12-01 | 2027-01-01 | registry/skills/creative-tech-triage/references/helpers.md |
+| wevisone-vl-2b-int8-comfy | Comfy-Org/WeVisOne-VL | 135355350443103e34089dd39264fe0651691929 | candidate | Apache-2.0 (Hub card licence apache-2.0, not gated, read at the revision; the maker's cards and LICENSE are Apache-2.0 and the Qwen3-VL base models are Apache-2.0) |  | 2026-12-11 | 2027-01-10 | registry/skills/creative-tech-triage/references/stacks/image.json |
+| wevisone-vl-4b-int8-comfy | Comfy-Org/WeVisOne-VL | 135355350443103e34089dd39264fe0651691929 | candidate | Apache-2.0 (Hub card licence apache-2.0, not gated, read at the revision; the maker's cards and LICENSE are Apache-2.0 and the Qwen3-VL base models are Apache-2.0) |  | 2026-12-11 | 2027-01-10 | registry/skills/creative-tech-triage/references/stacks/image.json |
 
 ## git-commit
 

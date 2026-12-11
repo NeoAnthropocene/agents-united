@@ -1233,7 +1233,8 @@ test('BiRefNet: the helper licence, id and workflow objects are validated', () =
 test('BiRefNet: the shipped stack lists the five candidates, in order, pinned to the owners\' listings', () => {
   const stack = readJson(IMAGE);
   assert.deepEqual(lib.validateStack(stack), []);
-  const bg = stack.helpers.filter(h => h.task === 'background-removal');
+  // The prompt-driven WeVisOne-VL helpers are background-removal helpers too, but not picks of the plain task; they have cases of their own.
+  const bg = stack.helpers.filter(h => h.task === 'background-removal' && !h.promptNote);
   assert.equal(bg[0].label, 'BiRefNet');
   assert.equal(bg[0].lane, undefined, 'the laneless BiRefNet stays first and unchanged');
   assert.equal(bg[0].source, 'ZhengPeng7/BiRefNet');
@@ -1558,4 +1559,194 @@ test('BiRefNet: below the floor or with an unreadable version, the plain BiRefNe
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
   const renamed = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes).find(l => l.startsWith('Background removal:'));
   assert.ok(renamed.includes('Until then, use Plain remover (the pick without ComfyUI).'), renamed);
+});
+
+// ------------------------------------------------------------------------------------------------ WeVisOne-VL, a prompt-driven background remover in the ComfyUI lane (Plan 053)
+
+const WV_2B = 'image.helper.wevisone-vl-2b-int8';
+const WV_4B = 'image.helper.wevisone-vl-4b-int8';
+const WV_REV = '135355350443103e34089dd39264fe0651691929';
+const WV_TEMPLATE_COMMIT = 'eabca39e45ea28b45ebba760e0d39aad3433acfb';
+const WV_PREFIX = 'To cut out only what the user names: ';
+const WV_ASK = 'ask the user what to cut out before the workflow runs: the model cuts out what the prompt names.';
+const WV_2B_LINE = `${WV_PREFIX}WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); ${WV_ASK}`;
+const WV_BOTH_LINE = `${WV_PREFIX}WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); WeVisOne-VL 4B INT8 is the better-quality choice; ${WV_ASK}`;
+const wvLine = out => out.split('\n').find(l => l.startsWith(WV_PREFIX)) ?? '';
+const isWv = h => /^WeVisOne-VL/.test(h.label);
+const withoutWv = stack => { stack.helpers = stack.helpers.filter(h => !isWv(h)); return stack; };
+
+test('WeVisOne: validation accepts a prompt note on a ComfyUI background-removal helper and refuses it elsewhere', () => {
+  const errors = helpers => { const s = readJson(IMAGE); s.helpers = helpers; return lib.validateStack(s).join(); };
+  assert.equal(errors([fixtureBg({ promptNote: 'ask the user what to cut out' })]), '');
+  assert.match(errors([fixtureBg({ promptNote: '' })]), /promptNote must be a non-empty text/);
+  assert.match(errors([fixtureBg({ promptNote: 5 })]), /promptNote must be a non-empty text/);
+  assert.match(errors([{ ...fixtureBg({ promptNote: 'x' }), task: 'upscaling' }]), /promptNote is only for ComfyUI background-removal helpers/);
+  assert.match(errors([fixtureBg({ promptNote: 'x', lane: undefined, minComfyui: undefined, minComfyuiReason: undefined })]), /promptNote is only for ComfyUI background-removal helpers/);
+  const licence = { name: 'Fixture licence', url: 'https://example.com/l', commercial: 'yes', condition: 'c', forbids: 'f', needsAcceptance: true };
+  assert.match(errors([fixtureBg({ id: 'image.helper.fixture', licence, promptNote: 'x' })]), /promptNote needs a licence that asks for no acceptance/);
+});
+
+test('WeVisOne: the shipped stack pins the two INT8 files from the owner\'s listing, read 2026-12-11, and holds no BF16 file or maker source', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  const wv = stack.helpers.filter(isWv);
+  assert.deepEqual(wv.map(h => h.id), [WV_2B, WV_4B], '2B INT8 first, then 4B INT8');
+  assert.deepEqual(wv.map(h => h.label), ['WeVisOne-VL 2B INT8', 'WeVisOne-VL 4B INT8']);
+  const files = [
+    ['text_encoders/wevisone_vl_2b_int8_convrot.safetensors', 2890564784, '88f3b1be21ff0828f20f0a711a14e00c55f401bceafad3c8943b7ce2c577a03e'],
+    ['text_encoders/wevisone_vl_4b_int8_convrot.safetensors', 5290417304, '4acfe262119243f5cf1bf56e8f3035b2acd6857aef7c00053cc8c5146e8721d9'],
+  ];
+  wv.forEach((h, i) => {
+    assert.deepEqual([h.task, h.lane, h.status, h.source, h.revision, h.minComfyui, h.readOn], ['background-removal', 'comfyui', 'candidate', 'Comfy-Org/WeVisOne-VL', WV_REV, '>=0.45.0', '2026-12-11'], h.label);
+    assert.match(h.minComfyuiReason, /WeVisOneDetect/);
+    assert.deepEqual(h.files, [{ path: files[i][0], bytes: files[i][1], sha256: files[i][2] }], h.label);
+    assert.deepEqual([h.licence.name, h.licence.commercial, h.licence.needsAcceptance], ['Apache-2.0', 'yes', undefined], h.label);
+    assert.match(h.licence.condition, /Qwen3-VL/);
+    assert.deepEqual([h.workflow.repo, h.workflow.revision, h.workflow.templates, h.workflow.licence, h.workflow.customNodes, h.workflow.source],
+      ['Comfy-Org/workflow_templates', WV_TEMPLATE_COMMIT, ['templates/utility_image_segment_wevisone_vl.json'], 'MIT', [], 'https://docs.comfy.org/tutorials/utility/wevisone-vl'], h.label);
+    assert.match(h.workflow.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(h.promptNote.includes('ask the user what to cut out before the workflow runs'), h.label);
+  });
+  assert.equal(wv[1].alsoNote, 'WeVisOne-VL 4B INT8 is the better-quality choice');
+  assert.ok(!JSON.stringify(stack).includes('bf16.safetensors') || !/wevisone_vl_\dB_bf16/.test(JSON.stringify(stack)), 'the BF16 files are not pinned');
+  assert.doesNotMatch(JSON.stringify(stack.helpers.filter(isWv)), /tencent\//);
+});
+
+test('WeVisOne: a small card where only BiRefNet fits prints no WeVisOne line and the BiRefNet line is as before', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const small = birSheet(dir, 'wv-small', { vramGiB: 4 });
+  const out = await birLookup(deps, small);
+  assert.equal(wvLine(out), '');
+  assert.doesNotMatch(out, /WeVisOne/);
+  const without = writeJson(dir, 'image-no-wv.json', withoutWv(readJson(IMAGE)));
+  assert.equal(out, await birLookup(deps, small, [], without), 'byte-identical to the stack without WeVisOne');
+});
+
+test('WeVisOne: where both fit, the BiRefNet line is unchanged and the WeVisOne sentence follows it as a line of its own, exact', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'wv-both', { fixture: 'nvidia-12' });
+  const out = await birLookup(deps, sheet);
+  const without = writeJson(dir, 'image-no-wv.json', withoutWv(readJson(IMAGE)));
+  const lines = out.split('\n');
+  const bg = lines.findIndex(l => l.startsWith('Background removal:'));
+  assert.equal(lines[bg + 1], WV_BOTH_LINE);
+  assert.equal(lines[bg], lineOf(await birLookup(deps, sheet, [], without), 'Background removal'), 'the main line is the same with or without WeVisOne');
+  assert.doesNotMatch(lines[bg], /WeVisOne/);
+  assert.ok(lines[bg].startsWith('Background removal: BiRefNet v1 with ComfyUI'), lines[bg]);
+  assert.ok(lines[bg + 2].startsWith('Upscaling:'), 'the Upscaling line is next');
+  assert.doesNotMatch(lineOf(out, 'Upscaling'), /WeVisOne/);
+  assert.doesNotMatch(out, STEP_ID);
+  // Only the 2B file fits a 6 GB card: the better-quality sentence is not printed.
+  assert.equal(wvLine(await birLookup(deps, birSheet(dir, 'wv-six', { vramGiB: 6 }))), WV_2B_LINE);
+});
+
+test('WeVisOne: on a large card both are named and the main line still leads with BiRefNet', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const out = await birLookup(deps, birSheet(dir, 'wv-large', { fixture: 'nvidia-24' }));
+  assert.equal(wvLine(out), WV_BOTH_LINE);
+  assert.ok(lineOf(out, 'Background removal').startsWith('Background removal: BiRefNet v1 with ComfyUI'), 'BiRefNet leads (v2 waits for its acceptance)');
+});
+
+test('WeVisOne: on ComfyUI 0.47.0 only WeVisOne meets its floor, yet the plain BiRefNet sentence is still printed and WeVisOne is only the extra line', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const out = await birLookup(deps, birSheet(dir, 'wv-047', { fixture: 'nvidia-12', comfy: { status: 'found', via: 'folder', version: '0.47.0' } }));
+  const lines = out.split('\n');
+  const bg = lines.findIndex(l => l.startsWith('Background removal:'));
+  assert.ok(lines[bg].includes('Until then, use BiRefNet (the pick without ComfyUI).'), lines[bg]);
+  assert.match(lines[bg], /Step: update ComfyUI \(found version 0\.47\.0\)/);
+  assert.doesNotMatch(lines[bg], /WeVisOne/);
+  assert.equal(lines[bg + 1], WV_BOTH_LINE);
+  assert.doesNotMatch(out, /update ComfyUI[^\n]*WeVisOne/);
+  // The same through the renderer: the extra line is a separate entry.
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-12'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+  const picks = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes);
+  assert.deepEqual(picks.map(l => l.split(':')[0]), ['Background removal', 'To cut out only what the user names', 'Upscaling']);
+});
+
+test('WeVisOne: below its own floor, with an unreadable version, or with no ComfyUI the sentence is not printed', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  for (const [name, comfy] of [['044', { status: 'found', via: 'folder', version: '0.44.0' }], ['null', { status: 'found', via: 'desktop app', version: null }]]) {
+    const out = await birLookup(deps, birSheet(dir, `wv-${name}`, { fixture: 'nvidia-12', comfy }));
+    assert.equal(wvLine(out), '', name);
+    assert.ok(lineOf(out, 'Background removal').includes('Until then, use BiRefNet'), name);
+  }
+  const first = birSheet(dir, 'wv-045', { fixture: 'nvidia-12', comfy: { status: 'found', via: 'folder', version: '0.45.0' } });
+  assert.equal(wvLine(await birLookup(deps, first)), WV_BOTH_LINE, 'the floor itself meets it');
+  const notFound = birSheet(dir, 'wv-nf', { fixture: 'nvidia-12', comfy: { status: 'not found', via: null, version: null } });
+  const plain = await birLookup(deps, notFound);
+  assert.equal(lineOf(plain, 'Background removal'), LAMEBG, 'with no ComfyUI the plain line is unchanged');
+  assert.equal(wvLine(plain), '');
+  assert.doesNotMatch(plain, /WeVisOne/);
+  assert.equal(wvLine(await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install'], deps).then(r => r.out)), '', 'no sheet, no sentence');
+  // With the install step offered the sentence is named with the step, once.
+  const offered = await birLookup(deps, notFound, ['--allow-comfyui-install']);
+  assert.equal(wvLine(offered), WV_BOTH_LINE);
+  assert.equal([lineOf(offered, 'Background removal'), wvLine(offered)].join('\n').split('Install the current ComfyUI release').length - 1, 1, 'the install step is printed once for the two lines');
+  assert.ok(!wvLine(offered).includes('Install'), 'the BiRefNet line carries it');
+  // A card too small for the sheet validator is handed straight to the renderer, as in birRender.
+  const stack = readJson(IMAGE);
+  const tiny = readJson(sheetPath('nvidia-8'));
+  tiny.comfyui = { status: 'not found', via: null, version: null };
+  tiny.gpus[0].vramGiB = 1.2;
+  assert.deepEqual(triage.renderHelperPicks(stack.helpers, tiny, true, stack.runtimes).filter(l => l.startsWith(WV_PREFIX)), [], 'the card is too small for WeVisOne');
+});
+
+test('WeVisOne: a prompt helper is never part of the main pick, even alone in a stack', () => {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-12'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
+  const onlyWv = stack.helpers.filter(h => isWv(h) || (!h.lane && h.task === 'background-removal'));
+  const picks = triage.renderHelperPicks(onlyWv, sheet, false, stack.runtimes);
+  assert.equal(picks[0], LAMEBG, 'the plain pick stays the background-removal line');
+  assert.ok(picks[1].startsWith(WV_PREFIX), picks[1]);
+});
+
+test('WeVisOne: the generated image page shows both bullets with lane, floor, licence, pinned template and full SHA-256', () => {
+  const page = triage.renderStackPage(readJson(IMAGE));
+  for (const [label, file] of [['WeVisOne-VL 2B INT8', 'text_encoders/wevisone_vl_2b_int8_convrot.safetensors'], ['WeVisOne-VL 4B INT8', 'text_encoders/wevisone_vl_4b_int8_convrot.safetensors']]) {
+    const bullet = page.split('\n').find(l => l.startsWith(`- **${label}**`));
+    assert.ok(bullet, label);
+    assert.match(bullet, /ComfyUI lane\. Floor: ComfyUI version 0\.45\.0 or newer\. Licence: Apache-2\.0, commercial use yes\./);
+    assert.doesNotMatch(bullet, /acceptance/);
+    assert.ok(bullet.includes(`https://github.com/Comfy-Org/workflow_templates/blob/${WV_TEMPLATE_COMMIT}/templates/utility_image_segment_wevisone_vl.json`), label);
+    assert.ok(bullet.includes(`\`${file}\``), label);
+    assert.match(bullet, /SHA-256 [0-9a-f]{64}\)\.$/);
+  }
+  assert.match(page, /## Image helpers\n\nBackground removal: BiRefNet\. See the helper card for use\./, 'the page head is unchanged');
+});
+
+test('WeVisOne: the cards say to ask for the prompt first, keep the maker repositories and BF16 files out, and give the floor reason', () => {
+  const read = rel => fs.readFileSync(path.join(path.dirname(IMAGE), '..', rel), 'utf8').replace(/\r\n/g, '\n');
+  const helpers = read('helpers.md');
+  for (const text of ['WeVisOne-VL', WV_REV, 'ask the user what to cut out before the workflow runs', 'the model cuts out what the prompt names', 'utility_image_segment_wevisone_vl.json',
+    'mask_decoder.pt', 'tencent/WeVisOne-VL', '540a82ee722bda1f32a1fbd97fcadadeb22d548b', 'v0.45.0', 'INT8 ConvRot first', 'BF16 files are larger', 'WeVisOneDetect', 'https://docs.comfy.org/tutorials/utility/wevisone-vl']) {
+    assert.ok(helpers.includes(text), `helpers.md: ${text}`);
+  }
+  assert.match(helpers, /BiRefNet stays the pick/);
+  const asking = read('asking.md');
+  assert.match(asking, /Prompt helper:[^\n]*user's own words[^\n]*before the workflow runs[^\n]*a timeout or no answer runs nothing[^\n]*not a licence or consent record/);
+  assert.ok(asking.indexOf('Helper acceptance:') < asking.indexOf('Prompt helper:') && asking.indexOf('Prompt helper:') - asking.indexOf('Helper acceptance:') < 1500, 'near the helper acceptance sentence');
+});
+
+test('WeVisOne: the tested pins hold the two files, and the template is on the shared commit row, equal to the stack', () => {
+  const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
+  const stack = readJson(IMAGE);
+  for (const id of [WV_2B, WV_4B]) {
+    const h = birHelper(stack, id);
+    const rows = pins.filter(p => p.kind === 'hf-file' && p.pin.revision === h.revision && p.pin.path === h.files[0].path);
+    assert.equal(rows.length, 1, id);
+    assert.deepEqual([rows[0].pin.bytes, rows[0].pin.sha256, rows[0].status, rows[0].licence.spdx], [h.files[0].bytes, h.files[0].sha256, 'candidate', 'Apache-2.0'], id);
+    assert.ok(rows[0].usedBy.some(u => u.path.endsWith('references/stacks/image.json')), id);
+  }
+  const commitRows = pins.filter(p => p.kind === 'git-commit' && p.pin.commit === WV_TEMPLATE_COMMIT);
+  assert.equal(commitRows.length, 1, 'one row for the shared template commit');
+  assert.ok(commitRows[0].checked.evidence.join().includes(birHelper(stack, WV_2B).workflow.sha256));
+  assert.ok(commitRows[0].checked.evidence.join().includes('6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140'), 'the BiRefNet v1 evidence is kept');
 });

@@ -42,6 +42,27 @@ node "${CLAUDE_SKILL_DIR}/scripts/triage.mjs" helpers "${CLAUDE_SKILL_DIR}/refer
 
 Without a matching record (no `--project`, no record, another helper id, another licence name or an invalid date) the line names the v2 pick but not as ready to use, repeats the link and the forbidden uses, and offers v1 (MIT) meanwhile. A helper whose pick changes (for example the light file instead of the general one) needs its own acceptance.
 
+### ComfyUI lane (WeVisOne-VL, to cut out what the user names)
+
+BiRefNet stays the pick for plain background removal. WeVisOne-VL is a second, prompt-driven helper in the ComfyUI lane: it cuts out only what the user names (for example "the red car" or "the person on the left"), so it is offered for that case alone and never takes the place of a BiRefNet pick. When the user names what to cut out, the lookup prints one more line after the background-removal line, which never changes that line: "To cut out only what the user names: WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); ask the user what to cut out before the workflow runs: the model cuts out what the prompt names." The line names the 4B file as the better-quality choice when it fits as well. The line is printed only when the file fits the machine heuristic, when the found ComfyUI is version 0.45.0 or newer (or ComfyUI is not found and its install step is offered), and never as a reason to drop the plain BiRefNet sentence: on ComfyUI 0.45.0 to 0.47.x, where BiRefNet's floor of 0.48.0 is not met, the lookup still says that until the update the plain BiRefNet pick stays.
+
+**The prompt step.** Before the workflow runs, ask the user what to cut out, in their own words, and put those words in the query of the `WeVisOneDetect` node (the prompt); a short phrase that names the thing works better than a sentence, per the docs. The model cuts out what the prompt names and nothing else, so a missing or vague answer is not guessed: with no answer, or a timeout, run nothing. The prompt is not a licence or consent record, and nothing about it is written to the project record.
+
+Two files are candidates, INT8 ConvRot first (the maintainer's standing rule for ComfyUI model files), from `Comfy-Org/WeVisOne-VL` at revision `135355350443103e34089dd39264fe0651691929` (ungated, safetensors only, no pickle file; read 2026-12-11), both with a floor of ComfyUI version 0.45.0 or newer, and both put under `ComfyUI/models/text_encoders/`:
+
+| Pick | Helper | File | Bytes | Note |
+|---|---|---|---:|---|
+| 1 | WeVisOne-VL 2B INT8 | `text_encoders/wevisone_vl_2b_int8_convrot.safetensors` | 2890564784 | the template's default |
+| 2 | WeVisOne-VL 4B INT8 | `text_encoders/wevisone_vl_4b_int8_convrot.safetensors` | 5290417304 | the better-quality choice; the docs say the 4B pair is heavier and slower, and give no memory figure |
+
+The BF16 files of the same repository are not pinned and not offered: INT8 ConvRot comes first, and the BF16 files are larger. The maker's own repositories (`tencent/WeVisOne-VL-2B` and `tencent/WeVisOne-VL-4B`) are never a source: each holds a `mask_decoder.pt`, a pickle-capable file. Each file's full SHA-256 is on its bullet in the [image stack](stacks/image.md#image-helpers) and in the tested pins.
+
+**Floor.** The core node `WeVisOneDetect` came with ComfyUI pull request #17632 (merge commit `540a82ee722bda1f32a1fbd97fcadadeb22d548b`, 2026-11-09). The first release tag that contains that commit is v0.45.0; v0.44.0, v0.44.1 and v0.44.2 do not. The docs page says the template needs ComfyUI 0.45.0 or later. [Pull request](https://github.com/Comfy-Org/ComfyUI/pull/17632) · [v0.45.0](https://github.com/Comfy-Org/ComfyUI/releases/tag/v0.45.0)
+
+**Template.** Use ComfyUI's built-in template `Image Segmentation: WeVisOne-VL` (`templates/utility_image_segment_wevisone_vl.json`), unchanged, from `Comfy-Org/workflow_templates` (MIT) at commit `eabca39e45ea28b45ebba760e0d39aad3433acfb` (SHA-256 `78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6`; 32983 bytes, git blob `2579f392456f520b0b54b8aebe6b7de307883184`). It uses core nodes only: `WeVisOneDetect`, `CLIPLoader`, `LoadImage`, `InvertMask`, `JoinImageWithAlpha`, `MaskPreview`, `DrawBBoxes`, `PreviewImage`, the frontend note node and one subgraph. It loads the 2B INT8 file by default; the 4B file is a drop-in swap in its `CLIPLoader` (type `stable_diffusion`). The template is named and pinned for reference only; no copy of a workflow file is kept in this repository. Read 2026-12-11. [Template](https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/templates/utility_image_segment_wevisone_vl.json) · [WeVisOne-VL docs](https://docs.comfy.org/tutorials/utility/wevisone-vl)
+
+**Licence.** Apache-2.0 through the whole chain, so no acceptance step is needed: the Comfy-Org card tag, both of the maker's cards and its LICENSE (Apache-2.0, with third-party components keeping their own terms), and the Qwen3-VL base models. Commercial use is allowed. No run happened: the line is a fit heuristic, and the offer stays unverified until a pilot on a fresh ComfyUI at version 0.45.0 or newer has run.
+
 ## Upscaling
 
 ### ComfyUI lane
