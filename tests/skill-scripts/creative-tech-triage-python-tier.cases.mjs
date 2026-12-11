@@ -4708,29 +4708,39 @@ test('fetch length 8: the sdist stop names the archive file', async t => {
 
 const WORK_RE = /^work-/;
 /** Make removal of a folder named work-... fail with `code` for the first `times` tries (Infinity: always); count the tries. The retry waits fire at once. */
-function busyWork(f, code, times = Infinity) {
-  const real = dir => fs.rmSync(dir, { recursive: true, force: true }), seen = { work: 0 };
+function busyWork(f, code, times = Infinity, also = null) {
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true }), seen = { work: 0, delays: [], handles: [], cleared: [] };
   f.deps.removeTree = dir => {
-    if (WORK_RE.test(path.basename(dir)) && seen.work++ < times) throw Object.assign(new Error('held'), { code });
+    const name = path.basename(dir);
+    if ((WORK_RE.test(name) && seen.work++ < times) || also?.test(name)) throw Object.assign(new Error('held'), { code });
     return real(dir);
   };
-  const clock = f.deps.setTimer;
-  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  const clock = f.deps.setTimer, clear = f.deps.clearTimer;
+  f.deps.setTimer = (fn, ms) => {
+    if (![100, 200, 400, 800, 1000].includes(ms)) return clock(fn, ms);
+    const handle = {};
+    seen.delays.push(ms); seen.handles.push(handle); fn();
+    return handle;
+  };
+  f.deps.clearTimer = handle => (seen.handles.includes(handle) ? seen.cleared.push(handle) : clear(handle));
   return seen;
 }
 const workFoldersOf = f => fs.readdirSync(path.join(entryDirOf(f), 'run-fixture')).filter(n => WORK_RE.test(n));
 
-test('clean-up 1: a work folder that is busy once and then free is removed on the retry; the setup ends with no notice', async t => {
-  const f = project(t);
-  await f.approve();
-  const seen = busyWork(f, 'EBUSY', 1);
-  const r = await f.go();
-  assert.equal(r.code, 0, r.err);
-  assert.equal(r.err, '');
-  assert.equal(seen.work, 2);
-  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
-  assert.deepEqual(workFoldersOf(f), []);
-});
+for (const code of ['EBUSY', 'ENOTEMPTY', 'EPERM', 'EACCES']) {
+  test('clean-up 1 (' + code + '): a work folder that is busy once and then free is removed on the retry; the setup ends with no notice', async t => {
+    const f = project(t);
+    await f.approve();
+    const seen = busyWork(f, code, 1);
+    const r = await f.go();
+    assert.equal(r.code, 0, r.err);
+    assert.equal(r.err, '');
+    assert.equal(seen.work, 2);
+    assert.deepEqual(seen.delays, [100]);
+    assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+    assert.deepEqual(workFoldersOf(f), []);
+  });
+}
 
 test('clean-up 2: a work folder that stays busy does not throw the finished setup away; the notice names the folder; later setups and runs leave it alone', async t => {
   const f = project(t);
@@ -4739,6 +4749,8 @@ test('clean-up 2: a work folder that stays busy does not throw the finished setu
   const r = await f.go();
   assert.equal(r.code, 0, r.err);
   assert.equal(seen.work, 7, 'one try and six retries, then the folder is left (not tried again in the clean-up)');
+  assert.deepEqual(seen.delays, [100, 200, 400, 800, 1000, 1000]);
+  assert.equal(seen.cleared.length, seen.handles.length, 'every wait handle is cleared');
   const rec = readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id];
   assert.equal(rec.setupDigest, dry.out.match(/setupDigest: ([a-f0-9]{64})/)[1]);
   assert.equal(rec.wheel.sha256, sha('fake wheel'));
@@ -4778,11 +4790,13 @@ test('clean-up 3: a setup that fails for a real reason and cannot clean up keeps
   const f = project(t);
   await f.approve();
   failBuild(f);
-  busyWork(f, 'EBUSY');
+  // the run folder is held as well, so the work folder is really still there (a folder that goes with its parent is not reported)
+  busyWork(f, 'EBUSY', Infinity, /^run-/);
   const r = await f.go();
   assert.equal(r.code, 4, r.err);
   assert.ok(r.err.startsWith(first.err.replace(/\n$/, '')), r.err);
-  assert.match(r.err, /; cleanup failed; kept: work-/);
+  assert.match(r.err, /; cleanup failed; kept: work-\S+, run-fixture\n$/);
+  assert.equal(workFoldersOf(f).length, 1, 'the folder named as kept is there');
   assert.ok(r.err.indexOf('cleanup failed') > r.err.indexOf(first.err.trim().split('\n')[0]));
 });
 
@@ -4796,7 +4810,7 @@ test('clean-up 4: a removal that fails with a code outside the list is tried onc
   assert.match(r.err, /could not be removed \(EINVAL\)/);
 });
 
-test('clean-up 5: the setup digest and the runner text do not move (the digest follows the temp folder, so the preview is pinned with the folder and the digest line taken out)', async t => {
+test('clean-up 5: compatibility check of the runner text and the preview text (the setupDigest line is left out because it follows the temp folder; this does not guard the digest calculation)', async t => {
   const f = project(t);
   const dry = await f.go('--dry-run');
   assert.equal(dry.out.match(/runner SHA-256: ([a-f0-9]{64})/)[1], 'a2ba13e37a71dc41aa6e4bd731e7d93eca90e4fc9cffb458ab24783a49052896');
@@ -4826,7 +4840,7 @@ test('clean-up 6: a failed setup still removes its run folder and keeps the veri
   assert.equal(fs.existsSync(path.join(entryDirOf(g), 'run-fixture')), false, 'the run folder is gone');
   assert.equal(storeNamesOf(g).length, 1);
   assert.ok(!s.err.startsWith('cleanup failed'), s.err);
-  assert.match(s.err, /; cleanup failed; kept: work-/);
+  assert.ok(!s.err.includes('cleanup failed'), 'the work folder went with its run folder, so it is not reported as kept: ' + s.err);
 });
 
 test('clean-up 7: a left work folder and another left item (the downloads store) are both named in the notice of a recorded setup', async t => {
@@ -4845,4 +4859,100 @@ test('clean-up 7: a left work folder and another left item (the downloads store)
   assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
   assert.match(r.err, /the folder \S*work-\S* could not be removed \(EBUSY\)/);
   assert.match(r.err, /also left behind \(can be deleted\): \S*downloads-[0-9a-f]{16}/);
+});
+
+test('clean-up 8: a store that becomes a link between two removal tries is not removed on the retry and is reported as left', async t => {
+  const f = project(t);
+  useWheels(f, { alpha: null, beta: null });
+  await f.approve();
+  const { swap, outsideNow } = swapStore(f);
+  const before = outsideNow();
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true });
+  let tries = 0;
+  f.deps.removeTree = dir => {
+    if (path.basename(dir).startsWith('downloads-')) {
+      tries++;
+      if (tries === 1) { swap(); throw Object.assign(new Error('held'), { code: 'EBUSY' }); }
+    }
+    return real(dir);
+  };
+  const clock = f.deps.setTimer;
+  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  let r;
+  try { r = await f.go(); } catch (e) { return t.skip('links cannot be made here: ' + e.code); }
+  assert.equal(r.code, 0, r.err);
+  assert.equal(tries, 1, 'the retry did not reach the link');
+  assert.deepEqual(outsideNow(), before, 'nothing outside was removed');
+  assert.equal(fs.lstatSync(storeDirOf(f)).isSymbolicLink(), true);
+  assert.match(r.err, /left behind \(can be deleted\): \S*downloads-[0-9a-f]{16}/);
+});
+
+test('clean-up 9: a setup record that changes while the work folder is waited for stops the setup; nothing is overwritten', async t => {
+  const f = project(t);
+  await f.approve();
+  const record = path.join(f.models, 'python-tier.json');
+  const other = JSON.stringify({ schema: 'creative-tech-triage-python-tier/1', entries: { 'other.entry': { status: 'x' } } });
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true });
+  let tries = 0;
+  f.deps.removeTree = dir => {
+    if (WORK_RE.test(path.basename(dir)) && tries++ === 0) { fs.writeFileSync(record, other); throw Object.assign(new Error('held'), { code: 'EBUSY' }); }
+    return real(dir);
+  };
+  const clock = f.deps.setTimer;
+  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /^setup record changed while building/);
+  assert.equal(fs.readFileSync(record, 'utf8'), other, 'the changed record was not overwritten');
+});
+
+test('clean-up 10: a verification failure (exit 3) whose clean-up probe throws keeps code 3 and the original message first', async t => {
+  const f = sdistProject(t);
+  await f.approve();
+  let armed = false;
+  f.deps.listArchive = async archive => {
+    try { fs.chmodSync(archive, 0o644); } catch {}
+    fs.appendFileSync(archive, 'tampered');
+    armed = true;
+    return { members: f.members };
+  };
+  const lstat = f.deps.lstat;
+  f.deps.lstat = file => {
+    if (armed && WORK_RE.test(path.basename(file))) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return lstat(file);
+  };
+  const r = await f.go();
+  assert.equal(r.code, 3, r.err);
+  assert.match(r.err, /^verification failed for mesh-1\.0\.tar\.gz/);
+  assert.match(r.err, /; cleanup failed; kept: work-/);
+  assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false, 'the later steps still ran: the lock is gone');
+});
+
+const holdLock = f => {
+  const lockPath = path.join(f.models, '.python', 'lock'), unlink = f.deps.unlink;
+  f.deps.unlink = file => { if (file === lockPath) throw Object.assign(new Error('held'), { code: 'EPERM' }); return unlink(file); };
+};
+
+test('clean-up 11: a recorded setup whose lock cannot be removed is code 4, says the setup was recorded, and still names a left work folder', async t => {
+  const f = project(t);
+  await f.approve();
+  busyWork(f, 'EBUSY');
+  holdLock(f);
+  const r = await f.go();
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /^the setup was recorded, but the lock file \S*lock could not be removed and is left; /);
+  assert.match(r.err, /the folder \S*work-\S* could not be removed \(EBUSY\), holds only build left-overs and may be deleted/);
+  assert.equal(readJson(path.join(f.models, 'python-tier.json')).entries[f.entry.id].wheel.sha256, sha('fake wheel'));
+});
+
+test('clean-up 12: a run whose lock cannot be removed is code 4 and says the mesh was written', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  holdLock(f);
+  const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /^the mesh was written, but the lock file \S*lock could not be removed and is left; /);
+  assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')));
 });
