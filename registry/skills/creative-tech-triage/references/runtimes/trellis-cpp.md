@@ -45,7 +45,7 @@ The entry lists all four in `makers`, each with its own licence in `licences`. T
 
 How BiRefNet's maker was established: its README at the pinned revision names Peng Zheng as first author of the paper (arXiv 2401.03407, "Bilateral Reference for High-Resolution Dichotomous Image Segmentation", CAAI AIR 2024) and links the code at `github.com/ZhengPeng7/BiRefNet`. The Hugging Face account and the GitHub owner are the same handle, `ZhengPeng7`. That is a handle match, not a verified legal name.
 
-No pickle file is pinned. The timm repository also holds a `pytorch_model.bin`, which is a pickle; it is never fetched. The upstream Meta DINOv3 repository is gated, and the timm copy is not. Microsoft's own pipeline uses RMBG-2.0 for the cut-out. That model is gated, under a non-MIT licence, and ships a pickle, so the runtime uses BiRefNet instead.
+No pickle file is pinned. The timm repository also holds a `pytorch_model.bin`, which is a pickle; it is never fetched. The upstream Meta DINOv3 repository is gated, and the timm copy is not. Microsoft's own pipeline uses RMBG-2.0 for the cut-out. Its repository is gated, its licence is non-commercial (CC BY-NC 4.0), and it ships a pickle file, so the runtime uses BiRefNet instead.
 
 The DINOv3 License was read at the pinned revision (`LICENSE.md`, 7503 bytes, last updated August 19, 2025).
 - Section 1a grants a "non-exclusive, worldwide, non-transferable and royalty-free limited license" to use the materials.

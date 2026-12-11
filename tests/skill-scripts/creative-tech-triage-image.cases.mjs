@@ -134,6 +134,10 @@ test('shipped image stack: an image edit is not covered by option C or D, and th
 // A plan step id, a decision id or a plan or ADR number; SHA-256 and GPL-3.0 are not step ids.
 const STEP_ID = /\b(?!SHA-)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
 const NEED_ID = /(?<![\w/.-])(?:image-edit)(?![\w/.-])/;
+// The lookup prints the background-removal line first and the upscaling line second. The version-floor cases below look at the
+// upscaling line only: below ComfyUI 0.48.0 the background-removal line carries its own update step.
+const lineOf = (out, title) => out.split('\n').find(l => l.startsWith(`${title}:`)) ?? '';
+const upscalingOf = out => out.split('\n').filter(l => /^(Upscaling|No upscaler)/.test(l)).join('\n');
 
 test('shipped image stack: no printed card, note or ask-user field names a plan step or a raw need id, on every machine class', async t => {
   for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
@@ -608,7 +612,7 @@ test('the helper lookup keeps BiRefNet and requires ComfyUI or consent to show i
   assert.match(found, /Step: update ComfyUI \(found version 0\.46\.0\) to also offer Kandinsky ImageSR 2\.0 INT8 ConvRot \(requires Comfy Kitchen version 0\.2\.42 or newer, ComfyUI version 0\.47\.0 or newer\)/);
   sheet.comfyui.version = '0.47.0';
   const meetsAll = await check(['--sheet', writeJson(dir, 'with-comfy-047.json', sheet)], /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
-  assert.doesNotMatch(meetsAll, /stable-diffusion\.cpp|Install the current ComfyUI|update ComfyUI/);
+  assert.doesNotMatch(upscalingOf(meetsAll), /stable-diffusion\.cpp|Install the current ComfyUI|update ComfyUI/);
   assert.doesNotMatch(found, /stable-diffusion\.cpp/);
   assert.doesNotMatch(found, /Install the current ComfyUI/);
   sheet.comfyui.version = '0.27.0';
@@ -701,7 +705,7 @@ test('the ComfyUI helper picks first, and unsupported Metal is explained while R
     const known = await triage.runCli(['helpers', stackFile, '--sheet', writeJson(dir, fixture + '-047.json', sheet)], deps);
     assert.equal(known.code, 0, known.err);
     assert.match(known.out, expected);
-    assert.doesNotMatch(known.out, /update ComfyUI/);
+    assert.doesNotMatch(upscalingOf(known.out), /update ComfyUI/);
     assert.equal(result.code, 0, result.err);
     assert.match(result.out, expected);
     assert.doesNotMatch(result.out, STEP_ID);
@@ -807,7 +811,7 @@ test('apple silicon with found ComfyUI 0.46.0 offers SeedVR2 without a CUDA-only
   assert.equal(result.code, 0, result.err);
   assert.match(result.out, /Upscaling: SeedVR2 3B FP16 with ComfyUI/);
   assert.doesNotMatch(result.out, /Kandinsky/);
-  assert.doesNotMatch(result.out, /update ComfyUI/);
+  assert.doesNotMatch(upscalingOf(result.out), /update ComfyUI/);
   assert.doesNotMatch(result.out, /stable-diffusion\.cpp/);
 });
 
@@ -821,7 +825,8 @@ test('helper lane detects ComfyUI when recorded only in sheet.tools (with or wit
     sheet.tools.push({ name: 'comfyui', status: 'present', version: '0.47.0' });
     const out = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes).join('\n');
     assert.match(out, /Upscaling: SeedVR2 3B INT8 ConvRot, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
-    assert.doesNotMatch(out, /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+    assert.doesNotMatch(upscalingOf(out), /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+    assert.doesNotMatch(out, /Install the current ComfyUI release|stable-diffusion\.cpp/);
   }
 
   const unreadable = readJson(sheetPath('nvidia-8'));
@@ -1069,7 +1074,7 @@ test('the shipped image stack offers Kandinsky ImageSR on ComfyUI 0.47.0 or newe
   const found = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'offered-found.json', sheet)], deps);
   assert.equal(found.code, 0, found.err);
   assert.match(found.out, /Upscaling: SeedVR2 7B FP8, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
-  assert.doesNotMatch(found.out, /update ComfyUI/);
+  assert.doesNotMatch(upscalingOf(found.out), /update ComfyUI/);
   assert.equal(helper.caution, KANDINSKY_CAUTION);
   assert.match(found.out, /Caution for Kandinsky ImageSR 2\.0 INT8 ConvRot: it invents detail it cannot know \(in the pilot a small face came back as a different face\), so use it to make pictures look sharp, not to recover what was really there; photos were not tested\. It runs only through the maker's custom node, and its install runs pip in ComfyUI's Python, which can change packages other nodes use; the Skill does not run that install \(see the helper card\)\. See the helper card for use\./);
   assert.ok(found.out.includes("runs only through the maker's custom node"));
@@ -1135,4 +1140,341 @@ test('the shipped image stack does not offer Kandinsky ImageSR below its 12 GB f
   twelve.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
   const res12 = await triage.runCli(['helpers', IMAGE, '--sheet', writeJson(dir, 'floor-nvidia-12.json', twelve)], deps);
   assert.match(res12.out, /Upscaling:[^\n]*Kandinsky ImageSR 2\.0 INT8 ConvRot/);
+});
+
+// ------------------------------------------------------------------------------------------------ BiRefNet v2 and v1 in the ComfyUI lane (Plan 053)
+
+const BIR_V2 = 'image.helper.birefnet-v2-dis5k';
+const BIR_LITE = 'image.helper.birefnet-v2-lite-dis5k';
+const BIR_HRSOD = 'image.helper.birefnet-v2-hrsod';
+const BIR_COD = 'image.helper.birefnet-v2-cod';
+const BIR_V1 = 'image.helper.birefnet-v1';
+const DINOV3 = 'DINOv3 License';
+const DINOV3_URL = 'https://ai.meta.com/resources/models-and-libraries/dinov3-license/';
+const BIR_READY = 'Background removal: BiRefNet v2 general (dis5k) with ComfyUI (fit heuristic, unverified); BiRefNet v1 for everyday cut-outs and soft edges such as hair. For large photos use the HRSOD file at resolution 2048 or more, for camouflaged subjects the COD file.';
+const LAMEBG = 'Background removal: BiRefNet. See the helper card for use.';
+
+function birSheet(dir, name, { fixture = 'nvidia-8', comfy = { status: 'found', via: 'folder', version: '0.48.0' }, vramGiB } = {}) {
+  const sheet = readJson(sheetPath(fixture));
+  sheet.comfyui = comfy;
+  if (vramGiB !== undefined) sheet.gpus[0].vramGiB = vramGiB;
+  return writeJson(dir, `${name}.json`, sheet);
+}
+
+// A sheet with a card too small for the sheet validator (1.6 GiB) is handed straight to the renderer.
+function birRender(vramGiB, comfyVersion, record = null) {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: comfyVersion };
+  sheet.gpus[0].vramGiB = vramGiB;
+  return triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes, record).find(l => l.startsWith('Background removal:'));
+}
+
+function birProject(dir, accepted, name = 'proj') {
+  writeJson(dir, `${name}/media/project.json`, { triage: { image: { pick: 'A', answeredBy: 'user', ...(accepted === undefined ? {} : { licenceAccepted: accepted }) } } });
+  return name;
+}
+
+async function birLookup(deps, sheetFile, extra = [], stack = IMAGE) {
+  const res = await triage.runCli(['helpers', stack, '--sheet', sheetFile, ...extra], deps);
+  assert.equal(res.code, 0, res.err);
+  return res.out;
+}
+
+const birHelper = (stack, id) => stack.helpers.find(h => h.id === id);
+const fixtureBg = (extra = {}) => ({
+  task: 'background-removal', label: 'Fixture background remover', lane: 'comfyui', minComfyui: '>=0.48.0', minComfyuiReason: 'fixture floor',
+  status: 'candidate', source: 'fixture/bg', revision: 'a'.repeat(40), readOn: '2026-12-11',
+  files: [{ path: 'background_removal/f.safetensors', bytes: 600000000, sha256: 'b'.repeat(64) }], ...extra,
+});
+
+test('BiRefNet: validation accepts a ComfyUI background-removal helper and still refuses other lanes', () => {
+  const stack = readJson(IMAGE);
+  stack.helpers = [fixtureBg()];
+  assert.deepEqual(lib.validateStack(stack), []);
+  stack.helpers = [fixtureBg({ lane: 'stable-diffusion-cpp', minComfyui: undefined, minComfyuiReason: undefined })];
+  assert.match(lib.validateStack(stack).join(), /Fixture background remover: invalid lane/);
+  stack.helpers = [fixtureBg({ lane: 'vulkan' })];
+  assert.match(lib.validateStack(stack).join(), /invalid lane/);
+  stack.helpers = [{ ...fixtureBg(), task: 'upscaling', lane: 'stable-diffusion-cpp', minComfyui: undefined, minComfyuiReason: undefined }];
+  assert.deepEqual(lib.validateStack(stack), []);
+});
+
+test('BiRefNet: the helper licence, id and workflow objects are validated', () => {
+  const licence = { name: DINOV3, url: DINOV3_URL, commercial: 'yes', condition: 'fixture condition', forbids: 'fixture uses', needsAcceptance: true };
+  const workflow = {
+    repo: 'Comfy-Org/workflow_templates', revision: 'c'.repeat(40), templates: ['templates/x.json'], sha256: 'd'.repeat(64), licence: 'MIT',
+    customNodes: [], source: 'https://docs.comfy.org/tutorials/utility/x', readOn: '2026-12-11',
+  };
+  const errors = helper => { const s = readJson(IMAGE); s.helpers = Array.isArray(helper) ? helper : [helper]; return lib.validateStack(s).join(); };
+  assert.equal(errors(fixtureBg({ id: 'image.helper.fixture', licence, workflow })), '');
+  assert.match(errors(fixtureBg({ licence })), /needsAcceptance needs a safe id/);
+  assert.match(errors(fixtureBg({ id: 'image.helper.fixture', licence: { ...licence, needsAcceptance: 'yes' } })), /needsAcceptance must be true/);
+  assert.match(errors(fixtureBg({ id: 'image.helper.fixture', licence: { ...licence, forbids: undefined } })), /needs a forbids text/);
+  assert.match(errors(fixtureBg({ id: 'bad id/x' })), /id must be a safe id/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.same' }), fixtureBg({ id: 'image.helper.same', label: 'Other' })]), /id image\.helper\.same is used twice/);
+  for (const [bad, pattern] of [
+    [{ name: '' }, /licence needs a name/], [{ commercial: 'maybe' }, /commercial must be yes, no, conditional or unclear/],
+    [{ url: 'http://x.example/l' }, /licence needs an https url/], [{ condition: '' }, /licence needs a condition/],
+  ]) assert.match(errors(fixtureBg({ id: 'image.helper.fixture', licence: { ...licence, ...bad } })), pattern);
+  for (const [bad, pattern] of [
+    [{ revision: 'main' }, /workflow/], [{ templates: [] }, /workflow/], [{ templates: ['templates/x.txt'] }, /workflow/],
+    [{ customNodes: [{ name: 'n' }] }, /workflow/], [{ sha256: 'zz' }, /workflow/], [{ licence: '' }, /workflow/],
+    [{ source: 'http://docs.example/x' }, /workflow/], [{ readOn: '2026-13-40' }, /workflow/], [{ repo: 'not a repo' }, /workflow/],
+  ]) assert.match(errors(fixtureBg({ id: 'image.helper.fixture', workflow: { ...workflow, ...bad } })), pattern, JSON.stringify(bad));
+  // The workflow object is for ComfyUI background-removal helpers only.
+  assert.match(errors({ ...fixtureBg({ workflow }), task: 'upscaling' }), /workflow/);
+});
+
+test('BiRefNet: the shipped stack lists the five candidates, in order, pinned to the owners\' listings', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  const bg = stack.helpers.filter(h => h.task === 'background-removal');
+  assert.equal(bg[0].label, 'BiRefNet');
+  assert.equal(bg[0].lane, undefined, 'the laneless BiRefNet stays first and unchanged');
+  assert.equal(bg[0].source, 'ZhengPeng7/BiRefNet');
+  assert.deepEqual(bg.slice(1).map(h => h.id), [BIR_V2, BIR_LITE, BIR_HRSOD, BIR_COD, BIR_V1]);
+  assert.deepEqual(bg.slice(1).map(h => h.label), [
+    'BiRefNet v2 general (dis5k)', 'BiRefNet v2 light (lite_dis5k)', 'BiRefNet v2 large photos (hrsod)', 'BiRefNet v2 camouflaged subjects (cod)', 'BiRefNet v1',
+  ]);
+  const V2_REV = 'cdde562a53680d340ea4ce19dd645c9b4d5079ea';
+  const files = {
+    [BIR_V2]: ['background_removal/birefnet_v2_dis5k_bf16.safetensors', 624812706, '173c6334faa6e6622a08fbc7ecc69187ccf797323006be9cd51aae31d85a18e1'],
+    [BIR_LITE]: ['background_removal/birefnet_v2_lite_dis5k_bf16.safetensors', 70840762, 'a48ac78f2032585406560961102e9a217d424c80649ebc737a42d5c09dbc212a'],
+    [BIR_HRSOD]: ['background_removal/birefnet_v2_hrsod_bf16.safetensors', 624812706, '4381665909516655f8c9c12b0182e044f0f24824a6a2ef0ec70ce34c8c6e0ee0'],
+    [BIR_COD]: ['background_removal/birefnet_v2_cod_bf16.safetensors', 624812706, 'ed154cac39f6b67e54da65934902d79d15c414bdd056cb57e03cae8bbc256842'],
+  };
+  for (const [id, [file, bytes, sha256]] of Object.entries(files)) {
+    const h = birHelper(stack, id);
+    assert.deepEqual([h.source, h.revision, h.lane, h.status, h.minComfyui], ['Comfy-Org/BiRefNet-v2', V2_REV, 'comfyui', 'candidate', '>=0.48.0'], id);
+    assert.equal(h.minComfyuiReason, 'built-in BiRefNet v2 support (DINOv3 backbone) requires ComfyUI version 0.48.0 or newer');
+    assert.deepEqual(h.files, [{ path: file, bytes, sha256 }], id);
+    assert.deepEqual([h.licence.name, h.licence.url, h.licence.commercial, h.licence.needsAcceptance], [DINOV3, DINOV3_URL, 'yes', true], id);
+    assert.match(h.licence.condition, /military or warfare/);
+    assert.match(h.licence.condition, /facebookresearch\/dinov3 LICENSE\.md, last updated August 19, 2025/);
+    assert.deepEqual([h.workflow.repo, h.workflow.revision, h.workflow.templates, h.workflow.sha256, h.workflow.licence, h.workflow.customNodes, h.workflow.source],
+      ['Comfy-Org/workflow_templates', 'd005a1d19176a2eff9cd9d47a9dc954f262ccea9', ['templates/utility_birefnet_v2_remove_background.json'],
+        'c1c7b5b662beacb481a306c15a0d0cbdd7be169b28aa782baef768167aff075e', 'MIT', [], 'https://docs.comfy.org/tutorials/utility/remove-background-birefnet-v2'], id);
+  }
+  const v1 = birHelper(stack, BIR_V1);
+  assert.deepEqual([v1.source, v1.revision, v1.lane, v1.status, v1.minComfyui], ['Comfy-Org/BiRefNet', '884af709e9b795d89dafbf97f29c8d6a2386f5c6', 'comfyui', 'candidate', '>=0.48.0']);
+  assert.equal(v1.minComfyuiReason, "ComfyUI 0.48.0 matches BiRefNet's training normalization and resolution");
+  assert.deepEqual(v1.files, [{ path: 'background_removal/birefnet.safetensors', bytes: 444473596, sha256: '9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154' }]);
+  assert.deepEqual([v1.licence.name, v1.licence.commercial, v1.licence.needsAcceptance], ['MIT', 'yes', undefined], 'v1 is MIT and needs no acceptance');
+  assert.deepEqual([v1.workflow.revision, v1.workflow.templates, v1.workflow.sha256, v1.workflow.source],
+    ['eabca39e45ea28b45ebba760e0d39aad3433acfb', ['templates/utility_birefnet_remove_background.json'], '6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140', 'https://docs.comfy.org/tutorials/utility/remove-background-birefnet']);
+  assert.equal(stack.helpers.filter(h => h.licence?.needsAcceptance).length, 4, 'only the four v2 helpers need an acceptance');
+  assert.ok(bg[0].licence === undefined, 'the laneless pick never needs an acceptance');
+  for (const h of stack.helpers.filter(h => h.files.some(f => /\.(bin|pt|pth|ckpt|pkl|pickle)$/.test(f.path)))) assert.fail(`${h.label} pins a pickle file`);
+});
+
+test('BiRefNet: fitComfyHelpers filters by task, keeps the first fit per source, and offers nothing without a graphics backend', () => {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-8'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+  const ids = (task, s = sheet) => lib.fitComfyHelpers(stack.helpers, s, task).map(h => h.id ?? h.label);
+  assert.deepEqual(ids('background-removal'), [BIR_V2, BIR_V1], 'four v2 helpers yield one pick (dis5k) and v1 is a second source');
+  const upscalers = ids('upscaling');
+  assert.ok(upscalers.length > 0 && upscalers.every(x => /^(SeedVR2|Kandinsky)/.test(x)), upscalers.join());
+  const small = structuredClone(sheet);
+  small.gpus[0].vramGiB = 1.6;
+  assert.deepEqual(ids('background-removal', small), [BIR_LITE, BIR_V1], 'lite when dis5k (1.73 GiB) does not fit');
+  small.gpus[0].vramGiB = 1.2;
+  assert.deepEqual(ids('background-removal', small), [BIR_LITE], 'v1 needs 1.52 GiB');
+  small.gpus[0].vramGiB = 1.0;
+  assert.deepEqual(ids('background-removal', small), []);
+  const cpu = readJson(sheetPath('cpu-only-16'));
+  cpu.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+  assert.deepEqual(ids('background-removal', cpu), [], 'no graphics backend: no ComfyUI helper, even for a small model');
+  const lowDisk = structuredClone(sheet);
+  lowDisk.freeDiskGiB = 0.45;
+  assert.deepEqual(ids('background-removal', lowDisk), [BIR_LITE], 'disk is 1.2 times the bytes');
+});
+
+test('BiRefNet: a background-removal helper never appears in the Upscaling line and an upscaler never in the background line', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const out = await birLookup(deps, birSheet(dir, 'ready', { fixture: 'nvidia-12' }), ['--project', birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }])]);
+  const background = lineOf(out, 'Background removal');
+  const upscaling = lineOf(out, 'Upscaling');
+  assert.match(background, /BiRefNet v2 general/);
+  assert.doesNotMatch(background, /SeedVR2|Kandinsky/);
+  assert.match(upscaling, /SeedVR2/);
+  assert.doesNotMatch(upscaling, /BiRefNet/);
+});
+
+test('BiRefNet: the lookup with an accepted DINOv3 licence names v2 as ready, with the fixed wording', async t => {
+  const dir = useDir(t);
+  const { deps, calls } = makeDeps(dir);
+  const project = birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }]);
+  for (const version of ['0.48.0', '0.100.0']) {
+    const out = await birLookup(deps, birSheet(dir, `ready-${version}`, { comfy: { status: 'found', via: 'folder', version } }), ['--project', project]);
+    const line = lineOf(out, 'Background removal');
+    assert.ok(line.startsWith(BIR_READY), line);
+    assert.ok(line.includes(`Licence: ${DINOV3} (${DINOV3_URL}), accepted 2026-12-11.`), line);
+    assert.ok(line.endsWith('See the helper card for use.'), line);
+    assert.doesNotMatch(out, /update ComfyUI/);
+    assert.doesNotMatch(out, STEP_ID);
+    assert.doesNotMatch(out, /RMBG|Real-ESRGAN/);
+  }
+  assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+});
+
+test('BiRefNet: without a matching acceptance v2 is named but not as ready, the DINOv3 licence is shown first, and v1 is offered meanwhile', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheetFile = birSheet(dir, 'ready');
+  const okAcceptance = { entry: BIR_V2, licence: DINOV3, on: '2026-12-11' };
+  const cases = {
+    'no --project': [],
+    'a project folder with no record': ['--project', 'empty'],
+    'a record without any acceptance': ['--project', birProject(dir, undefined, 'bare')],
+    'an empty acceptance list': ['--project', birProject(dir, [], 'emptylist')],
+    'a wrong licence name': ['--project', birProject(dir, [{ ...okAcceptance, licence: 'MIT' }], 'wrongname')],
+    'a wrong helper id': ['--project', birProject(dir, [{ ...okAcceptance, entry: BIR_LITE }], 'wrongid')],
+    'an invalid date': ['--project', birProject(dir, [{ ...okAcceptance, on: '2026-13-40' }], 'baddate')],
+    'a missing date': ['--project', birProject(dir, [{ entry: BIR_V2, licence: DINOV3 }], 'nodate')],
+    'a record that is not a list': ['--project', birProject(dir, { entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }, 'notlist')],
+  };
+  fs.mkdirSync(path.join(dir, 'empty'));
+  for (const [name, extra] of Object.entries(cases)) {
+    const out = await birLookup(deps, sheetFile, extra);
+    const line = lineOf(out, 'Background removal');
+    assert.match(line, /^Background removal: BiRefNet v1 with ComfyUI \(fit heuristic, unverified\), for everyday cut-outs and soft edges such as hair\./, name);
+    assert.doesNotMatch(line, /Background removal: BiRefNet v2 general \(dis5k\) with ComfyUI/, name);
+    assert.match(line, /BiRefNet v2 general \(dis5k\) is not ready to use/, name);
+    assert.ok(line.indexOf(DINOV3_URL) !== -1 && line.indexOf(DINOV3_URL) < line.indexOf('military'), `${name}: the link comes first`);
+    for (const word of ['military or warfare', 'nuclear', 'espionage', 'guns or illegal weapons', 'ITAR', 'sanctioned']) assert.ok(line.includes(word), `${name}: ${word}`);
+    assert.match(line, /record the acceptance only on the user's own yes/, name);
+    assert.doesNotMatch(line, /HRSOD|COD file/, name);
+    assert.doesNotMatch(line, /accepted 20/, name);
+  }
+});
+
+test('BiRefNet: an acceptance for the helper that is picked makes it ready; the lite pick needs its own', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const forV2 = birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }], 'forv2');
+  const forLite = birProject(dir, [{ entry: BIR_LITE, licence: DINOV3, on: '2026-12-11' }], 'forlite');
+  const roomy = birSheet(dir, 'roomy');
+  const record = (...accepted) => ({ pick: 'A', answeredBy: 'user', licenceAccepted: accepted });
+  assert.match(lineOf(await birLookup(deps, roomy, ['--project', forV2]), 'Background removal'), /^Background removal: BiRefNet v2 general \(dis5k\) with ComfyUI/);
+  assert.match(lineOf(await birLookup(deps, roomy, ['--project', forLite]), 'Background removal'), /BiRefNet v2 general \(dis5k\) is not ready to use/);
+  const lite = birRender(1.6, '0.48.0', record({ entry: BIR_LITE, licence: DINOV3, on: '2026-12-11' }));
+  assert.match(lite, /^Background removal: BiRefNet v2 light \(lite_dis5k\) with ComfyUI \(fit heuristic, unverified\), about twice as fast, per the ComfyUI docs; BiRefNet v1 for everyday cut-outs and soft edges such as hair\./);
+  assert.doesNotMatch(lite, /HRSOD|COD file|general \(dis5k\)/);
+  assert.match(birRender(1.6, '0.48.0', record({ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' })), /BiRefNet v2 light \(lite_dis5k\) is not ready to use/);
+});
+
+test('BiRefNet: v1 and the laneless pick never need an acceptance', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const withNone = lineOf(await birLookup(deps, birSheet(dir, 'a')), 'Background removal');
+  assert.match(withNone, /^Background removal: BiRefNet v1 with ComfyUI \(fit heuristic, unverified\)/);
+  const stack = readJson(IMAGE);
+  assert.equal(birHelper(stack, BIR_V1).licence.needsAcceptance, undefined);
+  assert.equal(stack.helpers.find(h => h.label === 'BiRefNet' && !h.lane).licence, undefined);
+  const noSheet = await triage.runCli(['helpers', IMAGE, '--project', birProject(dir, [])], deps);
+  assert.equal(noSheet.code, 0, noSheet.err);
+  assert.equal(lineOf(noSheet.out, 'Background removal'), LAMEBG);
+});
+
+test('BiRefNet: below ComfyUI 0.48.0, or with an unreadable version, the lookup prints the update step with each reason', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const below = lineOf(await birLookup(deps, birSheet(dir, 'b047', { comfy: { status: 'found', via: 'folder', version: '0.47.0' } })), 'Background removal');
+  assert.match(below, /^Background removal: BiRefNet v2 general \(dis5k\), BiRefNet v1 with ComfyUI \(fit heuristic, unverified\)\. Step: update ComfyUI \(found version 0\.47\.0\): BiRefNet v2 general \(dis5k\) \(built-in BiRefNet v2 support \(DINOv3 backbone\) requires ComfyUI version 0\.48\.0 or newer\); BiRefNet v1 \(ComfyUI 0\.48\.0 matches BiRefNet's training normalization and resolution\)\./);
+  assert.match(below, /DINOv3 License/, 'a named v2 pick carries the acceptance text');
+  assert.doesNotMatch(below, /is ready|accepted 20/);
+  const unreadable = lineOf(await birLookup(deps, birSheet(dir, 'bnull', { comfy: { status: 'found', via: 'desktop app', version: null } })), 'Background removal');
+  assert.match(unreadable, /Step: update ComfyUI \(installed version could not be read\): BiRefNet v2 general \(dis5k\) \(built-in BiRefNet v2 support/);
+  const small = birRender(1.6, '0.30.0');
+  assert.match(small, /BiRefNet v2 light \(lite_dis5k\), BiRefNet v1 with ComfyUI.*Step: update ComfyUI \(found version 0\.30\.0\): BiRefNet v2 light \(lite_dis5k\) \(/);
+  const withInstall = lineOf(await birLookup(deps, birSheet(dir, 'binst', { comfy: { status: 'found', via: 'folder', version: '0.47.0' } }), ['--allow-comfyui-install']), 'Background removal');
+  assert.doesNotMatch(withInstall, /Install the current ComfyUI/);
+  assert.match(withInstall, /Step: update ComfyUI \(found version 0\.47\.0\)/);
+});
+
+test('BiRefNet: ComfyUI not found names the install step only with consent, and without consent the line is the plain BiRefNet pick', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const notFound = birSheet(dir, 'nf', { comfy: { status: 'not found', via: null, version: null } });
+  assert.equal(lineOf(await birLookup(deps, notFound), 'Background removal'), LAMEBG);
+  const consent = lineOf(await birLookup(deps, notFound, ['--allow-comfyui-install']), 'Background removal');
+  assert.match(consent, /^Background removal: BiRefNet v1 with ComfyUI \(fit heuristic, unverified\), for everyday cut-outs and soft edges such as hair\. Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\./);
+  assert.match(consent, /BiRefNet v2 general \(dis5k\) is not ready to use/);
+  const accepted = lineOf(await birLookup(deps, notFound, ['--allow-comfyui-install', '--project', birProject(dir, [{ entry: BIR_V2, licence: DINOV3, on: '2026-12-11' }])]), 'Background removal');
+  assert.ok(accepted.startsWith(BIR_READY.replace(/\.$/, '')), accepted);
+  assert.ok(accepted.includes('Install the current ComfyUI release from Comfy-Org/ComfyUI (GPL-3.0).'), accepted);
+  const noSheet = await triage.runCli(['helpers', IMAGE, '--allow-comfyui-install'], deps);
+  assert.equal(lineOf(noSheet.out, 'Background removal'), LAMEBG);
+});
+
+test('BiRefNet: with no graphics backend the background line stays the plain BiRefNet pick, on a found ComfyUI too', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const cpu = birSheet(dir, 'cpu', { fixture: 'cpu-only-16' });
+  assert.equal(lineOf(await birLookup(deps, cpu), 'Background removal'), LAMEBG);
+  assert.equal(lineOf(await birLookup(deps, cpu, ['--allow-comfyui-install']), 'Background removal'), LAMEBG);
+});
+
+test('BiRefNet: the project folder of the lookup must stay inside the current folder', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheetFile = birSheet(dir, 'ready');
+  const outside = await triage.runCli(['helpers', IMAGE, '--sheet', sheetFile, '--project', '..'], deps);
+  assert.equal(outside.code, 2);
+  assert.match(outside.err, /project folder must be inside the current folder/);
+  assert.equal(outside.out, '');
+});
+
+test('BiRefNet: the generated image page lists the new helpers with lane, floor, licence and template, and says nothing only about upscaling', () => {
+  const page = triage.renderStackPage(readJson(IMAGE));
+  assert.match(page, /BiRefNet v2 general \(dis5k\)[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.48\.0 or newer\. Licence: DINOv3 License, commercial use yes[^\n]*Needs the user's recorded acceptance/);
+  assert.match(page, /BiRefNet v1[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.48\.0 or newer\. Licence: MIT, commercial use yes/);
+  assert.doesNotMatch(page.split('\n').find(l => l.startsWith('- **BiRefNet v1**')), /acceptance/);
+  assert.match(page, /utility_birefnet_v2_remove_background\.json/);
+  assert.match(page, /ComfyUI picks \(upscaling and background removal\)/);
+  assert.match(page, /## Image helpers\n\nBackground removal: BiRefNet\. See the helper card for use\./);
+  assert.doesNotMatch(page, /ComfyUI upscaling picks/);
+});
+
+test('BiRefNet: the cards say what the lookup does, the acceptance step and the reworded RMBG-2.0 reasons', () => {
+  const read = rel => fs.readFileSync(path.join(path.dirname(IMAGE), '..', rel), 'utf8').replace(/\r\n/g, '\n');
+  const helpers = read('helpers.md');
+  for (const text of ['Remove Background: BiRefNet v2', 'Remove Background: BiRefNet`', DINOV3, DINOV3_URL, 'd005a1d19176a2eff9cd9d47a9dc954f262ccea9', 'eabca39e45ea28b45ebba760e0d39aad3433acfb',
+    'c1c7b5b662beacb481a306c15a0d0cbdd7be169b28aa782baef768167aff075e', '6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140', '--project',
+    'only on the user\'s own answer', 'a timeout or no answer records nothing', 'about twice as fast', 'No run happened', 'still points to v1 for general use and matting']) {
+    assert.ok(helpers.includes(text), `helpers.md: ${text}`);
+  }
+  assert.ok(read('asking.md').includes('Helper acceptance:'));
+  assert.match(read('asking.md'), /Helper acceptance:[^\n]*only on the user's own answer[^\n]*a timeout or no answer records nothing/);
+  const reason = 'Its repository is gated, its licence is non-commercial (CC BY-NC 4.0), and it ships a pickle file';
+  assert.ok(helpers.includes(reason), 'helpers.md');
+  assert.ok(read('runtimes/trellis-cpp.md').includes(reason), 'trellis-cpp.md');
+  const note = readJson(STACK_3D).entries.find(e => e.id === '3d.a.trellis2').makersNote;
+  assert.ok(note.includes(reason), '3d.json makersNote');
+  for (const text of [helpers, read('runtimes/trellis-cpp.md'), note]) assert.doesNotMatch(text, /non-MIT licence/);
+});
+
+test('BiRefNet: the tested pins hold the five files and the two template commits as candidates, equal to the stack', () => {
+  const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
+  const stack = readJson(IMAGE);
+  for (const id of [BIR_V2, BIR_LITE, BIR_HRSOD, BIR_COD, BIR_V1]) {
+    const h = birHelper(stack, id);
+    const row = pins.find(p => p.kind === 'hf-file' && p.pin.revision === h.revision && p.pin.path === h.files[0].path);
+    assert.ok(row, id);
+    assert.deepEqual([row.pin.bytes, row.pin.sha256, row.status], [h.files[0].bytes, h.files[0].sha256, 'candidate'], id);
+    assert.ok(row.usedBy.some(u => u.path.endsWith('references/stacks/image.json')), id);
+  }
+  const v2row = pins.find(p => p.pin?.path === 'background_removal/birefnet_v2_dis5k_bf16.safetensors');
+  assert.equal(v2row.licence.spdx, 'NOASSERTION');
+  assert.match(v2row.licence.note, /DINOv3/);
+  assert.equal(pins.find(p => p.pin?.path === 'background_removal/birefnet.safetensors').licence.spdx, 'MIT');
+  for (const [commit, template] of [['d005a1d19176a2eff9cd9d47a9dc954f262ccea9', 'c1c7b5b662beacb481a306c15a0d0cbdd7be169b28aa782baef768167aff075e'], ['eabca39e45ea28b45ebba760e0d39aad3433acfb', '6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140']]) {
+    const row = pins.find(p => p.kind === 'git-commit' && p.pin.commit === commit);
+    assert.ok(row, commit);
+    assert.deepEqual([row.status, row.licence.spdx], ['candidate', 'MIT']);
+    assert.ok(row.checked.evidence.join().includes(template), commit);
+  }
 });

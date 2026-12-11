@@ -708,7 +708,9 @@ test('hasComfyui and comfyuiVersion detect ComfyUI from sheet.tools alone across
 
     const helperOut = renderHelperPicks(imageStack.helpers, sheet, false, imageStack.runtimes).join('\n');
     assert.match(helperOut, /Upscaling: SeedVR2 [^,]+, Kandinsky ImageSR 2\.0 INT8 ConvRot with ComfyUI/);
-    assert.doesNotMatch(helperOut, /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+    // Below ComfyUI 0.48.0 the background-removal line carries its own update step; this case is about the upscaling line.
+    assert.doesNotMatch(helperOut.split('\n').filter(l => l.startsWith('Upscaling')).join('\n'), /Install the current ComfyUI release|update ComfyUI|stable-diffusion\.cpp/);
+    assert.doesNotMatch(helperOut, /Install the current ComfyUI release|stable-diffusion\.cpp/);
   }
 });
 
