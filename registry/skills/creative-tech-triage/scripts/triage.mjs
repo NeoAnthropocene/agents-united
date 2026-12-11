@@ -19,7 +19,7 @@ import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, 
 import {
   BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice,
+  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readRecord,
 } from './lib.mjs';
 export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
@@ -701,21 +701,75 @@ const helperTasks = { 'background-removal': 'Background removal', upscaling: 'Up
 const helperLaneNames = { comfyui: 'ComfyUI', 'stable-diffusion-cpp': 'stable-diffusion.cpp' };
 const helperBuildNames = { cuda: 'CUDA', vulkan: 'Vulkan', rocm: 'ROCm' };
 
-export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = []) {
+/** The user's own yes to a helper's licence is recorded before it is used: the text the lookup prints for a pick that has none yet. */
+const waitingText = waiting => waiting.map(h => `${h.label} is not ready to use until the user has accepted its ${h.licence.name}: show the user the licence first (${h.licence.url}), which forbids ${h.licence.forbids}; record the acceptance only on the user's own yes, and a timeout or no answer records nothing.`).join(' ');
+
+const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
+
+/**
+ * The background-removal line of the ComfyUI lane. `state.ready` are the picks the found ComfyUI can run (or all of them when the
+ * install step is offered), `state.blocked` the ones below their floor. A pick whose licence needs an acceptance is named as ready only
+ * when the record holds one; otherwise the line says to show the licence and offers the picks that need none.
+ */
+function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record }) {
+  const { hardware, ready, blocked } = state;
+  const accepts = hardware.map(h => ({ h, ...helperAcceptance(h, record) }));
+  const waiting = accepts.filter(a => a.needed && !a.on).map(a => a.h);
+  const accepted = accepts.filter(a => a.needed && a.on && ready.includes(a.h));
+  const usable = ready.filter(h => !waiting.includes(h));
+  const waitingSentence = waiting.length ? ` ${waitingText(waiting)}` : '';
+  const acceptedSentence = [...new Map(accepted.map(a => [`${a.h.licence.name}|${a.on}`, a])).values()]
+    .map(a => ` Licence: ${a.h.licence.name} (${a.h.licence.url}), accepted ${a.on}.`).join('');
+  let readyText = '';
+  if (usable.length) {
+    const phrases = usable.map((h, i) => (i === 0
+      ? `${h.label} with ComfyUI (fit heuristic, unverified)${h.pickNote ? `, ${h.pickNote}` : ''}`
+      : `${h.label}${h.pickNote ? ` ${h.pickNote}` : ''}`));
+    // The other files of a picked source that fit as well, named for their cases (large photos, camouflaged subjects).
+    const also = helpers.filter(s => s.alsoNote && s.status === 'candidate' && s.lane === 'comfyui' && s.task === 'background-removal'
+      && usable.some(p => p !== s && p.source === s.source) && !usable.includes(s)
+      && (!comfyFound || meetsVersionFloor(comfyVersion, s.minComfyui)) && fitComfyHelpers([s], sheet, s.task).length === 1);
+    // Each alternate is a helper of its own: one that needs an acceptance is named plainly only when its own acceptance is recorded.
+    const alsoText = s => { const a = helperAcceptance(s, record); return a.needed && !a.on ? `${s.alsoNote} (needs its own ${s.licence.name} acceptance first)` : s.alsoNote; };
+    readyText = `${phrases.join('; ')}.${also.length ? ` ${sentence(also.map(alsoText).join(', '))}` : ''}`;
+  }
+  if (!blocked.length) {
+    const install = comfyFound ? '' : ` ${COMFY_INSTALL_STEP}`;
+    return `${title}: ${readyText}${readyText ? '' : waitingText(waiting)}${install}${readyText ? acceptedSentence + waitingSentence : ''} See the helper card for use.`;
+  }
+  const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
+  const reasons = blocked.map(h => `${h.label} (${h.minComfyuiReason})`).join('; ');
+  const tail = `${acceptedSentence}${waitingSentence} See the helper card for use.`;
+  // Below the floor the user keeps the existing pick that needs no ComfyUI.
+  const plain = helpers.find(h => h.task === 'background-removal' && h.status === 'candidate' && h.lane !== 'comfyui');
+  return ready.length
+    ? `${title}: ${readyText || list(ready.map(h => h.label)) + ' with ComfyUI (fit heuristic, unverified).'} Step: update ComfyUI (${versionState}) to also offer ${reasons}.${tail}`
+    : `${title}: ${list(hardware.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${plain ? ` Until then, use ${plain.label} (the pick without ComfyUI).` : ''}${tail}`;
+}
+
+export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null) {
   const comfyFound = hasComfyui(sheet);
   const comfyVersion = comfyuiVersion(sheet);
-  const hardwareComfyPicks = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet) : [];
-  const readyComfyPicks = comfyFound
-    ? hardwareComfyPicks.filter(h => meetsVersionFloor(comfyVersion, h.minComfyui))
-    : hardwareComfyPicks;
-  const blockedComfyPicks = comfyFound
-    ? hardwareComfyPicks.filter(h => !meetsVersionFloor(comfyVersion, h.minComfyui))
-    : [];
+  // The ComfyUI picks of one task: those that fit, split into the ones this ComfyUI can run and the ones below their floor.
+  const comfyPicks = task => {
+    const hardware = sheet && (comfyFound || allowComfyInstall) ? fitComfyHelpers(helpers, sheet, task) : [];
+    return {
+      hardware,
+      ready: comfyFound ? hardware.filter(h => meetsVersionFloor(comfyVersion, h.minComfyui)) : hardware,
+      blocked: comfyFound ? hardware.filter(h => !meetsVersionFloor(comfyVersion, h.minComfyui)) : [],
+    };
+  };
+  const upscalePicks = comfyPicks('upscaling');
+  const { hardware: hardwareComfyPicks, ready: readyComfyPicks, blocked: blockedComfyPicks } = upscalePicks;
   const stableRuntime = runtimes.find(runtime => runtime.id === 'stable-diffusion-cpp');
   const stablePicks = sheet && !comfyFound && stableRuntime
     ? fitStableDiffusionHelpers(helpers, sheet, stableRuntime) : [];
   const cautions = picks => picks.filter(h => h.caution).map(h => ` Caution for ${h.label}: ${h.caution}.`).join('');
   return Object.entries(helperTasks).map(([task, title]) => {
+    if (task === 'background-removal') {
+      const state = comfyPicks(task);
+      if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record });
+    }
     if (task === 'upscaling' && hardwareComfyPicks.length) {
       if (!comfyFound) {
         return `${title}: ${list(readyComfyPicks.map(h => h.label))} with ComfyUI (fit heuristic, unverified). ${COMFY_INSTALL_STEP}${cautions(readyComfyPicks)} See the helper card for use.`;
@@ -811,13 +865,17 @@ export function renderStackPage(stack) {
     const hasStableCandidates = stack.helpers.some(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate');
     out.push('## Image helpers', '', background, hasComfyCandidates
       ? hasStableCandidates
-        ? 'A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. See the [helper card](../helpers.md) for fit details and smoke commands.'
-        : 'ComfyUI upscaling picks depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
+        ? 'A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. ComfyUI picks (upscaling and background removal) depend on the machine sheet; without ComfyUI the BiRefNet pick above stays. See the [helper card](../helpers.md) for fit details and smoke commands.'
+        : 'ComfyUI picks (upscaling and background removal) depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
       : upscale, '');
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';
       const floor = h.minComfyui ? ` Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.` : '';
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}`);
+      const l = h.licence;
+      const licence = l ? ` Licence: ${l.name}, commercial use ${l.commercial}. ${l.condition}${/[.!?]$/.test(l.condition) ? '' : '.'} [Licence text](${l.url}).${l.needsAcceptance ? ` Needs the user's recorded acceptance (id \`${h.id}\`) before it is used.` : ''}` : '';
+      const w = h.workflow;
+      const workflow = w ? ` Pinned template: [${w.templates[0]}](https://github.com/${w.repo}/blob/${w.revision}/${w.templates[0]}), SHA-256 ${short(w.sha256, 16)}, ${w.licence}, [docs](${w.source}), read ${w.readOn}.` : '';
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}${h.id ? ` Files: ${h.files.map(f => `\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`).join('; ')}.` : ''}`);
     }
     out.push('');
   }
@@ -886,7 +944,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
-  node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install]
+  node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install] [--project <dir>]
   node triage.mjs help
 
 Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
@@ -906,14 +964,22 @@ export async function runCli(argv, deps) {
   if (command === 'page') return runPage(rest, deps);
   if (command === 'balance') return runBalance(rest, deps);
   if (command === 'helpers') {
-    const parsed = parseArgv(rest, { sheet: 'value', 'allow-comfyui-install': 'bool' });
+    const parsed = parseArgv(rest, { sheet: 'value', project: 'value', 'allow-comfyui-install': 'bool' });
     if (parsed.error) return usage(parsed.error);
     if (parsed.positionals.length !== 1) return usage('helpers needs one stack file');
     const loaded = loadStack(deps, path.resolve(deps.cwd(), parsed.positionals[0]));
     if (loaded.error) return fail(loaded.error);
     const specs = parsed.opts.sheet ? loadSheet(deps, path.resolve(deps.cwd(), parsed.opts.sheet)) : {};
     if (specs.error) return fail(specs.error);
-    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes);
+    // The recorded acceptances of helper licences: read with the reader fetch-stack uses. A record that cannot be read holds none.
+    let record = null;
+    if (parsed.opts.project !== undefined) {
+      const project = projectPath(deps, parsed.opts.project);
+      if (project.error) return refuse(project.error);
+      const read = readRecord(deps, project.abs, loaded.stack.modality);
+      record = read.error ? null : read.record;
+    }
+    const picks = renderHelperPicks(loaded.stack.helpers ?? [], specs.sheet, parsed.opts['allow-comfyui-install'], loaded.stack.runtimes, record);
     return { code: 0, out: picks.join('\n') + '\n', err: '' };
   }
   if (command !== 'options') return usage(`unknown command "${cleanLabel(command)}"`);

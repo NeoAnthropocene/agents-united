@@ -19,6 +19,15 @@ import {
 /** A Hugging Face or GitHub repository name: owner/name, one slash. */
 const OWNER_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
+/**
+ * A pinned ComfyUI workflow reference: the repository, a 40-character commit, one or more JSON template paths and no custom nodes.
+ * The video entries and the image helpers share this check.
+ */
+export function workflowPinOk(w) {
+  return isObject(w) && HEX40.test(w.revision ?? '') && Array.isArray(w.customNodes) && w.customNodes.length === 0 && OWNER_NAME.test(String(w.repo ?? ''))
+    && Array.isArray(w.templates) && w.templates.length > 0 && w.templates.every(p => isText(p) && safeRelative(p) && p.endsWith('.json'));
+}
+
 /** The reason a machine without a graphics card or Apple silicon gets (kept free of spaces so it reads in any list). */
 export const TOO_SLOW_REASON = 'too-slow';
 /** O1: option A for such a machine is this one line. */
@@ -266,11 +275,7 @@ function validateComfyVideo(entry, bad) {
   }
   if (offload) {
     validateVideoJobs(entry, bad, { frameRules: true });
-    const w = entry.workflow;
-    if (!HEX40.test(w?.revision ?? '') || !Array.isArray(w?.customNodes) || w.customNodes.length !== 0 || !OWNER_NAME.test(String(w?.repo ?? ''))
-      || !Array.isArray(w?.templates) || w.templates.length === 0 || !w.templates.every(p => isText(p) && safeRelative(p) && p.endsWith('.json'))) {
-      problem('requires a pinned workflow revision and an empty customNodes array');
-    }
+    if (!workflowPinOk(entry.workflow)) problem('requires a pinned workflow revision and an empty customNodes array');
   } else if (entry.status !== 'held' && (!HEX40.test(entry.workflow?.revision ?? '') || !Array.isArray(entry.workflow?.customNodes)
     || entry.workflow.customNodes.some(n => !isText(n?.name) || !isText(n?.owner) || !HEX40.test(n?.revision ?? '') || !isText(n?.licence)))) {
     problem('hold this workflow until it and all required custom node packs are pinned and licensed');

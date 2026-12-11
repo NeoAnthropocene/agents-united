@@ -8408,6 +8408,243 @@
       "status": "candidate"
     },
     {
+      "id": "birefnet-v2-dis5k",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet-v2",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal/birefnet_v2_dis5k_bf16.safetensors",
+      "pin": {
+        "revision": "cdde562a53680d340ea4ce19dd645c9b4d5079ea",
+        "path": "background_removal/birefnet_v2_dis5k_bf16.safetensors",
+        "bytes": 624812706,
+        "sha256": "173c6334faa6e6622a08fbc7ecc69187ccf797323006be9cd51aae31d85a18e1"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "DINOv3 License (no SPDX id): commercial use allowed, with forbidden uses and sanctioned parties; the helper needs a recorded acceptance. The model code is MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "cdde562a53680d340ea4ce19dd645c9b4d5079ea"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/BiRefNet-v2/tree/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal read 2026-12-11 records the size and LFS SHA-256 of birefnet_v2_dis5k_bf16.safetensors; the repository is ungated at that revision and holds no pickle file; the card licence is other (dinov3-license). The DINOv3 License text was read from facebookresearch/dinov3 LICENSE.md (Meta's licence page could not be read by a tool)."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v2-lite-dis5k",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet-v2",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal/birefnet_v2_lite_dis5k_bf16.safetensors",
+      "pin": {
+        "revision": "cdde562a53680d340ea4ce19dd645c9b4d5079ea",
+        "path": "background_removal/birefnet_v2_lite_dis5k_bf16.safetensors",
+        "bytes": 70840762,
+        "sha256": "a48ac78f2032585406560961102e9a217d424c80649ebc737a42d5c09dbc212a"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "DINOv3 License (no SPDX id): commercial use allowed, with forbidden uses and sanctioned parties; the helper needs a recorded acceptance. The model code is MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "cdde562a53680d340ea4ce19dd645c9b4d5079ea"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/BiRefNet-v2/tree/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal read 2026-12-11 records the size and LFS SHA-256 of birefnet_v2_lite_dis5k_bf16.safetensors; the repository is ungated at that revision and holds no pickle file; the card licence is other (dinov3-license). The DINOv3 License text was read from facebookresearch/dinov3 LICENSE.md (Meta's licence page could not be read by a tool)."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v2-hrsod",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet-v2",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal/birefnet_v2_hrsod_bf16.safetensors",
+      "pin": {
+        "revision": "cdde562a53680d340ea4ce19dd645c9b4d5079ea",
+        "path": "background_removal/birefnet_v2_hrsod_bf16.safetensors",
+        "bytes": 624812706,
+        "sha256": "4381665909516655f8c9c12b0182e044f0f24824a6a2ef0ec70ce34c8c6e0ee0"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "DINOv3 License (no SPDX id): commercial use allowed, with forbidden uses and sanctioned parties; the helper needs a recorded acceptance. The model code is MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "cdde562a53680d340ea4ce19dd645c9b4d5079ea"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/BiRefNet-v2/tree/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal read 2026-12-11 records the size and LFS SHA-256 of birefnet_v2_hrsod_bf16.safetensors; the repository is ungated at that revision and holds no pickle file; the card licence is other (dinov3-license). The DINOv3 License text was read from facebookresearch/dinov3 LICENSE.md (Meta's licence page could not be read by a tool)."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v2-cod",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet-v2",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet-v2/blob/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal/birefnet_v2_cod_bf16.safetensors",
+      "pin": {
+        "revision": "cdde562a53680d340ea4ce19dd645c9b4d5079ea",
+        "path": "background_removal/birefnet_v2_cod_bf16.safetensors",
+        "bytes": 624812706,
+        "sha256": "ed154cac39f6b67e54da65934902d79d15c414bdd056cb57e03cae8bbc256842"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "DINOv3 License (no SPDX id): commercial use allowed, with forbidden uses and sanctioned parties; the helper needs a recorded acceptance. The model code is MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "cdde562a53680d340ea4ce19dd645c9b4d5079ea"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/BiRefNet-v2/tree/cdde562a53680d340ea4ce19dd645c9b4d5079ea/background_removal read 2026-12-11 records the size and LFS SHA-256 of birefnet_v2_cod_bf16.safetensors; the repository is ungated at that revision and holds no pickle file; the card licence is other (dinov3-license). The DINOv3 License text was read from facebookresearch/dinov3 LICENSE.md (Meta's licence page could not be read by a tool)."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v1-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154"
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/BiRefNet/tree/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal read 2026-12-11 records the size and LFS SHA-256 of birefnet.safetensors, equal to the ZhengPeng7/BiRefNet model.safetensors pin; the repository is ungated at that revision and holds no pickle file."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v2-comfy-workflow-template",
+      "kind": "git-commit",
+      "name": "Comfy-Org/workflow_templates",
+      "source": "https://github.com/Comfy-Org/workflow_templates/tree/d005a1d19176a2eff9cd9d47a9dc954f262ccea9",
+      "pin": {
+        "commit": "d005a1d19176a2eff9cd9d47a9dc954f262ccea9"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "d005a1d19176a2eff9cd9d47a9dc954f262ccea9"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "templates/utility_birefnet_v2_remove_background.json at this commit: 19854 bytes, SHA-256 c1c7b5b662beacb481a306c15a0d0cbdd7be169b28aa782baef768167aff075e, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/d005a1d19176a2eff9cd9d47a9dc954f262ccea9/LICENSE"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "birefnet-v1-comfy-workflow-template",
+      "kind": "git-commit",
+      "name": "Comfy-Org/workflow_templates",
+      "source": "https://github.com/Comfy-Org/workflow_templates/tree/eabca39e45ea28b45ebba760e0d39aad3433acfb",
+      "pin": {
+        "commit": "eabca39e45ea28b45ebba760e0d39aad3433acfb"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "eabca39e45ea28b45ebba760e0d39aad3433acfb"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team NODE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
       "id": "fastvideo-0-2-1",
       "kind": "pypi",
       "name": "fastvideo",
