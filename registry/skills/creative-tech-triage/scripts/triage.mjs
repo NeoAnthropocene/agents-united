@@ -508,7 +508,22 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   });
   stack = { ...stack, entries: stack.entries.filter(e => !e.alternative && (e.option === 'A' || e.status !== 'held')) };
   const context = { machine, needs, language, use, regionEuUkKr, regionUs };
-  const picked = pickModels({ ...context, stack, recordedEncoderBytes });
+  let picked = pickModels({ ...context, stack, recordedEncoderBytes });
+  // An alternative entry marked offerAlone is offered by itself when no default way covers a need it serves: it joins the default
+  // list behind the entries already there (its own fit is checked like any entry's), and its route is recorded without a question,
+  // because it is the only way option A runs here. Without the mark an alternative is shown only next to a default pick.
+  const alone = new Map();
+  const missing = needs.filter(n => !picked.picks.some(p => p.need === n));
+  const aloneEntries = missing.length
+    ? alternatives.filter(e => e._staticAlt && e.offerAlone === true && e.status !== 'held' && e.tasks.some(t => missing.includes(t))) : [];
+  if (aloneEntries.length) {
+    const withAlone = { ...stack, entries: [...stack.entries, ...aloneEntries] };
+    const again = pickModels({ ...context, stack: withAlone, recordedEncoderBytes });
+    for (const e of aloneEntries) if (again.picks.some(p => p.entry === e.id)) alone.set(e.id, e);
+    if (alone.size) { stack = withAlone; picked = again; }
+    // when none of them is offered either, the card still says why (a region, the memory), after what the default entries said
+    else picked = { ...picked, skipped: [...picked.skipped, ...again.skipped.filter(line => aloneEntries.some(e => line.startsWith(`${e.label}: `)))] };
+  }
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
   const defaultDescription = a.card.description;
@@ -546,6 +561,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   let askUsForAlternative = false;
   for (const label of unique(alternatives.map(e => e.alternative))) {
     const labelEntries = alternatives.filter(e => e.alternative === label);
+    if (labelEntries.some(e => alone.has(e.id))) continue;
     if (labelEntries.some(e => !e._staticAlt)) {
       if (!rtRank) continue;
       const labelNeeds = unique(labelEntries.flatMap(e => e.tasks.filter(t => needs.includes(t))));
@@ -641,6 +657,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     askUs,
     askUser,
     ...(askRoute ? { askRoute, needs: [...needs] } : {}),
+    ...(alone.size ? { routeAlone: [...alone.values()].map(e => ({ route: entryRoute(e), label: e.alternative, entry: e.id })), needs: [...needs] } : {}),
   };
 }
 
@@ -664,6 +681,14 @@ export function renderOptions(result) {
       '```ask-user',
       JSON.stringify(result.askRoute, null, 2),
       '```',
+    );
+  }
+  if (result.routeAlone && (result.askRoute || result.routeAlone.length > 1)) {
+    lines.push('', 'Option A has more than one route choice, and the record holds one route: ask the route question where there is one and do not record the route of an entry offered alone automatically.');
+  } else if (result.routeAlone) {
+    lines.push(
+      '',
+      `Option A runs in only one way here, so there is no route question. After the user picks A, before the licence step, record route: ${result.routeAlone.map(r => `"${r.route}" for ${r.label}`).join(', ')} without asking (fetch-stack and convert-stack refuse an alternative entry the record does not name).${Array.isArray(result.needs) ? ` Keep the asked list and record needs: ${JSON.stringify(result.needs)}.` : ''}`,
     );
   }
   return `${lines.join('\n')}\n`;

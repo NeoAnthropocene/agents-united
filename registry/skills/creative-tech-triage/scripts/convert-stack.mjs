@@ -49,7 +49,7 @@ import {
 } from './fit-3d.mjs';
 export { discoverCudaToolkits };
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
-import { companyUseProblem, fileTarget, targetKey } from './lib.mjs';
+import { companyUseProblem, entryRoute, fileTarget, targetKey } from './lib.mjs';
 import { killTree } from '../../system-specs/scripts/specs.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
@@ -805,8 +805,7 @@ async function runInner(argv, deps, state) {
     if (pick.verdict === 'unknown') return refuse(`${cleanLabel(entry.id)}: memory is unknown`);
     if (!pick.pkg) {
       if (pythonTier) {
-        const fallback = stack.entries.find(e => e.id === entry.python.build.fallback)?.label ?? 'trellis.cpp';
-        return refuse('not offered here: ' + pick.reason + (entry.python.build.fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY);
+        return refuse(pythonUnavailableReason(stack, entry, pick.reason));
       }
       return refuse(pick.reason === 'disk' ? 'free disk is below what the conversion needs at its peak' : `${cleanLabel(entry.id)} does not fit this computer (${pick.reason})`);
     }
@@ -826,6 +825,10 @@ async function runInner(argv, deps, state) {
   const { record, triage } = read;
   if (record.pick !== 'A') return refuse('D20: the recorded pick is not option A');
   if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
+  // an entry that is another way to run option A runs only when the user chose that way (the same check as fetch-stack)
+  if (entry.alternative && record.route !== entryRoute(entry)) {
+    return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+  }
   const licences = entryLicences(entry);
   const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
   for (const name of new Set(licences.map(l => l.licence.name))) {
@@ -840,7 +843,7 @@ async function runInner(argv, deps, state) {
     const useErr = companyUseProblem(entry, record, triage);
     if (useErr) return refuse(useErr);
   }
-  if (pythonTier && !opts['dry-run'] && !approved(record.pythonTierApproved)) return refuse(PYTHON_QUESTION);
+  if (pythonTier && !opts['dry-run'] && !approved(record.pythonTierApproved)) return refuse(pythonQuestion(entry));
   if (!pythonTier && !opts['dry-run'] && !approved(record.conversionApproved)) {
     return refuse("the conversion has its own go-ahead (conversionApproved, answered by the user): the maker's converter runs on this computer in a project-local Python environment");
   }
@@ -1361,6 +1364,9 @@ async function runInner(argv, deps, state) {
 
 const PYTHON_SCHEMA = 'creative-tech-triage-python-tier/1';
 const PYTHON_QUESTION = "May setup.py or CMake code from the pinned source run on this computer with your rights? The built files are recorded, not pinned.";
+// An entry without a build installs only hash-pinned wheels: it has its own go-ahead, which does not mention setup.py or CMake.
+const PYTHON_WHEELS_QUESTION = "May the setup install this model's Python packages on this computer? It installs only wheels whose hashes are pinned and builds nothing: no setup.py, no CMake and no compiler runs.";
+const pythonQuestion = entry => (entry.python.build ? PYTHON_QUESTION : PYTHON_WHEELS_QUESTION);
 
 const runnerImports = `import hashlib, importlib.util, io, json, os, shutil, sys, types
 from pathlib import Path
@@ -1467,6 +1473,39 @@ try:
     result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)
 except AttributeError as error:
     # the maker's flash_extract_geometry prints a failed mesh extraction and returns (None, None); its pipeline then fails on None.astype
+    if "'NoneType' object has no attribute 'astype'" not in str(error):
+        raise
+    raise SystemExit("TripoSG: the mesh extraction failed (the maker's code printed the reason on standard output); no mesh was written")
+vertices, faces = result.samples[0]
+if vertices is None or faces is None or len(faces) == 0:
+    raise SystemExit("TripoSG: the mesh extraction gave no faces; no mesh was written")
+trimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)
+`,
+  // TripoSG without a compile step: the maker's marching-cubes decoder (use_flash_decoder=False, its own public switch) on the processor.
+  // Everything else is the runner above. triposg/inference_utils.py imports diso at the top of the module and diso has no wheel, so only
+  // the import name is registered here: it loads nothing and builds nothing, and its DiffDMC, which only the flash decoder constructs,
+  // stops the run with a clear message.
+  'triposg-mc': runnerImports + `
+class DiffDMC:
+    def __init__(self, *args, **kwargs):
+        raise SystemExit("TripoSG without a compile step: the flash decoder needs diso, which this route does not build")
+diso = types.ModuleType("diso")
+diso.DiffDMC = DiffDMC
+sys.modules["diso"] = diso
+from triposg.pipelines.pipeline_triposg import TripoSGPipeline
+from scripts.image_process import prepare_image
+import numpy as np
+import trimesh
+if device != "cuda": raise SystemExit("TripoSG requires CUDA")
+image = cutout()
+alpha_path = Path(os.environ["TMPDIR"]) / "foreground.png"
+image.save(alpha_path)
+image = prepare_image(str(alpha_path), bg_color=np.array([1.0, 1.0, 1.0]), rmbg_net=None)
+pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True).to("cuda", torch.float16)
+try:
+    result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0, use_flash_decoder=False)
+except AttributeError as error:
+    # the maker's hierarchical_extract_geometry prints a failed mesh extraction and returns (None, None); its pipeline then fails on None.astype
     if "'NoneType' object has no attribute 'astype'" not in str(error):
         raise
     raise SystemExit("TripoSG: the mesh extraction failed (the maker's code printed the reason on standard output); no mesh was written")
@@ -1867,9 +1906,9 @@ function readPythonRecord(deps, file) {
 
 async function pythonMode(ctx) {
   const { deps, machine, entry, pkg, opts, project, modelsDir, record, originals, uvPath, stack, runtime } = ctx;
-  const p = entry.python, b = p.build, source = b.source;
-  const fallback = stack.entries.find(e => e.id === b.fallback)?.label ?? 'trellis.cpp';
-  const unavailable = reason => refuse('not offered here: ' + reason + (b.fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY);
+  const p = entry.python, b = p.build ?? null, source = b?.source;
+  const unavailable = reason => refuse(pythonUnavailableReason(stack, entry, reason));
+  const question = pythonQuestion(entry);
   const modelProblem = scanModelFolders(deps, project, modelsDir, entry, originals);
   if (modelProblem) return refuse(modelProblem);
   const firstFit = machine ? pickEntry3d(machine, runtime, { ...entry, packages: [pkg] }) : null;
@@ -1878,7 +1917,7 @@ async function pythonMode(ctx) {
   if (route.error) return unavailable(route.error);
   const { lockId, toolkit, device, fit } = route;
   const skipped = [...(route.note ? [route.note] : []), ...(route.skipped ?? [])];
-  const reqLock = p.requirements[lockId], buildLock = p.buildRequirements[lockId];
+  const reqLock = p.requirements[lockId], buildLock = p.buildRequirements?.[lockId];
   const tools = await pythonTools(deps, p, uvPath, toolkit, lockId);
   if (tools.error) return unavailable(tools.error);
   const boundToolkit = tools.toolkit;
@@ -1905,7 +1944,7 @@ async function pythonMode(ctx) {
   const runner = PYTHON_RUNNERS[p.runner], runnerHash = sha256Text(runner);
   const root = path.join(modelsDir, '.python'), entryDir = path.join(root, entry.id), lock = path.join(root, 'lock');
   const recordFile = path.join(modelsDir, 'python-tier.json');
-  const requirements = [...reqLock.packages, ...buildLock.packages];
+  const requirements = [...reqLock.packages, ...(buildLock?.packages ?? [])];
   const lockDigest = sha256Text(requirementsText(requirements));
   const storeDir = path.join(entryDir, 'downloads-' + lockDigest.slice(0, 16));
   for (const target of [root, entryDir, lock, recordFile, storeDir]) {
@@ -1916,7 +1955,7 @@ async function pythonMode(ctx) {
   if (previous.error) return refuse(previous.error);
   const saved = Object.hasOwn(previous.entries, entry.id) ? previous.entries[entry.id] : null;
   const smoke = Boolean(opts.run);
-  if (smoke && (!saved || !RUN_ID.test(saved.runId) || !SEGMENT.test(saved.wheel?.name) || !HEX64.test(saved.wheel?.sha256))) {
+  if (smoke && (!saved || !RUN_ID.test(saved.runId) || (b && (!SEGMENT.test(saved.wheel?.name) || !HEX64.test(saved.wheel?.sha256))))) {
     return refuse('run needs a recorded Python setup with the matching setupDigest');
   }
   const runId = smoke ? saved.runId : deps.runId(saved?.runId ?? '');
@@ -1932,17 +1971,18 @@ async function pythonMode(ctx) {
   }
   const code = path.join(dir, 'code'), buildDir = path.join(dir, 'source'), wheels = path.join(dir, 'wheels');
   const envDir = path.join(dir, 'venv'), py = path.join(envDir, ...(deps.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
-  const buildPath = pythonBuildPath(deps, tools, path.dirname(py));
-  const pathProblem = buildPath.error || buildPath.conflict();
+  // an entry without a build runs no build step, so it has no build PATH to check and none to bind into the digest
+  const buildPath = b ? pythonBuildPath(deps, tools, path.dirname(py)) : null;
+  const pathProblem = buildPath && (buildPath.error || buildPath.conflict());
   if (pathProblem) return unavailable(pathProblem);
-  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath.value, tools.cmakeBuild, tools.buildArch, tools.msvcBuild);
+  const digest = setupDigest(entry, device, tools.bound, runnerHash, pkg.id, lockId, boundToolkit, buildPath?.value ?? null, tools.cmakeBuild, tools.buildArch, tools.msvcBuild);
   if (!opts['dry-run'] && record.pythonTierApproved.setupDigest !== digest) return refuse('setupDigest changed; preview setup and give the go-ahead again');
   if (smoke && saved.setupDigest !== digest) return refuse('run needs a recorded Python setup with the matching setupDigest');
   const buildArgs = ['build', '--no-config', '--wheel', '--no-build-isolation', '--python', py, '--out-dir', wheels];
   const disk = fit?.diskNeedBytes ?? pythonDiskNeedBytes(pkg, p, device);
   const cudaLine = boundToolkit
     ? 'CUDA toolkit: ' + boundToolkit.dir + ' (' + boundToolkit.version + '), nvcc: ' + boundToolkit.nvcc + ', SHA-256: ' + boundToolkit.nvccSha256
-    : device === 'cuda' && !b.needs.includes('cuda-toolkit')
+    : b && device === 'cuda' && !b.needs.includes('cuda-toolkit')
       ? 'CUDA toolkit: none passed to the build (building CPU kernels)'
       : null;
   const storeRel = posix(path.relative(project, storeDir));
@@ -1962,16 +2002,18 @@ async function pythonMode(ctx) {
     ...(tools.msvcBuild ? ['build environment: DISTUTILS_USE_SDK=1; MSVC include and lib from ' + tools.msvcBuild.versionDir + ' (no Visual Studio search)'] : []),
     ...(tools.msvcBuild?.windowsSdk ? ['Windows SDK tools: ' + tools.msvcBuild.windowsSdk.dir + ' (version ' + tools.msvcBuild.windowsSdk.version + ', host ' + tools.msvcBuild.windowsSdk.host + '): '
       + tools.msvcBuild.windowsSdk.tools.map(x => x.name + ' SHA-256 ' + x.sha256).join(', ')] : []),
-    'build PATH: ' + buildPath.value,
+    ...(buildPath ? ['build PATH: ' + buildPath.value] : []),
     ...(skipped?.length ? skipped : []),
     'code: ' + p.code.repo + '@' + p.code.commit + ' ' + p.code.files.map(f => f.path).join(', '),
-    'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
-    'uv build --no-config --wheel --no-build-isolation --python <venv python> --out-dir <run>/wheels <verified source>',
+    ...(b ? [
+      'build source: ' + (source.kind === 'git' ? source.repo + '@' + source.commit + ' ' + source.files.map(f => f.path).join(', ') : source.filename + ' ' + source.sha256),
+      'uv build --no-config --wheel --no-build-isolation --python <venv python> --out-dir <run>/wheels <verified source>',
+    ] : ['no build step: setup installs only the locked wheels (hash-pinned, binary only) and builds nothing: no setup.py, no CMake, no compiler']),
     'lock: ' + lockId + ' (Python ' + reqLock.python + ', index ' + reqLock.index + ', ' + requirements.length + ' pinned requirements); disk: ' + Math.ceil(disk) + ' bytes (heuristic)',
     'packages: ' + requirements.length + ' locked wheels from pypi.org and ' + new URL(reqLock.index).host + '; download size about ' + p.environmentBytes[device] + ' bytes (heuristic; the listings are read at setup)',
     'downloads stop only when no bytes arrive for 5 minutes, or after 8 hours in all; a stopped download keeps its verified files for a retry',
     ...(keptLine ? [keptLine] : []),
-    'runner SHA-256: ' + runnerHash, 'setupDigest: ' + digest, PYTHON_QUESTION].join('\n') + '\n';
+    'runner SHA-256: ' + runnerHash, 'setupDigest: ' + digest, question].join('\n') + '\n';
   if (opts['dry-run']) return { code: 0, out: plan, err: '' };
   if (exists(lock)) return refuse('another Python tier operation holds the lock');
   if (!smoke && exists(dir)) return refuse('setup requires a fresh run directory');
@@ -2108,14 +2150,16 @@ async function pythonMode(ctx) {
       }
     };
     if (!smoke) {
-      for (const folder of [code, buildDir, wheels]) makeDir(folder);
+      for (const folder of b ? [code, buildDir, wheels] : [code]) makeDir(folder);
       deps.writeNew(runnerFile, runner); lockReadOnly(runnerFile);
       const gitFiles = async (pin, folder) => {
         for (const f of pin.files) await fetchPin('https://raw.githubusercontent.com/' + pin.repo + '/' + pin.commit + '/' + f.path, path.join(folder, f.path), f, f.path);
       };
       await gitFiles(p.code, code);
       let buildRoot = buildDir;
-      if (source.kind === 'git') {
+      if (!b) {
+        // wheels only: there is no build source to fetch
+      } else if (source.kind === 'git') {
         await gitFiles(source, buildDir);
         if (source.root) {
           buildRoot = path.join(buildDir, ...source.root.split('/'));
@@ -2244,30 +2288,35 @@ async function pythonMode(ctx) {
         }
         for (const w of planned.values()) await match(path.join(storeDir, w.filename), have.get(w.filename));
       });
-      if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
-      await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, PATH: buildPath.value }, scratch, PIP_TIMEOUT_MS, async () => {
+      // the build step and the wheel record exist only for an entry with a build
+      let builtWheel = null;
+      if (b) {
         if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
-        const conflict = buildPath.conflict();
-        if (conflict) check(false, unavailable(conflict).err.trim(), 2);
-      });
-      const names = deps.readDir(wheels).filter(name => {
-        if (name !== '.gitignore') return true;
-        let st; try { st = deps.lstat(path.join(wheels, name)); } catch { return true; }
-        return !(st.isFile() && !st.isSymbolicLink() && st.nlink === 1 && st.size <= UV_GITIGNORE_MAX_BYTES);
-      });
-      check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])
-        && names[0].split('-')[0].toLowerCase() === b.package.toLowerCase().replace(/[-_.]+/g, '_'), 'build must produce exactly one wheel of the named package');
-      const wheelFile = path.join(wheels, names[0]);
-      safe(wheelFile);
-      const wheel = await hashIfThere(deps, wheelFile);
-      check(wheel?.bytes > 0 && HEX64.test(wheel.sha256), 'wheel is missing, empty or unsafe', 3);
-      await call(uvPath, ['pip', 'install', '--no-config', '--no-deps', '--python', py, wheelFile], {}, scratch, PIP_TIMEOUT_MS, () => match(wheelFile, wheel));
-      await match(wheelFile, wheel);
+        await call(uvPath, [...buildArgs, buildRoot], { ...tools.buildEnv, PATH: buildPath.value }, scratch, PIP_TIMEOUT_MS, async () => {
+          if (source.kind === 'git') for (const f of source.files) await match(path.join(buildDir, f.path), f);
+          const conflict = buildPath.conflict();
+          if (conflict) check(false, unavailable(conflict).err.trim(), 2);
+        });
+        const names = deps.readDir(wheels).filter(name => {
+          if (name !== '.gitignore') return true;
+          let st; try { st = deps.lstat(path.join(wheels, name)); } catch { return true; }
+          return !(st.isFile() && !st.isSymbolicLink() && st.nlink === 1 && st.size <= UV_GITIGNORE_MAX_BYTES);
+        });
+        check(names.length === 1 && /^[A-Za-z0-9_][\w.+-]*\.whl$/.test(names[0])
+          && names[0].split('-')[0].toLowerCase() === b.package.toLowerCase().replace(/[-_.]+/g, '_'), 'build must produce exactly one wheel of the named package');
+        const wheelFile = path.join(wheels, names[0]);
+        safe(wheelFile);
+        const wheel = await hashIfThere(deps, wheelFile);
+        check(wheel?.bytes > 0 && HEX64.test(wheel.sha256), 'wheel is missing, empty or unsafe', 3);
+        await call(uvPath, ['pip', 'install', '--no-config', '--no-deps', '--python', py, wheelFile], {}, scratch, PIP_TIMEOUT_MS, () => match(wheelFile, wheel));
+        await match(wheelFile, wheel);
+        builtWheel = { name: names[0], bytes: wheel.bytes, sha256: wheel.sha256 };
+      }
       for (const o of originals) await match(o.abs, o.file);
       safe(recordFile);
       check(deps.readText(recordFile) === previous.text, 'setup record changed while building');
       const row = { status: STATUS, runId, device, lockId, setupDigest: digest, on: new Date(deps.now()).toISOString().slice(0, 10),
-        toolchain: tools.names, wheel: { name: names[0], bytes: wheel.bytes, sha256: wheel.sha256 } };
+        toolchain: tools.names, ...(builtWheel ? { wheel: builtWheel } : {}) };
       // a finished setup is not thrown away because its work folder is busy: leave the folder and say so
       const workFolder = scratch;
       scratch = null;
@@ -2302,7 +2351,7 @@ async function pythonMode(ctx) {
       check(gotInput && Number.isInteger(gotInput.bytes) && gotInput.bytes === inputBefore.size && HEX64.test(gotInput.sha256),
         'verification failed for ' + path.basename(input), 3);
       lockReadOnly(stagedInput);
-      await match(path.join(wheels, saved.wheel.name), saved.wheel);
+      if (b) await match(path.join(wheels, saved.wheel.name), saved.wheel);
       const local = path.join(scratch, 'models'), staged = [];
       for (const o of originals) {
         await match(o.abs, o.file);
@@ -2330,7 +2379,7 @@ async function pythonMode(ctx) {
       deps.copyFile(target, output);
     }
     removeLog();
-    result = { code: 0, out: plan + (smoke ? 'mesh written\n' : 'wheel recorded\n'), err: '' };
+    result = { code: 0, out: plan + (smoke ? 'mesh written\n' : b ? 'wheel recorded\n' : 'environment recorded\n'), err: '' };
   } catch (error) {
     let message = error.exit ? error.message : 'Python tier operation failed (' + (error.code ?? 'error') + ')';
     if (storeActive) {
@@ -2366,7 +2415,7 @@ async function pythonMode(ctx) {
     } else {
       const workNote = !workLeft ? '' : smoke
         ? 'the work folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '); it holds this run\'s staged copies of the model files (several GiB) and may be deleted'
-        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only build left-overs and may be deleted';
+        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only setup left-overs (the package cache and temporary files) and may be deleted';
       const otherNote = others.length ? 'also left behind (can be deleted): ' + others.map(shown).join(', ') : '';
       if (lockKept) {
         const lead = (smoke ? 'the mesh was written' : 'the setup was recorded') + ', but the lock file ' + shown(lock) + ' could not be removed and is left; delete it before the next Python tier operation';
