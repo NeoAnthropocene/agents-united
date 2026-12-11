@@ -71,8 +71,9 @@ export function validate3dEntry(entry) {
   return errors;
 }
 
-/** The source tree, build intermediates and one wheel. One GB of working space is a heuristic. */
+/** The source tree, build intermediates and one wheel. One GB of working space is a heuristic. An entry without a build has only its code files. */
 export function pythonBuildBytes(p) {
+  if (!p.build) return p.code.files.reduce((sum, f) => sum + f.bytes, 0);
   const sources = p.build.source.files ?? [p.build.source];
   return 1e9 + [...p.code.files, ...sources].reduce((sum, f) => sum + f.bytes, 0);
 }
@@ -88,9 +89,16 @@ export function pythonDiskNeedBytes(pkg, p, device) {
 export const PYTHON_POLICY = 'The tier never installs uv, Python, a compiler or a CUDA toolkit and never uses sudo.';
 
 export function pythonUnavailableReason(stack, entry, reason) {
-  const fallbackId = entry.python?.build?.fallback;
+  const fallbackId = entry.python?.build ? entry.python.build.fallback : entry.python?.fallback;
   const fallback = fallbackId ? (stack.entries.find(e => e.id === fallbackId)?.label ?? 'trellis.cpp') : null;
-  return 'not offered here: ' + reason + (fallback ? '; use ' + fallback + ' instead. ' : '. ') + PYTHON_POLICY;
+  // An entry with a build that is refused for a missing compiler, CMake or CUDA toolkit also points to the entry marked offerAlone
+  // that serves one of its tasks and builds nothing. The text is only shown; no digest reads it.
+  const alone = entry.python?.build && /compiler|cmake|CUDA[^;]* toolkit/i.test(reason)
+    ? stack.entries.find(e => e.id !== entry.id && e.offerAlone === true && e.status !== 'held' && !e.python?.build && e.python
+      && e.tasks?.some(t => entry.tasks?.includes(t))) : null;
+  const aloneText = alone ? 'or choose ' + String(alone.label).split(' (')[0] + ', which needs no compiler' : null;
+  return 'not offered here: ' + reason + (fallback ? '; use ' + fallback + ' instead' + (aloneText ? '; ' + aloneText : '') + '. '
+    : aloneText ? '; ' + aloneText.replace(/^or c/, 'c') + '. ' : '. ') + PYTHON_POLICY;
 }
 
 /** Case-sensitive or Windows case-insensitive lookup in an environment object; never reads env["undefined"]. */
@@ -189,7 +197,7 @@ export function selectPythonLock(deps, p, machine, device) {
   // A build against a CUDA build of PyTorch needs a CUDA toolkit of the same major even when its own CUDA kernels are
   // optional: CMake's find_package(Torch) looks for the toolkit that PyTorch was built with. The validator makes every
   // CMake build declare cudaOptional or cuda-toolkit; a build marked neither compiles no code against PyTorch's CMake config.
-  if (device !== 'cuda' || !(p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional === true)) {
+  if (device !== 'cuda' || !p.build || !(p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional === true)) {
     return { lockId: candidates[0], toolkit: null, skipped: [] };
   }
   const skipped = [];
@@ -217,7 +225,7 @@ export function selectPythonRoute(deps, entry, machine, runtime, fit, opts = {})
   const p = entry.python;
   const device = fit?.device ?? (p.devices.includes('cpu') ? 'cpu' : p.devices[0]);
   const picked = selectPythonLock(deps, p, machine, device);
-  if (!picked.error || device !== 'cuda' || p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional !== true || !machine) {
+  if (!picked.error || device !== 'cuda' || !p.build || p.build.needs.includes('cuda-toolkit') || p.build.cudaOptional !== true || !machine) {
     return { ...picked, device, fit, note: null };
   }
   const cpuMachine = { ...machine, backends: { ...(machine.backends ?? {}), cuda: 'absent' } };
@@ -229,7 +237,7 @@ export function selectPythonRoute(deps, entry, machine, runtime, fit, opts = {})
   return { ...cpu, device: 'cpu', fit: cpuFit, note: 'processor-only lock ' + cpu.lockId + ': ' + why };
 }
 
-/** Resolve the compiler (and CMake/tar/uv as requested) on PATH without running anything. */
+/** Resolve the compiler (and CMake/tar/uv as requested) on PATH without running anything. An entry without a build needs none of the build tools, only uv. */
 export function resolvePythonTools(deps, p, { uv = null, requireUv = false, requireTar = false } = {}) {
   const win = deps.platform === 'win32';
   const isAbs = win ? path.win32.isAbsolute : path.posix.isAbsolute;
@@ -237,9 +245,9 @@ export function resolvePythonTools(deps, p, { uv = null, requireUv = false, requ
   const paths = {}, names = [], bound = [];
   const needed = [
     ...(requireUv ? [['uv', ['uv']]] : []),
-    ['compiler', win ? ['cl'] : ['cc', 'gcc', 'clang']],
-    ...(p.build.needs.includes('cmake') ? [['cmake', ['cmake']]] : []),
-    ...(requireTar && p.build.source.kind === 'sdist' ? [['tar', ['tar']]] : []),
+    ...(p.build ? [['compiler', win ? ['cl'] : ['cc', 'gcc', 'clang']]] : []),
+    ...(p.build?.needs.includes('cmake') ? [['cmake', ['cmake']]] : []),
+    ...(requireTar && p.build?.source.kind === 'sdist' ? [['tar', ['tar']]] : []),
   ];
   for (const [kind, choices] of needed) {
     const found = choices.map(name => (kind === 'uv' ? uv : deps.resolve?.(name))).find(Boolean);
@@ -312,10 +320,13 @@ export function pickPython(machine, runtime, entry, { usedDiskBytes = 0 } = {}) 
   const p = entry.python, notes = [];
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes };
   const noFit = reason => ({ verdict: 'no-fit', reason, notes });
-  if (machine.family === 'windows') notes.push('setup checks PATH for the MSVC compiler cl.exe in an x64 Native Tools prompt');
-  else if (machine.compiler === 'absent') return noFit('no C compiler found; the Python tier never installs one');
-  if (p.build.needs.includes('cmake') && machine.cmake === 'absent') return noFit('cmake is absent; the Python tier never installs it');
-  if (p.build.needs.includes('cuda-toolkit')) notes.push('setup checks for nvcc and CUDA_HOME first; if missing use trellis.cpp instead');
+  // An entry without a build installs only wheels: no compiler, CMake or CUDA toolkit is looked for.
+  if (p.build) {
+    if (machine.family === 'windows') notes.push('setup checks PATH for the MSVC compiler cl.exe in an x64 Native Tools prompt');
+    else if (machine.compiler === 'absent') return noFit('no C compiler found; the Python tier never installs one');
+    if (p.build.needs.includes('cmake') && machine.cmake === 'absent') return noFit('cmake is absent; the Python tier never installs it');
+    if (p.build.needs.includes('cuda-toolkit')) notes.push('setup checks for nvcc and CUDA_HOME first; if missing use trellis.cpp instead');
+  }
   const gpu = machine.gpu;
   const choices = [
     ['cuda', machine.backends?.cuda === 'present' && gpu?.vendor === 'nvidia' && CUDA_OK.test(gpu.name) && gpu.vramGiB],
