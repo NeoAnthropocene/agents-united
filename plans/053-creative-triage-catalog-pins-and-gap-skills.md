@@ -1873,8 +1873,8 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `asking.md` had no check that the new clause is there; one is added.
 
     The reviewer could not run commands in its sandbox, so the lead ran the tests.
-  - **Checks:** Node 24.19.0, run by the lead on the final code:
-    - all 21 `creative-tech-triage*.cases.mjs` files pass with `node --test`, image 111 of 111 included;
-    - `triage.mjs page --check` passes for `image.json` and `3d.json`;
-    - `scripts/tested-pins.mjs --check` passes (318 entries).
+  - **Checks:** Node 24.19.0, run by the lead on the final code, on `f241d9a3` after the cherry-pick:
+    - all 21 `creative-tech-triage*.cases.mjs` files pass with `node --test`, image 123 of 123 included (111 of 111 on `bb7774e8` before);
+    - `triage.mjs page --check` passes for every stack (image, 3d, sound, video);
+    - `scripts/tested-pins.mjs --check` passes (322 entries).
   - **Not verified:** whether BFL means its grant to hold for copies inside other packages. No run.
