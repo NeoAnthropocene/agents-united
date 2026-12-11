@@ -25,7 +25,7 @@
 import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
-  isInside, isText, isValidDate, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, round2,
+  checkSafePath, isInside, isText, isValidDate, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
@@ -103,25 +103,6 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
   return { pkg: entry.packages[0], runtime, build: null, device: null };
 }
 
-function checkSafePath(deps, rootAbs, targetAbs, what) {
-  if (!isInside(rootAbs, targetAbs)) return `the ${what} path must stay inside the project`;
-  const rel = path.relative(rootAbs, targetAbs);
-  const parts = rel ? rel.split(path.sep) : [];
-  let cursor = rootAbs;
-  for (const part of parts) {
-    cursor = path.join(cursor, part);
-    let st = null;
-    try { st = deps.lstat(cursor); } catch { /* not created yet */ }
-    if (st?.isSymbolicLink()) return `the ${what} path is, or sits below, a link; links are not followed`;
-  }
-  try {
-    if (!isInside(nearestRealpath(deps, rootAbs), nearestRealpath(deps, targetAbs))) {
-      return `the ${what} path resolves outside the project`;
-    }
-  } catch { /* lexical check stands */ }
-  return null;
-}
-
 function checkExecutable(deps, cmd) {
   const resolved = deps.resolve?.(cmd);
   if (resolved && /\.(cmd|bat)$/i.test(resolved)) {
@@ -192,40 +173,6 @@ function regionProblem(entry, record, triage) {
   }
   if (excluded.some(r => !['eu', 'uk', 'kr', 'us'].includes(r))) return `${entry.label} excludes a region not covered by recorded triage answers`;
   return null;
-}
-
-/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
-function readRecord(deps, projectAbs, modality) {
-  const recFile = path.join(projectAbs, 'media', 'project.json');
-  const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
-  if (linkErr) return { error: linkErr };
-  const text = deps.readText(recFile);
-  if (text === null || text === undefined) return { error: 'there is no project record yet (media/project.json); ask the A-D question first' };
-  let parsedRecord;
-  try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
-  const record = parsedRecord?.triage?.[modality];
-  if (!record || typeof record !== 'object') return { error: `the project record has no triage.${modality} answer; ask the A-D question first` };
-  return { record, triage: parsedRecord.triage };
-}
-
-function projectPath(deps, input) {
-  const cwd = path.resolve(deps.cwd());
-  const abs = path.resolve(cwd, input);
-  if (!isInside(cwd, abs)) return { error: 'the project folder must be inside the current folder' };
-  let cursor = abs;
-  for (;;) {
-    let st = null;
-    try { st = deps.lstat(cursor); } catch { /* not there yet */ }
-    if (st?.isSymbolicLink()) return { error: 'the project folder is, or sits below, a link; links are not followed' };
-    if (cursor === cwd) break;
-    const up = path.dirname(cursor);
-    if (up === cursor) break;
-    cursor = up;
-  }
-  try {
-    if (!isInside(deps.realpath(cwd), deps.realpath(abs))) return { error: 'the project folder must be inside the current folder' };
-  } catch { /* the folder is created by the first write; the lexical check above stands */ }
-  return { abs };
 }
 
 async function gatedState(deps, hubVersion, repo, revision) {

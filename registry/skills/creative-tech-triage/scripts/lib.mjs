@@ -15,7 +15,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { validateVideoEntry } from './fit-video.mjs';
+import { validateVideoEntry, workflowPinOk } from './fit-video.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
@@ -197,6 +197,73 @@ export function isInside(base, target) {
 
 const isLink = (deps, file) => { try { return deps.lstat(file).isSymbolicLink(); } catch { return false; } };
 
+/** A path below the project root: it must stay inside, and neither it nor a folder on the way may be a link. Returns refusal text or null. */
+export function checkSafePath(deps, rootAbs, targetAbs, what) {
+  if (!isInside(rootAbs, targetAbs)) return `the ${what} path must stay inside the project`;
+  const rel = path.relative(rootAbs, targetAbs);
+  const parts = rel ? rel.split(path.sep) : [];
+  let cursor = rootAbs;
+  for (const part of parts) {
+    cursor = path.join(cursor, part);
+    let st = null;
+    try { st = deps.lstat(cursor); } catch { /* not created yet */ }
+    if (st?.isSymbolicLink()) return `the ${what} path is, or sits below, a link; links are not followed`;
+  }
+  try {
+    if (!isInside(nearestRealpath(deps, rootAbs), nearestRealpath(deps, targetAbs))) {
+      return `the ${what} path resolves outside the project`;
+    }
+  } catch { /* lexical check stands */ }
+  return null;
+}
+
+/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
+export function readRecord(deps, projectAbs, modality) {
+  const recFile = path.join(projectAbs, 'media', 'project.json');
+  const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
+  if (linkErr) return { error: linkErr };
+  const text = deps.readText(recFile);
+  if (text === null || text === undefined) return { error: 'there is no project record yet (media/project.json); ask the A-D question first' };
+  let parsedRecord;
+  try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
+  const record = parsedRecord?.triage?.[modality];
+  if (!record || typeof record !== 'object') return { error: `the project record has no triage.${modality} answer; ask the A-D question first` };
+  return { record, triage: parsedRecord.triage };
+}
+
+/** The project folder: inside the current folder and not a link. Returns `{ abs }` or `{ error }`. */
+export function projectPath(deps, input) {
+  const cwd = path.resolve(deps.cwd());
+  const abs = path.resolve(cwd, input);
+  if (!isInside(cwd, abs)) return { error: 'the project folder must be inside the current folder' };
+  let cursor = abs;
+  for (;;) {
+    let st = null;
+    try { st = deps.lstat(cursor); } catch { /* not there yet */ }
+    if (st?.isSymbolicLink()) return { error: 'the project folder is, or sits below, a link; links are not followed' };
+    if (cursor === cwd) break;
+    const up = path.dirname(cursor);
+    if (up === cursor) break;
+    cursor = up;
+  }
+  try {
+    if (!isInside(deps.realpath(cwd), deps.realpath(abs))) return { error: 'the project folder must be inside the current folder' };
+  } catch { /* the folder is created by the first write; the lexical check above stands */ }
+  return { abs };
+}
+
+/**
+ * The recorded acceptance of a helper's licence. A helper whose licence does not need one is never held back (`needed` false). A helper
+ * that needs one is accepted only by `{ entry: <helper id>, licence: <licence name>, on: <valid date> }` in the record's `licenceAccepted`
+ * list; anything else (no record, no list, another id or name, a missing or invalid date) reads as not accepted.
+ */
+export function helperAcceptance(helper, record) {
+  if (helper.licence?.needsAcceptance !== true) return { needed: false, on: null };
+  const accepted = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
+  const found = accepted.find(a => a?.entry === helper.id && a?.licence === helper.licence.name && isValidDate(a?.on));
+  return { needed: true, on: found ? found.on : null };
+}
+
 /**
  * Where an output file may go: inside the current folder (also by real path), never a link, never over a file that does not carry
  * `marker`. Returns `{ file, rel }` or `{ error }`.
@@ -249,8 +316,39 @@ function validateMinComfyui(record, isComfy, prefix, bad) {
   }
 }
 
-function validateHelpers(helpers, bad) {
+const HELPER_LANES = { upscaling: ['comfyui', 'stable-diffusion-cpp'], 'background-removal': ['comfyui'] };
+
+/** The optional licence of a helper: shaped like an entry's licence; `needsAcceptance` makes the helper's use wait for a recorded acceptance. */
+function validateHelperLicence(helper, bad) {
+  const l = helper.licence;
+  const where = `helper ${helper.label}`;
+  if (!isObject(l)) { bad(`${where}: licence must be an object`); return; }
+  if (!isText(l.name)) bad(`${where}: licence needs a name`);
+  if (!['yes', 'no', 'conditional', 'unclear'].includes(l.commercial)) bad(`${where}: licence commercial must be yes, no, conditional or unclear`);
+  if (!isHttpsUrl(l.url)) bad(`${where}: licence needs an https url`);
+  if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
+  if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
+  if (l.needsAcceptance !== undefined) {
+    if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`${where}: needsAcceptance is enforced only for ComfyUI background-removal helpers`);
+    if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
+    if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
+    if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
+  }
+}
+
+/** The optional workflow pin of a ComfyUI background-removal helper: the template is named and pinned for reference, never copied. */
+function validateHelperWorkflow(helper, bad) {
+  const w = helper.workflow;
+  const where = `helper ${helper.label}: workflow`;
+  if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') { bad(`${where} is only for ComfyUI background-removal helpers`); return; }
+  if (!workflowPinOk(w) || w.templates.length !== 1 || !isDigest(w.sha256) || !isText(w.licence) || !isHttpsUrl(w.source) || !isValidDate(w.readOn)) {
+    bad(`${where} needs a repo, a 40-character revision, JSON template paths, a sha256, a licence, an empty customNodes list, an https source and a read date, with exactly one template path`);
+  }
+}
+
+function validateHelpers(helpers, bad, entryIds = new Set()) {
   if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
+  const ids = new Set();
   for (const helper of helpers) {
     if (!isObject(helper) || !['background-removal', 'upscaling'].includes(helper.task) || !isText(helper.label)
       || !REPO_RE.test(helper.source ?? '') || !isSafeSegment(helper.revision) || !isValidDate(helper.readOn)
@@ -259,8 +357,19 @@ function validateHelpers(helpers, bad) {
       continue;
     }
     validateStatus(helper, bad);
-    if (helper.lane !== undefined && (helper.task !== 'upscaling' || !['comfyui', 'stable-diffusion-cpp'].includes(helper.lane))) {
-      bad(`helper ${helper.label}: invalid upscaler lane`);
+    if (helper.lane !== undefined && !(HELPER_LANES[helper.task] ?? []).includes(helper.lane)) {
+      bad(`helper ${helper.label}: invalid lane for ${helper.task}`);
+    }
+    if (helper.id !== undefined) {
+      if (!isSafeSegment(helper.id)) bad(`helper ${helper.label}: id must be a safe id`);
+      else if (ids.has(helper.id)) bad(`helper ${helper.label}: id ${helper.id} is used twice`);
+      else if (entryIds.has(helper.id)) bad(`helper ${helper.label}: id ${helper.id} is also an entry id; one acceptance must not serve both`);
+      else ids.add(helper.id);
+    }
+    if (helper.licence !== undefined) validateHelperLicence(helper, bad);
+    if (helper.workflow !== undefined) validateHelperWorkflow(helper, bad);
+    for (const key of ['pickNote', 'alsoNote']) {
+      if (helper[key] !== undefined && !isText(helper[key])) bad(`helper ${helper.label}: ${key} must be a non-empty text`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
@@ -288,7 +397,7 @@ export function validateStack(stack) {
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
   if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
   if (errors.length) return errors;
-  if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad);
+  if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad, new Set(stack.entries.map(e => e?.id)));
   const runtimes = new Map();
   for (const runtime of stack.runtimes) {
     if (!isObject(runtime) || !isSafeSegment(runtime.id)) { bad('a runtime needs a safe id'); continue; }
@@ -985,8 +1094,8 @@ export function deriveMachine(sheet) {
 
 const COMFYUI_GPU_BACKENDS = { nvidia: 'cuda', amd: 'rocm' };
 
-/** The first fitting ComfyUI variant from each source. Catalog order is the preference order. */
-export function fitComfyHelpers(helpers, sheet) {
+/** The first fitting ComfyUI variant from each source, for one task. Catalog order is the preference order. */
+export function fitComfyHelpers(helpers, sheet, task) {
   const machine = deriveMachine(sheet);
   if (!Number.isFinite(machine.memoryGiB)) return [];
   const gpu = machine.gpus.find(g => machine.backends[COMFYUI_GPU_BACKENDS[g.vendor]] === 'present');
@@ -994,7 +1103,7 @@ export function fitComfyHelpers(helpers, sheet) {
   const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
   const fitting = [];
   for (const helper of helpers) {
-    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || fitting.some(h => h.source === helper.source)) continue;
+    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task || fitting.some(h => h.source === helper.source)) continue;
     const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
     if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
     if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;
