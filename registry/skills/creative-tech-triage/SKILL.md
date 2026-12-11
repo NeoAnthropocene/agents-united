@@ -32,6 +32,7 @@ Worked examples: [asking](references/asking.md). Runtime cards (pins, setup, smo
 ## Edge Cases & Error Recovery
 - **No sheet**: ask the lead to collect; use `audio-generation`'s probe only when no sheet can exist.
 - **Option A does not fit**: one "not suitable on this computer" line with the reason; never hide it.
+- **ComfyUI "not found", but the task could use it**: ask for its folder once, through the lead ([asking](references/asking.md)).
 - **A timed-out answer is not consent**: install nothing.
 - **A maker repo is gated and no allowed mirror serves it**: the user signs in themselves; follow [hf-access](references/hf-access.md).
 - **`fetch-stack` exit 3 or 4**: a file did not verify or an archive was unsafe (3), or the run stopped after writing (4, which lists what it kept); report it to the lead.

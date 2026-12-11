@@ -31,7 +31,7 @@
 | `freeDiskGiB` | Free space of the volume that holds the working folder, rounded; `null` when unreadable or zero. |
 | `shells[]` | `{ name, status, version }` for pwsh, powershell (Windows), bash, zsh, cmd (Windows). On Windows a `bash` found under System32 is the WSL launcher: it is not run and is listed as `bash (WSL launcher)`; a `bash` under a Git or MSYS folder is listed as `bash (Git Bash/MSYS)`. No path is printed. |
 | `tools[]` | `{ name, status, version }` for the fixed tool table in `scripts/specs.mjs` (`PROBES`). |
-| `comfyui` | `{ status, via, version }`. `status` is `found`, `not found` or `not determined`. A hit has `via` `folder`, `desktop app` or `comfy-cli`. Only a folder hit can have a digits-and-dots `version`. Unavailable details are `null`. |
+| `comfyui` | `{ status, via, version }`. `status` is `found`, `not found` or `not determined`. A hit has `via` `folder`, `named folder`, `desktop app` or `comfy-cli`. Only a `folder` or `named folder` hit can have a digits-and-dots `version`. `named folder` is a folder the user named (see ComfyUI detection); the schema stays 4, and a reader that does not know a `via` value refuses the sheet. Unavailable details are `null`. |
 | `addendum` | `null` or `{ by, measuredAt, fields }`. `fields` lists the distinct allowlisted field names merged from the last specialist measurement that filled an unknown value. |
 | `fingerprint` | `{ hash, parts }`: one 8-character hash per probed tool, per shell (`shell pwsh`, ...), for the ordered absolute PATH entries (`PATH`), `os release`, `architecture` and `memory`, and one SHA-256 over all parts (it must equal the hash of `parts`, else the sheet is not valid). Hashes only, never a path (see `check` below). |
 
@@ -71,11 +71,13 @@ Command probes use fixed argument arrays with no shell string, searching the abs
 
 The search is read-only and makes no process, port or network probe. The first hit wins. These default locations are **unverified** on live installations.
 
-1. Look for `ComfyUI` containing a `main.py` file and a `comfy` directory in the working folder, home and then `Documents` under home. Read `__version__` from `comfyui_version.py` when available.
-2. Read `ComfyUI/config.json` under `APPDATA` on Windows, `~/Library/Application Support` on macOS or `~/.config` on Linux. A `basePath` string that points to an existing directory confirms a Desktop install.
-3. Resolve `comfy` on PATH. The executable is never run because the CLI can prompt on first use.
+1. A folder the user named: `collect --comfyui <folder>`, else the environment variable `COMFYUI_PATH` when the user set it. The folder must hold a `main.py` file and a `comfy` directory; the version is read as below and `via` is `named folder`. A `--comfyui` folder that is not ComfyUI stops `collect` with exit 2 and writes nothing; `--comfyui` always collects again, as `--refresh` does. A `COMFYUI_PATH` that holds no ComfyUI is ignored, the output line says so, and the search goes on. The Skill never sets `COMFYUI_PATH`. Neither the folder nor the variable's value is written or printed: a later reuse keeps the result, and a later full collection finds the folder again only through `--comfyui` or `COMFYUI_PATH`.
+2. Look for `ComfyUI` containing a `main.py` file and a `comfy` directory in the working folder, home and then `Documents` under home. Read `__version__` from `comfyui_version.py` when available.
+3. Then, in the same three places and that order, a folder whose name starts with `ComfyUI` (case as written, names in sorted order), or its `ComfyUI` subfolder (the Windows portable layout, `ComfyUI_windows_portable/ComfyUI`), with the same two entries; `via` is `folder`. A place that cannot be listed is skipped. A custom node folder such as `ComfyUI-Manager` has no `main.py` and `comfy` directory, so it never matches.
+4. Read `ComfyUI/config.json` under `APPDATA` on Windows, `~/Library/Application Support` on macOS or `~/.config` on Linux. A `basePath` string that points to an existing directory confirms a Desktop install.
+5. Resolve `comfy` on PATH. The executable is never run because the CLI can prompt on first use.
 
-No hit gives `not found`. A read error other than a missing file gives `not determined`. The detected paths and `basePath` never enter either sheet.
+No hit gives `not found`. A read error other than a missing file gives `not determined`. The detected paths, the named folder and `basePath` never enter either sheet. An addendum cannot record `named folder`: only `collect` checks a folder the user names.
 
 ## Privacy rule
 Never in the sheet: the user name, the machine name, the home folder or any absolute path (the sheet may say `~` or a workspace-relative path), environment variable values, git remotes, account or login state, or whether any credential exists. The collector asks no tool about accounts. Tool names, statuses and versions are never scrubbed: versions hold digits only.
