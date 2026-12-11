@@ -1443,26 +1443,36 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **The fix,** for the same build only (Windows, a bound CUDA toolkit, no cmake):
     - The folder is taken from `WindowsSdkVerBinPath` for the bound compiler's host (x64 for HostX64), never searched for.
     - Setup stops before anything is downloaded (exit 2), saying to start from the developer environment of the bound Visual Studio, when:
-      - the variable is missing or not an absolute folder on a drive;
-      - it does not end in an SDK version;
-      - INCLUDE and LIB do not name exactly that one Windows Kits version;
+      - the variable is missing, or is not a drive-rooted `<Windows Kits folder>\bin\<SDK version>`;
+      - INCLUDE does not hold that Kits folder's `Include\<version>\um` and `\shared`, or LIB its `Lib\<version>\um\<target>` (the bound compiler's target, not its host);
+      - INCLUDE and LIB name another SDK version, or more than one (UCRT folders are left out of this, since `winsdk.bat` may pick another UCRT version);
       - the folder lacks `rc.exe` or `rcdll.dll`;
-      - the folder holds a file named like a tool taken from elsewhere (cl, link, lib, cvtres, nvcc, the bound cmake or tar).
-    - The folder goes on the build PATH right after the compiler's folder. The linker looks in its own folder first, so cl, link, lib and cvtres still come from the bound MSVC bin; the toolkit bin stays first for nvcc. The folder is checked again just before `uv build`.
+      - the folder holds a file named like a tool taken from elsewhere (cl, link, lib, cvtres, nvcc, python, uv, the bound cmake or tar).
+    - The folder goes on the build PATH right after the compiler's folder. The linker looks in its own folder first, so cl, link, lib and cvtres still come from the bound MSVC bin; the toolkit bin stays first for nvcc. Just before `uv build` (and at preflight) setup checks again that no build PATH folder before it holds `rc.exe` or `rcdll.dll`, that both are still in it (not hashed again), and that it holds none of the names above.
     - The folder, the version and the size and hash of `rc.exe` and `rcdll.dll` enter the setup digest, and the dry run prints a `Windows SDK tools` line. TripoSG's digest moves, and the maintainer answers the setup question again. On the pilot machine the preview at this slice prints `356b1264…3259` and passes the new check (`…\Windows Kits\10\bin\10.0.26100.0\x64`).
     - The cmake path is unchanged: MSBuild finds its SDK tools itself, and TripoSR built on this machine.
   - **Shown only by the next real build:** that the link step now completes and embeds the manifest; that `rc.exe` from the SDK folder runs with this PATH; and whether MSVC 14.40 with CUDA 12.9 gives a diso wheel that loads.
   - **Tests, red then green:**
-    - With the cases and fixture in place, the unfixed code fails 27 of 368 and passes 341.
-    - The fixed code passes 367 of 367. One redundant refusal row (cl.exe in capitals) was dropped after the red run.
+    - With the first commit's cases and fixture in place, the unfixed code fails 27 of 368 and passes 341. The first commit passes 367 of 367; one redundant refusal row (cl.exe in capitals) was dropped after the red run.
+    - The review fixes add cases. Against the first commit's code they fail 14 of 378 (364 pass); with the fixes, 378 of 378 pass.
     - New cases:
       - `sdk bin 1`: the PATH order and the preview line;
       - `sdk bin 2`: the digest bound to the hashes and the version, and a stale approval refused;
-      - `sdk bin 3`: 21 refusal rows;
+      - `sdk bin 3`: 29 refusal rows;
       - `sdk bin 4`: a shadowing tool appearing before the build;
       - `sdk bin 5`: cmake, Windows without a toolkit and Linux unchanged (passes both ways);
-      - `sdk bin 6`: the x86 host folder and unit cases.
+      - `sdk bin 6`: the x86 host folder, the target naming the lib folder, a `CMake.exe` shadow, and unit cases;
+      - `sdk bin 7`: a UCRT folder of another version passes;
+      - `sdk bin 8`: an `rc.exe` or `rcdll.dll` in the toolkit or MSVC bin is refused, at preflight and when it appears before the build;
+      - `sdk bin 9`: `rc.exe` or `rcdll.dll` removed after preflight is refused before the build.
     - The fixture `cmakeProject` now sets `WindowsSdkVerBinPath` and fakes the SDK folder.
-    - Two existing cases were changed, not weakened. `msvc env 2`'s loose environment gained Windows Kits entries. `msvc env 7` now moves the digest by an added entry and also checks the new version-mismatch refusal.
-  - **Builder and review:** a Claude Sonnet 5.5 worker built the code commit from the lead's brief and source read. The lead (Claude Opus 5.5) read every diff.
-  - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (367), the convert case file (75), the 3d case file (32), the wheel-store case file (80); the 3d page `--check` (current); `tests/docs-links-and-plans-index.test.ts`; `npm run typecheck`; `git diff --check`. No full suite.
+    - Two existing cases were changed, not weakened. `msvc env 2`'s loose environment gained Windows Kits entries. `msvc env 7` now moves the digest by an added entry and also checks the new version-mismatch refusal (with all Kits entries moved together).
+    - `sdk bin 2` moves the digest by a same-size `rc.exe` of another hash. The version field cannot be moved alone, as the folder path holds the version.
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 worker built both code commits from the lead's brief and source read. The lead (Claude Opus 5.5) read every diff.
+    - One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) on the first two commits found three medium points and several low ones. The medium points: a valid prompt with a different UCRT version was refused; an environment with another Kits root or an x86 `um` lib folder could pass; an `rc.exe` earlier on the PATH could run instead of the hashed one.
+    - Taken in `976448de`: the three medium points; a drive-less rooted path; python and uv as shadow names; a same-size hash case and a `CMake.exe` case; and wording in `3d.md` about what is checked again and which message a changed SDK version gives.
+    - Not taken, noted here: `link.exe` and `cvtres.exe` are not hashed on their own (this predates the slice; `cl.exe` is), and which copy of a DLL shared by name with System32 the Windows loader takes for a program in the SDK folder.
+    - The review-fix commit and the Log commits after the review had no outside review; the lead and the orchestrator read them.
+    - The preview on the pilot machine at the review fixes still passes, with the same digest `356b1264…3259` (`24j-triposg-preview-sdk-976448de.log`).
+  - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (378), the convert case file (75), the 3d case file (32), the wheel-store case file (80); the 3d page `--check` (current); `tests/docs-links-and-plans-index.test.ts`; `npm run typecheck`; `git diff --check`. No full suite.
