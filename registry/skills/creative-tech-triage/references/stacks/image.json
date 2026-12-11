@@ -1307,7 +1307,7 @@
       "minComfyui": ">=0.45.0",
       "minComfyuiReason": "the core WeVisOneDetect node first shipped in ComfyUI version 0.45.0 (it is not in 0.44.0)",
       "promptNote": "ask the user what to cut out before the workflow runs: the model cuts out what the prompt names",
-      "alsoNote": "WeVisOne-VL 4B INT8 is the better-quality choice",
+      "alsoNote": "WeVisOne-VL 4B INT8 is the better-quality choice per the ComfyUI docs (unverified)",
       "status": "candidate",
       "source": "Comfy-Org/WeVisOne-VL",
       "revision": "135355350443103e34089dd39264fe0651691929",

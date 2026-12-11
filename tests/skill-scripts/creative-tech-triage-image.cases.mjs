@@ -1570,20 +1570,56 @@ const WV_TEMPLATE_COMMIT = 'eabca39e45ea28b45ebba760e0d39aad3433acfb';
 const WV_PREFIX = 'To cut out only what the user names: ';
 const WV_ASK = 'ask the user what to cut out before the workflow runs: the model cuts out what the prompt names.';
 const WV_2B_LINE = `${WV_PREFIX}WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); ${WV_ASK}`;
-const WV_BOTH_LINE = `${WV_PREFIX}WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); WeVisOne-VL 4B INT8 is the better-quality choice; ${WV_ASK}`;
+const WV_BOTH_LINE = `${WV_PREFIX}WeVisOne-VL 2B INT8 with ComfyUI (fit heuristic, unverified); WeVisOne-VL 4B INT8 is the better-quality choice per the ComfyUI docs (unverified); ${WV_ASK}`;
 const wvLine = out => out.split('\n').find(l => l.startsWith(WV_PREFIX)) ?? '';
 const isWv = h => /^WeVisOne-VL/.test(h.label);
 const withoutWv = stack => { stack.helpers = stack.helpers.filter(h => !isWv(h)); return stack; };
 
 test('WeVisOne: validation accepts a prompt note on a ComfyUI background-removal helper and refuses it elsewhere', () => {
   const errors = helpers => { const s = readJson(IMAGE); s.helpers = helpers; return lib.validateStack(s).join(); };
-  assert.equal(errors([fixtureBg({ promptNote: 'ask the user what to cut out' })]), '');
+  const apache = { name: 'Apache-2.0', url: 'https://spdx.org/licenses/Apache-2.0.html', commercial: 'yes', condition: 'c' };
+  assert.equal(errors([fixtureBg({ promptNote: 'ask the user what to cut out', licence: apache })]), '');
   assert.match(errors([fixtureBg({ promptNote: '' })]), /promptNote must be a non-empty text/);
   assert.match(errors([fixtureBg({ promptNote: 5 })]), /promptNote must be a non-empty text/);
   assert.match(errors([{ ...fixtureBg({ promptNote: 'x' }), task: 'upscaling' }]), /promptNote is only for ComfyUI background-removal helpers/);
   assert.match(errors([fixtureBg({ promptNote: 'x', lane: undefined, minComfyui: undefined, minComfyuiReason: undefined })]), /promptNote is only for ComfyUI background-removal helpers/);
   const licence = { name: 'Fixture licence', url: 'https://example.com/l', commercial: 'yes', condition: 'c', forbids: 'f', needsAcceptance: true };
   assert.match(errors([fixtureBg({ id: 'image.helper.fixture', licence, promptNote: 'x' })]), /promptNote needs a licence that asks for no acceptance/);
+});
+
+test('WeVisOne: a prompt helper needs a licence object and an explicit ComfyUI floor', () => {
+  const errors = helpers => { const s = readJson(IMAGE); s.helpers = helpers; return lib.validateStack(s).join(); };
+  const apache = { name: 'Apache-2.0', url: 'https://spdx.org/licenses/Apache-2.0.html', commercial: 'yes', condition: 'c' };
+  assert.match(errors([fixtureBg({ promptNote: 'x' })]), /promptNote needs a licence object/);
+  assert.match(errors([fixtureBg({ promptNote: 'x', licence: apache, minComfyui: undefined, minComfyuiReason: undefined })]), /promptNote needs an explicit minComfyui/);
+});
+
+test('WeVisOne: a 4B file with a higher floor than the 2B file is named only when the found ComfyUI meets that floor', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const stack = readJson(IMAGE);
+  const four = birHelper(stack, WV_4B);
+  four.minComfyui = '>=0.46.0';
+  four.minComfyuiReason = 'fixture: a higher floor for the 4B file';
+  const file = writeJson(dir, 'image-wv-floor.json', stack);
+  const at = version => birSheet(dir, `wv-floor-${version}`, { fixture: 'nvidia-12', comfy: { status: 'found', via: 'folder', version } });
+  assert.equal(wvLine(await birLookup(deps, at('0.45.0'), [], file)), WV_2B_LINE, '0.45.0 meets the 2B floor only');
+  assert.equal(wvLine(await birLookup(deps, at('0.46.0'), [], file)), WV_BOTH_LINE, '0.46.0 meets both');
+});
+
+test('WeVisOne: with ComfyUI absent and the install step offered, it is printed once across the whole output, also when only the prompt helper fits', async t => {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-12'));
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  const STEP = 'Install the current ComfyUI release from Comfy-Org/ComfyUI';
+  const count = text => text.split(STEP).length - 1;
+  const full = triage.renderHelperPicks(stack.helpers, sheet, true, stack.runtimes).join('\n');
+  assert.equal(count(full), 1, 'a BiRefNet helper and an upscaler both fit: one step for all lines');
+  const only = stack.helpers.filter(h => isWv(h) || (!h.lane && h.task === 'background-removal'));
+  const promptOnly = triage.renderHelperPicks(only, sheet, true, stack.runtimes);
+  assert.ok(!promptOnly[0].includes('with ComfyUI'), 'no plain ComfyUI helper fits');
+  assert.equal(count(promptOnly.join('\n')), 1, 'the prompt line carries the step when nothing else does');
+  assert.ok(promptOnly[1].startsWith(WV_PREFIX) && promptOnly[1].includes(STEP));
 });
 
 test('WeVisOne: the shipped stack pins the two INT8 files from the owner\'s listing, read 2026-12-11, and holds no BF16 file or maker source', () => {
@@ -1607,9 +1643,12 @@ test('WeVisOne: the shipped stack pins the two INT8 files from the owner\'s list
     assert.match(h.workflow.sha256, /^[0-9a-f]{64}$/);
     assert.ok(h.promptNote.includes('ask the user what to cut out before the workflow runs'), h.label);
   });
-  assert.equal(wv[1].alsoNote, 'WeVisOne-VL 4B INT8 is the better-quality choice');
-  assert.ok(!JSON.stringify(stack).includes('bf16.safetensors') || !/wevisone_vl_\dB_bf16/.test(JSON.stringify(stack)), 'the BF16 files are not pinned');
-  assert.doesNotMatch(JSON.stringify(stack.helpers.filter(isWv)), /tencent\//);
+  // Lower-case file names: the BF16 guard is case-insensitive. (BiRefNet's own files are bf16 repacks, so the guard is for this repository.)
+  const wvRepo = stack.helpers.filter(h => h.source === 'Comfy-Org/WeVisOne-VL');
+  assert.deepEqual(wvRepo.map(h => h.id), [WV_2B, WV_4B]);
+  for (const h of wvRepo) for (const file of h.files) assert.doesNotMatch(file.path, /bf16/i, 'the BF16 files are not pinned');
+  for (const h of stack.helpers) for (const src of [h.source, ...h.files.map(x => x.source)]) assert.doesNotMatch(src ?? '', /^tencent\/WeVisOne-VL/i, 'the maker repositories are never a source');
+  assert.equal(wv[1].alsoNote, 'WeVisOne-VL 4B INT8 is the better-quality choice per the ComfyUI docs (unverified)');
 });
 
 test('WeVisOne: a small card where only BiRefNet fits prints no WeVisOne line and the BiRefNet line is as before', async t => {

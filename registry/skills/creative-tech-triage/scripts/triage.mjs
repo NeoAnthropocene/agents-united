@@ -794,7 +794,13 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   });
   const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: comfyPicks('background-removal').hardware.length > 0 });
   if (promptLine) lines.splice(1, 0, promptLine);
-  return lines;
+  // The install step is said once across all the helper lines: the first line that carries it keeps it.
+  let stepShown = false;
+  return lines.map(line => {
+    if (!line.includes(COMFY_INSTALL_STEP)) return line;
+    if (!stepShown) { stepShown = true; return line; }
+    return line.replace(` ${COMFY_INSTALL_STEP}`, '');
+  });
 }
 
 /** Render the stack as the human-readable page (generated, never hand-edited). */

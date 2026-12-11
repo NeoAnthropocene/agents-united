@@ -374,7 +374,9 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
     // A prompt-driven helper cuts out what the user names; it is offered beside the main pick, never in it, and needs no acceptance step.
     if (helper.promptNote !== undefined) {
       if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: promptNote is only for ComfyUI background-removal helpers`);
-      else if (helper.licence?.needsAcceptance === true) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
+      else if (!isObject(helper.licence)) bad(`helper ${helper.label}: promptNote needs a licence object`);
+      else if (helper.licence.needsAcceptance === true) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
+      if (helper.minComfyui === undefined) bad(`helper ${helper.label}: promptNote needs an explicit minComfyui`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
