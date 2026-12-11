@@ -1363,7 +1363,7 @@
           "name": "FLUX Non-Commercial License v2.1",
           "url": "https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL",
           "commercial": "no",
-          "condition": "Maintainer's ruling (2026-12-11): the listing of briaai/RMBG-3.0-Comfy shows the same byte count (336211292) as BFL's gated FLUX.2-dev VAE, but the gated listing hides that file's hash, so the identity of the two files is not shown. Non-commercial and non-production use only; outputs may be used for any purpose except as prohibited and may not train a model that competes with FLUX; use needs content filtering or output review before sharing and an AI-generated disclosure where required by law; the licence is revocable.",
+          "condition": "The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1. This is a ruling and not a shown identity: the listing of briaai/RMBG-3.0-Comfy shows the same byte count (336,211,292) as BFL's gated FLUX.2-dev VAE, but the gated listing hides that file's hash. In short: non-commercial and non-production use only; outputs may be used for any purpose except as the licence prohibits; users may not use outputs to train a model that competes with FLUX; the licence asks for content filtering or a review of outputs, and an AI disclosure where the law requires one (see the pinned text for the exact conditions); revocable.",
           "forbids": "commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX",
           "needsAcceptance": true
         }

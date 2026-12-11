@@ -711,13 +711,12 @@ const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
  * install step is offered), `state.blocked` the ones below their floor. A pick whose licence needs an acceptance is named as ready only
  * when the record holds one; otherwise the line says to show the licence and offers the picks that need none.
  */
-function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record, triage }) {
+function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record }) {
   const { hardware, ready, blocked } = state;
-  const usableHardware = hardware.filter(h => !helperCompanyUseProblem(h, record, triage));
-  const accepts = usableHardware.map(h => ({ h, ...helperAcceptance(h, record) }));
+  const accepts = hardware.map(h => ({ h, ...helperAcceptance(h, record) }));
   const waiting = accepts.filter(a => a.needed && !a.on).map(a => a.h);
   const accepted = accepts.filter(a => a.needed && a.on && ready.includes(a.h));
-  const usable = ready.filter(h => usableHardware.includes(h) && !waiting.includes(h));
+  const usable = ready.filter(h => !waiting.includes(h));
   const waitingSentence = waiting.length ? ` ${waitingText(waiting)}` : '';
   const acceptedSentence = [...new Map(accepted.map(a => [`${a.h.licence.name}|${a.on}`, a])).values()]
     .map(a => ` Licence: ${a.h.licence.name} (${a.h.licence.url}), accepted ${a.on}.`).join('');
@@ -755,9 +754,9 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
  * its own floor on the found ComfyUI (an unreadable version does not), or ComfyUI is not found and its install step is offered. A
  * source is named once, by its first fitting file; an `alsoNote` file of the same source that fits too is named as the better choice.
  */
-function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown, record, triage }) {
+function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown }) {
   if (!sheet || !(comfyFound || allowComfyInstall)) return null;
-  const meets = h => (!comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui)) && !helperCompanyUseProblem(h, record, triage);
+  const meets = h => !comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui);
   const prompt = helpers.filter(h => h.promptNote && h.task === 'background-removal');
   const first = fitComfyHelpers(prompt, sheet, 'background-removal', { prompt: true }).find(meets);
   if (!first) return null;
@@ -819,7 +818,7 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   const lines = Object.entries(helperTasks).map(([task, title]) => {
     if (task === 'background-removal') {
       const state = comfyPicks(task);
-      if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record, triage });
+      if (state.hardware.length) return backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVersion, record });
     }
     if (task === 'upscaling' && hardwareComfyPicks.length) {
       if (!comfyFound) {
@@ -851,7 +850,7 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
     return picked ? `${title}: ${picked.label}. See the helper card for use.` : 'No background remover is offered.';
   });
   const bgHasComfy = comfyPicks('background-removal').hardware.length > 0;
-  const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy, record, triage });
+  const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy });
   const altLines = alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy || Boolean(promptLine), record, triage });
   const extra = [promptLine, ...altLines].filter(Boolean);
   if (extra.length) lines.splice(1, 0, ...extra);

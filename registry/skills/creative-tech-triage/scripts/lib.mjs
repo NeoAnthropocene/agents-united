@@ -217,29 +217,30 @@ export function checkSafePath(deps, rootAbs, targetAbs, what) {
   return null;
 }
 
-/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
-export function readRecord(deps, projectAbs, modality) {
+/** Shared internal reader for `media/project.json`: safe-path check, read, and JSON parse. */
+function readProjectRecord(deps, projectAbs) {
   const recFile = path.join(projectAbs, 'media', 'project.json');
   const linkErr = checkSafePath(deps, projectAbs, recFile, 'project record');
   if (linkErr) return { error: linkErr };
   const text = deps.readText(recFile);
   if (text === null || text === undefined) return { error: 'there is no project record yet (media/project.json); ask the A-D question first' };
-  let parsedRecord;
-  try { parsedRecord = parseJson(text); } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
-  const record = parsedRecord?.triage?.[modality];
+  try { return { parsed: parseJson(text) }; } catch { return { error: 'the project record media/project.json is not valid JSON' }; }
+}
+
+/** Read the project record's `triage.<modality>` block; returns `{ record }` or `{ error }` (a refusal text). */
+export function readRecord(deps, projectAbs, modality) {
+  const res = readProjectRecord(deps, projectAbs);
+  if (res.error) return { error: res.error };
+  const record = res.parsed?.triage?.[modality];
   if (!record || typeof record !== 'object') return { error: `the project record has no triage.${modality} answer; ask the A-D question first` };
-  return { record, triage: parsedRecord.triage };
+  return { record, triage: res.parsed.triage };
 }
 
 /** Read `triage` and `triage.<modality>` without failing when the project record or modality block is missing. */
 export function readTriageRecord(deps, projectAbs, modality) {
-  const recFile = path.join(projectAbs, 'media', 'project.json');
-  if (checkSafePath(deps, projectAbs, recFile, 'project record')) return { record: null, triage: null };
-  const text = deps.readText(recFile);
-  if (text === null || text === undefined) return { record: null, triage: null };
-  let parsedRecord;
-  try { parsedRecord = parseJson(text); } catch { return { record: null, triage: null }; }
-  const triage = isObject(parsedRecord?.triage) ? parsedRecord.triage : null;
+  const res = readProjectRecord(deps, projectAbs);
+  if (res.error) return { record: null, triage: null };
+  const triage = isObject(res.parsed?.triage) ? res.parsed.triage : null;
   const record = isObject(triage?.[modality]) ? triage[modality] : null;
   return { record, triage };
 }
@@ -375,9 +376,12 @@ function validateHelperLicence(helper, bad) {
       bad(`${where}: licences must be a non-empty object`);
       return;
     }
+    if (helper.alternative === undefined) bad(`${where}: licences is only allowed on a helper with alternative`);
     if (!isObject(helper.licence)) bad(`${where}: licences requires a primary licence object`);
+    const filePaths = new Set(helper.files.filter(isObject).map(f => f.path).filter(isText));
     for (const [scope, l] of Object.entries(helper.licences)) {
       if (!isText(scope)) bad(`${where}: licence scope must be a non-empty text`);
+      else if (!filePaths.has(scope)) bad(`${where}: licence scope ${scope} must match a pinned file path on the helper`);
       validateOneHelperLicence(helper, l, `${where} (${scope})`, bad);
     }
     const seen = new Set();
@@ -432,11 +436,16 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: promptNote needs an explicit minComfyui`);
     }
     // An alternative ComfyUI background-removal helper stands on its own line and is never joined into the main pick.
+    const hasNonCommercial = helperLicences(helper).some(({ licence }) => licence.commercial === 'no');
     if (helper.alternative !== undefined) {
       if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: alternative is only for ComfyUI background-removal helpers`);
       if (helper.promptNote !== undefined) bad(`helper ${helper.label}: cannot have both promptNote and alternative`);
       if (!isObject(helper.licence)) bad(`helper ${helper.label}: alternative needs a licence object`);
+      else if (!hasNonCommercial) bad(`helper ${helper.label}: alternative needs at least one licence with commercial "no"`);
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: alternative needs an explicit minComfyui`);
+    }
+    if (helper.task === 'background-removal' && helper.lane === 'comfyui' && hasNonCommercial && helper.alternative === undefined) {
+      bad(`helper ${helper.label}: a ComfyUI background-removal helper with a non-commercial licence must carry alternative`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
@@ -701,17 +710,18 @@ const joinAnd = items => (items.length < 2 ? items.join('') : `${items.slice(0, 
 /** Shared company/personal use check across one or more non-commercial licences; returns `{ kind, message }` or null. */
 function nonCommercialUseCheck(nonCommercialLicences, label, record, triage) {
   if (nonCommercialLicences.length === 0) return null;
-  // Both answers count: a stale per-modality answer must not hide a company answer at the top level.
+  // Both answers count: an explicit company answer always refuses, even if the other level is missing or malformed.
   const answers = [record?.use, triage?.use].filter(u => u !== undefined);
   const names = nonCommercialLicences.map(l => cleanLabel(l.name));
   const subject = names.length === 1 ? `the licence ${names[0]} of ${label}` : `the licences ${joinAnd(names)} of ${label}`;
   const verb = names.length === 1 ? 'does' : 'do';
+  if (answers.includes('company')) {
+    return { kind: 'company', message: `${subject} ${verb} not allow company use` };
+  }
   if (answers.length === 0 || answers.some(u => u !== 'personal' && u !== 'company')) {
     return { kind: 'missing', message: `${subject} ${verb} not allow commercial use and the use answer is missing; record use and region answers through the triage first` };
   }
-  return answers.includes('company')
-    ? { kind: 'company', message: `${subject} ${verb} not allow company use` }
-    : null;
+  return null;
 }
 
 /**
