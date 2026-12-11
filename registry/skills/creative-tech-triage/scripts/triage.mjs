@@ -20,6 +20,7 @@ import {
   BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readRecord,
+  validPilot,
 } from './lib.mjs';
 export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
@@ -184,11 +185,6 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   }
   picks.sort((a, b) => needs.indexOf(a.need) - needs.indexOf(b.need));
   return { picks, skipped, askUs, unknownMemory, tooSlow, noBackend };
-}
-
-function validPilot(p, machineClass) {
-  if (!isObject(p) || p.machineClass !== machineClass || !isValidDate(p.on)) return false;
-  return isText(p.evidence) || (Array.isArray(p.evidence) && p.evidence.length > 0 && p.evidence.every(isText));
 }
 
 function cardA({ stack, machine, needs, picked, use, dTasks }) {
@@ -902,7 +898,7 @@ export function renderStackPage(stack) {
       const licence = l ? ` Licence: ${l.name}, commercial use ${l.commercial}. ${l.condition}${/[.!?]$/.test(l.condition) ? '' : '.'} [Licence text](${l.url}).${l.needsAcceptance ? ` Needs the user's recorded acceptance (id \`${h.id}\`) before it is used.` : ''}` : '';
       const w = h.workflow;
       const workflow = w ? ` Pinned template: [${w.templates[0]}](https://github.com/${w.repo}/blob/${w.revision}/${w.templates[0]}), SHA-256 ${short(w.sha256, 16)}, ${w.licence}, [docs](${w.source}), read ${w.readOn}.` : '';
-      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}${h.id ? ` Files: ${h.files.map(f => `\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`).join('; ')}.` : ''}`);
+      out.push(`- **${h.label}** (${h.source}, ${h.revision}, read ${h.readOn}).${lane}${floor}${licence}${workflow}${h.caution ? ` Caution: ${h.caution}.` : ''}${h.status === 'held' ? ` Held: ${h.holdReason}` : ''}${h.pilots?.length ? ` Pilots: ${h.pilots.map(p => `${p.machineClass} (${p.on})`).join(', ')}.` : ''}${h.id ? ` Files: ${h.files.map(f => `\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`).join('; ')}.` : ''}`);
     }
     out.push('');
   }
