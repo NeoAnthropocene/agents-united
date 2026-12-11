@@ -5598,3 +5598,100 @@ test('clean-up and no build: an entry without a build goes through the same succ
   assert.equal(run.code, 0, run.err);
   assert.ok(run.out.endsWith('mesh written\n'));
 });
+
+test('TripoSG without a compile step keeps candidate, is untested with a fit note, and carries one pilot record for the nvidia-16gb class (2026-12-11)', () => {
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposg-nocompile');
+  assert.equal(entry.status, 'candidate');
+  assert.equal(entry.evidence.status, 'candidate');
+  assert.equal(entry.untested, true);
+  assert.equal(entry.markedWhileUntested, true);
+  assert.equal(lib.isText(entry.fitNote), true);
+  assert.equal(entry.route, 'triposg-mc');
+  assert.equal(entry.label, 'TripoSG without a compile step (a detailed untextured mesh from a photo, NVIDIA 9 GB or more (the maker says 8 GB))');
+  assert.equal(Array.isArray(entry.pilots), true);
+  assert.equal(entry.pilots.length, 1);
+  const [pilot] = entry.pilots;
+  assert.equal(pilot.machineClass, 'nvidia-16gb');
+  assert.equal(pilot.on, '2026-12-11');
+  assert.equal(lib.isValidDate(pilot.on), true);
+  assert.match(pilot.evidence, /^Plan 053 Log, entry 2026-12-11 \(TripoSG without a compile step pilot\)/);
+  for (const figure of ['+6,595 MiB', '8,437 MiB', '125.5 s', '+6,406 MiB', '8,350 MiB', '128.2 s', '8,311 MiB', '8,307 MiB', '119 MiB over 8,192 MiB', '115 MiB over 8,192 MiB', 'Looks good I think.', 'Run 2 looks good', 'a real 8 GB card, other cards, Linux, the cu130 lock and a machine with no compiler in reach not run']) {
+    assert.ok(pilot.evidence.includes(figure), figure);
+  }
+  assert.doesNotMatch(pilot.evidence, /8 GB card (was|were) run|8 GB card verified/);
+  assert.deepEqual(lib.validateStack(readJson(catalogue)), []);
+});
+
+test('TripoSG without a compile step fit note: both SIMULATED 8 GB runs with the full label, not a real 8 GB card, peaks over 8,192 MiB, and open-card figures only as held on a 16 GB card', () => {
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposg-nocompile');
+  const note = entry.fitNote;
+  assert.equal(lib.isText(note), true);
+  assert.ok(note.includes('The maker says 8 GB'));
+  assert.ok(note.includes('SIMULATED 8 GB (a 16 GB card held to an 8 GB budget)'));
+  assert.ok(note.includes('not run on a real 8 GB card'));
+  assert.ok(note.includes("with the cap on PyTorch's allocator only"));
+  assert.ok(note.includes('no out-of-memory error'));
+  assert.match(note, /8,311 MiB for a PNG[\s\S]*8,307 MiB for a JPEG[\s\S]*119 and 115 MiB over 8,192 MiB/);
+  assert.doesNotMatch(note, /(?:needs?|requires?) (?:6,595|6,406|8,437|8,350) MiB/);
+  assert.match(note, /not shown to fit 8 GB/);
+  assert.match(note, /held on a 16 GB card with no limit[\s\S]{0,200}6,595 MiB above idle[\s\S]{0,200}6,406 MiB above idle/);
+  assert.match(note, /neither figure is what a card needs/);
+  assert.ok(note.endsWith('See references/3d.md.'));
+  assert.doesNotMatch(note, /Plan \d+|\b[OD]\d{1,2}\b/, 'a printed note names no plan step');
+  assert.ok(entry.pilots[0].evidence.includes("SIMULATED 8 GB (a 16 GB card held to an 8 GB budget; not run on a real 8 GB card; the cap applied only to PyTorch's allocator)"));
+  const page = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/3d.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.ok(page.includes('What one machine has shown (TripoSG, without a compile step'));
+  assert.ok(!page.includes('the entry without a compile step has not been run'));
+  assert.ok(page.includes('SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) hand runs, not run on a real 8 GB card'));
+  assert.ok(page.includes('They were SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) and not run on a real 8 GB card'));
+  assert.ok(page.includes('any 16 GB NVIDIA card reads "verified", though only Windows 11 with the cu126 lock ran'));
+  assert.ok(page.includes('a setup on a machine with no compiler in reach'));
+});
+
+test('TripoSG without a compile step card: the fit note is shown, the entry is the pick on nvidia-16gb, and option A keeps its recommended mark (markedWhileUntested)', () => {
+  const stack = readJson(catalogue);
+  stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposg-nocompile');
+  const nc = stack.entries.find(e => e.id === '3d.a.triposg-nocompile');
+  delete nc.python.fallback;
+  nc.python.requirements = makeLockMap(['linux-x86_64-cu126']);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.os.family = 'linux';
+  const result = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const card = result.options[0];
+  assert.equal(card.available, true);
+  assert.deepEqual(card.picks.map(p => p.entry), ['3d.a.triposg-nocompile']);
+  assert.equal(card.verified, true, 'one pilot on the nvidia-16gb class');
+  assert.equal(nc.untested, true);
+  assert.equal(nc.markedWhileUntested, true);
+  assert.equal(card.recommended, true);
+  assert.ok(card.notes.includes(nc.fitNote));
+  const text = renderOptions(result);
+  assert.ok(text.includes(`   * ${nc.fitNote}`), 'the printed card carries the fit note');
+  assert.match(text, /^A\. Open models on this computer \[recommended\]$/m, 'option A keeps its recommended mark');
+  // without markedWhileUntested, untested: true withholds option A's recommended mark (triage.mjs mark rule)
+  const withoutMark = structuredClone(stack);
+  delete withoutMark.entries.find(e => e.id === '3d.a.triposg-nocompile').markedWhileUntested;
+  const withheld = buildOptions({ sheet, stack: withoutMark, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.equal(withheld.options[0].available, true);
+  assert.equal(withheld.options[0].recommended, false, 'untested without markedWhileUntested withholds option A mark');
+  assert.ok(withheld.options[0].notes.includes(nc.fitNote), 'the fit note still shows without the mark');
+});
+
+test('TripoSG without a compile step setup digest is unchanged by the pilot slice: the pilots, untested, markedWhileUntested and fitNote fields are not in it', () => {
+  // The pilot's recorded setup digest on Windows 11 (Python 3.10.11, windows-x86_64-cu126) is
+  // f374f8cecf3198c3053fc5e9b6b9c3a4a8aba89b5f4a7bdb8593e133aeee2836. setupDigest hashes only id, maker, makers,
+  // packages and python (plus device, lock, toolchain and runnerHash), so adding the pilot fields leaves any digest unchanged.
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposg-nocompile');
+  assert.equal(entry.pilots?.length, 1);
+  assert.equal(entry.untested, true);
+  assert.equal(entry.markedWhileUntested, true);
+  assert.equal(lib.isText(entry.fitNote), true);
+  const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS['triposg-mc']).digest('hex');
+  const digest = e => convert.setupDigest(e, 'cuda', [], runnerHash, 'triposg_f16', 'windows-x86_64-cu126');
+  // fc9644a3... was computed from the entry as it stood at f241d9a3 (before pilots, untested, markedWhileUntested and fitNote), with these arguments.
+  const BASE_DIGEST = 'fc9644a303fd99f26762cff029eb996cf9282a17c8e5485c215d376d65bedde0';
+  assert.equal(digest(entry), BASE_DIGEST);
+  const { pilots: _p, untested: _u, markedWhileUntested: _m, fitNote: _f, ...bare } = entry;
+  assert.equal(digest(bare), BASE_DIGEST);
+  assert.equal(digest({ ...entry, pilots: [], untested: undefined, markedWhileUntested: undefined, fitNote: 'other' }), digest(entry));
+});
