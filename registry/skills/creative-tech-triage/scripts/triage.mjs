@@ -666,16 +666,24 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   const staticDefaultPicks = (rStatic.options.find(o => o.letter === 'A')?.picks ?? []).filter(p => !aloneIds.has(p.entry));
   // On a sheet whose OS family is a key of an entry's alternativeOn, rebuild with that entry demoted to an alternative
   // only when the static card made it the default pick for every asked need it serves. Where another default wins the need,
-  // or where the entry is the static pick for one asked need it serves but not for another, keep the static card.
+  // or where the entry is the static pick for one asked need it serves but not for another, keep the static card. After the
+  // rebuild, keep the rebuilt card only when every asked need a demoted entry serves still has an option A pick (a
+  // routeAlone pick counts); otherwise return the static card so the demoted way stays the pick.
   const demotedIds = [];
+  const demotedNeeds = [];
   for (const entry of stack.entries) {
     if (!isObject(entry) || !isObject(entry.alternativeOn) || !Object.hasOwn(entry.alternativeOn, family)) continue;
     const servedAsked = Array.isArray(entry.tasks) ? needs.filter(n => entry.tasks.includes(n)) : [];
     if (servedAsked.length === 0) continue;
-    if (servedAsked.every(n => staticDefaultPicks.some(p => p.need === n && p.entry === entry.id))) demotedIds.push(entry.id);
+    if (servedAsked.every(n => staticDefaultPicks.some(p => p.need === n && p.entry === entry.id))) {
+      demotedIds.push(entry.id);
+      demotedNeeds.push(...servedAsked);
+    }
   }
   if (!demotedIds.length) return rStatic;
-  return buildOptionsForStack({ ...args, stack: withAlternativeOn(stack, family, demotedIds) });
+  const rRebuilt = buildOptionsForStack({ ...args, stack: withAlternativeOn(stack, family, demotedIds) });
+  const rebuiltPicks = rRebuilt.options.find(o => o.letter === 'A')?.picks ?? [];
+  return demotedNeeds.every(n => rebuiltPicks.some(p => p.need === n)) ? rRebuilt : rStatic;
 }
 
 /** Render the options as plain text with the `ask-user` block at the end. */

@@ -1310,3 +1310,40 @@ test('per-OS order: sheet with no or unknown os.family and partial-need alternat
   assert.deepEqual(onlyRealistic.routeAlone, [{ route: 'way-nocompile', label: 'Another way (nocompile)', entry: '3d.a.nocompile' }]);
   assert.deepEqual(card(onlyRealistic, 'A').alternatives.map(a => [a.route, a.picks.map(p => p.entry)]), [['way-compile', ['3d.a.compile']]]);
 });
+
+test('per-OS order: on Windows the demoted way stays the pick when the way that would take its place does not fit', () => {
+  const syn = pythonPlatformStack();
+  const early = structuredClone(syn.entries[0]);
+  early.id = '3d.a.early';
+  early.label = 'Early Scene';
+  early.tasks = ['3d-scene'];
+  early.packages[0].files[0].path = 'early.safetensors';
+  const compile = syn.entries[0];
+  compile.id = '3d.a.compile';
+  compile.label = 'Compile Way';
+  compile.tasks = ['3d-scene', '3d-realistic'];
+  compile.route = 'way-compile';
+  compile.alternativeOn = { windows: 'Another way (compile)' };
+  const nocompile = syn.entries[1];
+  nocompile.id = '3d.a.nocompile';
+  nocompile.label = 'No-Compile Way';
+  nocompile.tasks = ['3d-realistic'];
+  nocompile.alternative = 'Another way (nocompile)';
+  nocompile.offerAlone = true;
+  nocompile.route = 'way-nocompile';
+  nocompile.python.memory.cudaGiB = 32;
+  syn.entries = [early, compile, nocompile];
+  assert.deepEqual(lib.validateStack(syn), []);
+
+  const plain = structuredClone(syn);
+  delete plain.entries.find(e => e.id === '3d.a.compile').alternativeOn;
+
+  const winSheet = readJson(sheetPath('nvidia-16'));
+  winSheet.os.family = 'windows';
+  const res = triage.buildOptions({ sheet: winSheet, stack: syn, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const expected = triage.buildOptions({ sheet: winSheet, stack: plain, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(res, expected);
+  assert.equal(triage.renderOptions(res), triage.renderOptions(expected));
+  assert.deepEqual(card(res, 'A').picks.map(p => [p.need, p.entry]), [['3d-realistic', '3d.a.compile']]);
+  assert.equal(res.routeAlone, undefined);
+});
