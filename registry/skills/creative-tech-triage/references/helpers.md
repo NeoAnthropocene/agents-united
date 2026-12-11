@@ -198,18 +198,18 @@ The documentation says `--check` validates syntax and types without loading weig
 
 ## Depth estimation (Depth Anything 3)
 
-Use this helper to make a depth map from one picture. Mono-Large, the image template's default, gives relative depth: it shows which parts of the picture are nearer or farther away. Choose Metric-Large for depth in metres. Video needs a separate template and is a later question. Surface normals and albedo belong to a later Marigold slice.
+This helper runs only in ComfyUI. Use it to make a depth map from one picture. Mono-Large, the image template's default, gives relative depth: it shows which parts of the picture are nearer or farther away. Only Metric-Large gives depth in metres. Video needs a separate template and is a later question. Surface normals and albedo belong to a later Marigold slice. MoGe follows as a later slice: MoGe 1 as a depth helper, MoGe 2 and 3 as personal-only alternatives.
 
-**Pick order and fit.** The lookup names the first file that fits, in the order below. When another file is picked, the lookup also names Metric-Large for depth in metres if that file fits and meets its own ComfyUI floor. Every memory figure is a heuristic: file bytes divided by 2^30, times 1.25, plus 1 GiB. Nothing has run. Pilots are owed for all four candidates and none is recorded.
+**Pick order and fit.** The lookup prints no depth line when ComfyUI is not found and `--allow-comfyui-install` is off, or when no file fits (for example, on a CPU-only machine). Otherwise it names the first file that fits, in the order below. When another file is picked, the lookup also names Metric-Large for depth in metres if that file fits and meets its own ComfyUI floor. Every memory figure is a heuristic: file bytes divided by 2^30, times 1.25, plus 1 GiB. When the sheet reports free disk space, it must cover 1.2 times the chosen file's byte count. Nothing has run. Pilots are owed for all four candidates and none is recorded.
 
 | Pick order | File under `models/geometry_estimation/` | Estimated memory |
 |---|---|---:|
 | Mono-Large (relative depth) | `depth_anything_3_mono_large.safetensors` | 2.56 GiB |
-| Base | `depth_anything_3_base.safetensors` | 1.63 GiB |
-| Small | `depth_anything_3_small.safetensors` | 1.16 GiB |
+| Base (relative depth) | `depth_anything_3_base.safetensors` | 1.63 GiB |
+| Small (relative depth) | `depth_anything_3_small.safetensors` | 1.16 GiB |
 | Metric-Large (depth in metres) | `depth_anything_3_metric_large.safetensors` | 2.56 GiB |
 
-**ComfyUI floor and use.** ComfyUI v0.25.0 includes `LoadDA3Model`, `DA3Inference` and `DA3Render` in `comfy_extras/nodes_depth_anything_3.py` from PR #13853. Those nodes are absent at v0.24.0. The floor comes from the tagged code. Place the chosen file in `models/geometry_estimation/` under ComfyUI, open the image depth estimation template, select that file in `LoadDA3Model` and supply one picture. [ComfyUI PR #13853](https://github.com/Comfy-Org/ComfyUI/pull/13853) · [Depth Anything 3 in ComfyUI](https://docs.comfy.org/tutorials/utility/depth-anything-3)
+**ComfyUI floor and use.** ComfyUI v0.25.0 includes `LoadDA3Model`, `DA3Inference` and `DA3Render` in `comfy_extras/nodes_depth_anything_3.py` from PR #13853. Those nodes are absent at v0.24.0. The floor comes from the tagged code. When the installed ComfyUI is below 0.25.0 or its version is unreadable, the lookup gives an update step. Place the chosen file in `models/geometry_estimation/` under ComfyUI and check its SHA-256 against the [image stack page](stacks/image.md). Open the image depth estimation template, select that file in `LoadDA3Model` and supply one picture. [ComfyUI PR #13853](https://github.com/Comfy-Org/ComfyUI/pull/13853) · [Depth Anything 3 in ComfyUI](https://docs.comfy.org/tutorials/utility/depth-anything-3)
 
 **Licence and source.** All four safetensors files in the Comfy-Org repack are Apache-2.0. The repack at `8265be070134dc7459217308cdc03109bde199b0` and the four corresponding maker listings carry the apache-2.0 Hub tag. The maker's model-zoo table at `3d835ec1a5802d64a8b8b15f817a1ab54809bfe4` lists all four as Apache 2.0. The same table lists Large, Large-1.1, Giant, Giant-1.1 and the nested giant variants as CC BY-NC 4.0. All are absent from this repack. The Hub tag of `depth-anything/DA3-LARGE-1.1` says apache-2.0. Anyone adding that variant must follow the maker's table. The repack's `convert_da3.py` is a conversion script and carries no model-file pin. [Pinned repack](https://huggingface.co/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0) · [Maker's model-zoo table](https://github.com/ByteDance-Seed/Depth-Anything-3/blob/3d835ec1a5802d64a8b8b15f817a1ab54809bfe4/README.md)
 
