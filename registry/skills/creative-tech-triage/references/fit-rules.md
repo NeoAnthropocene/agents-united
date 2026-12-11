@@ -54,6 +54,14 @@ The picks never depend on the order the needs are given in. The need that the fe
 
 Classes: `apple-silicon`, `nvidia-<vram rounded>gb`, `amd`, `intel-gpu`, `cpu-only`. Every option A route is labelled `unverified on <class>` unless the stack entry's `pilots` names that class with a date and evidence.
 
+## ComfyUI image entries: the staged rule
+
+An image entry with `runtime: "comfyui"` and `fit: "comfy-stage"` pins one diffusion model, one or two text encoders, one VAE and at most one LoRA in each package. A LoRA is optional unless an image-edit-only entry sets `loraRequired: true`. Every file names its precision and repository pin. `minComfyui` and `minComfyuiReason` record the core floor. The workflow has no custom nodes and carries its repository pin, one SHA-256 per template, licence, HTTPS source and read date; dated listing `evidence` supports the download budget.
+
+The card fit is a heuristic: the largest loading stage (all text encoders, the diffusion model with a required LoRA, or the VAE) x 1.25 + 1 GiB must fit the NVIDIA card. System memory must hold the whole package x 1.1 + 4 GiB. Disk is new files x 1.2 plus earlier picks. Package precision is the diffusion file precision, in the maintainer's order: `int8` / `int8_convrot`, then `fp16`, then `bf16`; `fp32` is encoder/VAE-only. Paths suggesting `w4a8`, `mixed` or `fp8` are refused in favour of that order. `nvfp4` is refused because the sheet records no compute capability yet, so such a file cannot be checked; the int8 file is the pick anyway.
+
+The route is **not offered** on Apple, AMD or Intel, and requires an NVIDIA card with CUDA. This is the cautious reading of ComfyUI's code, not a shown hardware limit. Required `bestAt` text is a short, one-line use case without superlatives and appears on the relevant route choice. Optional `extras` name pinned prompt rewriters; they are never fetched or fitted and each adds an explanatory card note.
+
 ## Video: the largest-component rule
 
 An entry marked `fit: "largest-component"` (video) is fitted differently: the largest single file × 1.25 + an activation allowance for the clip size must fit the card (or 65% of Apple unified memory), and the sum of the files × 1.1 + 4 GiB must fit system memory. A machine with no graphics card or Metal is classed **too slow for generated video**: option A is one line and nothing is tried. The rule is a heuristic, the allowance table is an estimate, and the reasons are in [video](video.md).

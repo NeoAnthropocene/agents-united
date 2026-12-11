@@ -16,6 +16,7 @@ import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { validateVideoEntry, workflowPinOk } from './fit-video.mjs';
+import { validateComfyImage } from './fit-image.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
@@ -1059,7 +1060,11 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
-  validateVideoEntry(entry, bad);
+  if (modality === 'image' && entry.runtime === 'comfyui') validateComfyImage(entry, bad);
+  else {
+    if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries`);
+    validateVideoEntry(entry, bad);
+  }
   validateMinComfyui(entry, entry.runtime === 'comfyui', `entry ${entry.id}`, bad);
   if (entry.status === 'held' && Array.isArray(entry.packages) && entry.packages.length === 0) return;
   if (!Array.isArray(entry.packages) || entry.packages.length === 0) { bad(`entry ${entry.id}: packages must be a non-empty list`); return; }
@@ -1076,7 +1081,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
       if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
-      if (isObject(f) && f.slot === 'lora' && entry.fit !== 'comfy-offload') bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload entries only`);
+      if (isObject(f) && f.slot === 'lora' && !['comfy-offload', 'comfy-stage'].includes(entry.fit)) bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload entries only`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
       bad(`entry ${entry.id}: offload needs exactly one diffusion_model file in package ${pkg.id}`);

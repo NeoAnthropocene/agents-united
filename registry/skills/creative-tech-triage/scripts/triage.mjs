@@ -214,6 +214,11 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   for (const note of unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => e.fitNote))) {
     notes.push(note);
   }
+  if (stack.modality === 'image') {
+    for (const entry of unique(picks.map(p => entriesById.get(p.entry))).filter(e => e?.runtime === 'comfyui')) {
+      for (const extra of entry.extras ?? []) notes.push(`${extra.label}: optional prompt rewriter, not part of the download or the fit (${extra.note})`);
+    }
+  }
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
   const setup = {
@@ -249,8 +254,17 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     installComfy ? `needs a step: ${comfyInstallText(machine)} You'll be asked separately` : null,
     updateComfy ? `needs a step: ${comfyUpdateStep}` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
-    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e =>
-      `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`)),
+    ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e => {
+      if (stack.modality === 'image' && e.runtime === 'comfyui') {
+        const pick = picks.find(p => p.entry === e.id);
+        const pkg = e.packages.find(p => p.id === pick?.package);
+        const gatedRepos = unique((pkg?.files ?? []).filter(f => f.gated === true).map(f => f.repo));
+        // A package of the entry without a gated file still names the maker, as every other gated entry does.
+        const repos = gatedRepos.length ? gatedRepos : [e.maker];
+        return `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at ${andList(repos.map(repo => `https://huggingface.co/${repo}`))} and type hf auth login in your own terminal; the agent never handles the token`;
+      }
+      return `you need a free Hugging Face account. ${gateNotice(e)}Agree to the terms at https://huggingface.co/${e.maker} and type hf auth login in your own terminal; the agent never handles the token`;
+    })),
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.encoderConversion).map(e => {
       const convBytes = encoderStagedBytes(e, e.packages[0]) ?? e.encoderConversion.estimatedBytes;
       return `a one-time local conversion of the text encoder, about ${gb(convBytes)} (an estimate), with its own go-ahead; only the pinned runtime runs`;
@@ -586,17 +600,20 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
         entryLicences(fullEntriesById.get(p.entry)).some(({ licence: l }) => l?.commercial === 'no' && l?.offerForCompany === true));
       const keptSentence = kept.length ? ` ${needList(kept)[0].toUpperCase()}${needList(kept).slice(1)} ${plural(kept) ? 'stay' : 'stays'} with the default way.` : '';
       const ncSentence = hasNonCommercialOffer ? ` ${NON_COMMERCIAL_HEADS_UP[0].toUpperCase()}${NON_COMMERCIAL_HEADS_UP.slice(1)}.` : '';
-      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}` });
+      const bestAt = alternatePicks.picks.map(p => fullEntriesById.get(p.entry)?.bestAt).find(isText) ?? null;
+      routeOptions.push({ label, description: `${leadSentence(alternate.description)}${keptSentence}${ncSentence}`, bestAt });
     }
   }
   let askRoute = null;
   if (records.length) {
     a.card.alternatives = [...records];
+    const defaultBestAt = picked.picks.map(p => fullEntriesById.get(p.entry)?.bestAt).find(isText) ?? null;
+    const hasBestAt = Boolean(defaultBestAt || routeOptions.some(o => o.bestAt));
     askRoute = {
       question: 'Option A can run in more than one way on this computer. Which way should it use?',
       options: [
-        { label: 'Default', description: leadSentence(defaultDescription) },
-        ...routeOptions,
+        { label: hasBestAt ? 'Default (Recommended)' : 'Default', description: `${leadSentence(defaultDescription)}${defaultBestAt ? ` Best at: ${defaultBestAt}` : ''}` },
+        ...routeOptions.map(o => ({ label: o.label, description: `${o.description}${o.bestAt ? ` Best at: ${o.bestAt}` : ''}` })),
       ],
     };
   }
