@@ -1736,4 +1736,13 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Tests first:**
     - Ten new cases in `system-specs-media` (N1 to N10) failed nine of ten before the code changed. N9 passed before and after: it guards that the addendum keeps refusing `named folder` once the sheet allows it.
     - A new triage case file (NF1 to NF3). Run against the code of `c6c8c570`, NF2 and NF3 failed. NF1 passed there too: the lookup reads only the status and the version, so it guards that a named folder gives the same lines as a found folder.
+  - **Review:** Codex (GPT-6.2 Sol, medium, read-only, through the router) read the commit; the lead read every line. No high finding. Taken:
+    - a malformed argument could echo a folder (`--comfyui=<folder>`, a stray piece of an unquoted path): such arguments are now refused without being echoed (N11);
+    - an unreadable version file in a named or prefixed folder made the whole result "not determined": the two entries now confirm the folder, with `version: null` (N12). The exact name keeps the earlier rule;
+    - `--comfyui` checked the folder twice, so a folder gone in between could fall through to another source: the reading it checked is now recorded (N13);
+    - `COMFYUI_PATH` is no longer trimmed: trimming only tests whether it is blank;
+    - test gaps: the working folder in N6, a lowercase fixture with both entries in N7;
+    - docs: quoting, the note text and where it is printed, the exit-2 line of the help.
+
+    Left as they were: a drive-relative folder such as `D:tools` depends on the drive's current folder (the usual Windows rule); a short user name can survive in free text, which is an existing limit of the sheet, not of this change. The three new cases failed on the commit before the fixes.
   - **Not verified:** the prefix rule and `COMFYUI_PATH` on a live machine (fake-runner tests only); macOS and Linux; a ComfyUI Desktop install next to a named folder. A folder outside the three places that the user does not name stays "not found".

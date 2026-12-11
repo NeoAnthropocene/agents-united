@@ -1006,6 +1006,9 @@ test('N6. A: a folder whose name starts with "ComfyUI", or the portable layout, 
   const p = comfyFiles(portable, '0.46.0');
   const viaPortable = await specs.collectSpecs(fakeMachine({ files: p.files, dirs: { ...p.dirs, [`${LINUX_HOME}/Documents`]: ['ComfyUI_windows_portable'] } }).deps);
   assert.deepEqual(viaPortable.comfyui, { status: 'found', via: 'folder', version: '0.46.0' });
+  const inWork = comfyFiles('/fake/project/ComfyUI-0.45', '0.45.0');
+  const viaWork = await specs.collectSpecs(fakeMachine({ files: inWork.files, dirs: { ...inWork.dirs, '/fake/project': ['ComfyUI-0.45'] } }).deps);
+  assert.deepEqual(viaWork.comfyui, { status: 'found', via: 'folder', version: '0.45.0' }, 'the working folder is the first of the three places');
 });
 
 test('N7. A keeps the exact name first, takes prefixed names in sorted order, and never matches a folder without main.py and comfy', async () => {
@@ -1017,7 +1020,7 @@ test('N7. A keeps the exact name first, takes prefixed names in sorted order, an
   const first = await specs.collectSpecs(fakeMachine({ files: sorted.files, dirs: { ...sorted.dirs, [LINUX_HOME]: ['ComfyUI_b', 'ComfyUI_a'] } }).deps);
   assert.equal(first.comfyui.version, '0.1.0');
   const manager = await specs.collectSpecs(fakeMachine({
-    files: { [`${LINUX_HOME}/ComfyUI-Manager/__init__.py`]: '' },
+    files: { [`${LINUX_HOME}/ComfyUI-Manager/__init__.py`]: '', [`${LINUX_HOME}/comfyui-lower/main.py`]: '' },
     dirs: { [LINUX_HOME]: ['ComfyUI-Manager', 'comfyui-lower'], [`${LINUX_HOME}/ComfyUI-Manager`]: [], [`${LINUX_HOME}/comfyui-lower/comfy`]: [] },
   }).deps);
   assert.deepEqual(manager.comfyui, { status: 'not found', via: null, version: null }, 'a custom node folder or another case is not ComfyUI');
@@ -1048,6 +1051,41 @@ test('N9. an addendum cannot record a named folder: only collect checks a folder
   const result = await collectAddendum(addendumMachine(dir).deps, placeAddendum(dir, addendumWith({ comfyui: NAMED_FOUND })));
   assert.equal(result.code, 2);
   assert.equal(result.err.trim(), 'invalid --addendum value for comfyui');
+});
+
+test('N11. no malformed argument echoes a folder: --comfyui=<folder>, a stray path piece, an unknown option with a value', async () => {
+  for (const argv of [['collect', `--comfyui=${NAMED}`], ['collect', '--comfyui', NAMED, 'fake-tools/rest'], ['collect', `--oops=${NAMED}`]]) {
+    const result = await specs.runCli(argv, fakeMachine({ ...comfyFiles(NAMED) }).deps);
+    assert.equal(result.code, 2, argv.join(' '));
+    for (const token of ['fake-tools', 'ComfyUI_custom', 'rest']) assert.ok(!`${result.out}${result.err}`.includes(token), `${argv.join(' ')}: ${result.err}`);
+  }
+  const whitespace = await specs.runCli(['collect', '--comfyui', '   '], fakeMachine().deps);
+  assert.equal(whitespace.code, 2);
+  assert.match(whitespace.err, /--comfyui needs a value/);
+});
+
+test('N12. an unreadable version file keeps a folder the user named, or a prefixed folder, as found with no version; the exact name keeps "not determined" as before', async () => {
+  const named = await specs.collectSpecs(fakeMachine({ ...comfyFiles(NAMED), unreadable: [`${NAMED}/comfyui_version.py`], env: { COMFYUI_PATH: NAMED } }).deps);
+  assert.deepEqual(named.comfyui, { status: 'found', via: 'named folder', version: null });
+  const pre = `${LINUX_HOME}/ComfyUI_custom`;
+  const p = comfyFiles(pre);
+  const prefixed = await specs.collectSpecs(fakeMachine({ files: p.files, dirs: { ...p.dirs, [LINUX_HOME]: ['ComfyUI_custom'] }, unreadable: [`${pre}/comfyui_version.py`] }).deps);
+  assert.deepEqual(prefixed.comfyui, { status: 'found', via: 'folder', version: null });
+  const exact = comfyFiles(`${LINUX_HOME}/ComfyUI`);
+  const before = await specs.collectSpecs(fakeMachine({ ...exact, unreadable: [`${LINUX_HOME}/ComfyUI/comfyui_version.py`] }).deps);
+  assert.equal(before.comfyui.status, 'not determined');
+});
+
+test('N13. collect --comfyui records the reading it checked: a folder gone before the collection does not fall through to another source', async t => {
+  const dir = useProject(t);
+  let checks = 0;
+  const { deps } = fakeMachine({ cwd: dir, ...comfyFiles(NAMED), resolved: { comfy: '/usr/bin/comfy' } });
+  const isFile = deps.isFile;
+  deps.isFile = file => (file === `${NAMED}/main.py` ? ++checks === 1 : isFile(file));
+  const result = await specs.runCli(['collect', '--comfyui', NAMED], deps);
+  assert.equal(result.code, 0, result.err);
+  assert.equal(checks, 1, 'the folder is checked once');
+  assert.deepEqual(writtenJson(dir).comfyui, NAMED_FOUND);
 });
 
 test('N10. the help names --comfyui and COMFYUI_PATH', async () => {

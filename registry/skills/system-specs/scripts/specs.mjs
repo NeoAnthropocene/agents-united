@@ -533,13 +533,24 @@ function comfyDesktopConfig(deps, home) {
 
 const pathFlavor = deps => (deps.platform === 'win32' ? path.win32 : path.posix);
 
-/** The version of a ComfyUI folder (main.py and a comfy directory), null when unreadable, or undefined when it is not one. */
-function comfyFolderVersion(deps, folder) {
+/**
+ * The version of a ComfyUI folder (main.py and a comfy directory), null when it has none, or undefined when it is not one.
+ * `strict` (the exact name, as before) lets a version-file read error through, so the result is "not determined"; otherwise the
+ * folder is confirmed by its two entries and an unreadable version file gives a null version.
+ */
+function comfyFolderVersion(deps, folder, strict = false) {
   const flavor = pathFlavor(deps);
   if (!(deps.isFile?.(flavor.join(folder, 'main.py')) && deps.isDir?.(flavor.join(folder, 'comfy')))) return undefined;
-  const text = optionalFile(deps, flavor.join(folder, 'comfyui_version.py'));
+  const read = () => optionalFile(deps, flavor.join(folder, 'comfyui_version.py'));
+  const text = strict ? read() : safely(read, null);
   const version = /^\s*__version__\s*=\s*(['"])([\d.]+)\1/m.exec(text ?? '')?.[2] ?? null;
   return validVersion(version) ? version : null;
+}
+
+/** A folder the user named, as a sheet reading, or null when it is not ComfyUI. The value is used as given, never trimmed. */
+function namedReading(deps, folder) {
+  const version = comfyFolderVersion(deps, pathFlavor(deps).resolve(deps.cwd(), folder));
+  return version === undefined ? null : { status: 'found', via: 'named folder', version };
 }
 
 /** Folder names in `dir`, or none when it cannot be listed (the prefix search is a best effort). */
@@ -556,30 +567,25 @@ function folderNames(deps, dir) {
  * Detect ComfyUI without starting it: a folder the user named (`named.folder`, then COMFYUI_PATH), a folder named `ComfyUI`
  * in the working folder, home or Documents, then one whose name starts with `ComfyUI` there (or its `ComfyUI` subfolder, the
  * portable layout), the Desktop config, then CLI resolution. A COMFYUI_PATH that holds no ComfyUI adds a note and is ignored.
+ * `named.reading` is the reading `collect --comfyui` already checked; it is used as it is, never probed twice.
  */
 function readComfyUi(deps, home, named = {}) {
   const flavor = pathFlavor(deps);
-  const asNamed = folder => {
-    const version = comfyFolderVersion(deps, flavor.resolve(deps.cwd(), folder));
-    return version === undefined ? null : { status: 'found', via: 'named folder', version };
-  };
-  if (named.folder) {
-    const hit = asNamed(named.folder);
-    if (hit) return hit;
-  }
+  if (named.reading) return { ...named.reading };
   const fromEnv = envValue(deps.env, 'comfyui_path');
   if (typeof fromEnv === 'string' && fromEnv.trim()) {
-    const hit = asNamed(fromEnv.trim());
+    const hit = namedReading(deps, fromEnv);
     if (hit) return hit;
     named.notes?.push(COMFY_PATH_IGNORED);
   }
   const roots = [...new Set([deps.cwd(), home, home && flavor.join(home, 'Documents')].filter(Boolean))];
-  const candidates = [
-    ...roots.map(root => flavor.join(root, COMFY_PREFIX)),
-    ...roots.flatMap(root => folderNames(deps, root).filter(name => name.startsWith(COMFY_PREFIX) && name !== COMFY_PREFIX).sort()
-      .flatMap(name => [flavor.join(root, name), flavor.join(root, name, COMFY_PREFIX)])),
-  ];
-  for (const folder of candidates) {
+  for (const root of roots) {
+    const version = comfyFolderVersion(deps, flavor.join(root, COMFY_PREFIX), true);
+    if (version !== undefined) return { status: 'found', via: 'folder', version };
+  }
+  const prefixed = roots.flatMap(root => folderNames(deps, root).filter(name => name.startsWith(COMFY_PREFIX) && name !== COMFY_PREFIX).sort()
+    .flatMap(name => [flavor.join(root, name), flavor.join(root, name, COMFY_PREFIX)]));
+  for (const folder of prefixed) {
     const version = comfyFolderVersion(deps, folder);
     if (version !== undefined) return { status: 'found', via: 'folder', version };
   }
@@ -688,7 +694,7 @@ export function computeFingerprint(deps) {
  * and a running probe is given no more than the time left.
  */
 export async function collectSpecs(deps, opts = {}) {
-  // opts.comfyuiFolder: a folder the user named with --comfyui; opts.notes collects notes for the output line.
+  // opts.comfyuiReading: the reading of a folder the user named with --comfyui, already checked; opts.notes collects notes.
   const budgetMs = opts.budgetMs ?? DEFAULT_BUDGET_MS;
   const t0 = deps.monotonic();
   const gate = {
@@ -756,7 +762,7 @@ export async function collectSpecs(deps, opts = {}) {
     freeDiskGiB: typeof freeBytes === 'number' ? positiveInt(freeBytes / GiB) : null,
     shells: of('shell'),
     tools: of('tool'),
-    comfyui: safely(() => readComfyUi(deps, ctx.home, { folder: opts.comfyuiFolder, notes: opts.notes }), { ...UNKNOWN_COMFY }),
+    comfyui: safely(() => readComfyUi(deps, ctx.home, { reading: opts.comfyuiReading, notes: opts.notes }), { ...UNKNOWN_COMFY }),
     addendum: null,
     fingerprint: computeFingerprint(deps),
   };
@@ -1160,11 +1166,18 @@ const HELP = `system-specs: collect the machine facts of this computer into a sm
 check runs no tool and writes nothing: it compares what is on the PATH now with the fingerprint stored in the sheet.
 
 Exit codes: collect 0 written, reused or printed, 1 the sheet could not be written; check 0 unchanged, 3 changed (the names of the
-tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out or --addendum.
+tools that differ), 1 no usable sheet; both 2 for a usage error or a refused --out, --addendum or --comfyui.
 `;
 
 const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
 const refuse = message => ({ code: 2, out: '', err: `${message}\n` });
+
+/** An unknown argument is named only when it is an option, and never with a value after "=": it may hold a private path. */
+function unknownArgument(a) {
+  if (!a.startsWith('-')) return 'unexpected argument (put a folder that has spaces in quotes)';
+  if (a.startsWith('--comfyui=')) return '--comfyui takes the folder as the next argument, not after "="';
+  return `unknown option "${a.split('=')[0]}"`;
+}
 
 /** Parse collect and check options without opening any file. */
 function parseArgs(argv) {
@@ -1183,7 +1196,7 @@ function parseArgs(argv) {
       if (a === '--out') opts.out = value;
       else if (a === '--comfyui') opts.comfyui = value;
       else opts.addendum = value;
-    } else return { error: `unknown option "${a}"` };
+    } else return { error: unknownArgument(a) };
   }
   return { command, opts };
 }
@@ -1409,13 +1422,14 @@ export async function runCli(argv, deps) {
   const addendum = opts.addendum === null ? null : readAddendum(io, deps, cwd, opts.addendum);
   if (addendum?.error) return refuse(addendum.error);
   // A named folder is checked before anything is collected or written; its path is never printed.
+  let comfyuiReading;
   if (opts.comfyui !== null) {
-    const version = safely(() => comfyFolderVersion(deps, pathFlavor(deps).resolve(cwd, opts.comfyui)), undefined);
-    if (version === undefined) return refuse('the folder given with --comfyui holds no ComfyUI (it needs main.py and a comfy folder); nothing was written');
+    comfyuiReading = safely(() => namedReading(deps, opts.comfyui), null);
+    if (!comfyuiReading) return refuse('the folder given with --comfyui holds no ComfyUI (it needs main.py and a comfy folder); nothing was written');
     opts.refresh = true;
   }
   const notes = [];
-  const collectOpts = { comfyuiFolder: opts.comfyui ?? undefined, notes };
+  const collectOpts = { comfyuiReading, notes };
 
   if (opts.json) {
     const sheet = await collectSpecs(deps, collectOpts);

@@ -47,6 +47,8 @@ The findings that shaped the Skill, from the review rounds: a timed-out probe mu
    - The folder is checked as before: a `main.py` file and a `comfy` directory, with the version from `comfyui_version.py`. It is recorded as `via: named folder`, with that version. The path is never written or printed.
    - `--comfyui` always collects again. A folder that is not ComfyUI stops `collect` with exit 2 and writes nothing.
    - A `COMFYUI_PATH` that holds no ComfyUI is ignored with a note on the output line, and the usual search goes on.
+   - A malformed argument (`--comfyui=<folder>`, a path piece left by missing quotes) is refused without being echoed.
+   - The two entries confirm the folder: an unreadable version file gives `version: null`, not "not determined". The exact `ComfyUI` name keeps its earlier rule.
 2. **Other names in the usual places (A).** After the exact name, in the working folder, home and `Documents`, a folder whose name starts with `ComfyUI` is accepted, or its `ComfyUI` subfolder (the Windows portable layout), with the same check. It is recorded as `via: folder`. A place that cannot be listed is skipped.
 3. **The schema number stays 4.** `named folder` is one more allowed `via` value and may carry a version. A reader that does not know a `via` value refuses the sheet:
    - an older `check` says there is no usable sheet;
