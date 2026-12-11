@@ -28,7 +28,9 @@ test('HP1. validPilot is one shared rule: lib exports it, and it accepts and ref
   assert.equal(lib.validPilot({ ...GOOD, evidence: [] }, 'nvidia-16gb'), false, 'an empty evidence list');
   assert.equal(lib.validPilot(null, 'nvidia-16gb'), false);
   const source = fs.readFileSync(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/scripts/triage.mjs', import.meta.url)), 'utf8');
-  assert.doesNotMatch(source, /function validPilot\(/, 'triage.mjs keeps no second copy of the rule');
+  assert.doesNotMatch(source, /function validPilot\(|validPilot\s*=/, 'triage.mjs keeps no second copy of the rule');
+  assert.match(source, /^\s*validPilot,$/m, 'triage.mjs imports the rule from lib.mjs');
+  // The entry side (a pilot on the machine class reads "verified" on the card) is pinned by creative-tech-triage-comfy-h3 P1.
 });
 
 test('HP2. validateStack refuses a malformed helper pilot and accepts a well-formed one', () => {
@@ -66,6 +68,7 @@ test('HP3. the shipped image stack records the 2026-12-11 nvidia-16gb pilot on t
     }
   }
   for (const id of NOT_PILOTED) assert.equal(helperById(stack, id).pilots, undefined, id);
+  assert.deepEqual(stack.helpers.filter(h => h.pilots !== undefined).map(h => h.id), PILOTED, 'no other helper has a pilot');
 });
 
 test('HP4. the stack page shows the pilot on the helper bullet, and a bullet without one is unchanged', () => {
@@ -104,4 +107,16 @@ test('HP5. no pick and no lookup line changes on any fixture sheet, ComfyUI stat
     }
   }
   assert.ok(compared >= 100, `compared ${compared} cases`);
+});
+
+test('HP6. on the piloted class with ComfyUI found, the lookup lines keep "(fit heuristic, unverified)" (an open point for the maintainer, not built)', () => {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.2' };
+  const lines = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes);
+  const background = lines.find(l => l.startsWith('Background removal:'));
+  const named = lines.find(l => l.startsWith('To cut out only what the user names:'));
+  assert.match(background, /^Background removal: BiRefNet v1 with ComfyUI \(fit heuristic, unverified\)/);
+  assert.match(named, /^To cut out only what the user names: WeVisOne-VL 2B INT8 with ComfyUI \(fit heuristic, unverified\)/);
+  assert.ok(!lines.join('\n').includes('Pilots:'), 'the lookup prints no pilot text');
 });

@@ -1107,8 +1107,8 @@
           "machineClass": "nvidia-16gb",
           "on": "2026-12-11",
           "evidence": [
-            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are whole-card peaks above idle, sampled every 250 ms (Windows gives no per-process figure), so they include ComfyUI's own use and can miss a short peak",
-            "three pictures (1920x1280 and 2048x1522): 4.03 s with the model loading, 0.96 s once loaded; peak +1,701 MiB, under the fit figure (about 1,770 MiB); clean cut-outs with a faint halo on fine hair; the template's mask step leaves the alpha at most 254; the maintainer's verdict: OK"
+            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are the highest whole-card increase above idle that nvidia-smi showed, sampled every 250 ms (it gave no per-process figure on this machine), so they include ComfyUI's own use and can miss a short peak",
+            "two pictures (1920x1280 and 2048x1522), three requests, the second answered from ComfyUI's cache: 4.03 s with the model loading, 0.96 s once loaded (the other picture); highest sampled increase +1,701 MiB, below the fit figure (about 1,770 MiB); clean cut-outs with a faint halo on fine hair; the template's mask step leaves the alpha at most 254; the maintainer's verdict: OK"
           ]
         }
       ]
@@ -1157,8 +1157,8 @@
           "machineClass": "nvidia-16gb",
           "on": "2026-12-11",
           "evidence": [
-            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are whole-card peaks above idle, sampled every 250 ms (Windows gives no per-process figure), so they include ComfyUI's own use and can miss a short peak",
-            "the same three pictures: 0.97 s with the model loading, 0.90 and 0.81 s once loaded, not twice as fast as the general model here; highest sampled peak +1,457 MiB (188, 914 and 1,457 MiB on the three runs; on runs under one second the sampler can miss the peak, so the real one was at least that), about 350 MiB above the fit figure (about 1,110 MiB); a little more halo than the general model; the maintainer's verdict: OK"
+            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are the highest whole-card increase above idle that nvidia-smi showed, sampled every 250 ms (it gave no per-process figure on this machine), so they include ComfyUI's own use and can miss a short peak",
+            "the same two pictures, three requests (picture 1, 2, 1): 0.97 s with the model loading, 0.90 and 0.81 s once loaded, not twice as fast as the general model here; highest sampled increase +1,457 MiB (188, 914 and 1,457 MiB on the three runs; on runs under one second the sampler can miss the peak, so the real one was at least that), about 350 MiB above the fit figure (about 1,110 MiB); a little more halo than the general model; the maintainer's verdict: OK"
           ]
         }
       ]
@@ -1285,8 +1285,8 @@
           "machineClass": "nvidia-16gb",
           "on": "2026-12-11",
           "evidence": [
-            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are whole-card peaks above idle, sampled every 250 ms (Windows gives no per-process figure), so they include ComfyUI's own use and can miss a short peak",
-            "the v1 template, the same three pictures: 1.05 s with the model loading, 0.64 s once loaded; peak +2,137 to +2,184 MiB, about 600 MiB above the fit figure (about 1,550 MiB); cleaner hair than v2, the alpha reaches 255; the maintainer's verdict: OK"
+            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are the highest whole-card increase above idle that nvidia-smi showed, sampled every 250 ms (it gave no per-process figure on this machine), so they include ComfyUI's own use and can miss a short peak",
+            "the v1 template, the same two pictures, three requests (picture 1, 2, 1): 1.05 s with the model loading, 0.64 s once loaded; highest sampled increase +2,137 to +2,184 MiB, about 600 MiB above the fit figure (about 1,550 MiB); cleaner hair than v2, the alpha reaches 255; the maintainer's verdict: OK"
           ]
         }
       ]
@@ -1333,8 +1333,8 @@
           "machineClass": "nvidia-16gb",
           "on": "2026-12-11",
           "evidence": [
-            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are whole-card peaks above idle, sampled every 250 ms (Windows gives no per-process figure), so they include ComfyUI's own use and can miss a short peak",
-            "one 900x900 picture, the maintainer's words \"a glass mug frozen mid-air with its splash\": 2.71 s with the model loading, 0.96 s once loaded, the same pixels both times; peak +3,515 MiB, under the fit figure (about 4,470 MiB); the cup, splash and droplets kept, the shadow and light streaks left out; a query set on the outer node's query box reached the inner node (typing into the box was not tested); the maintainer's verdict: OK"
+            "Plan 053 Log, entry 2026-12-11 (ComfyUI-lane background removal): one machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.3 GiB in use at idle), Windows 11; ComfyUI 0.48.2 from a local git install, not a clean install: 18 custom node packs loaded, sage attention on, the latest frontend served (1.62.1) instead of the installed package; the pinned template loaded with no missing node type; memory figures are the highest whole-card increase above idle that nvidia-smi showed, sampled every 250 ms (it gave no per-process figure on this machine), so they include ComfyUI's own use and can miss a short peak",
+            "one 900x900 picture, two requests (uploaded under two names so the second was not answered from the cache), the maintainer's words \"a glass mug frozen mid-air with its splash\": 2.71 s with the model loading, 0.96 s once loaded, the same pixels both times; highest sampled increase +3,515 MiB, below the fit figure (about 4,470 MiB); the cup, splash and droplets kept, the shadow and light streaks left out; a query set on the outer node's query box reached the inner node (typing into the box was not tested); the maintainer's verdict: OK"
           ]
         }
       ]
