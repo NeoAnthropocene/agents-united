@@ -1191,20 +1191,27 @@ test('CI-L3: a file licence with commercial no stops company use in fetch with t
 test('CI-L4: the file-licence refusal and the needsAcceptance detail print the licence name, file path, forbids and url whole, without control or backtick characters', () => {
   const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
   const hostile = {
-    name: 'Evil\nLicence <b>', url: 'https://example.invalid/x?y=1&z=2\n', commercial: 'yes',
+    name: 'Evil\nLicence `<b>`', url: 'https://example.invalid/licences/very-long-licence-path?y=1&z=2\n', commercial: 'yes',
     needsAcceptance: true, forbids: 'resale\nof "weights"',
   };
   const entry = entryOf(fixtureStack());
   const accepted = { licenceAccepted: [{ entry: MAIN, licence: entry.licence.name, on: '2026-12-11' }] };
   entry.fileLicences = { [vaePath]: hostile };
   const fileText = lib.licenceAcceptanceProblem(entry, accepted);
-  assert.equal(fileText, `the licence ${c(hostile.name)} of \`${c(vaePath)}\` in Fixture staged image has not been accepted in the project record; it forbids ${c(hostile.forbids)}: show the user the licence first (${c(hostile.url)}); ${ON_USER_WORD}`);
+  assert.equal(
+    fileText,
+    'the licence Evil Licence <b> of `fixture/image.a.fixture-comfy-stage/fixture_int8_convrot/vae.safetensors` in Fixture staged image has not been accepted in the project record; it forbids resale of "weights": show the user the licence first (https://example.invalid/licences/very-long-licence-path?y=1&z=2); record the acceptance only on the user\'s own yes, and a timeout or no answer records nothing',
+  );
   assert.doesNotMatch(fileText, /[\n\r]/);
-  assert.match(fileText, /\(https:\/\/example\.invalid\/x\?y=1&z=2\)/);
+  assert.ok(hostile.url.trim().length > 40);
+  assert.match(fileText, /\(https:\/\/example\.invalid\/licences\/very-long-licence-path\?y=1&z=2\)/);
   const primary = entryOf(fixtureStack());
   primary.licence = { ...primary.licence, needsAcceptance: true, forbids: hostile.forbids, url: hostile.url };
   const primaryText = lib.licenceAcceptanceProblem(primary, {});
-  assert.equal(primaryText, `the licence of Fixture staged image has not been accepted in the project record; it forbids ${c(hostile.forbids)}: show the user the licence first (${c(hostile.url)}); ${ON_USER_WORD}`);
+  assert.equal(
+    primaryText,
+    'the licence of Fixture staged image has not been accepted in the project record; it forbids resale of "weights": show the user the licence first (https://example.invalid/licences/very-long-licence-path?y=1&z=2); record the acceptance only on the user\'s own yes, and a timeout or no answer records nothing',
+  );
   assert.doesNotMatch(primaryText, /[\n\r]/);
   // the user's own word, not "show, then record"
   assert.doesNotMatch(primaryText, /and record the acceptance$/);
@@ -1239,6 +1246,84 @@ test('CI-A2: a helper with two needsAcceptance licences reports both missing, th
   const nameless = structuredClone(rmbg3);
   nameless.licences['vae/extra.safetensors'] = { needsAcceptance: true };
   assert.deepEqual(names(lib.helperAcceptance(nameless, record([]))), [primary, scoped]);
+});
+
+test('CI-C12: a route choice covering only image keeps default image-edit and carries the kept editor acceptance step without altering picks, route or bestAt', () => {
+  const stack = fixtureStack();
+  const editor = entryOf(stack, EDIT);
+  editor.bestAt = 'Small fixture edits';
+  editor.licence = {
+    ...editor.licence,
+    name: 'Fixture Editor Acceptance Licence',
+    url: 'https://example.invalid/editor-accept',
+    needsAcceptance: true,
+    forbids: 'commercial redistribution',
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  const res = cardFor(stack, ['image', 'image-edit'], 'nvidia-16', 'personal');
+
+  const gatedRoute = res.askRoute.options.find(o => o.label === 'Gated fixture alternative');
+  assert.ok(gatedRoute.description.includes('Image edits stay with the default way.'), gatedRoute.description);
+  const editorStep = "Show the user the Fixture Editor Acceptance Licence first (https://example.invalid/editor-accept), which forbids commercial redistribution; record the acceptance only on the user's own yes, and a timeout or no answer records nothing; nothing is fetched until it is recorded.";
+  assert.ok(gatedRoute.description.includes(editorStep), gatedRoute.description);
+  assert.equal(gatedRoute.description.split(editorStep).length - 1, 1, gatedRoute.description);
+  assert.equal(bestAtText(gatedRoute), 'Best at: Fine detail with short prompts.');
+  assert.ok(!gatedRoute.description.includes('Small fixture edits'), gatedRoute.description);
+
+  const gatedRecord = res.options[0].alternatives.find(a => a.label === 'Gated fixture alternative');
+  assert.equal(gatedRecord.route, 'comfyui');
+  assert.deepEqual(gatedRecord.picks.map(p => p.entry), [GATED]);
+
+  const ncRoute = res.askRoute.options.find(o => o.label === 'Non-commercial fixture alternative');
+  const ownStep = "Show the user the Fixture non-commercial licence first (https://example.invalid/fixture-licence), which forbids commercial use; record the acceptance only on the user's own yes, and a timeout or no answer records nothing; nothing is fetched until it is recorded.";
+  const ownIdx = ncRoute.description.indexOf(ownStep);
+  const keptIdx = ncRoute.description.indexOf(editorStep);
+  assert.ok(ownIdx > 0 && keptIdx > ownIdx, ncRoute.description);
+  assert.equal(ncRoute.description.split(ownStep).length - 1, 1);
+  assert.equal(ncRoute.description.split(editorStep).length - 1, 1);
+});
+
+test('CI-V24: ComfyUI image entries refuse non-printable licence names and fileLicences keys, leaving other entries untouched', () => {
+  const vaePath = `fixture/${MAIN}/${INT8}/vae.safetensors`;
+  expectBad(e => { e.licence.name = 'Fixture\nLicence'; }, /licence name must equal its printable form/);
+  expectBad(e => {
+    e.fileLicences = { [vaePath]: { ...structuredClone(e.licence), name: 'File\nLicence' } };
+  }, /licence name must equal its printable form/);
+  expectBad(e => {
+    e.makers = [e.maker, 'Comfy-Org/fixture-vae'];
+    e.licences = { 'Comfy-Org/fixture-vae': { ...structuredClone(e.licence), name: 'Maker\u202eLicence' } };
+  }, /licence name must equal its printable form/);
+  expectBad(e => {
+    e.fileLicences = { 'fixture/a`b.safetensors': structuredClone(e.licence) };
+  }, /fileLicences key fixture\/a b\.safetensors must equal its printable form/);
+
+  const nonComfy = readJson(IMAGE);
+  nonComfy.entries.find(e => e.id === Z).licence.name = 'Apache\n2.0';
+  assert.deepEqual(lib.validateStack(nonComfy), []);
+});
+
+test('CI-L5: a scoped maker licence longer than 40 characters containing a slash is printed whole in the refusal', () => {
+  const stack = fixtureStack();
+  const entry = entryOf(stack);
+  const scopedName = 'Example Dual/Community Research and Evaluation Licence v2.1';
+  assert.ok(scopedName.length > 40 && scopedName.includes('/'));
+  entry.makers = [entry.maker, 'Comfy-Org/fixture-encoder'];
+  entry.licences = {
+    'Comfy-Org/fixture-encoder': { ...structuredClone(entry.licence), name: scopedName },
+  };
+  assert.deepEqual(lib.validateStack(stack), []);
+  const primaryOnly = { licenceAccepted: [{ entry: MAIN, licence: entry.licence.name, on: '2026-12-11' }] };
+  assert.equal(
+    lib.licenceAcceptanceProblem(entry, primaryOnly),
+    'the licence Example Dual/Community Research and Evaluation Licence v2.1 of Fixture staged image has not been accepted in the project record',
+  );
+  const bothAccepted = {
+    licenceAccepted: [
+      { entry: MAIN, licence: entry.licence.name, on: '2026-12-11' },
+      { entry: MAIN, licence: scopedName, on: '2026-12-11' },
+    ],
+  };
+  assert.equal(lib.licenceAcceptanceProblem(entry, bothAccepted), null);
 });
 
 test('CI-U2: shipped entries keep exact legacy fetch licence refusal text and pass when accepted', async t => {

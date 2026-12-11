@@ -583,6 +583,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     const defaultNeeds = unique(picked.picks.map(p => p.need));
     const altNeeds = unique(alternatePicks.picks.map(p => p.need));
     const kept = defaultNeeds.filter(n => !altNeeds.includes(n));
+    let keptPicks = [];
     if (kept.length) {
       const labelIds = new Set(labelEntries.map(e => e.id));
       const keptByEntry = new Map();
@@ -596,9 +597,10 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       const labelOk = altNeeds.every(n => combined.picks.some(p => p.need === n && labelIds.has(p.entry)));
       const keptOk = kept.every(n => combined.picks.some(p => p.need === n && keptByEntry.has(p.entry) && !labelIds.has(p.entry)));
       if (!labelOk || !keptOk) return null;
+      keptPicks = combined.picks.filter(p => !labelIds.has(p.entry));
       alternatePicks = { ...combined, picks: combined.picks.filter(p => labelIds.has(p.entry)) };
     }
-    return { alternateStack, alternatePicks, kept };
+    return { alternateStack, alternatePicks, kept, keptPicks };
   };
   const isStaticUsExcluded = e => e?._staticAlt === true && entryLicences(e).some(({ licence: l }) => (l.excludesRegions ?? []).includes('us'));
   let askUsForAlternative = false;
@@ -623,7 +625,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       if (ifNo?.alternatePicks.picks.some(p => isStaticUsExcluded(labelEntries.find(e => e.id === p.entry)) && !shownIds.has(p.entry))) askUsForAlternative = true;
     }
     if (!shown) continue;
-    const { alternateStack, alternatePicks, kept } = shown;
+    const { alternateStack, alternatePicks, kept, keptPicks } = shown;
     const { card: alternate } = cardA({ stack: alternateStack, machine, needs, picked: alternatePicks, use, dTasks: [] });
     a.card.description += ` ${label}${/[.!?]$/.test(label) ? '' : '.'} ${alternate.description}`;
     const routeIds = unique(alternatePicks.picks.map(p => entryRoute(fullEntriesById.get(p.entry))));
@@ -635,7 +637,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
       const ncSentence = hasNonCommercialOffer ? ` ${NON_COMMERCIAL_HEADS_UP[0].toUpperCase()}${NON_COMMERCIAL_HEADS_UP.slice(1)}.` : '';
       const changedNeeds = alternatePicks.picks.filter(p => picked.picks.find(x => x.need === p.need)?.entry !== p.entry).map(p => p.need);
       const bestAt = bestAtText(alternatePicks.picks, changedNeeds);
-      const acceptanceText = acceptanceSentences(alternatePicks.picks, fullEntriesById);
+      const acceptanceText = acceptanceSentences([...alternatePicks.picks, ...keptPicks], fullEntriesById);
       const extrasText = unique(alternatePicks.picks.map(p => p.entry))
         .flatMap(id => fullEntriesById.get(id)?.extras ?? [])
         .map(extra => ' Optional prompt rewriter: ' + extra.label + ' (' + extra.note + '), not part of the download or the fit.').join('');

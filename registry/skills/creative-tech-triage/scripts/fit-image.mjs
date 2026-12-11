@@ -4,7 +4,7 @@
  */
 import {
   ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, entryLicences, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes, pickEntry,
-  validateAcceptanceFields, validateEntryLicenceValue,
+  printable, validateAcceptanceFields, validateEntryLicenceValue,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
@@ -143,6 +143,9 @@ export function validateComfyImage(entry, bad) {
         }
       }
       for (const [filePath, licence] of Object.entries(entry.fileLicences)) {
+        if (printable(filePath) !== filePath) {
+          problem(`fileLicences key ${printable(filePath)} must equal its printable form (no control, direction-override, backtick, leading/trailing or repeated whitespace characters)`);
+        }
         if (!isText(filePath) || !reposByPath.has(filePath)) {
           problem(`fileLicences key ${filePath} does not match any pinned file path of this entry`);
         } else if (reposByPath.get(filePath).size > 1) {
@@ -156,6 +159,9 @@ export function validateComfyImage(entry, bad) {
     if (!isObject(licence)) continue;
     const place = file ?? repo;
     const where = `entry ${entry.id} (${place})`;
+    if (isText(licence.name) && printable(licence.name) !== licence.name) {
+      bad(`${where}: licence name must equal its printable form (no control, direction-override, backtick, leading/trailing or repeated whitespace characters)`);
+    }
     // Every licence of the entry (primary, makers, files) states its commercial terms and links them: `companyUseProblem` stops only commercial "no".
     if (!['yes', 'no', 'conditional', 'unclear'].includes(licence.commercial)) bad(`${where}: licence commercial must be yes, no, conditional or unclear`);
     if (licence.needsAcceptance !== true && !isHttpsUrl(licence.url)) bad(`${where}: licence needs an https url`);

@@ -145,15 +145,16 @@ export function parseArgv(argv, spec) {
   return { opts, positionals };
 }
 
-/** A short, path-free label for an echoed argument. */
 /**
- * Catalogue text printed whole (a licence name, url, file path or forbids sentence): control, direction-override and backtick
- * characters become spaces; nothing is cut or replaced, so a url still opens and a name still matches the recorded acceptance.
+ * Catalogue text printed without truncation (a licence name, url, file path or forbids sentence): control, direction-override
+ * and backtick characters become spaces, runs of whitespace collapse to one space, and leading/trailing whitespace is trimmed.
+ * Ordinary text passes through unchanged; ComfyUI image validation enforces `printable(x) === x` for licence names and file keys.
  */
 export function printable(text) {
   return String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069`]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** A short, path-free label for an echoed argument. */
 export function cleanLabel(text) {
   return String(text ?? '').replace(/[^\p{L}\p{N} ._:=,+-]/gu, '?').slice(0, 40);
 }
@@ -350,7 +351,7 @@ export function licenceAcceptanceProblem(entry, record) {
     if (findAccepted(accepted, entry.id, name)) continue;
     const base = file
       ? `the licence ${printable(name)} of \`${printable(file)}\` in ${entry.label} has not been accepted in the project record`
-      : `the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
+      : `the licence ${entry.licences ? `${printable(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
     const detail = licence.needsAcceptance === true
       ? `; it forbids ${printable(licence.forbids)}: show the user the licence first (${printable(licence.url)}); record the acceptance only on the user's own yes, and a timeout or no answer records nothing`
       : '';
