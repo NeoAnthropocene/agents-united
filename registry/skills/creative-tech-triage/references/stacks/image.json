@@ -377,7 +377,7 @@
         "licence": "MIT",
         "source": "https://docs.comfy.org/tutorials/image/z-image/z-image-turbo",
         "readOn": "2026-12-11",
-        "configuration": "Package z_image_turbo_int8_convrot uses the int8 template with its CLIPLoader set to qwen_3_4b.safetensors, because the template names the fp8_mixed encoder and the maintainer's precision order has no fp8 or mixed; package z_image_turbo_bf16 uses the plain template as it is. Both: 8 steps, CFG 1, res_multistep, shift 3, 1024 x 1024; core nodes and a MarkdownNote only."
+        "configuration": "Package z_image_turbo_int8_convrot uses the int8 template with its CLIPLoader set to qwen_3_4b.safetensors, because the template names the fp8_mixed encoder and this lane's precision order has no fp8 or mixed; package z_image_turbo_bf16 uses the plain template as it is. Both: 8 steps, CFG 1, res_multistep, shift 3, 1024 x 1024; core nodes and a MarkdownNote only."
       },
       "packages": [
         {
