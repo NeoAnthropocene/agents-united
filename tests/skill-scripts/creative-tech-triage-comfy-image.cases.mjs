@@ -986,7 +986,8 @@ test('CI-A1: entryAcceptance and helperAcceptance share licenceAcceptance and he
   const rmbg3 = img.helpers.find(h => h.id === 'image.helper.rmbg-3-int8');
   const rec = { licenceAccepted: [{ entry: rmbg3.id, licence: rmbg3.licence.name, on: '2026-12-11' }] };
   assert.deepEqual(lib.helperAcceptance(rmbg3, rec), lib.licenceAcceptance(rmbg3.id, lib.helperLicences(rmbg3), rec));
-  assert.deepEqual(lib.helperAcceptance(rmbg3, rec).missing.map(l => l.name), ['FLUX Non-Commercial License v2.1']);
+  assert.deepEqual(lib.helperAcceptance(rmbg3, rec).missing.map(l => l.name), []);
+  assert.equal(lib.helperAcceptance(rmbg3, rec).on, '2026-12-11');
   const v1 = img.helpers.find(h => h.id === 'image.helper.birefnet-v1');
   assert.deepEqual(lib.helperAcceptance(v1, {}), { needed: false, on: null, accepted: [], missing: [] });
 });
@@ -1218,9 +1219,12 @@ test('CI-L4: the file-licence refusal and the needsAcceptance detail print the l
 });
 
 test('CI-A2: a helper with two needsAcceptance licences reports both missing, then one, then none, and is ready only when both are recorded', () => {
+  // A test-only copy: the shipped RMBG-3.0 VAE licence (Apache-2.0) needs no acceptance, so it is given one here.
   const img = readJson(IMAGE);
-  assert.deepEqual(lib.validateStack(img), []);
   const rmbg3 = img.helpers.find(h => h.id === 'image.helper.rmbg-3-int8');
+  const scopedKey = Object.keys(rmbg3.licences)[0];
+  rmbg3.licences[scopedKey] = { ...rmbg3.licences[scopedKey], name: 'Fixture VAE Acceptance Licence', needsAcceptance: true, forbids: 'redistribution' };
+  assert.deepEqual(lib.validateStack(img), []);
   const primary = rmbg3.licence.name;
   const scoped = Object.values(rmbg3.licences)[0].name;
   assert.notEqual(primary, scoped);
