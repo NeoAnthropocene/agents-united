@@ -3799,7 +3799,7 @@ function cmakeProject(t, { cl = VS22, dir = TOOLKIT, toolkit = true, cmake = tru
   else { f.p.build.needs = ['c-compiler']; f.save(); }
   // the environment of that compiler's developer prompt: its own MSVC include and lib folders, then the Windows Kits
   const msvc = cl.replace(/\\bin\\host[^\\]+\\[^\\]+\\cl\.exe$/i, '');
-  f.deps.env.INCLUDE = msvc + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt';
+  f.deps.env.INCLUDE = msvc + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\um;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\shared';
   f.deps.env.LIB = msvc + '\\lib\\x64;C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64';
   if (toolkit) {
     // the Windows SDK tool folder of that prompt (winsdk.bat: WindowsSdkVerBinPath, with its trailing separator), holding rc.exe and rcdll.dll
@@ -4140,7 +4140,7 @@ test('cmake generator 17: the setup call site binds the generator values of a bu
 const msvcDirOf = cl => cl.replace(/\\bin\\host[^\\]+\\[^\\]+\\cl\.exe$/i, '');
 const VS22_MSVC = msvcDirOf(VS22);
 const VS18_MSVC = msvcDirOf(vsCl('18', 'BuildTools', '14.51.36014'));
-const GOOD_INCLUDE = VS22_MSVC + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt';
+const GOOD_INCLUDE = VS22_MSVC + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\um;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\shared';
 const GOOD_LIB = VS22_MSVC + '\\lib\\x64;C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64';
 const SDK_LINE = 'build environment: DISTUTILS_USE_SDK=1; MSVC include and lib from ' + VS22_MSVC + ' (no Visual Studio search)';
 const digestIn = out => out.match(/setupDigest: ([a-f0-9]{64})/)[1];
@@ -4175,7 +4175,7 @@ test('msvc env 2: the digest binds the INCLUDE and LIB values; case, slashes and
   stale.deps.env.INCLUDE += ';C:\\Extra\\include';
   assert.match((await stale.go()).err, /setupDigest changed/);
   const loose = cmakeProject(t, { cmake: false });
-  loose.deps.env.INCLUDE = VS22_MSVC.toUpperCase() + '\\INCLUDE\\;C:\\Kits;C:/Program Files (x86)/Windows Kits/10/Include/10.0.22621.0/ucrt';
+  loose.deps.env.INCLUDE = VS22_MSVC.toUpperCase() + '\\INCLUDE\\;C:\\Kits;C:/Program Files (x86)/Windows Kits/10/Include/10.0.22621.0/ucrt;C:/Program Files (x86)/Windows Kits/10/Include/10.0.22621.0/um/;C:\\PROGRAM FILES (X86)\\WINDOWS KITS\\10\\INCLUDE\\10.0.22621.0\\SHARED';
   loose.deps.env.LIB = VS22_MSVC.replace(/\\/g, '/') + '/lib/x64;C:\\PROGRAM FILES (X86)\\WINDOWS KITS\\10\\LIB\\10.0.22621.0\\UM\\X64\\';
   assert.equal((await loose.go('--dry-run')).code, 0);
 });
@@ -4260,7 +4260,7 @@ test('msvc env 7: a run checks the environment as setup did: without INCLUDE it 
     assert.match(r.err, /^refused: setupDigest changed; preview setup and give the go-ahead again/, key);
   }
   // a Windows SDK version in INCLUDE or LIB that is not the bin folder's version is refused as a mismatch, not as a changed setup
-  for (const [key, value] of [['INCLUDE', include.replace('10.0.22621.0', '10.0.26100.0')], ['LIB', lib.replace('10.0.22621.0', '10.0.26100.0')]]) {
+  for (const [key, value] of [['INCLUDE', include.replaceAll('10.0.22621.0', '10.0.26100.0')], ['LIB', lib.replaceAll('10.0.22621.0', '10.0.26100.0')]]) {
     f.deps.env.INCLUDE = include; f.deps.env.LIB = lib;
     f.deps.env[key] = value;
     r = await run();
@@ -4304,6 +4304,9 @@ test('sdk bin 2: the digest moves when a hash changes, and when WindowsSdkVerBin
   a.sdk.files.set('rc.exe', 'another rc');
   const dRc = digestIn((await a.go('--dry-run')).out);
   assert.notEqual(dRc, da, 'rc.exe differs');
+  a.sdk.files.set('rc.exe', 'fake-rd');
+  assert.equal(Buffer.byteLength('fake-rd'), Buffer.byteLength('fake-rc'));
+  assert.notEqual(digestIn((await a.go('--dry-run')).out), da, 'rc.exe of the same size but another hash differs');
   a.sdk.files.set('rc.exe', 'fake-rc');
   a.sdk.files.set('rcdll.dll', 'another rcdll');
   assert.notEqual(digestIn((await a.go('--dry-run')).out), da, 'rcdll.dll differs');
@@ -4311,10 +4314,13 @@ test('sdk bin 2: the digest moves when a hash changes, and when WindowsSdkVerBin
   assert.equal(digestIn((await a.go('--dry-run')).out), da, 'back to the same files, the same digest');
   const newer = '10.0.26100.0';
   const move = f => {
-    f.deps.env.WindowsSdkVerBinPath = f.deps.env.WindowsSdkVerBinPath.replace('10.0.22621.0', newer);
-    f.deps.env.INCLUDE = f.deps.env.INCLUDE.replace('10.0.22621.0', newer);
-    f.deps.env.LIB = f.deps.env.LIB.replace('10.0.22621.0', newer);
+    f.deps.env.WindowsSdkVerBinPath = f.deps.env.WindowsSdkVerBinPath.replaceAll('10.0.22621.0', newer);
+    f.deps.env.INCLUDE = f.deps.env.INCLUDE.replaceAll('10.0.22621.0', newer);
+    f.deps.env.LIB = f.deps.env.LIB.replaceAll('10.0.22621.0', newer);
   };
+  // the version and folder alone: the fake hashes ignore the folder, so only dir and version differ in the bound record
+  const hashOf = a.deps.hashFile;
+  a.deps.hashFile = (h => file => h(file.replace('10.0.26100.0', '10.0.22621.0')))(hashOf);
   move(a);
   const dry = await a.go('--dry-run');
   assert.equal(dry.code, 0, dry.err);
@@ -4339,19 +4345,25 @@ for (const [label, set, what] of [
   ['(a) WindowsSdkVerBinPath a network folder', env => { env.WindowsSdkVerBinPath = '\\\\server\\share\\10.0.22621.0\\'; }, 'is not an absolute folder on a drive'],
   ['(b) WindowsSdkVerBinPath without a version', env => { env.WindowsSdkVerBinPath = 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\'; }, 'WindowsSdkVerBinPath (C:\\Program Files (x86)\\Windows Kits\\10\\bin) does not end in a Windows SDK version such as 10.0.26100.0'],
   ['(b) WindowsSdkVerBinPath ending in a name', env => { env.WindowsSdkVerBinPath = 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\latest'; }, 'does not end in a Windows SDK version'],
-  ['(c) INCLUDE without a Windows Kits entry', env => { env.INCLUDE = env.INCLUDE.split(';')[0]; }, 'INCLUDE has no \\Windows Kits\\10\\Include\\<version>\\ entry'],
-  ['(c) LIB without a Windows Kits entry', env => { env.LIB = env.LIB.split(';')[0]; }, 'LIB has no \\Windows Kits\\10\\Lib\\<version>\\ entry'],
+  ['(c) INCLUDE without a Windows Kits entry', env => { env.INCLUDE = env.INCLUDE.split(';')[0]; }, 'INCLUDE has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\um; INCLUDE has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\shared'],
+  ['(c) INCLUDE without the um folder', env => { env.INCLUDE = env.INCLUDE.replace(';C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\um', ''); }, 'INCLUDE has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\um' + SDK_SUFFIX],
+  ['(c) INCLUDE without the shared folder', env => { env.INCLUDE = env.INCLUDE.replace(';C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\shared', ''); }, 'INCLUDE has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\shared' + SDK_SUFFIX],
+  ['(c) LIB with um\\x86 for an x64 build', env => { env.LIB = env.LIB.replace('um\\x64', 'um\\x86'); }, 'LIB has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64'],
+  ['(c) INCLUDE and LIB under another Windows Kits folder than the bin folder', env => { env.WindowsSdkVerBinPath = 'D:\\Kits\\bin\\10.0.22621.0\\'; }, 'INCLUDE has no entry D:\\Kits\\Include\\10.0.22621.0\\um'],
+  ['(a) WindowsSdkVerBinPath rooted but without a drive', env => { env.WindowsSdkVerBinPath = '\\Kits\\bin\\10.0.22621.0\\'; }, 'WindowsSdkVerBinPath (\\Kits\\bin\\10.0.22621.0\\) is not an absolute folder on a drive'],
+  ['(b) WindowsSdkVerBinPath not under a bin folder', env => { env.WindowsSdkVerBinPath = 'C:\\Program Files (x86)\\Windows Kits\\10\\tools\\10.0.22621.0\\'; }, 'is not <Windows Kits folder>\\bin\\10.0.22621.0'],
+  ['(c) LIB without a Windows Kits entry', env => { env.LIB = env.LIB.split(';')[0]; }, 'LIB has no entry C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64'],
   ['(c) two versions in INCLUDE', env => { env.INCLUDE += ';C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.26100.0\\um'; }, 'INCLUDE and LIB name more than one Windows SDK version (10.0.22621.0, 10.0.26100.0)'],
-  ['(c) a version in LIB that INCLUDE does not name', env => { env.LIB = env.LIB.replace('10.0.22621.0', '10.0.26100.0'); }, 'INCLUDE and LIB name more than one Windows SDK version (10.0.22621.0, 10.0.26100.0)'],
+  ['(c) a version in LIB that INCLUDE does not name', env => { env.LIB = env.LIB.replaceAll('10.0.22621.0', '10.0.26100.0'); }, 'INCLUDE and LIB name more than one Windows SDK version (10.0.22621.0, 10.0.26100.0)'],
   ['(c) INCLUDE and LIB name another version than the bin folder', env => {
-    env.INCLUDE = env.INCLUDE.replace('10.0.22621.0', '10.0.26100.0'); env.LIB = env.LIB.replace('10.0.22621.0', '10.0.26100.0');
+    env.INCLUDE = env.INCLUDE.replaceAll('10.0.22621.0', '10.0.26100.0'); env.LIB = env.LIB.replaceAll('10.0.22621.0', '10.0.26100.0');
   }, 'INCLUDE and LIB name Windows SDK version 10.0.26100.0, but WindowsSdkVerBinPath is version 10.0.22621.0'],
   ['(d) the folder is not a directory', (env, f) => { const isDir = f.deps.isDir; f.deps.isDir = d => d !== f.sdk.dir && isDir(d); }, 'is not a directory'],
   ['(d) no rc.exe', (env, f) => { f.sdk.files.delete('rc.exe'); }, 'holds no file rc.exe'],
   ['(d) no rcdll.dll', (env, f) => { f.sdk.files.delete('rcdll.dll'); }, 'holds no file rcdll.dll'],
   ['(d) rc.exe cannot be read', (env, f) => { const h = f.deps.hashFile; f.deps.hashFile = file => (file.endsWith('\\rc.exe') ? null : h(file)); }, 'could not read rc.exe in'],
   ['(d) rcdll.dll cannot be read', (env, f) => { const h = f.deps.hashFile; f.deps.hashFile = file => { if (file.endsWith('\\rcdll.dll')) throw new Error('locked'); return h(file); }; }, 'could not read rcdll.dll in'],
-  ...['cl.exe', 'link.exe', 'lib.exe', 'cvtres.exe', 'nvcc.exe'].map(name => [
+  ...['cl.exe', 'link.exe', 'lib.exe', 'cvtres.exe', 'nvcc.exe', 'python.exe', 'uv.exe'].map(name => [
     '(e) the folder holds ' + name, (env, f) => { f.sdk.files.set(name, 'shadow'); }, 'holds ' + name + ', which would shadow a tool the build takes from elsewhere']),
 ]) test('sdk bin 3: ' + label + ' stops setup with exit 2, names the Visual Studio and the developer environment, and builds nothing', async t => {
   const f = cmakeProject(t, { cmake: false });
@@ -4419,19 +4431,79 @@ test('sdk bin 6: the Windows SDK folder is the one of the compiler host (x86 for
   assert.ok(buildEnvOf(h).PATH.split(';').includes(h.sdk.dir));
   // the exported function, on its own
   const kits = 'C:\\Program Files (x86)\\Windows Kits\\10\\';
-  const files = new Set([kits + 'bin\\10.0.22621.0\\x86\\rc.exe', kits + 'bin\\10.0.22621.0\\x86\\rcdll.dll', kits + 'bin\\10.0.22621.0\\x86\\tar.exe']);
+  const files = new Set([kits + 'bin\\10.0.22621.0\\x86\\rc.exe', kits + 'bin\\10.0.22621.0\\x86\\rcdll.dll', kits + 'bin\\10.0.22621.0\\x86\\tar.exe', kits + 'bin\\10.0.22621.0\\x86\\cmake.exe']);
   const deps = { isDir: d => d === kits + 'bin\\10.0.22621.0\\x86', isFile: x => files.has(x), hashFile: x => ({ bytes: 3, sha256: sha(x) }) };
   const env = { WindowsSdkVerBinPath: kits + 'bin\\10.0.22621.0\\' };
-  const include = kits + 'Include\\10.0.22621.0\\ucrt', lib = kits + 'Lib\\10.0.22621.0\\um\\x86';
+  const include = kits + 'Include\\10.0.22621.0\\ucrt;' + kits + 'Include\\10.0.22621.0\\um;' + kits + 'Include\\10.0.22621.0\\shared', lib = kits + 'Lib\\10.0.22621.0\\um\\x64';
   const ok = await convert.windowsSdkTools(deps, env, 'x86', include, lib);
   assert.deepEqual(ok, { dir: kits + 'bin\\10.0.22621.0\\x86', version: '10.0.22621.0', host: 'x86', tools: [
     { name: 'rc.exe', bytes: 3, sha256: sha(kits + 'bin\\10.0.22621.0\\x86\\rc.exe') },
     { name: 'rcdll.dll', bytes: 3, sha256: sha(kits + 'bin\\10.0.22621.0\\x86\\rcdll.dll') }] });
   assert.equal((await convert.windowsSdkTools(deps, env, 'X86', include, lib)).host, 'x86', 'the host is read in any case');
   assert.match((await convert.windowsSdkTools(deps, env, 'x86', include, lib, { reserved: ['tar.exe'] })).error, /holds tar\.exe, which would shadow/);
-  assert.match((await convert.windowsSdkTools(deps, env, 'x86', include, lib, { reserved: ['CMake.exe', 'TAR.EXE'] })).error, /holds tar\.exe/);
+  assert.match((await convert.windowsSdkTools(deps, env, 'x86', include, lib, { reserved: ['CMake.exe', 'TAR.EXE'] })).error, /holds (tar|cmake)\.exe/);
+  assert.match((await convert.windowsSdkTools({ ...deps, isFile: x => files.has(x) && !x.endsWith('tar.exe') }, env, 'x86', include, lib, { reserved: ['CMake.exe'] })).error, /holds cmake\.exe, which would shadow/);
+  assert.match((await convert.windowsSdkTools(deps, env, 'x86', include, lib.replace('x64', 'x86'))).error, /LIB has no entry .*um\\x64/, 'the target, not the host, names the lib folder');
+  assert.equal((await convert.windowsSdkTools(deps, env, 'x86', include, lib.replace('x64', 'arm64'), { target: 'ARM64' })).host, 'x86', 'an arm64 target wants um\\arm64');
   assert.match((await convert.windowsSdkTools(deps, env, 'ia64', include, lib)).error, /compiler host "ia64" has no Windows SDK tool folder/);
   assert.equal((await convert.windowsSdkTools(deps, { windowssdkverbinpath: env.WindowsSdkVerBinPath }, 'x86', include, lib)).host, 'x86', 'the variable name is read in any case');
+});
+
+test('sdk bin 7: a UCRT folder of another version in INCLUDE and LIB passes, and the plan line, the PATH and the digest work', async t => {
+  const base = cmakeProject(t, { cmake: false });
+  const d0 = digestIn((await base.go('--dry-run')).out);
+  const f = cmakeProject(t, { cmake: false });
+  const k = 'C:\\Program Files (x86)\\Windows Kits\\10\\';
+  f.deps.env.INCLUDE += ';' + k + 'Include\\10.0.26100.0\\ucrt';
+  f.deps.env.LIB += ';' + k + 'Lib\\10.0.26100.0\\ucrt\\x64';
+  const dry = await f.approve();
+  assert.ok(dry.out.split('\n').includes(sdkLineOf(f)), dry.out);
+  assert.notEqual(digestIn(dry.out), d0, 'the INCLUDE and LIB values are part of the digest');
+  assert.equal((await f.go()).code, 0);
+  assert.ok(buildEnvOf(f).PATH.split(';').includes(f.sdk.dir));
+  assert.match(buildEnvOf(f).INCLUDE, /10\.0\.26100\.0\\ucrt/);
+});
+
+test('sdk bin 8: an rc.exe or rcdll.dll in a folder before the SDK folder on the PATH is refused at preflight and when it appears after the packages are installed', async t => {
+  for (const [folder, label] of [[TOOLKIT + '\\bin', 'the toolkit bin'], [VS22_DIR, 'the MSVC bin']]) {
+    for (const name of ['rc.exe', 'rcdll.dll']) {
+      const msg = folder + ' holds ' + name + ', which would run instead of the Windows SDK\'s (C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.22621.0\\x64)';
+      // at preflight, for the preview and the setup
+      const f = cmakeProject(t, { cmake: false });
+      await f.approve();
+      const before = byteListing(f.root);
+      const isFile = f.deps.isFile;
+      f.deps.isFile = file => file === folder + '\\' + name || isFile(file);
+      for (const args of [['--dry-run'], []]) {
+        const r = await f.go(...args);
+        assert.equal(r.code, 2, label + ' ' + name + ' ' + r.err);
+        assert.ok(r.err.includes(msg), r.err);
+      }
+      assert.deepEqual(byteListing(f.root), before);
+      // after the preflight
+      const g = cmakeProject(t, { cmake: false });
+      await g.approve();
+      const gFile = g.deps.isFile;
+      g.deps.isFile = file => (file === folder + '\\' + name && g.calls.some(c => c.args.includes('--require-hashes'))) || gFile(file);
+      const r = await g.go();
+      assert.equal(r.code, 2, label + ' ' + name + ' ' + r.err);
+      assert.ok(r.err.includes(msg), r.err);
+      assert.ok(!g.calls.some(c => c.args[0] === 'build'));
+    }
+  }
+});
+
+test('sdk bin 9: an rc.exe or rcdll.dll that is gone from the SDK folder after the preflight is refused before the build, without hashing again', async t => {
+  for (const name of ['rc.exe', 'rcdll.dll']) {
+    const f = cmakeProject(t, { cmake: false });
+    await f.approve();
+    const isFile = f.deps.isFile;
+    f.deps.isFile = file => (file === f.sdk.dir + '\\' + name && f.calls.some(c => c.args.includes('--require-hashes'))) ? false : isFile(file);
+    const r = await f.go();
+    assert.equal(r.code, 2, name + ' ' + r.err);
+    assert.ok(r.err.includes('the Windows SDK tool folder (' + f.sdk.dir + ') no longer holds ' + name), r.err);
+    assert.ok(!f.calls.some(c => c.args[0] === 'build'), name);
+  }
 });
 
 // ---- PROCESSOR_ARCHITECTURE for the Visual Studio build

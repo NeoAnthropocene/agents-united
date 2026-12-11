@@ -1592,19 +1592,20 @@ export function msvcBuildEnv(compilerPath, include, lib) {
 // ours: the folder names of the Windows SDK's per-architecture tool folders (<WindowsSdkVerBinPath>\<host>), by the compiler host.
 const SDK_HOST_FOLDERS = { x64: 'x64', x86: 'x86', arm64: 'arm64' };
 // ours: programs the build takes from the bound compiler or the toolkit; the SDK tool folder must not hold a file of these names
-const SDK_RESERVED = ['cl.exe', 'link.exe', 'lib.exe', 'cvtres.exe', 'nvcc.exe'];
+const SDK_RESERVED = ['cl.exe', 'link.exe', 'lib.exe', 'cvtres.exe', 'nvcc.exe', 'python.exe', 'uv.exe'];
 /**
  * The Windows SDK tool folder a setuptools build on Windows needs on its PATH. With /MANIFEST:EMBED (setuptools' DLL link flags)
  * link.exe starts rc.exe, which lives with rcdll.dll in %WindowsSdkVerBinPath%\<host architecture>, not in the MSVC bin folder
  * (link.exe looks only in its own folder and on the PATH; without them it stops with LNK1158 "cannot run 'rc.exe'"). The developer
  * prompt sets WindowsSdkVerBinPath (winsdk.bat) and puts that folder on its own PATH; the build PATH here is built, not inherited,
  * so the folder is taken from that variable, never searched for. The SDK tools are those of the compiler's host (x64 for HostX64).
- * The folder must belong to the Kits version INCLUDE and LIB name (one version, the same one), hold rc.exe and rcdll.dll, and hold
+ * The folder must be <Kits root>\bin\<version>; INCLUDE and LIB must hold that root's Include\<version>\um and \shared and Lib\<version>\um\<target>
+ * (`target`: the bound compiler's target, x64 or arm64, not its host) and name no other SDK version (UCRT entries may); it must hold rc.exe and rcdll.dll, and hold
  * no file named like a tool the build takes from elsewhere: `reserved` adds the names of the bound cmake and tar to SDK_RESERVED.
  * `include` and `lib` are the raw values; `vsRoot` only names the Visual Studio in the refusal.
  * Returns { dir, version, host, tools: [{ name, bytes, sha256 }] } or { error }.
  */
-export async function windowsSdkTools(deps, env, compilerHost, include, lib, { vsRoot = null, reserved = [] } = {}) {
+export async function windowsSdkTools(deps, env, compilerHost, include, lib, { vsRoot = null, reserved = [], target = 'x64' } = {}) {
   const fail = why => ({ error: 'The Windows SDK tool folder is not the one of the developer environment of the Visual Studio the Skill bound'
     + (vsRoot ? ' (' + vsRoot + ')' : '') + ': ' + why + '. Start the setup from the developer environment (the Native Tools Command Prompt) of that Visual Studio and run it again.' });
   const hostFolder = SDK_HOST_FOLDERS[String(compilerHost).toLowerCase()];
@@ -1613,25 +1614,34 @@ export async function windowsSdkTools(deps, env, compilerHost, include, lib, { v
   if (raw === undefined || !String(raw).trim()) return fail('WindowsSdkVerBinPath is not set');
   const shown = s => String(s).replace(/[^\p{L}\p{N} ._:=,+()\\-]/gu, '?').slice(0, 200);
   const value = String(raw).trim().replace(/\//g, '\\');
-  if (!path.win32.isAbsolute(value) || /^[\\]{2}/.test(value)) return fail('WindowsSdkVerBinPath (' + shown(value) + ') is not an absolute folder on a drive');
+  if (!/^[A-Za-z]:\\/.test(value)) return fail('WindowsSdkVerBinPath (' + shown(value) + ') is not an absolute folder on a drive');
   const base = path.win32.normalize(value).replace(/\\+$/, '');
   const version = path.win32.basename(base);
   if (!/^\d+(\.\d+)+$/.test(version)) return fail('WindowsSdkVerBinPath (' + shown(base) + ') does not end in a Windows SDK version such as 10.0.26100.0');
+  // it must be <Kits root>\bin\<version>; the Include and Lib folders the build sees are judged against the same root
+  const binDir = path.win32.dirname(base);
+  if (path.win32.basename(binDir).toLowerCase() !== 'bin' || path.win32.dirname(binDir) === binDir) return fail('WindowsSdkVerBinPath (' + shown(base) + ') is not <Windows Kits folder>\\bin\\' + version);
+  const root = path.win32.dirname(binDir);
   // . and .. are resolved first, as in msvcBuildEnv, so an entry is judged by the folder it names
   const entries = v => String(v ?? '').split(';').map(x => x.trim()).filter(Boolean).map(x => path.win32.normalize(x.replace(/\//g, '\\')).replace(/\\+$/, '').toLowerCase());
+  const incList = entries(include), libList = entries(lib);
+  // The SDK version in the Kits entries of INCLUDE and LIB. The UCRT folders are left out: winsdk.bat may take another UCRT version
+  // than WindowsSDKVersion, so \Include\<v2>\ucrt and \Lib\<v2>\ucrt\<target> may sit beside the SDK version's own entries.
   const versions = new Set();
-  const missing = [];
-  for (const [name, v, kind] of [['INCLUDE', include, 'include'], ['LIB', lib, 'lib']]) {
-    const found = new Set();
-    for (const e of entries(v)) {
-      const m = new RegExp('\\\\windows kits\\\\10\\\\' + kind + '\\\\([^\\\\]+)(?:\\\\|$)').exec(e);
-      if (m) { found.add(m[1]); versions.add(m[1]); }
-    }
-    if (!found.size) missing.push(name + ' has no \\Windows Kits\\10\\' + (kind === 'include' ? 'Include' : 'Lib') + '\\<version>\\ entry');
+  for (const e of [...incList, ...libList]) {
+    const m = /\\windows kits\\10\\(?:include|lib)\\([^\\]+)(?:\\([^\\]+))?(?:\\|$)/.exec(e);
+    if (m && m[2] !== 'ucrt') versions.add(m[1]);
   }
-  if (missing.length) return fail(missing.join('; '));
   if (versions.size > 1) return fail('INCLUDE and LIB name more than one Windows SDK version (' + [...versions].map(shown).sort().join(', ') + ')');
-  if (![...versions][0] || [...versions][0] !== version.toLowerCase()) return fail('INCLUDE and LIB name Windows SDK version ' + shown([...versions][0]) + ', but WindowsSdkVerBinPath is version ' + shown(version));
+  if (versions.size === 1 && [...versions][0] !== version.toLowerCase()) return fail('INCLUDE and LIB name Windows SDK version ' + shown([...versions][0]) + ', but WindowsSdkVerBinPath is version ' + shown(version));
+  // the entries of that version the build needs, for the target of the bound compiler (not its host)
+  const want = [
+    ['INCLUDE', incList, root + '\\Include\\' + version + '\\um'],
+    ['INCLUDE', incList, root + '\\Include\\' + version + '\\shared'],
+    ['LIB', libList, root + '\\Lib\\' + version + '\\um\\' + String(target).toLowerCase()],
+  ];
+  const missing = want.filter(([, list, folder]) => !list.includes(folder.toLowerCase())).map(([name,, folder]) => name + ' has no entry ' + shown(folder));
+  if (missing.length) return fail(missing.join('; '));
   const dir = base + '\\' + hostFolder;
   if (!deps.isDir(dir)) return fail('the folder ' + shown(dir) + ' is not a directory');
   for (const name of ['rc.exe', 'rcdll.dll']) {
@@ -1743,7 +1753,7 @@ async function pythonTools(deps, p, uv, toolkit = null, lockId = '') {
         // link.exe starts rc.exe (setuptools links a DLL with /MANIFEST:EMBED) and it is in the Windows SDK bin folder, which the build PATH
         // does not otherwise hold: taken from WindowsSdkVerBinPath for the compiler's host, checked against INCLUDE and LIB, hashed.
         const reserved = bound.filter(x => ['cmake', 'tar'].includes(x.kind)).map(x => path.win32.basename(x.path));
-        const sdk = await windowsSdkTools(deps, deps.env, ms.host, buildEnv.INCLUDE, buildEnv.LIB, { vsRoot: env.vsRoot, reserved });
+        const sdk = await windowsSdkTools(deps, deps.env, ms.host, buildEnv.INCLUDE, buildEnv.LIB, { vsRoot: env.vsRoot, reserved, target: ms.target });
         if (sdk.error) return { error: sdk.error };
         sdkBinDir = sdk.dir;
         msvcBuild = { distutilsUseSdk: '1', versionDir: env.versionDir, include: env.include, lib: env.lib, includeValue: buildEnv.INCLUDE, libValue: buildEnv.LIB, ...(buildEnv.LIBPATH !== undefined ? { libpathValue: buildEnv.LIBPATH } : {}), windowsSdk: { dir: sdk.dir, version: sdk.version, host: sdk.host, tools: sdk.tools } };
@@ -1797,6 +1807,19 @@ function pythonBuildPath(deps, tools, venvBin) {
     }
     // the same for the Windows SDK folder: it may hold rc, rcdll and mt only, none of the tools bound or taken from elsewhere
     if (tools.sdkBinDir) {
+      // an rc.exe or rcdll.dll in a folder before it (the toolkit bin, the compiler's folder) would be found first, and the linker
+      // searches its own folder first anyway, so it would run instead of the SDK's, which are the ones shown and hashed
+      const same = (a, b) => hostPath.normalize(a).replace(/[\\/]+$/, '').toLowerCase() === hostPath.normalize(b).replace(/[\\/]+$/, '').toLowerCase();
+      const sdkAt = dirs.findIndex(d => same(d, tools.sdkBinDir));
+      for (const dir of dirs.slice(0, sdkAt < 0 ? 0 : sdkAt)) {
+        for (const name of ['rc.exe', 'rcdll.dll']) {
+          if (deps.isFile(hostPath.join(dir, name))) return dir + ' holds ' + name + ', which would run instead of the Windows SDK\'s (' + tools.sdkBinDir + ')';
+        }
+      }
+      // existence only, not hashed again: setup hashed them, and the hash is part of the digest the go-ahead was given for
+      for (const name of ['rc.exe', 'rcdll.dll']) {
+        if (!deps.isFile(hostPath.join(tools.sdkBinDir, name))) return 'the Windows SDK tool folder (' + tools.sdkBinDir + ') no longer holds ' + name;
+      }
       const reserved = [...SDK_RESERVED, ...['cmake', 'tar'].map(k => tools.paths[k]).filter(Boolean).map(p => hostPath.basename(p))];
       for (const name of reserved) {
         if (deps.isFile(hostPath.join(tools.sdkBinDir, name))) return 'the Windows SDK tool folder (' + tools.sdkBinDir + ') holds ' + name + ', which would shadow a tool the build takes from elsewhere';
