@@ -146,6 +146,14 @@ export function parseArgv(argv, spec) {
 }
 
 /** A short, path-free label for an echoed argument. */
+/**
+ * Catalogue text printed whole (a licence name, url, file path or forbids sentence): control, direction-override and backtick
+ * characters become spaces; nothing is cut or replaced, so a url still opens and a name still matches the recorded acceptance.
+ */
+export function printable(text) {
+  return String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069`]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function cleanLabel(text) {
   return String(text ?? '').replace(/[^\p{L}\p{N} ._:=,+-]/gu, '?').slice(0, 40);
 }
@@ -341,10 +349,10 @@ export function licenceAcceptanceProblem(entry, record) {
     seen.add(name);
     if (findAccepted(accepted, entry.id, name)) continue;
     const base = file
-      ? `the licence ${name} of \`${file}\` in ${entry.label} has not been accepted in the project record`
+      ? `the licence ${printable(name)} of \`${printable(file)}\` in ${entry.label} has not been accepted in the project record`
       : `the licence ${entry.licences ? `${cleanLabel(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
     const detail = licence.needsAcceptance === true
-      ? `; it forbids ${licence.forbids}: show the user the licence first (${licence.url}) and record the acceptance`
+      ? `; it forbids ${printable(licence.forbids)}: show the user the licence first (${printable(licence.url)}); record the acceptance only on the user's own yes, and a timeout or no answer records nothing`
       : '';
     return `${base}${detail}`;
   }
@@ -643,7 +651,7 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
     if (entry.option === 'A') validateEntryA(entry, runtimes, stack.modality, bad);
-    else if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
+    else refuseComfyImageOnlyFields(entry, bad);
     if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
@@ -1115,6 +1123,17 @@ function validateOfferForCompany(entry, python, bad) {
   }
 }
 
+/** `fileLicences`, `needsAcceptance` and `forbids` belong to ComfyUI image entries only: every other entry, whatever its option, is refused them. */
+function refuseComfyImageOnlyFields(entry, bad) {
+  if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
+  for (const { repo, file, licence } of entryLicences(entry)) {
+    if (!isObject(licence)) continue;
+    const place = file ?? repo ?? entry.id;
+    if (licence.needsAcceptance !== undefined) bad(`entry ${entry.id}: needsAcceptance on the licence of ${place} is only for ComfyUI image entries`);
+    if (licence.forbids !== undefined) bad(`entry ${entry.id}: forbids on the licence of ${place} is only for ComfyUI image entries`);
+  }
+}
+
 function validateEntryA(entry, runtimes, modality, bad) {
   const python = runtimes.get(entry.runtime)?.kind === 'python';
   if (python) validatePython(entry, modality, bad);
@@ -1143,13 +1162,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (modality === 'image' && entry.runtime === 'comfyui') validateComfyImage(entry, bad);
   else {
     if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries`);
-    if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
-    for (const { repo, file, licence } of entryLicences(entry)) {
-      if (!isObject(licence)) continue;
-      const place = file ?? repo;
-      if (licence.needsAcceptance !== undefined) bad(`entry ${entry.id}: needsAcceptance on the licence of ${place} is only for ComfyUI image entries`);
-      if (licence.forbids !== undefined) bad(`entry ${entry.id}: forbids on the licence of ${place} is only for ComfyUI image entries`);
-    }
+    refuseComfyImageOnlyFields(entry, bad);
     validateBestAt(entry, bad);
     validateVideoEntry(entry, bad);
   }

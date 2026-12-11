@@ -19,7 +19,7 @@ import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, 
 import {
   ALTERNATIVE_TASKS, BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, helperLicences, helperCompanyUseProblem, round2, runMain, setupMinutes, shown,
-  splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readTriageRecord,
+  splitList, writeAtomic, cleanLabel, printable, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readTriageRecord,
   validPilot,
 } from './lib.mjs';
 export { meetsVersionFloor } from './lib.mjs';
@@ -200,7 +200,7 @@ function acceptanceSteps(picks, entriesById) {
       const key = `${entry.id}\0${l.name}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      steps.push(`show the user the ${l.name} first (${l.url}), which forbids ${l.forbids}; record the acceptance before anything is fetched`);
+      steps.push(`show the user the ${printable(l.name)} first (${printable(l.url)}), which forbids ${printable(l.forbids)}; record the acceptance only on the user's own yes, and a timeout or no answer records nothing; nothing is fetched until it is recorded`);
     }
   }
   return steps;

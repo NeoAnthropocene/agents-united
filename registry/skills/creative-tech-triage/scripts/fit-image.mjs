@@ -156,6 +156,9 @@ export function validateComfyImage(entry, bad) {
     if (!isObject(licence)) continue;
     const place = file ?? repo;
     const where = `entry ${entry.id} (${place})`;
+    // Every licence of the entry (primary, makers, files) states its commercial terms and links them: `companyUseProblem` stops only commercial "no".
+    if (!['yes', 'no', 'conditional', 'unclear'].includes(licence.commercial)) bad(`${where}: licence commercial must be yes, no, conditional or unclear`);
+    if (licence.needsAcceptance !== true && !isHttpsUrl(licence.url)) bad(`${where}: licence needs an https url`);
     validateAcceptanceFields(licence, where, bad);
     if (licence.needsAcceptance === true && !isHttpsUrl(licence.url)) {
       bad(`${where}: a licence that needs acceptance needs an https url`);
