@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import { pickEntry3d } from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
-import { buildOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { buildOptions, renderOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
@@ -4650,6 +4650,16 @@ test('TripoSG fit note: both SIMULATED 8 GB runs with the full label, not a real
   assert.match(note, /good, with a warning\. The shape is right, but fine surface detail comes out as ripples, and an open mouth gets a lumpy floor a short way inside/);
   assert.doesNotMatch(note, /needs? (8\.0|10\.3) GiB|requires? (8\.0|10\.3) GiB/);
   assert.doesNotMatch(note, /Plan \d+|\b[OD]\d{1,2}\b/, 'a printed note names no plan step');
+  assert.match(note, /with the cap on PyTorch's allocator only, peaked at 7\.0 GiB above idle[\s\S]*7\.2 GiB[\s\S]*exceeded the headroom an 8 GB card would have had at those idle levels \(6,239 and 6,259 MiB\)/);
+  assert.doesNotMatch(note, /would have left|held more above the desktop/);
+  const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposg');
+  assert.ok(entry.pilots[0].evidence.includes('SIMULATED 8 GB (a 16 GB card held to an 8 GB budget; not run on a real 8 GB card; the cap applied only to PyTorch\'s allocator)'));
+  assert.doesNotMatch(entry.pilots[0].evidence, /a SIMULATED 8 GB limit/);
+  const page = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/3d.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.ok(page.includes('SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) hand runs, not run on a real 8 GB card'));
+  assert.ok(page.includes('They were SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) and not run on a real 8 GB card'));
+  assert.ok(page.includes('+2,324 MiB (about 2.3 GiB)'));
+  assert.ok(page.includes('any 16 GB NVIDIA card reads "verified", though only Windows 11 with the cu126 lock ran'));
 });
 
 test('TripoSG card: the fit note is shown, the entry is still the pick, and the Skill is not recommended while untested', () => {
@@ -4662,12 +4672,17 @@ test('TripoSG card: the fit note is shown, the entry is still the pick, and the 
   const sheet = readJson(sheetPath('nvidia-16'));
   sheet.os.family = 'linux';
   sheet.tools.find(t => t.name === 'c compiler').status = 'present';
-  const card = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' }).options[0];
+  const result = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  const card = result.options[0];
   assert.equal(card.available, true);
   assert.deepEqual(card.picks.map(p => p.entry), ['3d.a.triposg']);
   assert.equal(card.verified, true, 'one pilot on the nvidia-16gb class');
   assert.equal(card.recommended, false);
   assert.ok(card.notes.includes(triposg.fitNote));
+  const text = renderOptions(result);
+  assert.ok(text.includes(`   * ${triposg.fitNote}`), 'the printed card carries the fit note');
+  assert.match(text, /^A\. Open models on this computer$/m, 'option A carries no recommended mark');
+  assert.doesNotMatch(text, /A\. Open models on this computer( \[recommended\]| \(Recommended\))/);
 });
 
 test('TripoSG setup digest is unchanged by the pilot slice: the pilots, untested and fitNote fields are not in it', () => {
