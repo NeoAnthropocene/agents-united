@@ -329,6 +329,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
    - Follow-ups from the TripoSG runner read (Log 2026-12-11), not built: a guard or a clear message for a cut-out that fails the maker's 1% transparency check (the Skill passes no background-removal network); the same read against the makers' sources for the other Python runners that have never run (SF3D and the rest) before any pilot of theirs.
    - The SF3D runner read asked for above is done (Log 2026-12-11, "SF3D run script read"). The six differences of the SF3D run script from the maker's settings (crop, background removal, texture size, autocast, normals, config and weight loading) wait for the maintainer's choice before the entry can leave its hold (Log 2026-12-11).
    - FastMetal has no hash-locked install path yet; VID-3 is held on it. Two review points of VID-3 were declined and left open: the fetch fit check ignores the licence and disk filters (it refuses more, never less), and two stable-diffusion.cpp labels could share one route id, to fix before FastMetal is offered.
+   - ComfyUI image entries: part 1 (validation, the staged fit, the option card) is built and in review (Log 2026-12-11, "ComfyUI image entries, part 1"). Part 2, licence acceptance for entries, licences scoped to one file and the fetch refusal, comes next on its branch; no stack carries such an entry yet.
    - KEY-5 may take further batches; batch 3 found no other Skill that qualified.
    - UI-2: release no earlier than 2026-12-13, and only after a real-install eval passes and the pin has aged 14 days (D35). PIN-3 is optional.
 4. Held or kept out. Held: SF3D (the open_clip ruling of 2026-12-03; its second built package, uv_unwrapper, is a question with the maintainer), the TRELLIS.2 ONNX build and Real-ESRGAN-ncnn-vulkan (both by the maintainer's decision), plus Phonon 2.5 (held until the runtime can load it). Kept out by the maintainer's decision: MiniMax H3 Image, WanGP, and Kandinsky 6.0 VSR 2.0, the maker's video upscaler (the ruling of 2026-12-10, Log "The VSR skip": the Comfy Registry flagged two versions and the loaders at the pin still call `torch.load` without `weights_only=True`; it is looked at again when the maker fixes the loaders). FastMetal and mflux stay "not yet tested by us": nothing has run on a Mac. No Apple-silicon Mac is at hand to run them (this last sentence is from the hand-over of 2026-12-05, not in the Log).
@@ -1878,6 +1879,71 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `triage.mjs page --check` passes for every stack (image, 3d, sound, video);
     - `scripts/tested-pins.mjs --check` passes (322 entries).
   - **Not verified:** whether BFL means its grant to hold for copies inside other packages. No run.
+- **2026-12-11. ComfyUI image entries, part 1: validation, the staged fit and the option card (Team NODE).** Base: the depth slice's tip `170b7c1b`, then `dev` at `f241d9a3` (#362 merged) merged in. Code, reference and test slice; no stack gains such an entry yet; no download, setup or run.
+  - **Ruling (the orchestrator, approving the lead's design note, 2026-12-11), six points:**
+    1. Keep the system-memory check and label it a heuristic; when it is the check that fails, the reason says `system memory`.
+    2. Build licence acceptance for entries, but do not decide here that the conditional licences use it.
+    3. `bestAt` is required: one short line with a length cap and no unsupported superlative; the first route choice reads "Default (Recommended)".
+    4. The gate sentence must not change any existing gated entry's output.
+    5. Precisions are written `int8`, `int8_convrot`, `nvfp4`, `fp16`, `bf16`, `fp32`; the nvfp4 refusal says why and that the int8 file is the pick anyway.
+    6. AMD and Intel are "not offered", not "cannot run".
+
+    The orchestrator allowed two pull requests. This is the first: validation, fit and card. The second is acceptance for entries, licences scoped to one file, and the fetch refusal; the orchestrator reads its fetch-refusal part first.
+  - **Two corrections to the study's code claims** (Team SCOUT's ComfyUI image-generation study of 2026-12-11, side-session notes):
+    - The dispatch of ComfyUI entries to the video checks is `validateVideoEntry` in `fit-video.mjs` (line 157), called from `validateEntryA`, not `lib.mjs` lines 571 to 575.
+    - Image fit was `FITS.image = pickEntry`, and the shipped image stack has no `comfyui` runtime and no `routeOrder`: the cases use a fixture stack.
+  - **What changed:**
+    - `fit-image.mjs` (new):
+      - `validateComfyImage`, for an image entry with `runtime: "comfyui"`, which must be `fit: "comfy-stage"`:
+        - slots: exactly one diffusion model, one or two text encoders, exactly one VAE and at most one LoRA. A LoRA is `optional: true` unless an edit-only entry sets `loraRequired: true`, which then needs exactly one LoRA in every package, without `optional`.
+        - files: `.safetensors`, D23 owners, full revisions, a `gated` boolean, and a precision from the maintainer's names; `fp32` only on an encoder or VAE.
+        - refused: `w4a8`, `mixed` and `fp8` paths, and `nvfp4` with its reason.
+        - packages in the order int8 / int8_convrot, fp16, bf16.
+        - required: the workflow pin with one SHA-256 per template and its configuration text, `minComfyui` with its reason, dated evidence, and `bestAt`.
+        - a gated file only from the maker's own repositories, with sign-in and a pinned model card.
+        - `extras` as named prompt rewriters, never fetched or fitted.
+      - `validateBestAt`: 90 characters at most, one line, no sentence break, no listed superlative. It applies to every option A entry that carries the field.
+      - `comfyImageStages` and `pickComfyImage`. The largest loading stage × 1.25 + 1 GiB must fit the largest NVIDIA card with CUDA. The package × 1.1 + 4 GiB must fit system memory; when that is the check that fails, the reason says `system memory`. Disk is new files × 1.2.
+      - The refusals: on any Mac "no ComfyUI image route on a Mac yet"; elsewhere without an NVIDIA card with CUDA "not offered without an NVIDIA card with CUDA"; with unknown memory, `unknown`.
+      - `pickImage`: every non-ComfyUI image entry keeps `pickEntry`.
+    - `fit-registry.mjs`: `FITS.image = pickImage`.
+    - `lib.mjs`:
+      - the dispatch by modality;
+      - `comfy-stage` may carry a LoRA, and the message names both fits;
+      - `isAllowedPrecision` takes the staged ComfyUI image precisions;
+      - `isHttpsUrl` is exported.
+    - `hf-fit.mjs`: ComfyUI image entries use the staged fit and their own heuristic wording.
+    - `triage.mjs`:
+      - Gate sentence: for ComfyUI image entries only, it names the gated repositories of the picked package, and falls back to the maker when that package has none.
+      - Route choices: when one carries `bestAt`, the first reads "Default (Recommended)", and each choice gains "Best at: …" for the needs it changes, in the modality's need order.
+      - `extras` add a note on the card, or a sentence on an alternative route's choice.
+    - `fit-rules.md`: a section on the staged rule.
+    - Cases:
+      - `creative-tech-triage-comfy-image.cases.mjs` (new): 37 cases on a fixture stack, among them an "unchanged" case over every shipped stack, every sheet fixture, ComfyUI state, need set, use and region pair.
+      - One expectation each changed in the makers cases (the image fit is `pickImage`) and the comfy-h3 cases (the LoRA message).
+  - **Builder and review:**
+    - Built by Cline (Kimi K3.1 Pro, high effort) through the host-agent-router, in two runs: the slice, then the fix round. The fix-round run reached Cline's usage limit after its edits and before its report, so the lead read every edit and ran every check. Codex was out of headroom.
+    - The lead's own changes: line endings and a byte-order mark; the maker fallback in the gate sentence; the two changed expectations.
+    - Read-only review by Antigravity (Orchestrator: gemini-4-neon-high planner, gemini-4-hydrogen-high executor) of `6853fd91`: 3 high, 4 medium, 3 low and 3 nits, every one on the new path, all taken.
+      - High: `bestAt` from the first pick only, so its text depended on the request order and could borrow another need's line; a required edit LoRA could be missing or marked optional; the unchanged case compared a stored hash and ran half its matrix twice.
+      - Medium: `hf-fit` would have thrown on a ComfyUI image entry and the precision gate refused the new precisions; `extras` were lost on an alternative route; a gated file could come from a mirror that fetch refuses; `bestAt` unchecked on other entries.
+      - Low and nits: the Mac and unknown-memory edges, fields the page prints left unvalidated, case gaps, the LoRA message, the sentence-break rule and the reference text.
+  - **Red first and they bite:**
+    - The builder ran its first 29 cases on the unchanged code: 28 failed.
+    - The fix round's red-first run is not recorded: the run's report was lost at the usage limit.
+    - The lead's hand changes on the final code, each put back:
+      - an optional LoRA counted in the diffusion stage (1 failed); the `system memory` reason dropped (2); unknown card memory not checked first (1); a required LoRA's count unchecked (1); a gated file allowed from a mirror (1); an alternative's `extras` dropped (1); `hf-fit` sent to the video fit (1); `bestAt` unchecked on other entries (1); the workflow configuration unchecked (1).
+      - Narrowing an alternative's "Best at" to the needs it changes failed nothing: the alternative's picks already hold only its own entries, so the filter is a guard with no effect on output today.
+  - **Against the parent code** (the lead, outside the case files): `buildOptions` of `170b7c1b` and of this branch, for every shipped stack (sound, image, video, 3D), every sheet fixture (12), four ComfyUI states (0.48.0, 0.24.0, unreadable, absent), three need sets per stack, personal and company use, and two region answers: 2,304 combinations, all identical. So no existing gated card changed: the gate sentence is limited to ComfyUI image entries, and none exists yet.
+  - **Checks:** Node 24.18.0, by the lead on the final code:
+    - `node --test`, all passing: comfy-image (37), image (123), makers (48), comfy-h3 (36), helper-pilots (6), python-tier (431), convert (75), fetch (62).
+    - `triage.mjs page --check` current for all four stacks; `tested-pins.mjs --check` ok (322 entries).
+    - vitest docs-links, creative-tech-triage and tested-pins: all passing; typecheck clean.
+  - **Open:**
+    - Part 2: licence acceptance for entries, licences scoped to one file, and the fetch refusal.
+    - The first real entries, each with its own listing read.
+  - **Unverified:** no run; every fit figure is a heuristic; the platform refusals are the cautious reading of ComfyUI's code, not a shown hardware limit.
+  - **CI caught the layout test** (`tests/skill-layout.test.ts`), which the targeted checks had not included: `fit-image.mjs` was not named in SKILL.md through `${CLAUDE_SKILL_DIR}`. The fix adds it to the list of shared fit code in SKILL.md, and, on the orchestrator's approval, shortens three phrases of the same line to stay under the cap: SKILL.md now has 5,997 characters as the layout test counts them, three under its 6,000 cap, so the next slice that adds a script has to plan a trim. From now on the layout test is part of the targeted checks of any slice that adds a script.
 - **2026-12-11. MoGe 2 and MoGe 3 as personal-only depth alternatives in the ComfyUI lane (Team SCOUT).** Base: `dev` at `f241d9a3` (#362 merged). Code, stack, pin and test slice; no download, setup or run.
   - **Ruling (maintainer, relayed by the orchestrator, 2026-12-11):** "V1 plus personal-only": MoGe 1 (MIT) as a normal depth helper; MoGe 2 and 3 as personal-only alternatives under the maker's CC BY-NC-SA 4.0, shown and accepted before use, company projects refused; files from Comfy-Org/MoGe only, with the mismatch against the package's MIT tag stated.
   - **What the orchestrator asked of this slice,** after the lead's design note: the personal-only part only, built to stand alone. One line per alternative helper, each with its own id, acceptance and company refusal (MoGe 2 ViT-L normal, MoGe 3 ViT-L, MoGe 3 ViT-G); the per-source dedupe dropped for alternatives only, with the RMBG-3.0 lines byte-identical; the order of the alternative lines stable and stated; a helper whose template loads another file by default carries a caution, printed with the lookup line. Everything about MoGe 1 waits.

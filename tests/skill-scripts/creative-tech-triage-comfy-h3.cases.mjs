@@ -404,11 +404,11 @@ test('R2-2b. no other shipped option A entry outside the Python tier excludes a 
 test('G1. a lora file is refused outside a comfy-offload entry: stable-diffusion.cpp video entries and other stacks do not take one', () => {
   const sd = readJson(video);
   sd.entries.find(e => e.id === 'video.a.wan22-ti2v-5b').packages[0].files.push(file('lora', 'loras/x_lora.safetensors', GIB, { optional: true }));
-  assert.match(validateStack(sd).join(String.fromCharCode(10)), /lora file is for comfy-offload entries only/);
+  assert.match(validateStack(sd).join(String.fromCharCode(10)), /lora file is for comfy-offload and comfy-stage entries only/);
   const image = readJson(fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/image.json', import.meta.url)));
   const entry = image.entries.find(e => e.option === 'A' && Array.isArray(e.packages) && e.packages[0]?.files?.length);
   entry.packages[0].files[0] = { ...entry.packages[0].files[0], slot: 'lora' };
-  assert.match(validateStack(image).join(String.fromCharCode(10)), /lora file is for comfy-offload entries only/);
+  assert.match(validateStack(image).join(String.fromCharCode(10)), /lora file is for comfy-offload and comfy-stage entries only/);
   assert.deepEqual(validateStack(readJson(video)), [], 'the shipped H3 entry, a comfy-offload entry, still carries its lora');
 });
 
