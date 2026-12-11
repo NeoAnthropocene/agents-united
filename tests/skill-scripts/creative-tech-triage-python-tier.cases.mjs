@@ -3797,6 +3797,10 @@ function cmakeProject(t, { cl = VS22, dir = TOOLKIT, toolkit = true, cmake = tru
   f.deps.resolve = tool => (tool === 'cl' ? cl : resolve(tool));
   if (toolkit) f.setToolkits([{ envName: 'CUDA_HOME', dir, version: '12.9.1' }]);
   else { f.p.build.needs = ['c-compiler']; f.save(); }
+  // the environment of that compiler's developer prompt: its own MSVC include and lib folders, then the Windows Kits
+  const msvc = cl.replace(/\\bin\\host[^\\]+\\[^\\]+\\cl\.exe$/i, '');
+  f.deps.env.INCLUDE = msvc + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt';
+  f.deps.env.LIB = msvc + '\\lib\\x64;C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64';
   return f;
 }
 const buildEnvOf = f => f.calls.find(c => c.args[0] === 'build')?.opts.env;
@@ -4107,6 +4111,105 @@ test('cmake generator 17: the setup call site binds the generator values of a bu
   await f.approve();
   assert.equal((await f.go()).code, 0);
   for (const k of CMAKE_KEYS) assert.ok(typeof buildEnvOf(f)[k] === 'string' && buildEnvOf(f)[k] !== '', k);
+});
+
+// ---- Plan 053: a setuptools build on Windows uses the compiler the Skill bound (DISTUTILS_USE_SDK and the INCLUDE/LIB check)
+
+const msvcDirOf = cl => cl.replace(/\\bin\\host[^\\]+\\[^\\]+\\cl\.exe$/i, '');
+const VS22_MSVC = msvcDirOf(VS22);
+const VS18_MSVC = msvcDirOf(vsCl('18', 'BuildTools', '14.51.36014'));
+const GOOD_INCLUDE = VS22_MSVC + '\\include;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt';
+const GOOD_LIB = VS22_MSVC + '\\lib\\x64;C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64';
+const SDK_LINE = 'build environment: DISTUTILS_USE_SDK=1; MSVC include and lib from ' + VS22_MSVC + ' (no Visual Studio search)';
+const digestIn = out => out.match(/setupDigest: ([a-f0-9]{64})/)[1];
+
+test('msvc env 1: a Windows setuptools build with the bound environment gets DISTUTILS_USE_SDK=1, a plan line, and INCLUDE and LIB as given', async t => {
+  const f = cmakeProject(t, { cmake: false });
+  const dry = await f.approve();
+  assert.ok(dry.out.split('\n').includes(SDK_LINE), dry.out);
+  const r = await f.go();
+  assert.equal(r.code, 0, r.err);
+  const env = buildEnvOf(f);
+  assert.equal(env.DISTUTILS_USE_SDK, '1');
+  assert.equal(env.INCLUDE, GOOD_INCLUDE);
+  assert.equal(env.LIB, GOOD_LIB);
+  assert.equal(env.VSCMD_ARG_TGT_ARCH, undefined);
+  for (const c of f.calls.filter(c => c.args[0] !== 'build')) assert.equal(c.opts.env.DISTUTILS_USE_SDK, undefined, 'only the build gets it');
+});
+
+test('msvc env 2: the digest binds the INCLUDE and LIB values; case, slashes and a trailing separator in the bound entries still match', async t => {
+  const a = cmakeProject(t, { cmake: false });
+  const b = cmakeProject(t, { cmake: false });
+  b.deps.env.INCLUDE = GOOD_INCLUDE + ';C:\\Extra\\include';
+  const c = cmakeProject(t, { cmake: false });
+  c.deps.env.LIB = GOOD_LIB + ';C:\\Extra\\lib';
+  const da = digestIn((await a.approve()).out);
+  assert.notEqual(da, digestIn((await b.approve()).out), 'INCLUDE differs');
+  assert.notEqual(da, digestIn((await c.approve()).out), 'LIB differs');
+  const stale = cmakeProject(t, { cmake: false });
+  await stale.approve();
+  stale.deps.env.INCLUDE += ';C:\\Extra\\include';
+  assert.match((await stale.go()).err, /setupDigest changed/);
+  const loose = cmakeProject(t, { cmake: false });
+  loose.deps.env.INCLUDE = VS22_MSVC.toUpperCase() + '\\INCLUDE\\;C:\\Kits';
+  loose.deps.env.LIB = VS22_MSVC.replace(/\\/g, '/') + '/lib/x64';
+  assert.equal((await loose.go('--dry-run')).code, 0);
+});
+
+for (const [label, set, what] of [
+  ['INCLUDE missing', env => { delete env.INCLUDE; }, /INCLUDE is not set/],
+  ['INCLUDE empty', env => { env.INCLUDE = ''; }, /INCLUDE is not set/],
+  ['LIB missing', env => { delete env.LIB; }, /LIB is not set/],
+  ['LIB empty', env => { env.LIB = ' ; '; }, /LIB is not set/],
+  ['INCLUDE without the bound include folder', env => { env.INCLUDE = 'C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.22621.0\\ucrt'; }, /INCLUDE has no entry .*14\.40\.33807\\include/],
+  ['LIB without the bound lib folder', env => { env.LIB = 'C:\\Program Files (x86)\\Windows Kits\\10\\Lib\\10.0.22621.0\\um\\x64'; }, /LIB has no entry .*14\.40\.33807\\lib\\x64/],
+  ['INCLUDE with the folder of Visual Studio 18 (14.51)', env => { env.INCLUDE = GOOD_INCLUDE + ';' + VS18_MSVC + '\\include'; }, /INCLUDE holds an entry of another MSVC folder \(.*14\.51\.36014\)/],
+  ['LIB with another toolset of the same Visual Studio', env => { env.LIB = GOOD_LIB + ';' + VS22_MSVC.replace('14.40.33807', '14.38.33130') + '\\lib\\x64'; }, /LIB holds an entry of another MSVC folder \(.*14\.38\.33130/],
+]) test('msvc env 3: ' + label + ' stops setup with exit 2, names the Visual Studio and the Native Tools prompt, and builds nothing', async t => {
+  const f = cmakeProject(t, { cmake: false });
+  await f.approve();
+  set(f.deps.env);
+  const before = byteListing(f.root);
+  for (const args of [['--dry-run'], []]) {
+    const r = await f.go(...args);
+    assert.equal(r.code, 2, r.err);
+    assert.match(r.err, what);
+    assert.ok(r.err.includes('The build environment is not the one of the Visual Studio the Skill bound (' + VS22 + ')'), r.err);
+    assert.ok(r.err.includes("Start the setup from that Visual Studio's 'x64 Native Tools Command Prompt' (vcvars64.bat of " + VS_ROOT + '2022\\Community) and run it again.'), r.err);
+  }
+  assert.equal(f.calls.some(c => c.args[0] === 'build'), false);
+  assert.deepEqual(byteListing(f.root), before);
+});
+
+test('msvc env 4: the cmake branch is unchanged: no DISTUTILS_USE_SDK, no plan line, and INCLUDE and LIB are not checked', async t => {
+  const f = cmakeProject(t, { cmake: true });
+  delete f.deps.env.INCLUDE;
+  f.deps.env.LIB = 'C:\\Elsewhere';
+  const dry = await f.approve();
+  assert.doesNotMatch(dry.out, /build environment:/);
+  assert.equal((await f.go()).code, 0);
+  assert.equal(buildEnvOf(f).DISTUTILS_USE_SDK, undefined);
+});
+
+test('msvc env 5: Linux, and Windows without a toolkit, are unchanged: no DISTUTILS_USE_SDK, no plan line, no check', async t => {
+  const w = cmakeProject(t, { toolkit: false });
+  delete w.deps.env.INCLUDE;
+  const dryW = await w.approve();
+  assert.doesNotMatch(dryW.out, /build environment:/);
+  assert.equal((await w.go()).code, 0);
+  assert.equal(buildEnvOf(w).DISTUTILS_USE_SDK, undefined);
+  const l = sdistProject(t);
+  const dryL = await l.approve();
+  assert.doesNotMatch(dryL.out, /build environment:/);
+  assert.equal((await l.go()).code, 0);
+  assert.equal(buildEnvOf(l).DISTUTILS_USE_SDK, undefined);
+});
+
+test('msvc env 6: msvcBuildEnv gives the lib folder of an ARM64 target and names its prompt, and refuses a path outside the layout', () => {
+  const arm = vsCl('2022', 'Community', '14.40.33807', 'HostX64', 'ARM64');
+  assert.equal(convert.msvcBuildEnv(arm, VS22_MSVC + '\\include', VS22_MSVC + '\\lib\\arm64').lib, VS22_MSVC + '\\lib\\arm64');
+  assert.match(convert.msvcBuildEnv(arm, '', '').error, /ARM64 Native Tools Command Prompt.*vcvarsarm64\.bat/);
+  assert.match(convert.msvcBuildEnv('C:\\Tools\\cl.exe', 'a', 'b').error, /compiler path/);
 });
 
 // ---- PROCESSOR_ARCHITECTURE for the Visual Studio build
