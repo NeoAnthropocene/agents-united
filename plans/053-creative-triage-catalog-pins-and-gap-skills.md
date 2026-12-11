@@ -2110,6 +2110,11 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - `page --check` current for all four stacks; `tested-pins --check` ok (330 entries);
     - vitest skill-layout, docs-links, creative-tech-triage and tested-pins (188), all passing; typecheck clean;
     - the four shipped stacks validate with 0 errors.
+  - **CI on PR #369 at `98d21eb6`: 2 of 16,999 tests failed, both caused by the new entry's `promptGuide`** to the generative-media-prompting card. Fixed in `0d10a2e6`:
+    - `generative-media-prompting-skill.test.ts`, "card z-image-turbo names the stack entries that point at it": the card's "Stack entry" line now names `image.a.z-image-turbo.comfy` (ComfyUI, candidate, with its own files and revisions) next to the mflux entry. The orchestrator gave the wording.
+    - `generative-media-prompting-checker.test.ts`, "finds the four Option A image entries on stable-diffusion.cpp": the filter leaves out `comfyui` entries as it leaves out mflux, because `check-params.mjs` checks stable-diffusion.cpp command lines and a ComfyUI entry has none. The expected four stay; `check-params.mjs` is unchanged.
+    - Why it was missed: the slice ran only the creative-tech-triage tests. From now on a slice that changes a stack or adds a field that points into another Skill runs every test file that reads that stack or that Skill's references; here also `external-skill-catalog-variants.test.ts`. The two generative-media-prompting files (332) and that file (72) pass.
+    - The card was read once for ComfyUI: its prompt and negative-prompt rules hold there (the template also runs at CFG 1 with a zeroed negative), but its flags, its sampler row (`euler`, flow shift `auto`) and the step-count note are stable-diffusion.cpp's; the int8 template runs `res_multistep` with shift 3. Reported to the orchestrator, not patched.
   - **Follow-ups:**
     - the existing stable-diffusion.cpp entry and its pins keep the repository name `Comfy-Org/Z-Image-Turbo`, which is current; the templates' links use the old `z_image_turbo`, which redirects;
     - the pilot on the 16 GB machine needs the maintainer's own go-ahead.
