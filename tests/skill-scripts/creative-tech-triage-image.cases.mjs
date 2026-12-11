@@ -1226,7 +1226,7 @@ test('BiRefNet: the helper licence, id and workflow objects are validated', () =
     [{ customNodes: [{ name: 'n' }] }, /workflow/], [{ sha256: 'zz' }, /workflow/], [{ licence: '' }, /workflow/],
     [{ source: 'http://docs.example/x' }, /workflow/], [{ readOn: '2026-13-40' }, /workflow/], [{ repo: 'not a repo' }, /workflow/],
   ]) assert.match(errors(fixtureBg({ id: 'image.helper.fixture', workflow: { ...workflow, ...bad } })), pattern, JSON.stringify(bad));
-  // The workflow object is for ComfyUI background-removal helpers only.
+  // Upscaling does not accept a workflow pin.
   assert.match(errors({ ...fixtureBg({ workflow }), task: 'upscaling' }), /workflow/);
 });
 
@@ -1441,7 +1441,7 @@ test('BiRefNet: the generated image page lists the new helpers with lane, floor,
   assert.match(page, /BiRefNet v1[^\n]*ComfyUI lane\. Floor: ComfyUI version 0\.48\.0 or newer\. Licence: MIT, commercial use yes/);
   assert.doesNotMatch(page.split('\n').find(l => l.startsWith('- **BiRefNet v1**')), /acceptance/);
   assert.match(page, /utility_birefnet_v2_remove_background\.json/);
-  assert.match(page, /ComfyUI picks \(upscaling and background removal\)/);
+  assert.match(page, /ComfyUI picks \(upscaling, background removal and depth estimation\)/);
   assert.match(page, /## Image helpers\n\nBackground removal: BiRefNet\. See the helper card for use\./);
   assert.doesNotMatch(page, /ComfyUI upscaling picks/);
 });
@@ -1705,7 +1705,7 @@ test('WeVisOne: on ComfyUI 0.47.0 only WeVisOne meets its floor, yet the plain B
   const sheet = readJson(sheetPath('nvidia-12'));
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.47.0' };
   const picks = triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes);
-  assert.deepEqual(picks.map(l => l.split(':')[0]), ['Background removal', 'To cut out only what the user names', 'Upscaling']);
+  assert.deepEqual(picks.map(l => l.split(':')[0]), ['Background removal', 'To cut out only what the user names', 'Upscaling', 'Depth estimation']);
 });
 
 test('WeVisOne: below its own floor, with an unreadable version, or with no ComfyUI the sentence is not printed', async t => {
@@ -2152,4 +2152,159 @@ test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.jso
   assert.ok(commitRows[0].checked.evidence.join().includes(RMBG3_TEMPLATE_SHA));
   assert.ok(commitRows[0].checked.evidence.join().includes('6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140'));
   assert.ok(commitRows[0].checked.evidence.join().includes('78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6'));
+});
+
+const DEPTH_TASK = 'depth-estimation';
+const DEPTH_MONO = 'Depth Anything 3 Mono-Large';
+const DEPTH_STEM = `Depth estimation: ${DEPTH_MONO} with ComfyUI (fit heuristic, unverified)`;
+const DEPTH_ALSO = 'for depth in metres, Depth Anything 3 Metric-Large';
+const DEPTH_CARD = 'See the helper card for use.';
+const DEPTH_READY = `${DEPTH_STEM}; ${DEPTH_ALSO}. ${DEPTH_CARD}`;
+const depthHelpers = stack => stack.helpers.filter(h => h.task === DEPTH_TASK);
+
+test('Depth estimation accepts a ComfyUI helper and keeps background-only fields out', () => {
+  const stack = readJson(IMAGE);
+  const licence = { name: 'Apache-2.0', url: 'https://spdx.org/licenses/Apache-2.0.html', commercial: 'yes', condition: 'fixture licence' };
+  const helper = fixtureBg({ task: DEPTH_TASK, id: 'image.helper.fixture', licence });
+  const errors = overrides => {
+    stack.helpers = [{ ...helper, ...overrides }];
+    return lib.validateStack(stack).join();
+  };
+  assert.equal(errors({}), '');
+  assert.equal(errors({ pilots: [{ machineClass: 'nvidia-24gb', on: '2026-12-11', evidence: 'fixture only' }] }), '');
+  for (const lane of ['stable-diffusion-cpp', undefined]) assert.match(errors({ lane }), /invalid lane/);
+  assert.match(errors({ promptNote: 'fixture prompt' }), /promptNote is only for ComfyUI background-removal/);
+  assert.match(errors({ alternative: 'fixture alternative' }), /alternative is only for ComfyUI background-removal/);
+  assert.match(errors({ licences: { [helper.files[0].path]: { ...licence, name: 'Other' } } }), /licences is only allowed/);
+  assert.match(errors({ licence: { ...licence, needsAcceptance: true, forbids: 'fixture restriction' } }), /needsAcceptance is enforced only for ComfyUI background-removal/);
+});
+
+test('Depth estimation accepts one ComfyUI workflow template and upscaling still refuses a workflow', () => {
+  const stack = readJson(IMAGE);
+  const workflow = birHelper(stack, BIR_V1).workflow;
+  const helper = fixtureBg({ task: DEPTH_TASK, workflow });
+  stack.helpers = [helper];
+  assert.deepEqual(lib.validateStack(stack), []);
+  helper.task = 'upscaling';
+  assert.match(lib.validateStack(stack).join(), /workflow is only for ComfyUI background-removal and depth-estimation helpers/);
+  helper.task = DEPTH_TASK;
+  workflow.templates.push('templates/extra.json');
+  assert.match(lib.validateStack(stack).join(), /exactly one template path/);
+});
+
+test('Depth estimation pins four single-file candidates and only Mono-Large pins the template', () => {
+  const stack = readJson(IMAGE);
+  const depth = depthHelpers(stack);
+  assert.deepEqual(depth.map(h => h.label), [DEPTH_MONO, 'Depth Anything 3 Base', 'Depth Anything 3 Small', 'Depth Anything 3 Metric-Large (depth in metres)']);
+  assert.deepEqual(stack.helpers.slice(-4), depth);
+  assert.deepEqual(depth.map(h => h.files.length), [1, 1, 1, 1]);
+  assert.deepEqual(depth.map(h => lib.round2(lib.memoryNeedGiB(h))), [2.56, 1.63, 1.16, 2.56]);
+  const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
+  const rows = pins.filter(p => p.kind === 'hf-file' && p.name === 'Comfy-Org/Depth-Anything-3');
+  assert.equal(rows.length, 4);
+  for (const h of depth) {
+    assert.equal(h.revision, '8265be070134dc7459217308cdc03109bde199b0');
+    assert.equal(h.minComfyui, '>=0.25.0');
+    assert.equal(h.licence.name, 'Apache-2.0');
+    assert.equal(h.licence.commercial, 'yes');
+    assert.equal(h.pilots, undefined);
+    const row = rows.find(p => p.pin.path === h.files[0].path);
+    assert.deepEqual(row?.pin, { revision: h.revision, ...h.files[0] });
+    assert.equal(row.status, 'candidate');
+  }
+  assert.deepEqual(depth.filter(h => h.workflow).map(h => h.label), [DEPTH_MONO]);
+  const w = depth[0].workflow;
+  assert.deepEqual(w.templates, ['templates/utility_depth_anything3_image_depth_estimation.json']);
+  assert.equal(w.sha256, '42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020');
+  const templateRows = pins.filter(p => p.kind === 'git-commit' && p.pin.commit === w.revision);
+  assert.equal(templateRows.length, 1);
+  assert.ok(templateRows[0].checked.evidence.some(e => e.includes(w.templates[0]) && e.includes(w.sha256)));
+});
+
+test('Depth estimation prefers Mono-Large then Base then Small and names Metric-Large only as a fitting alternate', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const file = birSheet(dir, 'depth-ready', { fixture: 'nvidia-24', comfy: { status: 'found', via: 'folder', version: '0.25.0' } });
+  assert.equal(lineOf(await birLookup(deps, file), 'Depth estimation'), DEPTH_READY);
+  const depth = depthHelpers(readJson(IMAGE));
+  const metric = depth.at(-1);
+  const sheet = readJson(file);
+  const line = helpers => triage.renderHelperPicks(helpers, sheet).find(l => l.startsWith('Depth estimation:'));
+  assert.equal(line([metric]), `Depth estimation: ${metric.label} with ComfyUI (fit heuristic, unverified). ${DEPTH_CARD}`);
+  metric.minComfyui = '>=0.26.0';
+  assert.equal(line(depth), `${DEPTH_STEM}. ${DEPTH_CARD}`);
+  metric.minComfyui = '>=0.25.0';
+  for (const [vram, variant] of [[2, 'Base'], [1.5, 'Small']]) {
+    sheet.gpus[0].vramGiB = vram;
+    assert.equal(line(depth), `Depth estimation: Depth Anything 3 ${variant} with ComfyUI (fit heuristic, unverified). ${DEPTH_CARD}`);
+  }
+  sheet.gpus[0].vramGiB = 1;
+  assert.equal(line(depth), undefined);
+});
+
+test('Depth estimation explains the ComfyUI update for old and unreadable versions even with install enabled', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const reason = 'built-in Depth Anything 3 requires ComfyUI version 0.25.0 or newer';
+  for (const [version, state] of [['0.24.0', 'found version 0.24.0'], [null, 'installed version could not be read']]) {
+    const sheet = birSheet(dir, 'depth-update', { comfy: { status: 'found', via: 'folder', version } });
+    const output = await birLookup(deps, sheet, ['--allow-comfyui-install']);
+    assert.equal(lineOf(output, 'Depth estimation'), `${DEPTH_STEM}. Step: update ComfyUI (${state}): ${DEPTH_MONO} (${reason}). ${DEPTH_CARD}`);
+  }
+});
+
+test('Depth estimation with absent ComfyUI needs the install switch and shares one install step', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const file = birSheet(dir, 'depth-install', { comfy: { status: 'not found', via: null, version: null } });
+  assert.equal(lineOf(await birLookup(deps, file), 'Depth estimation'), '');
+  const output = await birLookup(deps, file, ['--allow-comfyui-install']);
+  assert.equal(lineOf(output, 'Depth estimation'), DEPTH_READY);
+  assert.equal(output.split(lib.COMFY_INSTALL_STEP).length - 1, 1);
+  const depth = depthHelpers(readJson(IMAGE));
+  assert.equal(triage.renderHelperPicks(depth, readJson(file), true).at(-1), `${DEPTH_STEM}; ${DEPTH_ALSO}. ${lib.COMFY_INSTALL_STEP} ${DEPTH_CARD}`);
+  assert.ok(triage.renderHelperPicks(depth, null, true).every(l => !l.startsWith('Depth estimation:')));
+});
+
+test('Depth estimation changes only its own lookup line on every sheet, ComfyUI state and project record', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const stack = readJson(IMAGE);
+  assert.equal(depthHelpers(stack).length, 4);
+  stack.helpers = stack.helpers.filter(h => h.task !== DEPTH_TASK);
+  const without = writeJson(dir, 'without-depth.json', stack);
+  const accepted = [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' }));
+  const all = [...accepted, ...[RMBG3_CC, RMBG3_FLUX].map(licence => ({ entry: RMBG3, licence, on: '2026-12-11' }))];
+  fs.mkdirSync(path.join(dir, 'no-record'));
+  const projects = [null, 'no-record', rmbg3Project(dir, { use: 'personal', accepted }, 'personal-bir'),
+    rmbg3Project(dir, { use: 'personal', accepted: all }, 'personal-all'), rmbg3Project(dir, { use: 'company', accepted: all }, 'company')];
+  const absent = { status: 'not found', via: null, version: null };
+  const states = [[absent, []], ...['0.48.0', '0.24.0', null].map(version => [{ status: 'found', via: 'folder', version }, []]),
+    [absent, ['--allow-comfyui-install']]];
+  const sheets = path.dirname(sheetPath('nvidia-24'));
+  for (const file of fs.readdirSync(sheets).filter(f => f.endsWith('.json'))) {
+    const sheet = readJson(path.join(sheets, file));
+    for (const [comfy, args] of states) {
+      const fixture = writeJson(dir, 'comparison-sheet.json', { ...sheet, comfyui: comfy });
+      for (const project of projects) {
+        const extra = project ? [...args, '--project', project] : args;
+        const output = await birLookup(deps, fixture, extra);
+        const previous = await birLookup(deps, fixture, extra, without);
+        assert.equal(output.split('\n').filter(l => !l.startsWith('Depth estimation:')).join('\n'), previous,
+          `${file}, ${comfy.status}, ${comfy.version}, ${extra.join(' ')}`);
+      }
+    }
+  }
+});
+
+test('The image page names depth estimation only when a depth candidate exists, with or without stable-diffusion.cpp', () => {
+  for (const stable of [true, false]) {
+    const stack = readJson(IMAGE);
+    if (!stable) stack.helpers = stack.helpers.filter(h => h.lane !== 'stable-diffusion-cpp');
+    const intro = () => triage.renderStackPage(stack).split('\n').find(l => l.includes('ComfyUI picks ('));
+    const withDepth = intro();
+    assert.ok(withDepth.includes('(upscaling, background removal and depth estimation)'));
+    depthHelpers(stack).forEach(h => { h.status = 'held'; });
+    assert.equal(intro(), withDepth.replace('upscaling, background removal and depth estimation', 'upscaling and background removal'));
+  }
 });

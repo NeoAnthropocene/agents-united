@@ -1,6 +1,6 @@
 # Image helpers
 
-Use this card for background removal or upscaling after choosing the image route. The [image stack](stacks/image.md#image-helpers) shows the current picks and holds. To print just the picks, run the read-only helper lookup.
+Use this card for background removal, upscaling or depth estimation after choosing the image route. The [image stack](stacks/image.md#image-helpers) shows the current picks and holds. To print just the picks, run the read-only helper lookup.
 
 ```text
 node "${CLAUDE_SKILL_DIR}/scripts/triage.mjs" helpers "${CLAUDE_SKILL_DIR}/references/stacks/image.json" --sheet <sheet.json>
@@ -195,3 +195,22 @@ The documentation says `--check` validates syntax and types without loading weig
 | `realesrgan-ncnn-vulkan-v0.2.0-windows.zip` | 2159606 |
 
 **SeedVR2 support in the pinned build.** The stable-diffusion.cpp release `master-1117-0d71f96` points to commit `0d71f963af9c94941f4a67e8ea145935651dd756`. Its documentation and DGL example load the Comfy-Org 3B INT8 model and shared VAE directly. Its source defines a SeedVR2 runner. The helper lookup uses ComfyUI when ComfyUI is found (with an update step if below a floor or unreadable); otherwise it offers the stable-diffusion.cpp route where the pinned graphics build and memory fit. Read 2026-12-01. [Pinned documentation](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/seedvr2.md) · [Image DGL example](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/dgl/seedvr2/seedvr2-3b-image-upscale.dgl) · [Runner](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/src/model/integrations/seedvr2.cpp)
+
+## Depth estimation (Depth Anything 3)
+
+Use this helper to make a depth map from one picture. Mono-Large, the image template's default, gives relative depth: it shows which parts of the picture are nearer or farther away. Choose Metric-Large for depth in metres. Video needs a separate template and is a later question. Surface normals and albedo belong to a later Marigold slice.
+
+**Pick order and fit.** The lookup names the first file that fits, in the order below. When another file is picked, the lookup also names Metric-Large for depth in metres if that file fits and meets its own ComfyUI floor. Every memory figure is a heuristic: file bytes divided by 2^30, times 1.25, plus 1 GiB. Nothing has run. Pilots are owed for all four candidates and none is recorded.
+
+| Pick order | File under `models/geometry_estimation/` | Estimated memory |
+|---|---|---:|
+| Mono-Large (relative depth) | `depth_anything_3_mono_large.safetensors` | 2.56 GiB |
+| Base | `depth_anything_3_base.safetensors` | 1.63 GiB |
+| Small | `depth_anything_3_small.safetensors` | 1.16 GiB |
+| Metric-Large (depth in metres) | `depth_anything_3_metric_large.safetensors` | 2.56 GiB |
+
+**ComfyUI floor and use.** ComfyUI v0.25.0 includes `LoadDA3Model`, `DA3Inference` and `DA3Render` in `comfy_extras/nodes_depth_anything_3.py` from PR #13853. Those nodes are absent at v0.24.0. The floor comes from the tagged code. Place the chosen file in `models/geometry_estimation/` under ComfyUI, open the image depth estimation template, select that file in `LoadDA3Model` and supply one picture. [ComfyUI PR #13853](https://github.com/Comfy-Org/ComfyUI/pull/13853) · [Depth Anything 3 in ComfyUI](https://docs.comfy.org/tutorials/utility/depth-anything-3)
+
+**Licence and source.** All four safetensors files in the Comfy-Org repack are Apache-2.0. The repack at `8265be070134dc7459217308cdc03109bde199b0` and the four corresponding maker listings carry the apache-2.0 Hub tag. The maker's model-zoo table at `3d835ec1a5802d64a8b8b15f817a1ab54809bfe4` lists all four as Apache 2.0. The same table lists Large, Large-1.1, Giant, Giant-1.1 and the nested giant variants as CC BY-NC 4.0. All are absent from this repack. The Hub tag of `depth-anything/DA3-LARGE-1.1` says apache-2.0. Anyone adding that variant must follow the maker's table. The repack's `convert_da3.py` is a conversion script and carries no model-file pin. [Pinned repack](https://huggingface.co/Comfy-Org/Depth-Anything-3/tree/8265be070134dc7459217308cdc03109bde199b0) · [Maker's model-zoo table](https://github.com/ByteDance-Seed/Depth-Anything-3/blob/3d835ec1a5802d64a8b8b15f817a1ab54809bfe4/README.md)
+
+**Image template.** Mono-Large carries the pin for `templates/utility_depth_anything3_image_depth_estimation.json` from `Comfy-Org/workflow_templates` at `eabca39e45ea28b45ebba760e0d39aad3433acfb`. The template is MIT, uses only core nodes and has SHA-256 `42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020` (19,951 bytes). [Pinned image template](https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/templates/utility_depth_anything3_image_depth_estimation.json)

@@ -743,6 +743,13 @@ function backgroundComfyLine(title, helpers, sheet, state, { comfyFound, comfyVe
     : `${title}: ${list(hardware.map(h => h.label))} with ComfyUI (fit heuristic, unverified). Step: update ComfyUI (${versionState}): ${reasons}.${plain ? ` Until then, use ${plain.label} (the pick without ComfyUI).` : ''}${tail}`;
 }
 
+/** Notes for other fitting files of the picked source, in catalog order. */
+function alsoHelperNotes(helpers, first, sheet, meets, options) {
+  return helpers.filter(h => h !== first && h.source === first.source && h.alsoNote && meets(h)
+    && fitComfyHelpers([h], sheet, first.task, options).length)
+    .map(h => `; ${h.alsoNote}`).join('');
+}
+
 /**
  * The line for a prompt-driven background remover (a helper with a `promptNote`): the one that cuts out what the user names. It stands
  * beside the main background-removal line and never in it: such a helper is not a pick for plain background removal, and it must not
@@ -756,9 +763,9 @@ function promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfy
   const prompt = helpers.filter(h => h.promptNote && h.task === 'background-removal');
   const first = fitComfyHelpers(prompt, sheet, 'background-removal', { prompt: true }).find(meets);
   if (!first) return null;
-  const better = prompt.filter(h => h !== first && h.alsoNote && h.source === first.source && meets(h) && fitComfyHelpers([h], sheet, h.task, { prompt: true }).length === 1);
+  const better = alsoHelperNotes(prompt, first, sheet, meets, { prompt: true });
   const install = comfyFound || installShown ? '' : ` ${COMFY_INSTALL_STEP}`;
-  return `To cut out only what the user names: ${first.label} with ComfyUI (fit heuristic, unverified)${better.map(h => `; ${h.alsoNote}`).join('')}; ${first.promptNote}.${install}`;
+  return `To cut out only what the user names: ${first.label} with ComfyUI (fit heuristic, unverified)${better}; ${first.promptNote}.${install}`;
 }
 
 /**
@@ -791,6 +798,19 @@ function alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allo
     }
   }
   return out;
+}
+
+function depthHelperLine(helpers, sheet, { hardware, ready }, { comfyFound, comfyVersion }) {
+  const first = ready[0] ?? hardware[0];
+  if (!first) return null;
+  const pick = `Depth estimation: ${first.label} with ComfyUI (fit heuristic, unverified)`;
+  if (!ready.length) {
+    const versionState = comfyVersion ? `found version ${comfyVersion}` : 'installed version could not be read';
+    return `${pick}. Step: update ComfyUI (${versionState}): ${first.label} (${first.minComfyuiReason}). See the helper card for use.`;
+  }
+  const also = alsoHelperNotes(helpers, first, sheet, h => !comfyFound || meetsVersionFloor(comfyVersion, h.minComfyui));
+  const install = comfyFound ? '' : ` ${COMFY_INSTALL_STEP}`;
+  return `${pick}${also}.${install} See the helper card for use.`;
 }
 
 export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = [], record = null, triage = null) {
@@ -850,6 +870,8 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   const altLines = alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy || Boolean(promptLine), record, triage });
   const extra = [promptLine, ...altLines].filter(Boolean);
   if (extra.length) lines.splice(1, 0, ...extra);
+  const depthLine = depthHelperLine(helpers, sheet, comfyPicks('depth-estimation'), { comfyFound, comfyVersion });
+  if (depthLine) lines.push(depthLine);
   // The install step is said once across all the helper lines: the first line that carries it keeps it.
   let stepShown = false;
   return lines.map(line => {
@@ -921,10 +943,12 @@ export function renderStackPage(stack) {
     const [background, upscale] = renderHelperPicks(stack.helpers);
     const hasComfyCandidates = stack.helpers.some(h => h.lane === 'comfyui' && h.status === 'candidate');
     const hasStableCandidates = stack.helpers.some(h => h.lane === 'stable-diffusion-cpp' && h.status === 'candidate');
+    const comfyTasks = stack.helpers.some(h => h.task === 'depth-estimation' && h.lane === 'comfyui' && h.status === 'candidate')
+      ? 'upscaling, background removal and depth estimation' : 'upscaling and background removal';
     out.push('## Image helpers', '', background, hasComfyCandidates
       ? hasStableCandidates
-        ? 'A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. ComfyUI picks (upscaling and background removal) depend on the machine sheet; without ComfyUI the BiRefNet pick above stays. See the [helper card](../helpers.md) for fit details and smoke commands.'
-        : 'ComfyUI picks (upscaling and background removal) depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.'
+        ? `A found ComfyUI is used first (with an update step when below a version floor or unreadable); stable-diffusion.cpp offers SeedVR2 only when ComfyUI is not found and the pinned build and memory fit. ComfyUI picks (${comfyTasks}) depend on the machine sheet; without ComfyUI the BiRefNet pick above stays. See the [helper card](../helpers.md) for fit details and smoke commands.`
+        : `ComfyUI picks (${comfyTasks}) depend on the machine sheet. See the [helper card](../helpers.md) for the lookup and install step.`
       : upscale, '');
     for (const h of stack.helpers) {
       const lane = h.lane ? ` ${helperLaneNames[h.lane]} lane.` : '';

@@ -355,7 +355,12 @@ function validateMinComfyui(record, isComfy, prefix, bad) {
   }
 }
 
-const HELPER_LANES = { upscaling: ['comfyui', 'stable-diffusion-cpp'], 'background-removal': ['comfyui'] };
+const HELPER_LANES = {
+  upscaling: ['comfyui', 'stable-diffusion-cpp'],
+  'background-removal': ['comfyui'],
+  'depth-estimation': ['comfyui'],
+};
+const WORKFLOW_TASKS = ['background-removal', 'depth-estimation'];
 
 /** Validate one licence object on a helper. */
 function validateOneHelperLicence(helper, l, where, bad) {
@@ -399,11 +404,14 @@ function validateHelperLicence(helper, bad) {
   }
 }
 
-/** The optional workflow pin of a ComfyUI background-removal helper: the template is named and pinned for reference, never copied. */
+/** The optional workflow pin of a ComfyUI helper: the template is named and pinned for reference, never copied. */
 function validateHelperWorkflow(helper, bad) {
   const w = helper.workflow;
   const where = `helper ${helper.label}: workflow`;
-  if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') { bad(`${where} is only for ComfyUI background-removal helpers`); return; }
+  if (!WORKFLOW_TASKS.includes(helper.task) || helper.lane !== 'comfyui') {
+    bad(`${where} is only for ComfyUI background-removal and depth-estimation helpers`);
+    return;
+  }
   if (!workflowPinOk(w) || w.templates.length !== 1 || !isDigest(w.sha256) || !isText(w.licence) || !isHttpsUrl(w.source) || !isValidDate(w.readOn)) {
     bad(`${where} needs a repo, a 40-character revision, JSON template paths, a sha256, a licence, an empty customNodes list, an https source and a read date, with exactly one template path`);
   }
@@ -413,14 +421,14 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
   if (!Array.isArray(helpers)) { bad('helpers must be a list'); return; }
   const ids = new Set();
   for (const helper of helpers) {
-    if (!isObject(helper) || !['background-removal', 'upscaling'].includes(helper.task) || !isText(helper.label)
+    if (!isObject(helper) || typeof helper.task !== 'string' || !Object.hasOwn(HELPER_LANES, helper.task) || !isText(helper.label)
       || !REPO_RE.test(helper.source ?? '') || !isSafeSegment(helper.revision) || !isValidDate(helper.readOn)
       || !['candidate', 'held'].includes(helper.status) || !Array.isArray(helper.files)) {
       bad('a helper needs a task, label, source, revision, read date, status and file list');
       continue;
     }
     validateStatus(helper, bad);
-    if (helper.lane !== undefined && !(HELPER_LANES[helper.task] ?? []).includes(helper.lane)) {
+    if ((helper.lane !== undefined || helper.task === 'depth-estimation') && !HELPER_LANES[helper.task].includes(helper.lane)) {
       bad(`helper ${helper.label}: invalid lane for ${helper.task}`);
     }
     if (helper.id !== undefined) {
