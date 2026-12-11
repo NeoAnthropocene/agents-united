@@ -29,6 +29,7 @@ const EXTRAS = 'image.a.fixture-comfy-extras';
 const INT8 = 'fixture_int8_convrot';
 const BF16 = 'fixture_bf16';
 const Z = 'image.a.z-image-turbo';
+const Z_COMFY = 'image.a.z-image-turbo.comfy';
 const K = 'image.a.flux2-klein-4b';
 const FOUND = { status: 'found', via: 'folder', version: '0.48.0' };
 const c = lib.printable;
@@ -101,8 +102,16 @@ function fixtureEntry(id = MAIN, task = 'image') {
   };
 }
 
+function withoutComfyImage(stack) {
+  const copy = structuredClone(stack);
+  copy.runtimes = copy.runtimes.filter(r => r.id !== 'comfyui');
+  delete copy.routeOrder;
+  copy.entries = copy.entries.filter(e => e.id !== Z_COMFY);
+  return copy;
+}
+
 function fixtureStack() {
-  const stack = readJson(IMAGE);
+  const stack = withoutComfyImage(readJson(IMAGE));
   stack.runtimes.push({
     id: 'comfyui', name: 'Comfy-Org/ComfyUI', delivery: 'user-managed', licence: 'GPL-3.0',
     downloadPage: 'https://comfy.org/download', readOn: '2026-12-01', builds: [], pin: 'comfyui-core',
@@ -371,6 +380,13 @@ test('CI-V16: optional bestAt on any option A entry uses the comfy-stage sentenc
   assert.deepEqual(lib.validateStack(stack), []);
 });
 
+test('CI-V25: installWhen never validates next to below-maker-size, an unknown value is refused, and never still requires sameModelAs', () => {
+  assert.deepEqual(errorsFor(e => { e.installWhen = 'never'; }), []);
+  expectBad(e => { e.installWhen = 'always'; }, /installWhen must be below-maker-size \(the card offers to install ComfyUI only when the same-model pick is below the maker's own sizes\) or never \(the card never asks to install ComfyUI for that entry; it is offered only where ComfyUI is found\)/);
+  expectBad(e => { e.installWhen = 'never'; delete e.sameModelAs; }, /installWhen requires sameModelAs/);
+  assert.equal(readJson(IMAGE).entries.find(e => e.id === Z_COMFY).installWhen, 'never');
+});
+
 // ------------------------------------------------------------------------------------------------ fit
 
 test('CI-F1: comfyImageStages sums text encoders and includes a required edit LoRA in diffusion', () => {
@@ -469,13 +485,13 @@ test('CI-F8: every shipped non-ComfyUI image entry delegates to pickEntry byte-f
   for (const file of fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).sort()) {
     const sheet = readJson(path.join(SHEETS, file));
     const machine = lib.deriveMachine(sheet);
-    for (const entry of stack.entries.filter(e => e.option === 'A')) {
+    for (const entry of stack.entries.filter(e => e.option === 'A' && e.runtime !== 'comfyui')) {
       const runtime = stack.runtimes.find(r => r.id === entry.runtime);
       assert.deepEqual(pickImage(machine, runtime, entry), lib.pickEntry(machine, runtime, entry), `${file} ${entry.id}`);
       compared += 1;
     }
   }
-  assert.equal(compared, fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).length * stack.entries.filter(e => e.option === 'A').length);
+  assert.equal(compared, fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).length * stack.entries.filter(e => e.option === 'A' && e.runtime !== 'comfyui').length);
 });
 
 test('CI-F9: card-only and mixed package failures, CUDA, earlier disk use and unknown disk are distinguished', () => {
@@ -678,7 +694,8 @@ test('CI-U1: every shipped stack keeps identical buildOptions JSON with the lega
   let compared = 0;
   try {
     for (const modality of ['sound', 'image', 'video', '3d']) {
-      const stack = readJson(path.join(STACKS, modality + '.json'));
+      const rawStack = readJson(path.join(STACKS, modality + '.json'));
+      const stack = modality === 'image' ? withoutComfyImage(rawStack) : rawStack;
       const needs = lib.NEEDS_BY_MODALITY[modality];
       const needSets = [...needs.map(need => [need]), needs, [...needs].reverse()];
       for (const file of fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).sort()) {
@@ -1370,4 +1387,124 @@ test('CI-U2: shipped entries keep exact legacy fetch licence refusal text and pa
   const soundRefusal = await fetchStack.runCli(['--stack', soundFile, '--project', 'proj', '--entry', 'sound.a.music-small', '--dry-run'], deps);
   assert.equal(soundRefusal.code, 2);
   assert.equal(soundRefusal.err.trim(), 'refused: the licence of Music Small has not been accepted in the project record');
+});
+
+// ------------------------------------------------------------------------------------------------ shipped Z-Image Turbo ComfyUI
+
+test('CI-S1: shipped image.a.z-image-turbo.comfy and all four shipped stacks validate', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === Z_COMFY);
+  assert.ok(entry, 'image.a.z-image-turbo.comfy is present');
+  assert.equal(entry.runtime, 'comfyui');
+  assert.equal(entry.fit, 'comfy-stage');
+  assert.equal(entry.sameModelAs, Z);
+  assert.deepEqual(entry.packages.map(p => p.id), ['z_image_turbo_int8_convrot', 'z_image_turbo_bf16']);
+  assert.deepEqual(lib.validateStack(imageStack), []);
+  for (const modality of ['sound', 'image', 'video', '3d']) {
+    const shipped = readJson(path.join(STACKS, `${modality}.json`));
+    assert.deepEqual(lib.validateStack(shipped), [], modality);
+  }
+});
+
+test('CI-S2: shipped image stack defaults to Z-Image Turbo in ComfyUI int8_convrot on NVIDIA 16 GB with ComfyUI found and offers the non-ComfyUI route', () => {
+  const result = cardFor(readJson(IMAGE));
+  const card = result.options[0];
+  assert.equal(card.available, true);
+  assert.equal(card.picks.length, 1);
+  assert.equal(card.picks[0].entry, Z_COMFY);
+  assert.equal(card.picks[0].package, 'z_image_turbo_int8_convrot');
+  assert.ok(result.askRoute);
+  assert.ok(result.askRoute.options.some(o => o.label === 'Route without ComfyUI: stable-diffusion.cpp'));
+});
+
+test('CI-S3: shipped image stack keeps identical cards without ComfyUI/install preference and on Apple silicon', () => {
+  const shipped = readJson(IMAGE);
+  const without = withoutComfyImage(shipped);
+  const today = Date.parse('2026-12-11T00:00:00Z');
+  const notFound = { status: 'not found', via: null, version: null };
+  for (const [sheetName, comfyui] of [
+    ['nvidia-8', notFound],
+    ['cpu-only-16', notFound],
+    ['apple-silicon-16', notFound],
+    ['apple-silicon-16', FOUND],
+  ]) {
+    const sheet = readJson(sheetPath(sheetName));
+    sheet.comfyui = comfyui;
+    const withEntry = buildOptions({ sheet, stack: shipped, needs: ['image'], use: 'company', today });
+    const withoutEntry = buildOptions({ sheet, stack: without, needs: ['image'], use: 'company', today });
+    assert.deepEqual(withEntry, withoutEntry, `${sheetName} (${comfyui.status})`);
+  }
+});
+
+test('CI-S4: shipped Z-Image Turbo ComfyUI packages compute the expected staged heuristic fit figures', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === Z_COMFY);
+  const runtime = imageStack.runtimes.find(r => r.id === 'comfyui');
+  const { comfyImageStages, pickImage } = fitModule();
+  const machine = machineFor('nvidia-16');
+
+  const pkgInt8 = entry.packages.find(p => p.id === 'z_image_turbo_int8_convrot');
+  const stagesInt8 = comfyImageStages(pkgInt8);
+  assert.equal(stagesInt8.largestBytes, stagesInt8.textEncoderBytes);
+  assert.equal(stagesInt8.textEncoderBytes, 8044982048);
+  assert.equal(lib.round2(stagesInt8.largestBytes / GIB), 7.49);
+  const fitInt8 = pickImage(machine, runtime, entry, { packageId: 'z_image_turbo_int8_convrot' });
+  assert.equal(fitInt8.verdict, 'fits');
+  assert.equal(fitInt8.pkg.id, 'z_image_turbo_int8_convrot');
+  assert.equal(lib.round2(fitInt8.needGiB), 10.37);
+
+  const pkgBf16 = entry.packages.find(p => p.id === 'z_image_turbo_bf16');
+  const stagesBf16 = comfyImageStages(pkgBf16);
+  assert.equal(stagesBf16.largestBytes, stagesBf16.diffusionBytes);
+  assert.equal(stagesBf16.diffusionBytes, 12309866400);
+  assert.equal(lib.round2(stagesBf16.largestBytes / GIB), 11.46);
+  const fitBf16 = pickImage(machine, runtime, entry, { packageId: 'z_image_turbo_bf16' });
+  assert.equal(fitBf16.verdict, 'fits');
+  assert.equal(fitBf16.pkg.id, 'z_image_turbo_bf16');
+  assert.equal(lib.round2(fitBf16.needGiB), 15.33);
+});
+
+test('CI-S5: with ComfyUI absent, installWhen never keeps the shipped cards byte-identical on nvidia-12, nvidia-16 and nvidia-24, personal and company', () => {
+  const shipped = readJson(IMAGE);
+  const without = withoutComfyImage(shipped);
+  const today = Date.parse('2026-12-11T00:00:00Z');
+  const notFound = { status: 'not found', via: null, version: null };
+  for (const sheetName of ['nvidia-12', 'nvidia-16', 'nvidia-24']) {
+    const sheet = readJson(sheetPath(sheetName));
+    sheet.comfyui = notFound;
+    for (const use of ['personal', 'company']) {
+      const withEntry = buildOptions({ sheet, stack: shipped, needs: ['image'], use, today });
+      const withoutEntry = buildOptions({ sheet, stack: without, needs: ['image'], use, today });
+      assert.equal(JSON.stringify(withEntry), JSON.stringify(withoutEntry), `${sheetName} ${use}`);
+    }
+  }
+});
+
+test('CI-S6: an Intel Mac with a found ComfyUI keeps the not-suitable card, names the ComfyUI image reason and gains one skip line', () => {
+  const shipped = readJson(IMAGE);
+  const without = withoutComfyImage(shipped);
+  const today = Date.parse('2026-12-11T00:00:00Z');
+  const sheet = readJson(sheetPath('intel-mac-16'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.2' };
+  const withEntry = buildOptions({ sheet, stack: shipped, needs: ['image'], today });
+  const withoutEntry = buildOptions({ sheet, stack: without, needs: ['image'], today });
+  const card = withEntry.options[0];
+  assert.equal(card.available, false);
+  assert.equal(card.description, 'Not suitable on this computer: does not fit this computer (no ComfyUI image route on a Mac yet).');
+  assert.deepEqual(card.notes, [
+    'Z-Image Turbo in ComfyUI (text to image): skipped for images, does not fit this computer (no ComfyUI image route on a Mac yet)',
+    'Z-Image Turbo (text to image): skipped for images, does not fit this computer (no runtime build)',
+    'FLUX.2 klein 4B (image edits): skipped for images, does not fit this computer (no runtime build)',
+  ]);
+  // Nothing else differs from the without-entry result once the fields that carry that text are taken out: the card's
+  // description and notes, the top-level note that repeats the card line, and the ask-user copy of the description.
+  const bare = result => {
+    const copy = structuredClone(result);
+    delete copy.options[0].description;
+    delete copy.options[0].notes;
+    copy.notes = copy.notes.filter(n => !n.startsWith('Not suitable on this computer: '));
+    delete copy.askUser.options[0].description;
+    return copy;
+  };
+  assert.deepEqual(bare(withEntry), bare(withoutEntry));
 });

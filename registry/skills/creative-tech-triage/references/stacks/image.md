@@ -28,6 +28,10 @@ Tag v.0.24.0, commit unknown, licence MIT, about 2 minutes of setup.
 |---|---|---|---|---|---|
 | macos | arm64 | metal | mflux-0.24.0-py3-none-any.whl | 1735010 | none |
 
+### Comfy-Org/ComfyUI (comfyui)
+
+User-managed runtime: current ComfyUI release (no version pin), licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
+
 ## Option A: free models on this computer
 
 ### Z-Image Turbo (text to image) (`image.a.z-image-turbo`)
@@ -47,6 +51,22 @@ Evidence: verified-listing. Pilots: none (unverified).
 | z_image_turbo_q4_k | q4_k | diffusion_model | leejet/Z-Image-Turbo-GGUF | c61c0e422dc8... | z_image_turbo-Q4_K.gguf | 3864250304 | 14b375ab4f226bc5... |
 | z_image_turbo_q4_k | q4_k | llm | unsloth/Qwen3-4B-Instruct-2507-GGUF | a06e946bb6b6... | Qwen3-4B-Instruct-2507-Q4_K_M.gguf | 2497281120 | 3605803b982cb64a... |
 | z_image_turbo_q4_k | q4_k | vae | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/vae/ae.safetensors | 335304388 | afc8e28272cd15db... |
+
+### Z-Image Turbo in ComfyUI (text to image) (`image.a.z-image-turbo.comfy`)
+
+Tasks: image. Languages: any. Maker: Tongyi-MAI/Z-Image-Turbo.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Workflow: Package z_image_turbo_int8_convrot uses the int8 template with its CLIPLoader set to qwen_3_4b.safetensors, because the template names the fp8_mixed encoder and this lane's precision order has no fp8 or mixed; package z_image_turbo_bf16 uses the plain template as it is. Both: 8 steps, CFG 1, res_multistep, shift 3, 1024 x 1024; core nodes and a MarkdownNote only. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.0 or newer (the lane's 0.48 core is the floor; the int8_convrot merges #15035 and #15334 are first in v0.31.0 (comfy-kitchen 0.2.28), but no release is shown to load this file until the pilot at 0.48.2 runs). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5), read 2026-12-11. [Licence](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo).
+Evidence: sizes and SHA-256 from the Hub API listing of Comfy-Org/Z-Image-Turbo at 6fc90a3b..., read 2026-12-11; not downloaded, not verified against the bytes; the text encoder (bf16) and VAE (fp32) precisions are inferred from their sizes, not read from the files. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| z_image_turbo_int8_convrot | int8_convrot | diffusion_model | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors | 6201001296 | be517ebd47c912a5... |
+| z_image_turbo_int8_convrot | int8_convrot | text_encoder | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/text_encoders/qwen_3_4b.safetensors | 8044982048 | 6c671498573ac2f7... |
+| z_image_turbo_int8_convrot | int8_convrot | vae | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/vae/ae.safetensors | 335304388 | afc8e28272cd15db... |
+| z_image_turbo_bf16 | bf16 | diffusion_model | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/diffusion_models/z_image_turbo_bf16.safetensors | 12309866400 | 2407613050b809ff... |
+| z_image_turbo_bf16 | bf16 | text_encoder | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/text_encoders/qwen_3_4b.safetensors | 8044982048 | 6c671498573ac2f7... |
+| z_image_turbo_bf16 | bf16 | vae | Comfy-Org/Z-Image-Turbo | 6fc90a3b1b65... | split_files/vae/ae.safetensors | 335304388 | afc8e28272cd15db... |
 
 ### FLUX.2 klein 4B (image edits) (`image.a.flux2-klein-4b`)
 
