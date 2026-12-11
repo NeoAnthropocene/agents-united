@@ -5199,16 +5199,19 @@ test('convert: an entry without a build that does not fit names its fallback; wi
 
 // ---- Review round (Codex): the no-compile way stays reachable where the compile way may not set up; one route instruction at a time
 
-test('triage: on Windows, where a missing compiler cannot be seen, the route question still offers both ways, the compile way first', () => {
+test('per-OS order: on Windows, where a missing compiler cannot be seen, the route question still offers both ways, the no-compile way first', () => {
   const sheet = linuxSheet();
   sheet.os.family = 'windows';
   const stack = triposgOnly();
   const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
-  assert.deepEqual(res.options[0].picks.map(p => p.entry), [COMPILE]);
-  assert.deepEqual(res.askRoute.options.map(o => o.label), ['Default', shippedEntry(stack, NC).alternative]);
-  assert.deepEqual(res.options[0].alternatives.map(r => [r.route, r.picks.map(p => p.entry)]), [['triposg-mc', [NC]]]);
-  assert.equal(res.routeAlone, undefined);
-  assert.match(res.options[0].notes.join('\n') + res.options[0].picks.map(p => (p.notes ?? []).join('\n')).join('\n'), /cl\.exe|MSVC/);
+  assert.deepEqual(res.options[0].picks.map(p => p.entry), [NC]);
+  assert.deepEqual(res.routeAlone, [{ route: 'triposg-mc', label: shippedEntry(stack, NC).alternative, entry: NC }]);
+  assert.deepEqual(res.askRoute.options.map(o => o.label), ['Default', shippedEntry(stack, COMPILE).alternativeOn.windows]);
+  assert.deepEqual(res.options[0].alternatives.map(r => [r.route, r.picks.map(p => p.entry)]), [['triposg', [COMPILE]]]);
+  // the cl.exe note belongs to the compile way, which is the other way here; an alternative carries no pick notes, so its label names the compiler
+  assert.doesNotMatch(res.options[0].notes.join('\n') + res.options[0].picks.map(p => (p.notes ?? []).join('\n')).join('\n'), /cl\.exe|MSVC/);
+  assert.doesNotMatch(JSON.stringify(res.options[0].alternatives), /cl\.exe/);
+  assert.match(res.askRoute.options[1].label, /needs a C\+\+ compiler and the CUDA toolkit/);
 });
 
 test('triage: on Linux with no matching CUDA toolkit (triage cannot see one), the route question still offers both ways, the compile way first', () => {
@@ -5694,4 +5697,229 @@ test('TripoSG without a compile step setup digest is unchanged by the pilot slic
   const { pilots: _p, untested: _u, markedWhileUntested: _m, fitNote: _f, ...bare } = entry;
   assert.equal(digest(bare), BASE_DIGEST);
   assert.equal(digest({ ...entry, pilots: [], untested: undefined, markedWhileUntested: undefined, fitNote: 'other' }), digest(entry));
+});
+
+// ---- Plan 053: per-OS order in the triage card
+
+test('per-OS order: pointer names TripoSG without a compile step for TripoSG compile refusals, and names no TripoSG for TripoSR', () => {
+  const stack = shippedStack();
+  const trellis = shippedEntry(stack, '3d.a.trellis2').label;
+  const tail = '; use ' + trellis + ' instead; or choose TripoSG without a compile step, which needs no compiler. ' + fit3d.PYTHON_POLICY;
+  for (const reason of ['no C compiler found; the Python tier never installs one', 'cmake is absent; the Python tier never installs it',
+    'needs a CUDA 12 or 13 toolkit; found none', 'compiler was not found on PATH']) {
+    assert.equal(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, COMPILE), reason), 'not offered here: ' + reason + tail, reason);
+  }
+  assert.equal(fit3d.pythonUnavailableReason(stack, shippedEntry(stack, COMPILE), 'no package lock'), 'not offered here: no package lock; use ' + trellis + ' instead. ' + fit3d.PYTHON_POLICY);
+
+  const triposr = shippedEntry(stack, '3d.a.triposr');
+  assert.ok(triposr.python?.build);
+  assert.notEqual(triposr.python.code.repo, shippedEntry(stack, NC).python.code.repo);
+  for (const reason of ['no C compiler found; the Python tier never installs one', 'cmake is absent; the Python tier never installs it', 'compiler was not found on PATH']) {
+    const got = fit3d.pythonUnavailableReason(stack, triposr, reason);
+    assert.equal(got, 'not offered here: ' + reason + '. ' + fit3d.PYTHON_POLICY);
+    assert.doesNotMatch(got, /TripoSG|needs no compiler/);
+  }
+});
+
+test('per-OS order: full 3d.json on Windows keeps TRELLIS.2 default and equals the card without alternativeOn', () => {
+  const stack = shippedStack();
+  const staticStack = structuredClone(stack);
+  for (const entry of staticStack.entries) delete entry.alternativeOn;
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.os.family = 'windows';
+
+  for (const use of ['personal', 'company']) {
+    const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use, regionEuUkKr: 'no' });
+    const staticRes = buildOptions({ sheet, stack: staticStack, needs: ['3d-realistic'], use, regionEuUkKr: 'no' });
+    assert.deepEqual(res, staticRes, use);
+    assert.equal(renderOptions(res), renderOptions(staticRes), use);
+    const a = res.options.find(option => option.letter === 'A');
+    assert.deepEqual(a.picks.map(pick => pick.entry), ['3d.a.trellis2'], use);
+    assert.deepEqual(a.alternatives.map(alt => [alt.route, alt.picks.map(pick => pick.entry)]), [['triposg-mc', [NC]]], use);
+    assert.equal(res.routeAlone, undefined, use);
+    assert.equal(a.alternatives.some(alt => alt.picks.some(pick => pick.entry === COMPILE)), false, use);
+
+    const eu = buildOptions({ sheet, stack, needs: ['3d-realistic'], use, regionEuUkKr: 'yes' });
+    const euStatic = buildOptions({ sheet, stack: staticStack, needs: ['3d-realistic'], use, regionEuUkKr: 'yes' });
+    assert.deepEqual(eu, euStatic, `${use} eu`);
+    const euA = eu.options.find(option => option.letter === 'A');
+    assert.deepEqual(euA.picks.map(pick => pick.entry), ['3d.a.trellis2'], `${use} eu`);
+    assert.equal(euA.alternatives, undefined, `${use} eu`);
+    assert.equal(eu.askRoute, undefined, `${use} eu`);
+    assert.equal(eu.routeAlone, undefined, `${use} eu`);
+    assert.doesNotMatch(renderOptions(eu), /TripoSG/, `${use} eu`);
+  }
+});
+
+test('per-OS order: without TRELLIS.2, Windows puts no-compile first with routeAlone and compile as the other way (personal only); Linux keeps compile first', () => {
+  const fullWithoutTrellis = (() => {
+    const s = shippedStack();
+    s.entries = s.entries.filter(e => e.id !== '3d.a.trellis2');
+    delete shippedEntry(s, NC).python.fallback;
+    return s;
+  })();
+
+  for (const [label, stack] of [['triposgOnly', triposgOnly()], ['fullWithoutTrellis', fullWithoutTrellis]]) {
+    const nc = shippedEntry(stack, NC);
+    const compile = shippedEntry(stack, COMPILE);
+    const winSheet = readJson(sheetPath('nvidia-16'));
+    winSheet.os.family = 'windows';
+
+    const personal = buildOptions({ sheet: winSheet, stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    const personalA = personal.options.find(o => o.letter === 'A');
+    assert.deepEqual(personalA.picks.map(p => p.entry), [NC], `${label} personal`);
+    assert.deepEqual(personal.routeAlone, [{ route: 'triposg-mc', label: nc.alternative, entry: NC }], `${label} personal`);
+    assert.deepEqual(personalA.alternatives.map(a => [a.route, a.picks.map(p => p.entry)]), [['triposg', [COMPILE]]], `${label} personal`);
+    assert.deepEqual(personal.askRoute.options.map(o => o.label), ['Default', compile.alternativeOn.windows], `${label} personal`);
+
+    const company = buildOptions({ sheet: winSheet, stack, needs: ['3d-realistic'], use: 'company', regionEuUkKr: 'no' });
+    const companyA = company.options.find(o => o.letter === 'A');
+    assert.deepEqual(companyA.picks.map(p => p.entry), [NC], `${label} company`);
+    assert.deepEqual(company.routeAlone, [{ route: 'triposg-mc', label: nc.alternative, entry: NC }], `${label} company`);
+    assert.equal(companyA.alternatives, undefined, `${label} company`);
+    assert.equal(company.askRoute, undefined, `${label} company`);
+
+    const linux = buildOptions({ sheet: linuxSheet(), stack, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    const linuxA = linux.options.find(o => o.letter === 'A');
+    assert.deepEqual(linuxA.picks.map(p => p.entry), [COMPILE], `${label} linux`);
+    assert.equal(linux.routeAlone, undefined, `${label} linux`);
+    assert.deepEqual(linuxA.alternatives.map(a => [a.route, a.picks.map(p => p.entry)]), [['triposg-mc', [NC]]], `${label} linux`);
+    assert.deepEqual(linux.askRoute.options.map(o => o.label), ['Default', nc.alternative], `${label} linux`);
+  }
+});
+
+test('per-OS order: cards agree with the unchanged fetch and convert gate across all test sheets, OS overrides, uses and regions', () => {
+  const fullStack = shippedStack();
+  const noTrellisStack = structuredClone(fullStack);
+  noTrellisStack.entries = noTrellisStack.entries.filter(e => e.id !== '3d.a.trellis2');
+  delete shippedEntry(noTrellisStack, NC).python.fallback;
+
+  const sheetsDir = path.dirname(sheetPath('nvidia-16'));
+  const sheetFiles = fs.readdirSync(sheetsDir).filter(file => file.endsWith('.json')).sort();
+  assert.ok(sheetFiles.length >= 12);
+
+  // Unchanged fetch/convert alternative check on the static entry: entry.alternative && record.route !== entryRoute(entry)
+  const gateRefuses = (entry, route) => Boolean(entry.alternative && route !== lib.entryRoute(entry));
+
+  for (const [stackName, stack] of [['full', fullStack], ['noTrellis', noTrellisStack]]) {
+    const byId = new Map(stack.entries.map(e => [e.id, e]));
+    for (const file of sheetFiles) {
+      for (const osMode of ['as-is', 'windows', 'linux']) {
+        const sheet = readJson(path.join(sheetsDir, file));
+        if (osMode !== 'as-is') sheet.os.family = osMode;
+        const family = sheet.os?.family;
+        for (const use of ['personal', 'company']) {
+          for (const regionEuUkKr of ['yes', 'no']) {
+            const res = buildOptions({ sheet, stack, needs: ['3d-realistic'], use, regionEuUkKr });
+            const a = res.options.find(option => option.letter === 'A');
+            const aloneItems = res.routeAlone ?? [];
+            const tag = `${stackName} ${file} ${osMode} ${use} eu=${regionEuUkKr}`;
+
+            // (a) Each pick passes fetch's and convert's static check with its printed route (routeAlone route, or none).
+            for (const pick of a?.picks ?? []) {
+              const staticEntry = byId.get(pick.entry);
+              assert.ok(staticEntry, `${tag}: missing ${pick.entry}`);
+              const alone = aloneItems.find(item => item.entry === pick.entry);
+              const cardRoute = alone ? alone.route : undefined;
+              assert.equal(gateRefuses(staticEntry, cardRoute), false, `${tag}: pick ${pick.entry} refused under route=${String(cardRoute)}`);
+              if (alone) {
+                assert.equal(lib.entryRoute(staticEntry), alone.route, `${tag}: routeAlone route matches entryRoute`);
+                assert.equal(gateRefuses(staticEntry, undefined), true, `${tag}: routeAlone entry needs route`);
+              }
+            }
+
+            // (b) Each entry shown as another way (alternatives): refused without route if static alternative, passes with its printed route.
+            for (const alt of a?.alternatives ?? []) {
+              for (const pick of alt.picks) {
+                const staticEntry = byId.get(pick.entry);
+                assert.ok(staticEntry, `${tag}: missing alt ${pick.entry}`);
+                assert.equal(gateRefuses(staticEntry, alt.route), false, `${tag}: alt ${pick.entry} must pass with printed route ${alt.route}`);
+                assert.equal(lib.entryRoute(staticEntry), alt.route, `${tag}: alt ${pick.entry} printed route matches entryRoute`);
+                if (staticEntry.alternative) {
+                  assert.equal(gateRefuses(staticEntry, undefined), true, `${tag}: static alt ${pick.entry} refused with no route`);
+                } else if (lib.isObject(staticEntry.alternativeOn) && Object.hasOwn(staticEntry.alternativeOn, family)) {
+                  assert.equal(gateRefuses(staticEntry, undefined), false, `${tag}: alternativeOn entry ${pick.entry} unchanged in static gate`);
+                }
+              }
+            }
+
+            // (c) No card prints a route under which the listed entries for that route would be refused.
+            for (const alt of a?.alternatives ?? []) {
+              for (const pick of alt.picks) {
+                assert.equal(gateRefuses(byId.get(pick.entry), alt.route), false, `${tag}: route ${alt.route} refuses ${pick.entry}`);
+              }
+            }
+            for (const alone of aloneItems) {
+              assert.equal(gateRefuses(byId.get(alone.entry), alone.route), false, `${tag}: routeAlone ${alone.route} refuses ${alone.entry}`);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+test('per-OS order: real 3d.json convert-stack dry-run refuses no-compile without route with alternativeRefusal and passes route check with triposg-mc', async t => {
+  const stack = shippedStack();
+  const nc = shippedEntry(stack, NC);
+  const compile = shippedEntry(stack, COMPILE);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.os.family = 'windows';
+
+  const runConvert = async (entry, record) => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', sheet);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': record } });
+    const { deps, calls } = makeDeps(cwd, { platform: 'win32', arch: 'x64', resolve: name => (name === 'uv' ? '/fake/uv' : null) });
+    const before = byteListing(cwd);
+    const res = await convert.runCli(['--stack', stackFile, '--project', 'proj', '--entry', entry.id, '--sheet', 'sheet.json', '--dry-run'], deps);
+    assert.deepEqual(byteListing(cwd), before);
+    assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+    return res;
+  };
+
+  const ncBase = {
+    pick: 'A',
+    answeredBy: 'user',
+    use: 'personal',
+    regionEuUkKr: 'no',
+    licenceAccepted: lib.entryLicences(nc).map(({ licence }) => ({ entry: nc.id, licence: licence.name, on: '2026-12-11' })),
+  };
+  for (const route of [undefined, 'triposg']) {
+    const rec = route === undefined ? ncBase : { ...ncBase, route };
+    const r = await runConvert(nc, rec);
+    assert.equal(r.code, 2, String(route));
+    assert.equal(r.err, `refused: ${lib.alternativeRefusal(nc)}\n`, String(route));
+  }
+
+  const ncOk = await runConvert(nc, { ...ncBase, route: 'triposg-mc' });
+  assert.equal(ncOk.code, 2);
+  assert.equal(ncOk.err, 'refused: no manifest of fetched files is in the project; run fetch-stack first\n');
+
+  const compileRec = {
+    pick: 'A',
+    answeredBy: 'user',
+    use: 'personal',
+    regionEuUkKr: 'no',
+    licenceAccepted: lib.entryLicences(compile).map(({ licence }) => ({ entry: compile.id, licence: licence.name, on: '2026-12-11' })),
+  };
+  const compileRes = await runConvert(compile, compileRec);
+  assert.equal(compileRes.code, 2);
+  assert.equal(compileRes.err, 'refused: no manifest of fetched files is in the project; run fetch-stack first\n');
+});
+
+test('per-OS order: compile and no-compile TripoSG setup digests stay pinned', () => {
+  const stack = shippedStack();
+  const compile = shippedEntry(stack, COMPILE);
+  const noCompile = shippedEntry(stack, NC);
+  const compileRunnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS.triposg).digest('hex');
+  const noCompileRunnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS['triposg-mc']).digest('hex');
+  const compileDigest = convert.setupDigest(compile, 'cuda', [], compileRunnerHash, 'triposg_f16', 'windows-x86_64-cu126', {
+    dir: 'C:\\CUDA\\v12.9', version: '12.9.1',
+  });
+  const noCompileDigest = convert.setupDigest(noCompile, 'cuda', [], noCompileRunnerHash, 'triposg_f16', 'windows-x86_64-cu126');
+  // both values were computed from the entries as they stood at ff9ab58a (before route and alternativeOn), with these arguments
+  assert.equal(compileDigest, '4f24df8bf2a267c3c9592d1cac00f703fee45e21b5232f0e599efed0375a8375');
+  assert.equal(noCompileDigest, 'fc9644a303fd99f26762cff029eb996cf9282a17c8e5485c215d376d65bedde0');
 });
