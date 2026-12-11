@@ -63,8 +63,8 @@ function checkModel(model: string, sdArgs: string[], mode?: string) {
 
 describe('check-params.mjs against Option A image stack entries', () => {
   const stack = JSON.parse(fs.readFileSync(IMAGE_STACK, 'utf8')) as { entries: StackEntry[] };
-  // mflux entries name the same prompt cards but take no stable-diffusion.cpp command line.
-  const optionA = stack.entries.filter(entry => entry.option === 'A' && entry.runtime !== 'mflux');
+  // mflux and ComfyUI entries name the same prompt cards but take no stable-diffusion.cpp command line, which check-params.mjs checks.
+  const optionA = stack.entries.filter(entry => entry.option === 'A' && entry.runtime !== 'mflux' && entry.runtime !== 'comfyui');
 
   it('finds the four Option A image entries on stable-diffusion.cpp', () => {
     expect(optionA.map(entry => entry.id)).toEqual(['image.a.z-image-turbo', 'image.a.flux2-klein-4b', 'image.a.moss-image', 'image.a.qwen-image-21']);
