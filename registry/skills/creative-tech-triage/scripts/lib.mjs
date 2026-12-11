@@ -399,6 +399,11 @@ export function validateStack(stack) {
     if (entry.installWhen !== undefined && entry.sameModelAs === undefined) {
       bad(`entry ${entry.id}: installWhen requires sameModelAs`);
     }
+    // an entry without a build points to another way when it does not fit (an entry with a build names its own, build.fallback)
+    const fallbackId = entry.python?.fallback;
+    if (fallbackId !== undefined && (!isText(fallbackId) || fallbackId === entry.id || stack.entries.find(e => e?.id === fallbackId)?.option !== 'A')) {
+      bad(`entry ${entry.id}: python fallback must name another option A entry in the stack`);
+    }
   }
   validateTargets(stack, bad);
   return errors;
@@ -673,24 +678,32 @@ function validatePython(entry, modality, report) {
     || !URL.canParse(p.memory?.source) || new URL(p.memory.source).protocol !== 'https:') bad('memory needs a positive size and an https source');
   if (!['cuda', 'mps', 'cpu'].every(d => Number.isSafeInteger(p.environmentBytes?.[d]) && p.environmentBytes[d] > 0)) bad('environmentBytes needs a positive byte estimate per device');
   if (!git(p.code) || !licence(p.code?.licence)) bad('code needs a pinned repo, safe files and licence');
+  // A build and its build lock are both present or both absent: an entry whose environment is only wheels has neither.
+  const hasBuild = p.build !== undefined, hasBuildLocks = p.buildRequirements !== undefined;
+  if (hasBuild !== hasBuildLocks) bad('build and buildRequirements must be both present or both absent');
   const b = p.build, source = b?.source;
-  if (!isText(b?.package) || !PIP_NAME.test(b.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
-    || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
-  // A CMake build finds PyTorch through find_package(Torch), which on a CUDA build of PyTorch needs the CUDA toolkit; it must
-  // say so (cudaOptional or cuda-toolkit), so that the CUDA route asks for a matching toolkit.
-  if (Array.isArray(b?.needs) && b.needs.includes('cmake') && !b.needs.includes('cuda-toolkit') && b.cudaOptional !== true) {
-    bad('build that needs cmake must set cudaOptional: true or need cuda-toolkit (find_package(Torch) needs the CUDA toolkit on a CUDA build of PyTorch)');
+  if (hasBuild) {
+    if (!isText(b?.package) || !PIP_NAME.test(b.package) || !subset(b?.needs, ['c-compiler', 'cmake', 'cuda-toolkit']) || typeof b?.cudaOptional !== 'boolean'
+      || !licence(b?.licence)) bad('build needs a package, tool list, cudaOptional and licence');
+    // A CMake build finds PyTorch through find_package(Torch), which on a CUDA build of PyTorch needs the CUDA toolkit; it must
+    // say so (cudaOptional or cuda-toolkit), so that the CUDA route asks for a matching toolkit.
+    if (Array.isArray(b?.needs) && b.needs.includes('cmake') && !b.needs.includes('cuda-toolkit') && b.cudaOptional !== true) {
+      bad('build that needs cmake must set cudaOptional: true or need cuda-toolkit (find_package(Torch) needs the CUDA toolkit on a CUDA build of PyTorch)');
+    }
+    if (source?.kind === 'sdist') {
+      if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
+        || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');
+    } else if (source?.kind !== 'git' || !git(source)) {
+      bad('build source needs a pinned git file list or PyPI sdist');
+    } else {
+      if (source.root !== undefined && (typeof source.root !== 'string' || !sourcePath(source.root))) bad('build source root must be a safe relative folder');
+      const prefix = typeof source.root === 'string' && source.root ? source.root + '/' : '';
+      if (!source.files.some(f => f.path === prefix + 'pyproject.toml' || f.path === prefix + 'setup.py')) bad('git build source needs a root pyproject.toml or setup.py');
+    }
+  } else if (p.fallback !== undefined && (!isText(p.fallback) || !sourcePath(p.fallback) || p.fallback.includes('/'))) {
+    bad('fallback must be the id of another entry');
   }
-  if (source?.kind === 'sdist') {
-    if (!PIP_NAME.test(b.package) || !PIP_VERSION.test(source.version) || source.filename !== b.package + '-' + source.version + '.tar.gz'
-      || source.index !== 'https://pypi.org/simple' || !Number.isSafeInteger(source.bytes) || source.bytes <= 0 || !digest(source)) bad('sdist needs a pinned PyPI archive');
-  } else if (source?.kind !== 'git' || !git(source)) {
-    bad('build source needs a pinned git file list or PyPI sdist');
-  } else {
-    if (source.root !== undefined && (typeof source.root !== 'string' || !sourcePath(source.root))) bad('build source root must be a safe relative folder');
-    const prefix = typeof source.root === 'string' && source.root ? source.root + '/' : '';
-    if (!source.files.some(f => f.path === prefix + 'pyproject.toml' || f.path === prefix + 'setup.py')) bad('git build source needs a root pyproject.toml or setup.py');
-  }
+  if (hasBuild && p.fallback !== undefined) bad('fallback is for an entry without a build; a build names its own (build.fallback)');
   for (const { licence: l } of entryLicences(entry)) {
     if (isObject(l) && l.copyleft !== undefined && !COPYLEFT_VALUES.includes(l.copyleft)) bad('copyleft must be file-level-copyleft or share-alike');
   }
@@ -698,7 +711,7 @@ function validatePython(entry, modality, report) {
   const validPkg = r => isObject(r) && typeof r.name === 'string' && PIP_NAME.test(r.name)
     && typeof r.version === 'string' && PIP_VERSION.test(r.version)
     && Array.isArray(r.sha256) && r.sha256.length > 0 && r.sha256.every(h => typeof h === 'string' && HEX64.test(h));
-  for (const key of ['requirements', 'buildRequirements']) {
+  for (const key of hasBuild || hasBuildLocks ? ['requirements', 'buildRequirements'] : ['requirements']) {
     const locks = p[key];
     if (Array.isArray(locks)) { bad(key + ' must be an object keyed by lock id, not a flat array'); continue; }
     if (!isObject(locks)) { bad(key + ' must be an object keyed by lock id'); continue; }
@@ -734,7 +747,7 @@ function validatePython(entry, modality, report) {
     }
   }
   validateDeviations(entry, held, bad);
-  if (!['triposr', 'triposg', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
+  if (!['triposr', 'triposg', 'triposg-mc', 'sf3d'].includes(p.runner) || p.cutout !== 'birefnet') bad('runner or cutout is unknown');
   if (p.extraWeights !== undefined && (!isObject(p.extraWeights) || Object.entries(p.extraWeights).some(([k,v]) =>
     k !== 'openClip' || !sourcePath(v) || !Array.isArray(entry.packages) || !entry.packages.some(pkg => Array.isArray(pkg?.files) && pkg.files.some(f => f?.repo + '/' + f?.path === v))))) bad('extraWeights must name a listed local weight');
   if (!held && p.runner === 'sf3d' && !isText(p.extraWeights?.openClip)) bad('sf3d requires extraWeights.openClip before offering');
@@ -799,6 +812,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
     || (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => isRife(f?.repo))));
   if (usesException && (entry.fit !== 'mlx-peak' || entry.runtime !== 'fastmetal')) bad(`entry ${entry.id}: ${FAST_MODE_EXCEPTION.repo} is allowed only for the FastMetal fast mode`);
   if (entry.route !== undefined && !isSafeSegment(entry.route)) bad(`entry ${entry.id}: route must be a safe path segment`);
+  if (entry.offerAlone !== undefined && (entry.offerAlone !== true || !isText(entry.alternative))) bad(`entry ${entry.id}: offerAlone must be true and needs an alternative label`);
   if (entry.untested !== undefined && entry.untested !== true) bad(`entry ${entry.id}: untested must be true when present`);
   if (entry.markedWhileUntested !== undefined && entry.markedWhileUntested !== true) bad(`entry ${entry.id}: markedWhileUntested must be true when present`);
   else if (entry.markedWhileUntested === true && (entry.untested !== true || !isText(entry.fitNote))) bad(`entry ${entry.id}: markedWhileUntested requires untested: true and a fitNote`);
