@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import * as fit3d from '../../registry/skills/creative-tech-triage/scripts/fit-3d.mjs';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import {
   LEAK, MIRROR, here, listing, byteListing, makeDeps, ok, readJson, sheetPath, stackPath, useDir, withoutListings, writeJson,
@@ -1220,4 +1221,167 @@ test('Fixes 3, 4, 5 (fetch-stack Python tier): gates toolkit, compiler/cmake, ho
   euStack.entries[0].python.code.licence = { name: 'EU-Restrict', commercial: 'yes', url: 'https://example.org/eu', excludesRegions: ['eu', 'uk', 'kr'] };
   const euRec = { ...baseRec, regionEuUkKr: 'yes', licenceAccepted: [ACCEPTED('3d.a.triposr', 'MIT'), ACCEPTED('3d.a.triposr', 'EU-Restrict')] };
   await assertZeroFetchRefusal(makeFetch(euStack, { rec: euRec }), /not offered in the EU, the UK or South Korea/);
+});
+
+// ---- Plan 053: per-OS order (alternativeRefusal and unchanged fetch gate)
+
+const ALT_TAIL = "; the route to record is the one triage.mjs options prints: askRoute after the user's choice, or routeAlone when the way is offered alone as part of the user's pick of option A";
+const preChangeAltOf = label => `${label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`;
+const altRefusalOf = label => `refused: ${preChangeAltOf(label)}${ALT_TAIL}\n`;
+
+test('per-OS order: alternativeRefusal output across all three refusal sites keeps pre-change prefix and equals full new text', async t => {
+  // 1. fetch-stack static alternative check
+  const staticStack = readJson(stackPath('base'));
+  const speech = staticStack.entries.find(e => e.id === SPEECH);
+  speech.alternative = 'Another way (speech)';
+  speech.route = 'speech-alt';
+  const cwd1 = useDir(t);
+  const stackFile1 = writeJson(cwd1, 'stack.json', staticStack);
+  writeJson(cwd1, 'proj/media/project.json', { triage: { sound: RECORD() } });
+  const f1 = fakes(staticStack);
+  const { deps: deps1, calls: calls1 } = makeDeps(cwd1, { platform: 'linux', arch: 'x64', resolve: cmd => '/fake/' + cmd, run: f1.run, download: f1.download, hashFile: f1.hashFile });
+  const before1 = byteListing(cwd1);
+  const staticRun = await fetchStack.runCli(['--stack', stackFile1, '--project', 'proj', '--entry', SPEECH, '--hub-version', HUB, '--dry-run'], deps1);
+  assert.equal(staticRun.code, 2, staticRun.err);
+  assert.ok(staticRun.err.startsWith(`refused: ${preChangeAltOf('Speech 82M')}`), staticRun.err);
+  assert.equal(staticRun.err, altRefusalOf('Speech 82M'));
+  assert.equal(staticRun.err, `refused: ${lib.alternativeRefusal({ label: 'Speech 82M' })}\n`);
+  assert.deepEqual(byteListing(cwd1), before1);
+  assert.deepEqual([calls1.run.length, calls1.fetch.length, calls1.download.length], [0, 0, 0]);
+
+  // 2. fetch-stack routeOrder / computed alternative check
+  const routeStack = readJson(stackPath('base'));
+  const rt2 = structuredClone(routeStack.runtimes[0]);
+  rt2.id = 'rt2';
+  routeStack.runtimes.push(rt2);
+  const altMusic = structuredClone(routeStack.entries.find(e => e.id === MUSIC));
+  altMusic.id = 'sound.a.music-alt';
+  altMusic.label = 'Music Alt';
+  altMusic.runtime = 'rt2';
+  for (const p of altMusic.packages) for (const f of p.files) f.path = 'alt-' + f.path;
+  routeStack.entries.push(altMusic);
+  routeStack.routeOrder = [{ runtime: 'rt' }, { runtime: 'rt2', alternativeLabels: { music: 'Second runtime for music' } }];
+  assert.deepEqual(lib.validateStack(routeStack), []);
+  const cwd2 = useDir(t);
+  const stackFile2 = writeJson(cwd2, 'stack.json', routeStack);
+  writeJson(cwd2, 'proj/media/project.json', { triage: { sound: RECORD({ licenceAccepted: [ACCEPTED('sound.a.music-alt')] }) } });
+  writeJson(cwd2, 'sheet.json', readJson(sheetPath('nvidia-8')));
+  const f2 = fakes(routeStack);
+  const { deps: deps2, calls: calls2 } = makeDeps(cwd2, { platform: 'linux', arch: 'x64', resolve: cmd => '/fake/' + cmd, run: f2.run, download: f2.download, hashFile: f2.hashFile });
+  const before2 = byteListing(cwd2);
+  const routeRun = await fetchStack.runCli(['--stack', stackFile2, '--project', 'proj', '--entry', 'sound.a.music-alt', '--sheet', 'sheet.json', '--hub-version', HUB, '--dry-run'], deps2);
+  assert.equal(routeRun.code, 2, routeRun.err);
+  assert.ok(routeRun.err.startsWith(`refused: ${preChangeAltOf('Music Alt')}`), routeRun.err);
+  assert.equal(routeRun.err, altRefusalOf('Music Alt'));
+  assert.equal(routeRun.err, `refused: ${lib.alternativeRefusal({ label: 'Music Alt' })}\n`);
+  assert.deepEqual(byteListing(cwd2), before2);
+  assert.deepEqual([calls2.run.length, calls2.fetch.length, calls2.download.length], [0, 0, 0]);
+
+  // 3. convert-stack alternative check
+  const convert = await import('../../registry/skills/creative-tech-triage/scripts/convert-stack.mjs');
+  const convCwd = useDir(t);
+  const hash = 'a'.repeat(64);
+  const revision = 'b'.repeat(40);
+  const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
+  const convStack = {
+    schema: 'creative-tech-triage-stack/1',
+    modality: '3d',
+    hubVersion: HUB,
+    runtimes: [{ id: 'python-tier', name: 'astral-sh/uv', kind: 'python', tag: 'python-tier', setupMinutes: 30, builds: [] }],
+    entries: [{
+      id: '3d.a.way-x',
+      option: 'A',
+      label: 'Way X',
+      alternative: 'Another way (X)',
+      offerAlone: true,
+      route: 'way-x',
+      tasks: ['3d-realistic'],
+      maker: 'example/way-x',
+      makers: ['example/way-x'],
+      licence,
+      runtime: 'python-tier',
+      status: 'candidate',
+      packages: [{ id: 'way_x_f16', precision: 'f16', files: [{ repo: 'example/way-x', revision, path: 'model-x.safetensors', bytes: 1000, sha256: hash }] }],
+      python: {
+        requires: '>=3.10',
+        torchMin: '2.6.0',
+        devices: ['cuda', 'cpu'],
+        memory: { cudaGiB: 6, source: 'https://example.org/readme' },
+        environmentBytes: { cuda: 6e9, mps: 2e9, cpu: 1.5e9 },
+        code: { repo: 'example/code', commit: revision, licence, files: [{ path: 'model.py', bytes: 1, sha256: hash }] },
+        requirements: { 'linux-x86_64-cu126': { python: '3.10', index: 'https://download.pytorch.org/whl/cu126', packages: [{ name: 'example', version: '1.0', sha256: [hash] }] } },
+        runner: 'triposg-mc',
+        cutout: 'birefnet',
+      },
+    }],
+  };
+  const convStackFile = writeJson(convCwd, 'stack.json', convStack);
+  const convSheet = readJson(sheetPath('nvidia-8'));
+  convSheet.os.family = 'linux';
+  convSheet.freeDiskGiB = 100;
+  writeJson(convCwd, 'sheet.json', convSheet);
+  writeJson(convCwd, 'proj/media/project.json', {
+    triage: { '3d': { pick: 'A', answeredBy: 'user', licenceAccepted: [ACCEPTED('3d.a.way-x', 'MIT')] } },
+  });
+  const { deps: convDeps, calls: convCalls } = makeDeps(convCwd, { platform: 'linux', arch: 'x64', resolve: cmd => '/fake/' + cmd });
+  const convBefore = byteListing(convCwd);
+  const convRun = await convert.runCli(['--stack', convStackFile, '--project', 'proj', '--entry', '3d.a.way-x', '--sheet', 'sheet.json', '--dry-run'], convDeps);
+  assert.equal(convRun.code, 2, convRun.err);
+  assert.ok(convRun.err.startsWith(`refused: ${preChangeAltOf('Way X')}`), convRun.err);
+  assert.equal(convRun.err, altRefusalOf('Way X'));
+  assert.equal(convRun.err, `refused: ${lib.alternativeRefusal({ label: 'Way X' })}\n`);
+  assert.deepEqual([convCalls.run.length, convCalls.fetch.length, convCalls.download.length], [0, 0, 0]);
+  assert.deepEqual(byteListing(convCwd), convBefore);
+});
+
+test('per-OS order: real 3d.json fetch-stack refuses no-compile without route with alternativeRefusal and passes route check with triposg-mc', async t => {
+  const stack = readJson(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url));
+  const nc = stack.entries.find(e => e.id === '3d.a.triposg-nocompile');
+  const compile = stack.entries.find(e => e.id === '3d.a.triposg');
+  const trellis = stack.entries.find(e => e.id === '3d.a.trellis2');
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.os.family = 'windows';
+
+  const runFetch = async (entry, record) => {
+    const cwd = useDir(t);
+    const stackFile = writeJson(cwd, 'stack.json', stack);
+    writeJson(cwd, 'sheet.json', sheet);
+    writeJson(cwd, 'proj/media/project.json', { triage: { '3d': record } });
+    const { deps, calls } = makeDeps(cwd, { platform: 'win32', arch: 'x64', resolve: () => null });
+    const before = byteListing(cwd);
+    const res = await fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', entry.id, '--sheet', 'sheet.json', '--hub-version', HUB], deps);
+    assert.deepEqual(byteListing(cwd), before);
+    assert.deepEqual([calls.run.length, calls.fetch.length, calls.download.length], [0, 0, 0]);
+    return res;
+  };
+
+  const ncBase = {
+    pick: 'A',
+    answeredBy: 'user',
+    use: 'personal',
+    regionEuUkKr: 'no',
+    licenceAccepted: lib.entryLicences(nc).map(({ licence }) => ACCEPTED(nc.id, licence.name)),
+  };
+  for (const route of [undefined, 'triposg']) {
+    const rec = route === undefined ? ncBase : { ...ncBase, route };
+    const r = await runFetch(nc, rec);
+    assert.equal(r.code, 2, String(route));
+    assert.equal(r.err, `refused: ${lib.alternativeRefusal(nc)}\n`, String(route));
+  }
+
+  const ncOk = await runFetch(nc, { ...ncBase, route: 'triposg-mc' });
+  assert.equal(ncOk.code, 2);
+  assert.equal(ncOk.err, `refused: not offered here: uv was not found on PATH; use ${trellis.label} instead. ${fit3d.PYTHON_POLICY}\n`);
+
+  // Unchanged gate: compile entry on Windows needs no route and reaches the CUDA toolkit refusal next.
+  const compileRec = {
+    pick: 'A',
+    answeredBy: 'user',
+    use: 'personal',
+    regionEuUkKr: 'no',
+    licenceAccepted: lib.entryLicences(compile).map(({ licence }) => ACCEPTED(compile.id, licence.name)),
+  };
+  const compileRes = await runFetch(compile, compileRec);
+  assert.equal(compileRes.code, 2);
+  assert.equal(compileRes.err, `refused: not offered here: needs a CUDA 12 or 13 toolkit; found none; use ${trellis.label} instead; or choose TripoSG without a compile step, which needs no compiler. ${fit3d.PYTHON_POLICY}\n`);
 });

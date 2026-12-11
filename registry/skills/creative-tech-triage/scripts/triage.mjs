@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NO_BACKEND_REASON, TOO_SLOW_LINE, TOO_SLOW_REASON, belowMakerSentence, encoderStagedBytes, isLtxSdcpp, noBackendLine, videoWhere } from './fit-video.mjs';
 import {
-  ALTERNATIVE_TASKS, BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative,
+  ALTERNATIVE_TASKS, BALANCE_PROFILES, COMFY_INSTALL_STEP, GENERATED_MARK, NEEDS, NEEDS_BY_MODALITY, OPTIONS_SCHEMA, LARGE_DOWNLOAD_BYTES, HEX64, OS_FAMILIES, buildBytes, comfyInstallText, comfyuiVersion, deriveMachine, entryRoute, fileTarget, hasComfyui, isInside, isObject, isText, isValidDate, meetsVersionFloor, parseJson, routeAlternatives, routeOrder, safeRelative, withAlternativeOn,
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, helperLicences, helperCompanyUseProblem, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readTriageRecord,
   validPilot,
@@ -476,12 +476,7 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-/**
- * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
- */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
-  if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
-  if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, connected, balances, today, overlaid, catalog, recordedEncoderBytes }) {
   const baseMachine = deriveMachine(sheet);
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
@@ -655,6 +650,32 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
     ...(askRoute ? { askRoute, needs: [...needs] } : {}),
     ...(alone.size ? { routeAlone: [...alone.values()].map(e => ({ route: entryRoute(e), label: e.alternative, entry: e.id })), needs: [...needs] } : {}),
   };
+}
+
+/**
+ * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
+ */
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
+  if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
+  if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, connected, balances, today, overlaid, catalog, recordedEncoderBytes };
+  const rStatic = buildOptionsForStack({ ...args, stack });
+  const family = sheet?.os?.family;
+  if (!OS_FAMILIES.includes(family)) return rStatic;
+  const aloneIds = new Set((rStatic.routeAlone ?? []).map(r => r.entry));
+  const staticDefaultPicks = (rStatic.options.find(o => o.letter === 'A')?.picks ?? []).filter(p => !aloneIds.has(p.entry));
+  // On a sheet whose OS family is a key of an entry's alternativeOn, rebuild with that entry demoted to an alternative
+  // only when the static card made it the default pick for every asked need it serves. Where another default wins the need,
+  // or where the entry is the static pick for one asked need it serves but not for another, keep the static card.
+  const demotedIds = [];
+  for (const entry of stack.entries) {
+    if (!isObject(entry) || !isObject(entry.alternativeOn) || !Object.hasOwn(entry.alternativeOn, family)) continue;
+    const servedAsked = Array.isArray(entry.tasks) ? needs.filter(n => entry.tasks.includes(n)) : [];
+    if (servedAsked.length === 0) continue;
+    if (servedAsked.every(n => staticDefaultPicks.some(p => p.need === n && p.entry === entry.id))) demotedIds.push(entry.id);
+  }
+  if (!demotedIds.length) return rStatic;
+  return buildOptionsForStack({ ...args, stack: withAlternativeOn(stack, family, demotedIds) });
 }
 
 /** Render the options as plain text with the `ask-user` block at the end. */
@@ -912,6 +933,22 @@ export function renderStackPage(stack) {
   };
   section('Option A: free models on this computer', 'A', e => {
     const licenceText = l => `${l.name} (${l.spdx ?? 'no SPDX id'}), commercial use ${l.commercial ?? 'unclear'}${l.commercial === 'no' && l.offerForCompany === true ? ', shown for company work too as an alternative with that heads-up; the user decides' : ''}${l.condition ? `, ${l.condition}` : ''}${Number.isFinite(l.revenueLimitUsd) ? `, revenue limit USD ${l.revenueLimitUsd}` : ''}${l.credit ? `, credit "${l.credit}"` : ''}${(l.excludesRegions ?? []).length ? `, not offered in ${list(l.excludesRegions)}` : ''}.${l.note ? ` ${l.note}` : ''}`;
+    const osNames = { windows: 'Windows', linux: 'Linux', macos: 'macOS' };
+    const firstFor = () => {
+      const repo = e.python?.code?.repo;
+      if (!isText(repo) || !Array.isArray(e.tasks)) return null;
+      const sibling = stack.entries.find(other => other.id !== e.id && other.option === 'A' && other.offerAlone === true
+        && other.status !== 'held' && other.python?.code?.repo === repo
+        && Array.isArray(other.tasks) && other.tasks.some(t => e.tasks.includes(t)));
+      return sibling ? String(sibling.label).split(' (')[0] : null;
+    };
+    const altOnLines = isObject(e.alternativeOn)
+      ? Object.keys(e.alternativeOn).map(family => {
+        const first = firstFor();
+        return first
+          ? `On ${osNames[family] ?? family}: shown as another way; ${first} comes first.`
+          : `On ${osNames[family] ?? family}: shown as another way.`;
+      }) : [];
     const rows = [`### ${e.label} (\`${e.id}\`)`, '',
       `Tasks: ${list(e.tasks)}. Languages: ${list(e.languages ?? ['any'])}. ${Array.isArray(e.makers) ? `Makers: ${list(e.makers)}` : `Maker: ${e.maker}`}${e.makerGated ? ' (gated)' : ''}.${e.mode ? ` Mode: ${e.mode}.` : ''}`,
       `Licence: ${licenceText(e.licence)}`,
@@ -919,6 +956,7 @@ export function renderStackPage(stack) {
       ...(e.hardwareNote ? [e.hardwareNote] : []),
       ...entryLicences(e).slice(1).map(x => `Licence of ${x.repo}: ${licenceText(x.licence)}`),
       ...(e.alternative ? [e.alternative + '.'] : []),
+      ...altOnLines,
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url})${e.licence.readOn ? `, read ${e.licence.readOn}` : ''}.`] : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',

@@ -583,6 +583,20 @@ export function validateStack(stack) {
     if (entry.alternative !== undefined && (entry.option !== 'A' || !isText(entry.alternative))) {
       bad(`entry ${entry.id}: alternative must be a non-empty label on an option A entry`);
     }
+    if (entry.alternativeOn !== undefined) {
+      if (stack.routeOrder !== undefined) {
+        bad(`entry ${entry.id}: alternativeOn cannot be used in a stack with routeOrder`);
+      }
+      if (entry.option !== 'A' || entry.alternative !== undefined) {
+        bad(`entry ${entry.id}: alternativeOn is only allowed on an option A entry without a static alternative label`);
+      }
+      if (runtimes.get(entry.runtime)?.kind !== 'python') {
+        bad(`entry ${entry.id}: alternativeOn is only allowed on an option A entry of a python runtime`);
+      }
+      if (!isObject(entry.alternativeOn) || Object.keys(entry.alternativeOn).length === 0 || Object.entries(entry.alternativeOn).some(([f, label]) => !OS_FAMILIES.includes(f) || !isText(label))) {
+        bad(`entry ${entry.id}: alternativeOn must map OS families (${OS_FAMILIES.join(', ')}) to non-empty labels`);
+      }
+    }
     if (!Array.isArray(entry.tasks) || !entry.tasks.every(isText)) bad(`entry ${entry.id}: tasks must be a list of names`);
     else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
@@ -616,15 +630,65 @@ export function validateStack(stack) {
       bad(`entry ${entry.id}: python fallback must name another option A entry in the stack`);
     }
   }
+  validateAlternativeRoutes(stack.entries, bad);
+  validateOfferAlonePerTask(stack.entries, bad);
+  const families = new Set();
+  for (const entry of stack.entries) {
+    if (!isObject(entry) || !isObject(entry.alternativeOn)) continue;
+    for (const f of Object.keys(entry.alternativeOn)) if (OS_FAMILIES.includes(f)) families.add(f);
+  }
+  for (const family of families) {
+    const familyIds = stack.entries
+      .filter(e => isObject(e) && isText(e.id) && isObject(e.alternativeOn) && Object.hasOwn(e.alternativeOn, family))
+      .map(e => e.id);
+    const view = withAlternativeOn(stack, family, familyIds);
+    // a message the base pass already gave is not repeated for each system
+    const badForFamily = message => { if (!errors.includes(message)) bad(`${family}: ${message}`); };
+    for (const entry of view.entries) {
+      if (!isObject(entry) || !isText(entry.id)) continue;
+      if (entry.alternative !== undefined && (entry.option !== 'A' || !isText(entry.alternative))) {
+        badForFamily(`entry ${entry.id}: alternative must be a non-empty label on an option A entry`);
+      }
+      if (entry.option === 'A') {
+        if (entry.offerAlone !== undefined && (entry.offerAlone !== true || !isText(entry.alternative))) {
+          badForFamily(`entry ${entry.id}: offerAlone must be true and needs an alternative label`);
+        }
+        validateOfferForCompany(entry, runtimes.get(entry.runtime)?.kind === 'python', badForFamily);
+      }
+    }
+    validateAlternativeRoutes(view.entries, badForFamily);
+    validateOfferAlonePerTask(view.entries, badForFamily);
+  }
+  validateTargets(stack, bad);
+  return errors;
+}
+
+// The record's route unlocks an alternative way, so no default way may answer to the same route. An entry that becomes
+// another way on one system (alternativeOn) carries its own route, used by no other option A entry. Static alternatives
+// may share a route with each other (the two mflux entries of image.json answer to their runtime id together).
+function validateAlternativeRoutes(entries, bad) {
+  const optionA = entries.filter(entry => isObject(entry) && entry.option === 'A');
+  for (const entry of optionA) {
+    if (entry.alternativeOn !== undefined && !isSafeSegment(entry.route)) {
+      bad(`entry ${entry.id}: an entry that becomes another way on a system must carry its own route`);
+      continue;
+    }
+    const isAlt = entry.alternative !== undefined;
+    if (!isAlt && entry.alternativeOn === undefined) continue;
+    const route = entryRoute(entry);
+    const shared = optionA.find(other => other !== entry && entryRoute(other) === route && (entry.alternativeOn !== undefined || other.alternative === undefined));
+    if (shared) bad(`entry ${entry.id}: route ${route} is shared with ${shared.id}; an alternative way needs a route of its own`);
+  }
+}
+
+function validateOfferAlonePerTask(entries, bad) {
   // the record holds one route, so at most one entry marked offerAlone may serve a given task
   const aloneByTask = new Map();
-  for (const entry of stack.entries) {
+  for (const entry of entries) {
     if (entry?.offerAlone !== true || !Array.isArray(entry.tasks)) continue;
     for (const task of entry.tasks) aloneByTask.set(task, [...(aloneByTask.get(task) ?? []), entry.id]);
   }
-  for (const [task, ids] of aloneByTask) if (ids.length > 1) bad(`offerAlone: more than one entry serves the task ${task} (${ids.join(', ')})`);
-  validateTargets(stack, bad);
-  return errors;
+  for (const [task, taskIds] of aloneByTask) if (taskIds.length > 1) bad(`offerAlone: more than one entry serves the task ${task} (${taskIds.join(', ')})`);
 }
 
 function httpsOnHost(value, host) {
@@ -1364,6 +1428,26 @@ export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-int8' &&
   || (entry.fit === 'mlx-peak' && pkg.precision === 'mlx-qad')
   || Object.hasOwn(RANK, pkg.precision)
   && (pkg.precision !== 'f32' || !entry.packages.some(p => p.precision !== 'f32' && Object.hasOwn(RANK, p.precision)));
+
+export const OS_FAMILIES = Object.freeze(['windows', 'linux', 'macos']);
+export const alternativeRefusal = entry => `${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer; the route to record is the one triage.mjs options prints: askRoute after the user's choice, or routeAlone when the way is offered alone as part of the user's pick of option A`;
+
+/**
+ * Return a copy of `stack` where each entry whose id is in `ids` gets `alternative` from `alternativeOn[family]`.
+ * Returns `stack` itself when `ids` is empty or no entry changes, and never mutates the input.
+ */
+export function withAlternativeOn(stack, family, ids) {
+  if (!isObject(stack) || !Array.isArray(stack.entries) || !OS_FAMILIES.includes(family)) return stack;
+  const idSet = ids instanceof Set ? ids : new Set(ids ?? []);
+  if (idSet.size === 0) return stack;
+  let changed = false;
+  const entries = stack.entries.map(entry => {
+    if (!isObject(entry) || !idSet.has(entry.id) || !isObject(entry.alternativeOn) || !Object.hasOwn(entry.alternativeOn, family)) return entry;
+    changed = true;
+    return { ...entry, alternative: entry.alternativeOn[family] };
+  });
+  return changed ? { ...stack, entries } : stack;
+}
 
 /** The route id of an option A entry: `entry.route`, else its runtime id (old records stay valid). */
 export const entryRoute = entry => entry.route ?? entry.runtime;

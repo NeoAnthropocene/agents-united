@@ -1058,3 +1058,255 @@ test('a held entry with a working package is never picked', async t => {
   const { result } = await options(t, 'nvidia-24', 'base', [], NEEDS, { stackFile });
   assert.equal(card(result, 'A').picks.some(p => p.need === 'music'), false);
 });
+
+// ---- Plan 053: per-OS order in the triage card
+
+function pythonPlatformStack() {
+  const hash = 'a'.repeat(64);
+  const revision = 'b'.repeat(40);
+  const licence = { name: 'MIT', commercial: 'yes', url: 'https://example.org/licence' };
+  const makeEntry = (id, label, repo, filePath) => ({
+    id,
+    option: 'A',
+    label,
+    tasks: ['3d-realistic'],
+    maker: repo,
+    makers: [repo],
+    licence,
+    runtime: 'python-tier',
+    status: 'candidate',
+    packages: [{ id: id.replace(/\W+/g, '_'), precision: 'f16', files: [{ repo, revision, path: filePath, bytes: 1000, sha256: hash }] }],
+    python: {
+      requires: '>=3.10',
+      torchMin: '2.6.0',
+      devices: ['cuda', 'cpu'],
+      memory: { cudaGiB: 6, source: 'https://example.org/readme' },
+      environmentBytes: { cuda: 6e9, mps: 2e9, cpu: 1.5e9 },
+      code: { repo: 'example/code', commit: revision, licence, files: [{ path: 'model.py', bytes: 1, sha256: hash }] },
+      requirements: {
+        'windows-x86_64-cu126': { python: '3.10', index: 'https://download.pytorch.org/whl/cu126', packages: [{ name: 'example', version: '1.0', sha256: [hash] }] },
+        'linux-x86_64-cu126': { python: '3.10', index: 'https://download.pytorch.org/whl/cu126', packages: [{ name: 'example', version: '1.0', sha256: [hash] }] },
+      },
+      runner: 'triposg-mc',
+      cutout: 'birefnet',
+    },
+  });
+  return {
+    schema: lib.STACK_SCHEMA,
+    modality: '3d',
+    runtimes: [{ id: 'python-tier', name: 'astral-sh/uv', tag: 'python-tier', kind: 'python', setupMinutes: 30, builds: [] }],
+    entries: [
+      makeEntry('3d.a.way-x', 'Way X', 'example/way-x', 'model-x.safetensors'),
+      makeEntry('3d.a.way-y', 'Way Y', 'example/way-y', 'model-y.safetensors'),
+      { id: '3d.b.hosted', option: 'B', label: 'Hosted 3D', tasks: ['3d-realistic'] },
+    ],
+  };
+}
+
+test('per-OS order: withAlternativeOn returns the same stack when ids is empty or unaffected, transforms only named entries, and never mutates input', () => {
+  const stack = readJson(stackPath('base'));
+  const music = stack.entries.find(e => e.id === 'sound.a.music-small');
+  const untouched = stack.entries.find(e => e.id === 'sound.a.sfx-small');
+  music.alternativeOn = { windows: 'Another way (music)' };
+
+  const snapshot = structuredClone(stack);
+  assert.equal(lib.withAlternativeOn(stack, 'windows', []), stack);
+  assert.equal(lib.withAlternativeOn(stack, 'windows', new Set()), stack);
+  assert.equal(lib.withAlternativeOn(stack, 'linux', ['sound.a.music-small']), stack);
+  assert.equal(lib.withAlternativeOn(stack, 'other', ['sound.a.music-small']), stack);
+
+  const win = lib.withAlternativeOn(stack, 'windows', ['sound.a.music-small']);
+  assert.notEqual(win, stack);
+  assert.notEqual(win.entries, stack.entries);
+  const winMusic = win.entries.find(e => e.id === music.id);
+  const winUntouched = win.entries.find(e => e.id === untouched.id);
+  assert.notEqual(winMusic, music);
+  assert.equal(winMusic.alternative, 'Another way (music)');
+  assert.equal(winUntouched, untouched);
+  assert.deepEqual(stack, snapshot);
+});
+
+test('per-OS order: validateStack checks alternativeOn rules and per-OS copy invariants', () => {
+  const valid = pythonPlatformStack();
+  const vx = valid.entries.find(e => e.id === '3d.a.way-x');
+  const vy = valid.entries.find(e => e.id === '3d.a.way-y');
+  vx.alternative = 'Another way (X)';
+  vx.offerAlone = true;
+  vx.route = 'way-x';
+  vy.route = 'way-y';
+  vy.alternativeOn = { windows: 'Another way (Y)' };
+  assert.deepEqual(lib.validateStack(valid), []);
+
+  for (const [label, mutate, expected] of [
+    ['alternativeOn with static alternative', s => {
+      const e = s.entries.find(x => x.id === '3d.a.way-x');
+      e.alternative = 'Static alt';
+      e.route = 'way-x';
+      e.alternativeOn = { windows: 'Other alt' };
+    }, /^entry 3d\.a\.way-x: alternativeOn is only allowed on an option A entry without a static alternative label$/],
+    ['alternativeOn on non-A entry', s => {
+      s.entries.find(x => x.option === 'B').alternativeOn = { windows: 'Alt' };
+    }, /^entry 3d\.b\.hosted: alternativeOn is only allowed on an option A entry without a static alternative label$/],
+    ['unknown family in alternativeOn', s => {
+      const y = s.entries.find(x => x.id === '3d.a.way-y');
+      y.route = 'way-y';
+      y.alternativeOn = { freebsd: 'Alt' };
+    }, /^entry 3d\.a\.way-y: alternativeOn must map OS families \(windows, linux, macos\) to non-empty labels$/],
+    ['empty label in alternativeOn', s => {
+      const y = s.entries.find(x => x.id === '3d.a.way-y');
+      y.route = 'way-y';
+      y.alternativeOn = { windows: '   ' };
+    }, /^entry 3d\.a\.way-y: alternativeOn must map OS families \(windows, linux, macos\) to non-empty labels$/],
+    ['empty alternativeOn object', s => {
+      const y = s.entries.find(x => x.id === '3d.a.way-y');
+      y.route = 'way-y';
+      y.alternativeOn = {};
+    }, /^entry 3d\.a\.way-y: alternativeOn must map OS families \(windows, linux, macos\) to non-empty labels$/],
+    ['non-object alternativeOn', s => {
+      const y = s.entries.find(x => x.id === '3d.a.way-y');
+      y.route = 'way-y';
+      y.alternativeOn = ['windows'];
+    }, /^entry 3d\.a\.way-y: alternativeOn must map OS families \(windows, linux, macos\) to non-empty labels$/],
+    ['alternativeOn without route', s => {
+      s.entries.find(x => x.id === '3d.a.way-y').alternativeOn = { windows: 'Alt' };
+    }, /^entry 3d\.a\.way-y: an entry that becomes another way on a system must carry its own route$/],
+    ['alternativeOn route shared with a static alternative', s => {
+      const x = s.entries.find(e => e.id === '3d.a.way-x');
+      x.alternative = 'Static alt';
+      x.route = 'way-x';
+      const y = s.entries.find(e => e.id === '3d.a.way-y');
+      y.alternativeOn = { windows: 'Alt' };
+      y.route = 'way-x';
+    }, /^entry 3d\.a\.way-y: route way-x is shared with 3d\.a\.way-x; an alternative way needs a route of its own$/],
+    ['alternativeOn route shared with another default way\'s route', s => {
+      const z = structuredClone(s.entries.find(e => e.id === '3d.a.way-x'));
+      z.id = '3d.a.way-z';
+      z.packages[0].files[0].path = 'model-z.safetensors';
+      s.entries.push(z);
+      const y = s.entries.find(e => e.id === '3d.a.way-y');
+      y.route = 'python-tier';
+      y.alternativeOn = { windows: 'Alt' };
+    }, /^entry 3d\.a\.way-y: route python-tier is shared with 3d\.a\.way-x; an alternative way needs a route of its own$/],
+    ['alternativeOn in a stack with routeOrder', s => {
+      s.routeOrder = [{ runtime: 'python-tier' }];
+      const y = s.entries.find(e => e.id === '3d.a.way-y');
+      y.route = 'way-y';
+      y.alternativeOn = { windows: 'Alt' };
+    }, /^entry 3d\.a\.way-y: alternativeOn cannot be used in a stack with routeOrder$/],
+  ]) {
+    const bad = pythonPlatformStack();
+    mutate(bad);
+    const errors = lib.validateStack(bad);
+    assert.ok(errors.some(message => expected.test(message)), `${label}: ${errors.join('; ')}`);
+  }
+
+  const nonPythonAltOn = readJson(stackPath('base'));
+  const np = nonPythonAltOn.entries.find(x => x.id === 'sound.a.music-small');
+  np.route = 'music-alt';
+  np.alternativeOn = { windows: 'Alt' };
+  const npAltErrors = lib.validateStack(nonPythonAltOn);
+  assert.ok(npAltErrors.some(msg => /^entry sound\.a\.music-small: alternativeOn is only allowed on an option A entry of a python runtime$/.test(msg)), npAltErrors.join('; '));
+
+  // Per-family validation does not repeat a message the base pass already reported.
+  const dedup = pythonPlatformStack();
+  const dy = dedup.entries.find(e => e.id === '3d.a.way-y');
+  dy.route = 'way-y';
+  dy.alternativeOn = { windows: 'Another way (Y)' };
+  dy.licence = { name: 'NC', commercial: 'no', offerForCompany: true, condition: 'personal only', url: 'https://example.org/lic' };
+  const dedupErrors = lib.validateStack(dedup);
+  const companyMsgs = dedupErrors.filter(m => /offerForCompany is not allowed on a Python runtime/.test(m));
+  assert.equal(companyMsgs.length, 1, dedupErrors.join('; '));
+  assert.equal(companyMsgs[0].startsWith('windows:'), false, companyMsgs[0]);
+});
+
+test('per-OS order: two static alternatives may share a route, a default way may not', () => {
+  const stack = readJson(stackPath('base'));
+  const speech = stack.entries.find(e => e.id === 'sound.a.speech-82m');
+  const music = stack.entries.find(e => e.id === 'sound.a.music-small');
+  speech.alternative = 'Another way (speech)';
+  assert.ok(lib.validateStack(stack).some(m => /entry sound\.a\.speech-82m: route \S+ is shared with .*; an alternative way needs a route of its own/.test(m)), 'shares with a default way');
+  for (const e of stack.entries.filter(e => e.option === 'A' && e.runtime === speech.runtime)) e.alternative = 'Another way (' + e.id + ')';
+  assert.ok(!lib.validateStack(stack).some(m => /an alternative way needs a route of its own/.test(m)), `alternatives only: ${lib.validateStack(stack).join('; ')}`);
+  assert.equal(music.runtime, speech.runtime);
+});
+
+test('per-OS order: all four shipped stacks validate without errors', () => {
+  const stacksDir = new URL('../../registry/skills/creative-tech-triage/references/stacks/', import.meta.url);
+  for (const name of ['3d.json', 'image.json', 'sound.json', 'video.json']) {
+    const stack = JSON.parse(fs.readFileSync(new URL(name, stacksDir), 'utf8'));
+    assert.deepEqual(lib.validateStack(stack), [], name);
+  }
+});
+
+test('per-OS order: stack page shows the alternativeOn line with the same-model offerAlone entry and changes nothing else', () => {
+  const stack = JSON.parse(fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url), 'utf8'));
+  const line = 'On Windows: shown as another way; TripoSG without a compile step comes first.';
+  const page = triage.renderStackPage(stack);
+  assert.ok(page.includes(line), 'expected page line');
+  assert.doesNotMatch(page, /On Windows: the default way/);
+  const plainStack = structuredClone(stack);
+  delete plainStack.entries.find(e => e.id === '3d.a.triposg').alternativeOn;
+  const plainPage = triage.renderStackPage(plainStack);
+  assert.equal(page.replace(`\n${line}`, ''), plainPage);
+});
+
+test('per-OS order: sheet with no or unknown os.family and partial-need alternativeOn both keep the static card', () => {
+  const shipped = JSON.parse(fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url), 'utf8'));
+  const shippedStatic = structuredClone(shipped);
+  for (const entry of shippedStatic.entries) delete entry.alternativeOn;
+  const noTrellis = structuredClone(shipped);
+  noTrellis.entries = noTrellis.entries.filter(e => e.id !== '3d.a.trellis2');
+  delete noTrellis.entries.find(e => e.id === '3d.a.triposg-nocompile').python.fallback;
+  const noTrellisStatic = structuredClone(noTrellis);
+  for (const entry of noTrellisStatic.entries) delete entry.alternativeOn;
+
+  for (const osMode of ['other', 'missing']) {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    if (osMode === 'other') sheet.os.family = 'other';
+    else delete sheet.os.family;
+    const fullRes = triage.buildOptions({ sheet, stack: shipped, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    const fullStaticRes = triage.buildOptions({ sheet, stack: shippedStatic, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    assert.deepEqual(fullRes, fullStaticRes, `full ${osMode}`);
+    assert.equal(triage.renderOptions(fullRes), triage.renderOptions(fullStaticRes), `full ${osMode} text`);
+
+    const ntRes = triage.buildOptions({ sheet, stack: noTrellis, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    const ntStaticRes = triage.buildOptions({ sheet, stack: noTrellisStatic, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+    assert.deepEqual(ntRes, ntStaticRes, `noTrellis ${osMode}`);
+    assert.equal(ntRes.routeAlone, undefined, `noTrellis ${osMode}`);
+  }
+
+  const syn = pythonPlatformStack();
+  const early = structuredClone(syn.entries[0]);
+  early.id = '3d.a.early';
+  early.label = 'Early Scene';
+  early.tasks = ['3d-scene'];
+  early.packages[0].files[0].path = 'early.safetensors';
+  const compile = syn.entries[0];
+  compile.id = '3d.a.compile';
+  compile.label = 'Compile Way';
+  compile.tasks = ['3d-scene', '3d-realistic'];
+  compile.route = 'way-compile';
+  compile.alternativeOn = { windows: 'Another way (compile)' };
+  const nocompile = syn.entries[1];
+  nocompile.id = '3d.a.nocompile';
+  nocompile.label = 'No-Compile Way';
+  nocompile.tasks = ['3d-realistic'];
+  nocompile.alternative = 'Another way (nocompile)';
+  nocompile.offerAlone = true;
+  nocompile.route = 'way-nocompile';
+  syn.entries = [early, compile, nocompile];
+  assert.deepEqual(lib.validateStack(syn), []);
+
+  const winSheet = readJson(sheetPath('nvidia-16'));
+  winSheet.os.family = 'windows';
+  // Compile wins 3d-realistic statically, but NOT 3d-scene (won by early), so keep the static card.
+  const partial = triage.buildOptions({ sheet: winSheet, stack: syn, needs: ['3d-scene', '3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(card(partial, 'A').picks.map(p => [p.need, p.entry]), [['3d-scene', '3d.a.early'], ['3d-realistic', '3d.a.compile']]);
+  assert.equal(partial.routeAlone, undefined);
+
+  // When only 3d-realistic is asked, compile wins every asked need it serves, so Windows demotes it.
+  const onlyRealistic = triage.buildOptions({ sheet: winSheet, stack: syn, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.deepEqual(card(onlyRealistic, 'A').picks.map(p => p.entry), ['3d.a.nocompile']);
+  assert.deepEqual(onlyRealistic.routeAlone, [{ route: 'way-nocompile', label: 'Another way (nocompile)', entry: '3d.a.nocompile' }]);
+  assert.deepEqual(card(onlyRealistic, 'A').alternatives.map(a => [a.route, a.picks.map(p => p.entry)]), [['way-compile', ['3d.a.compile']]]);
+});

@@ -49,7 +49,7 @@ import {
 } from './fit-3d.mjs';
 export { discoverCudaToolkits };
 import { MANIFEST_SCHEMA, UNPACKED_SCHEMA } from './fetch-stack.mjs';
-import { companyUseProblem, entryRoute, fileTarget, targetKey } from './lib.mjs';
+import { alternativeRefusal, companyUseProblem, entryRoute, fileTarget, targetKey } from './lib.mjs';
 import { killTree } from '../../system-specs/scripts/specs.mjs';
 
 export const CONVERTED_SCHEMA = 'creative-tech-triage-converted/1';
@@ -827,7 +827,7 @@ async function runInner(argv, deps, state) {
   if (record.answeredBy !== 'user') return refuse('D20: the recorded answer did not come from the user (a timeout is not consent)');
   // an entry that is another way to run option A runs only when the user chose that way (the same check as fetch-stack)
   if (entry.alternative && record.route !== entryRoute(entry)) {
-    return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+    return refuse(alternativeRefusal(entry));
   }
   const licences = entryLicences(entry);
   const accepted = Array.isArray(record.licenceAccepted) ? record.licenceAccepted : [];
