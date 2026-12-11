@@ -2272,6 +2272,8 @@ async function pythonMode(ctx) {
       const workFolder = scratch;
       scratch = null;
       try { await removeRetrying(workFolder, () => safe(workFolder)); } catch (err) {
+        // only a folder that stays busy (a retry code) is left behind; an unsafe path or any other failure stops the setup
+        if (!REMOVE_RETRY_CODES.has(err?.code)) throw err;
         let there = true;
         try { there = exists(workFolder); } catch { /* unknown: treated as left */ }
         if (there) leftover = { target: workFolder, code: err?.code ?? 'error' };
@@ -2340,8 +2342,8 @@ async function pythonMode(ctx) {
     result = { code: error.exit ?? (ownsLock ? 4 : 1), out: plan, err: message + '\n' };
   } finally {
     // every step is guarded: a probe or a removal that throws is a clean-up failure, never an escape, and the later steps still run
-    const failed = [];
-    const step = async (file, fn) => { try { await fn(); } catch { if (!failed.includes(file)) failed.push(file); } };
+    const failed = [], codes = new Map(), scratchAtEnd = scratch;
+    const step = async (file, fn) => { try { await fn(); } catch (err) { codes.set(file, err?.code ?? 'error'); if (!failed.includes(file)) failed.push(file); } };
     if (leftover) failed.push(leftover.target);
     await step(scratch, async () => { if (scratch && exists(scratch)) await removeRetrying(scratch, () => safe(scratch)); });
     // a store behind a path that changed (a link in place of a folder) is not removed
@@ -2353,20 +2355,24 @@ async function pythonMode(ctx) {
     const left = failed.filter(file => file && (() => { try { return exists(file); } catch { return true; } })());
     const lockKept = left.includes(lock);
     const kept = left.filter(file => file !== lock).map(file => path.basename(file));
-    const others = left.filter(file => file !== lock && file !== leftover?.target);
+    // a run that wrote its mesh but could not remove its work folder is still a success: the folder is named for what it holds
+    const workLeft = leftover ?? (smoke && scratchAtEnd && left.includes(scratchAtEnd) ? { target: scratchAtEnd, code: codes.get(scratchAtEnd) } : null);
+    const others = left.filter(file => file !== lock && file !== workLeft?.target);
     const shown = file => { const rel = posix(path.relative(project, file)); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.basename(file); };
     if (result.code !== 0) {
       // a clean-up failure is added to the message; it never replaces it
       const names = left.map(file => path.basename(file));
       if (names.length) result = { ...result, err: result.err.replace(/\n$/, '') + '; cleanup failed; kept: ' + names.join(', ') + '\n' };
     } else {
-      const workNote = leftover ? 'the folder ' + shown(leftover.target) + ' could not be removed (' + leftover.code + '), holds only build left-overs and may be deleted' : '';
+      const workNote = !workLeft ? '' : smoke
+        ? 'the work folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '); it holds this run\'s staged copies of the model files (several GiB) and may be deleted'
+        : 'the folder ' + shown(workLeft.target) + ' could not be removed (' + workLeft.code + '), holds only build left-overs and may be deleted';
       const otherNote = others.length ? 'also left behind (can be deleted): ' + others.map(shown).join(', ') : '';
       if (lockKept) {
         const lead = (smoke ? 'the mesh was written' : 'the setup was recorded') + ', but the lock file ' + shown(lock) + ' could not be removed and is left; delete it before the next Python tier operation';
         result = { code: 4, out: plan, err: [lead, workNote, otherNote].filter(Boolean).join('; ') + '\n' };
-      } else if (leftover) {
-        result = { ...result, err: ['the setup is recorded and usable', workNote, otherNote].filter(Boolean).join('; ') + '\n' };
+      } else if (workLeft) {
+        result = { ...result, err: [smoke ? 'the mesh was written' : 'the setup is recorded and usable', workNote, otherNote].filter(Boolean).join('; ') + '\n' };
       } else if (kept.length) {
         result = { ...result, err: 'left behind (can be deleted): ' + others.map(shown).join(', ') + '\n' };
       }

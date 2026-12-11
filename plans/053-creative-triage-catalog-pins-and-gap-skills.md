@@ -1518,3 +1518,44 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Tests:** a new case pins the load call (no `torch_dtype`), the order try / pipe call / handler, the exact `AttributeError` text, the empty-mesh stop before the mesh is written, and the maker's mesh line without `process=False`. It fails against the old runner text and passes after. The existing TripoSG settings case still passes, because the pipe call is now indented inside the `try`.
   - **Builder and review:** the lead (Claude Opus 5.5) built this slice from the orchestrator's rulings, and the orchestrator read the hand runner and its script. One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) on the first three commits found no high or medium point and three low ones. Taken: the test now pins the pipeline's own `try` block (an earlier `try` in the cut-out helper could satisfy the old order check) and that the unpacking line exists; the Log wording on the handler and on the empty-mesh check was narrowed to what the code does. Not taken, so the runner text stays the text the hand tests ran: the handler matches on the message only, and an empty vertex array with faces is not checked. The review-fix commit had no outside review.
   - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (379), the convert case file (75), the 3d case file (32). No full suite.
+- **2026-12-11. A Python tier setup keeps its original error and its finished setup when clean-up fails (Team PILOT).** Base: `dev` at `3578bd67` (#353 merged). Code slice only; the setups and runs below were pilot steps outside the repository.
+  - **Setup 5, as it happened.** It ran on the maintainer's typed approval of the TripoSG setup digest `7d76f211…9263`, with checkout `3578bd67` and the pilot's setup script (outside the repository).
+    - It ended with exit 4 after 738.7 s. The only error line was "cleanup failed; kept: work-…".
+    - Log `25e-triposg-setup.log`, SHA-256 `dbbcfd2f…df49`.
+    - **On disk afterwards:**
+      - The download store was kept: 72 wheels plus its record, 2,851,606,162 bytes. So the downloads had finished, and the error was not a verification error.
+      - The new run folder, with its venv, its wheel and its work folder, had been removed.
+      - The setup record and the project file were unchanged. No lock was left.
+    - **No tool failed:** the tool-failure log was not written. So the install, the build and the wheel install had all passed.
+  - **Two defects,** read from the code:
+    - **The error is lost:** a clean-up failure in `finally` replaced the original error message and code.
+    - **A finished setup is thrown away:** after the build and every check, the work folder is removed and then the record is written. If that removal throws, the catch turns it into a failure, the record is never written, and `finally` removes the whole run folder.
+    - Together they match what was on disk. The most likely throw was the removal of the work folder at the end of a good setup. The wheel-count, path and record checks just before it are not excluded, because their messages were lost too.
+  - **What held the folder is not established.** The candidates:
+    - the pilot's own setup script, which walked the `.python` folder every 20 s while the setup ran;
+    - a compiler telemetry helper that the build starts and that lingers;
+    - the virus scanner.
+  - **Setup 6:** a copy of the setup script without the walk, same digest, re-run on the maintainer's typed word. It passed in 132.0 s and recorded the setup; its work folder was removed. That is one pass, not proof.
+  - **What changed** (`convert-stack.mjs`, the Python tier setup and run path):
+    - **Retries.** A removal that fails with EBUSY, ENOTEMPTY, EPERM or EACCES is tried again after 100, 200, 400, 800, 1,000 and 1,000 ms: 3,500 ms per removal. One clean-up removes up to three folders, so it waits about 10.5 s at worst.
+      - The path is checked as safe before every try.
+      - Any other code is not retried.
+    - **A finished setup is kept** when only its work folder stays busy. The setup is recorded, and the notice says the setup is usable and names the folder as build left-overs that may be deleted.
+      - A path that turns unsafe, or any code outside the retry list, still stops the setup.
+      - The record's path and text are checked again just before it is written.
+    - **The original error comes first.** A clean-up failure is appended to it; the code stays.
+      - Every clean-up step, its checks included, is guarded, and the later steps still run.
+      - Only what still exists is named.
+    - **A run** that wrote its mesh but cannot remove its work folder now ends with exit 0, not exit 4. The notice says the folder holds the run's staged copies of the model files (several GiB) and may be deleted. The mesh is written and verified, so a busy temporary folder does not undo the run.
+    - **A lock** that cannot be removed after a success gives exit 4, worded for a setup or a run.
+    - The setup digest and the runner text do not change.
+  - **Tests:** 17 new cases in the python-tier case file, and one case changed on purpose. Case 4 expected a removal failure with a code outside the list (EINVAL) to give a recorded setup; it now expects the setup to stop. No case was removed. Each new case that can bite failed before its fix and passed after; the cases that guard against movement pass both ways.
+  - **Builder and review:**
+    - A Sonnet worker built the slice from the lead's brief. The lead read every diff and ran the checks again.
+    - One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) found 1 high, 3 medium and 4 low points; all but one were taken. Its sandbox could not run the tests, so it was a reading of the code.
+    - The orchestrator read the result and asked for three changes: an unsafe path stops the setup, the run notice says what the left folder holds, and this entry.
+  - **Follow-ups:**
+    - A Hidden+System cache folder under the work folder's home cannot be removed by retries. It is now named, and it no longer costs the setup.
+    - Turning off the compiler's telemetry helper in the build environment would move the setup digest.
+    - `scratch` is set before `makeDir` creates it. This predates the slice.
+  - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (396), the convert case file (75), the 3d case file (32), the typecheck and `git diff --check`. No full suite. One machine; setups 5 and 6 and the runs were one launch each.

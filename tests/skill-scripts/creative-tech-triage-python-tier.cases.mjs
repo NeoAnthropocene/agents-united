@@ -4800,14 +4800,16 @@ test('clean-up 3: a setup that fails for a real reason and cannot clean up keeps
   assert.ok(r.err.indexOf('cleanup failed') > r.err.indexOf(first.err.trim().split('\n')[0]));
 });
 
-test('clean-up 4: a removal that fails with a code outside the list is tried once', async t => {
+test('clean-up 4: a removal that fails with a code outside the retry list is tried once and stops the setup (a deliberate change: it used to be recorded with a notice)', async t => {
   const f = project(t);
   await f.approve();
   const seen = busyWork(f, 'EINVAL');
   const r = await f.go();
-  assert.equal(r.code, 0, r.err);
+  assert.equal(r.code, 4, r.err);
   assert.equal(seen.work, 1);
-  assert.match(r.err, /could not be removed \(EINVAL\)/);
+  assert.match(r.err, /Python tier operation failed \(EINVAL\)/);
+  assert.equal(fs.existsSync(path.join(f.models, 'python-tier.json')) && !!readJson(path.join(f.models, 'python-tier.json')).entries?.[f.entry.id], false, 'no record');
+  assert.equal(fs.existsSync(path.join(entryDirOf(f), 'run-fixture')), false, 'the run folder is handled as on any failure');
 });
 
 test('clean-up 5: compatibility check of the runner text and the preview text (the setupDigest line is left out because it follows the temp folder; this does not guard the digest calculation)', async t => {
@@ -4955,4 +4957,45 @@ test('clean-up 12: a run whose lock cannot be removed is code 4 and says the mes
   assert.equal(r.code, 4, r.err);
   assert.match(r.err, /^the mesh was written, but the lock file \S*lock could not be removed and is left; /);
   assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')));
+});
+
+test('clean-up 13: a work folder that is replaced by a link while it is busy is not a busy folder: the setup stops with the unsafe-path message and records nothing', async t => {
+  const f = project(t);
+  await f.approve();
+  const outside = path.join(f.root, 'outside');
+  fs.mkdirSync(outside, { recursive: true });
+  fs.writeFileSync(path.join(outside, 'keep'), 'keep');
+  const real = dir => fs.rmSync(dir, { recursive: true, force: true });
+  let tries = 0;
+  f.deps.removeTree = dir => {
+    if (WORK_RE.test(path.basename(dir)) && tries++ === 0) {
+      fs.renameSync(dir, path.join(f.root, 'moved-work'));
+      try { fs.symlinkSync(outside, dir, 'junction'); } catch (e) { throw Object.assign(new Error('skip'), { skip: e.code }); }
+      throw Object.assign(new Error('held'), { code: 'EBUSY' });
+    }
+    return real(dir);
+  };
+  const clock = f.deps.setTimer;
+  f.deps.setTimer = (fn, ms) => ([100, 200, 400, 800, 1000].includes(ms) ? (fn(), {}) : clock(fn, ms));
+  let r;
+  try { r = await f.go(); } catch (e) { return t.skip('links cannot be made here: ' + (e.skip ?? e.code)); }
+  assert.equal(r.code, 4, r.err);
+  assert.match(r.err, /^unsafe path in the run folder/);
+  assert.equal(tries, 1, 'no second removal through the link');
+  assert.deepEqual(fs.readdirSync(outside), ['keep']);
+  assert.equal(fs.existsSync(path.join(f.models, 'python-tier.json')) && !!readJson(path.join(f.models, 'python-tier.json')).entries?.[f.entry.id], false, 'no record');
+  assert.equal(fs.existsSync(path.join(entryDirOf(f), 'run-fixture')), false, 'the run folder is handled as on a failure');
+});
+
+test('clean-up 14: a run that wrote its mesh but cannot remove its work folder is exit 0 and the notice says what the folder holds', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  const seen = busyWork(f, 'EBUSY');
+  const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
+  assert.equal(r.code, 0, r.err);
+  assert.ok(fs.existsSync(path.join(f.root, 'project/mesh.glb')), 'the mesh is at the output');
+  assert.match(r.err, /^the mesh was written; the work folder \S*work-\S* could not be removed \(EBUSY\); it holds this run's staged copies of the model files \(several GiB\) and may be deleted\n$/);
+  assert.equal(seen.work, 7);
 });
