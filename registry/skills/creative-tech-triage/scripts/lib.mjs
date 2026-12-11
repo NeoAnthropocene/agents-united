@@ -442,6 +442,8 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
       if (helper.promptNote !== undefined) bad(`helper ${helper.label}: cannot have both promptNote and alternative`);
       if (!isObject(helper.licence)) bad(`helper ${helper.label}: alternative needs a licence object`);
       else if (!hasNonCommercial) bad(`helper ${helper.label}: alternative needs at least one licence with commercial "no"`);
+      // the maintainer's rule (shown and accepted before use) does not hang on a data field
+      else if (helperLicences(helper).some(({ licence }) => licence.commercial === 'no' && licence.needsAcceptance !== true)) bad(`helper ${helper.label}: every non-commercial licence of an alternative needs needsAcceptance`);
       if (helper.minComfyui === undefined) bad(`helper ${helper.label}: alternative needs an explicit minComfyui`);
     }
     if (helper.task === 'background-removal' && helper.lane === 'comfyui' && hasNonCommercial && helper.alternative === undefined) {

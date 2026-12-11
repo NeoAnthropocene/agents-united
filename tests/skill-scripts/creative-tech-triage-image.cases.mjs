@@ -1854,6 +1854,10 @@ test('RMBG-3.0: validation accepts alternative and multi-licence helpers and ref
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: free })]), /alternative needs at least one licence with commercial "no"/);
   assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: free, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
 
+  // Rule 1d: the maintainer's "shown and accepted before use" does not hang on a data field: every non-commercial licence of an alternative needs acceptance.
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: { ...cc, needsAcceptance: undefined } })]), /every non-commercial licence of an alternative needs needsAcceptance/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': { ...flux, needsAcceptance: undefined } }, files: altFiles })]), /every non-commercial licence of an alternative needs needsAcceptance/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: { ...free, needsAcceptance: undefined }, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '', 'a free licence beside them needs none');
   // Rule 1c: scoped licences is allowed only on a helper with alternative.
   assert.match(errors([fixtureBg({ id: 'image.helper.noalt', licence: free, licences: { 'vae/flux2-vae.safetensors': { ...free, name: 'MIT' } }, files: altFiles })]), /licences is only allowed on a helper with alternative/);
   assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
