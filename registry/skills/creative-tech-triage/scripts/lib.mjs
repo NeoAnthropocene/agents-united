@@ -362,8 +362,8 @@ const HELPER_LANES = {
   'depth-estimation': ['comfyui'],
 };
 const WORKFLOW_TASKS = ['background-removal', 'depth-estimation'];
-// ComfyUI tasks that allow personal-only alternatives with licence acceptance. Add depth estimation here for MoGe 2 and 3.
-export const ALTERNATIVE_TASKS = ['background-removal'];
+// ComfyUI tasks that allow personal-only alternatives with licence acceptance, in the order their lines are printed.
+export const ALTERNATIVE_TASKS = ['background-removal', 'depth-estimation'];
 
 export function alternativeTask(helper) {
   return helper.lane === 'comfyui' && ALTERNATIVE_TASKS.includes(helper.task);
@@ -378,7 +378,10 @@ function validateOneHelperLicence(helper, l, where, bad) {
   if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
   if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
   if (l.needsAcceptance !== undefined) {
-    if (!alternativeTask(helper)) bad(`${where}: needsAcceptance is enforced only for ComfyUI ${ALTERNATIVE_TASKS.join(' and ')} helpers`);
+    // Only the background-removal line and the personal-only alternative lines read the acceptance record.
+    if (!alternativeTask(helper) || (helper.task !== 'background-removal' && helper.alternative === undefined)) {
+      bad(`${where}: needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives`);
+    }
     if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
     if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);
@@ -1320,9 +1323,10 @@ export function fitComfyHelpers(helpers, sheet, task, { prompt = false, alternat
   const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
   const fitting = [];
   for (const helper of helpers) {
+    // A pick names one helper per source. Alternatives are fitted per helper: each has its own line, acceptance and floor.
     if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task
       || Boolean(helper.promptNote) !== prompt || Boolean(helper.alternative) !== alternative
-      || fitting.some(h => h.source === helper.source)) continue;
+      || (!alternative && fitting.some(h => h.source === helper.source))) continue;
     const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
     if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
     if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;
