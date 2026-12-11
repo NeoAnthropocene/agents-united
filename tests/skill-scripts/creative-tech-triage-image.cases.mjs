@@ -1233,8 +1233,8 @@ test('BiRefNet: the helper licence, id and workflow objects are validated', () =
 test('BiRefNet: the shipped stack lists the five candidates, in order, pinned to the owners\' listings', () => {
   const stack = readJson(IMAGE);
   assert.deepEqual(lib.validateStack(stack), []);
-  // The prompt-driven WeVisOne-VL helpers are background-removal helpers too, but not picks of the plain task; they have cases of their own.
-  const bg = stack.helpers.filter(h => h.task === 'background-removal' && !h.promptNote);
+  // The prompt-driven WeVisOne-VL and alternative helpers (RMBG-3.0) are background-removal helpers too, but not picks of the plain task; they have cases of their own.
+  const bg = stack.helpers.filter(h => h.task === 'background-removal' && !h.promptNote && !h.alternative);
   assert.equal(bg[0].label, 'BiRefNet');
   assert.equal(bg[0].lane, undefined, 'the laneless BiRefNet stays first and unchanged');
   assert.equal(bg[0].source, 'ZhengPeng7/BiRefNet');
@@ -1268,7 +1268,7 @@ test('BiRefNet: the shipped stack lists the five candidates, in order, pinned to
   assert.deepEqual([v1.licence.name, v1.licence.commercial, v1.licence.needsAcceptance], ['MIT', 'yes', undefined], 'v1 is MIT and needs no acceptance');
   assert.deepEqual([v1.workflow.revision, v1.workflow.templates, v1.workflow.sha256, v1.workflow.source],
     ['eabca39e45ea28b45ebba760e0d39aad3433acfb', ['templates/utility_birefnet_remove_background.json'], '6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140', 'https://docs.comfy.org/tutorials/utility/remove-background-birefnet']);
-  assert.equal(stack.helpers.filter(h => h.licence?.needsAcceptance).length, 4, 'only the four v2 helpers need an acceptance');
+  assert.equal(stack.helpers.filter(h => h.licence?.needsAcceptance && !h.alternative).length, 4, 'only the four v2 helpers among main helpers need an acceptance');
   assert.ok(bg[0].licence === undefined, 'the laneless pick never needs an acceptance');
   for (const h of stack.helpers.filter(h => h.files.some(f => /\.(bin|pt|pth|ckpt|pkl|pickle)$/.test(f.path)))) assert.fail(`${h.label} pins a pickle file`);
 });
@@ -1788,4 +1788,368 @@ test('WeVisOne: the tested pins hold the two files, and the template is on the s
   assert.equal(commitRows.length, 1, 'one row for the shared template commit');
   assert.ok(commitRows[0].checked.evidence.join().includes(birHelper(stack, WV_2B).workflow.sha256));
   assert.ok(commitRows[0].checked.evidence.join().includes('6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140'), 'the BiRefNet v1 evidence is kept');
+});
+
+// ------------------------------------------------------------------------------------------------ RMBG-3.0, a personal-only ComfyUI background-removal alternative (Plan 053)
+
+const RMBG3 = 'image.helper.rmbg-3-int8';
+const RMBG3_LABEL = 'RMBG-3.0 INT8 ConvRot (personal-only alternative, never the default pick)';
+const RMBG3_REV = '63880aa074782b09e7ae17184960dfd6de70ab85';
+const RMBG3_CC = 'CC BY-NC 4.0';
+const RMBG3_CC_URL = 'https://creativecommons.org/licenses/by-nc/4.0/';
+const RMBG3_FLUX = 'FLUX Non-Commercial License v2.1';
+const RMBG3_FLUX_URL = 'https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL';
+const RMBG3_TEMPLATE_COMMIT = 'eabca39e45ea28b45ebba760e0d39aad3433acfb';
+const RMBG3_TEMPLATE_SHA = '3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974';
+const RMBG3_PREFIX = 'Personal-only alternative for background removal: ';
+const rmbg3Line = out => out.split('\n').find(l => l.startsWith(RMBG3_PREFIX)) ?? '';
+const withoutRmbg3 = stack => { stack.helpers = stack.helpers.filter(h => h.id !== RMBG3); return stack; };
+
+function rmbg3Project(dir, { use, topUse, accepted, omitImage = false } = {}, name = 'rmbg3-proj') {
+  writeJson(dir, `${name}/media/project.json`, {
+    triage: {
+      ...(topUse === undefined ? {} : { use: topUse }),
+      ...(omitImage ? {} : {
+        image: {
+          pick: 'A',
+          answeredBy: 'user',
+          ...(use === undefined ? {} : { use }),
+          ...(accepted === undefined ? {} : { licenceAccepted: accepted }),
+        },
+      }),
+    },
+  });
+  return name;
+}
+
+test('RMBG-3.0: validation accepts alternative and multi-licence helpers and refuses invalid shapes', () => {
+  const errors = helpers => { const s = readJson(IMAGE); s.helpers = helpers; return lib.validateStack(s).join(); };
+  const cc = { name: RMBG3_CC, url: RMBG3_CC_URL, commercial: 'no', condition: 'c', forbids: 'commercial use', needsAcceptance: true };
+  const flux = { name: RMBG3_FLUX, url: RMBG3_FLUX_URL, commercial: 'no', condition: 'c2', forbids: 'commercial or production use', needsAcceptance: true };
+  const alt = 'Personal-only alternative for background removal: fixture, never the default pick';
+  const vaeFile = { path: 'vae/flux2-vae.safetensors', bytes: 336211292, sha256: 'c'.repeat(64) };
+  const altFiles = [...fixtureBg().files, vaeFile];
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: '', licence: cc })]), /alternative must be a non-empty text/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: 5, licence: cc })]), /alternative must be a non-empty text/);
+  assert.match(errors([{ ...fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc }), task: 'upscaling' }]), /alternative is only for ComfyUI background-removal helpers/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined })]), /alternative is only for ComfyUI background-removal helpers/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, promptNote: 'x', licence: { ...cc, needsAcceptance: undefined, forbids: undefined } })]), /cannot have both promptNote and alternative/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt })]), /alternative needs a licence object/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, minComfyui: undefined, minComfyuiReason: undefined })]), /alternative needs an explicit minComfyui/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: {} })]), /licences must be a non-empty object/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', licences: { 'vae/x.safetensors': flux } })]), /licences requires a primary licence object/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/x.safetensors': { ...flux, forbids: undefined } } })]), /needs a forbids text/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/x.safetensors': { ...flux, commercial: 'maybe' } } })]), /commercial must be yes, no, conditional or unclear/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/x.safetensors': cc } })]), /duplicate licence name/);
+  const free = { name: 'Apache-2.0', url: 'https://spdx.org/licenses/Apache-2.0.html', commercial: 'yes', condition: 'c' };
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', promptNote: 'x', licence: free, licences: { 'vae/x.safetensors': flux } })]), /promptNote needs a licence that asks for no acceptance/);
+
+  // Rule 1a: a ComfyUI background-removal helper with a non-commercial licence must carry alternative.
+  assert.match(errors([fixtureBg({ id: 'image.helper.nc', licence: cc })]), /non-commercial licence must carry alternative/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.nc', promptNote: 'x', licence: { ...cc, needsAcceptance: undefined, forbids: undefined } })]), /non-commercial licence must carry alternative/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.nc', alternative: alt, licence: cc })]), '');
+
+  // Rule 1b: a helper with alternative must have at least one licence with commercial "no".
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: free })]), /alternative needs at least one licence with commercial "no"/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: free, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
+
+  // Rule 1d: the maintainer's "shown and accepted before use" does not hang on a data field: every non-commercial licence of an alternative needs acceptance.
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: { ...cc, needsAcceptance: undefined } })]), /every non-commercial licence of an alternative needs needsAcceptance/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': { ...flux, needsAcceptance: undefined } }, files: altFiles })]), /every non-commercial licence of an alternative needs needsAcceptance/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: { ...free, needsAcceptance: undefined }, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '', 'a free licence beside them needs none');
+  // Rule 1c: scoped licences is allowed only on a helper with alternative.
+  assert.match(errors([fixtureBg({ id: 'image.helper.noalt', licence: free, licences: { 'vae/flux2-vae.safetensors': { ...free, name: 'MIT' } }, files: altFiles })]), /licences is only allowed on a helper with alternative/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
+
+  // Rule 2: each scope key in licences must equal the path of one of the helper's pinned files.
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/other.safetensors': flux }, files: altFiles })]), /licence scope vae\/other\.safetensors must match a pinned file path/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
+});
+
+test('RMBG-3.0: the shipped stack pins the three INT8 ConvRot files, two licences and template, with no BF16 or pickle files', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  const h = birHelper(stack, RMBG3);
+  assert.ok(h, 'rmbg-3-int8 helper is present');
+  assert.deepEqual([h.task, h.lane, h.status, h.source, h.revision, h.minComfyui, h.readOn],
+    ['background-removal', 'comfyui', 'candidate', 'briaai/RMBG-3.0-Comfy', RMBG3_REV, '>=0.46.0', '2026-12-11']);
+  assert.equal(h.label, RMBG3_LABEL);
+  assert.match(h.alternative, /alternative/i);
+  assert.match(h.alternative, /never the default pick/i);
+  assert.match(h.minComfyuiReason, /0\.46\.0/);
+  assert.match(h.minComfyuiReason, /https:\/\/docs\.comfy\.org\/tutorials\/utility\/rmbg-3-0/);
+  assert.deepEqual(h.files, [
+    { path: 'diffusion_models/rmbg3_int8_convrot.safetensors', bytes: 8408562474, sha256: 'bc29b9a87ed378596c5ca5bc0c5bdfaa8aabc8415d33f3c767f9a3cbd9fd566d' },
+    { path: 'text_encoders/qwen3vl_4b_int8_convrot.safetensors', bytes: 4858559240, sha256: '32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c' },
+    { path: 'vae/flux2-vae.safetensors', bytes: 336211292, sha256: '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3' },
+  ]);
+  assert.equal(lib.packageBytes(h), 13603333006);
+  assert.equal(Math.round(lib.memoryNeedGiB(h) * 100) / 100, 16.84);
+  for (const helper of stack.helpers.filter(x => x.source === 'briaai/RMBG-3.0-Comfy')) {
+    for (const f of helper.files) assert.doesNotMatch(f.path, /bf16/i, 'the BF16 files are not pinned');
+  }
+  const licences = lib.helperLicences(h);
+  assert.equal(licences.length, 2);
+  const [cc, flux] = licences;
+  assert.deepEqual([cc.licence.name, cc.licence.url, cc.licence.commercial, cc.licence.needsAcceptance], [RMBG3_CC, RMBG3_CC_URL, 'no', true]);
+  assert.match(cc.licence.forbids, /commercial use without a separate agreement with Bria/);
+  assert.match(cc.licence.condition, /cc-by-nc-4\.0/);
+  assert.deepEqual([flux.scope, flux.licence.name, flux.licence.url, flux.licence.commercial, flux.licence.needsAcceptance],
+    ['vae/flux2-vae.safetensors', RMBG3_FLUX, RMBG3_FLUX_URL, 'no', true]);
+  assert.ok(flux.licence.condition.startsWith('The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1.'));
+  assert.match(flux.licence.condition, /not a shown identity[^\n]*336,211,292[^\n]*hides that file's hash/);
+  assert.match(flux.licence.condition, /see the pinned text for the exact conditions\); revocable\.$/);
+  for (const word of ['commercial or production purposes', 'military', 'surveillance', 'biometric', 'unlawful']) {
+    assert.ok(flux.licence.forbids.includes(word), `FLUX forbids includes ${word}`);
+  }
+  assert.deepEqual([h.workflow.repo, h.workflow.revision, h.workflow.templates, h.workflow.sha256, h.workflow.licence, h.workflow.customNodes, h.workflow.source, h.workflow.readOn],
+    ['Comfy-Org/workflow_templates', RMBG3_TEMPLATE_COMMIT, ['templates/utility_rmbg3_remove_background.json'], RMBG3_TEMPLATE_SHA, 'MIT', [], 'https://docs.comfy.org/tutorials/utility/rmbg-3-0', '2026-12-11']);
+});
+
+test('RMBG-3.0: lookup output after dropping RMBG-3.0 line(s) is byte-identical to output without RMBG-3.0 on every sheet fixture at 0.48.0, 0.47.0, and absent (with and without install)', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const without = writeJson(dir, 'image-no-rmbg3.json', withoutRmbg3(readJson(IMAGE)));
+  const sheetsDir = path.join(path.dirname(sheetPath('nvidia-24')));
+  const sheetFiles = fs.readdirSync(sheetsDir).filter(f => f.endsWith('.json')).sort();
+  assert.ok(sheetFiles.length >= 6, 'reads every sheet fixture');
+  const dropRmbg3 = out => out.split('\n').filter(l => !l.startsWith(RMBG3_PREFIX)).join('\n');
+  const birAccepted = [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' }));
+  const bothAccepted = [
+    { entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' },
+    { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' },
+  ];
+  fs.mkdirSync(path.join(dir, 'rmbg3-id-norecord'));
+  const personalBirProj = rmbg3Project(dir, { use: 'personal', accepted: birAccepted }, 'rmbg3-id-personal-bir');
+  const personalAllProj = rmbg3Project(dir, { use: 'personal', accepted: [...birAccepted, ...bothAccepted] }, 'rmbg3-id-personal');
+  const companyProj = rmbg3Project(dir, { use: 'company', accepted: [...birAccepted, ...bothAccepted] }, 'rmbg3-id-company');
+  const comfyStates = [
+    ['0.48.0', { status: 'found', via: 'folder', version: '0.48.0' }, []],
+    ['0.47.0', { status: 'found', via: 'folder', version: '0.47.0' }, []],
+    ['absent', { status: 'not found', via: null, version: null }, []],
+    ['absent-install', { status: 'not found', via: null, version: null }, ['--allow-comfyui-install']],
+  ];
+  const projectStates = [
+    ['no-project', []],
+    ['no-record', ['--project', 'rmbg3-id-norecord']],
+    ['personal-bir-v2', ['--project', personalBirProj]],
+    ['personal-all', ['--project', personalAllProj]],
+    ['company', ['--project', companyProj]],
+  ];
+  const stack = readJson(IMAGE);
+  for (const file of sheetFiles) {
+    const baseSheet = readJson(path.join(sheetsDir, file));
+    for (const [label, comfy, comfyArgs] of comfyStates) {
+      const sheet = structuredClone(baseSheet);
+      sheet.comfyui = comfy;
+      assert.equal(lib.fitComfyHelpers(stack.helpers, sheet, 'background-removal').some(h => h.id === RMBG3), false, `${file} ${label}: fitComfyHelpers main excludes RMBG-3.0`);
+      const writtenSheet = writeJson(dir, `cmp-${file}-${label}`, sheet);
+      for (const [projName, projArgs] of projectStates) {
+        const extra = [...comfyArgs, ...projArgs];
+        const withOut = await birLookup(deps, writtenSheet, extra);
+        const withoutOut = await birLookup(deps, writtenSheet, extra, without);
+        assert.equal(dropRmbg3(withOut), withoutOut, `${file} ${label} ${projName}: full lookup byte-identical after dropping RMBG-3.0`);
+      }
+    }
+  }
+  // Even when RMBG-3.0 is the only ComfyUI background-removal helper in a stack, the plain BiRefNet pick stays.
+  const onlyRmbg3 = stack.helpers.filter(h => h.id === RMBG3 || (!h.lane && h.task === 'background-removal'));
+  const sheet24 = readJson(sheetPath('nvidia-24'));
+  sheet24.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+  const picks = triage.renderHelperPicks(onlyRmbg3, sheet24, false, stack.runtimes, { use: 'personal', licenceAccepted: bothAccepted });
+  assert.equal(picks[0], LAMEBG);
+  assert.ok(picks[1].startsWith(RMBG3_PREFIX), picks[1]);
+});
+
+test('RMBG-3.0: heuristic fit (~16.84 GiB) and ComfyUI floor (>=0.46.0) control when the alternative line appears', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const proj = rmbg3Project(dir, { use: 'personal' }, 'fit-personal');
+  for (const version of ['0.48.0', '0.46.0']) {
+    const out = await birLookup(deps, birSheet(dir, `rmbg3-${version}`, { fixture: 'nvidia-24', comfy: { status: 'found', via: 'folder', version } }), ['--project', proj]);
+    assert.ok(rmbg3Line(out).startsWith(RMBG3_PREFIX), `${version}: offered`);
+  }
+  for (const [name, comfy] of [['045', { status: 'found', via: 'folder', version: '0.45.0' }], ['null', { status: 'found', via: 'desktop app', version: null }], ['absent', { status: 'not found', via: null, version: null }]]) {
+    const out = await birLookup(deps, birSheet(dir, `rmbg3-no-${name}`, { fixture: 'nvidia-24', comfy }), ['--project', proj]);
+    assert.equal(rmbg3Line(out), '', name);
+    assert.doesNotMatch(out, /RMBG-3\.0/, name);
+  }
+  const absent = birSheet(dir, 'rmbg3-install', { fixture: 'nvidia-24', comfy: { status: 'not found', via: null, version: null } });
+  const offered = await birLookup(deps, absent, ['--allow-comfyui-install', '--project', proj]);
+  assert.ok(rmbg3Line(offered).startsWith(RMBG3_PREFIX), 'offered with install step');
+  assert.equal(offered.split('Install the current ComfyUI release from Comfy-Org/ComfyUI').length - 1, 1, 'install step printed once');
+  for (const fixture of ['nvidia-12', 'nvidia-8', 'apple-silicon-16', 'cpu-only-16']) {
+    const out = await birLookup(deps, birSheet(dir, `rmbg3-small-${fixture}`, { fixture }), ['--project', proj]);
+    assert.equal(rmbg3Line(out), '', fixture);
+  }
+  const sixteen = birSheet(dir, 'rmbg3-16gb', { fixture: 'nvidia-24', vramGiB: 16 });
+  assert.equal(rmbg3Line(await birLookup(deps, sixteen, ['--project', proj])), '', '16 GB does not meet 16.84 GiB heuristic');
+  const twenty = birSheet(dir, 'rmbg3-20gb', { fixture: 'nvidia-24', vramGiB: 20 });
+  assert.ok(rmbg3Line(await birLookup(deps, twenty, ['--project', proj])).startsWith(RMBG3_PREFIX), '20 GB meets 16.84 GiB heuristic');
+  const tightDisk = readJson(sheetPath('nvidia-24'));
+  tightDisk.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+  tightDisk.freeDiskGiB = 15;
+  assert.equal(rmbg3Line(await birLookup(deps, writeJson(dir, 'rmbg3-disk.json', tightDisk), ['--project', proj])), '', 'disk < 1.2 * bytes does not fit');
+
+  // Pin the exact set of shipped test machine sheets where RMBG-3.0 appears at ComfyUI 0.48.0 in a personal project with both licences accepted.
+  const acceptedProj = rmbg3Project(dir, {
+    use: 'personal',
+    accepted: [{ entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' }, { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' }],
+  }, 'fit-accepted');
+  const sheetsDir = path.dirname(sheetPath('nvidia-24'));
+  const shownOn = [];
+  for (const file of fs.readdirSync(sheetsDir).filter(f => f.endsWith('.json')).sort()) {
+    const name = file.slice(0, -5);
+    const out = await birLookup(deps, birSheet(dir, `fit-all-${name}`, { fixture: name }), ['--project', acceptedProj]);
+    if (rmbg3Line(out)) shownOn.push(name);
+  }
+  assert.deepEqual(shownOn, ['apple-silicon-32', 'apple-silicon-64', 'nvidia-24']);
+});
+
+test('RMBG-3.0: personal project requires both licences accepted before ready, showing both links first', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'rmbg3-acc', { fixture: 'nvidia-24' });
+  const accCc = { entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' };
+  const accFlux = { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' };
+  const before = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal' }, 'acc-none')]));
+  assert.equal(
+    before,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), which forbids commercial use without a separate agreement with Bria; and FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), which forbids commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX; record one acceptance per licence (entry ${RMBG3}) only on the user's own yes, and a timeout or no answer records nothing. See the helper card for use.`,
+  );
+  assert.ok(before.indexOf(RMBG3_CC_URL) < before.indexOf('commercial use without a separate agreement with Bria'));
+  assert.ok(before.indexOf(RMBG3_FLUX_URL) < before.indexOf('commercial or production purposes'));
+  assert.doesNotMatch(before, STEP_ID);
+
+  const onlyCc = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accCc] }, 'acc-cc')]));
+  assert.match(onlyCc, /is not ready to use until the user has accepted its FLUX Non-Commercial License v2\.1/);
+  assert.ok(onlyCc.includes(`Already accepted: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11.`));
+
+  const onlyFlux = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accFlux] }, 'acc-flux')]));
+  assert.match(onlyFlux, /is not ready to use until the user has accepted its CC BY-NC 4\.0/);
+  assert.ok(onlyFlux.includes(`Already accepted: FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11.`));
+
+  for (const [name, list] of [
+    ['wrong-id', [{ ...accCc, entry: 'image.helper.other' }, accFlux]],
+    ['bad-date', [accCc, { ...accFlux, on: '2026-02-30' }]],
+  ]) {
+    const partial = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: list }, `acc-${name}`)]));
+    assert.match(partial, /is not ready to use/, name);
+  }
+
+  const after = rmbg3Line(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [accCc, accFlux] }, 'acc-both')]));
+  assert.equal(
+    after,
+    `${RMBG3_PREFIX}${RMBG3_LABEL} with ComfyUI (fit heuristic, unverified). Licences: CC BY-NC 4.0 (${RMBG3_CC_URL}), accepted 2026-12-11; FLUX Non-Commercial License v2.1 (${RMBG3_FLUX_URL}), accepted 2026-12-11. See the helper card for use.`,
+  );
+  assert.doesNotMatch(after, /is not ready to use/);
+});
+
+test('RMBG-3.0: company-use refusal blocks non-commercial helpers on company projects and withholds them when use is missing, without affecting BiRefNet v2 or WeVisOne-VL', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'rmbg3-use', { fixture: 'nvidia-24' });
+  const birAccepted = [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' }));
+  const allAccepted = [...birAccepted, { entry: RMBG3, licence: RMBG3_CC, on: '2026-12-11' }, { entry: RMBG3, licence: RMBG3_FLUX, on: '2026-12-11' }];
+
+  const companyOut = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'company', accepted: birAccepted }, 'use-co')]);
+  const companyLine = rmbg3Line(companyOut);
+  assert.equal(
+    companyLine,
+    `${RMBG3_PREFIX}The licences CC BY-NC 4.0 and FLUX Non-Commercial License v2.1 of ${RMBG3_LABEL} do not allow company use, so it is not offered for company projects.`,
+  );
+  assert.doesNotMatch(companyLine, /is not ready to use|https:\/\//, 'company project is refused before licences are shown');
+  assert.ok(lineOf(companyOut, 'Background removal').startsWith(BIR_READY), 'BiRefNet v2 unaffected by company refusal');
+  assert.equal(wvLine(companyOut), WV_BOTH_LINE, 'WeVisOne-VL unaffected by company refusal');
+
+  const companyAcceptedOut = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'company', accepted: allAccepted }, 'use-co-acc')]);
+  assert.equal(rmbg3Line(companyAcceptedOut), companyLine, 'accepted licences do not bypass company refusal');
+
+  const staleOut = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', topUse: 'company', accepted: allAccepted }, 'use-stale')]);
+  assert.equal(rmbg3Line(staleOut), companyLine, 'top-level triage.use=company overrides stale per-modality personal answer');
+
+  const topOnlyCo = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { topUse: 'company', omitImage: true }, 'use-top-co')]);
+  assert.equal(rmbg3Line(topOnlyCo), companyLine, 'top-level triage.use=company refuses even without triage.image');
+
+  const topCoMalformed = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'trial', topUse: 'company', accepted: allAccepted }, 'use-top-co-bad')]);
+  assert.equal(rmbg3Line(topCoMalformed), companyLine, 'top-level triage.use=company wins even with malformed per-modality use');
+
+  const topOnlyPersonal = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { topUse: 'personal', omitImage: true }, 'use-top-pe')]);
+  assert.match(rmbg3Line(topOnlyPersonal), /is not ready to use/, 'top-level triage.use=personal offers RMBG-3.0');
+
+  fs.mkdirSync(path.join(dir, 'empty-proj'));
+  fs.mkdirSync(path.join(dir, 'bad-json', 'media'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'bad-json', 'media', 'project.json'), '{not valid json', 'utf8');
+  const noProjBg = lineOf(await birLookup(deps, sheet, []), 'Background removal');
+  for (const [name, extra] of [
+    ['no-project', []],
+    ['empty-folder', ['--project', 'empty-proj']],
+    ['bad-json', ['--project', 'bad-json']],
+    ['missing-use', ['--project', rmbg3Project(dir, {}, 'use-missing')]],
+    ['invalid-use', ['--project', rmbg3Project(dir, { use: 'trial' }, 'use-invalid')]],
+  ]) {
+    const out = await birLookup(deps, sheet, extra);
+    assert.equal(rmbg3Line(out), '', `${name}: missing, malformed or invalid use does not offer RMBG-3.0`);
+    assert.equal(lineOf(out, 'Background removal'), noProjBg, `${name}: BiRefNet line unchanged`);
+  }
+
+  const stack = readJson(IMAGE);
+  const rmbg3 = birHelper(stack, RMBG3);
+  const v2 = birHelper(stack, BIR_V2);
+  const wv = birHelper(stack, WV_2B);
+  assert.equal(lib.helperCompanyUseProblem(rmbg3, { use: 'company' }, null)?.kind, 'company');
+  assert.equal(lib.helperCompanyUseProblem(rmbg3, { use: 'trial' }, { use: 'company' })?.kind, 'company');
+  assert.equal(lib.helperCompanyUseProblem(rmbg3, { use: 'personal' }, null), null);
+  assert.equal(lib.helperCompanyUseProblem(rmbg3, {}, null)?.kind, 'missing');
+  assert.equal(lib.helperCompanyUseProblem(v2, { use: 'company' }, null), null);
+  assert.equal(lib.helperCompanyUseProblem(wv, { use: 'company' }, null), null);
+});
+
+test('RMBG-3.0: generated image page, helper card, asking.md and tested-pins.json match the stack', () => {
+  const stack = readJson(IMAGE);
+  const page = triage.renderStackPage(stack);
+  const bullet = page.split('\n').find(l => l.startsWith(`- **${RMBG3_LABEL}**`));
+  assert.ok(bullet, 'image.md bullet for RMBG-3.0');
+  assert.ok(bullet.includes('ComfyUI lane. Floor: ComfyUI version 0.46.0 or newer.'));
+  assert.ok(bullet.includes('Licence: CC BY-NC 4.0, commercial use no.'));
+  assert.ok(bullet.includes(`Licence of \`vae/flux2-vae.safetensors\`: ${RMBG3_FLUX}, commercial use no.`));
+  assert.ok(bullet.includes(RMBG3_CC_URL) && bullet.includes(RMBG3_FLUX_URL));
+  assert.equal(bullet.split(`Needs the user's recorded acceptance (id \`${RMBG3}\`) before it is used.`).length - 1, 2);
+  assert.ok(bullet.includes(`https://github.com/Comfy-Org/workflow_templates/blob/${RMBG3_TEMPLATE_COMMIT}/templates/utility_rmbg3_remove_background.json`));
+  for (const f of birHelper(stack, RMBG3).files) {
+    assert.ok(bullet.includes(`\`${f.path}\` (${f.bytes} bytes, SHA-256 ${f.sha256})`), f.path);
+  }
+
+  const read = rel => fs.readFileSync(path.join(path.dirname(IMAGE), '..', rel), 'utf8').replace(/\r\n/g, '\n');
+  const helpers = read('helpers.md');
+  assert.match(helpers, /RMBG-2\.0 is never used\./);
+  assert.match(helpers, /### ComfyUI lane \(RMBG-3\.0, an alternative for personal projects\)/);
+  for (const text of [
+    'soft alpha matte', 'good on hair and fine edges', 'unverified here', 'never the default pick', 'company projects are refused',
+    RMBG3_CC, RMBG3_CC_URL, RMBG3_FLUX, RMBG3_FLUX_URL, RMBG3_REV,
+    'diffusion_models/rmbg3_int8_convrot.safetensors', 'text_encoders/qwen3vl_4b_int8_convrot.safetensors', 'vae/flux2-vae.safetensors',
+    'BF16 files', 'INT8 ConvRot comes first', '0.46.0', 'TextGenerateV2', 'TextEncodeFibo2', 'ComfySwitchNode',
+    'utility_rmbg3_remove_background.json', RMBG3_TEMPLATE_SHA, 'BriaRemoveImageBackground', '16.84 GiB',
+    'apple-silicon-32', 'apple-silicon-64', 'nvidia-24', '20 GB card', 'Nothing has run',
+  ]) {
+    assert.ok(helpers.includes(text), `helpers.md: ${text}`);
+  }
+
+  const asking = read('asking.md');
+  assert.match(asking, /non-commercial licence is offered for personal projects only[^\n]*use answer \(`use`, recorded in the triage\) decides it, and a company project is refused before any licence is shown\. A helper with several licences[^\n]*one acceptance per licence \(`licenceAccepted`, `entry` set to the helper's id\) in `triage\.image`/);
+
+  const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
+  const h = birHelper(stack, RMBG3);
+  for (const f of h.files) {
+    const rows = pins.filter(p => p.kind === 'hf-file' && p.name === 'briaai/RMBG-3.0-Comfy' && p.pin.revision === h.revision && p.pin.path === f.path);
+    assert.equal(rows.length, 1, f.path);
+    assert.deepEqual([rows[0].pin.bytes, rows[0].pin.sha256, rows[0].status], [f.bytes, f.sha256, 'candidate'], f.path);
+    assert.ok(rows[0].usedBy.some(u => u.path.endsWith('references/stacks/image.json')), f.path);
+  }
+  const commitRows = pins.filter(p => p.kind === 'git-commit' && p.pin.commit === RMBG3_TEMPLATE_COMMIT);
+  assert.equal(commitRows.length, 1, 'still one row for shared eabca39e commit');
+  assert.ok(commitRows[0].checked.evidence.join().includes(RMBG3_TEMPLATE_SHA));
+  assert.ok(commitRows[0].checked.evidence.join().includes('6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140'));
+  assert.ok(commitRows[0].checked.evidence.join().includes('78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6'));
 });

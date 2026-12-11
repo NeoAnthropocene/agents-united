@@ -76,6 +76,33 @@ One machine with a 16 GB NVIDIA card shared with other programs (about 3.1 to 3.
 
 Not run: the large-photo and camouflage files, the 4B file, typing into the query box by keyboard (a value was set on it by script), another card, Linux, and a clean ComfyUI install.
 
+### ComfyUI lane (RMBG-3.0, an alternative for personal projects)
+
+BiRefNet stays the pick for plain background removal, and RMBG-3.0 is never the default pick. RMBG-3.0 INT8 ConvRot is a non-commercial alternative in the ComfyUI lane for personal projects only (company projects are refused). The maker claims it produces a soft alpha matte and is good on hair and fine edges (unverified here). The lookup prints it on a separate line after BiRefNet (and WeVisOne-VL, when present) only when the project record sets `use: "personal"`, the image fit heuristic passes (about 16.84 GiB needed), and the found ComfyUI is version 0.46.0 or newer (or ComfyUI is absent and its install step is offered); when `use` is `"company"` on a qualifying machine, the line states the refusal in one sentence before showing any licence links. When the `use` answer is missing, RMBG-3.0 is not offered.
+
+**Files and folders.** Three INT8 ConvRot safetensors files are pinned from `briaai/RMBG-3.0-Comfy` at revision `63880aa074782b09e7ae17184960dfd6de70ab85` (ungated, current main on 2026-12-11, safetensors only, no pickle file; total 13,603,333,006 bytes). Place them under `ComfyUI/models/` in their listed subfolders and pick those local files in the loaders:
+
+| Role | Pinned path | ComfyUI folder | Bytes |
+|---|---|---|---:|
+| Diffusion model | `diffusion_models/rmbg3_int8_convrot.safetensors` | `ComfyUI/models/diffusion_models/` | 8408562474 |
+| Text encoder | `text_encoders/qwen3vl_4b_int8_convrot.safetensors` | `ComfyUI/models/text_encoders/` | 4858559240 |
+| VAE | `vae/flux2-vae.safetensors` | `ComfyUI/models/vae/` | 336211292 |
+
+The BF16 files in the same repository (`diffusion_models/rmbg3_bf16.safetensors`, 16,452,934,194 bytes; `text_encoders/qwen3vl_4b_bf16.safetensors`, 8,875,719,384 bytes) are not pinned and not offered: INT8 ConvRot comes first, and the BF16 files are larger. Each pinned file's full SHA-256 is on its bullet in the [image stack](stacks/image.md#image-helpers) and in the tested pins.
+
+**Licences and acceptance.** RMBG-3.0 carries two non-commercial licences, both needing acceptance before it is named as ready, and company projects are refused:
+
+- **Model weights:** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (`commercial: "no"`, Hub card tag `license:cc-by-nc-4.0` at the pinned revision; Bria's original `briaai/RMBG-3.0` repository is gated and holds the full CC BY-NC 4.0 LICENSE). Forbids commercial use without a separate agreement with Bria. The Hub tag covers the repository as tagged, so the text encoder file (`text_encoders/qwen3vl_4b_int8_convrot.safetensors`) is treated under CC BY-NC 4.0 too; its base model, `Qwen/Qwen3-VL-4B-Instruct`, is tagged `license:apache-2.0` on the owner's listing (read 2026-12-11), which does not lift the repository's non-commercial terms.
+- **VAE (`vae/flux2-vae.safetensors`):** [FLUX Non-Commercial License v2.1](https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL) (`commercial: "no"`). The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1. This is a ruling and not a shown identity: the listing of `briaai/RMBG-3.0-Comfy` shows the same byte count (336,211,292) as BFL's gated FLUX.2-dev VAE, but the gated listing hides that file's hash. In short: non-commercial and non-production use only; it forbids commercial or production purposes, military purposes, surveillance, biometric processing and unlawful content; outputs may be used for any purpose except as the licence prohibits, and users may not use outputs to train a model that competes with FLUX; the licence asks for content filtering or a review of outputs, and an AI disclosure where the law requires one (see the pinned text for the exact conditions); revocable.
+
+For a personal project, show the user both licences in short, link first, before use, then record one `licenceAccepted: [{ entry, licence, on }]` record per licence under `triage.image` of `media/project.json` with `entry` set to `image.helper.rmbg-3-int8` and `licence` set to `CC BY-NC 4.0` and `FLUX Non-Commercial License v2.1` respectively, only on the user's own yes (a timeout or no answer records nothing). The helper is ready only when both licences are accepted.
+
+**Floor.** ComfyUI version `>=0.46.0`, from the ComfyUI docs page, which states the template needs ComfyUI 0.46.0. Core node check at tag `v0.46.0`: `TextGenerateV2` (`comfy_extras/nodes_textgen.py`), `TextEncodeFibo2` (`comfy_extras/nodes_fibo2.py`) and `ComfySwitchNode` (`comfy_extras/nodes_logic.py`) are all core nodes present at v0.46.0 (and also at v0.45.0), and no custom node is needed. [RMBG-3.0 docs](https://docs.comfy.org/tutorials/utility/rmbg-3-0)
+
+**Template.** Use ComfyUI's built-in template (`templates/utility_rmbg3_remove_background.json`), unchanged, from `Comfy-Org/workflow_templates` (MIT) at commit `eabca39e45ea28b45ebba760e0d39aad3433acfb` (79,966 bytes, git blob `27c6bbfd40565450003204bf17aa667df9f6fad4`, SHA-256 `3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974`, `customNodes: []`). Top-level nodes: `LoadImage`, `ImageCompare`, `MaskPreview`, `SaveImage`, `MarkdownNote`, and one subgraph ("Remove Background (RMBG 3.0)") holding `UNETLoader`, `CLIPLoader`, `VAELoader`, `TextEncodeFibo2`, `KSampler`, `VAEDecode`, `ImageToMask`, `InvertMask`, `GrowMask`, `ThresholdMask`, `JoinImageWithAlpha`, `AdjustBrightness`, `AdjustContrast`, `TextGenerateV2`, `PrimitiveStringMultiline`, `ComfySwitchNode`, `StringFormat`, and `PreviewAny`. The docs page also mentions the paid partner node `BriaRemoveImageBackground`, which the template does not use and the Skill never offers. Put the pinned files checked by SHA-256 into `ComfyUI/models/` and pick them in the loaders. [Template](https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/templates/utility_rmbg3_remove_background.json)
+
+**Fit and status.** Using the existing image fit heuristic (total bytes in GiB times 1.25 plus 1 GiB, and 1.2 times the bytes on disk), by the heuristic it needs about 16.84 GiB, so among the test machines it shows on `apple-silicon-32`, `apple-silicon-64`, and `nvidia-24`; a 20 GB card would pass the heuristic too. Nothing has run; every fit figure is a heuristic and the helper stays unverified until a pilot runs.
+
 ## Upscaling
 
 ### ComfyUI lane

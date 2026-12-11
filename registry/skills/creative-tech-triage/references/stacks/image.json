@@ -1379,6 +1379,66 @@
       ]
     },
     {
+      "task": "background-removal",
+      "id": "image.helper.rmbg-3-int8",
+      "label": "RMBG-3.0 INT8 ConvRot (personal-only alternative, never the default pick)",
+      "lane": "comfyui",
+      "minComfyui": ">=0.46.0",
+      "minComfyuiReason": "the ComfyUI docs page (https://docs.comfy.org/tutorials/utility/rmbg-3-0) states the template requires ComfyUI version 0.46.0 or newer",
+      "alternative": "Personal-only alternative for background removal: RMBG-3.0 INT8 ConvRot, never the default pick, untested",
+      "status": "candidate",
+      "source": "briaai/RMBG-3.0-Comfy",
+      "revision": "63880aa074782b09e7ae17184960dfd6de70ab85",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "commercial": "no",
+        "condition": "Hub card tag is cc-by-nc-4.0 at the pinned revision of briaai/RMBG-3.0-Comfy (ungated); the maker's gated briaai/RMBG-3.0 repository holds the full CC BY-NC 4.0 text. Personal projects only; company projects are refused.",
+        "forbids": "commercial use without a separate agreement with Bria",
+        "needsAcceptance": true
+      },
+      "licences": {
+        "vae/flux2-vae.safetensors": {
+          "name": "FLUX Non-Commercial License v2.1",
+          "url": "https://github.com/black-forest-labs/flux2/blob/b56ac61450f56ea7d32374c2fa54e77a262067f6/model_licenses/LICENSE-FLUX-NON-COMMERICAL",
+          "commercial": "no",
+          "condition": "The maintainer ruled on 2026-12-11 that this file is under the FLUX Non-Commercial License v2.1. This is a ruling and not a shown identity: the listing of briaai/RMBG-3.0-Comfy shows the same byte count (336,211,292) as BFL's gated FLUX.2-dev VAE, but the gated listing hides that file's hash. In short: non-commercial and non-production use only; outputs may be used for any purpose except as the licence prohibits; users may not use outputs to train a model that competes with FLUX; the licence asks for content filtering or a review of outputs, and an AI disclosure where the law requires one (see the pinned text for the exact conditions); revocable.",
+          "forbids": "commercial or production purposes, military purposes, surveillance, biometric processing, unlawful content, and using outputs to train a model that competes with FLUX",
+          "needsAcceptance": true
+        }
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_rmbg3_remove_background.json"
+        ],
+        "sha256": "3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/rmbg-3-0",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "diffusion_models/rmbg3_int8_convrot.safetensors",
+          "bytes": 8408562474,
+          "sha256": "bc29b9a87ed378596c5ca5bc0c5bdfaa8aabc8415d33f3c767f9a3cbd9fd566d"
+        },
+        {
+          "path": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+          "bytes": 4858559240,
+          "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c"
+        },
+        {
+          "path": "vae/flux2-vae.safetensors",
+          "bytes": 336211292,
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+        }
+      ]
+    },
+    {
       "task": "upscaling",
       "label": "Real-ESRGAN-ncnn-vulkan",
       "status": "held",
