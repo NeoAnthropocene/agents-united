@@ -14,6 +14,7 @@
  */
 import path from 'node:path';
 import { isLtxSdcpp, pickVideo } from './fit-video.mjs';
+import { pickImage } from './fit-image.mjs';
 import {
   deriveMachine, fitPackage, loadSheet, loadStack, packageBytes, parseArgv, round2, runMain, cleanLabel, GIB,
 } from './lib.mjs';
@@ -30,13 +31,16 @@ export function fitTable(sheet, stack) {
     id: entry.id,
     packages: entry.packages.map(pkg => {
       const runtime = runtimes.get(entry.runtime);
-      const fit = entry.runtime === 'comfyui' || isLtxSdcpp(entry) ? pickVideo(machine, runtime, entry, { packageId: pkg.id }) : fitPackage(machine, runtime, entry, pkg);
+      const comfyImage = stack.modality === 'image' && entry.runtime === 'comfyui';
+      const fit = comfyImage ? pickImage(machine, runtime, entry, { packageId: pkg.id })
+        : entry.runtime === 'comfyui' || isLtxSdcpp(entry) ? pickVideo(machine, runtime, entry, { packageId: pkg.id }) : fitPackage(machine, runtime, entry, pkg);
       return {
         id: pkg.id, precision: pkg.precision, bytes: packageBytes(pkg), sizeGiB: round2(packageBytes(pkg) / GIB),
         needGiB: Number.isFinite(fit.needGiB) ? round2(fit.needGiB) : null, device: fit.device ?? null,
         availableGiB: Number.isFinite(fit.availableGiB) ? round2(fit.availableGiB) : null,
         verdict: fit.verdict, reason: fit.reason,
-        ...(entry.runtime === 'comfyui' ? { heuristic: `Fit: ${entry.fitHeuristic.source}. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
+        ...(comfyImage ? { heuristic: `Fit: largest loading stage x 1.25 + 1 GiB, a heuristic. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
+        ...(!comfyImage && entry.runtime === 'comfyui' ? { heuristic: `Fit: ${entry.fitHeuristic.source}. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
         ...(isLtxSdcpp(entry) ? { heuristic: `Largest component and clip allowance, unverified. Sizes: ${entry.evidence.source}. Read ${entry.evidence.readOn}.` } : {}),
       };
     }),

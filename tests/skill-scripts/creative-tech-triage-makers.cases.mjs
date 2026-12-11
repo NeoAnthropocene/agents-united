@@ -9,6 +9,7 @@ import * as triage from '../../registry/skills/creative-tech-triage/scripts/tria
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { FITS, fitFor } from '../../registry/skills/creative-tech-triage/scripts/fit-registry.mjs';
 import { pickVideo } from '../../registry/skills/creative-tech-triage/scripts/fit-video.mjs';
+import { pickImage } from '../../registry/skills/creative-tech-triage/scripts/fit-image.mjs';
 import { makeDeps, ok, readJson, sheetPath, stackPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
 const DUO = 'sound.a.duo';
@@ -200,9 +201,9 @@ test('the shipped sound and image stack pages are current', async t => {
 
 // ------------------------------------------------------------------------------------------------ the fit registry
 
-test('the fit registry: sound and image use pickEntry, video pickVideo, an unregistered modality falls back to pickEntry', () => {
+test('the fit registry: sound uses pickEntry, image pickImage (pickEntry for every non-ComfyUI entry), video pickVideo, an unregistered modality falls back to pickEntry', () => {
   assert.equal(fitFor('sound'), lib.pickEntry);
-  assert.equal(fitFor('image'), lib.pickEntry);
+  assert.equal(fitFor('image'), pickImage);
   assert.equal(fitFor('unregistered'), lib.pickEntry);
   assert.equal(fitFor('toString'), lib.pickEntry);
   assert.equal(fitFor('video'), pickVideo);
