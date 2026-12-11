@@ -2740,12 +2740,12 @@ test('TripoSG runner casts the whole pipeline to float16 as the maker does, and 
   assert.ok(triposg.includes('pipe = TripoSGPipeline.from_pretrained(str(maker), use_safetensors=True, local_files_only=True).to("cuda", torch.float16)\n'));
   assert.doesNotMatch(triposg, /torch_dtype/);
   // the maker's pipeline fails on None.astype when the extraction failed; that exact error becomes a clear stop, any other is raised
-  const call = triposg.indexOf('    result = pipe(');
-  const handler = triposg.indexOf('except AttributeError as error:\n');
-  assert.ok(triposg.indexOf('try:\n') < call && call < handler, 'the pipe call sits in the try block');
+  // the pipeline's own try block: the pipe call is the first line after it, and the handler follows (cutout() has an earlier try of its own)
+  assert.ok(triposg.includes('.to("cuda", torch.float16)\ntry:\n    result = pipe(image=image, generator=torch.Generator(device=pipe.device).manual_seed(42), num_inference_steps=50, guidance_scale=7.0)\nexcept AttributeError as error:\n'));
   assert.ok(triposg.includes('    if "\'NoneType\' object has no attribute \'astype\'" not in str(error):\n        raise\n    raise SystemExit("TripoSG: the mesh extraction failed'));
   const empty = triposg.indexOf('if vertices is None or faces is None or len(faces) == 0:\n    raise SystemExit("TripoSG: the mesh extraction gave no faces');
-  assert.ok(empty > triposg.indexOf('vertices, faces = result.samples[0]') && empty < triposg.indexOf('trimesh.Trimesh('));
+  const unpack = triposg.indexOf('\nvertices, faces = result.samples[0]\n');
+  assert.ok(unpack >= 0 && empty > unpack && empty < triposg.indexOf('\ntrimesh.Trimesh('), 'unpack, then the empty-mesh stop, then the mesh line');
   // the maker's mesh line: float32 vertices, contiguous faces, trimesh's default processing
   assert.ok(triposg.endsWith('\ntrimesh.Trimesh(vertices.astype(np.float32), np.ascontiguousarray(faces)).export(output)\n'));
   assert.doesNotMatch(triposg, /process=False/);
