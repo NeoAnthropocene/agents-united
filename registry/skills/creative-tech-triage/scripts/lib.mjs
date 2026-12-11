@@ -669,8 +669,8 @@ export function validateStack(stack) {
         bad(`entry ${entry.id}: sameModelAs must name another entry in the stack`);
       }
     }
-    if (entry.installWhen !== undefined && entry.installWhen !== 'below-maker-size') {
-      bad(`entry ${entry.id}: installWhen must be below-maker-size`);
+    if (entry.installWhen !== undefined && !['below-maker-size', 'never'].includes(entry.installWhen)) {
+      bad(`entry ${entry.id}: installWhen must be below-maker-size (the card offers to install ComfyUI only when the same-model pick is below the maker's own sizes) or never (the card never asks to install ComfyUI for that entry; it is offered only where ComfyUI is found)`);
     }
     if (entry.installWhen !== undefined && entry.sameModelAs === undefined) {
       bad(`entry ${entry.id}: installWhen requires sameModelAs`);

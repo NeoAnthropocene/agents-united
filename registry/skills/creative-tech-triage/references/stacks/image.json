@@ -165,6 +165,31 @@
           "sha256": "682368f04a1b2b0871144a8d57b7f7866e84dd0fd2bc3a765d1d57918e21237e"
         }
       ]
+    },
+    {
+      "id": "comfyui",
+      "name": "Comfy-Org/ComfyUI",
+      "delivery": "user-managed",
+      "licence": "GPL-3.0",
+      "downloadPage": "https://comfy.org/download",
+      "readOn": "2026-12-01",
+      "builds": [],
+      "pin": "comfyui-core"
+    }
+  ],
+  "routeOrder": [
+    {
+      "runtime": "comfyui",
+      "when": "comfyui-preferred"
+    },
+    {
+      "runtime": "stable-diffusion-cpp",
+      "alternativeLabels": {
+        "image": "Route without ComfyUI: stable-diffusion.cpp"
+      }
+    },
+    {
+      "runtime": "mflux"
     }
   ],
   "entries": [
@@ -313,6 +338,141 @@
         "status": "verified-listing",
         "source": "stable-diffusion.cpp master-1117-0d71f96 docs/models/z_image.md (files and CLI options); Hub API trees of leejet/Z-Image-Turbo-GGUF, unsloth/Qwen3-4B-Instruct-2507-GGUF and Comfy-Org/Z-Image-Turbo at the pinned revisions; Tongyi-MAI/Z-Image-Turbo card licence apache-2.0, ungated",
         "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "image.a.z-image-turbo.comfy",
+      "option": "A",
+      "label": "Z-Image Turbo in ComfyUI (text to image)",
+      "tasks": [
+        "image"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "comfyui",
+      "fit": "comfy-stage",
+      "maker": "Tongyi-MAI/Z-Image-Turbo",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "sameModelAs": "image.a.z-image-turbo",
+      "installWhen": "never",
+      "bestAt": "Photorealistic images with Chinese and English text, in 8 steps",
+      "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md",
+      "minComfyui": ">=0.48.0",
+      "minComfyuiReason": "the lane's 0.48 core is the floor; the int8_convrot merges #15035 and #15334 are first in v0.31.0 (comfy-kitchen 0.2.28), but no release is shown to load this file until the pilot at 0.48.2 runs",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/image_z_image_turbo_int8.json",
+          "templates/image_z_image_turbo.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/image_z_image_turbo_int8.json": "50627ccb3305422ba9298287ecec6be8cbf937307aac7face0a65cf9cae1de48",
+          "templates/image_z_image_turbo.json": "64d8b089d211eda4cf596f34ca973cd391e817d888a8e93fe1a9b460a8667280"
+        },
+        "licence": "MIT",
+        "source": "https://docs.comfy.org/tutorials/image/z-image/z-image-turbo",
+        "readOn": "2026-12-11",
+        "configuration": "Package z_image_turbo_int8_convrot uses the int8 template with its CLIPLoader set to qwen_3_4b.safetensors, because the template names the fp8_mixed encoder and the maintainer's precision order has no fp8 or mixed; package z_image_turbo_bf16 uses the plain template as it is. Both: 8 steps, CFG 1, res_multistep, shift 3, 1024 x 1024; core nodes and a MarkdownNote only."
+      },
+      "packages": [
+        {
+          "id": "z_image_turbo_int8_convrot",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors",
+              "bytes": 6201001296,
+              "sha256": "be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/text_encoders/qwen_3_4b.safetensors",
+              "bytes": 8044982048,
+              "sha256": "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a",
+              "gated": false,
+              "slot": "text_encoder",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/vae/ae.safetensors",
+              "bytes": 335304388,
+              "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+              "gated": false,
+              "slot": "vae",
+              "precision": "fp32"
+            }
+          ]
+        },
+        {
+          "id": "z_image_turbo_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/diffusion_models/z_image_turbo_bf16.safetensors",
+              "bytes": 12309866400,
+              "sha256": "2407613050b809ffdff18a4ac99af83ea6b95443ecebdf80e064a79c825574a6",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/text_encoders/qwen_3_4b.safetensors",
+              "bytes": 8044982048,
+              "sha256": "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a",
+              "gated": false,
+              "slot": "text_encoder",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/Z-Image-Turbo",
+              "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+              "path": "split_files/vae/ae.safetensors",
+              "bytes": 335304388,
+              "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+              "gated": false,
+              "slot": "vae",
+              "precision": "fp32"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "sizes and SHA-256 from the Hub API listing of Comfy-Org/Z-Image-Turbo at 6fc90a3b..., read 2026-12-11; not downloaded, not verified against the bytes; the text encoder (bf16) and VAE (fp32) precisions are inferred from their sizes, not read from the files",
+        "source": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5",
+        "readOn": "2026-12-11"
       }
     },
     {

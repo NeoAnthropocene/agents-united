@@ -488,7 +488,8 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
       if (machine.comfyui) {
         const orderOk = !sdPick || (sameIdx >= 0 && idxOf(sdPick.entry) >= sameIdx);
         if (orderOk && (eFits || !sdPick)) allowedTasks.push(n);
-      } else {
+      } else if (e.installWhen !== 'never') {
+        // installWhen never: without a found ComfyUI the entry adds no task and never sets installPreferred; it is offered only where ComfyUI is found.
         const belowOk = e.installWhen !== 'below-maker-size' || sdPick?.makerSize === false;
         if (sdPick?.entry === e.sameModelAs && belowOk && eFits) {
           allowedTasks.push(n);

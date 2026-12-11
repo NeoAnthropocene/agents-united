@@ -209,6 +209,13 @@ const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 function setup(t, { record = RECORD(), stack = readJson(IMAGE), archives = {}, corrupt = {}, refuseAt = null, list, platform = 'linux' } = {}) {
   const cwd = useDir(t);
   const stackFile = writeJson(cwd, 'stack.json', withoutListings(stack));
+  // The shipped image stack has a routeOrder, so a fetch without --sheet stops at the no-sheet route gate (the same-model
+  // ComfyUI entry can be another way to run option A). Every fetch passes a sheet copy on which ComfyUI is not found and the
+  // fetched entry fits (Z and klein stay at their Q8_0 packages on it), so the stable-diffusion.cpp entry is the default way.
+  // An explicit --sheet in the call overrides the copy, and { sheet: false } opts out of it (helped by a recorded route).
+  const sheetCopy = readJson(sheetPath('nvidia-24'));
+  sheetCopy.comfyui = { status: 'not found', via: null, version: null };
+  const sheetFile = writeJson(cwd, 'sheet.json', sheetCopy);
   writeJson(cwd, 'proj/media/project.json', { triage: { image: record } });
   const store = new Map();
   const rows = new Map(stack.entries.filter(e => e.option === 'A').flatMap(e => e.packages).flatMap(p => p.files).map(f => [`${f.repo}/${f.path}`, f]));
@@ -253,7 +260,7 @@ function setup(t, { record = RECORD(), stack = readJson(IMAGE), archives = {}, c
   const over = { run, download, hashFile, rename, platform, resolve: cmd => `/fake/bin/${cmd}` };
   if (list) over.listArchive = list;
   const { deps, calls } = makeDeps(cwd, over);
-  const fetch = (extra = []) => fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--hub-version', HUB, ...extra], deps);
+  const fetch = (extra = [], { sheet = true } = {}) => fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--hub-version', HUB, ...(sheet ? ['--sheet', sheetFile] : []), ...extra], deps);
   return { cwd, stack, store, unpack, calls, deps, fetch, models: path.join(cwd, 'proj/media/models/image') };
 }
 
@@ -754,12 +761,15 @@ test('review 3 (7): held runtime archives of two folders count by their destinat
   stack.runtimes.push(rt2);
   const big = stack.entries.find(e => e.id === Z);
   big.packages[0].files = [{ ...big.packages[0].files[0], path: 'big/model.gguf', bytes: 5e9, sha256: 'c'.repeat(64) }];
-  const s = setup(t, { stack });
+  // No sheet in this case: this stack carries only Linux CPU builds, so a machine either finds no build for its OS or fits
+  // the q4_k rung first (cpuPrefer), changing the 5 GB figure below. The recorded stable-diffusion-cpp route takes the run
+  // past the no-sheet route gate that the shipped stack's routeOrder adds.
+  const s = setup(t, { stack, record: RECORD({ route: 'stable-diffusion-cpp' }) });
   for (const [rt, digest] of marks) {
     writeJson(path.join(s.cwd, 'proj/media/runtimes', rt.id, rt.tag, 'runtime'), '.unpacked.json', { schema: fetchStack.UNPACKED_SCHEMA, assets: { 'runtime.zip': digest } });
   }
   assert.deepEqual(lib.validateStack(stack), []);
-  const res = await s.fetch(['--entry', Z, '--dry-run']);
+  const res = await s.fetch(['--entry', Z, '--dry-run'], { sheet: false });
   assert.equal(res.code, 2, res.out + res.err);
   assert.match(res.err, /the project already holds 16 GB for image and this run adds 5 GB, 21 GB in all/);
 });

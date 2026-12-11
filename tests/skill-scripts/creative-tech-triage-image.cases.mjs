@@ -316,6 +316,16 @@ async function refused(t, options, extra, pattern) {
   return { ...s, res };
 }
 
+// The shipped image stack has a routeOrder, so a fetch without --sheet stops at the no-sheet route gate: the same-model ComfyUI
+// entry can be another way to run option A. A sheet copy with ComfyUI not found (the fetched entry fits on it) makes the
+// stable-diffusion.cpp entry the default way, so the fetch reaches the check the case is about. It lives in its own folder, so
+// the nothing-was-written listing checks stay about the project folder only.
+const noComfySheet = t => {
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.comfyui = { status: 'not found', via: null, version: null };
+  return writeJson(useDir(t), 'sheet-nocomfy.json', sheet);
+};
+
 test('D20 for image: no record, a timeout answer and a pick other than A are refused before anything runs', async t => {
   await refused(t, { project: { withRecord: false } }, ['--entry', Z], /no project record yet/);
   await refused(t, { project: { record: RECORD({ answeredBy: 'timeout' }) } }, ['--entry', Z], /timeout is not consent/);
@@ -331,15 +341,18 @@ test('D22 for image: a licence not accepted by name and date is refused', async 
 test('D23 for image: a repository outside the maker and the allowed owners, or not pinned to a commit, is refused', async t => {
   const other = readJson(IMAGE);
   other.entries.find(e => e.id === Z).packages.forEach(p => { p.files[1].repo = 'someone-else/Qwen3-4B-Instruct-2507-GGUF'; });
-  await refused(t, { project: { stack: other } }, ['--entry', Z], /the repository someone-else.Qwen3-4B-Instruct-2507-GGUF is not from the maker or an allowed source/);
+  await refused(t, { project: { stack: other } }, ['--entry', Z, '--sheet', noComfySheet(t)], /the repository someone-else.Qwen3-4B-Instruct-2507-GGUF is not from the maker or an allowed source/);
+  // The VAE file above cannot carry the branch mutation any more: the same-model ComfyUI entry pins the same path at another
+  // revision, so a VAE at a branch would fail the stack's target-collision check at load. The Qwen3 encoder has no counterpart
+  // there, so the branch refusal is shown on it instead.
   const branch = readJson(IMAGE);
-  branch.entries.find(e => e.id === Z).packages.forEach(p => { p.files[2].revision = 'main'; });
-  await refused(t, { project: { stack: branch } }, ['--entry', Z], /not pinned to a 40-character commit/);
+  branch.entries.find(e => e.id === Z).packages.forEach(p => { p.files[1].revision = 'main'; });
+  await refused(t, { project: { stack: branch } }, ['--entry', Z, '--sheet', noComfySheet(t)], /not pinned to a 40-character commit/);
 });
 
 test('D23 for image: a mirror found gated in the live check stops the download before any file of it is fetched', async t => {
   const s = setup(t, { fakes: { gated: { 'Comfy-Org/Z-Image-Turbo': 'auto' } } });
-  const res = await s.fetch(['--entry', Z]);
+  const res = await s.fetch(['--entry', Z, '--sheet', noComfySheet(t)]);
   assert.notEqual(res.code, 0);
   assert.match(res.err, /gated/);
   assert.ok(!downloads(s.calls).some(([, args]) => args.includes('Comfy-Org/Z-Image-Turbo')), 'the gated mirror is never downloaded');
@@ -347,7 +360,7 @@ test('D23 for image: a mirror found gated in the live check stops the download b
 
 test('D23 for image: a file whose SHA-256 differs is not kept', async t => {
   const s = setup(t, { fakes: { corrupt: { 'split_files/vae/ae.safetensors': { sha256: '0'.repeat(64) } } } });
-  const res = await s.fetch(['--entry', Z]);
+  const res = await s.fetch(['--entry', Z, '--sheet', noComfySheet(t)]);
   assert.equal(res.code, 3, res.out + res.err);
   assert.match(res.err, /ae\.safetensors/);
   assert.ok(!fs.existsSync(path.join(s.cwd, 'proj/media/models/image/split_files/vae/ae.safetensors')));
@@ -412,9 +425,36 @@ test('review: a rung below Q4 is never fetched, by name or as the first package,
   const low = readJson(IMAGE);
   const z = low.entries.find(e => e.id === Z);
   z.packages[0].precision = 'q3_k';
-  await refused(t, { project: { stack: low } }, ['--entry', Z, '--dry-run'], /the package z_image_turbo_q8_0 is below the Q4 floor/);
-  await refused(t, { project: { stack: low } }, ['--entry', Z, '--package', 'z_image_turbo_q8_0', '--dry-run'], /below the Q4 floor/);
+  // Without --sheet the run stops at the route gate first: the same-model ComfyUI entry can be another way to run option A.
+  const bare = setup(t, { project: { stack: low } });
+  const before = listing(bare.cwd);
+  const gate = await bare.fetch(['--entry', Z, '--dry-run']);
+  assert.equal(gate.code, 2, gate.out + gate.err);
+  assert.match(gate.err, /Z-Image Turbo \(text to image\) can be another way to run option A and needs --sheet to check which way this computer uses/);
+  assert.deepEqual(listing(bare.cwd), before, 'a refusal writes nothing');
+  // A sheet would move this run off the Q4 floor (the fitter skips a q3_k package and picks q6_k instead, and --package would
+  // refuse it as a bad fit), so the Q4-floor refusals keep their exact wording through the recorded route, without a sheet.
+  await refused(t, { project: { stack: low, record: RECORD({ route: 'stable-diffusion-cpp' }) } }, ['--entry', Z, '--dry-run'], /the package z_image_turbo_q8_0 is below the Q4 floor/);
+  await refused(t, { project: { stack: low, record: RECORD({ route: 'stable-diffusion-cpp' }) } }, ['--entry', Z, '--package', 'z_image_turbo_q8_0', '--dry-run'], /below the Q4 floor/);
   assert.equal(lib.isAllowedPrecision(z, z.packages[1]), true);
+});
+
+test('review: without --sheet the Z-Image Turbo fetch is refused at the route gate, exit 2, and writes nothing', async t => {
+  await refused(t, {}, ['--entry', Z], /Z-Image Turbo \(text to image\) can be another way to run option A and needs --sheet to check which way this computer uses/);
+});
+
+test('review: on a sheet where ComfyUI is found, the Z-Image Turbo fetch needs the recorded stable-diffusion-cpp route', async t => {
+  const sheet = readJson(sheetPath('nvidia-16'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.2' };
+  const noRoute = setup(t, { project: { record: RECORD({ needs: ['image'] }) } });
+  const noRouteRes = await noRoute.fetch(['--entry', Z, '--sheet', writeJson(noRoute.cwd, 'comfy.json', sheet), '--dry-run']);
+  assert.equal(noRouteRes.code, 2, noRouteRes.out + noRouteRes.err);
+  assert.match(noRouteRes.err, /Z-Image Turbo \(text to image\) is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer/);
+  const withRoute = setup(t, { project: { record: RECORD({ route: 'stable-diffusion-cpp', needs: ['image'] }) } });
+  const passed = await withRoute.fetch(['--entry', Z, '--sheet', writeJson(withRoute.cwd, 'comfy.json', sheet), '--dry-run']);
+  assert.equal(passed.code, 0, passed.err);
+  assert.match(passed.out, /^dry run, nothing was touched or run:/);
+  assert.match(passed.out, /z_image_turbo-Q8_0.gguf/);
 });
 
 test('review: the maker is matched by its exact repository, not by its owner', () => {
