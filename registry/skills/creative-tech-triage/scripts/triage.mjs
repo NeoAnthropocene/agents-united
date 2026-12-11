@@ -788,14 +788,16 @@ function alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allo
     }
     const acc = helperAcceptance(h, record);
     const install = comfyFound || installShown ? '' : ` ${COMFY_INSTALL_STEP}`;
+    // A helper whose pinned template loads another file by default says so on its own line, not only on the card.
+    const caution = h.caution ? ` Caution for ${h.label}: ${h.caution}.` : '';
     if (acc.needed && !acc.on) {
       const missingText = acc.missing.map(l => `${l.name} (${l.url}), which forbids ${l.forbids}`).join('; and ');
       const already = acc.accepted.length ? ` Already accepted: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
       const noun = acc.missing.length === 1 ? `its ${missingText}` : `its licences: ${missingText}`;
-      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted ${noun}; record one acceptance per licence (entry ${h.id}) only on the user's own yes, and a timeout or no answer records nothing.${already}${install} See the helper card for use.`);
+      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted ${noun}; record one acceptance per licence (entry ${h.id}) only on the user's own yes, and a timeout or no answer records nothing.${already}${install}${caution} See the helper card for use.`);
     } else {
       const acceptedText = acc.accepted.length ? ` ${acc.accepted.length === 1 ? 'Licence' : 'Licences'}: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
-      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified).${install}${acceptedText} See the helper card for use.`);
+      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified).${install}${acceptedText}${caution} See the helper card for use.`);
     }
   }
   return out;

@@ -1509,9 +1509,10 @@ test('BiRefNet: needsAcceptance is allowed only where the lookup enforces it, an
   const errors = (helpers, mutate) => { const s = readJson(IMAGE); s.helpers = helpers; mutate?.(s); return lib.validateStack(s).join(); };
   assert.equal(errors([fixtureBg({ id: 'image.helper.fixture', licence })]), '');
   const upscaler = { ...fixtureBg({ id: 'image.helper.fixture', licence }), task: 'upscaling' };
-  assert.match(errors([upscaler]), /needsAcceptance is enforced only for ComfyUI background-removal helpers/);
+  assert.match(errors([upscaler]), /needsAcceptance is enforced only for ComfyUI background-removal and depth-estimation helpers/);
   const sd = { ...upscaler, lane: 'stable-diffusion-cpp', minComfyui: undefined, minComfyuiReason: undefined };
-  assert.match(errors([sd]), /needsAcceptance is enforced only for ComfyUI background-removal helpers/);
+  assert.match(errors([sd]), /needsAcceptance is enforced only for ComfyUI background-removal and depth-estimation helpers/);
+  assert.equal(errors([fixtureBg({ id: 'image.helper.fixture', licence, task: 'depth-estimation' })]), '', 'a depth helper may ask for acceptance');
   const laneless = fixtureBg({ id: 'image.helper.fixture', licence, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined });
   assert.match(errors([laneless]), /needsAcceptance is enforced only/);
   assert.match(errors([fixtureBg({ id: Z })]), /is also an entry id; one acceptance must not serve both/);
@@ -1832,8 +1833,8 @@ test('RMBG-3.0: validation accepts alternative and multi-licence helpers and ref
   assert.equal(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, licences: { 'vae/flux2-vae.safetensors': flux }, files: altFiles })]), '');
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: '', licence: cc })]), /alternative must be a non-empty text/);
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: 5, licence: cc })]), /alternative must be a non-empty text/);
-  assert.match(errors([{ ...fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc }), task: 'upscaling' }]), /alternative is only for ComfyUI background-removal helpers/);
-  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined })]), /alternative is only for ComfyUI background-removal helpers/);
+  assert.match(errors([{ ...fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc }), task: 'upscaling' }]), /alternative is only for ComfyUI background-removal and depth-estimation helpers/);
+  assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined })]), /alternative is only for ComfyUI background-removal and depth-estimation helpers/);
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, promptNote: 'x', licence: { ...cc, needsAcceptance: undefined, forbids: undefined } })]), /cannot have both promptNote and alternative/);
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt })]), /alternative needs a licence object/);
   assert.match(errors([fixtureBg({ id: 'image.helper.alt', alternative: alt, licence: cc, minComfyui: undefined, minComfyuiReason: undefined })]), /alternative needs an explicit minComfyui/);
@@ -2160,9 +2161,9 @@ const DEPTH_STEM = `Depth estimation: ${DEPTH_MONO} with ComfyUI (fit heuristic,
 const DEPTH_ALSO = 'for depth in metres, Depth Anything 3 Metric-Large';
 const DEPTH_CARD = 'See the helper card for use.';
 const DEPTH_READY = `${DEPTH_STEM}; ${DEPTH_ALSO}. ${DEPTH_CARD}`;
-const depthHelpers = stack => stack.helpers.filter(h => h.task === DEPTH_TASK);
+const depthHelpers = stack => stack.helpers.filter(h => h.task === DEPTH_TASK && !h.alternative);
 
-test('Depth estimation accepts a ComfyUI helper and keeps background-only fields out', () => {
+test('Depth estimation accepts a ComfyUI helper, allows personal-only alternatives and keeps promptNote out', () => {
   const stack = readJson(IMAGE);
   const licence = { name: 'Apache-2.0', url: 'https://spdx.org/licenses/Apache-2.0.html', commercial: 'yes', condition: 'fixture licence' };
   const helper = fixtureBg({ task: DEPTH_TASK, id: 'image.helper.fixture', licence });
@@ -2174,9 +2175,11 @@ test('Depth estimation accepts a ComfyUI helper and keeps background-only fields
   assert.equal(errors({ pilots: [{ machineClass: 'nvidia-24gb', on: '2026-12-11', evidence: 'fixture only' }] }), '');
   for (const lane of ['stable-diffusion-cpp', undefined]) assert.match(errors({ lane }), /invalid lane/);
   assert.match(errors({ promptNote: 'fixture prompt' }), /promptNote is only for ComfyUI background-removal/);
-  assert.match(errors({ alternative: 'fixture alternative' }), /alternative is only for ComfyUI background-removal/);
+  assert.match(errors({ alternative: 'fixture alternative' }), /alternative needs at least one licence with commercial "no"/);
+  const nc = { ...licence, commercial: 'no', forbids: 'fixture restriction', needsAcceptance: true };
+  assert.equal(errors({ alternative: 'fixture alternative', licence: nc }), '', 'a non-commercial depth helper may be a personal-only alternative');
   assert.match(errors({ licences: { [helper.files[0].path]: { ...licence, name: 'Other' } } }), /licences is only allowed/);
-  assert.match(errors({ licence: { ...licence, needsAcceptance: true, forbids: 'fixture restriction' } }), /needsAcceptance is enforced only for ComfyUI background-removal/);
+  assert.equal(errors({ licence: { ...licence, needsAcceptance: true, forbids: 'fixture restriction' } }), '', 'a depth helper may ask for acceptance');
 });
 
 test('Non-commercial depth helpers must carry alternative', () => {
@@ -2188,17 +2191,20 @@ test('Non-commercial depth helpers must carry alternative', () => {
   ]);
 });
 
-test('Non-commercial depth helpers cannot be personal-only alternatives yet', () => {
+test('Non-commercial depth helpers can be personal-only alternatives when every such licence needs acceptance', () => {
   const stack = readJson(IMAGE);
   const helper = depthHelpers(stack)[0];
   helper.licence.commercial = 'no';
   helper.alternative = 'Personal-only alternative';
-  assert.match(lib.validateStack(stack).join(), /alternative is only for ComfyUI background-removal helpers/);
+  assert.match(lib.validateStack(stack).join(), /every non-commercial licence of an alternative needs needsAcceptance/);
+  Object.assign(helper.licence, { forbids: 'fixture restriction', needsAcceptance: true });
+  assert.deepEqual(lib.validateStack(stack), []);
 });
 
 test('Personal-only alternative tasks require both a listed task and the ComfyUI lane', () => {
   assert.equal(lib.alternativeTask(fixtureBg()), true);
-  assert.equal(lib.alternativeTask(fixtureBg({ task: DEPTH_TASK })), false);
+  assert.equal(lib.alternativeTask(fixtureBg({ task: DEPTH_TASK })), true);
+  assert.equal(lib.alternativeTask(fixtureBg({ task: 'upscaling' })), false);
   assert.equal(lib.alternativeTask(fixtureBg({ lane: undefined })), false);
 });
 
@@ -2219,7 +2225,7 @@ test('Depth estimation pins four single-file candidates and only Mono-Large pins
   const stack = readJson(IMAGE);
   const depth = depthHelpers(stack);
   assert.deepEqual(depth.map(h => h.label), [DEPTH_MONO, 'Depth Anything 3 Base', 'Depth Anything 3 Small', 'Depth Anything 3 Metric-Large (depth in metres)']);
-  assert.deepEqual(stack.helpers.slice(-4), depth);
+  assert.deepEqual(stack.helpers.filter(h => h.source === 'Comfy-Org/Depth-Anything-3'), depth);
   assert.deepEqual(depth.map(h => h.files.length), [1, 1, 1, 1]);
   assert.deepEqual(depth.map(h => lib.round2(lib.memoryNeedGiB(h))), [2.56, 1.63, 1.16, 2.56]);
   const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
@@ -2327,7 +2333,7 @@ test('Depth estimation changes only its own lookup line on every sheet, ComfyUI 
   // This case compares the current code with and without depth helpers. The lead compares against the parent commit outside the case files.
   const depth = depthHelpers(stack);
   assert.equal(depth.length, 4);
-  stack.helpers = stack.helpers.filter(h => h.task !== DEPTH_TASK);
+  stack.helpers = stack.helpers.filter(h => !depth.includes(h));
   const without = writeJson(dir, 'without-depth.json', stack);
   const accepted = [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' }));
   const all = [...accepted, ...[RMBG3_CC, RMBG3_FLUX].map(licence => ({ entry: RMBG3, licence, on: '2026-12-11' }))];
@@ -2374,7 +2380,250 @@ test('The image page names depth estimation only when a depth candidate exists, 
     const intro = () => triage.renderStackPage(stack).split('\n').find(l => l.includes('ComfyUI picks ('));
     const withDepth = intro();
     assert.ok(withDepth.includes('(upscaling, background removal and depth estimation)'));
-    depthHelpers(stack).forEach(h => { h.status = 'held'; });
+    stack.helpers.filter(h => h.task === DEPTH_TASK).forEach(h => { h.status = 'held'; });
     assert.equal(intro(), withDepth.replace('upscaling, background removal and depth estimation', 'upscaling and background removal'));
   }
+});
+
+// MoGe 2 and MoGe 3 (Comfy-Org/MoGe) as personal-only depth alternatives under the maker's CC BY-NC-SA 4.0 (the maintainer's "V1 plus
+// personal-only"; MoGe 1 waits for the maintainer's answer and is not in the stack).
+const MOGE_SOURCE = 'Comfy-Org/MoGe';
+const MOGE_REV = '1484985258ba7ef45c314144fcf0e90924ffbf44';
+const MOGE_PREFIX = 'Personal-only alternative for depth estimation: ';
+const MOGE2 = 'image.helper.moge-2-vitl-normal';
+const MOGE3L = 'image.helper.moge-3-vitl';
+const MOGE3G = 'image.helper.moge-3-vitg';
+const MOGE_IDS = [MOGE2, MOGE3L, MOGE3G];
+const MOGE_LABEL = {
+  [MOGE2]: 'MoGe 2 ViT-L normal (personal-only alternative, never the default pick)',
+  [MOGE3L]: 'MoGe 3 ViT-L (personal-only alternative, never the default pick)',
+  [MOGE3G]: 'MoGe 3 ViT-G (personal-only alternative, never the default pick)',
+};
+const MOGE_LICENCE = 'CC BY-NC-SA 4.0';
+const MOGE_LICENCE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+const MOGE_FORBIDS = 'commercial use and sharing adapted weights under other terms (ShareAlike), and it requires attribution';
+const MOGE3L_CAUTION = 'the pinned template loads moge_3_vitg_fp16 by default, and its model download link fetches that 2.5 GB file: pick moge_3_vitl_fp16 in the Load MoGe Model node before running';
+const MOGE_TEMPLATES_COMMIT = 'eabca39e45ea28b45ebba760e0d39aad3433acfb';
+const MOGE2_TEMPLATE = 'templates/utility_moge_depth_estimation.json';
+const MOGE2_TEMPLATE_SHA = '9b15656cc8a6ef9d26b713df8fbfcee462fcd86c25d3c9dca0793f31edbca987';
+const MOGE3_TEMPLATE = 'templates/utility_moge3_geometry_estimation.json';
+const MOGE3_TEMPLATE_SHA = '68d2257a61c4158a5f3952454a1150e1c6db39a39fdbabc9186f792742806fc6';
+const mogeLines = out => out.split('\n').filter(l => l.startsWith(MOGE_PREFIX));
+const altLines = out => out.split('\n').filter(l => l.startsWith('Personal-only alternative for '));
+const mogeAcc = (id, on = '2026-12-11') => ({ entry: id, licence: MOGE_LICENCE, on });
+const mogeNotReady = id => `${MOGE_PREFIX}${MOGE_LABEL[id]} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted its ${MOGE_LICENCE} (${MOGE_LICENCE_URL}), which forbids ${MOGE_FORBIDS}; record one acceptance per licence (entry ${id}) only on the user's own yes, and a timeout or no answer records nothing.${id === MOGE3L ? ` Caution for ${MOGE_LABEL[MOGE3L]}: ${MOGE3L_CAUTION}.` : ''} See the helper card for use.`;
+const mogeReady = id => `${MOGE_PREFIX}${MOGE_LABEL[id]} with ComfyUI (fit heuristic, unverified). Licence: ${MOGE_LICENCE} (${MOGE_LICENCE_URL}), accepted 2026-12-11.${id === MOGE3L ? ` Caution for ${MOGE_LABEL[MOGE3L]}: ${MOGE3L_CAUTION}.` : ''} See the helper card for use.`;
+const mogeCompany = id => `${MOGE_PREFIX}The licence ${MOGE_LICENCE} of ${MOGE_LABEL[id]} does not allow company use, so it is not offered for company projects.`;
+// MoGe lines per shipped sheet (ComfyUI 0.48.0 found, a personal project): the same sheets as Depth Anything 3; a 4 GiB card holds ViT-G (3.91 GiB).
+const MOGE_SHOWN_ON = { 'amd-8': 0, 'apple-silicon-16': 3, 'apple-silicon-32': 3, 'apple-silicon-64': 3, 'cpu-only-16': 0, 'intel-mac-16': 0, 'nvidia-12': 3, 'nvidia-16': 3, 'nvidia-24': 3, 'nvidia-4': 3, 'nvidia-8': 3, 'unknown-memory': 0 };
+const withoutMoge = stack => { stack.helpers = stack.helpers.filter(h => h.source !== MOGE_SOURCE); return stack; };
+
+test('MoGe: the shipped stack pins MoGe 2 ViT-L normal, MoGe 3 ViT-L and MoGe 3 ViT-G as personal-only depth alternatives after Depth Anything 3', () => {
+  const stack = readJson(IMAGE);
+  assert.deepEqual(lib.validateStack(stack), []);
+  assert.deepEqual(lib.ALTERNATIVE_TASKS, ['background-removal', 'depth-estimation']);
+  const moge = stack.helpers.filter(h => h.source === MOGE_SOURCE);
+  assert.deepEqual(moge.map(h => h.id), MOGE_IDS, 'catalogue order');
+  assert.deepEqual(stack.helpers.slice(-3), moge, 'after the Depth Anything 3 helpers');
+  assert.deepEqual(moge.map(h => h.files), [
+    [{ path: 'geometry_estimation/moge_2_vitl_normal_fp16.safetensors', bytes: 661859924, sha256: 'cb1a692d03235671e959e81360d7b4d9f44aefadb1f852d6ca6aa17799d5e31f' }],
+    [{ path: 'geometry_estimation/moge_3_vitl_fp16.safetensors', bytes: 740652334, sha256: '52ad9a13037a28fd65003cae7df056c8f903f5aed2c3a5c802be0f5c74a6a7b8' }],
+    [{ path: 'geometry_estimation/moge_3_vitg_fp16.safetensors', bytes: 2501605198, sha256: 'a587e42936ae7080b419df4c047b0f0b075d3492418f76ce81fb0779925a1fe6' }],
+  ]);
+  assert.deepEqual(moge.map(h => lib.round2(lib.memoryNeedGiB(h))), [1.77, 1.86, 3.91]);
+  assert.deepEqual(moge.map(h => h.minComfyui), ['>=0.22.0', '>=0.37.0', '>=0.37.0']);
+  assert.match(moge[0].minComfyuiReason, /0\.22\.0[^\n]*#13878[^\n]*77e2ed5e[^\n]*0\.21\.1/);
+  for (const h of moge.slice(1)) assert.match(h.minComfyuiReason, /0\.37\.0[^\n]*#16381[^\n]*a2f455c9[^\n]*0\.36\.0/);
+  assert.equal(moge.find(h => h.files.some(f => /moge_1/.test(f.path))), undefined, 'MoGe 1 waits for the maintainer');
+  for (const h of moge) {
+    assert.deepEqual([h.task, h.lane, h.status, h.revision, h.readOn, h.label], [DEPTH_TASK, 'comfyui', 'candidate', MOGE_REV, '2026-12-11', MOGE_LABEL[h.id]]);
+    assert.match(h.alternative, /never the default pick/);
+    assert.equal(h.licences, undefined);
+    const l = h.licence;
+    assert.deepEqual([l.name, l.url, l.commercial, l.needsAcceptance, l.forbids], [MOGE_LICENCE, MOGE_LICENCE_URL, 'no', true, MOGE_FORBIDS]);
+    for (const text of ['085eb036a49278290eb3d00e8d0d7b53b0fce8dc', '"Model Weights: Released under the CC BY-NC-SA 4.0 license for non-commercial use only"',
+      'does not apply to the model weights', 'Comfy-Org/MoGe is tagged mit', 'cover the code, not these weights', 'does not match',
+      'non-commercial or research-only terms', 'No identity']) {
+      assert.ok(l.condition.includes(text), `${h.id} condition: ${text}`);
+    }
+    assert.ok(l.condition.includes({ [MOGE2]: 'microsoft/moge-2-vitl-normal', [MOGE3L]: 'microsoft/moge-3-vitl', [MOGE3G]: 'microsoft/moge-3-vitg' }[h.id]), h.id);
+    assert.deepEqual([h.workflow.repo, h.workflow.revision, h.workflow.licence, h.workflow.customNodes, h.workflow.source, h.workflow.readOn],
+      ['Comfy-Org/workflow_templates', MOGE_TEMPLATES_COMMIT, 'MIT', [], 'https://docs.comfy.org/tutorials/utility/moge', '2026-12-11']);
+  }
+  assert.deepEqual(moge.map(h => [h.workflow.templates, h.workflow.sha256]), [
+    [[MOGE2_TEMPLATE], MOGE2_TEMPLATE_SHA], [[MOGE3_TEMPLATE], MOGE3_TEMPLATE_SHA], [[MOGE3_TEMPLATE], MOGE3_TEMPLATE_SHA],
+  ]);
+  assert.deepEqual(moge.map(h => h.caution), [undefined, MOGE3L_CAUTION, undefined], 'only the helper whose template loads another file carries a caution');
+});
+
+test('MoGe: alternatives are fitted per helper, while every other pick keeps one helper per source', () => {
+  const stack = readJson(IMAGE);
+  const sheet = readJson(sheetPath('nvidia-24'));
+  sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+  assert.deepEqual(lib.fitComfyHelpers(stack.helpers, sheet, DEPTH_TASK, { alternative: true }).map(h => h.id), MOGE_IDS);
+  assert.deepEqual(lib.fitComfyHelpers(stack.helpers, sheet, DEPTH_TASK).map(h => h.source), ['Comfy-Org/Depth-Anything-3']);
+  assert.deepEqual(lib.fitComfyHelpers(stack.helpers, sheet, 'background-removal', { alternative: true }).map(h => h.id), [RMBG3]);
+});
+
+test('MoGe: a personal project sees one line per alternative, background removal first, then depth in catalogue order, each asking its own acceptance', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'moge-order', { fixture: 'nvidia-24' });
+  const none = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal' }, 'moge-none')]);
+  const alts = altLines(none);
+  assert.equal(alts.length, 4);
+  assert.ok(alts[0].startsWith(RMBG3_PREFIX));
+  assert.deepEqual(alts.slice(1), MOGE_IDS.map(mogeNotReady));
+  const all4 = none.split('\n');
+  const at = all4.indexOf(alts[0]);
+  assert.deepEqual(all4.slice(at, at + 4), alts, 'the personal-only lines stand together');
+  assert.ok(all4[at - 1].startsWith('Background removal:') || all4[at - 1].startsWith('To cut out only what the user names:'), 'after the background-removal lines');
+  assert.ok(at + 4 < all4.indexOf(lineOf(none, 'Depth estimation')), 'before the depth pick');
+  assert.doesNotMatch(alts.slice(1).join('\n'), STEP_ID);
+
+  const one = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: [mogeAcc(MOGE2)] }, 'moge-one')]);
+  assert.deepEqual(mogeLines(one), [mogeReady(MOGE2), mogeNotReady(MOGE3L), mogeNotReady(MOGE3G)], 'one acceptance serves one helper');
+  const all = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: MOGE_IDS.map(id => mogeAcc(id)) }, 'moge-all')]);
+  assert.deepEqual(mogeLines(all), MOGE_IDS.map(mogeReady));
+  for (const [name, list] of [
+    ['wrong-licence', MOGE_IDS.map(id => ({ ...mogeAcc(id), licence: 'MIT' }))],
+    ['bad-date', MOGE_IDS.map(id => mogeAcc(id, '2026-02-30'))],
+    ['other-entry', [{ ...mogeAcc(MOGE2), entry: RMBG3 }]],
+  ]) {
+    const out = await birLookup(deps, sheet, ['--project', rmbg3Project(dir, { use: 'personal', accepted: list }, `moge-${name}`)]);
+    assert.deepEqual(mogeLines(out), MOGE_IDS.map(mogeNotReady), name);
+  }
+});
+
+test('MoGe: company projects are refused once per helper before any licence is shown, and a missing use answer withholds the lines', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const sheet = birSheet(dir, 'moge-use', { fixture: 'nvidia-24' });
+  const accepted = MOGE_IDS.map(id => mogeAcc(id));
+  for (const [name, opts] of [
+    ['company', { use: 'company', accepted }],
+    ['top-company', { topUse: 'company', omitImage: true }],
+    ['stale-personal', { use: 'personal', topUse: 'company', accepted }],
+  ]) {
+    const lines = mogeLines(await birLookup(deps, sheet, ['--project', rmbg3Project(dir, opts, `moge-${name}`)]));
+    assert.deepEqual(lines, MOGE_IDS.map(mogeCompany), name);
+    assert.doesNotMatch(lines.join('\n'), /https:\/\/|is not ready to use|Caution/, name);
+  }
+  fs.mkdirSync(path.join(dir, 'moge-norecord'));
+  for (const extra of [[], ['--project', 'moge-norecord'], ['--project', rmbg3Project(dir, { use: 'trial' }, 'moge-trial')]]) {
+    assert.deepEqual(mogeLines(await birLookup(deps, sheet, extra)), [], extra.join(' '));
+  }
+  const stack = readJson(IMAGE);
+  for (const id of MOGE_IDS) assert.equal(lib.helperCompanyUseProblem(birHelper(stack, id), { use: 'company' }, null)?.kind, 'company');
+});
+
+test('MoGe: each line keeps its own ComfyUI floor (0.22.0 for MoGe 2, 0.37.0 for MoGe 3), and a missing ComfyUI needs the install switch', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const proj = rmbg3Project(dir, { use: 'personal' }, 'moge-floor');
+  const ids = out => mogeLines(out).map(l => MOGE_IDS.find(id => l.includes(MOGE_LABEL[id])));
+  for (const [version, expected] of [['0.48.0', MOGE_IDS], ['0.37.0', MOGE_IDS], ['0.36.0', [MOGE2]], ['0.22.0', [MOGE2]], ['0.21.1', []], [null, []]]) {
+    const out = await birLookup(deps, birSheet(dir, `moge-${version}`, { fixture: 'nvidia-24', comfy: { status: 'found', via: 'folder', version } }), ['--project', proj]);
+    assert.deepEqual(ids(out), expected, String(version));
+    assert.ok(!out.includes(lib.COMFY_INSTALL_STEP), String(version));
+  }
+  const absent = birSheet(dir, 'moge-absent', { fixture: 'nvidia-24', comfy: { status: 'not found', via: null, version: null } });
+  assert.deepEqual(ids(await birLookup(deps, absent, ['--project', proj])), []);
+  const install = await birLookup(deps, absent, ['--allow-comfyui-install', '--project', proj]);
+  assert.deepEqual(ids(install), MOGE_IDS);
+  assert.equal(install.split(lib.COMFY_INSTALL_STEP).length - 1, 1, 'one install step for the whole lookup');
+});
+
+test('MoGe: the lines show on the shipped sheets that fit, and ViT-G (about 3.91 GiB) drops first', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const proj = rmbg3Project(dir, { use: 'personal' }, 'moge-sheets');
+  const sheets = path.dirname(sheetPath('nvidia-24'));
+  const shown = {};
+  for (const file of fs.readdirSync(sheets).filter(f => f.endsWith('.json')).sort()) {
+    const name = file.slice(0, -5);
+    const out = await birLookup(deps, birSheet(dir, `moge-all-${name}`, { fixture: name }), ['--project', proj]);
+    shown[name] = mogeLines(out).length;
+  }
+  assert.deepEqual(shown, MOGE_SHOWN_ON);
+  assert.equal(mogeLines(await birLookup(deps, birSheet(dir, 'moge-3gb', { fixture: 'nvidia-24', vramGiB: 3 }), ['--project', proj])).length, 2, 'a 3 GB card fits MoGe 2 and MoGe 3 ViT-L, not ViT-G');
+});
+
+test('MoGe: every other lookup line stays byte-identical with and without the MoGe helpers, on every sheet, ComfyUI state, install switch and record', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const without = writeJson(dir, 'image-no-moge.json', withoutMoge(readJson(IMAGE)));
+  const bir = [BIR_V2, BIR_HRSOD, BIR_COD].map(entry => ({ entry, licence: DINOV3, on: '2026-12-11' }));
+  const all = [...bir, ...[RMBG3_CC, RMBG3_FLUX].map(licence => ({ entry: RMBG3, licence, on: '2026-12-11' })), ...MOGE_IDS.map(id => mogeAcc(id))];
+  fs.mkdirSync(path.join(dir, 'no-record'));
+  const projects = [null, 'no-record', rmbg3Project(dir, { use: 'personal' }, 'p-none'), rmbg3Project(dir, { use: 'personal', accepted: bir }, 'p-bir'),
+    rmbg3Project(dir, { use: 'personal', accepted: all }, 'p-all'), rmbg3Project(dir, { use: 'company', accepted: all }, 'p-company'),
+    rmbg3Project(dir, { topUse: 'company', omitImage: true }, 'p-top-company')];
+  const states = [{ status: 'not found', via: null, version: null },
+    ...['0.48.0', '0.37.0', '0.36.0', '0.24.0', '0.22.0', null].map(version => ({ status: 'found', via: 'folder', version }))];
+  const sheets = path.dirname(sheetPath('nvidia-24'));
+  let compared = 0;
+  let withLines = 0;
+  for (const file of fs.readdirSync(sheets).filter(f => f.endsWith('.json')).sort()) {
+    const sheet = readJson(path.join(sheets, file));
+    for (const comfy of states) {
+      const fixture = writeJson(dir, 'moge-cmp.json', { ...sheet, comfyui: comfy });
+      for (const args of [[], ['--allow-comfyui-install']]) {
+        for (const project of projects) {
+          const extra = project ? [...args, '--project', project] : args;
+          const out = await birLookup(deps, fixture, extra);
+          const base = await birLookup(deps, fixture, extra, without);
+          const dropped = out.split('\n').filter(l => !l.startsWith(MOGE_PREFIX)).join('\n');
+          assert.equal(dropped, base, `${file} ${comfy.version} ${extra.join(' ')}`);
+          compared++;
+          if (mogeLines(out).length) withLines++;
+        }
+      }
+    }
+  }
+  assert.equal(compared, 12 * 7 * 2 * 7);
+  assert.ok(withLines > 0);
+});
+
+test('MoGe: generated page, helper card and tested pins match the stack', () => {
+  const stack = readJson(IMAGE);
+  const page = triage.renderStackPage(stack);
+  for (const id of MOGE_IDS) {
+    const h = birHelper(stack, id);
+    const bullet = page.split('\n').find(l => l.startsWith(`- **${h.label}**`));
+    assert.ok(bullet, id);
+    assert.ok(bullet.includes(`ComfyUI lane. Floor: ComfyUI version ${h.minComfyui.slice(2)} or newer.`), id);
+    assert.ok(bullet.includes(`Licence: ${MOGE_LICENCE}, commercial use no.`), id);
+    assert.equal(bullet.split(`Needs the user's recorded acceptance (id \`${id}\`) before it is used.`).length - 1, 1, id);
+    assert.ok(bullet.includes(`https://github.com/Comfy-Org/workflow_templates/blob/${MOGE_TEMPLATES_COMMIT}/${h.workflow.templates[0]}`), id);
+    assert.ok(bullet.includes(`\`${h.files[0].path}\` (${h.files[0].bytes} bytes, SHA-256 ${h.files[0].sha256})`), id);
+    assert.equal(bullet.includes(`Caution: ${MOGE3L_CAUTION}.`), id === MOGE3L, id);
+  }
+  const read = rel => fs.readFileSync(path.join(path.dirname(IMAGE), '..', rel), 'utf8').replace(/\r\n/g, '\n');
+  const card = read('helpers.md');
+  const start = card.indexOf('### MoGe 2 and MoGe 3 (personal-only alternatives)');
+  assert.ok(start > card.indexOf('## Depth estimation'), 'the MoGe part follows Depth Anything 3');
+  const end = card.indexOf('\n## ', start);
+  const part = card.slice(start, end === -1 ? undefined : end);
+  for (const text of [MOGE_LICENCE, MOGE_LICENCE_URL, 'never the default pick', 'company projects are refused', 'ShareAlike', 'attribution',
+    'tagged `mit`', 'covers the code', '085eb036a49278290eb3d00e8d0d7b53b0fce8dc', 'non-commercial or research-only terms', MOGE_REV,
+    ...MOGE_IDS, 'moge_2_vitl_normal_fp16.safetensors', 'moge_3_vitl_fp16.safetensors', 'moge_3_vitg_fp16.safetensors', '0.22.0', '0.37.0',
+    MOGE2_TEMPLATE_SHA, MOGE3_TEMPLATE_SHA, 'pick `moge_3_vitl_fp16`', 'MoGe 1', 'not in the stack', 'Nothing has run']) {
+    assert.ok(part.includes(text), `card: ${text}`);
+  }
+  assert.doesNotMatch(part, /MoGe 1 (is|as) (a )?(normal|MIT)/, 'MoGe 1 is not described as shipped');
+  const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
+  for (const h of stack.helpers.filter(x => x.source === MOGE_SOURCE)) {
+    const rows = pins.filter(p => p.kind === 'hf-file' && p.name === MOGE_SOURCE && p.pin.path === h.files[0].path);
+    assert.equal(rows.length, 1, h.id);
+    assert.deepEqual(rows[0].pin, { revision: MOGE_REV, ...h.files[0] }, h.id);
+    assert.equal(rows[0].licence.spdx, 'CC-BY-NC-SA-4.0', h.id);
+    assert.match(rows[0].licence.note, /tagged mit/, h.id);
+    assert.equal(rows[0].status, 'candidate', h.id);
+    assert.ok(rows[0].usedBy.some(u => u.path.endsWith('references/stacks/image.json')), h.id);
+  }
+  const commit = pins.filter(p => p.kind === 'git-commit' && p.pin.commit === MOGE_TEMPLATES_COMMIT);
+  assert.equal(commit.length, 1);
+  const evidence = commit[0].checked.evidence.join('\n');
+  for (const text of [MOGE2_TEMPLATE, MOGE2_TEMPLATE_SHA, MOGE3_TEMPLATE, MOGE3_TEMPLATE_SHA]) assert.ok(evidence.includes(text), text);
 });
