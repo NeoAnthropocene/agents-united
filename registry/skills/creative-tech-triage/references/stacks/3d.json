@@ -1301,6 +1301,8 @@
       ],
       "runtime": "python-tier",
       "status": "candidate",
+      "untested": true,
+      "fitNote": "The maker says 8 GB, but two SIMULATED 8 GB (a 16 GB card held to an 8 GB budget) hand runs, not run on a real 8 GB card, each held more above the desktop's use than an 8 GB card would have left on this machine (about 6.1 GiB): 7.0 GiB for a PNG with the background already removed and 7.2 GiB for a JPEG through the background removal, both with no out-of-memory error; neither is an 8 GB pass. Through the Skill with the maker's settings (50 steps, guidance 7.0, seed 42, extraction grid 505), held on a 16 GB card with no limit (Windows 11, the cu126 lock), one run of the PNG held 8.0 GiB above idle (122.0 s) and one run of the JPEG through the Skill's own background removal held 10.3 GiB above idle (142.0 s); each is one run, and neither figure is what a card needs. Quality, read from shaded renders: good, with a warning. The shape is right, but fine surface detail comes out as ripples, and an open mouth gets a lumpy floor a short way inside. Every fit figure is a heuristic until more pilots. See references/3d.md.",
       "maker": "VAST-AI/TripoSG",
       "makerGated": false,
       "needsSignIn": false,
@@ -7292,6 +7294,13 @@
           "cpu": 1500000000
         }
       },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-11",
+          "evidence": "Plan 053 Log, entry 2026-12-11 (TripoSG pilot): one machine with a 16 GB NVIDIA card, Windows 11, 96 GiB system memory, the windows-x86_64-cu126 lock; setup passed (diso built from the pinned source, 132.0 s), then the Skill's own path with the maker's settings (50 steps, guidance 7.0, seed 42, grid 505), two runs on 2026-12-11: one PNG with the background already removed (+8,185 MiB above idle, 122.0 s, watertight mesh) and one JPEG through the Skill's cut-out (+10,509 MiB above idle, 142.0 s, watertight mesh); two hand runs outside the Skill under a SIMULATED 8 GB limit on the 16 GB card, the PNG (+7,125 MiB above idle, 32.4 s) and the JPEG (+7,341 MiB above idle, 36.4 s), no out-of-memory error, meshes byte-identical to the Skill runs, not an 8 GB pass; quality verdict 'Good, with a warning' (right shape; fine detail as ripples; lumpy floor inside an open mouth); a real 8 GB card, other cards, Linux and the cu130 lock not run"
+        }
+      ],
       "evidence": {
         "status": "candidate"
       },
