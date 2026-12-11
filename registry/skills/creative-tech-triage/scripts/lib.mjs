@@ -368,8 +368,15 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
     }
     if (helper.licence !== undefined) validateHelperLicence(helper, bad);
     if (helper.workflow !== undefined) validateHelperWorkflow(helper, bad);
-    for (const key of ['pickNote', 'alsoNote']) {
+    for (const key of ['pickNote', 'alsoNote', 'promptNote']) {
       if (helper[key] !== undefined && !isText(helper[key])) bad(`helper ${helper.label}: ${key} must be a non-empty text`);
+    }
+    // A prompt-driven helper cuts out what the user names; it is offered beside the main pick, never in it, and needs no acceptance step.
+    if (helper.promptNote !== undefined) {
+      if (helper.task !== 'background-removal' || helper.lane !== 'comfyui') bad(`helper ${helper.label}: promptNote is only for ComfyUI background-removal helpers`);
+      else if (!isObject(helper.licence)) bad(`helper ${helper.label}: promptNote needs a licence object`);
+      else if (helper.licence.needsAcceptance === true) bad(`helper ${helper.label}: promptNote needs a licence that asks for no acceptance`);
+      if (helper.minComfyui === undefined) bad(`helper ${helper.label}: promptNote needs an explicit minComfyui`);
     }
     if (helper.minCudaGiB !== undefined && (helper.lane !== 'comfyui' || !Number.isInteger(helper.minCudaGiB) || helper.minCudaGiB <= 0)) {
       bad(`helper ${helper.label}: minCudaGiB needs a positive integer in the ComfyUI lane`);
@@ -1115,8 +1122,11 @@ export function deriveMachine(sheet) {
 
 const COMFYUI_GPU_BACKENDS = { nvidia: 'cuda', amd: 'rocm' };
 
-/** The first fitting ComfyUI variant from each source, for one task. Catalog order is the preference order. */
-export function fitComfyHelpers(helpers, sheet, task) {
+/**
+ * The first fitting ComfyUI variant from each source, for one task. Catalog order is the preference order. A helper with a `promptNote`
+ * (it cuts out what the user names) is never in the picks of the plain task: it is returned only with `{ prompt: true }`, and then alone.
+ */
+export function fitComfyHelpers(helpers, sheet, task, { prompt = false } = {}) {
   const machine = deriveMachine(sheet);
   if (!Number.isFinite(machine.memoryGiB)) return [];
   const gpu = machine.gpus.find(g => machine.backends[COMFYUI_GPU_BACKENDS[g.vendor]] === 'present');
@@ -1124,7 +1134,7 @@ export function fitComfyHelpers(helpers, sheet, task) {
   const availableGiB = machine.apple ? 0.65 * machine.memoryGiB : (gpu?.vramGiB ?? 0);
   const fitting = [];
   for (const helper of helpers) {
-    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task || fitting.some(h => h.source === helper.source)) continue;
+    if (helper.status !== 'candidate' || helper.lane !== 'comfyui' || helper.task !== task || Boolean(helper.promptNote) !== prompt || fitting.some(h => h.source === helper.source)) continue;
     const available = helper.minCudaGiB === undefined ? availableGiB : (cuda?.vramGiB ?? 0);
     if (available < Math.max(memoryNeedGiB(helper), helper.minCudaGiB ?? 0)) continue;
     if (packageBytes(helper) * 1.2 / GIB > (machine.freeDiskGiB ?? Infinity)) continue;

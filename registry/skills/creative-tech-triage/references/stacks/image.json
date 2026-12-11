@@ -1262,6 +1262,83 @@
       ]
     },
     {
+      "task": "background-removal",
+      "id": "image.helper.wevisone-vl-2b-int8",
+      "label": "WeVisOne-VL 2B INT8",
+      "lane": "comfyui",
+      "minComfyui": ">=0.45.0",
+      "minComfyuiReason": "the core WeVisOneDetect node first shipped in ComfyUI version 0.45.0 (it is not in 0.44.0)",
+      "promptNote": "ask the user what to cut out before the workflow runs: the model cuts out what the prompt names",
+      "status": "candidate",
+      "source": "Comfy-Org/WeVisOne-VL",
+      "revision": "135355350443103e34089dd39264fe0651691929",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "Apache-2.0 through the whole chain, read 2026-12-11: the Comfy-Org card tag is apache-2.0 at the pinned revision, the maker's cards are tagged apache-2.0 and its LICENSE says the model is licensed under Apache-2.0 apart from third-party components that keep their own terms, and the Qwen3-VL base models are Apache-2.0. Commercial use is allowed and the licence sets no regional limit"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_image_segment_wevisone_vl.json"
+        ],
+        "sha256": "78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/wevisone-vl",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "text_encoders/wevisone_vl_2b_int8_convrot.safetensors",
+          "bytes": 2890564784,
+          "sha256": "88f3b1be21ff0828f20f0a711a14e00c55f401bceafad3c8943b7ce2c577a03e"
+        }
+      ]
+    },
+    {
+      "task": "background-removal",
+      "id": "image.helper.wevisone-vl-4b-int8",
+      "label": "WeVisOne-VL 4B INT8",
+      "lane": "comfyui",
+      "minComfyui": ">=0.45.0",
+      "minComfyuiReason": "the core WeVisOneDetect node first shipped in ComfyUI version 0.45.0 (it is not in 0.44.0)",
+      "promptNote": "ask the user what to cut out before the workflow runs: the model cuts out what the prompt names",
+      "alsoNote": "WeVisOne-VL 4B INT8 is the better-quality choice per the ComfyUI docs (unverified)",
+      "status": "candidate",
+      "source": "Comfy-Org/WeVisOne-VL",
+      "revision": "135355350443103e34089dd39264fe0651691929",
+      "readOn": "2026-12-11",
+      "licence": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "commercial": "yes",
+        "condition": "Apache-2.0 through the whole chain, read 2026-12-11: the Comfy-Org card tag is apache-2.0 at the pinned revision, the maker's cards are tagged apache-2.0 and its LICENSE says the model is licensed under Apache-2.0 apart from third-party components that keep their own terms, and the Qwen3-VL base models are Apache-2.0. Commercial use is allowed and the licence sets no regional limit"
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_image_segment_wevisone_vl.json"
+        ],
+        "sha256": "78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/wevisone-vl",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "text_encoders/wevisone_vl_4b_int8_convrot.safetensors",
+          "bytes": 5290417304,
+          "sha256": "4acfe262119243f5cf1bf56e8f3035b2acd6857aef7c00053cc8c5146e8721d9"
+        }
+      ]
+    },
+    {
       "task": "upscaling",
       "label": "Real-ESRGAN-ncnn-vulkan",
       "status": "held",
