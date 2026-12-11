@@ -845,14 +845,16 @@ function alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allo
     }
     const acc = helperAcceptance(h, record);
     const install = comfyFound || installShown ? '' : ` ${COMFY_INSTALL_STEP}`;
+    // A helper whose pinned template loads another file by default says so on its own line, not only on the card.
+    const caution = h.caution ? ` Caution for ${h.label}: ${h.caution}.` : '';
     if (acc.needed && !acc.on) {
       const missingText = acc.missing.map(l => `${l.name} (${l.url}), which forbids ${l.forbids}`).join('; and ');
       const already = acc.accepted.length ? ` Already accepted: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
       const noun = acc.missing.length === 1 ? `its ${missingText}` : `its licences: ${missingText}`;
-      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted ${noun}; record one acceptance per licence (entry ${h.id}) only on the user's own yes, and a timeout or no answer records nothing.${already}${install} See the helper card for use.`);
+      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified) is not ready to use until the user has accepted ${noun}; record one acceptance per licence (entry ${h.id}) only on the user's own yes, and a timeout or no answer records nothing.${already}${install}${caution} See the helper card for use.`);
     } else {
       const acceptedText = acc.accepted.length ? ` ${acc.accepted.length === 1 ? 'Licence' : 'Licences'}: ${acc.accepted.map(a => `${a.licence.name} (${a.licence.url}), accepted ${a.on}`).join('; ')}.` : '';
-      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified).${install}${acceptedText} See the helper card for use.`);
+      out.push(`${prefix} ${h.label} with ComfyUI (fit heuristic, unverified).${install}${acceptedText}${caution} See the helper card for use.`);
     }
   }
   return out;
@@ -926,7 +928,11 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   }).filter(Boolean);
   const bgHasComfy = comfyPicks('background-removal').hardware.length > 0;
   const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy });
-  const altLines = alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy || Boolean(promptLine), record, triage });
+  // An alternative line carries the install step only when no other helper line does, so a pick line never loses it to an alternative.
+  const altLines = alternativeHelperLines(helpers, sheet, {
+    comfyFound, comfyVersion, allowComfyInstall, record, triage,
+    installShown: bgHasComfy || Boolean(promptLine) || lines.some(line => line.includes(COMFY_INSTALL_STEP)),
+  });
   const extra = [promptLine, ...altLines].filter(Boolean);
   if (extra.length) lines.splice(1, 0, ...extra);
   // The install step is said once across all the helper lines: the first line that carries it keeps it.

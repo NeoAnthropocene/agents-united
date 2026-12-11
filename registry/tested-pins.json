@@ -9123,6 +9123,114 @@
       "status": "candidate"
     },
     {
+      "id": "moge-2-vitl-normal-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MoGe",
+      "source": "https://huggingface.co/Comfy-Org/MoGe/blob/1484985258ba7ef45c314144fcf0e90924ffbf44/geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
+      "pin": {
+        "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+        "path": "geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
+        "bytes": 661859924,
+        "sha256": "cb1a692d03235671e959e81360d7b4d9f44aefadb1f852d6ca6aa17799d5e31f"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-SA-4.0",
+        "note": "The maker's weight licence (microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc and the microsoft/moge-2-vitl-normal card). The package Comfy-Org/MoGe is tagged mit; that tag and its LICENSE file cover the code, not these weights. Personal-only alternative; shown and accepted before use, company projects refused"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "1484985258ba7ef45c314144fcf0e90924ffbf44"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/MoGe/tree/1484985258ba7ef45c314144fcf0e90924ffbf44?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/moge_2_vitl_normal_fp16.safetensors. The repack is ungated at this revision.",
+          "https://github.com/microsoft/MoGe/blob/085eb036a49278290eb3d00e8d0d7b53b0fce8dc/README.md lines 330-331 and https://huggingface.co/microsoft/moge-2-vitl-normal/blob/645fabb53d03bef4aba84af20855c47b5dc0fe50/README.md read 2026-12-11: the weights are under CC BY-NC-SA 4.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "moge-3-vitl-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MoGe",
+      "source": "https://huggingface.co/Comfy-Org/MoGe/blob/1484985258ba7ef45c314144fcf0e90924ffbf44/geometry_estimation/moge_3_vitl_fp16.safetensors",
+      "pin": {
+        "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+        "path": "geometry_estimation/moge_3_vitl_fp16.safetensors",
+        "bytes": 740652334,
+        "sha256": "52ad9a13037a28fd65003cae7df056c8f903f5aed2c3a5c802be0f5c74a6a7b8"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-SA-4.0",
+        "note": "The maker's weight licence (microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc and the microsoft/moge-3-vitl card). The package Comfy-Org/MoGe is tagged mit; that tag and its LICENSE file cover the code, not these weights. Personal-only alternative; shown and accepted before use, company projects refused"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "1484985258ba7ef45c314144fcf0e90924ffbf44"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/MoGe/tree/1484985258ba7ef45c314144fcf0e90924ffbf44?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/moge_3_vitl_fp16.safetensors. The repack is ungated at this revision.",
+          "https://github.com/microsoft/MoGe/blob/085eb036a49278290eb3d00e8d0d7b53b0fce8dc/README.md lines 330-331 and https://huggingface.co/microsoft/moge-3-vitl/blob/cad1078e31a8f138e2d36af43f456832294eb814/README.md read 2026-12-11: the weights are under CC BY-NC-SA 4.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
+      "id": "moge-3-vitg-comfy",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MoGe",
+      "source": "https://huggingface.co/Comfy-Org/MoGe/blob/1484985258ba7ef45c314144fcf0e90924ffbf44/geometry_estimation/moge_3_vitg_fp16.safetensors",
+      "pin": {
+        "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+        "path": "geometry_estimation/moge_3_vitg_fp16.safetensors",
+        "bytes": 2501605198,
+        "sha256": "a587e42936ae7080b419df4c047b0f0b075d3492418f76ce81fb0779925a1fe6"
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-SA-4.0",
+        "note": "The maker's weight licence (microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc and the microsoft/moge-3-vitg card). The package Comfy-Org/MoGe is tagged mit; that tag and its LICENSE file cover the code, not these weights. Personal-only alternative; shown and accepted before use, company projects refused"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "1484985258ba7ef45c314144fcf0e90924ffbf44"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-11",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "https://huggingface.co/api/models/Comfy-Org/MoGe/tree/1484985258ba7ef45c314144fcf0e90924ffbf44?recursive=true read 2026-12-11 records the byte count and LFS SHA-256 of geometry_estimation/moge_3_vitg_fp16.safetensors. The repack is ungated at this revision.",
+          "https://github.com/microsoft/MoGe/blob/085eb036a49278290eb3d00e8d0d7b53b0fce8dc/README.md lines 330-331 and https://huggingface.co/microsoft/moge-3-vitg/blob/338f3b634fe6f67af2481d74e923542ff994c57d/README.md read 2026-12-11: the weights are under CC BY-NC-SA 4.0."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-10",
+      "status": "candidate"
+    },
+    {
       "id": "birefnet-v1-comfy-workflow-template",
       "kind": "git-commit",
       "name": "Comfy-Org/workflow_templates",
@@ -9147,7 +9255,9 @@
           "templates/utility_birefnet_remove_background.json at this commit: 13626 bytes, SHA-256 6ab1e7d2335a562542802bf6a6411c6ad64e17e9916b47f4b619bc1e3fdf2140, computed from the raw bytes on raw.githubusercontent.com on 2026-12-11; core nodes only, no custom node; read as a reference, no copy is kept. The repository LICENSE is MIT. https://github.com/Comfy-Org/workflow_templates/blob/eabca39e45ea28b45ebba760e0d39aad3433acfb/LICENSE",
           "templates/utility_image_segment_wevisone_vl.json at this commit (the commit that last changed it): 32983 bytes, git blob 2579f392456f520b0b54b8aebe6b7de307883184 (equal to the GitHub contents API), SHA-256 78b7825baabe3330bb4e04a922976daccb60a90b53ecfc88321c0c0d722614f6, computed in memory from the raw bytes on 2026-12-11; core nodes only (WeVisOneDetect, CLIPLoader, LoadImage, InvertMask, JoinImageWithAlpha, MaskPreview, DrawBBoxes, PreviewImage, a frontend MarkdownNote and one subgraph), no custom node; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 template above.",
           "templates/utility_rmbg3_remove_background.json at this commit (the commit that last changed it; previous commit aa1d4254): 79966 bytes, git blob 27c6bbfd40565450003204bf17aa667df9f6fad4 (equal to the GitHub contents API), SHA-256 3b4cfc46e32398e2e8bf508e552cb6fd9e3a7fb529d15897bda2b60c08928974, computed in memory from the raw bytes on 2026-12-11; core nodes only (top-level LoadImage, ImageCompare, MaskPreview, SaveImage, MarkdownNote, and subgraph \"Remove Background (RMBG 3.0)\" holding UNETLoader, CLIPLoader, VAELoader, TextEncodeFibo2, KSampler, VAEDecode, ImageToMask, InvertMask, GrowMask, ThresholdMask, JoinImageWithAlpha, AdjustBrightness, AdjustContrast, TextGenerateV2, PrimitiveStringMultiline, ComfySwitchNode, StringFormat, PreviewAny), no custom node and does not use BriaRemoveImageBackground; read as a reference, no copy is kept. The same commit pins the BiRefNet v1 and WeVisOne-VL templates above.",
-          "templates/utility_depth_anything3_image_depth_estimation.json at this commit: 19951 bytes, git blob db804ccef4fbe461ac12b17251743def454cfd6a, SHA-256 42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020. The size and blob matched the contents API before the checksum was computed in memory on 2026-12-11. The template loads the Mono-Large file and uses only ComfyUI core nodes. The repository licence is MIT."
+          "templates/utility_depth_anything3_image_depth_estimation.json at this commit: 19951 bytes, git blob db804ccef4fbe461ac12b17251743def454cfd6a, SHA-256 42666ae9745bffa7dc5593a610cd2d642e6edfb034aa8436794ceb5159881020. The size and blob matched the contents API before the checksum was computed in memory on 2026-12-11. The template loads the Mono-Large file and uses only ComfyUI core nodes. The repository licence is MIT.",
+          "templates/utility_moge_depth_estimation.json at this commit: 40243 bytes, git blob a0e759cda2ec7ea108ca1bc2c23b5cf54e431650 (equal to the GitHub contents API, and the same blob at f4eea6486576820fcf12b4dfbee24ba24c26cbd8), SHA-256 9b15656cc8a6ef9d26b713df8fbfcee462fcd86c25d3c9dca0793f31edbca987, computed from the raw bytes on 2026-12-11. It loads moge_2_vitl_normal_fp16.safetensors and uses only ComfyUI core nodes (LoadMoGeModel, MoGeInference, MoGeRender, LoadImage, GetImageSize, ComfyMathExpression, ComfySwitchNode, ImageToMask, ResizeImageMaskNode, PreviewImage, MaskPreview and a frontend MarkdownNote), all present in ComfyUI v0.22.0. Read as a reference, no copy is kept.",
+          "templates/utility_moge3_geometry_estimation.json at this commit: 16293 bytes, git blob 52cdb311b6de861f4e25365e0a97defa3fe2d6a1 (equal to the GitHub contents API, and the same blob at f4eea6486576820fcf12b4dfbee24ba24c26cbd8), SHA-256 68d2257a61c4158a5f3952454a1150e1c6db39a39fdbabc9186f792742806fc6, computed from the raw bytes on 2026-12-11. It loads moge_3_vitg_fp16.safetensors by default and uses only ComfyUI core nodes (LoadMoGeModel, MoGeInference, MoGeRender, LoadImage, PreviewImage and a frontend MarkdownNote). Both MoGe 3 helpers pin it; the ViT-L helper carries a caution to pick its own file. Read as a reference, no copy is kept."
         ]
       },
       "policy": {

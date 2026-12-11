@@ -1914,6 +1914,127 @@
           "sha256": "b6eac00c060931fb15a97c1ba77d2e49d866b83ff7da631289279b3c1c0c99c8"
         }
       ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.moge-2-vitl-normal",
+      "label": "MoGe 2 ViT-L normal (personal-only alternative, never the default pick)",
+      "lane": "comfyui",
+      "minComfyui": ">=0.22.0",
+      "minComfyuiReason": "built-in MoGe nodes require ComfyUI version 0.22.0 or newer (PR #13878 in Comfy-Org/ComfyUI, merge 77e2ed5e01bcb5eb82e05760f4091d67f7d85a71, first in v0.22.0 and not in v0.21.1)",
+      "status": "candidate",
+      "source": "Comfy-Org/MoGe",
+      "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+      "readOn": "2026-12-11",
+      "alternative": "Personal-only alternative for depth estimation: MoGe 2 ViT-L normal, never the default pick, untested",
+      "licence": {
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "commercial": "no",
+        "condition": "The maker's licence for these weights. The microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc says \"Model Weights: Released under the CC BY-NC-SA 4.0 license for non-commercial use only\", and the card of microsoft/moge-2-vitl-normal at 645fabb53d03bef4aba84af20855c47b5dc0fe50 (ungated) says the MIT license for the source code does not apply to the model weights. The package Comfy-Org/MoGe is tagged mit, and its LICENSE file is the maker's code licence (MIT, with Apache 2.0 for the DINOv2 code): both cover the code, not these weights, so the package tag does not match the licence of this file. The maker's card also names upstream training datasets with non-commercial or research-only terms. No identity between this fp16 file and the maker's own file is shown; the licence is the maker's statement for this model version. Personal projects only; company projects are refused",
+        "forbids": "commercial use and sharing adapted weights under other terms (ShareAlike), and it requires attribution",
+        "needsAcceptance": true
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_moge_depth_estimation.json"
+        ],
+        "sha256": "9b15656cc8a6ef9d26b713df8fbfcee462fcd86c25d3c9dca0793f31edbca987",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/moge",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
+          "bytes": 661859924,
+          "sha256": "cb1a692d03235671e959e81360d7b4d9f44aefadb1f852d6ca6aa17799d5e31f"
+        }
+      ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.moge-3-vitl",
+      "label": "MoGe 3 ViT-L (personal-only alternative, never the default pick)",
+      "lane": "comfyui",
+      "minComfyui": ">=0.37.0",
+      "minComfyuiReason": "built-in MoGe 3 support requires ComfyUI version 0.37.0 or newer (PR #16381 in Comfy-Org/ComfyUI, merge a2f455c9da47fad15a09459e2a2a2de9ea50e7c4, first in v0.37.0 and not in v0.36.0)",
+      "status": "candidate",
+      "source": "Comfy-Org/MoGe",
+      "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+      "readOn": "2026-12-11",
+      "alternative": "Personal-only alternative for depth estimation: MoGe 3 ViT-L, never the default pick, untested",
+      "licence": {
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "commercial": "no",
+        "condition": "The maker's licence for these weights. The microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc says \"Model Weights: Released under the CC BY-NC-SA 4.0 license for non-commercial use only\", and the card of microsoft/moge-3-vitl at cad1078e31a8f138e2d36af43f456832294eb814 (ungated) says the MIT license for the source code does not apply to the model weights. The package Comfy-Org/MoGe is tagged mit, and its LICENSE file is the maker's code licence (MIT, with Apache 2.0 for the DINOv2 code): both cover the code, not these weights, so the package tag does not match the licence of this file. The maker's card also names upstream training datasets with non-commercial or research-only terms. No identity between this fp16 file and the maker's own file is shown; the licence is the maker's statement for this model version. Personal projects only; company projects are refused",
+        "forbids": "commercial use and sharing adapted weights under other terms (ShareAlike), and it requires attribution",
+        "needsAcceptance": true
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_moge3_geometry_estimation.json"
+        ],
+        "sha256": "68d2257a61c4158a5f3952454a1150e1c6db39a39fdbabc9186f792742806fc6",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/moge",
+        "readOn": "2026-12-11"
+      },
+      "caution": "the pinned template loads moge_3_vitg_fp16 by default, and its model download link fetches that 2.5 GB file: pick moge_3_vitl_fp16 in the Load MoGe Model node before running",
+      "files": [
+        {
+          "path": "geometry_estimation/moge_3_vitl_fp16.safetensors",
+          "bytes": 740652334,
+          "sha256": "52ad9a13037a28fd65003cae7df056c8f903f5aed2c3a5c802be0f5c74a6a7b8"
+        }
+      ]
+    },
+    {
+      "task": "depth-estimation",
+      "id": "image.helper.moge-3-vitg",
+      "label": "MoGe 3 ViT-G (personal-only alternative, never the default pick)",
+      "lane": "comfyui",
+      "minComfyui": ">=0.37.0",
+      "minComfyuiReason": "built-in MoGe 3 support requires ComfyUI version 0.37.0 or newer (PR #16381 in Comfy-Org/ComfyUI, merge a2f455c9da47fad15a09459e2a2a2de9ea50e7c4, first in v0.37.0 and not in v0.36.0)",
+      "status": "candidate",
+      "source": "Comfy-Org/MoGe",
+      "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+      "readOn": "2026-12-11",
+      "alternative": "Personal-only alternative for depth estimation: MoGe 3 ViT-G, never the default pick, untested",
+      "licence": {
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "commercial": "no",
+        "condition": "The maker's licence for these weights. The microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc says \"Model Weights: Released under the CC BY-NC-SA 4.0 license for non-commercial use only\", and the card of microsoft/moge-3-vitg at 338f3b634fe6f67af2481d74e923542ff994c57d (ungated) says the MIT license for the source code does not apply to the model weights. The package Comfy-Org/MoGe is tagged mit, and its LICENSE file is the maker's code licence (MIT, with Apache 2.0 for the DINOv2 code): both cover the code, not these weights, so the package tag does not match the licence of this file. The maker's card also names upstream training datasets with non-commercial or research-only terms. No identity between this fp16 file and the maker's own file is shown; the licence is the maker's statement for this model version. Personal projects only; company projects are refused",
+        "forbids": "commercial use and sharing adapted weights under other terms (ShareAlike), and it requires attribution",
+        "needsAcceptance": true
+      },
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "eabca39e45ea28b45ebba760e0d39aad3433acfb",
+        "templates": [
+          "templates/utility_moge3_geometry_estimation.json"
+        ],
+        "sha256": "68d2257a61c4158a5f3952454a1150e1c6db39a39fdbabc9186f792742806fc6",
+        "licence": "MIT",
+        "customNodes": [],
+        "source": "https://docs.comfy.org/tutorials/utility/moge",
+        "readOn": "2026-12-11"
+      },
+      "files": [
+        {
+          "path": "geometry_estimation/moge_3_vitg_fp16.safetensors",
+          "bytes": 2501605198,
+          "sha256": "a587e42936ae7080b419df4c047b0f0b075d3492418f76ce81fb0779925a1fe6"
+        }
+      ]
     }
   ]
 }
