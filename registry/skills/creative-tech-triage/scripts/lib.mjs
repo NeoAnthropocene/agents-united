@@ -112,7 +112,13 @@ function isValidDate(value) {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
-export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, isValidDate, buildBytes };
+/** One pilot record for a machine class: an entry's or a helper's (`{ machineClass, on, evidence }`). */
+function validPilot(p, machineClass) {
+  if (!isObject(p) || p.machineClass !== machineClass || !isValidDate(p.on)) return false;
+  return isText(p.evidence) || (Array.isArray(p.evidence) && p.evidence.length > 0 && p.evidence.every(isText));
+}
+
+export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, isValidDate, buildBytes, validPilot };
 
 // ------------------------------------------------------------------------------------------------ arguments
 
@@ -427,6 +433,9 @@ function validateHelpers(helpers, bad, entryIds = new Set()) {
     if (helper.workflow !== undefined) validateHelperWorkflow(helper, bad);
     for (const key of ['pickNote', 'alsoNote', 'promptNote', 'alternative']) {
       if (helper[key] !== undefined && !isText(helper[key])) bad(`helper ${helper.label}: ${key} must be a non-empty text`);
+    }
+    if (helper.pilots !== undefined && (!Array.isArray(helper.pilots) || !helper.pilots.every(p => isText(p?.machineClass) && validPilot(p, p.machineClass)))) {
+      bad(`helper ${helper.label}: pilots must be a list of { machineClass, on, evidence }`);
     }
     // A prompt-driven helper cuts out what the user names; it is offered beside the main pick, never in it, and needs no acceptance step.
     if (helper.promptNote !== undefined) {
