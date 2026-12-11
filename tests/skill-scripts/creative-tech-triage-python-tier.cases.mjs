@@ -4217,6 +4217,30 @@ test('msvc env 6: msvcBuildEnv gives the lib folder of an ARM64 target, names th
   assert.match(convert.msvcBuildEnv('C:\\Tools\\cl.exe', 'a', 'b').error, /compiler path/);
 });
 
+test('msvc env 7: a run checks the environment as setup did: without INCLUDE it refuses with the setup prompt, with changed INCLUDE or LIB the recorded setup is out of date, and the setup environment runs again', async t => {
+  const f = cmakeProject(t, { cmake: false });
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  let n = 0;
+  const run = () => f.go('--run', 'photo.png', '--out', 'mesh-' + ++n + '.glb');
+  assert.equal((await run()).code, 0, 'the setup environment runs');
+  const include = f.deps.env.INCLUDE, lib = f.deps.env.LIB;
+  delete f.deps.env.INCLUDE;
+  let r = await run();
+  assert.equal(r.code, 2);
+  assert.match(r.err, /^refused: not offered here: The build environment is not the one of the Visual Studio the Skill bound .*INCLUDE is not set.*Start the setup from its x64 Native Tools Command Prompt/);
+  for (const [key, value] of [['INCLUDE', include.replace('10.0.22621.0', '10.0.26100.0')], ['LIB', lib.replace('10.0.22621.0', '10.0.26100.0')]]) {
+    f.deps.env.INCLUDE = include; f.deps.env.LIB = lib;
+    f.deps.env[key] = value;
+    r = await run();
+    assert.equal(r.code, 2, key);
+    assert.match(r.err, /^refused: setupDigest changed; preview setup and give the go-ahead again/, key);
+  }
+  f.deps.env.INCLUDE = include; f.deps.env.LIB = lib;
+  assert.equal((await run()).code, 0, 'the same environment again runs');
+});
+
 // ---- PROCESSOR_ARCHITECTURE for the Visual Studio build
 
 const archOf = f => buildEnvOf(f)?.PROCESSOR_ARCHITECTURE;
