@@ -312,7 +312,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
 2. Pilots owed. Each run needs the maintainer's go-ahead for that exact run; one run at a time; 60 minutes at most per pilot run (downloads and setup do not count). The shorter caps that D29 and D41 set for the smoke tests and the Mac speed test stay as written.
    - `video.a.wan22-ti2v-5b.comfy` on a real 8 GB NVIDIA card. A pass lifts its `untested` mark. Every pilot figure so far was measured on a 16 GB card held to an 8 GB budget, on one ComfyUI build (commit `5f0c464`); older versions within the floor are untested.
    - The stable-diffusion.cpp lane keeps 832x480 on 8 GB; a segmented fit is a second pull request, only after a capped pilot passes. The cause of Pilot B's overshoot above its `--max-vram` budget is unverified, and so is the reason for the sampling level of ComfyUI run 3. The hand-over of 2026-12-05 suggests one optional run with `--disable-prefetch` (that suggestion is not in the Log).
-   - The 3D pilots: TripoSR ran from 2026-12-06 to 2026-12-10 (Log). The Skill's own path at grid 256 has since run twice (runs 20 and 21, Log). Still owed for it: a real 8 GB card. Then TripoSG: a paper plan for its pilot exists outside the repository; the Skill needed the fix for Windows CUDA builds without cmake (Log 2026-12-10) and the maker's run settings with a working `prepare_image` call (Log 2026-12-11) first. The pilot's licences are accepted and its model files fetched; its first setup stopped on a gzip length check, fixed in Log 2026-12-11 ("A gzip answer's length no longer stops a pinned fetch"), and its second in the diso build on another Visual Studio, fixed in Log 2026-12-11 ("A Windows setuptools build uses the compiler the Skill bound"). The setup question for the new digest, the setup and the runs are still to be given.
+   - The 3D pilots: TripoSR ran from 2026-12-06 to 2026-12-10 (Log). The Skill's own path at grid 256 has since run twice (runs 20 and 21, Log). Still owed for it: a real 8 GB card. Then TripoSG: a paper plan for its pilot exists outside the repository; the Skill needed the fix for Windows CUDA builds without cmake (Log 2026-12-10) and the maker's run settings with a working `prepare_image` call (Log 2026-12-11) first. The pilot's licences are accepted and its model files fetched; its first setup stopped on a gzip length check, fixed in Log 2026-12-11 ("A gzip answer's length no longer stops a pinned fetch"), its second in the diso build on another Visual Studio, fixed in Log 2026-12-11 ("A Windows setuptools build uses the compiler the Skill bound"), and its third at the link step without rc.exe, fixed in Log 2026-12-11 ("A Windows setuptools build gets the Windows SDK tool folder"). The setup question for the new digest, the setup and the runs are still to be given.
    - Kandinsky ImageSR 2.0 is a candidate, offered to NVIDIA cards of 12 GB and more on ComfyUI 0.47.0 or newer, on the maintainer's ruling of 2026-12-10. Still owed: a pilot on a 12 GB card and a photo test with a picture whose rights are clear (Log 2026-12-07 to 2026-12-10, "Open").
    - `image.a.moss-image` and `image.a.qwen-image-21` are `untested`. The hand-over of 2026-12-05 says no run has been asked for (not in the Log).
 3. Build slices still open.
@@ -1421,3 +1421,58 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
   - **Builder and review:** a Claude Sonnet 5.5 worker built the code commit from the lead's brief and the lead's source read. The lead (Claude Opus 5.5) read every diff. One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) on the first two commits found two medium points (the `..` entry; a digest case that compared two fixtures, so it passed without LIB) and five low ones (the prompt for a cross compiler; LIBPATH outside the digest; refusal cases that compare a listing; and wording in this entry and `3d.md`). All are taken in a third commit except the listing comparison, kept as it is: the refusal comes before any download or write.
   - **Without an outside review:** the review-fix commit (`8ad39196`), the Log commit (`ae448d24`) and the commit with the run case and this text had no outside review: the lead and the orchestrator read the first two, and the lead the third, which the orchestrator reads before the merge.
   - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (341, with `msvc env 7`), the convert case file (75), the 3d case file (32), the wheel-store case file (80); the 3d page `--check` (current); `tests/docs-links-and-plans-index.test.ts`; `npm run typecheck`; `git diff --check`. No full suite.
+- **2026-12-11. A Windows setuptools build gets the Windows SDK tool folder of its developer environment, so the linker finds rc.exe (Team PILOT).** Base: `dev` at `fee37b0c` (#351 merged). The orchestrator ruled the fix after the third TripoSG setup attempt stopped. Code slice only: no setup or run was part of it.
+  - **The third attempt, as it happened** (the maintainer's typed approval of digest `31779ab3…d55d`; dev `fee37b0c`):
+    - The setup ran from 07:11:47 to 07:14:14 (147 s) and ended with exit 4.
+    - The 72 kept wheels were reused, each hashed again, with no download.
+    - The build output names only the bound compiler, `…\2022\Community\VC\Tools\MSVC\14.40.33807\bin\HostX64\x64\cl.exe` and its `link.exe`. The full output (654 lines) has no hit for 14.51, Visual Studio 18, BuildTools or vswhere, so the previous slice's fix is shown by a real build.
+    - ninja was not found and torch used the distutils backend.
+    - Warnings:
+      - CUDA 12.9 against 12.6, a minor version mismatch (a warning only);
+      - nvcc #108-D in the Windows Kits 10.0.26100.0 `rpcndr.h`, and #177-D (an unused variable in `cumc.cu`);
+      - cl C4661 (explicit template instantiation) and D9002 (ignoring `-O3`).
+    - nvcc and cl compiled; `link.exe /DLL /MANIFEST:EMBED` then stopped with "LINK : fatal error LNK1158: cannot run 'rc.exe'". No wheel was built.
+    - The clean-up removed the run folder this time and left only the download store and `last-failure.log`.
+  - **The cause** (setuptools 78.1.0 and torch 2.14.1+cu126 read from the kept wheels; Visual Studio's `winsdk.bat`; the Microsoft Learn page for LNK1158; nothing run):
+    - setuptools links an extension DLL with `/MANIFEST:EMBED,ID=2`. The linker then starts `rc.exe`, and it looks for it only in its own folder and on the PATH.
+    - `rc.exe` (with `rcdll.dll`) lives in the Windows SDK tool folder, `%WindowsSdkVerBinPath%\<host architecture>`, which the developer prompt puts on its PATH. The Skill's build PATH is built, not inherited, and held no Windows Kits folder.
+    - The other programs on this path are covered:
+      - `cl`, `link`, `lib` and `cvtres` are in the bound MSVC bin;
+      - nvcc's `cudafe++`, `ptxas`, `fatbinary`, `nvlink` and `bin2c` are in the toolkit bin, and `cicc` in `nvvm\bin`, found by nvcc itself;
+      - setuptools starts `rc` and `mc` itself only for `.rc` and `.mc` sources (diso has none), and `mt` not at all.
+  - **The fix,** for the same build only (Windows, a bound CUDA toolkit, no cmake):
+    - The folder is taken from `WindowsSdkVerBinPath` for the bound compiler's host (x64 for HostX64), never searched for.
+    - Setup stops before anything is downloaded (exit 2), saying to start from the developer environment of the bound Visual Studio, when:
+      - the variable is missing, or is not a drive-rooted `<Windows Kits folder>\bin\<SDK version>`;
+      - INCLUDE does not hold that Kits folder's `Include\<version>\um` and `\shared`, or LIB its `Lib\<version>\um\<target>` (the bound compiler's target, not its host);
+      - INCLUDE and LIB name another SDK version, or more than one (UCRT folders are left out of this, since `winsdk.bat` may pick another UCRT version);
+      - the folder lacks `rc.exe` or `rcdll.dll`;
+      - the folder holds a file named like a tool taken from elsewhere (cl, link, lib, cvtres, nvcc, python, uv, the bound cmake or tar).
+    - The folder goes on the build PATH right after the compiler's folder. The linker looks in its own folder first, so cl, link, lib and cvtres still come from the bound MSVC bin; the toolkit bin stays first for nvcc. Just before `uv build` (and at preflight) setup checks again that no build PATH folder before it holds `rc.exe` or `rcdll.dll`, that both are still in it (not hashed again), and that it holds none of the names above.
+    - The folder, the version and the size and hash of `rc.exe` and `rcdll.dll` enter the setup digest, and the dry run prints a `Windows SDK tools` line. TripoSG's digest moves, and the maintainer answers the setup question again. On the pilot machine the preview at this slice prints `356b1264…3259` and passes the new check (`…\Windows Kits\10\bin\10.0.26100.0\x64`).
+    - The cmake path is unchanged: MSBuild finds its SDK tools itself, and TripoSR built on this machine.
+  - **Shown only by the next real build:** that the link step now completes and embeds the manifest; that `rc.exe` from the SDK folder runs with this PATH; and whether MSVC 14.40 with CUDA 12.9 gives a diso wheel that loads.
+  - **Tests, red then green:**
+    - With the first commit's cases and fixture in place, the unfixed code fails 27 of 368 and passes 341. The first commit passes 367 of 367; one redundant refusal row (cl.exe in capitals) was dropped after the red run.
+    - The review fixes add cases. Against the first commit's code they fail 14 of 378 (364 pass); with the fixes, 378 of 378 pass.
+    - New cases:
+      - `sdk bin 1`: the PATH order and the preview line;
+      - `sdk bin 2`: the digest bound to the hashes and the version, and a stale approval refused;
+      - `sdk bin 3`: 29 refusal rows;
+      - `sdk bin 4`: a shadowing tool appearing before the build;
+      - `sdk bin 5`: cmake, Windows without a toolkit and Linux unchanged (passes both ways);
+      - `sdk bin 6`: the x86 host folder, the target naming the lib folder, a `CMake.exe` shadow, and unit cases;
+      - `sdk bin 7`: a UCRT folder of another version passes;
+      - `sdk bin 8`: an `rc.exe` or `rcdll.dll` in the toolkit or MSVC bin is refused, at preflight and when it appears before the build;
+      - `sdk bin 9`: `rc.exe` or `rcdll.dll` removed after preflight is refused before the build.
+    - The fixture `cmakeProject` now sets `WindowsSdkVerBinPath` and fakes the SDK folder.
+    - Two existing cases were changed, not weakened. `msvc env 2`'s loose environment gained Windows Kits entries. `msvc env 7` now moves the digest by an added entry and also checks the new version-mismatch refusal (with all Kits entries moved together).
+    - `sdk bin 2` moves the digest by a same-size `rc.exe` of another hash. The version field cannot be moved alone, as the folder path holds the version.
+  - **Builder and review:**
+    - A Claude Sonnet 5.5 worker built both code commits from the lead's brief and source read. The lead (Claude Opus 5.5) read every diff.
+    - One read-only outside pass (Codex, GPT-6.2 Sol, medium effort) on the first two commits found three medium points and several low ones. The medium points: a valid prompt with a different UCRT version was refused; an environment with another Kits root or an x86 `um` lib folder could pass; an `rc.exe` earlier on the PATH could run instead of the hashed one.
+    - Taken in `976448de`: the three medium points; a drive-less rooted path; python and uv as shadow names; a same-size hash case and a `CMake.exe` case; and wording in `3d.md` about what is checked again and which message a changed SDK version gives.
+    - Not taken, noted here: `link.exe` and `cvtres.exe` are not hashed on their own (this predates the slice; `cl.exe` is), and which copy of a DLL shared by name with System32 the Windows loader takes for a program in the SDK folder.
+    - The review-fix commit and the Log commits after the review had no outside review; the lead and the orchestrator read them.
+    - The preview on the pilot machine at the review fixes still passes, with the same digest `356b1264…3259` (`24j-triposg-preview-sdk-976448de.log`).
+  - **Checks:** on the tip (Windows, Node 24.18.0): the python-tier case file (378), the convert case file (75), the 3d case file (32), the wheel-store case file (80); the 3d page `--check` (current); `tests/docs-links-and-plans-index.test.ts`; `npm run typecheck`; `git diff --check`. No full suite.
