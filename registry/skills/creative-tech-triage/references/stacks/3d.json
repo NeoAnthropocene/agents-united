@@ -1300,6 +1300,10 @@
         "any"
       ],
       "runtime": "python-tier",
+      "route": "triposg",
+      "alternativeOn": {
+        "windows": "Another way for realistic 3D models: TripoSG with a compile step, which builds the maker's GPU mesh decoder (diso) from source and needs a C++ compiler and the CUDA toolkit"
+      },
       "status": "candidate",
       "untested": true,
       "markedWhileUntested": true,

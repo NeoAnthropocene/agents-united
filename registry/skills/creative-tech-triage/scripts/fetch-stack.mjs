@@ -26,7 +26,7 @@ import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
   checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
-  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
+  NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, alternativeRefusal, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
@@ -234,7 +234,7 @@ export async function runCli(argv, deps) {
   }
   for (const entry of entries) {
     if (entry.alternative && record.route !== entryRoute(entry)) {
-      return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+      return refuse(alternativeRefusal(entry));
     }
   }
 
@@ -262,7 +262,7 @@ export async function runCli(argv, deps) {
     const servesAsked = entry => asked && Array.isArray(entry.tasks) && entry.tasks.some(n => asked.includes(n));
     for (const entry of entries) {
       if ((computedAlts.has(entry.id) || (!servesAsked(entry) && cautious.has(entry.id))) && record.route !== entryRoute(entry)) {
-        return refuse(`${entry.label} is another way to run option A, and the user has not chosen it; ask the follow-up question after the pick and record the answer`);
+        return refuse(alternativeRefusal(entry));
       }
     }
   }
