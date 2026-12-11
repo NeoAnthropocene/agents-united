@@ -1509,10 +1509,11 @@ test('BiRefNet: needsAcceptance is allowed only where the lookup enforces it, an
   const errors = (helpers, mutate) => { const s = readJson(IMAGE); s.helpers = helpers; mutate?.(s); return lib.validateStack(s).join(); };
   assert.equal(errors([fixtureBg({ id: 'image.helper.fixture', licence })]), '');
   const upscaler = { ...fixtureBg({ id: 'image.helper.fixture', licence }), task: 'upscaling' };
-  assert.match(errors([upscaler]), /needsAcceptance is enforced only for ComfyUI background-removal and depth-estimation helpers/);
+  assert.match(errors([upscaler]), /needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives/);
   const sd = { ...upscaler, lane: 'stable-diffusion-cpp', minComfyui: undefined, minComfyuiReason: undefined };
-  assert.match(errors([sd]), /needsAcceptance is enforced only for ComfyUI background-removal and depth-estimation helpers/);
-  assert.equal(errors([fixtureBg({ id: 'image.helper.fixture', licence, task: 'depth-estimation' })]), '', 'a depth helper may ask for acceptance');
+  assert.match(errors([sd]), /needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives/);
+  // The depth pick line never reads the acceptance record, so only a depth alternative may ask for acceptance.
+  assert.match(errors([fixtureBg({ id: 'image.helper.fixture', licence, task: 'depth-estimation' })]), /needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives/);
   const laneless = fixtureBg({ id: 'image.helper.fixture', licence, lane: undefined, minComfyui: undefined, minComfyuiReason: undefined });
   assert.match(errors([laneless]), /needsAcceptance is enforced only/);
   assert.match(errors([fixtureBg({ id: Z })]), /is also an entry id; one acceptance must not serve both/);
@@ -2179,7 +2180,7 @@ test('Depth estimation accepts a ComfyUI helper, allows personal-only alternativ
   const nc = { ...licence, commercial: 'no', forbids: 'fixture restriction', needsAcceptance: true };
   assert.equal(errors({ alternative: 'fixture alternative', licence: nc }), '', 'a non-commercial depth helper may be a personal-only alternative');
   assert.match(errors({ licences: { [helper.files[0].path]: { ...licence, name: 'Other' } } }), /licences is only allowed/);
-  assert.equal(errors({ licence: { ...licence, needsAcceptance: true, forbids: 'fixture restriction' } }), '', 'a depth helper may ask for acceptance');
+  assert.match(errors({ licence: { ...licence, needsAcceptance: true, forbids: 'fixture restriction' } }), /needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives/);
 });
 
 test('Non-commercial depth helpers must carry alternative', () => {
@@ -2546,7 +2547,17 @@ test('MoGe: the lines show on the shipped sheets that fit, and ViT-G (about 3.91
     shown[name] = mogeLines(out).length;
   }
   assert.deepEqual(shown, MOGE_SHOWN_ON);
-  assert.equal(mogeLines(await birLookup(deps, birSheet(dir, 'moge-3gb', { fixture: 'nvidia-24', vramGiB: 3 }), ['--project', proj])).length, 2, 'a 3 GB card fits MoGe 2 and MoGe 3 ViT-L, not ViT-G');
+  // Cards below 2 GiB are handed straight to the renderer, as the sheet validator refuses them.
+  const at = async vramGiB => {
+    const sheet = readJson(sheetPath('nvidia-24'));
+    sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.0' };
+    sheet.gpus[0].vramGiB = vramGiB;
+    const stack = readJson(IMAGE);
+    return triage.renderHelperPicks(stack.helpers, sheet, false, stack.runtimes, { use: 'personal' }).filter(l => l.startsWith(MOGE_PREFIX)).map(l => MOGE_IDS.find(id => l.includes(MOGE_LABEL[id])));
+  };
+  assert.deepEqual(await at(3), [MOGE2, MOGE3L], 'a 3 GB card fits MoGe 2 and MoGe 3 ViT-L, not ViT-G');
+  assert.deepEqual(await at(1.8), [MOGE2], 'MoGe 2 needs 1.77 GiB, MoGe 3 ViT-L 1.86 GiB');
+  assert.deepEqual(await at(1.7), [], 'below MoGe 2');
 });
 
 test('MoGe: every other lookup line stays byte-identical with and without the MoGe helpers, on every sheet, ComfyUI state, install switch and record', async t => {
@@ -2626,4 +2637,26 @@ test('MoGe: generated page, helper card and tested pins match the stack', () => 
   assert.equal(commit.length, 1);
   const evidence = commit[0].checked.evidence.join('\n');
   for (const text of [MOGE2_TEMPLATE, MOGE2_TEMPLATE_SHA, MOGE3_TEMPLATE, MOGE3_TEMPLATE_SHA]) assert.ok(evidence.includes(text), text);
+});
+
+test('MoGe: on a stack without ComfyUI background removal, the install step stays on a pick line, and moves to a MoGe line only when no other line has it', async t => {
+  const dir = useDir(t);
+  const { deps } = makeDeps(dir);
+  const proj = rmbg3Project(dir, { use: 'personal' }, 'moge-install');
+  const sheet = birSheet(dir, 'moge-install', { fixture: 'nvidia-24', comfy: { status: 'not found', via: null, version: null } });
+  const args = ['--allow-comfyui-install', '--project', proj];
+  // A test-only stack: the shipped one without its ComfyUI background-removal helpers, so the background line carries no install step.
+  const noBackground = readJson(IMAGE);
+  noBackground.helpers = noBackground.helpers.filter(h => !(h.task === 'background-removal' && h.lane === 'comfyui'));
+  const out = await birLookup(deps, sheet, args, writeJson(dir, 'no-bg.json', noBackground));
+  const base = await birLookup(deps, sheet, args, writeJson(dir, 'no-bg-no-moge.json', withoutMoge(structuredClone(noBackground))));
+  assert.equal(mogeLines(out).length, 3);
+  assert.equal(out.split(lib.COMFY_INSTALL_STEP).length - 1, 1);
+  assert.ok(!mogeLines(out).some(l => l.includes(lib.COMFY_INSTALL_STEP)), 'no MoGe line takes the step from a pick line');
+  assert.equal(out.split('\n').filter(l => !l.startsWith(MOGE_PREFIX)).join('\n'), base);
+  // With MoGe as the only ComfyUI helpers, the first MoGe line says the install step once.
+  const only = readJson(IMAGE);
+  only.helpers = only.helpers.filter(h => h.lane !== 'comfyui' || h.source === MOGE_SOURCE);
+  const lines = mogeLines(await birLookup(deps, sheet, args, writeJson(dir, 'only-moge.json', only)));
+  assert.deepEqual(lines.map(l => l.includes(lib.COMFY_INSTALL_STEP)), [true, false, false]);
 });

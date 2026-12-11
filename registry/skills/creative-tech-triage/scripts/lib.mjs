@@ -377,7 +377,10 @@ function validateOneHelperLicence(helper, l, where, bad) {
   if (!isText(l.condition)) bad(`${where}: licence needs a condition`);
   if (l.forbids !== undefined && !isText(l.forbids)) bad(`${where}: licence forbids must be a non-empty text`);
   if (l.needsAcceptance !== undefined) {
-    if (!alternativeTask(helper)) bad(`${where}: needsAcceptance is enforced only for ComfyUI ${ALTERNATIVE_TASKS.join(' and ')} helpers`);
+    // Only the background-removal line and the personal-only alternative lines read the acceptance record.
+    if (!alternativeTask(helper) || (helper.task !== 'background-removal' && helper.alternative === undefined)) {
+      bad(`${where}: needsAcceptance is enforced only for ComfyUI background-removal helpers and ComfyUI personal-only alternatives`);
+    }
     if (l.needsAcceptance !== true) bad(`${where}: licence needsAcceptance must be true when present`);
     if (!isSafeSegment(helper.id)) bad(`${where}: needsAcceptance needs a safe id on the helper`);
     if (!isText(l.forbids)) bad(`${where}: a licence that needs acceptance needs a forbids text`);

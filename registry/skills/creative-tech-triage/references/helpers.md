@@ -198,7 +198,7 @@ The documentation says `--check` validates syntax and types without loading weig
 
 ## Depth estimation (Depth Anything 3)
 
-This helper runs only in ComfyUI. Use it to make a depth map from one picture. Mono-Large, the image template's default, gives relative depth: it shows which parts of the picture are nearer or farther away. Only Metric-Large gives depth in metres. Video needs a separate template and is a later question. Surface normals and albedo belong to a later Marigold slice. MoGe 2 and 3 are personal-only alternatives, described at the end of this section. MoGe 1 is not in the stack yet.
+This helper runs only in ComfyUI. Use it to make a depth map from one picture. Mono-Large, the image template's default, gives relative depth: it shows which parts of the picture are nearer or farther away. Only Metric-Large gives depth in metres. Video needs a separate template and is a later question. Surface normals and albedo belong to a later Marigold slice. MoGe 2 and 3, described at the end of this section, also give depth in metres and surface normals, for personal projects only. MoGe 1 is not in the stack yet.
 
 **Pick order and fit.** The lookup prints no depth line when ComfyUI is not found and `--allow-comfyui-install` is off, or when no file fits (for example, on a CPU-only machine). Otherwise it names the first file that fits, in the order below. When another file is picked, the lookup also names Metric-Large for depth in metres if that file fits and meets its own ComfyUI floor. Every memory figure is a heuristic: file bytes divided by 2^30, times 1.25, plus 1 GiB. When the sheet reports free disk space, it must cover 1.2 times the chosen file's byte count. Nothing has run. Pilots are owed for all four candidates and none is recorded.
 

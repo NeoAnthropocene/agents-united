@@ -871,7 +871,11 @@ export function renderHelperPicks(helpers, sheet, allowComfyInstall, runtimes = 
   }).filter(Boolean);
   const bgHasComfy = comfyPicks('background-removal').hardware.length > 0;
   const promptLine = promptHelperLine(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy });
-  const altLines = alternativeHelperLines(helpers, sheet, { comfyFound, comfyVersion, allowComfyInstall, installShown: bgHasComfy || Boolean(promptLine), record, triage });
+  // An alternative line carries the install step only when no other helper line does, so a pick line never loses it to an alternative.
+  const altLines = alternativeHelperLines(helpers, sheet, {
+    comfyFound, comfyVersion, allowComfyInstall, record, triage,
+    installShown: bgHasComfy || Boolean(promptLine) || lines.some(line => line.includes(COMFY_INSTALL_STEP)),
+  });
   const extra = [promptLine, ...altLines].filter(Boolean);
   if (extra.length) lines.splice(1, 0, ...extra);
   // The install step is said once across all the helper lines: the first line that carries it keeps it.
