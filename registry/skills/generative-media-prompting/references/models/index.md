@@ -2,6 +2,7 @@
 
 - [Z-Image Turbo](z-image-turbo.md) covers text-to-image.
 - [FLUX.2 klein 4B](flux2-klein-4b.md) covers text-to-image, image-to-image, and single- and multi-reference editing.
+- [FLUX 3 Image Klein (distilled)](flux3-klein.md) covers text-to-image with layout boxes and single- and multi-reference editing in ComfyUI.
 - [Qwen-Image](qwen-image.md) covers text-to-image and image-to-image.
 - [Qwen-Image-Edit](qwen-image-edit.md) covers single- and multi-reference editing, inpainting, and outpainting.
 - [SDXL base 1.0](sdxl.md) covers text-to-image, image-to-image, inpainting, outpainting, and control.

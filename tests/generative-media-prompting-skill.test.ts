@@ -33,6 +33,7 @@ const MODES = [
 const CARDS: Record<string, string> = {
   'z-image-turbo': 'Z-Image Turbo',
   'flux2-klein-4b': 'FLUX.2 klein 4B',
+  'flux3-klein': 'FLUX 3 Image Klein (distilled)',
   'qwen-image': 'Qwen-Image',
   'qwen-image-edit': 'Qwen-Image-Edit',
   sdxl: 'SDXL',
@@ -147,7 +148,12 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
   it('names its model, the modes and the runtime tag it was checked against (D51)', () => {
     expect(text()).toContain(title);
     expect(text()).toMatch(/^Modes: /m);
-    expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
+    if (card === 'flux3-klein') {
+      expect(text()).toMatch(/^Runtime: ComfyUI\b/m);
+      expect(section(text(), 'Numbers')).toContain('ComfyUI `0.48.2`');
+    } else {
+      expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
+    }
   });
 
   it('keeps every number in its Numbers table, each row with a source that the Sources list defines with a read date (D50)', () => {

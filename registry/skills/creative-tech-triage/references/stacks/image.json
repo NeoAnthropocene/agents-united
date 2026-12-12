@@ -1195,6 +1195,157 @@
       }
     },
     {
+      "id": "image.a.flux3-klein.comfy",
+      "option": "A",
+      "label": "FLUX 3 klein in ComfyUI (text to image and editing, licence conditions)",
+      "tasks": [
+        "image",
+        "image-edit"
+      ],
+      "languages": [
+        "en"
+      ],
+      "runtime": "comfyui",
+      "route": "flux3-klein-comfy",
+      "alternative": "Another model in ComfyUI: FLUX 3 klein",
+      "fit": "comfy-stage",
+      "maker": "black-forest-labs/flux-3-image-klein-comfy",
+      "makers": [
+        "black-forest-labs/flux-3-image-klein-comfy"
+      ],
+      "makerGated": true,
+      "needsSignIn": true,
+      "status": "candidate",
+      "installWhen": "never",
+      "bestAt": "Placing subjects with bounding boxes and editing with multiple reference images",
+      "promptGuide": "generative-media-prompting/references/models/flux3-klein.md",
+      "minComfyui": ">=0.48.0",
+      "minComfyuiReason": "FLUX 3 klein support first shipped in ComfyUI v0.41.0 (PR #17064); the lane floor is 0.48.0, and the 2026-12-12 pilot loaded the int8_convrot package on 0.48.2; no earlier release has been tested.",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/image_flux3_klein_distilled_t2i.json",
+          "templates/image_flux3_klein_distilled_image_edit.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/image_flux3_klein_distilled_t2i.json": "b9866ee8ceab2d74f458113899b7be8c3d036d1b7c97256b6cf787fcd706893d",
+          "templates/image_flux3_klein_distilled_image_edit.json": "6fc91ad3807102c31937fbb2cb669e89fa19e70e76c5f2cf9eb9e26a9c49ddce"
+        },
+        "licence": "MIT",
+        "source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/README.md",
+        "readOn": "2026-12-12",
+        "configuration": "Both distilled templates use diffusion_models/flux3-image-klein-int8-convrot.safetensors, text_encoders/qwen3vl_4b_int8_convrot.safetensors (CLIPLoader type flux3) and vae/flux2-vae.safetensors. Both run KSampler at 16 steps, CFG 1, euler sampler and simple scheduler. The text-to-image subgraph instance overrides its internal 15-step er_sde widgets. ResolutionSelector supplies the square 1 MP size to EmptyFlux2LatentImage (1024 x 1024). The edit graph also contains a 1024 x 1024 EmptyFlux2LatentImage, disconnected by default. ReferenceMultiLatent supplies the sampler latent from the reference resized to 1 MP. CreateBoundingBoxes feeds Flux3LayoutPrompt. Connect its layout text to the subgraph prompt for generation. Editing already uses the layout text and sends the reference to ReferenceMultiLatent and BatchImagesNode. Both prompt upsampler branches use TextGenerateV2 with a second CLIPLoader naming qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors. The lane does not fetch w4a8, which is outside the precision order (int8 / int8_convrot, then fp16, then bf16). To use the optional rewriter, point that loader at the separately obtained qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors. To bypass it, turn enable_prompt_upsampler off for generation or set the edit ComfySwitchNode to true for the direct layout prompt. Both shipped settings select the rewriter. The extra is excluded from download and fit."
+      },
+      "packages": [
+        {
+          "id": "flux3_klein_int8_convrot",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "black-forest-labs/flux-3-image-klein-comfy",
+              "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+              "path": "diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+              "bytes": 5827874779,
+              "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2",
+              "gated": true,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "black-forest-labs/flux-3-image-klein-comfy",
+              "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+              "path": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+              "bytes": 4858559240,
+              "sha256": "32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c",
+              "gated": true,
+              "slot": "text_encoder",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "black-forest-labs/flux-3-image-klein-comfy",
+              "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+              "path": "vae/flux2-vae.safetensors",
+              "bytes": 336211292,
+              "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+              "gated": true,
+              "slot": "vae",
+              "precision": "fp32"
+            }
+          ]
+        }
+      ],
+      "extras": [
+        {
+          "label": "FLUX 3 klein prompt upsampler",
+          "repo": "black-forest-labs/flux-3-image-klein-comfy",
+          "revision": "09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+          "path": "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+          "bytes": 9748113996,
+          "sha256": "cb8cb9b9dcd2569509de755dca54d96fd93a16a7aabfd2f4051f0a144230620f",
+          "note": "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors — optional caption rewriter for generation and editing with TextGenerateV2, about 9.75 GB, Apache-2.0 according to the maker card. Select this file in the second loader to use it."
+        }
+      ],
+      "licence": {
+        "name": "FLUX Kommunity License v1.0",
+        "spdx": null,
+        "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/LICENSE.md",
+        "commercial": "conditional",
+        "condition": "Non-commercial use is free. Users with gross annualized revenue under US$5,000,000 including affiliates may sell or otherwise use outputs commercially and run the model in production solely to generate them (§1(e), §2(a)). Commercial use of the model itself is outside the grant. Qualifying Users must use content filters or review every output before sharing it, and disclose AI use where legally required (§2(e)). Outputs may not be used to train or improve another model that performs a similar function (§4(b)). The maker may revoke the licence at any time on notice (§8(b)). Export controls and sanctions apply (§4(f–g)).",
+        "revenueLimitUsd": 5000000,
+        "revenueUse": "commercial",
+        "credit": "On distribution of weights or derivatives, include the licence and the full attribution notice from NOTICE.md. Identify modifications to derivatives (§3).",
+        "excludesRegions": [],
+        "needsAcceptance": true,
+        "forbids": "commercial use of the model itself or commercial use of outputs outside the Qualifying User grant",
+        "modelCard": {
+          "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/README.md",
+          "readOn": "2026-12-12",
+          "gateNotice": "The gated repository asks users to sign in, share contact details with the maker, agree to the licence and acknowledge its acceptable use policy."
+        }
+      },
+      "fileLicences": {
+        "text_encoders/qwen3vl_4b_int8_convrot.safetensors": {
+          "name": "Apache License 2.0",
+          "spdx": "Apache-2.0",
+          "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/README.md",
+          "condition": "The maker card identifies Qwen3-VL-4B-Instruct as Apache-2.0.",
+          "commercial": "yes",
+          "revenueLimitUsd": null,
+          "credit": null,
+          "excludesRegions": []
+        },
+        "vae/flux2-vae.safetensors": {
+          "name": "Apache-2.0",
+          "spdx": "Apache-2.0",
+          "url": "https://spdx.org/licenses/Apache-2.0.html",
+          "condition": "The 2026-12-11 FLUX.2 VAE ruling applies Apache-2.0 to this file. Its size and SHA-256 match BFL’s original ae.safetensors and the RMBG-3.0 pin.",
+          "commercial": "yes",
+          "revenueLimitUsd": null,
+          "credit": null,
+          "excludesRegions": []
+        }
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "about 3 s per 1024 x 1024 image at the template's 16 steps, and about 7 s per edit of a 1360 x 768 image with one reference, models already loaded; the prompt upsampler is off",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Plan 053 Log, entry 2026-12-12 (FLUX 3 klein ComfyUI pilot): ComfyUI 0.48.2 on Windows with a 16 GB NVIDIA card (RTX 5070 Ti) and 96 GiB of system memory; the int8_convrot package with both pinned distilled templates converted to API form and the prompt-upsampler branch removed because the templates name the w4a8 file, two text-to-image runs and two edits, all three files checked against the pinned sizes and SHA-256 before use; peak card memory about 12.1 GiB as read by nvidia-smi; the prompt upsampler, layout boxes, multi-reference edits, the base model and cards below 16 GB are not tested"
+        }
+      ],
+      "evidence": {
+        "status": "sizes and SHA-256 from the Hub listing of black-forest-labs/flux-3-image-klein-comfy at 09192d1a..., read by the lead (Team SCOUT) on 2026-12-12; templates read on 2026-12-12 at Comfy-Org/workflow_templates 9c8a4c6118b70478780197f17be9685503c6d5c5; the int8_convrot package's three files downloaded on 2026-12-12, and their sizes and SHA-256 equal the pins; the safetensors headers give the VAE as F32 (fp32) and the diffusion model and text encoder as F32/BF16/I8/U8; the optional prompt-upsampler file is not downloaded",
+        "source": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/tree/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51",
+        "readOn": "2026-12-12"
+      }
+    },
+    {
       "id": "image.b.image-gen",
       "option": "B",
       "label": "The image-gen server (Gemini, OpenAI or Seedream)",
