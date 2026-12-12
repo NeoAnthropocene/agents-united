@@ -689,7 +689,11 @@ export function validateStack(stack) {
     if (entry.installWhen !== undefined && !['below-maker-size', 'never'].includes(entry.installWhen)) {
       bad(`entry ${entry.id}: installWhen must be below-maker-size (the card offers to install ComfyUI only when the same-model pick is below the maker's own sizes) or never (the card never asks to install ComfyUI for that entry; it is offered only where ComfyUI is found)`);
     }
-    if (entry.installWhen !== undefined && entry.sameModelAs === undefined) {
+    if (
+      entry.installWhen !== undefined
+      && entry.sameModelAs === undefined
+      && !(entry.installWhen === 'never' && entry.runtime === 'comfyui' && isText(entry.alternative))
+    ) {
       bad(`entry ${entry.id}: installWhen requires sameModelAs`);
     }
     // an entry without a build points to another way when it does not fit (an entry with a build names its own, build.fallback)
