@@ -40,7 +40,7 @@ Every description is one or two plain sentences and carries:
 
 ## Option texts
 
-- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "it is too slow for generated video without a graphics card or Apple silicon", and option C is the recommended one ([video](video.md)).
+- **A**: "Open models on this computer" plus the five fields. When a need has no pick, say which part falls back to D. When nothing fits, option A is one line: "Not suitable on this computer: <reason>" (O1). It is kept, not hidden. For video on a machine with no graphics card or Apple silicon the reason is "it is too slow for generated video without a graphics card or Apple silicon", and option C is the recommended one when footage is not asked ([video](video.md)).
 - **B**: "Connected services". Give each service's dated cost, what it receives and any connection step. Show a live balance only in the option text and question; the scripts never save it. Say “the balance could not be read” for a connected service if the lead supplies no figure. [Dated costs](../../mcp-setup/references/media-providers.md#dated-costs-read-2026-12-01)
 - **C**: only when available; names the Skills, what they install, setup minutes, licence.
 - **D**: "Native coding": nothing to install, uses the subscription quota, a rough production time from the number of assets (an estimate), and the quality note ("fine for UI sounds, thin for a soundtrack").
@@ -49,11 +49,12 @@ Every description is one or two plain sentences and carries:
 
 Mark exactly one.
 
-1. **A** when it covers every need on a GPU or Metal (`fits`). On a CPU-only machine, **A** also when it covers every need with `fits` or `fits-slow` (D27).
-2. Else **C**, when available and it covers the needs.
-3. Else **B**, only when a connected service covers a need that no A entry covers.
-4. Else **D**.
-5. Mixed cover: **A** if it covers at least one need and the rest falls back to D; otherwise **D**.
+1. **C** when external Skills cover every need.
+2. Else **D** when native coding covers every need, also when option A would fit well.
+3. Else **A** when it covers every need with a good fit: `fits` or `fits-offload`, and on a CPU-only machine also `fits-slow` (D27). An untested pick counts only when its entry is `markedWhileUntested`. Else **B** when connected services cover every need.
+4. Else the fallback: **B** when connected services cover what A leaves; else **A** when it is available, also with an untested pick (its fit note shows); else **D**. D is never the mark for a need it cannot do while B, after its connect step, covers every need: then **B**.
+
+Realism. For a photo, live-action footage or finished music the specialist adds `--realism yes` to `triage.mjs options` (image, video and sound); no answer counts as no. 3D says it with the `3d-realistic` need, and `--realism` is refused there. When realism is asked, external Skills and native coding do not count as covering the request, so steps 1 and 2 are skipped and the mark goes to a model or a service where one can do it; their cards stay on the question unchanged. With `--realism yes` the printed notes say that a realistic result was asked; 3D adds no note.
 
 ## The consent journey
 
@@ -71,15 +72,15 @@ Treat these as one journey, not seven unrelated questions: each answer stays tie
 
 ## Example: sound, CPU-only laptop, nothing connected
 
-In short: option A is a small model on the processor ("runs slowly"); D is the fallback for the rest. Video on the same laptop: option A is one "too slow" line and C is recommended.
+In short: external Skills cover both music and sound effects, so C is recommended. The local models in A run slowly on this laptop. For video, A is too slow. C is recommended for composed motion and B for footage.
 
 What `triage.mjs options` prints for the shipped sound stack on the test sheet `cpu-only-16` (16 GiB of memory, no dedicated GPU, `uv` absent), needs `music,sfx`, company use, nothing connected. Every figure is **unverified** on a real machine (O9).
 
 ```text
 Question: How should the sound for this project be made?
-A. Open models on this computer (Recommended) - Open models make music with Stable Audio 3 Small running slowly on the processor, sound effects with Stable Audio 3 Small running slowly on the processor; nothing leaves this computer and there is no per-use charge. Setup: about 3.44 GB to download, roughly 8 minutes assuming a 100 Mbit/s connection; uv has to be installed on this computer first (you'll be asked about that separately); licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"; company use: the copyright line is added; unverified on cpu-only.
-B. Connected services - ElevenLabs makes music and sound effects on its own servers, so your text or audio is sent to it and you pay it per use; first step: connect ElevenLabs with your own key, about 5 minutes and a restart of the session; cost: Starter USD 6 a month for 30k credits; API text to speech on Eleven v4, v3 and Multilingual v2 USD 0.08 per 1,000 characters (read 2026-12-01, elevenlabs.io/pricing).
-C. External Skills - Skills from the external Skill catalog make music with owoevan/music-production (licence: owoevan/music-production · MIT AND GPL-3.0-or-later AND Apache-2.0 · owoevan-dev/music-skill@431c836; a separate yes or no is asked for its copyleft files before anything is fetched), sound effects with owoevan/sound-effects (licence: owoevan/sound-effects · MIT · owoevan-dev/sfx-skill@56d2136); you add them to the project first, and their own pages state quality, privacy and cost. owoevan/music-production: Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29. owoevan/sound-effects: Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.
+A. Open models on this computer - Open models make music with Stable Audio 3 Small running slowly on the processor, sound effects with Stable Audio 3 Small running slowly on the processor; nothing leaves this computer and there is no per-use charge. Setup: about 3.44 GB to download, roughly 8 minutes assuming a 100 Mbit/s connection; uv has to be installed on this computer first (you'll be asked about that separately); licence heads-up: Stability AI Community License, free only below USD 1,000,000 revenue a year, and it needs the credit line "Powered by Stability AI"; company use: the copyright line is added; unverified on cpu-only.
+B. Connected services - ElevenLabs makes music and sound effects on its own servers, so your text or audio is sent to it and you pay it per use; first step: connect ElevenLabs with your own key, about 5 minutes and a restart of the session; cost: Starter USD 6 a month for 30k credits (elevenlabs.io/pricing); API: text to speech USD 0.08 per 1,000 characters, music USD 0.15 per minute, sound effects USD 0.12 per minute (elevenlabs.io/pricing/api); read 2026-12-01.
+C. External Skills (Recommended) - Skills from the external Skill catalog make music with owoevan/music-production (licence: owoevan/music-production · MIT AND GPL-3.0-or-later AND Apache-2.0 · owoevan-dev/music-skill@431c836; a separate yes or no is asked for its copyleft files before anything is fetched), sound effects with owoevan/sound-effects (licence: owoevan/sound-effects · MIT · owoevan-dev/sfx-skill@56d2136); you add them to the project first, and their own pages state quality, privacy and cost. owoevan/music-production: Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29. owoevan/sound-effects: Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.
 D. Native coding - The bundled helpers take about 10 to 40 minutes in all (a rough estimate); they use your subscription quota with no extra charge, and everything stays on this computer. Quality: Synthesised tones, effects and simple beds: good for placeholders and background beds, not for finished music.
 ```
 

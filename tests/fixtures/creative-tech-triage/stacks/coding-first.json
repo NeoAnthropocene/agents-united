@@ -2,7 +2,6 @@
   "schema": "creative-tech-triage-stack/1",
   "modality": "sound",
   "readOn": "2026-11-29",
-  "codingFirst": true,
   "runtimes": [
     {
       "id": "rt",

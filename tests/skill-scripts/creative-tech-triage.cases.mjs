@@ -106,7 +106,7 @@ for (const name of CLASSES) {
     assert.equal(result.machineClass, want.cls);
     assert.equal(result.device, want.device);
     assert.deepEqual(letters(result), ['A', 'B', 'D']); // C is dropped: this run has no catalog
-    assert.deepEqual(recommended(result), ['A']);
+    assert.deepEqual(recommended(result), ['D']);
     assert.deepEqual(summary(result), want.picks);
     const a = card(result, 'A');
     assert.equal(a.verified, false);
@@ -131,7 +131,7 @@ test('the ask-user block has one question, two to four options in the order A to
   assert.match(ask.question, /sound/);
   assert.ok(ask.options.length >= 2 && ask.options.length <= 4);
   assert.deepEqual(ask.options.map(o => o.label[0]), ['A', 'B', 'D']);
-  assert.deepEqual(ask.options.filter(o => /\(Recommended\)$/.test(o.label)).map(o => o.label[0]), ['A']);
+  assert.deepEqual(ask.options.filter(o => /\(Recommended\)$/.test(o.label)).map(o => o.label[0]), ['D']);
   for (const o of ask.options) assert.ok(o.description.length > 20);
   assert.match(ask.options[1].description, /connect ElevenLabs/);
   assert.match(ask.options[2].description, /subscription quota/);
@@ -143,7 +143,7 @@ test('the text output ends with the ask-user block and holds no machine detail',
   const run = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', stackPath('base'), '--need', NEEDS], deps);
   assert.equal(run.code, 0);
   assert.match(run.out, /```ask-user\n[\s\S]*\n```\n$/);
-  assert.match(run.out, /A\. Open models on this computer \[recommended\]/);
+  assert.match(run.out, /D\. Native coding \[recommended\]/);
   assert.doesNotMatch(run.out, LEAK);
   assert.ok(!run.out.includes(cwd));
 });
@@ -309,7 +309,10 @@ test('option C appears only when a catalog entry covering a need is available, a
   const without = await options(t, 'nvidia-24', 'base', [], 'music');
   assert.deepEqual(letters(without.result), ['A', 'B', 'D']);
   assert.ok(without.result.notes.includes('option C is left out: the external Skill catalog is not installed here'));
-  const withC = await options(t, 'nvidia-24', 'base', ['--catalog', CATALOG], 'music');
+  const catalog = ['--catalog', CATALOG];
+  const coded = await options(t, 'nvidia-24', 'base', catalog, 'music');
+  assert.deepEqual(recommended(coded.result), ['C']);
+  const withC = await options(t, 'nvidia-24', 'base', [...catalog, '--realism', 'yes'], 'music');
   assert.deepEqual(letters(withC.result), ['A', 'B', 'C', 'D']);
   assert.equal(card(withC.result, 'C').available, true);
   assert.deepEqual(recommended(withC.result), ['A']);
@@ -328,40 +331,48 @@ test('without a usable option A the recommendation goes to C when it is availabl
   assert.match(result.askUser.options[0].description, /^Not suitable on this computer:/);
 });
 
-test('option B is recommended only for a need no A entry covers that a connected service covers', async t => {
+test('a service covering realistic speech takes the mark and shows its connection step until connected', async t => {
   const dir = useDir(t);
   const stackFile = derived(dir, 'no-a', stack => { stack.entries = stack.entries.filter(e => e.option !== 'A'); });
-  const unconnected = await options(t, 'nvidia-8', 'x', [], 'speech', { stackFile, cwd: dir });
-  assert.deepEqual(recommended(unconnected.result), ['D']);
+  const coded = await options(t, 'nvidia-8', 'x', [], 'speech', { stackFile, cwd: dir });
+  assert.deepEqual(recommended(coded.result), ['D']);
+  const unconnected = await options(t, 'nvidia-8', 'x', ['--realism', 'yes'], 'speech', { stackFile, cwd: dir });
+  assert.deepEqual(recommended(unconnected.result), ['B']);
   assert.equal(card(unconnected.result, 'B').available, false);
   assert.match(card(unconnected.result, 'B').needsStep, /connect ElevenLabs with your own key, about 5 minutes and a restart of the session/);
-  const connected = await options(t, 'nvidia-8', 'x', ['--connected', 'elevenlabs'], 'speech', { stackFile, cwd: dir });
+  const connected = await options(t, 'nvidia-8', 'x', ['--connected', 'elevenlabs', '--realism', 'yes'], 'speech', { stackFile, cwd: dir });
   assert.deepEqual(recommended(connected.result), ['B']);
   assert.equal(card(connected.result, 'B').available, true);
   assert.equal(card(connected.result, 'B').needsStep, null);
 });
 
-test('B is never recommended over a full A even when connected', async t => {
-  const { result } = await options(t, 'nvidia-8', 'base', ['--connected', 'elevenlabs,fish-audio']);
+test('with realism asked, a full good A takes the mark over connected services', async t => {
+  const connected = ['--connected', 'elevenlabs,fish-audio'];
+  assert.deepEqual(recommended((await options(t, 'nvidia-8', 'base', connected)).result), ['D']);
+  const { result } = await options(t, 'nvidia-8', 'base', [...connected, '--realism', 'yes']);
   assert.deepEqual(recommended(result), ['A']);
   assert.equal(card(result, 'B').available, true);
 });
 
-test('mixed cover: A is recommended when it covers part of the needs and the rest falls back to D', async t => {
+test('mixed cover with realism asked: A is recommended when it covers part of the needs and the rest falls back to D', async t => {
   const dir = useDir(t);
   const stackFile = derived(dir, 'no-isolator', stack => { stack.entries = stack.entries.filter(e => e.id !== 'sound.a.isolator'); });
-  const { result } = await options(t, 'nvidia-8', 'x', [], 'music,isolation', { stackFile, cwd: dir });
+  const coded = await options(t, 'nvidia-8', 'x', [], 'music,isolation', { stackFile, cwd: dir });
+  assert.deepEqual(recommended(coded.result), ['D']);
+  const { result } = await options(t, 'nvidia-8', 'x', ['--realism', 'yes'], 'music,isolation', { stackFile, cwd: dir });
   assert.deepEqual(recommended(result), ['A']);
   assert.match(card(result, 'A').description, /isolation falls back to option D/);
 });
 
-test('a GPU machine whose picks are slow is not given a full A recommendation, but the mixed rule still offers A', async t => {
+test('with realism asked, slow GPU picks can still give A the fallback mark', async t => {
   const cwd = useDir(t);
   const stackFile = derived(cwd, 'only-f16', stack => {
     const music = stack.entries.find(e => e.id === 'sound.a.music-small');
     music.packages = music.packages.filter(p => p.precision === 'f16');
   });
-  const { result } = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile, cwd });
+  const coded = await options(t, 'nvidia-8', 'x', [], 'music', { stackFile, cwd });
+  assert.deepEqual(recommended(coded.result), ['D']);
+  const { result } = await options(t, 'nvidia-8', 'x', ['--realism', 'yes'], 'music', { stackFile, cwd });
   assert.equal(card(result, 'A').picks[0].verdict, 'fits-slow');
   assert.deepEqual(recommended(result), ['A']);
 });
