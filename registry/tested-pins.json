@@ -3546,6 +3546,8 @@
         "method": "upstream-evidence",
         "evidence": [
           "Text-to-image graphs image_z_image_turbo_int8.json (28,646 bytes, sha256 50627ccb...de48) and image_z_image_turbo.json (27,411 bytes, sha256 64d8b089...7280), including the nested subgraph: comfy-core and frontend MarkdownNote only; read 2026-12-11, not saved. https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE",
+          "Qwen-Image 2.1 text-to-image template templates/image_qwen_image_2_1_t2i.json (78,636 bytes, sha256 faf66469c074a04174fd965a9ece6fef26a7a8c1b25a1d8cd1004fec6f42dcdc), including the nested subgraph: comfy-core and frontend MarkdownNote only; read from GitHub by the lead (Team SCOUT) on 2026-12-12.",
+          "Qwen-Image 2.1 image-edit template templates/image_qwen_image_2_1_image_edit.json (99,596 bytes, sha256 4cd4f972f6d4d6b0c2cf618f1edc4e5701643aeedf020113ed155c9401020470), including the nested subgraph: comfy-core and frontend MarkdownNote only; read from GitHub by the lead (Team SCOUT) on 2026-12-12.",
           "templates/image_moss_image_t2i.json: 76726 bytes, SHA-256 1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only",
           "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only"
         ]
@@ -13195,6 +13197,127 @@
         "cadence": "monthly"
       },
       "nextReview": "2027-01-03",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen-image-2-1-comfy-int8-convrot",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Qwen-Image-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/aacf31a6d48e707f352ecba714cee0680da3479b/diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "pin": {
+        "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+        "path": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+        "bytes": 7256783064,
+        "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.qwen-image-21.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Hub card licence qwen-research for Comfy-Org/Qwen-Image-2.1; the maker Qwen/Qwen-Image-2.1 is under the Qwen Research License Agreement (non-commercial use only; commercial use needs a separate licence from the maker), ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "aacf31a6d48e707f352ecba714cee0680da3479b"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-12 by the lead (Team SCOUT): https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/aacf31a6d48e707f352ecba714cee0680da3479b?recursive=true -> diffusion_models/qwen_image_2.1_int8_convrot.safetensors: 7256783064 bytes, lfs.oid cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d (never downloaded)",
+          "slot diffusion_model of package qwen_image_21_int8_convrot of entry image.a.qwen-image-21.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen-image-2-1-comfy-qwen3vl-8b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Qwen-Image-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/aacf31a6d48e707f352ecba714cee0680da3479b/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+        "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+        "bytes": 9350798360,
+        "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.qwen-image-21.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Apache License 2.0 (https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/README.md). The Hub card licence of Qwen/Qwen3-VL-8B-Instruct is apache-2.0 at the pinned revision (read by the lead on 2026-12-12); the Comfy-Org repackage holds the same model weights as an int8_convrot file (ungated)."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "aacf31a6d48e707f352ecba714cee0680da3479b"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-12 by the lead (Team SCOUT): https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/aacf31a6d48e707f352ecba714cee0680da3479b?recursive=true -> text_encoders/qwen3vl_8b_int8_convrot.safetensors: 9350798360 bytes, lfs.oid 8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f (never downloaded)",
+          "slot text_encoder of package qwen_image_21_int8_convrot of entry image.a.qwen-image-21.comfy",
+          "Encoder licence read 2026-12-12 by the lead (Team SCOUT): https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/README.md (apache-2.0)"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-qwen-image-2-1-comfy-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Qwen-Image-2.1",
+      "source": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/aacf31a6d48e707f352ecba714cee0680da3479b/vae/qwen_image_2.1_vae_bf16.safetensors",
+      "pin": {
+        "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+        "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+        "bytes": 675509688,
+        "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.qwen-image-21.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Hub card licence qwen-research for Comfy-Org/Qwen-Image-2.1; the maker Qwen/Qwen-Image-2.1 is under the Qwen Research License Agreement (non-commercial use only; commercial use needs a separate licence from the maker), ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "aacf31a6d48e707f352ecba714cee0680da3479b"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-12 by the lead (Team SCOUT): https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/aacf31a6d48e707f352ecba714cee0680da3479b?recursive=true -> vae/qwen_image_2.1_vae_bf16.safetensors: 675509688 bytes, lfs.oid bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9 (never downloaded)",
+          "slot vae of package qwen_image_21_int8_convrot of entry image.a.qwen-image-21.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
       "status": "candidate"
     }
   ],
