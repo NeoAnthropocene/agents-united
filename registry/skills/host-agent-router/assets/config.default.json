@@ -184,6 +184,7 @@
         },
         "high": {
           "models": [
+            { "label": "GPT-6.3 Astra", "model": "gpt-6.3-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6.2 Astra", "model": "gpt-6.2-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6.2 Sol", "model": "gpt-6.2-sol", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
             { "label": "GPT-6 Astra", "model": "gpt-6-astra", "effort": "high", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }

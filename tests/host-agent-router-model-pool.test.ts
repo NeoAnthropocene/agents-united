@@ -70,6 +70,7 @@ const ALL_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 const CODEX_ALL: Row[] = [
   ['gpt-6.2-sol', 'GPT-6.2 Sol'], ['gpt-6.2-astra', 'GPT-6.2 Astra'], ['gpt-6.1-terra', 'GPT-6.1 Terra'], ['gpt-6.1-sol', 'GPT-6.1 Sol'], ['gpt-6-astra', 'GPT-6 Astra'],
   ['gpt-6-sol', 'GPT-6 Sol'], ['gpt-6-luna', 'GPT-6 Luna'], ['gpt-5.6-sol', 'GPT-5.6 Sol'], ['gpt-5.6-terra', 'GPT-5.6 Terra'], ['gpt-5.6-luna', 'GPT-5.6 Luna'],
+  ['gpt-6.3-astra', 'GPT-6.3 Astra'], // Synthetic entry for accounts that expose the candidate.
 ];
 const codexResponse = (rows: Row[], efforts: Record<string, string[]> = {}, extra: Record<string, unknown> = {}): Record<string, Any> => ({
   id: 3,
@@ -229,11 +230,11 @@ describe('the default tiers, as ordered lists', () => {
     });
   });
 
-  it('Codex: Terra then Luna (Luna first with --effort low), Sol 6.2 -> Sol 6.1 -> Terra 6.1, Astra 6.2 -> Sol 6.2 -> Astra 6 all at high', async () => {
+  it('Codex: Terra then Luna (Luna first with --effort low), Sol 6.2 -> Sol 6.1 -> Terra 6.1, Astra 6.3 -> Astra 6.2 -> Sol 6.2 -> Astra 6 all at high', async () => {
     expect(await table('codex')).toEqual({
       simple: [['gpt-6.1-terra', undefined, 'medium'], ['gpt-6-luna', undefined, 'medium']],
       medium: [['gpt-6.2-sol', undefined, 'medium'], ['gpt-6.1-sol', undefined, 'medium'], ['gpt-6.1-terra', undefined, 'medium']],
-      high: [['gpt-6.2-astra', undefined, 'high'], ['gpt-6.2-sol', undefined, 'high'], ['gpt-6-astra', undefined, 'high']],
+      high: [['gpt-6.3-astra', undefined, 'high'], ['gpt-6.2-astra', undefined, 'high'], ['gpt-6.2-sol', undefined, 'high'], ['gpt-6-astra', undefined, 'high']],
     });
   });
 
@@ -266,7 +267,7 @@ describe('the default tiers, as ordered lists', () => {
     for (const t of ['simple', 'medium', 'high']) expect(tierEntries(CFG.hosts.claude.tiers[t]), `claude/${t}`).toHaveLength(1);
   });
 
-  it('no entry names a model that is not in the live 2026-11-28 Ultra/Codex lists, and no retiring model remains', async () => {
+  it('entries use models from the Ultra/Codex fixtures, including the Astra 6.3 rollout candidate, and no retiring model remains', async () => {
     const { tierEntries } = await lib();
     const known = new Set([...AGY_ULTRA.map(([s]) => s), ...CODEX_ALL.map(([m]) => m)]);
     for (const host of ['antigravity', 'codex']) {
@@ -303,7 +304,7 @@ describe('the default tiers, as ordered lists', () => {
 
   it('lists every configured model once for `models`', async () => {
     const { configuredModels } = await lib();
-    expect(configuredModels(CFG, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6-astra']);
+    expect(configuredModels(CFG, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6-astra']);
     expect(configuredModels(CFG, 'cline')).toEqual([
       'cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-free',
       'cline-pass/glm-5.3', 'cline-pass/qwen3.8-max', 'cline-pass/deepseek-v4-pro', 'nvidia/nemotron-3.5-super-vl:free', 'cline-pass/kimi-k3.1-pro',
@@ -342,9 +343,18 @@ describe('choosing the first entry that is in the pool', () => {
     expect([simple.model, simple.effort]).toEqual(['gpt-6.1-terra', 'medium']);
     expect((await plan('codex', 'medium', codex)).selected.model).toBe('gpt-6.2-sol');
     const high = (await plan('codex', 'high', codex)).selected;
-    expect([high.model, high.effort]).toEqual(['gpt-6.2-astra', 'high']);
-    expect(high.alternates.map((a: Any) => [a.model, a.effort])).toEqual([['gpt-6.2-sol', 'high'], ['gpt-6-astra', 'high']]);
+    expect([high.model, high.effort]).toEqual(['gpt-6.3-astra', 'high']);
+    expect(high.alternates.map((a: Any) => [a.model, a.effort])).toEqual([['gpt-6.2-astra', 'high'], ['gpt-6.2-sol', 'high'], ['gpt-6-astra', 'high']]);
     expect(high.skipped_models).toBeUndefined();
+  });
+
+  it('Codex high picks GPT-6.2 Astra when the account pool lacks GPT-6.3 Astra', async () => {
+    const { codexPool } = await lib();
+    const rows = CODEX_ALL.filter(([model]) => !['gpt-6.3-astra', 'gpt-5.6-sol', 'gpt-5.6-terra'].includes(model));
+    const pool = codexPool(codexResponse(rows));
+    const { selected } = await plan('codex', 'high', status({ pool }));
+    expect([selected.model, selected.effort]).toEqual(['gpt-6.2-astra', 'high']);
+    expect(selected.skipped_models).toEqual([{ model: 'gpt-6.3-astra', reason: "not in the account's model list" }]);
   });
 
   it('Antigravity high auto-filters cleanly across Ultra, Pro, and Free/Student/Trial plans', async () => {
@@ -421,7 +431,7 @@ describe('choosing the first entry that is in the pool', () => {
     const pExtra = buildPlan(CFG, 'high', { antigravity: { windows: st } }, 'windows', ['antigravity'], 'read-only', 'extra');
     expect(by(pExtra, 'antigravity').model).toBe('gemini-pro-orchestrator');
     expect(by(pExtra, 'antigravity').orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-high' });
-    expect(by(p, 'codex').model).toBe('gpt-6.2-astra');
+    expect(by(p, 'codex').model).toBe('gpt-6.3-astra');
     expect(by(p, 'codex').skipped_models).toBeUndefined();
     expect(p.pools['antigravity/windows']).toMatchObject({ source: 'unknown', reason: 'agy models failed' });
     expect(p.pools['codex/windows']).toMatchObject({ source: 'unknown' });
@@ -517,7 +527,7 @@ describe('efforts with the pool', () => {
     for (const e of ['low', 'medium', 'high', 'xhigh', 'max']) expect(resolveEffort(CFG, 'codex', 'medium', e), e).toMatchObject({ model: 'gpt-6.2-sol', effort: e, note: null });
     expect(resolveEffort(CFG, 'codex', 'simple', 'extra')).toMatchObject({ model: 'gpt-6.1-terra', effort: 'xhigh', note: null });
     expect(resolveEffort(CFG, 'codex', 'medium', 'extra')).toMatchObject({ model: 'gpt-6.2-sol', effort: 'xhigh', note: null });
-    expect(resolveEffort(CFG, 'codex', 'high', 'extra')).toMatchObject({ model: 'gpt-6.2-astra', effort: 'xhigh', note: null });
+    expect(resolveEffort(CFG, 'codex', 'high', 'extra')).toMatchObject({ model: 'gpt-6.3-astra', effort: 'xhigh', note: null });
     expect(knownEfforts(CFG, 'high', ['codex'])).toEqual(['extra', 'high', 'low', 'max', 'medium', 'xhigh']);
     expect(checkEffort(CFG, 'high', 'ultra', ['codex'])).toMatch(/--effort "ultra" is not offered by the router/);
   });
@@ -542,8 +552,8 @@ describe('efforts with the pool', () => {
   it('every alternate carries its own effort for the asked name', async () => {
     const { codexPool } = await lib();
     const p = await plan('codex', 'high', status({ pool: codexPool(codexResponse(CODEX_ALL)) }), 'max');
-    expect([p.selected.model, p.selected.effort]).toEqual(['gpt-6.2-astra', 'max']);
-    expect(p.selected.alternates.map((a: Any) => [a.model, a.effort])).toEqual([['gpt-6.2-sol', 'max'], ['gpt-6-astra', 'max']]);
+    expect([p.selected.model, p.selected.effort]).toEqual(['gpt-6.3-astra', 'max']);
+    expect(p.selected.alternates.map((a: Any) => [a.model, a.effort])).toEqual([['gpt-6.2-astra', 'max'], ['gpt-6.2-sol', 'max'], ['gpt-6-astra', 'max']]);
   });
 });
 
@@ -828,8 +838,8 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     const agy = by(r.json, 'antigravity');
     expect([agy.model, agy.effort]).toEqual(['claude-opus-5-5-high', 'high']);
     expect(agy.skipped_models.map((s: Any) => s.model)).toEqual(['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon']);
-    expect(by(r.json, 'codex').model).toBe('gpt-6.2-astra');
-    expect(r.json.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 24 }, 'codex/windows': { source: 'cli', models: 10 } });
+    expect(by(r.json, 'codex').model).toBe('gpt-6.3-astra');
+    expect(r.json.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 24 }, 'codex/windows': { source: 'cli', models: 11 } });
   });
 
   it('plan --effort high on high tier chooses Orchestrator (Carbon) with Carbon High + Neon Medium and no effort_note', async () => {
@@ -944,9 +954,9 @@ describe('a tier override that gives no model', () => {
   it('an effort applies to every entry of the tier that takes one, the alternates included', async () => {
     const { mergeConfig, tierEntries } = await lib();
     const cfg = mergeConfig(CFG, over('codex', 'high', { effort: 'low' }));
-    expect((tierEntries(cfg.hosts.codex.tiers.high) as Any[]).map(e => e.effort)).toEqual(['low', 'low', 'low']);
+    expect((tierEntries(cfg.hosts.codex.tiers.high) as Any[]).map(e => e.effort)).toEqual(['low', 'low', 'low', 'low']);
     const p = await plan(cfg, 'codex', 'high');
-    expect([p.selected.effort, ...p.selected.alternates.map((a: Any) => a.effort)]).toEqual(['low', 'low', 'low']);
+    expect([p.selected.effort, ...p.selected.alternates.map((a: Any) => a.effort)]).toEqual(['low', 'low', 'low', 'low']);
   });
 
   it('an effort does not reach a fixed entry, and the plan says the user effort was not applied', async () => {
@@ -1586,7 +1596,7 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
     const { validateConfig, tierEntries } = await lib();
     expect(validateConfig(CFG)).toEqual([]);
     expect((tierEntries(CFG.hosts.codex.tiers.medium) as Any[]).map(e => e.model)).toEqual(['gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra']);
-    expect((tierEntries(CFG.hosts.codex.tiers.high) as Any[]).map(e => [e.model, e.effort])).toEqual([['gpt-6.2-astra', 'high'], ['gpt-6.2-sol', 'high'], ['gpt-6-astra', 'high']]);
+    expect((tierEntries(CFG.hosts.codex.tiers.high) as Any[]).map(e => [e.model, e.effort])).toEqual([['gpt-6.3-astra', 'high'], ['gpt-6.2-astra', 'high'], ['gpt-6.2-sol', 'high'], ['gpt-6-astra', 'high']]);
   });
 });
 
@@ -1595,11 +1605,11 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.5.0, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.6.0, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1.5.0/);
+    expect(t).toMatch(/version: 1\.6\.0/);
     expect(t).toMatch(/model pool|account's model list/);
-    expect(t).toContain('gpt-6.2-astra');
+    expect(t).toContain('gpt-6.3-astra');
     expect(t).toContain('gpt-6.2-sol');
     expect(t).toContain('Carbon+Neon Orchestrator');
     expect(t).toMatch(/--effort <name>[^\n]*`low`, `medium`, `high`, `extra`, `max`/);
@@ -1627,7 +1637,7 @@ describe('the documents state the pool, the tiers and the sources', () => {
 
   it('hosts.md has the tier tables of both hosts with the Orchestrator and Codex entries, each dated and sourced', () => {
     const t = doc('references/hosts.md');
-    for (const w of ['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'Orchestrator (Carbon)', 'Orchestrator (Neon)', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-neon-high', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-low', '2026-11-28', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', '`ultra`']) expect(t, w).toContain(w);
+    for (const w of ['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'Orchestrator (Carbon)', 'Orchestrator (Neon)', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-neon-high', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-low', '2026-11-28', '2026-12-12', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra', '`ultra`']) expect(t, w).toContain(w);
   });
 
   it('validateEfforts accepts displayName, fixedEffort and quotaGroups on effortInModel hosts and refuses them on flag hosts', async () => {
