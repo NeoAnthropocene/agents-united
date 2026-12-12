@@ -3545,13 +3545,176 @@
         "by": "Team NODE (Plan 053)",
         "method": "upstream-evidence",
         "evidence": [
-          "Text-to-image graphs image_z_image_turbo_int8.json (28,646 bytes, sha256 50627ccb...de48) and image_z_image_turbo.json (27,411 bytes, sha256 64d8b089...7280), including the nested subgraph: comfy-core and frontend MarkdownNote only; read 2026-12-11, not saved. https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE"
+          "Text-to-image graphs image_z_image_turbo_int8.json (28,646 bytes, sha256 50627ccb...de48) and image_z_image_turbo.json (27,411 bytes, sha256 64d8b089...7280), including the nested subgraph: comfy-core and frontend MarkdownNote only; read 2026-12-11, not saved. https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE",
+          "templates/image_moss_image_t2i.json: 76726 bytes, SHA-256 1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only",
+          "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only"
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
       "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-comfy-int8-convrot",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/diffusion_models/moss_image_sft_int8_convrot.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+        "bytes": 5413698958,
+        "sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Comfy-Org/MOSS-Image and the maker OpenMOSS-Team/MOSS-Image-SFT list Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists diffusion_models/moss_image_sft_int8_convrot.safetensors: 5413698958 bytes, lfs.oid b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+          "slot diffusion_model of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-comfy-qwen3-5-9b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+        "bytes": 9748121532,
+        "sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Qwen/Qwen3.5-9B text encoder, Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists text_encoders/qwen3.5_9b_int8_convrot.safetensors: 9748121532 bytes, lfs.oid 32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+          "slot text_encoder of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-comfy-vae-small",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae_small.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "vae/flux2-vae_small.safetensors",
+        "bytes": 249521340,
+        "sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "FLUX.2 small decoder from black-forest-labs/FLUX.2-small-decoder, Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists vae/flux2-vae_small.safetensors: 249521340 bytes, lfs.oid d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+          "slot vae of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy",
+          "fp32 precision inferred from size"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-comfy-edit-lora-rank-64",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/loras/moss_image_edit_lora_rank_64_bf16.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "loras/moss_image_edit_lora_rank_64_bf16.safetensors",
+        "bytes": 297382216,
+        "sha256": "17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Comfy-Org/MOSS-Image and the maker OpenMOSS-Team/MOSS-Image-SFT list Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists loras/moss_image_edit_lora_rank_64_bf16.safetensors: 297382216 bytes, lfs.oid 17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf",
+          "slot lora of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
       "status": "candidate"
     },
     {

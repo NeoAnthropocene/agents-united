@@ -997,7 +997,7 @@ test('mixed route disk budget: on nvidia-24 with 20 GiB free, Z-Image Turbo + kl
   assert.ok(!a.description.includes(QWEN_LABEL) && !a.description.includes(MOSS_LABEL), a.description);
 
   const withoutAlts = readJson(IMAGE);
-  withoutAlts.entries = withoutAlts.entries.filter(e => e.id !== MOSS && e.id !== QWEN);
+  withoutAlts.entries = withoutAlts.entries.filter(e => e.id !== MOSS && e.sameModelAs !== MOSS && e.id !== QWEN);
   const withoutOut = await triage.runCli(['options', '--sheet', sheetFile, '--stack', writeJson(useDir(t), 'no-alts.json', withoutAlts), '--need', 'image,image-edit', '--json'], deps);
   assert.equal(withoutOut.code, 0, withoutOut.err);
   assert.deepEqual(a.picks, JSON.parse(withoutOut.out).options[0].picks);
@@ -1047,7 +1047,7 @@ test('Qwen-Image 2.1 is never the default pick even after a pilot, and is not of
 test('untested MOSS and Qwen alternatives do not change the recommendation mark on nvidia-24', async t => {
   const dir = useDir(t);
   const stack = readJson(IMAGE);
-  stack.entries = stack.entries.filter(e => e.id !== MOSS && e.id !== QWEN);
+  stack.entries = stack.entries.filter(e => e.id !== MOSS && e.sameModelAs !== MOSS && e.id !== QWEN);
   const coded = await run(t, 'nvidia-24', 'image');
   assert.equal(coded.result.options.find(o => o.recommended).letter, 'C');
   const photo = ['--realism', 'yes'];
