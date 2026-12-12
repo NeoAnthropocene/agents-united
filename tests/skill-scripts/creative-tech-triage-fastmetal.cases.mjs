@@ -98,6 +98,8 @@ test('2. unheld copy on apple-silicon-16: FastMetal 5B fits on metal, is not rec
   assert.equal(a.picks[0].verdict, 'fits');
   assert.equal(a.recommended, false);
   assert.equal(result.options.find(o => o.letter === 'C').recommended, true);
+  // Footage asked: C does not count, nothing is connected, so the untested A takes the fallback mark (UNTESTED_A_TAKES_FALLBACK_MARK).
+  assert.equal(triage.buildOptions({ sheet, stack, needs: ['text-to-video'], catalog, realism: 'yes' }).options[0].recommended, true);
 
   const fitNote = stack.entries.find(e => e.id === FM5).fitNote;
   assert.equal(a.notes.filter(n => n === fitNote).length, 1);

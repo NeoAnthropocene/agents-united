@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as lib from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import * as triage from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import * as fetchStack from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
@@ -472,9 +473,8 @@ test('fetch: a stack with a target collision is refused as a stack error before 
 const CATALOG_DIR = path.join(path.dirname(stackPath('base')), '..', 'catalog');
 const NO_CATALOG_DIR = path.join(path.dirname(stackPath('base')), '..', 'no-catalog-here');
 const WITH_C = ['--catalog', CATALOG_DIR];
-const cfStack = (edit = () => {}, flag = true) => {
+const cfStack = (edit = () => {}) => {
   const s = readJson(stackPath('coding-first'));
-  if (!flag) delete s.codingFirst;
   edit(s);
   return s;
 };
@@ -493,59 +493,112 @@ async function mark(t, s, extra = []) {
   return JSON.parse(out.out).options.filter(o => o.recommended).map(o => o.letter);
 }
 
-test('codingFirst: A all and D all -> A (even when C covers all)', async t => {
-  assert.deepEqual(await mark(t, cfStack(), WITH_C), ['A']);
+test('external Skills, then native coding, take the mark over a full good A', async t => {
+  assert.deepEqual(await mark(t, cfStack(), WITH_C), ['C']);
+  assert.deepEqual(await mark(t, cfStack()), ['D']);
 });
 
-test('codingFirst: A partial and D all -> C when C covers every need', async t => {
+test('A partial and D all -> C when C covers every need', async t => {
   assert.deepEqual(await mark(t, cfStack(dropSfxA), WITH_C), ['C']);
 });
 
-test('codingFirst: A partial and D all -> D when C does not cover every need', async t => {
+test('A partial and D all -> D when C does not cover every need', async t => {
   assert.deepEqual(await mark(t, cfStack(dropSfxA)), ['D'], 'no catalog');
   assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); dropSfxC(s); }), WITH_C), ['D'], 'C covers one need only');
 });
 
-test('codingFirst: A all and D partial -> A', async t => {
+test('A all and D partial -> A', async t => {
   assert.deepEqual(await mark(t, cfStack(partialD)), ['A']);
 });
 
-test('codingFirst: neither covers all -> C when C covers all', async t => {
+test('neither covers all -> C when C covers all', async t => {
   assert.deepEqual(await mark(t, cfStack(s => { dropSfxA(s); partialD(s); }), WITH_C), ['C']);
 });
 
-test('codingFirst: neither covers all and no C -> a connected B covering every need first, else a partial D before the partial A', async t => {
-  // The settled last row (orchestrator, 2026-11-30): a text scene plus a realistic model, D lacks one need, no C, no B -> D, not the partial A.
+test('neither covers all and no C -> connected B covering every need, else available A', async t => {
   const none = () => cfStack(s => { dropSfxA(s); partialD(s); dropAllC(s); });
-  assert.deepEqual(await mark(t, none()), ['D'], 'partial D before partial A');
-  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['B'], 'a connected B that covers every need beats a partial D (Codex review; settled 2026-11-30)');
+  assert.deepEqual(await mark(t, none()), ['A'], 'partial A takes the fallback mark');
+  assert.deepEqual(await mark(t, none(), ['--connected', 'elevenlabs']), ['B'], 'connected B covers every need');
   assert.deepEqual(await mark(t, cfStack(s => { s.entries = s.entries.filter(e => e.option === 'D'); partialD(s); })), ['D']);
 });
 
-test('codingFirst: neither covers all, no C and D covers no need -> the existing order (B when connected services cover the rest, else partial A)', async t => {
-  const noD = () => cfStack(s => { dropSfxA(s); dropAllC(s); s.entries.find(e => e.option === 'D').tasks = ['speech']; });
+test('neither covers all, no C and D covers no need -> the existing order (B when connected services cover the rest, else partial A)', async t => {
+  const noD = () => cfStack(s => {
+    dropSfxA(s);
+    dropAllC(s);
+    s.entries.find(e => e.option === 'D').tasks = ['speech'];
+    s.entries.find(e => e.server === 'elevenlabs').tasks = ['sfx'];
+  });
   assert.deepEqual(await mark(t, noD(), ['--connected', 'elevenlabs']), ['B']);
   assert.deepEqual(await mark(t, noD()), ['A']);
 });
 
-test('without the flag nothing changes: C, then B, then partial A, and A all stays A', async t => {
-  assert.deepEqual(await mark(t, cfStack(() => {}, false), WITH_C), ['A']);
-  assert.deepEqual(await mark(t, cfStack(dropSfxA, false), WITH_C), ['C']);
-  assert.deepEqual(await mark(t, cfStack(dropSfxA, false)), ['A'], 'partial A stays the mark where the flag would give D');
-  assert.deepEqual(await mark(t, cfStack(dropSfxA, false), ['--connected', 'elevenlabs']), ['B']);
-  assert.deepEqual(await mark(t, cfStack(dropSfxA, true), ['--connected', 'elevenlabs']), ['D'], 'with the flag D covers all and is marked before B');
+test('realism gives a full good A the mark over C and D, then considers connected services', async t => {
+  const realistic = [...WITH_C, '--realism', 'yes'];
+  assert.deepEqual(await mark(t, cfStack(), [...realistic, '--connected', 'elevenlabs']), ['A']);
+  const untested = cfStack(s => {
+    Object.assign(s.entries.find(e => e.id === 'sound.a.music-small'), { untested: true, fitNote: 'Untested on this machine.' });
+  });
+  assert.deepEqual(await mark(t, untested, [...realistic, '--connected', 'elevenlabs']), ['B'], 'B covers all when a full A is untested');
+  assert.deepEqual(await mark(t, cfStack(dropSfxA), realistic), ['A']);
+  assert.deepEqual(await mark(t, cfStack(dropSfxA), [...realistic, '--connected', 'elevenlabs']), ['B']);
+  assert.deepEqual(await mark(t, cfStack(dropSfxA), ['--connected', 'elevenlabs']), ['D']);
 });
 
-test('the validator takes codingFirst only as a boolean', () => {
-  for (const good of [true, false, undefined]) {
-    const s = cfStack();
-    if (good === undefined) delete s.codingFirst; else s.codingFirst = good;
-    assert.deepEqual(lib.validateStack(s), []);
+test('realism moves the fallback mark from D to a service that can cover every need after connection', async t => {
+  const noA = cfStack(s => { s.entries = s.entries.filter(e => e.option !== 'A'); });
+  assert.deepEqual(await mark(t, noA), ['D']);
+  assert.deepEqual(await mark(t, noA, ['--realism', 'yes']), ['B']);
+  noA.entries.find(e => e.server === 'elevenlabs').tasks = ['music'];
+  assert.deepEqual(await mark(t, noA, ['--realism', 'yes']), ['D']);
+});
+
+test('the validator refuses a stack that still sets codingFirst', () => {
+  assert.deepEqual(lib.validateStack(cfStack()), []);
+  for (const value of [true, false, 'true', 1, 0, null, [], {}]) {
+    const stack = cfStack();
+    stack.codingFirst = value;
+    assert.deepEqual(lib.validateStack(stack), ['codingFirst is gone: the coding-first order applies to every stack']);
   }
-  for (const bad of ['true', 1, 0, null, [], {}]) {
-    const s = cfStack();
-    s.codingFirst = bad;
-    assert.deepEqual(lib.validateStack(s), ['codingFirst must be true or false'], JSON.stringify(bad));
+});
+
+const realismNote = 'a realistic result was asked, so external Skills and native coding are not counted for the recommended mark';
+const shippedStack = modality => new URL(`../../registry/skills/creative-tech-triage/references/stacks/${modality}.json`, import.meta.url);
+
+for (const [modality, need] of [['image', 'image'], ['video', 'text-to-video'], ['sound', 'music']]) {
+  test(`${modality}: realism no matches unsaid, and yes adds one note and preserves the option cards`, t => {
+    const { deps } = makeDeps(useDir(t));
+    const directory = fileURLToPath(new URL('../../registry/skills/external-skill-catalog/', import.meta.url));
+    const catalog = triage.loadCatalog(deps, directory, modality);
+    const args = { sheet: readJson(sheetPath('nvidia-24')), stack: readJson(shippedStack(modality)), needs: [need], catalog };
+    const unsaid = triage.buildOptions(args);
+    assert.deepEqual(triage.buildOptions({ ...args, realism: 'no' }), unsaid);
+    const yes = triage.buildOptions({ ...args, realism: 'yes' });
+    assert.equal(unsaid.options.find(o => o.recommended).letter, 'C');
+    assert.equal(yes.options.find(o => o.recommended).letter, 'A');
+    assert.ok(!unsaid.notes.includes(realismNote));
+    assert.deepEqual(yes.notes, [...unsaid.notes, realismNote]);
+    const cards = result => result.options.map(({ recommended, ...card }) => card);
+    assert.deepEqual(cards(yes), cards(unsaid));
+  });
+}
+
+test('realism takes yes or no, and 3D uses the 3d-realistic need for realism', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const sheet = sheetPath('nvidia-24');
+  for (const [modality, need, value, message] of [
+    ['sound', 'music', 'maybe', '--realism must be yes or no'],
+    ['3d', '3d-realistic', 'yes', '--realism is not used for 3D: ask for the 3d-realistic need instead'],
+    ['3d', '3d-scene', 'no', '--realism is not used for 3D: ask for the 3d-realistic need instead'],
+  ]) {
+    const stack = shippedStack(modality);
+    const args = { sheet: readJson(sheet), stack: readJson(stack), needs: [need] };
+    const run = await triage.runCli(['options', '--sheet', sheet, '--stack', fileURLToPath(stack), '--need', need, '--realism', value], deps);
+    assert.equal(run.code, 2);
+    assert.equal(run.err.split('\n')[0], message);
+    const error = modality === '3d' ? message : 'realism must be yes or no, not "maybe"';
+    assert.throws(() => triage.buildOptions({ ...args, realism: value }), { message: error });
+    if (modality === '3d') assert.ok(!triage.buildOptions(args).notes.includes(realismNote));
   }
 });
 
