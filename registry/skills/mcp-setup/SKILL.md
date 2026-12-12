@@ -225,8 +225,8 @@ It defines exact configuration patterns for:
 
 ### 9. Comfy MCP, local (`comfy-mcp`)
 - **Purpose**: Drive the user's own local ComfyUI from the agent (official server, stdio, no key, token or account).
-- **Offered only** when the System Specs sheet has `comfyui.status` `found`; never otherwise, and the card probes nothing. It never installs ComfyUI.
-- **Install**: after the user picks it, ask one follow-up question, then print the two pinned `uv tool install` lines for the user to run; the lead never runs them. Registration is project scope, after a yes and once the user has confirmed the tools are found. The `comfy-mcp` pin is a candidate until 2026-11-30.
+- **Offered only** when the System Specs sheet has `comfyui.status` `found` (also right after the user picks a ComfyUI route); never otherwise, and the card probes nothing. It never installs ComfyUI.
+- **Install**: after the user picks it, ask one follow-up question, then print the two pinned `uv tool install` lines for the user to run; the lead never runs them. Registration is project scope, after a yes and once the user has confirmed the tools are found, with the card's block for the host (Claude Code, Codex, Cline, Antigravity): telemetry off, seven tools denied.
 - **Details, pins, licences and what is unverified**: `references/comfy-local.md`. Comfy Cloud is option B and only pointed to.
 
 ---

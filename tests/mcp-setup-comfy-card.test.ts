@@ -23,6 +23,13 @@ const claudeSection = (): string => {
 const CLI_LINE = 'uv tool install "comfy-cli==1.26.0"';
 const MCP_LINE = 'uv tool install "comfy-mcp==0.11.0"';
 const ADD_LINE = 'claude mcp add --scope project comfy-mcp -- comfy-mcp';
+const DENIED = ['partner_generate', 'auth_login', 'download_model', 'download', 'install_node', 'update_comfyui', 'switch_comfyui_version'];
+const hostSection = (text: string, host: string): string => {
+  const start = text.indexOf(`### ${host}`);
+  expect(start, `heading "### ${host}" in comfy-local.md`).toBeGreaterThanOrEqual(0);
+  const next = text.slice(start + 4).search(/\n##+ /);
+  return next < 0 ? text.slice(start) : text.slice(start, start + 4 + next);
+};
 
 describe('mcp-setup: the local Comfy MCP card', () => {
   it('holds the exact pinned lines in the reference and in the claude-code.md section', () => {
@@ -76,14 +83,55 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     expect(text).not.toMatch(/claude mcp add[^\n]*cloud\.comfy\.org/);
   });
 
-  it('states the licences, the candidate pin and what is unverified', () => {
+  it('states the licences, the current pins, the 2026-12-12 pilot and what is unverified', () => {
     const text = CARD();
     expect(text).toContain('AGPL-3.0-or-later');
     expect(text).toContain('GPL-3.0-only');
     expect(text).toMatch(/never vendored|not vendored/i);
-    expect(text).toMatch(/candidate[^\n]*2026-11-30/);
+    expect(text).not.toMatch(/candidate/i);
     expect(text).toMatch(/read 2026-11-29/);
-    expect(text).toMatch(/Unverified[^\n]*no install or run/i);
+    expect(text).toMatch(/## Pilot \(2026-12-12\)/);
+    expect(text).toMatch(/## Not verified/);
+  });
+
+  it('gives an install section for every host, each denying the same seven tools and switching telemetry off', () => {
+    const text = CARD();
+    for (const host of ['Claude Code', 'Codex', 'Cline', 'Antigravity']) {
+      const sec = hostSection(text, host);
+      expect(sec, host).toContain('DO_NOT_TRACK');
+      expect(sec, host).toContain('COMFY_NO_TELEMETRY');
+      if (host === 'Cline') {
+        expect(sec).toMatch(/no per-tool deny/i);
+        expect(sec).toContain('"autoApprove": []');
+        for (const tool of DENIED) expect(sec, tool).toContain(tool);
+        continue;
+      }
+      for (const tool of DENIED) {
+        const name = host === 'Claude Code' ? `mcp__comfy-mcp__${tool}` : tool;
+        expect(sec, `${host} ${tool}`).toContain(`"${name}"`);
+      }
+    }
+    expect(hostSection(text, 'Claude Code')).toMatch(/"permissions"[\s\S]*"deny"/);
+    expect(hostSection(text, 'Codex')).toContain('[mcp_servers.comfy-mcp]');
+    expect(hostSection(text, 'Codex')).toContain('disabled_tools = [');
+    expect(hostSection(text, 'Codex')).toContain('codex mcp add comfy-mcp --env DO_NOT_TRACK=1 --env COMFY_NO_TELEMETRY=1 -- comfy-mcp');
+    expect(hostSection(text, 'Antigravity')).toContain('"disabledTools": [');
+    expect(hostSection(text, 'Antigravity')).toContain('.agents/mcp_config.json');
+  });
+
+  it('names why each of the seven tools is denied', () => {
+    const text = CARD();
+    const start = text.indexOf('## The seven denied tools');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const sec = text.slice(start, text.indexOf('\n## ', start + 5));
+    for (const tool of DENIED) expect(sec, tool).toMatch(new RegExp('`' + tool + '`'));
+    expect(sec).toMatch(/hash/i);
+  });
+
+  it('is also offered once the user picks a ComfyUI route in creative-tech-triage, and triage points to it', () => {
+    expect(CARD()).toMatch(/picks? a ComfyUI route/i);
+    const asking = fs.readFileSync(path.resolve('registry/skills/creative-tech-triage/references/asking.md'), 'utf8');
+    expect(asking).toMatch(/mcp-setup[^\n]*comfy-local\.md|comfy-local\.md[^\n]*mcp-setup/);
   });
 
   it('SKILL.md carries a short entry 9 that points to the reference', () => {
@@ -107,7 +155,8 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     expect(cli?.licence.spdx).toBe('GPL-3.0-only');
     expect(mcp?.kind).toBe('pypi');
     expect(mcp?.pin.version).toBe('0.11.0');
-    expect(mcp?.status).toBe('candidate');
+    expect(mcp?.status).toBe('current');
+    expect(mcp?.checked.evidence.join(' ')).toMatch(/2026-12-12/);
     expect(mcp?.licence.spdx).toBe('AGPL-3.0-or-later');
     expect(cli?.usedBy.map((u: any) => u.match)).toContain(CLI_LINE);
     expect(mcp?.usedBy.map((u: any) => u.match)).toContain(MCP_LINE);
