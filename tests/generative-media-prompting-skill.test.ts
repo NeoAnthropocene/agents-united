@@ -543,3 +543,33 @@ describe('wiring', () => {
     expect(String(meta.description)).toMatch(/^Use when/);
   });
 });
+
+// Plan 053 ComfyUI lane follow-up (2026-12-12): the FUSION object-blending LoRA for Ideogram 4.6 is a bring-your-own note in the
+// card, not a pinned stack file: its repository states no licence. The card names the pinned edit template as the workflow to use.
+describe('ideogram-46 card: the FUSION LoRA is a bring-your-own note with the workflow link', () => {
+  const card = (): string => read(path.join(REFS, 'models', 'ideogram-46.md'));
+  const FUSION_REV = '65b3d908daab05ea60c11c96aac18645d9764ff6';
+
+  it('names the file, its size and hash, the trigger sentence and the loader node, and says the user brings it', () => {
+    const text = card();
+    expect(text).toContain('IG46_FUSION_v0.1.safetensors');
+    expect(text).toContain('7ea5cf5aea494bacf2a2419bc120b9f24bc7ad3a9e1604c31e9b579e55bcd00b');
+    expect(text).toContain('Blend the object into the image seamlessly');
+    expect(text).toContain('LoraLoaderModelOnly');
+    expect(text).toMatch(/bring(s)? (it|their own)/i);
+    expect(text).toMatch(/no licence/i);
+  });
+
+  it('cites the FUSION card at its revision and the pinned edit template as the workflow', () => {
+    const text = card();
+    expect(text).toMatch(new RegExp(`- \\[S\\d+\\] https://huggingface\\.co/siraxe/FUSION_ideogram_4\\.6/blob/${FUSION_REV}/README\\.md`));
+    const bullet = text.split('\n').find(line => line.includes('LoraLoaderModelOnly')) ?? '';
+    expect(bullet).toContain('[S3]');
+    expect(text).toMatch(/Pilot \(2026-12-12, /);
+  });
+
+  it('keeps the file out of the triage stack: nothing fetches it', () => {
+    const stack = fs.readFileSync(path.resolve('registry/skills/creative-tech-triage/references/stacks/image.json'), 'utf8');
+    expect(stack).not.toContain('FUSION');
+  });
+});
