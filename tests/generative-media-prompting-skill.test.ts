@@ -82,14 +82,16 @@ describe('generative-media-prompting: shape', () => {
 
   it('has the five references, the hosted pointer, all sixteen mode files, the eight cards of D48 and the PRM-2 cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
-    expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
+    expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(['index.md', ...MODES.map(mode => `${mode}.md`)].sort());
     expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(['index.md', ...Object.keys(CARDS).map(card => `${card}.md`)].sort());
   });
 
   it('routes from SKILL.md to the model index, modes, triage Skill and hosted recipes', () => {
     const skill = read(path.join(DIR, 'SKILL.md'));
     for (const file of REFERENCES) expect(skill, file).toContain(`references/${file}`);
-    expect(skill).toContain('references/modes/');
+    expect(skill).toContain('references/modes/index.md');
+    const modesListed = [...read(path.join(REFS, 'modes', 'index.md')).matchAll(/\]\(([^)]+)\)/g)].map(link => link[1]);
+    expect(modesListed.sort()).toEqual(MODES.map(mode => `${mode}.md`).sort());
     expect(skill).toContain(MODEL_INDEX);
     expect(skill).toMatch(/^1\. \*\*Card\.\*\* .*references\/models\/index\.md/m);
     const listed = [...read(path.join(DIR, MODEL_INDEX)).matchAll(/\]\(([^)]+)\)/g)].map(link => link[1]);
@@ -117,6 +119,18 @@ describe('generative-media-prompting: shape', () => {
     expect(assembly).toMatch(/put the prompt and size into its nodes/i);
     expect(assembly).toMatch(/record the template path, revision and each changed widget value/i);
     expect(skill).toMatch(/the checked command line or the ComfyUI template record in the project record/i);
+  });
+
+  // Plan 053 ComfyUI lane follow-up (2026-12-12): workflows are kept as pinned links, never copied into the repository, so the
+  // runbook checks the template's bytes against the stack entry's SHA-256 before using it.
+  it('checks the ComfyUI template against the pinned SHA-256 before use', () => {
+    const skill = read(path.join(DIR, 'SKILL.md'));
+    const assembly = /^6\. \*\*Assemble and check\.\*\* (.+)$/m.exec(skill)?.[1] ?? '';
+    expect(assembly).toMatch(/pinned link/i);
+    expect(assembly).toMatch(/`workflow\.sha256`/);
+    expect(assembly).toMatch(/a mismatch stops the run/i);
+    expect(assembly).toMatch(/ComfyUI's own template list .* only if its SHA-256 matches/i);
+    expect(skill).toMatch(/- \[ \] .*template's SHA-256 matched/i);
   });
 
   it('ships no second-hand or unchecked source in any file (D50, PRM-1 review): no "via web search", "not re-read", "not re-checked" or fb226da', () => {

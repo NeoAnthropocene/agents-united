@@ -344,20 +344,28 @@ export function entryAcceptance(entry, record) {
 export function licenceAcceptanceProblem(entry, record) {
   const accepted = Array.isArray(record?.licenceAccepted) ? record.licenceAccepted : [];
   const seen = new Set();
+  const missing = [];
   for (const { file, licence } of entryLicences(entry)) {
     const name = licence.name;
     if (seen.has(name)) continue;
     seen.add(name);
     if (findAccepted(accepted, entry.id, name)) continue;
-    const base = file
-      ? `the licence ${printable(name)} of \`${printable(file)}\` in ${entry.label} has not been accepted in the project record`
-      : `the licence ${entry.licences ? `${printable(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
-    const detail = licence.needsAcceptance === true
-      ? `; it forbids ${printable(licence.forbids)}: show the user the licence first (${printable(licence.url)}); record the acceptance only on the user's own yes, and a timeout or no answer records nothing`
-      : '';
-    return `${base}${detail}`;
+    missing.push({ file, licence });
   }
-  return null;
+  if (!missing.length) return null;
+  // The first missing licence keeps the full wording; every other one is named with its file and link, so one dry run lists
+  // all the acceptances still to record (the route card asks only for the `needsAcceptance` ones).
+  const [{ file, licence }, ...rest] = missing;
+  const name = licence.name;
+  const link = l => (isHttpsUrl(l.url) ? ` (${printable(l.url)})` : '');
+  const base = file
+    ? `the licence ${printable(name)} of \`${printable(file)}\` in ${entry.label}${licence.needsAcceptance === true ? '' : link(licence)} has not been accepted in the project record`
+    : `the licence ${entry.licences ? `${printable(name)} ` : ''}of ${entry.label} has not been accepted in the project record`;
+  const detail = licence.needsAcceptance === true
+    ? `; it forbids ${printable(licence.forbids)}: show the user the licence first (${printable(licence.url)}); record the acceptance only on the user's own yes, and a timeout or no answer records nothing`
+    : '';
+  const others = rest.map(({ file: f, licence: l }) => `${printable(l.name)}${f ? ` of \`${printable(f)}\`` : ''}${link(l)}${l.needsAcceptance === true ? `, which forbids ${printable(l.forbids)}` : ''}`);
+  return `${base}${detail}${others.length ? `; also not yet accepted: ${others.join('; ')}` : ''}`;
 }
 
 /**

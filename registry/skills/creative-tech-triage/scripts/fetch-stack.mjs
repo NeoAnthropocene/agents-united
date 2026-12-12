@@ -322,9 +322,10 @@ export async function runCli(argv, deps) {
       const tools = resolvePythonTools(deps, entry.python, { uv: deps.resolve?.('uv'), requireUv: true, requireTar: true });
       if (tools.error) return refuse(pythonUnavailableReason(stack, entry, tools.error));
     }
-    const comfyApproved = Array.isArray(record.machineWideApproved)
-      && (record.machineWideApproved.includes('ComfyUI') || record.machineWideApproved.includes(comfyInstallName(machine)));
-    if (entry.runtime === 'comfyui' && !machine.comfyui && !comfyApproved) {
+    if (entry.runtime === 'comfyui' && !machine.comfyui) {
+      const comfyApproved = Array.isArray(record.machineWideApproved)
+        && (record.machineWideApproved.includes('ComfyUI') || record.machineWideApproved.includes(comfyInstallName(machine)));
+      if (comfyApproved) return refuse('needs a step: Install ComfyUI first (the approved step), collect a new System Specs sheet, and run fetch again');
       return refuse(`needs a step: ${comfyInstallText(machine)} Ask for the separate machine-wide approval`);
     }
     if (entry.runtime === 'comfyui' && machine.comfyui && entry.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui)) {
