@@ -32,7 +32,7 @@ const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
 export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
-  image: 'images', 'image-edit': 'image edits',
+  image: 'images', 'image-edit': 'image edits', 'image-control': "images that follow a reference image's colour regions and depth",
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
   'video-with-audio': 'video with synced sound',
@@ -70,7 +70,7 @@ const list = items => items.join(', ');
 const needName = need => NEED_NAMES[need] ?? need;
 const needList = needs => list(needs.map(needName));
 /** True when the named needs take a plural verb ("sound effects are"). */
-const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit', '3d-scene', '3d-from-image', '3d-realistic'].includes(needs[0]);
+const plural = needs => needs.length > 1 || ['sfx', 'image', 'image-edit', 'image-control', '3d-scene', '3d-from-image', '3d-realistic'].includes(needs[0]);
 /** A label without its trailing bracket, for a sentence that already says the need: "Stable Audio 3 Small (music)" -> "Stable Audio 3 Small". */
 const bare = label => String(label).replace(/\s*\([^()]*\)$/, '');
 const unique = items => [...new Set(items)];
@@ -556,7 +556,6 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   }
   const d = cardD({ stack, needs });
   const a = cardA({ stack, machine, needs, picked, use, dTasks: d.tasks });
-  const defaultDescription = a.card.description;
   const records = [];
   const routeOptions = [];
   const leadSentence = text => `${text.split('; ')[0].replace(/\.$/, '')}.`;
@@ -573,6 +572,9 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
     const body = new Set(items.map(item => clean(item.text))).size === 1 ? clean(items[0].text) : items.map(item => needName(item.need) + ': ' + clean(item.text)).join('; ');
     return 'Best at: ' + body + '.';
   };
+  const aloneBestAt = bestAtText(picked.picks, picked.picks.filter(p => alone.has(p.entry)).map(p => p.need));
+  if (aloneBestAt) a.card.description += ' ' + aloneBestAt;
+  const defaultDescription = a.card.description;
   const acceptanceSentences = (picksList, byId) => acceptanceSteps(picksList, byId).map(s => ` ${sentence(s)}`).join('');
   const rtOrder = routeOrder(stack, machine);
   const rtRank = rtOrder ? new Map(rtOrder.map((item, i) => [item.runtime, i])) : null;
@@ -600,6 +602,9 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
       if (!labelOk || !keptOk) return null;
       keptPicks = combined.picks.filter(p => !labelIds.has(p.entry));
       alternatePicks = { ...combined, picks: combined.picks.filter(p => labelIds.has(p.entry)) };
+      // The record holds one route, including any route required by a pick this alternative keeps.
+      const requiredRoutes = keptPicks.filter(p => alone.has(p.entry)).map(p => entryRoute(alone.get(p.entry)));
+      if (requiredRoutes.some(route => alternatePicks.picks.some(p => entryRoute(fullEntriesById.get(p.entry)) !== route))) return null;
     }
     return { alternateStack, alternatePicks, kept, keptPicks };
   };

@@ -2731,7 +2731,8 @@ test('MoGe: generated page, helper card and tested pins match the stack', () => 
   assert.doesNotMatch(part, /MoGe 1 (is|as) (a )?(normal|MIT)/, 'MoGe 1 is not described as shipped');
   const pins = readJson(fileURLToPath(new URL('../../registry/tested-pins.json', import.meta.url))).entries;
   for (const h of stack.helpers.filter(x => x.source === MOGE_SOURCE)) {
-    const rows = pins.filter(p => p.kind === 'hf-file' && p.name === MOGE_SOURCE && p.pin.path === h.files[0].path);
+    // The helper row has no stackRef; a stack entry that also loads the file has its own stackRef row (CI-D, Color & Depth Control).
+    const rows = pins.filter(p => p.kind === 'hf-file' && p.name === MOGE_SOURCE && p.pin.path === h.files[0].path && !p.pin.stackRef);
     assert.equal(rows.length, 1, h.id);
     assert.deepEqual(rows[0].pin, { revision: MOGE_REV, ...h.files[0] }, h.id);
     assert.equal(rows[0].licence.spdx, 'CC-BY-NC-SA-4.0', h.id);
