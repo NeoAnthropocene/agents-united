@@ -1,6 +1,6 @@
 # MOSS Image
 
-Modes: [t2i](../modes/t2i.md)
+Modes: [t2i](../modes/t2i.md), [edit-single](../modes/edit-single.md) (ComfyUI only)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/moss_image.md; recipes moss-image-base.json, moss-image-sft.json); ComfyUI's own templates run MOSS Image on built-in nodes only.
 Stack entry: `image.a.moss-image` holds the stable-diffusion.cpp pins. The candidate `image.a.moss-image.comfy` holds the ComfyUI files, template revisions and edit LoRA.
 Prompt family: natural language, tag sequences (Base) or JSON layout, with negative
@@ -26,14 +26,15 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 ## Modes and phrasing
 
 - [t2i](../modes/t2i.md): pass `--diffusion-model` (Base or SFT), `--llm` (Qwen3.5 9B), `--tokenizer` (Qwen3.5 `tokenizer.json`, required because Qwen3.5 uses a different vocabulary from the embedded Qwen tokenizer), `--vae` (FLUX.2 VAE; `--tae` also satisfies the recipe's `vae`/`tae` requirement), `-p`, optional `-n`, and the Numbers values. `stable-diffusion.cpp` does not include prompt enhancement, so expand brief requests yourself before running (see `../expand-prompt.md`). [S1] [S2] [S3]
-- Editing and inline prompt images: not covered by this card. Editing requires a LoRA, and the edit LoRAs documented in `docs/models/moss_image.md` are from third parties rather than the maker; inline prompt images need the Qwen3.5 vision projector. [S1]
+- Editing on stable-diffusion.cpp and inline prompt images: not covered by this card. Editing there requires a LoRA, and the edit LoRAs documented in `docs/models/moss_image.md` are from third parties rather than the maker; inline prompt images need the Qwen3.5 vision projector. [S1] For edits in ComfyUI, see "ComfyUI notes".
 
 ### ComfyUI notes
 
 - ComfyUI's own templates run MOSS Image on built-in nodes only (no custom nodes are needed). [S7]
 - Layout building: the built-in `MOSSImageLayoutPrompt` node, fed by `Create Bounding Boxes`, builds the JSON layout. The coordinate system (`yxyx`, pixels from the canvas centre) and the rule that the layout canvas must equal the generation size are the maker's. [S6] The ComfyUI controls come from the tutorial: draw the background box first and the foreground last (boxes are emitted in drawing order), check `character_boxes` against your own boxes, and keep `enable_prompt_enhancer` off so the JSON reaches the model unchanged. [S7] The node page ([S8], which says it was AI-generated) adds that `width` and `height` on the node must match the generated image; that agrees with the maker's canvas rule. [S6] [S8]
 - Prompt enhancer: the text-to-image templates bundle a prompt enhancer running on the same Qwen3.5 text encoder. Switch `enable_prompt_enhancer` off to send your expanded prompt unchanged, because this Skill expands the prompt itself. [S7]
-- Reference image input: `ref_image (for llm)` feeds only the prompt enhancer (and is ignored when the enhancer is off); MOSS Image has no image input and cannot copy a reference image. [S7]
+- Reference image input in the text-to-image templates: `ref_image (for llm)` feeds only the prompt enhancer (and is ignored when the enhancer is off); those templates give the diffusion model no image input and cannot copy a reference image. [S7]
+- Edits (the pinned edit template of the stack entry `image.a.moss-image.comfy`): the template loads the edit LoRA from Comfy-Org/MOSS-Image with `LoraLoaderModelOnly` and passes the source image and the instruction through `TextEncodeMOSSImageEdit`; its sample instruction names the one change and lists what must stay unchanged. Write edit prompts the same way. [S9]
 - Sampling differences: the ComfyUI templates ship different step, CFG and sampler defaults from the official maker values (both sets are in Numbers); keep flow shift at the official value in Numbers (manually added `ModelSamplingAuraFlow` nodes default lower). [S6] [S7]
 
 ## Styles
@@ -79,5 +80,6 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 - [S6] https://raw.githubusercontent.com/OpenMOSS/MOSS-Image/a8b4ca1e2b4b6e863fb9ba054addf084fa5a4484/USERGUIDE.md, Apache-2.0, read 2026-12-04
 - [S7] https://docs.comfy.org/tutorials/image/moss-image/moss-image, Comfy-Org docs, read 2026-12-04
 - [S8] https://docs.comfy.org/built-in-nodes/MOSSImageLayoutPrompt, Comfy-Org docs (page states it was AI-generated; used only where [S6] and [S7] confirm), read 2026-12-04
+- [S9] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_moss_image_edit.json, MIT, read 2026-12-12
 - Third party, one user: https://www.robertcreative.com/blog/moss-image-film-camera-prompts, read 2026-12-04; prompts not copied (the page sells a prompt pack).
-- Left out: image editing and color/depth control workflows (both require LoRAs; the runtime doc's edit LoRAs are from third parties rather than the maker), third-party plugins, a fixed size bucket list, a maker weak-style list, and ComfyUI release version numbers.
+- Left out: image editing on stable-diffusion.cpp and the color/depth control workflow (both require LoRAs; the runtime doc's edit LoRAs are from third parties rather than the maker, and the control workflow needs MoGe 3), third-party plugins, a fixed size bucket list, a maker weak-style list, and ComfyUI release version numbers.

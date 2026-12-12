@@ -345,7 +345,6 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | marketingskills | coreyhaines31/marketingskills | 2bf95edb4ebd37198ab7fd18b99ba95c2145ec64 | current | MIT | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mattpocock-skills | mattpocock/skills | 255351f0a1d3a3a1b6fcf87200c1110f5e8c5777 | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | mengto-skills | MengTo/Skills | 93b6c196a1c0511128a82be7d23ed25f0e7a1d6b | current | MIT | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
-| moss-image-comfy-workflow-templates | Comfy-Org/workflow_templates | 9c8a4c6118b70478780197f17be9685503c6d5c5 | candidate | MIT |  | 2026-12-12 | 2027-01-12 | registry/skills/creative-tech-triage/references/stacks/image.json |
 | music-skill | owoevan-dev/music-skill | 431c836883dabd5201dc1c0a7d1a9d3e291db629 | current | MIT AND GPL-3.0-or-later AND Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | polyhaven-public-api | Poly-Haven/Public-API | cd62b89dcc8a5e2d854a8670e36629259b437ac7 | candidate | AGPL-3.0-only | 2026-11-20 | 2026-11-30 | 2026-12-30 | registry/skills/external-skill-catalog/sources.json |
 | product-launch-motion | AbubakrChan/product-launch-motion | edbfb105382f21507bad895d8b5f6e0faa67487c | current | MIT | 2026-10-21 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |

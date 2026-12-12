@@ -1605,3 +1605,28 @@ test('CI-M5: MOSS-Image edit fetch refuses below the floor and plans all four fi
   assert.equal(ready.code, 0, ready.err);
   for (const file of entry.packages[0].files) assert.ok(ready.out.includes(path.basename(file.path)), file.path);
 });
+
+test('CI-M6: the MOSS-Image route is offered only where the ComfyUI found meets its floor, so it never hides an update step', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (version, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = { ...FOUND, version };
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === MOSS_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit']]) {
+    assert.equal(routeAt('0.47.0', needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt(null, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt('0.48.0', needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-M7: a route whose one entry covers both image needs says its Best at text once', () => {
+  const stack = readJson(IMAGE);
+  const result = cardFor(stack, ['image', 'image-edit']);
+  const route = result.options[0].alternatives.find(r => r.picks.some(p => p.entry === MOSS_COMFY));
+  const option = result.askRoute.options.find(o => o.label === route.label);
+  const bestAt = entryOf(stack, MOSS_COMFY).bestAt;
+  assert.equal(option.description.split(bestAt).length - 1, 1, option.description);
+  assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
+});

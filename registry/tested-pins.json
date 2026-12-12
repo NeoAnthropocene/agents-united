@@ -3545,7 +3545,9 @@
         "by": "Team NODE (Plan 053)",
         "method": "upstream-evidence",
         "evidence": [
-          "Text-to-image graphs image_z_image_turbo_int8.json (28,646 bytes, sha256 50627ccb...de48) and image_z_image_turbo.json (27,411 bytes, sha256 64d8b089...7280), including the nested subgraph: comfy-core and frontend MarkdownNote only; read 2026-12-11, not saved. https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE"
+          "Text-to-image graphs image_z_image_turbo_int8.json (28,646 bytes, sha256 50627ccb...de48) and image_z_image_turbo.json (27,411 bytes, sha256 64d8b089...7280), including the nested subgraph: comfy-core and frontend MarkdownNote only; read 2026-12-11, not saved. https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE",
+          "templates/image_moss_image_t2i.json: 76726 bytes, SHA-256 1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only",
+          "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only"
         ]
       },
       "policy": {
@@ -3707,39 +3709,6 @@
         "evidence": [
           "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists loras/moss_image_edit_lora_rank_64_bf16.safetensors: 297382216 bytes, lfs.oid 17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf",
           "slot lora of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy"
-        ]
-      },
-      "policy": {
-        "cadence": "monthly"
-      },
-      "nextReview": "2027-01-12",
-      "status": "candidate"
-    },
-    {
-      "id": "moss-image-comfy-workflow-templates",
-      "kind": "git-commit",
-      "name": "Comfy-Org/workflow_templates",
-      "source": "https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5",
-      "pin": {
-        "commit": "9c8a4c6118b70478780197f17be9685503c6d5c5"
-      },
-      "licence": {
-        "spdx": "MIT"
-      },
-      "usedBy": [
-        {
-          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
-          "match": "9c8a4c6118b70478780197f17be9685503c6d5c5"
-        }
-      ],
-      "checked": {
-        "on": "2026-12-12",
-        "by": "Team SCOUT (Plan 053)",
-        "method": "upstream-evidence",
-        "evidence": [
-          "templates/image_moss_image_t2i.json: 76726 bytes, SHA-256 1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5, computed from the pinned GitHub blob",
-          "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob",
-          "Both templates use built-in nodes. Repository licence: https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/LICENSE"
         ]
       },
       "policy": {
