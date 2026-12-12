@@ -26,7 +26,7 @@ export const GENERATED_MARK = 'creative-tech-triage generated';
 /** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
 export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
-  image: ['image', 'image-edit'],
+  image: ['image', 'image-edit', 'image-control'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
@@ -77,7 +77,7 @@ export const SHELL_METACHARS = /[&|%$^"<>`$;\\:\x00-\x1f\x7f-\x9f]/;
 export const safeRelative = file => typeof file === 'string' && file !== '' && !SHELL_METACHARS.test(file)
   && file.split('/').every(p => p && p !== '.' && p !== '..' && !p.startsWith('-'));
 
-export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer', 'lora'];
+export const SLOTS = ['diffusion_model', 'llm', 'text_encoder', 'vae', 'high_noise_diffusion_model', 't5xxl', 'audio_vae', 'upscaler', 'tokenizer', 'lora', 'depth_model'];
 export const LARGE_DOWNLOAD_BYTES = 20e9;
 export const ALLOWED_OWNERS = ['leejet', 'city96', 'unsloth', 'QuantStack', 'Comfy-Org', 'timm'];
 export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
@@ -1193,8 +1193,11 @@ function validateOfferForCompany(entry, python, bad) {
   }
 }
 
-/** `fileLicences`, `needsAcceptance` and `forbids` belong to ComfyUI image entries only: every other entry, whatever its option, is refused them. */
+/** Refuse staged image slots and licence fields on other entries, whatever their option. */
 function refuseComfyImageOnlyFields(entry, bad) {
+  if (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.slot === 'depth_model'))) {
+    bad(`entry ${entry.id}: a depth_model file is for ComfyUI image comfy-stage entries only`);
+  }
   if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
   for (const { repo, file, licence } of entryLicences(entry)) {
     if (!isObject(licence)) continue;

@@ -219,7 +219,7 @@ test('CI-V3: every package slot count and allowed slot is enforced', () => {
         fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: true, pathPart: 'lora_two' }),
       );
     }, /at most one lora/],
-    [p => { p.files[1].slot = 'llm'; }, /only diffusion_model, text_encoder, vae and lora slots/],
+    [p => { p.files[1].slot = 'llm'; }, /only diffusion_model, text_encoder, vae, lora and depth_model slots/],
   ];
   for (const [mutate, pattern] of cases) expectBad(e => mutate(e.packages[0]), pattern);
 });
@@ -2507,4 +2507,183 @@ test('CI-S9: Z-Image Turbo in ComfyUI carries its dated 16 GB NVIDIA pilot, and 
   assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
   assert.equal(entry.speed.evidence, 'pilot');
   assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+});
+
+const CONTROL = 'image.a.moss-image-control.comfy';
+const CONTROL_ROUTE = 'moss-image-control-comfy';
+const CONTROL_LORA = 'loras/moss_image_color_depth_control.safetensors';
+const CONTROL_DEPTH = 'geometry_estimation/moge_3_vitg_fp16.safetensors';
+const CONTROL_TEMPLATE = 'templates/image_moss_image_color_depth_control.json';
+const controlEntry = stack => {
+  const entry = entryOf(stack, CONTROL);
+  assert.ok(entry, 'the shipped Color & Depth Control entry exists');
+  return entry;
+};
+
+test('CI-D1: the control template pins the three MOSS base files, required adapter and MoGe weights', () => {
+  const stack = readJson(IMAGE);
+  const entry = controlEntry(stack);
+  const base = entryOf(stack, MOSS_COMFY);
+  const moge = stack.helpers.find(h => h.id === 'image.helper.moge-3-vitg');
+  assert.deepEqual(entry.tasks, ['image-control']);
+  assert.deepEqual(entry.languages, base.languages);
+  assert.deepEqual(entry.licence, base.licence);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.equal(entry.loraRequired, true);
+  assert.deepEqual(entry.workflow.templates, [CONTROL_TEMPLATE]);
+  assert.deepEqual(entry.workflow.loraTemplates, [CONTROL_TEMPLATE]);
+  assert.equal(entry.workflow.revision, base.workflow.revision);
+  assert.deepEqual(entry.workflow.sha256, { [CONTROL_TEMPLATE]: '701ee652c9af2e2449902fa702eecfbc237edb22c5a909e969856fb5f5e6e43d' });
+  assert.deepEqual(entry.packages.map(p => [p.id, p.precision]), [['moss_image_sft_int8_convrot_control', 'int8_convrot']]);
+  const files = entry.packages[0].files;
+  assert.equal(files.length, 5);
+  assert.deepEqual(files.filter(f => !['lora', 'depth_model'].includes(f.slot)), base.packages[0].files.filter(f => f.slot !== 'lora'));
+  assert.deepEqual(files.find(f => f.slot === 'lora'), {
+    repo: 'Comfy-Org/MOSS-Image', revision: '2929efe3cdd506c0a430bcfca70a9a8d805cc095', path: CONTROL_LORA,
+    bytes: 313063368, sha256: 'e5c0c3efd05e4269207a39de6005798f14c90c6687c89c54eaffe4b76c43a763', gated: false, slot: 'lora', precision: 'bf16',
+  });
+  assert.deepEqual(files.find(f => f.slot === 'depth_model'), {
+    ...moge.files[0], repo: moge.source, revision: moge.revision, gated: false, slot: 'depth_model', precision: 'fp16',
+  });
+  const depthLicence = entry.fileLicences[CONTROL_DEPTH];
+  assert.equal(depthLicence.name, moge.licence.name);
+  assert.equal(depthLicence.commercial, 'no');
+  assert.equal(depthLicence.needsAcceptance, true);
+  assert.equal(depthLicence.forbids, moge.licence.forbids);
+  assert.equal(entry.fileLicences[CONTROL_LORA].spdx, 'Apache-2.0');
+  assert.equal(entry.fileLicences[CONTROL_LORA].commercial, 'yes');
+});
+
+test('CI-D2: image-control is an image need and the stack still rejects an unknown need', () => {
+  assert.deepEqual(lib.NEEDS_BY_MODALITY.image, ['image', 'image-edit', 'image-control']);
+  assert.ok(lib.NEEDS.includes('image-control'));
+  assert.deepEqual(errorsFor(e => { e.tasks = ['image-control']; }), []);
+  expectBad(e => { e.tasks = ['unknown-image-need']; }, /not an image need/);
+});
+
+test('CI-D3: at most one fp16 or bf16 depth model belongs in a staged ComfyUI image package', () => {
+  const depth = precision => fixtureFile(MAIN, INT8, 'depth_model', precision, 2);
+  for (const precision of ['fp16', 'bf16']) {
+    assert.deepEqual(errorsFor(e => e.packages[0].files.push(depth(precision))), []);
+  }
+  expectBad(e => e.packages[0].files.push(depth('fp16'), depth('bf16')), /at most one depth_model/);
+  for (const precision of ['fp32', 'int8', 'int8_convrot']) {
+    expectBad(e => e.packages[0].files.push(depth(precision)), /depth_model.*fp16 or bf16/);
+  }
+  expectBad(e => e.packages[0].files.push(depth('fp16')), /depth_model.*comfy-stage/, Z);
+  for (const option of ['B', 'C', 'D']) {
+    const stack = readJson(IMAGE);
+    stack.entries.find(e => e.option === option).packages = [{ files: [depth('fp16')] }];
+    assert.match(lib.validateStack(stack).join('\n'), /depth_model.*comfy-stage/, option);
+  }
+});
+
+test('CI-D4: depth loads separately and counts toward the card, system memory and disk budgets', () => {
+  const entry = controlEntry(readJson(IMAGE));
+  const pkg = entry.packages[0];
+  const machine = machineFor('nvidia-16');
+  assert.deepEqual(fitModule().comfyImageStages(pkg), {
+    textEncoderBytes: 9748121532, diffusionBytes: 5413698958 + 313063368, vaeBytes: 249521340,
+    depthModelBytes: 2501605198, largestBytes: 9748121532,
+  });
+  const fit = comfyFit(machine, entry);
+  assert.equal(fit.verdict, 'fits');
+  assert.equal(lib.round2(fit.needGiB), 12.35);
+  assert.equal(fit.downloadBytes, 18226010396);
+  assert.equal(comfyFit({ ...machine, memoryGiB: 22 }, entry).reason, 'system memory');
+  assert.equal(comfyFit({ ...machine, freeDiskGiB: 20 }, entry).reason, 'disk');
+  for (const name of ['nvidia-12', 'nvidia-8']) assert.equal(comfyFit(machineFor(name), entry).reason, 'memory');
+  // Make depth the largest stage so dropping it from the maximum cannot pass on the shipped encoder alone.
+  pkg.files.find(f => f.slot === 'depth_model').bytes = 13 * GIB;
+  assert.equal(comfyFit(machine, entry).reason, 'memory');
+});
+
+test('CI-D5: a control-only personal request offers the sole route with Best at and the MoGe acceptance step', () => {
+  const stack = readJson(IMAGE);
+  const entry = controlEntry(stack);
+  const r = cardFor(stack, ['image-control'], 'nvidia-16', 'personal');
+  assert.deepEqual(r.routeAlone, [{ route: CONTROL_ROUTE, label: entry.alternative, entry: CONTROL }]);
+  assert.deepEqual(r.needs, ['image-control']);
+  const card = r.options[0];
+  assert.equal(card.available, true);
+  assert.deepEqual(card.picks.map(p => p.entry), [CONTROL]);
+  assert.ok(card.description.includes("images that follow a reference image's colour regions and depth"));
+  assert.ok(card.description.includes('Best at: ' + entry.bestAt));
+  const l = entry.fileLicences[CONTROL_DEPTH];
+  const acceptance = cardStep(l.name, l.url, l.forbids);
+  assert.ok(card.description.includes(acceptance));
+  assert.ok(card.description.indexOf(acceptance) < card.description.indexOf('licence heads-up'));
+  for (const needs of [['image'], ['image-edit']]) {
+    const other = cardFor(stack, needs, 'nvidia-16', 'personal');
+    assert.ok(!JSON.stringify(other).includes(CONTROL));
+  }
+});
+
+test('CI-D6: control needs installed ComfyUI at the floor, NVIDIA and personal use', () => {
+  const stack = readJson(IMAGE);
+  controlEntry(stack);
+  for (const [sheetName, comfyui, use] of [
+    ['nvidia-16', { status: 'not found', via: null, version: null }, 'personal'],
+    ['nvidia-16', { ...FOUND, version: '0.47.0' }, 'personal'],
+    ['nvidia-16', { ...FOUND, version: null }, 'personal'],
+    ['apple-silicon-64', FOUND, 'personal'], ['nvidia-16', FOUND, 'company'],
+  ]) {
+    const sheet = { ...readJson(sheetPath(sheetName)), comfyui };
+    const r = buildOptions({ sheet, stack, needs: ['image-control'], use });
+    assert.equal(r.routeAlone, undefined);
+    assert.deepEqual(r.options[0].picks, []);
+    if (use === 'company') assert.match(r.options[0].description, /licence does not allow company use/);
+  }
+});
+
+test('CI-D7: fetch requires the MoGe licence and personal use, then plans exactly the five pinned files', async t => {
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = controlEntry(stack);
+  const cwd = useDir(t);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheetFile = writeJson(cwd, 'sheet.json', { ...readJson(sheetPath('nvidia-16')), comfyui: FOUND });
+  const { deps, calls } = makeDeps(cwd);
+  const licences = lib.entryLicences(entry).map(x => x.licence.name);
+  const fetchWith = (use, names) => {
+    writeJson(cwd, 'proj/media/project.json', { triage: { use, image: {
+      pick: 'A', answeredBy: 'user', needs: ['image-control'], route: CONTROL_ROUTE,
+      licenceAccepted: names.map(licence => ({ entry: CONTROL, licence, on: '2026-12-12' })),
+    } } });
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', CONTROL, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  const missing = await fetchWith('personal', licences.filter(name => name !== 'CC BY-NC-SA 4.0'));
+  assert.equal(missing.code, 2);
+  assert.ok(missing.err.includes(CONTROL_DEPTH));
+  assert.match(missing.err, /has not been accepted/);
+  const company = await fetchWith('company', licences);
+  assert.equal(company.code, 2);
+  assert.match(company.err, /company/);
+  const ready = await fetchWith('personal', licences);
+  assert.equal(ready.code, 0, ready.err);
+  const lines = ready.out.split('\n').filter(line => line.startsWith('- ' + CONTROL + ':'));
+  assert.equal(lines.length, 5);
+  for (const file of entry.packages[0].files) assert.ok(lines.some(line => line.includes(file.path)));
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+});
+
+test('CI-D8: a mixed request keeps the required control route recordable alongside the default image pick', () => {
+  const stack = readJson(IMAGE);
+  for (const needs of [['image', 'image-control'], ['image-control', 'image']]) {
+    const r = cardFor(stack, needs, 'nvidia-16', 'personal');
+    assert.equal(r.routeAlone[0].route, CONTROL_ROUTE);
+    assert.deepEqual(r.options[0].picks.map(p => p.need), needs);
+    assert.equal(r.options[0].picks.find(p => p.need === 'image-control').entry, CONTROL);
+    assert.equal(r.askRoute, undefined, 'a different route for image would leave control without its required record');
+  }
+});
+
+test('CI-D9: MOSS-Image Color & Depth Control carries its dated 16 GB NVIDIA pilot, the byte check and the LoRA dtype', () => {
+  const entry = readJson(IMAGE).entries.find(e => e.id === 'image.a.moss-image-control.comfy');
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.match(entry.pilots[0].evidence, /depth only/);
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+  assert.match(entry.evidence.status, /control LoRA BF16/);
 });

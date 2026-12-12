@@ -3553,7 +3553,8 @@
           "Ideogram 4.6 text-to-image template templates/image_ideogram_4_6_text_to_image.json (31,115 bytes, sha256 d19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120): comfy-core and frontend MarkdownNote only; read 2026-12-12 by Team SCOUT (Plan 053).",
           "Ideogram 4.6 image-edit template templates/image_ideogram_4_6_image_edit.json (36,865 bytes, sha256 75ed0a46b1fa150a9a928502ac36549c83afa35cff2a30d0c76a72c23ce07751): comfy-core and frontend MarkdownNote only; read 2026-12-12 by Team SCOUT (Plan 053).",
           "templates/image_flux3_klein_distilled_t2i.json (55,784 bytes, SHA-256 b9866ee8ceab2d74f458113899b7be8c3d036d1b7c97256b6cf787fcd706893d). Team SCOUT read the pinned template on 2026-12-12. The worker checked the saved bytes and the lead confirmed core nodes on ComfyUI 0.48.2.",
-          "templates/image_flux3_klein_distilled_image_edit.json (38,847 bytes, SHA-256 6fc91ad3807102c31937fbb2cb669e89fa19e70e76c5f2cf9eb9e26a9c49ddce). Team SCOUT read the pinned template on 2026-12-12. The worker checked the saved bytes and the lead confirmed core nodes on ComfyUI 0.48.2."
+          "templates/image_flux3_klein_distilled_image_edit.json (38,847 bytes, SHA-256 6fc91ad3807102c31937fbb2cb669e89fa19e70e76c5f2cf9eb9e26a9c49ddce). Team SCOUT read the pinned template on 2026-12-12. The worker checked the saved bytes and the lead confirmed core nodes on ComfyUI 0.48.2.",
+          "MOSS-Image Color & Depth Control template templates/image_moss_image_color_depth_control.json (49,087 bytes, SHA-256 701ee652c9af2e2449902fa702eecfbc237edb22c5a909e969856fb5f5e6e43d), including its MoGe depth subgraph, read 2026-12-12 by Team SCOUT."
         ]
       },
       "policy": {
@@ -3715,6 +3716,208 @@
         "evidence": [
           "Hub API tree https://huggingface.co/api/models/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095?recursive=true lists loras/moss_image_edit_lora_rank_64_bf16.safetensors: 297382216 bytes, lfs.oid 17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf",
           "slot lora of package moss_image_sft_int8_convrot of entry image.a.moss-image.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-comfy-color-depth-control-lora",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/loras/moss_image_color_depth_control.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "loras/moss_image_color_depth_control.safetensors",
+        "bytes": 313063368,
+        "sha256": "e5c0c3efd05e4269207a39de6005798f14c90c6687c89c54eaffe4b76c43a763",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image-control.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The archived maker card states Apache-2.0 and Comfy-Org tags the repackage apache-2.0. The maker repository has been removed."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub tree of Comfy-Org/MOSS-Image at 2929efe3cdd506c0a430bcfca70a9a8d805cc095, read 2026-12-12: loras/moss_image_color_depth_control.safetensors, 313063368 bytes, LFS SHA-256 e5c0c3efd05e4269207a39de6005798f14c90c6687c89c54eaffe4b76c43a763",
+          "Required lora slot of image.a.moss-image-control.comfy, package moss_image_sft_int8_convrot_control. Archived maker card: https://web.archive.org/web/20261022100844/https://huggingface.co/darask0/MOSS-Image-color-depth-control",
+          "Downloaded on 2026-12-12 (Team SCOUT): size and SHA-256 equal the pin; the safetensors header gives BF16 for every tensor"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-control-comfy-int8-convrot",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/diffusion_models/moss_image_sft_int8_convrot.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+        "bytes": 5413698958,
+        "sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image-control.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Comfy-Org/MOSS-Image and the maker OpenMOSS-Team/MOSS-Image-SFT list Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "the same repository, revision, path, bytes and SHA-256 as pin hf-image-moss-image-comfy-int8-convrot",
+          "slot diffusion_model of package moss_image_sft_int8_convrot_control of entry image.a.moss-image-control.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-control-comfy-qwen3-5-9b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+        "bytes": 9748121532,
+        "sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image-control.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Qwen/Qwen3.5-9B text encoder, Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "the same repository, revision, path, bytes and SHA-256 as pin hf-image-moss-image-comfy-qwen3-5-9b",
+          "slot text_encoder of package moss_image_sft_int8_convrot_control of entry image.a.moss-image-control.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-control-comfy-vae-small",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MOSS-Image",
+      "source": "https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae_small.safetensors",
+      "pin": {
+        "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+        "path": "vae/flux2-vae_small.safetensors",
+        "bytes": 249521340,
+        "sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image-control.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "FLUX.2 small decoder from black-forest-labs/FLUX.2-small-decoder, Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "2929efe3cdd506c0a430bcfca70a9a8d805cc095"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "the same repository, revision, path, bytes and SHA-256 as pin hf-image-moss-image-comfy-vae-small",
+          "slot vae of package moss_image_sft_int8_convrot_control of entry image.a.moss-image-control.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-moss-image-control-comfy-moge-3-vitg",
+      "kind": "hf-file",
+      "name": "Comfy-Org/MoGe",
+      "source": "https://huggingface.co/Comfy-Org/MoGe/blob/1484985258ba7ef45c314144fcf0e90924ffbf44/geometry_estimation/moge_3_vitg_fp16.safetensors",
+      "pin": {
+        "revision": "1484985258ba7ef45c314144fcf0e90924ffbf44",
+        "path": "geometry_estimation/moge_3_vitg_fp16.safetensors",
+        "bytes": 2501605198,
+        "sha256": "a587e42936ae7080b419df4c047b0f0b075d3492418f76ce81fb0779925a1fe6",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.moss-image-control.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "CC-BY-NC-SA-4.0",
+        "note": "The maker's weight licence (microsoft/MoGe README at 085eb036a49278290eb3d00e8d0d7b53b0fce8dc and the microsoft/moge-3-vitg card). The package Comfy-Org/MoGe is tagged mit; that tag and its LICENSE file cover the code, not these weights. Personal-only alternative; shown and accepted before use, company projects refused"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "1484985258ba7ef45c314144fcf0e90924ffbf44"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "the same repository, revision, path, bytes and SHA-256 as pin moge-3-vitg-comfy",
+          "slot depth_model of package moss_image_sft_int8_convrot_control of entry image.a.moss-image-control.comfy",
+          "Downloaded on 2026-12-12 (Team SCOUT): size and SHA-256 equal the pin"
         ]
       },
       "policy": {

@@ -80,9 +80,10 @@ export function validateComfyImage(entry, bad) {
     if (count('text_encoder') < 1 || count('text_encoder') > 2) problem(`package ${pkg.id}: needs one or two text_encoder files`);
     if (count('vae') !== 1) problem(`package ${pkg.id}: needs exactly one vae file`);
     if (count('lora') > 1) problem(`package ${pkg.id}: needs at most one lora file`);
+    if (count('depth_model') > 1) problem(`package ${pkg.id}: needs at most one depth_model file`);
     if (requiredLora && count('lora') !== 1) problem(`package ${pkg.id}: loraRequired needs exactly one lora file`);
-    if (files.some(f => !['diffusion_model', 'text_encoder', 'vae', 'lora'].includes(f.slot))) {
-      problem(`package ${pkg.id}: only diffusion_model, text_encoder, vae and lora slots are allowed`);
+    if (files.some(f => !['diffusion_model', 'text_encoder', 'vae', 'lora', 'depth_model'].includes(f.slot))) {
+      problem(`package ${pkg.id}: only diffusion_model, text_encoder, vae, lora and depth_model slots are allowed`);
     }
     const diffusion = files.find(f => f.slot === 'diffusion_model');
     if (!Object.hasOwn(PACKAGE_RANK, pkg.precision) || diffusion?.precision !== pkg.precision) {
@@ -113,6 +114,7 @@ export function validateComfyImage(entry, bad) {
         }
       }
       if (!PRECISIONS.includes(f.precision)) problem(`${path || 'file'}: precision must be one of int8, int8_convrot, fp16, bf16, fp32`);
+      if (f.slot === 'depth_model' && !['fp16', 'bf16'].includes(f.precision)) problem(`${path}: depth_model requires fp16 or bf16`);
       if (f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);
       if (f.optional !== undefined && f.optional !== true) problem(`${path || 'file'}: optional must be true when present`);
       if (f.optional !== undefined && f.slot !== 'lora') problem(`${path || 'file'}: optional is allowed only on a lora file`);
@@ -195,7 +197,9 @@ export function comfyImageStages(pkg) {
   const textEncoderBytes = sum(f => f.slot === 'text_encoder');
   const diffusionBytes = sum(f => f.slot === 'diffusion_model' || (f.slot === 'lora' && f.optional !== true));
   const vaeBytes = sum(f => f.slot === 'vae');
-  return { textEncoderBytes, diffusionBytes, vaeBytes, largestBytes: Math.max(textEncoderBytes, diffusionBytes, vaeBytes) };
+  const depthModelBytes = sum(f => f.slot === 'depth_model');
+  const largestBytes = Math.max(textEncoderBytes, diffusionBytes, vaeBytes, depthModelBytes);
+  return { textEncoderBytes, diffusionBytes, vaeBytes, ...(depthModelBytes ? { depthModelBytes } : {}), largestBytes };
 }
 
 /** Fit one ComfyUI image entry on the largest NVIDIA CUDA card, trying packages in their validated order. */

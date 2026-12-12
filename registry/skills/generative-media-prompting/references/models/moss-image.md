@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md), [edit-single](../modes/edit-single.md) (ComfyUI only)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/moss_image.md; recipes moss-image-base.json, moss-image-sft.json); ComfyUI's own templates run MOSS Image on built-in nodes only.
-Stack entry: `image.a.moss-image` holds the stable-diffusion.cpp pins. The candidate `image.a.moss-image.comfy` holds the ComfyUI files, template revisions and edit LoRA.
+Stack entry: `image.a.moss-image` holds the stable-diffusion.cpp pins. The candidate `image.a.moss-image.comfy` holds the ComfyUI files, template revisions and edit LoRA. `image.a.moss-image-control.comfy` holds the personal-only Color & Depth Control template and weights.
 Prompt family: natural language, tag sequences (Base) or JSON layout, with negative
 
 MOSS Image (Base and SFT) uses a diffusion transformer, the Qwen3.5 9B text encoder with an external `tokenizer.json`, and the FLUX.2 VAE. The supervised fine-tuned **SFT** checkpoint gives clearer text grouping and more organized layouts, while **Base** has no post-training or CFG distillation and is intended for fine-tuning and LoRA work (the maker advises freezing the text encoder when post-training Base). The prompt and parameter guidance below covers text to image. For ComfyUI edits, use the pinned edit template and describe the change and what should stay in the picture. [S7] Three routes are outside the text-to-image guidance: stable-diffusion.cpp editing needs a LoRA (the edit LoRAs listed in `docs/models/moss_image.md` are from third parties, not the maker); the runtime's inline prompt images go through the Qwen3.5 vision weights and are not covered here; and in ComfyUI the `ref_image (for llm)` input reaches only the prompt enhancer, not the diffusion model. [S1] [S4] [S5] [S6] [S7]
@@ -37,6 +37,12 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 - Edits (the pinned edit template of the stack entry `image.a.moss-image.comfy`): the template loads the edit LoRA from Comfy-Org/MOSS-Image with `LoraLoaderModelOnly` and passes the source image and the instruction through `TextEncodeMOSSImageEdit`; its sample instruction names the one change and lists what must stay unchanged. Write edit prompts the same way. [S9]
 - Sampling differences: the ComfyUI templates ship different step, CFG and sampler defaults from the official maker values (both sets are in Numbers); keep flow shift at the official value in Numbers (manually added `ModelSamplingAuraFlow` nodes default lower). [S6] [S7]
 
+### Color & Depth Control in ComfyUI
+
+Start with a reference photo. MoGe estimates depth from it. To guide individual objects, paint a map at the output size and connect Painter to `color_map`. Give each region a flat colour and leave unspecified areas black. The colours identify regions. Describe each region's subject, material and intended colour in the prompt. For a hand-painted depth map, use white for near surfaces and black for distant ones. [S10] [S11]
+
+The control end fraction sets when the maps stop guiding the image. End earlier to let the later steps change surfaces and lighting, or keep control longer to follow the geometry more closely. See Numbers for the template setting and the adapter maker's suggestions. This route is for personal projects only because the MoGe depth weights require a non-commercial licence. [S10] [S11] [S12]
+
 ## Styles
 
 - Strong (maker and ComfyUI tutorial): English and Chinese typography, complex text rendering and structured layouts; SFT gives clearer text grouping and more organized layouts, while Base is suited for fine-tuning and LoRA work. [S4] [S5] [S7]
@@ -66,6 +72,7 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 | Default size in recipe | `1024x1024` (`width` and `height` in `moss-image-base.json`, recipe default) and `1024x1024` (`width` and `height` in `moss-image-sft.json`, recipe default); runtime doc and maker Diffusers examples use `1024x1024` | [S1] [S2] [S3] [S4] [S5] |
 | Recommended pixel counts | maker recommends `1M`, `1.5M`, or `2M` total pixels at arbitrary aspect ratios, with extrapolation from `0.25M` (`512x512`) to `4M` (`2K`); ComfyUI tutorial repeats `1 MP` to `2 MP` (`1 MP` default) and `0.25 MP` to `4 MP` extrapolation | [S6] [S7] |
 | Skip layer guidance (SLG) | negative-branch skip layer `22` (zero-based: `skip_layers = [22]` in `docs/models/moss_image.md`, `uncond_skip_layers=[22]` in maker READMEs and User Guide, `SLG` toggle at layer `22` in ComfyUI); maker User Guide also notes layers `22`, `24` and `26` for two-pass `uncond skip` and standard SLG scale `3` (`0.01`–`1.0`); both recipes list `slg` in `features` | [S1] [S2] [S3] [S4] [S5] [S6] [S7] |
+| Control end fraction | `end_percent` defaults to `0.6` in the template. The adapter maker suggests `0.5` for synthetic or mannequin inputs and `1.0` for maps from photos. | [S10] [S11] |
 | Prompt weight syntax | `(phrase:1.2)` as the runtime doc's example of its weighting syntax | [S1] |
 | Prompt length | up to about `4K` tokens (`4096` tokens `max_length` for the ComfyUI prompt enhancer) | [S7] |
 | Required model flags and slots | `--diffusion-model` (Base or SFT), `--llm` (Qwen3.5 9B), `--tokenizer` (Qwen3.5 `tokenizer.json`), `--vae` (FLUX.2 VAE; `--tae` also fills the recipe's `vae`/`tae` requirement); optional `--offload-to-cpu` | [S1] [S2] [S3] |
@@ -81,5 +88,8 @@ One user reports (robertcreative.com post on film looks, read 2026-12-04) that a
 - [S7] https://docs.comfy.org/tutorials/image/moss-image/moss-image, Comfy-Org docs, read 2026-12-04
 - [S8] https://docs.comfy.org/built-in-nodes/MOSSImageLayoutPrompt, Comfy-Org docs (page states it was AI-generated; used only where [S6] and [S7] confirm), read 2026-12-04
 - [S9] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_moss_image_edit.json, MIT, read 2026-12-12
+- [S10] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_moss_image_color_depth_control.json, MIT, read 2026-12-12
+- [S11] https://huggingface.co/Comfy-Org/MOSS-Image/blob/2929efe3cdd506c0a430bcfca70a9a8d805cc095/README.md identifies the adapter maker. The archived maker card at https://web.archive.org/web/20261022100844/https://huggingface.co/darask0/MOSS-Image-color-depth-control gives the region and control-end guidance, Apache-2.0, both read 2026-12-12.
+- [S12] https://huggingface.co/microsoft/moge-3-vitg/blob/338f3b634fe6f67af2481d74e923542ff994c57d/README.md, maker's weight licence CC BY-NC-SA 4.0, read 2026-12-11
 - Third party, one user: https://www.robertcreative.com/blog/moss-image-film-camera-prompts, read 2026-12-04; prompts not copied (the page sells a prompt pack).
-- Left out: image editing on stable-diffusion.cpp and the color/depth control workflow (both require LoRAs; the runtime doc's edit LoRAs are from third parties rather than the maker, and the control workflow needs MoGe 3), third-party plugins, a fixed size bucket list, a maker weak-style list, and ComfyUI release version numbers.
+- Left out: image editing on stable-diffusion.cpp (the runtime doc lists third-party edit LoRAs), third-party plugins, a fixed size bucket list, a maker weak-style list, and ComfyUI release version numbers.

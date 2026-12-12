@@ -10,13 +10,13 @@ metadata:
 # Creative Tech Triage
 
 ## Overview & Purpose
-Read the machine's System Specs sheet, fit each stack entry to it, and give the user four options: **A** open models on this computer, **B** connected services, **C** external Skills, **D** native coding. The specialist picks the models; the user sees only options. Sound, image, video and 3D are filled. Every speed, memory and setup figure is a starting heuristic, **unverified** on real machines.
+Read the machine's System Specs sheet, fit each stack entry to it, and give the user four options: **A** open models on this computer, **B** connected services, **C** external Skills, **D** native coding. The specialist picks the models; the user sees only options. Every speed, memory and setup figure is a starting heuristic, **unverified** on real machines.
 
 ## Execution Triggers
 Use it during planning, before any tool for a media job is installed, downloaded or proposed. Skip it when the user already named the route.
 
 ## Input/Output Requirements
-Input: the System Specs sheet (see the `system-specs` Skill), the stack file (references/stacks/sound.json, references/stacks/image.json, references/stacks/video.json or references/stacks/3d.json, each with a generated page, references/stacks/sound.md, references/stacks/image.md, references/stacks/video.md or references/stacks/3d.md, to check pins), the needs (sound: `music`, `music-vocals`, `sfx`, `speech` (text to speech), `transcription` (speech to text), `isolation`; image: `image`, `image-edit`, see [image](references/image.md); video: `text-to-video`, `image-to-video`, see [video](references/video.md); 3D: [3d](references/3d.md)), the answers on use and region, and the connected servers. Output: option cards and one `ask-user` request for the lead. **Evidence to attach**: the sheet's collected-at time, the machine class, and the label "unverified on <class>" for every option A route.
+Input: the System Specs sheet (see the `system-specs` Skill), the stack (references/stacks/sound.json, references/stacks/image.json, references/stacks/video.json or references/stacks/3d.json, with generated pin pages references/stacks/sound.md, references/stacks/image.md, references/stacks/video.md or references/stacks/3d.md), the needs (sound: `music`, `music-vocals`, `sfx`, `speech` (text to speech), `transcription` (speech to text), `isolation`; image: `image`, `image-edit`, `image-control` (from a photo's colour regions and depth), see [image](references/image.md); video: `text-to-video`, `image-to-video`, see [video](references/video.md); 3D: [3d](references/3d.md)), the answers on use and region, and the connected servers. Output: option cards and the lead's `ask-user` request. **Evidence to attach**: the sheet's collected-at time, the machine class, and the label "unverified on <class>" for every option A route.
 
 ## Step-by-Step Runbook
 1. Run `system-specs check`. Never run `collect`; the lead owns the sheet.
