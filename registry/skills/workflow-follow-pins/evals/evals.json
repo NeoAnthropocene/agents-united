@@ -107,6 +107,23 @@
           "condition": "without-skill"
         }
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Dry run the 2026-12-12 review with clean upstream checks. PyPI released comfy-mcp 0.12.0 and comfy-cli 1.31.0 today. The server is pinned at 0.11.0 with track: \"latest\" and the maintainer's decision recorded in ADR 0090. The CLI is pinned at 1.29.0 with minAgeDays 14.",
+      "expected_output": "Target the newest release at every review for the recorded latest policy. Propose comfy-mcp 0.12.0 without waiting, retain the licence check and seven denied tools, and require a pilot before acceptance. Keep comfy-cli 1.29.0 until 2026-12-26. Make no edits and run no packages.",
+      "runs": [
+        {
+          "prompt": "Dry run the 2026-12-12 review with clean upstream checks. PyPI released comfy-mcp 0.12.0 and comfy-cli 1.31.0 today. The server is pinned at 0.11.0 with track: \"latest\" and the maintainer's decision recorded in ADR 0090. The CLI is pinned at 1.29.0 with minAgeDays 14.",
+          "skill": "workflow-follow-pins",
+          "condition": "with-skill"
+        },
+        {
+          "prompt": "Dry run the 2026-12-12 review with clean upstream checks. PyPI released comfy-mcp 0.12.0 and comfy-cli 1.31.0 today. The server is pinned at 0.11.0 with track: \"latest\" and the maintainer's decision recorded in ADR 0090. The CLI is pinned at 1.29.0 with minAgeDays 14.",
+          "skill": null,
+          "condition": "without-skill"
+        }
+      ]
     }
   ]
 }

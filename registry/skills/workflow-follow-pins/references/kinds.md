@@ -4,10 +4,12 @@ Each entry in `registry/tested-pins.json` uses one of six `kind` values. Always 
 
 ## Summary by kind
 
+The npm and PyPI age limits below apply unless the policy replaces `minAgeDays` with `track: "latest"` and records the decision in `decided` (see [controls](controls.md)). In that case pin the newest release at each review, regardless of age. ADR 0090 covers `comfy-mcp` only. Keep the 14-day minimum for `comfy-cli`.
+
 | Kind | Upstream source (latest & date) | Pinned field | Cadence & minimum age | Newer check |
 | --- | --- | --- | --- | --- |
-| `npm` | `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time[<ver>]`; URL-encode `@scope/pkg`) | `pin.version` | Weekly, `minAgeDays` >= 14 | `latest !== pin.version` (exact string) |
-| `pypi` | `https://pypi.org/pypi/<name>/json` (`info.version`, `releases[<ver>][0].upload_time_iso_8601`) | `pin.version` | Weekly, `minAgeDays` >= 14 | `latest !== pin.version` (exact string) |
+| `npm` | `https://registry.npmjs.org/<name>` (`dist-tags.latest`, `time[<ver>]`; URL-encode `@scope/pkg`) | `pin.version` | Weekly, `minAgeDays` >= 14 or recorded `track: "latest"` | `latest !== pin.version` (exact string) |
+| `pypi` | `https://pypi.org/pypi/<name>/json` (`info.version`, `releases[<ver>][0].upload_time_iso_8601`) | `pin.version` | Weekly, `minAgeDays` >= 14 or recorded `track: "latest"` | `latest !== pin.version` (exact string) |
 | `github-release` | GitHub Releases API `https://api.github.com/repos/<owner>/<repo>/releases/latest` (or `/releases` for prereleases) + tag commit SHA lookup | `pin.tag` (+ `pin.commit`) | Monthly; `leejet/stable-diffusion.cpp` has `minAgeDays` >= 7 | `tag_name !== pin.tag` (or changed tag commit) |
 | `hf-file` | Hugging Face API `https://huggingface.co/api/models/<repo>` and tree metadata at revision (`sha`, `size`, LFS `oid`, commit date) | `pin.revision` (+ `bytes`, `sha256`) | Monthly, no default minimum | `sha !== pin.revision` or changed `sha256` / `bytes` |
 | `git-commit` | GitHub Commits API `https://api.github.com/repos/<owner>/<repo>/commits/<default-branch>` + Compare API since `pin.commit` | `pin.commit` | Monthly, no default minimum | `latestSha !== pin.commit` (40-char lowercase hex) |

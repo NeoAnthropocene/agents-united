@@ -10,7 +10,7 @@ metadata:
 # Workflow: Follow Pins
 
 ## Overview & Purpose
-Follow `registry/tested-pins.json` using only upstream evidence (registry metadata, release pages, CI, changelogs, commit lists, advisories, Hugging Face listings). Read files as data. Never install or run anything (`npm install`, `npx`, `pip`, `uvx`, binaries, models). Never commit, push, merge, tag, publish, or open or comment on a pull request. Leave those actions to the maintainer. Preserve `policy`, exemptions and unasked entries. Edit only exact `usedBy.match` texts for bumped entries.
+Follow `registry/tested-pins.json` using only upstream evidence. Read files as data. Never install or run packages, binaries or models. Never commit, push, merge, tag, publish, or open or comment on a pull request. Preserve `policy`, exemptions and unasked entries. Edit only exact `usedBy.match` texts for bumped entries.
 
 ## Execution Triggers
 Run weekly (`npm`, `pypi`) or monthly (other kinds), or before a release. Skip for adding a pin, installing or running packages, or editing outside the pins list, bumped `usedBy` texts and matching tests.
@@ -21,7 +21,7 @@ Outputs: `{ verdict, today, checked, decisions, prepared, filesChanged, unverifi
 
 ## Step-by-Step Runbook
 ### Phase 1: Detect
-Read the pins list, select due entries, read each upstream source, record `{ id, kind, name, status, pinned, latest, latestPublishedAt, pinnedPublishedAt (github-release), newer, securityFix, source }` (`remote-service`: `latest: null`, `readOn`).
+Read due entries and their upstream sources. Record `{ id, kind, name, status, policy, pinned, latest, latestPublishedAt, pinnedPublishedAt (github-release), newer, securityFix, source }` (`remote-service`: `latest: null`, `readOn`).
 
 ### Phase 2: Evidence
 For entries still open, check upstream CI at the release commit, changelog/commits since the pin, removed or renamed flags, regression issues, changed `revision`/SHA-256 (`regression`, `removedFlags`, `changedPaths`, `evidence`).
@@ -34,7 +34,8 @@ Decide in code after checking agent values (version pattern, order, dates) and s
 - `remote-service`: **keep**; newer -> **hold for review**; unknown kind -> **hold**.
 - Not newer -> **keep** (`no newer release`) or **hold** (`not newer`); prerelease over a stable pin or unorderable pair -> **hold for review**.
 - No usable `policy` -> **hold** (`policy missing`). Id embeds the pinned version (`react-19-0-0`, `playwright-1-62`) or a shared `name` -> **hold for review** (`pinned line; a new line is a new entry`).
-- Age < max(floor, `minAgeDays`) -> **keep** (`wait until <date> (minimum age N days)`); with `securityFix` -> **hold for review** (a claimed fix never skips it). Floors: npm, pypi 14; `leejet/stable-diffusion.cpp` 7.
+- Below max(floor, `minAgeDays`) -> **keep** until due, or **hold for review** with `securityFix`. Floors are 14 days for npm and PyPI, 7 for `leejet/stable-diffusion.cpp`.
+- With `track: "latest"` and a recorded decision, pin the newest release each review. Skip only age. Require a pilot before accepting `comfy-mcp` (ADR 0090).
 - `github-release` not published after `pinnedPublishedAt` -> **hold**; publish date after `today`, or Detect dates that disagree -> **hold**.
 - `github-release` without a 40-hex `latestCommit` -> **hold** (`commit missing`); `hf-file` -> **hold for review**.
 - A `usedBy` text without the pinned value exactly once as a whole token -> **hold for review** (`match ambiguous`).
