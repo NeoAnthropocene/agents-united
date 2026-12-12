@@ -2342,3 +2342,161 @@ test('CI-I8: Ideogram 4.6 dev ComfyUI records its 16 GB pilot, measured speed an
   assert.match(entry.evidence.status, /VAE as F32/i);
   assert.match(entry.minComfyuiReason, /2026-12-12 pilot.*0\.48\.2/i);
 });
+
+const FLUX3 = 'image.a.flux3-klein.comfy';
+const FLUX3_ROUTE = 'flux3-klein-comfy';
+const FLUX3_PACKAGE = 'flux3_klein_int8_convrot';
+const FLUX3_REPO = 'black-forest-labs/flux-3-image-klein-comfy';
+const FLUX3_REV = '09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51';
+const FLUX3_ENCODER = 'text_encoders/qwen3vl_4b_int8_convrot.safetensors';
+const FLUX3_EXTRA = 'text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors';
+const fluxEntry = stack => {
+  const entry = entryOf(stack, FLUX3);
+  assert.ok(entry, 'the distilled FLUX 3 klein ComfyUI entry is shipped');
+  return entry;
+};
+
+test('CI-K1: distilled FLUX 3 klein pins both workflows, three gated package files and one optional upsampler', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  assert.deepEqual(lib.validateStack(stack), []);
+  assert.equal(entry.route, FLUX3_ROUTE);
+  assert.equal(entry.alternative, 'Another model in ComfyUI: FLUX 3 klein');
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.equal(entry.sameModelAs, undefined);
+  assert.equal(entry.maker, FLUX3_REPO);
+  assert.equal(entry.makerGated, true);
+  assert.equal(entry.needsSignIn, true);
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.deepEqual(entry.languages, ['en']);
+  assert.deepEqual(entry.packages.map(p => [p.id, p.precision]), [[FLUX3_PACKAGE, 'int8_convrot']]);
+  assert.deepEqual(entry.packages[0].files.map(f => [f.slot, f.path, f.bytes, f.sha256]), [
+    ['diffusion_model', 'diffusion_models/flux3-image-klein-int8-convrot.safetensors', 5827874779, '847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2'],
+    ['text_encoder', FLUX3_ENCODER, 4858559240, '32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c'],
+    ['vae', 'vae/flux2-vae.safetensors', 336211292, '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3'],
+  ]);
+  assert.ok(entry.packages[0].files.every(f => f.repo === FLUX3_REPO && f.revision === FLUX3_REV && f.gated));
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_flux3_klein_distilled_t2i.json': 'b9866ee8ceab2d74f458113899b7be8c3d036d1b7c97256b6cf787fcd706893d',
+    'templates/image_flux3_klein_distilled_image_edit.json': '6fc91ad3807102c31937fbb2cb669e89fa19e70e76c5f2cf9eb9e26a9c49ddce',
+  });
+  assert.equal(entry.extras.length, 1);
+  const [extra] = entry.extras;
+  assert.equal(extra.repo, FLUX3_REPO);
+  assert.equal(extra.revision, FLUX3_REV);
+  assert.ok(extra.note.includes(FLUX3_EXTRA));
+  assert.equal(extra.bytes, 9748113996);
+  assert.equal(extra.sha256, 'cb8cb9b9dcd2569509de755dca54d96fd93a16a7aabfd2f4051f0a144230620f');
+  assert.equal(entry.licence.commercial, 'conditional');
+  assert.equal(entry.licence.needsAcceptance, true);
+  assert.equal(entry.licence.revenueLimitUsd, 5000000);
+  assert.equal(entry.fileLicences[FLUX3_ENCODER].spdx, 'Apache-2.0');
+  assert.equal(entry.fileLicences['vae/flux2-vae.safetensors'].spdx, 'Apache-2.0');
+});
+
+test('CI-K2: the FLUX 3 klein alternative covers each image need and both, with one Best at line and the company licence heads-up', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  for (const [needs, defaults] of [[['image'], [Z_COMFY]], [['image-edit'], [K]], [['image', 'image-edit'], [Z_COMFY, K]]]) {
+    const result = cardFor(stack, needs, 'nvidia-16', 'company');
+    const card = result.options[0];
+    assert.deepEqual(card.picks.map(p => p.entry), defaults);
+    const alt = card.alternatives.find(a => a.route === FLUX3_ROUTE);
+    assert.deepEqual(alt?.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, FLUX3, FLUX3_PACKAGE]));
+    const option = result.askRoute.options.find(o => o.label === entry.alternative);
+    assert.equal(option.description.split(`Best at: ${entry.bestAt}.`).length - 1, 1);
+    assert.ok(option.description.includes(entry.licence.forbids));
+    assert.ok(card.description.includes('USD 5,000,000'));
+    assert.ok(card.description.includes(entry.licence.condition));
+  }
+});
+
+test('CI-K3: FLUX 3 klein requires installed ComfyUI with a readable version meeting the floor', () => {
+  const stack = readJson(IMAGE);
+  fluxEntry(stack);
+  for (const needs of [['image'], ['image-edit']]) {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    for (const version of [undefined, '0.47.0', null, '0.48.0']) {
+      if (version !== undefined) sheet.comfyui = { ...FOUND, version };
+      const card = buildOptions({ sheet, stack, needs }).options[0];
+      assert.equal((card.alternatives ?? []).some(a => a.route === FLUX3_ROUTE), version === '0.48.0');
+    }
+  }
+});
+
+test('CI-K4: even a piloted FLUX 3 klein cannot become the default when the primary models are held', () => {
+  const stack = readJson(IMAGE);
+  fluxEntry(stack).pilots = [{ machineClass: 'nvidia-16gb', on: '2026-12-12', evidence: 'pilot fixture' }];
+  for (const id of [Z, Z_COMFY, K]) {
+    Object.assign(entryOf(stack, id), { status: 'held', holdReason: 'held for test' });
+  }
+  for (const need of ['image', 'image-edit']) {
+    assert.deepEqual(cardFor(stack, [need]).options[0].picks, []);
+  }
+});
+
+test('CI-K5: FLUX 3 klein fits its largest loading stage on NVIDIA 16, 12 and 8 GB, and is absent on Apple', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  assert.deepEqual(fitModule().comfyImageStages(entry.packages[0]), {
+    textEncoderBytes: 4858559240, diffusionBytes: 5827874779, vaeBytes: 336211292, largestBytes: 5827874779,
+  });
+  for (const gb of [16, 12, 8]) {
+    const sheet = `nvidia-${gb}`;
+    const fit = comfyFit(machineFor(sheet), entry);
+    assert.equal(fit.verdict, 'fits', sheet);
+    assert.equal(lib.round2(fit.needGiB), 7.78);
+    assert.equal(fit.availableGiB, gb);
+    assert.equal(fit.downloadBytes, 11022645311);
+    assert.ok(cardFor(stack, ['image'], sheet).options[0].alternatives.some(a => a.route === FLUX3_ROUTE));
+  }
+  for (const sheet of ['apple-silicon-16', 'apple-silicon-32', 'apple-silicon-64']) {
+    assert.equal(comfyFit(machineFor(sheet), entry).verdict, 'no-fit');
+    const card = cardFor(stack, ['image', 'image-edit'], sheet).options[0];
+    assert.ok(!card.picks.some(p => p.entry === FLUX3));
+    assert.ok(!(card.alternatives ?? []).some(a => a.route === FLUX3_ROUTE));
+  }
+});
+
+test('CI-K6: FLUX 3 klein fetch enforces the model and file acceptances and sign-in, and plans only the package', async t => {
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = fluxEntry(stack);
+  const cwd = useDir(t);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheetFile = writeJson(cwd, 'sheet.json', { ...readJson(sheetPath('nvidia-16')), comfyui: FOUND });
+  const { deps, calls } = makeDeps(cwd);
+  const names = [entry.licence.name, entry.fileLicences[FLUX3_ENCODER].name, entry.fileLicences['vae/flux2-vae.safetensors'].name];
+  const fetchWith = (licences, hfLogin = true) => {
+    const licenceAccepted = licences.map(licence => ({ entry: FLUX3, licence, on: '2026-12-12' }));
+    writeJson(cwd, 'proj/media/project.json', { triage: { use: 'company', image: {
+      pick: 'A', answeredBy: 'user', route: FLUX3_ROUTE, needs: ['image-edit'], licenceAccepted, hfLogin,
+    } } });
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', FLUX3, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  for (const [idx, name] of names.entries()) {
+    const refusal = await fetchWith(names.filter(n => n !== name));
+    assert.equal(refusal.code, 2);
+    assert.match(refusal.err, /has not been accepted/);
+    assert.ok(refusal.err.includes([entry.licence.url, FLUX3_ENCODER, 'vae/flux2-vae.safetensors'][idx]));
+  }
+  assert.match((await fetchWith(names, false)).err, /requires a sign-in/);
+  const ready = await fetchWith(names);
+  assert.equal(ready.code, 0, ready.err);
+  const lines = ready.out.split('\n').filter(line => line.startsWith(`- ${FLUX3}:`));
+  assert.equal(lines.length, 3);
+  for (const f of entry.packages[0].files) assert.ok(lines.some(line => line.includes(f.path)));
+  assert.doesNotMatch(ready.out, /upsampler/);
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+});
+
+test('CI-K7: FLUX 3 klein in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+  const entry = fluxEntry(readJson(IMAGE));
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+  assert.doesNotMatch(entry.evidence.status, /inferred from size|unverified/i);
+  assert.match(entry.minComfyuiReason, /2026-12-12 pilot loaded the int8_convrot package on 0\.48\.2/);
+});

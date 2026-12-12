@@ -33,6 +33,7 @@ const MODES = [
 const CARDS: Record<string, string> = {
   'z-image-turbo': 'Z-Image Turbo',
   'flux2-klein-4b': 'FLUX.2 klein 4B',
+  'flux3-klein': 'FLUX 3 Image Klein (distilled)',
   'qwen-image': 'Qwen-Image',
   'qwen-image-edit': 'Qwen-Image-Edit',
   sdxl: 'SDXL',
@@ -56,7 +57,7 @@ const CARDS: Record<string, string> = {
   'moss-image': 'MOSS Image',
   'ideogram-46': 'Ideogram 4.6 dev',
 };
-const COMFY_ONLY_CARDS = new Set(['ideogram-46']);
+const COMFY_ONLY_CARDS = new Set(['ideogram-46', 'flux3-klein']);
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}\n`);
