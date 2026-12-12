@@ -1097,8 +1097,8 @@
       "name": "comfy-cli",
       "source": "https://pypi.org/project/comfy-cli/",
       "pin": {
-        "version": "1.26.0",
-        "publishedAt": "2026-11-11"
+        "version": "1.29.0",
+        "publishedAt": "2026-11-24"
       },
       "licence": {
         "spdx": "GPL-3.0-only"
@@ -1106,30 +1106,32 @@
       "usedBy": [
         {
           "path": "registry/skills/mcp-setup/references/comfy-local.md",
-          "match": "uv tool install \"comfy-cli==1.26.0\""
+          "match": "uv tool install \"comfy-cli==1.29.0\""
         },
         {
           "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "uv tool install \"comfy-cli==1.26.0\""
+          "match": "uv tool install \"comfy-cli==1.29.0\""
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-12",
+        "by": "Plan 053 Team SCOUT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "PyPI read 2026-11-29: 1.26.0 published 2026-11-11T17:43:11Z, licence GPL-3.0-only, Python >=3.10; newer 1.27.0 (2026-11-18T01:38:56Z), 1.28.0 (2026-11-18T04:09:19Z) and 1.29.0 (2026-11-24) exist and are younger than 14 days",
           "Comfy docs read 2026-11-29 (https://docs.comfy.org/agent-tools/mcp): comfy-mcp requires comfy-cli>=1.14.0 on PATH",
-          "Pilot 2026-12-12 (Team SCOUT): 1.26.0 drove comfy-mcp 0.11.0 against ComfyUI 0.48.2; PyPI read 2026-12-12: 1.29.0 (2026-11-24) is the newest release at least 14 days old, 1.30.0 and 1.31.0 are younger"
+          "Pilot 2026-12-12 (Team SCOUT): 1.26.0 drove comfy-mcp 0.11.0 against ComfyUI 0.48.2",
+          "PyPI read 2026-12-12: 1.29.0 was published on 2026-11-24 and is the newest release at least 14 days old. The comfy_cli-1.29.0-py3-none-any.whl SHA-256 is 13ead00f10aa91ad46d9407c7bee5d99ce9b26931de8aec8c5f6f9c34f8c20ad. Releases 1.30.0 (2026-12-10) and 1.31.0 (2026-12-12) are younger than 14 days",
+          "Licence read 2026-12-12: pyproject.toml specifies GPL-3.0-only at both v1.26.0 and v1.29.0 (c1abf5aff3eafadd9c04473b3052d5d150b5dc9d)",
+          "Pilot 2026-12-12 (Team SCOUT, Windows 11, 16 GB NVIDIA card, ComfyUI 0.48.2): a scratch venv with comfy-cli 1.29.0, comfy-mcp 0.11.0, DO_NOT_TRACK=1 and COMFY_NO_TELEMETRY=1 exposed 41 tools to a plain MCP client. server_info returned the COMFY_PROJECT workspace, run_workflow ran a Z-Image Turbo API workflow and fetch_outputs copied the 1,031,046-byte image. ComfyUI served the same prompt and seed from cache in 0.54 s. Fresh generation with 1.29.0 is unverified"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2026-12-19",
       "status": "current",
-      "notes": "Newest release at least 14 days old on 2026-11-29 (18 days). The uv install form is ours; Comfy's docs use pip."
+      "notes": "Newest release at least 14 days old on 2026-12-12 (18 days). The 1.27.0 through 1.29.0 release notes list no changes to telemetry, the seven denied MCP tools or the install form. The uv install form is ours. Comfy's docs use pip."
     },
     {
       "id": "comfy-mcp",
@@ -1164,7 +1166,8 @@
           "Comfy docs read 2026-11-29: COMFY_BIN (optional) is the absolute path of comfy when it is not on the client PATH; the docs example is claude mcp add comfy-mcp -e COMFY_BIN=/path/to/venv/bin/comfy -- comfy-mcp",
           "PyPI read 2026-12-12: 0.11.0 is 26 days old; 0.12.0 was published 2026-12-12T05:28:39Z and is younger than 14 days",
           "README read 2026-12-12 at tag v0.11.0 (df37dc8963aabd7a2f66fd401a23cee8190cd4e0): DO_NOT_TRACK and COMFY_NO_TELEMETRY are passed to comfy-cli; COMFY_PROJECT sets the cwd of every comfy-cli call",
-          "Pilot 2026-12-12 (Team SCOUT, Windows 11, 16 GB NVIDIA card, ComfyUI 0.48.2) with comfy-cli 1.26.0 in a scratch venv: a plain MCP client listed 41 tools, server_info and search_templates answered, run_workflow ran a Z-Image workflow in 9.9 s and fetch_outputs copied the image; Codex 0.172.0 with disabled_tools saw 34 tools and none of the seven denied; Cline CLI 3.0.76 ran server_info and search_templates; Claude Code and Antigravity were not run"
+          "Pilot 2026-12-12 (Team SCOUT, Windows 11, 16 GB NVIDIA card, ComfyUI 0.48.2) with comfy-cli 1.26.0 in a scratch venv: a plain MCP client listed 41 tools, server_info and search_templates answered, run_workflow ran a Z-Image workflow in 9.9 s and fetch_outputs copied the image; Codex 0.172.0 with disabled_tools saw 34 tools and none of the seven denied; Cline CLI 3.0.76 ran server_info and search_templates; Claude Code and Antigravity were not run",
+          "Pilot 2026-12-12 (Team SCOUT) with comfy-cli 1.29.0 in a scratch venv on the same machine and both telemetry opt-outs set: a plain MCP client listed 41 tools, server_info returned the COMFY_PROJECT workspace, run_workflow ran the Z-Image Turbo API workflow from ComfyUI's cache in 0.54 s and fetch_outputs copied the 1,031,046-byte image"
         ]
       },
       "policy": {

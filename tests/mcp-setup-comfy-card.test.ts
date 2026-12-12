@@ -20,7 +20,7 @@ const claudeSection = (): string => {
   return text.slice(start, next < 0 ? undefined : next);
 };
 
-const CLI_LINE = 'uv tool install "comfy-cli==1.26.0"';
+const CLI_LINE = 'uv tool install "comfy-cli==1.29.0"';
 const MCP_LINE = 'uv tool install "comfy-mcp==0.11.0"';
 const ADD_LINE = 'claude mcp add --scope project comfy-mcp -- comfy-mcp';
 const DENIED = ['partner_generate', 'auth_login', 'download_model', 'download', 'install_node', 'update_comfyui', 'switch_comfyui_version'];
@@ -150,7 +150,7 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     const cli = pins.entries.find(e => e.name === 'comfy-cli');
     const mcp = pins.entries.find(e => e.name === 'comfy-mcp');
     expect(cli?.kind).toBe('pypi');
-    expect(cli?.pin.version).toBe('1.26.0');
+    expect(cli?.pin.version).toBe('1.29.0');
     expect(cli?.status).toBe('current');
     expect(cli?.licence.spdx).toBe('GPL-3.0-only');
     expect(mcp?.kind).toBe('pypi');
