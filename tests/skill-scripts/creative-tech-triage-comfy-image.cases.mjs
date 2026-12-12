@@ -1508,3 +1508,11 @@ test('CI-S6: an Intel Mac with a found ComfyUI keeps the not-suitable card, name
   };
   assert.deepEqual(bare(withEntry), bare(withoutEntry));
 });
+
+test('CI-S9: Z-Image Turbo in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+  const entry = readJson(IMAGE).entries.find(e => e.id === Z_COMFY);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+});

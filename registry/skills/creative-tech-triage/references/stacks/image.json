@@ -361,7 +361,7 @@
       "bestAt": "Photorealistic images with Chinese and English text, in 8 steps",
       "promptGuide": "generative-media-prompting/references/models/z-image-turbo.md",
       "minComfyui": ">=0.48.0",
-      "minComfyuiReason": "the lane's 0.48 core is the floor; the int8_convrot merges #15035 and #15334 are first in v0.31.0 (comfy-kitchen 0.2.28), but no release is shown to load this file until the pilot at 0.48.2 runs",
+      "minComfyuiReason": "the lane's 0.48 core is the floor; the int8_convrot merges #15035 and #15334 are first in v0.31.0 (comfy-kitchen 0.2.28), and the 2026-12-12 pilot loaded the int8_convrot package on 0.48.2; no earlier release is tested",
       "workflow": {
         "repo": "Comfy-Org/workflow_templates",
         "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
@@ -465,14 +465,20 @@
       },
       "speed": {
         "cpu": "not measured",
-        "gpu": "not measured",
-        "evidence": "none"
+        "gpu": "about 2.6 s per 1024 x 1024 image at the template's 8 steps with the int8_convrot package, models already loaded; the bf16 package is not measured",
+        "evidence": "pilot"
       },
-      "pilots": [],
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Plan 053 Log, entry 2026-12-12 (Z-Image Turbo ComfyUI pilot): ComfyUI 0.48.2 on Windows with a 16 GB NVIDIA card (RTX 5070 Ti) and 96 GiB of system memory; the int8_convrot package with the pinned int8 template and its CLIPLoader set to qwen_3_4b.safetensors, two runs, all three files checked against the pinned sizes and SHA-256 before use; peak card memory about 15.0 GiB as read by nvidia-smi, including about 1.8 GiB in use before the run; the bf16 package and less system memory are not tested"
+        }
+      ],
       "evidence": {
-        "status": "sizes and SHA-256 from the Hub API listing of Comfy-Org/Z-Image-Turbo at 6fc90a3b..., read 2026-12-11; not downloaded, not verified against the bytes; the text encoder (bf16) and VAE (fp32) precisions are inferred from their sizes, not read from the files",
+        "status": "sizes and SHA-256 from the Hub API listing of Comfy-Org/Z-Image-Turbo at 6fc90a3b..., read 2026-12-11; the int8_convrot package's three files downloaded on 2026-12-12, and their sizes and SHA-256 equal the pins; the safetensors headers give the text encoder as BF16 and the VAE as F32; the bf16 diffusion model is not downloaded",
         "source": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5",
-        "readOn": "2026-12-11"
+        "readOn": "2026-12-12"
       }
     },
     {

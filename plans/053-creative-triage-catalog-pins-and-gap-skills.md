@@ -2133,3 +2133,11 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - the existing stable-diffusion.cpp entry and its pins keep the repository name `Comfy-Org/Z-Image-Turbo`, which is current; the templates' links use the old `z_image_turbo`, which redirects;
     - the pilot on the 16 GB machine needs the maintainer's own go-ahead.
   - **Unverified:** no run; the encoder and VAE precisions; whether ComfyUI 0.48.x loads the int8_convrot file.
+
+- **2026-12-12. Z-Image Turbo ComfyUI pilot on a 16 GB NVIDIA card (Team SCOUT).** Base: `dev` at `e8d92b6f` (#369). This is the open pilot of slice 2 in the ComfyUI image follow-up. It was run on the maintainer's approval of downloads and tests, typed in Team SCOUT's session.
+  - **Machine:** ComfyUI 0.48.2 on Windows, a 16 GB NVIDIA card (RTX 5070 Ti) and 96 GiB of system memory.
+  - **Files:** the int8_convrot package's three files were downloaded one after another with `hf download` into a temporary folder, and moved into place only after their sizes and SHA-256 equalled the pins. aria2, the maintainer's download tool, is not installed on this machine. The safetensors headers give the text encoder as BF16 and the VAE as F32, which agrees with the precisions the entry had inferred from their sizes.
+  - **Runs:** the pinned int8 template, with its CLIPLoader set to `qwen_3_4b.safetensors` as `workflow.configuration` says, at 8 steps and 1024 × 1024. A first run that loads the models took 5 s; the files had just been hashed and were likely still in the operating system's file cache, so a load from a cold disk will be slower. With the models loaded, it took 2.6 s. The image follows the sample prompt.
+  - **Memory:** peak card memory, as read by nvidia-smi every half second, was about 15.0 GiB, including about 1.8 GiB in use before the run. ComfyUI keeps both stages loaded when the card has room, so this peak does not contradict D1's per-stage reading (10.37 GiB). A 12 GB card is not tested.
+  - **What changed:** the entry records one `nvidia-16gb` pilot and the measured speed. The evidence now says the bytes were checked and the precisions read, and `minComfyuiReason` says the pilot loaded the package on 0.48.2. A test, CI-S9, was red first.
+  - **Not verified:** the bf16 package, cards below 16 GB, ComfyUI below 0.48.2, and image quality beyond one sample prompt.
