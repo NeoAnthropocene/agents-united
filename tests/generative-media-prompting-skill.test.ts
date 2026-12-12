@@ -25,9 +25,11 @@ const RUNTIME_TAG = 'master-1117-0d71f96';
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
 const REFERENCES = ['principles.md', 'expand-prompt.md', 'vocabulary.md', 'sizes.md', 'sdcpp-flags.md', 'hosted.md'];
+const SOUND_MODES = ['song', 'instrumental', 'sound-effect', 'music-cover'];
 const MODES = [
   't2i', 'i2i', 'inpaint-outpaint', 'edit-single', 'edit-multi-ref', 'control', 'upscale', 'transparent-rgba',
   't2v', 'i2v', 'first-last-frame', 'reference-to-video', 'video-edit-vace', 'speech-to-video', 'video-with-audio', 'multi-shot',
+  ...SOUND_MODES,
 ];
 /** The eight cards of D48, by file; the checker uses the same ids. */
 const CARDS: Record<string, string> = {
@@ -80,7 +82,7 @@ describe('generative-media-prompting: shape', () => {
     expect(fs.existsSync(path.join(LAID_OUT_DIR, SKILL))).toBe(true);
   });
 
-  it('has the five references, the hosted pointer, all sixteen mode files, the eight cards of D48 and the PRM-2 cards', () => {
+  it('has the five references, the hosted pointer, all twenty mode files, the eight cards of D48 and the PRM-2 cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
     expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(['index.md', ...MODES.map(mode => `${mode}.md`)].sort());
     expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(['index.md', ...Object.keys(CARDS).map(card => `${card}.md`)].sort());
@@ -101,6 +103,24 @@ describe('generative-media-prompting: shape', () => {
     expect(skill).toContain('creative-tech-triage');
     const hosted = read(path.join(REFS, 'hosted.md'));
     expect(hosted).toContain('image-generation');
+  });
+
+  it.each(SOUND_MODES)('%s states the lyrics and artist rules', mode => {
+    const guidance = read(path.join(REFS, 'modes', `${mode}.md`));
+    expect(guidance).toMatch(/lyrics must be the user's own or written fresh by the agent/i);
+    expect(guidance).toMatch(/never use the lyrics of an existing song/i);
+    expect(guidance).toMatch(/never use "in the style of" a named living artist in an example/i);
+  });
+
+  it('requires a user-owned or public-domain input recording for a music cover', () => {
+    const cover = read(path.join(REFS, 'modes', 'music-cover.md'));
+    expect(cover).toMatch(/the input recording must be the user's own or in the public domain/i);
+  });
+
+  it('shows the expanded prompt and lyrics before every song run in step 5', () => {
+    const skill = read(path.join(DIR, 'SKILL.md'));
+    const show = /^5\. \*\*Show\.\*\* (.+)$/m.exec(skill)?.[1] ?? '';
+    expect(show).toMatch(/show the expanded prompt and (?:the )?lyrics before every song run/i);
   });
 
   it('states the showing rule of D44 and the language rule of D47 in the router', () => {
@@ -551,10 +571,12 @@ describe('wiring', () => {
     expect(records[SKILL]?.provenance).toBe('in-house');
   });
 
-  it('declares the sixteen modes and the frontmatter the router needs', () => {
+  it('declares the frontmatter and sound routing the router needs', () => {
     const meta = YAML.parse(/^---\n([\s\S]*?)\n---/.exec(read(path.join(DIR, 'SKILL.md')))![1]) as Record<string, unknown>;
     expect(meta.name).toBe(SKILL);
-    expect(String(meta.description)).toMatch(/^Use when/);
+    const description = String(meta.description);
+    expect(description).toMatch(/^Use when .*\bmusic and sound\b/i);
+    expect(description).toMatch(/Skip it for .*hosted sound and sound governance \(`?audio-generation`?\)/i);
   });
 });
 
