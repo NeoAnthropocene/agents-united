@@ -54,7 +54,7 @@ Mark exactly one.
 3. Else **A** when it covers every need with a good fit: `fits` or `fits-offload`, and on a CPU-only machine also `fits-slow` (D27). An untested pick counts only when its entry is `markedWhileUntested`. Else **B** when connected services cover every need.
 4. Else the fallback: **B** when connected services cover what A leaves; else **A** when it is available, also with an untested pick (its fit note shows); else **D**. D is never the mark for a need it cannot do while B, after its connect step, covers every need: then **B**.
 
-Realism. For a photo, live-action footage or finished music the specialist adds `--realism yes` to `triage.mjs options` (image, video and sound); no answer counts as no. 3D says it with the `3d-realistic` need, and `--realism` is refused there. When realism is asked, external Skills and native coding do not count as covering the request, so steps 1 and 2 are skipped and the mark goes to a model or a service where one can do it; their cards stay on the question unchanged. The printed notes then say that a realistic result was asked.
+Realism. For a photo, live-action footage or finished music the specialist adds `--realism yes` to `triage.mjs options` (image, video and sound); no answer counts as no. 3D says it with the `3d-realistic` need, and `--realism` is refused there. When realism is asked, external Skills and native coding do not count as covering the request, so steps 1 and 2 are skipped and the mark goes to a model or a service where one can do it; their cards stay on the question unchanged. With `--realism yes` the printed notes say that a realistic result was asked; 3D adds no note.
 
 ## The consent journey
 

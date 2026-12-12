@@ -312,7 +312,9 @@ test('shipped sound stack: the Stable Audio heads-up names the revenue limit and
 });
 
 test('shipped sound stack: a connected ElevenLabs makes option B available without a step', async t => {
-  const { result } = await run(t, 'nvidia-8', 'music,sfx', ['--connected', 'elevenlabs']);
+  const coded = await run(t, 'nvidia-8', 'music,sfx', ['--connected', 'elevenlabs']);
+  assert.equal(coded.result.options.find(o => o.recommended).letter, 'C', 'external Skills cover both needs');
+  const { result } = await run(t, 'nvidia-8', 'music,sfx', ['--connected', 'elevenlabs', '--realism', 'yes']);
   const b = result.options.find(o => o.letter === 'B');
   assert.equal(b.available, true);
   assert.equal(b.needsStep, null);
