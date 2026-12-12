@@ -209,6 +209,7 @@ Each is one pull request with the Skill, its references, evals and Bundle wiring
 ### Stream SND: sound (owner: `digital-agency`, the sound designer)
 
 - **SND-1. Rakkase, speech recognition and the voice-isolator card.** The low-memory NVIDIA route, the three recognition models of D31, and the reference card on what the isolator can and cannot do. *Depends on:* TRI-2.
+- **SND-3. A ComfyUI lane for music and sound (planned 2026-12-12, not started).** MiniMax Music 3, ACE Music V1 Flash, Stable Audio 3 Medium and YuE2 3B as ComfyUI sound entries, after a format slice. The slices, reads and stops are in [the SND addendum](053-snd-comfyui-sound-lane.md). *Depends on:* the ComfyUI image format (merged).
 - **SND-2. `entries/sound.json`:** `music-skill` and `sfx-skill` as option C, at their pinned commits, with the note that `music-skill` holds one GPL-3.0 file. *Depends on:* CAT-1, TRI-2. The research decided these two are option C; listing them through the catalog is this plan's reading of D4 and should be confirmed in review.
 
 ### Stream IMG: image (owner: `digital-agency`, the creative designer; shared with `growth-marketing` where [ADR 0079](../docs/adr/0079-media-servers-in-the-base-roles-and-the-image-tool-shared-with-marketing.md) shares the image tool)
