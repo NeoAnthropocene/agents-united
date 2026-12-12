@@ -59,13 +59,14 @@ The maintainer merges. A slice that pilots downloads with `hf download` (pinned 
   - one cold run and one warm run;
   - peak VRAM;
   - a listen (does it sing the lyrics, is the length right).
-- **Prompt card:** in `generative-media-prompting`, if D43's "sound prompt cards are a later step" is lifted by the maintainer. Otherwise the entry's `bestAt` and the runbook carry the prompt shape.
+- **Prompt card:** once the pilot passes, as in "Prompt cards" below.
 
 ### 4c. ACE Music V1 Flash
 
 - **Entry:** one checkpoint, conditional (the US$500,000 limit, the visible link, no music-generation service).
 - **Pilot:** a 2 min song, and one non-English lyric line to check the 30-language claim on one language.
 - **Next to ACE-Step 1.5 Turbo on audio.cpp:** say which one the triage recommends when both fit (expected: Turbo for company use, being MIT).
+- **Prompt card:** once the pilot passes, including the non-English line.
 
 ### 4d. Stable Audio 3 Medium
 
@@ -75,6 +76,7 @@ The maintainer merges. A slice that pilots downloads with `hf download` (pinned 
   - one music clip and one effect;
   - the `base` template only if the main one fails.
 - **Against Small on audio.cpp:** say what Medium adds (length, quality) from the pilot, not from the docs alone.
+- **Prompt card:** once the pilot passes, with both the music and the effect phrasing.
 
 ### 4e. YuE2 3B (personal-only)
 
@@ -83,10 +85,31 @@ The maintainer merges. A slice that pilots downloads with `hf download` (pinned 
 - **Pilot:**
   - a 60 s song;
   - the cover mode on a short public-domain or self-made input, never a copyrighted song.
+- **Prompt card:** once the pilot passes, opening with the personal-only line. The cover section is written only if the cover template ships.
 
 ### 4f. Watch list (no entry)
 
-The five installed ACE-Step 1.5 templates (XL turbo, SFT, base, split, AIO), Stable Audio 1.0, and every `api_*` audio template (Seed Audio, Sonilo, Pika Music, VEED): the API ones are option B services, not this lane.
+The five installed ACE-Step 1.5 templates (XL turbo, SFT, base, split, AIO), Stable Audio 1.0, and every `api_*` audio template (Seed Audio, Sonilo, Pika Music, VEED): the API ones are option B services, not this lane. No prompt cards.
+
+## Prompt cards (maintainer's go-ahead, 2026-12-12)
+
+The maintainer lifted D43's hold for this lane: "Work on sound guides for models that pass their test run." So:
+
+- **Which models:** every model of 4b to 4e whose pilot passes. A model whose pilot fails, or is not run, gets no card until a rerun passes. The watch list gets none.
+- **What "passes" means:** the slice's pilot ran on the lead's machine, the run finished, and the listen check held: the lyrics are sung, the length is right, and, for 4c, the non-English line is sung in that language. The lead records the result in the card's pilot line, as the FUSION note did.
+- **Where:** `generative-media-prompting/references/models/<model>.md`, with the image cards' headings (Prompt, Negative prompt, Modes and phrasing, Styles, Failures and fixes, Numbers, Sources); a line in `models/index.md`; and a `promptGuide` field on the sound entry, as image entries have.
+- **Modes (in 4a, before any card):**
+  - mode files for a song with lyrics, instrumental music, a sound effect, and, only if 4e ships it, a cover;
+  - the Skill's `description`, trigger phrases and router learn sound;
+  - its skip line keeps hosted sound and sound governance with `audio-generation`.
+- **Showing rule:** as D44 for video. The expanded prompt and the lyrics are shown before every song run.
+- **Lyrics:** the user's own, or written fresh by the agent. Never the lyrics of an existing song, and no "in the style of" a named living artist in a card example.
+- **Sources (D50 and D51):**
+  - every number comes from the maker, the template or the pilot, with its read date;
+  - pilot numbers are labelled as one run on one machine;
+  - each card names the ComfyUI version and the template revision it was checked against.
+- **Bundles:** as D43, in `digital-agency` and `full` only.
+- **Tests first:** the card test checks the headings, sources and read dates, and that no card exists for a model without a passing pilot line. One eval for each silent failure the pilots find.
 
 ## Who does what (host-agent-router)
 
@@ -107,7 +130,7 @@ The orchestration session leads and judges. Edits happen in each worker's own wo
 - free disk below 40 GB;
 - a gate that does not pass.
 
-Lifting D43's "sound prompt cards later" also needs the maintainer, and is asked once, at 4b.
+D43's hold on sound prompt cards is already lifted for this lane (see "Prompt cards"). It is not asked again.
 
 ## Not in scope
 
