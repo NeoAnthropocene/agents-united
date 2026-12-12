@@ -1012,7 +1012,7 @@ test('printed options say needs in plain words and carry no doubled bracket', as
 // ------------------------------------------------------------------------------------------------ needs per modality
 
 test('needs are listed per modality: sound has transcription (speech to text) beside speech (text to speech)', () => {
-  assert.deepEqual(lib.NEEDS_BY_MODALITY.sound, ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation']);
+  assert.deepEqual(lib.NEEDS_BY_MODALITY.sound, ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover']);
   assert.ok(lib.NEEDS.includes('transcription'));
   assert.equal(triage.NEED_NAMES.transcription, 'speech to text');
   assert.equal(triage.NEED_NAMES.speech, 'speech');

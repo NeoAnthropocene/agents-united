@@ -31,7 +31,7 @@ const STACK_DIR = fileURLToPath(new URL('../references/stacks/', import.meta.url
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
 export const NEED_NAMES = {
-  music: 'music', 'music-vocals': 'music with vocals', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
+  music: 'music', 'music-vocals': 'music with vocals', 'music-cover': 'a cover of a song from your own or a public-domain recording', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits', 'image-control': "images that follow a reference image's colour regions and depth",
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
@@ -131,6 +131,7 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
     // For synced audio compare complete routes before offering to install ComfyUI.
     const passes = need === 'video-with-audio' ? [{}] : passesFor(stack.modality);
     if (rtOrder) matches.sort((a, b) => rtRankOf(a) - rtRankOf(b));
+    else if (stack.modality === 'sound' && machine.comfyui) matches.sort((a, b) => Number(b.runtime === 'comfyui') - Number(a.runtime === 'comfyui'));
     else if (need === 'video-with-audio' && !machine.comfyui) matches.sort((a, b) => Number(a.runtime === 'comfyui') - Number(b.runtime === 'comfyui'));
     const entries = matches.some(e => e.status !== 'held') ? matches.filter(e => e.status !== 'held') : matches;
     const groups = rtOrder ? [...new Set(entries.map(rtRankOf))].map(r => entries.filter(e => rtRankOf(e) === r)) : [entries];
@@ -237,10 +238,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   for (const note of unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => e.fitNote))) {
     notes.push(note);
   }
-  if (stack.modality === 'image') {
-    for (const entry of unique(picks.map(p => entriesById.get(p.entry))).filter(e => e?.runtime === 'comfyui')) {
-      for (const extra of entry.extras ?? []) notes.push(`${extra.label}: optional prompt rewriter, not part of the download or the fit (${extra.note})`);
-    }
+  for (const entry of unique(picks.map(p => entriesById.get(p.entry))).filter(e => e?.fit === 'comfy-stage')) {
+    for (const extra of entry.extras ?? []) notes.push(`${extra.label}: optional prompt rewriter, not part of the download or the fit (${extra.note})`);
   }
   const verified = picks.length > 0 && unique(picks.map(p => p.entry)).every(id =>
     (entriesById.get(id).pilots ?? []).some(x => validPilot(x, machine.machineClass)));
@@ -279,7 +278,7 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     updateComfy ? `needs a step: ${comfyUpdateStep}` : null,
     machineWide.includes('uv') ? "uv has to be installed on this computer first (you'll be asked about that separately)" : null,
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e.needsSignIn).map(e => {
-      if (stack.modality === 'image' && e.runtime === 'comfyui') {
+      if (e.fit === 'comfy-stage') {
         const pick = picks.find(p => p.entry === e.id);
         const pkg = e.packages.find(p => p.id === pick?.package);
         const gatedRepos = unique((pkg?.files ?? []).filter(f => f.gated === true).map(f => f.repo));
@@ -1054,6 +1053,8 @@ export function renderStackPage(stack) {
       ...altOnLines,
       ...(e.status === 'held' ? [`Held: ${e.holdReason}`] : []),
       ...(e.runtime === 'comfyui' && e.status !== 'held' ? [`Workflow: ${e.workflow.configuration} [Pinned templates](https://github.com/${e.workflow.repo}/tree/${e.workflow.revision}/templates).${e.minComfyui ? ` Floor: ComfyUI version ${e.minComfyui.slice(2)} or newer (${e.minComfyuiReason}).` : ''} Model sizes are heuristic budgets from [the listing](${e.evidence.source}), read ${e.evidence.readOn}. [Licence](${e.licence.url})${e.licence.readOn ? `, read ${e.licence.readOn}` : ''}.`] : []),
+      ...(stack.modality === 'sound' && e.fit === 'comfy-stage' && e.status !== 'held'
+        ? e.workflow.templates.map(t => `[${t}](https://github.com/${e.workflow.repo}/blob/${e.workflow.revision}/${t}), SHA-256 \`${e.workflow.sha256[t]}\`, workflow licence ${e.workflow.licence}.`) : []),
       `Evidence: ${e.evidence?.status ?? 'none'}. Pilots: ${(e.pilots ?? []).length ? list(e.pilots.map(p => p.machineClass)) : 'none (unverified)'}.`, '',
       ...(slots
         ? ['| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |', '|---|---|---|---|---|---|---|---|']

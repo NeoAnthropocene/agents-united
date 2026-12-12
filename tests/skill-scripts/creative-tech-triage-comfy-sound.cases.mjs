@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { buildOptions, NEED_NAMES, renderStackPage } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
+import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
+import { GiB, makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
+
+const shipped = name => readJson(new URL(`../../registry/skills/creative-tech-triage/references/stacks/${name}.json`, import.meta.url));
+const found = { status: 'found', via: 'folder', version: '0.48.0' };
+const absent = { status: 'not found', via: null, version: null };
+const sheet = (name, comfyui = found) => ({ ...readJson(sheetPath(name)), comfyui });
+const pin = '1'.repeat(40);
+const digest = '2'.repeat(64);
+const maker = 'Comfy-Org/fixture-sound';
+const template = 'templates/fixture_sound.json';
+const readOn = '2026-12-12';
+const licence = { name: 'Fixture terms', url: 'https://example.invalid/terms', commercial: 'yes' };
+
+function entry(id, tasks, stages) {
+  const files = stages.map(([slot, size], i) => ({
+    slot, path: `${id}/${slot}-${i}.safetensors`, repo: maker, revision: pin,
+    bytes: size * GiB, sha256: digest, precision: 'int8', gated: false,
+  }));
+  return {
+    id, label: id, option: 'A', tasks, runtime: 'comfyui', fit: 'comfy-stage', status: 'candidate',
+    maker, licence: { ...licence }, bestAt: 'Fixture sound generation', minComfyui: '>=0.48.0',
+    minComfyuiReason: 'Fixture audio nodes', packages: [{ id: 'int8', precision: 'int8', files }],
+    evidence: { status: 'fixture listing', source: 'https://example.invalid/listing', readOn },
+    workflow: {
+      repo: 'Comfy-Org/workflow_templates', revision: pin, templates: [template], sha256: { [template]: digest },
+      configuration: 'Fixture audio workflow', customNodes: [], licence: 'MIT', source: 'https://example.invalid/workflow', readOn,
+    },
+  };
+}
+
+function fixture() {
+  const stack = shipped('sound');
+  stack.runtimes.push(shipped('image').runtimes.find(r => r.id === 'comfyui'));
+  stack.routeOrder = [
+    { runtime: 'comfyui', when: 'comfyui-found' },
+    { runtime: 'audio-cpp', alternativeLabels: { music: 'Use audio.cpp' } },
+  ];
+  const split = entry('split', ['music'], [['diffusion_model', 3], ['text_encoder', 9], ['vae', 1]]);
+  const checkpoint = entry('checkpoint', ['sfx'], [['checkpoint', 6], ['text_encoder', 3], ['text_encoder', 5]]);
+  const cover = entry('cover', ['music-cover'], [['checkpoint', 3], ['audio_encoder', 5]]);
+  Object.assign(cover, { alternative: 'Cover an existing song', offerAlone: true, route: 'cover-route',
+    pilots: [{ machineClass: 'nvidia-8gb', on: readOn, evidence: 'Fixture pilot' }], speed: { cpu: 'not measured', gpu: 'fixture timing', evidence: 'pilot' } });
+  cover.fileLicences = { [cover.packages[0].files[1].path]: {
+    ...licence, name: 'Encoder terms', needsAcceptance: true, acceptanceScope: 'cover', forbids: 'resale',
+  } };
+  stack.entries.push(split, checkpoint, cover);
+  return { stack, split, checkpoint, cover };
+}
+
+test('sound accepts split, checkpoint with two encoders, and cover packages', () => {
+  assert.deepEqual(validateStack(fixture().stack), []);
+  assert.match(NEED_NAMES['music-cover'], /your own.*public.domain/i);
+});
+
+test('sound enforces staged pins, slot shapes, precision, and the gated-maker rule', () => {
+  for (const [change, problem] of [
+    [({ split }) => { split.packages[0].files[0].precision = 'fp8'; }, /precision/],
+    [({ split }) => { split.packages[0].files[0].slot = 'unknown_slot'; }, /slot/],
+    [({ split }) => { split.tasks = ['speech']; }, /ComfyUI sound.*music/],
+    [({ split }) => { delete split.workflow.sha256[template]; }, /one 64-hex sha256/],
+    [({ cover }) => { cover.packages[0].files[1].slot = 'depth_model'; }, /slot/],
+    [({ cover }) => { cover.tasks.push('music'); }, /audio_encoder.*music-cover/],
+    [({ split }) => { split.packages[0].files.pop(); }, /vae/],
+    [({ checkpoint }) => { checkpoint.packages[0].files[2].slot = 'diffusion_model'; }, /checkpoint/],
+    [({ cover }) => { Object.assign(cover.packages[0].files[1], { gated: true, repo: 'Comfy-Org/mirror' }); }, /gated file must come from/],
+    [({ stack }) => { stack.entries.find(e => e.runtime === 'audio-cpp').tasks.push('music-cover'); }, /music-cover.*ComfyUI/],
+  ]) {
+    const data = fixture();
+    change(data);
+    assert.match(validateStack(data.stack).join('\n'), problem);
+  }
+  for (const modality of ['video', '3d']) {
+    for (const option of ['A', 'D']) {
+      const stack = shipped(modality);
+      const e = stack.entries.find(entry => entry.option === option);
+      e.fit = 'comfy-stage';
+      assert.match(validateStack(stack).join('\n'), /fit comfy-stage is only for/);
+    }
+  }
+});
+
+test('a standalone checkpoint fits by its own size and accepts each staged model precision', () => {
+  const { stack, checkpoint } = fixture();
+  const pkg = checkpoint.packages[0];
+  pkg.files = [pkg.files[0]];
+  for (const precision of ['int8', 'int8_convrot', 'fp16', 'bf16']) {
+    pkg.precision = pkg.files[0].precision = precision;
+    assert.deepEqual(validateStack(stack), []);
+    const table = fitTable(sheet('nvidia-12'), stack);
+    assert.equal(table.entries.find(e => e.id === checkpoint.id).packages[0].needGiB, 8.5);
+  }
+});
+
+test('sound fits the largest stage, including the encoder pair and separate cover helper', () => {
+  const { stack } = fixture();
+  for (const [card, expected] of [
+    ['nvidia-8', [null, null, 7.25]], ['nvidia-12', [null, 11, 7.25]], ['nvidia-16', [12.25, 11, 7.25]],
+  ]) {
+    const rows = fitTable(sheet(card), stack).entries.slice(-3);
+    assert.deepEqual(rows.map(e => e.packages[0].needGiB), expected);
+    assert.deepEqual(rows.map(e => e.packages[0].verdict), expected.map(n => n === null ? 'no-fit' : 'fits'));
+  }
+});
+
+test('a fitting ComfyUI lane comes first, with audio.cpp alone on an absent installation', () => {
+  const { stack } = fixture();
+  const options = (device, state, needs) => buildOptions({ sheet: sheet(device, state), stack, needs });
+  const on = options('nvidia-16', found, ['music']);
+  assert.equal(on.options[0].picks[0].entry, 'split');
+  assert.ok(on.askRoute.options.some(o => o.label === 'Use audio.cpp'));
+  for (const [device, state] of [['nvidia-8', found], ['nvidia-16', absent], ['amd-8', found]]) {
+    const result = options(device, state, ['music']);
+    assert.ok(stack.entries.some(e => e.id === result.options[0].picks[0].entry && e.runtime === 'audio-cpp'));
+    assert.equal(result.askRoute, undefined);
+  }
+  assert.equal(options('nvidia-8', found, ['music-cover']).options[0].picks[0].entry, 'cover');
+  assert.deepEqual(options('nvidia-16', absent, ['music-cover']).options[0].picks, []);
+  delete stack.routeOrder;
+  assert.equal(options('nvidia-16', found, ['music']).options[0].picks[0].entry, 'split');
+});
+
+test('the sound page identifies the pinned template, its digest, file terms and pilot', () => {
+  const { stack } = fixture();
+  const page = renderStackPage(stack);
+  assert.ok(page.includes(`https://github.com/Comfy-Org/workflow_templates/blob/${pin}/${template}`));
+  assert.ok(page.includes(digest));
+  assert.match(page, /Licence of .+audio_encoder.+Encoder terms/);
+  assert.match(page, /Pilots: nvidia-8/);
+});
+
+test('sound fetch dry run checks route, all terms, sheet, installation and floor for the requested package', async t => {
+  const cwd = useDir(t);
+  const { stack, cover } = fixture();
+  const stackFile = writeJson(cwd, 'sound.json', stack);
+  const { deps, calls } = makeDeps(cwd);
+  const base = { pick: 'A', answeredBy: 'user', needs: ['music-cover'], route: cover.route,
+    licenceAccepted: ['Fixture terms', 'Encoder terms (cover)'].map(licence => ({ entry: cover.id, licence, on: readOn })) };
+  async function run(record = {}, state = found, useSheet = true) {
+    writeJson(cwd, 'proj/media/project.json', { triage: { sound: { ...base, ...record } } });
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet('nvidia-8', state));
+    return fetchStack(['--stack', stackFile, '--entry', cover.id, '--project', 'proj', '--package', 'int8',
+      ...(useSheet ? ['--sheet', sheetFile] : []), '--dry-run'], deps);
+  }
+  for (const [result, reason] of [
+    [await run({ route: 'different' }), /route/i],
+    [await run({ licenceAccepted: [] }), /also not yet accepted: Encoder terms \(cover\)/],
+    [await run({}, found, false), /needs --sheet/],
+    [await run({ machineWideApproved: ['ComfyUI'] }, absent), /collect a new System Specs sheet/],
+    [await run({}, { ...found, version: '0.47.0' }), /update ComfyUI/],
+  ]) {
+    assert.equal(result.code, 2, result.err);
+    assert.match(result.err, reason);
+  }
+  const result = await run();
+  assert.equal(result.code, 0, result.err);
+  for (const f of cover.packages[0].files) assert.ok(result.out.includes(f.path), result.out);
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+});

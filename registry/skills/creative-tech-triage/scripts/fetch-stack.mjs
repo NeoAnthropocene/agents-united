@@ -28,7 +28,7 @@ import {
   checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, alternativeRefusal, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
 } from './lib.mjs';
-import { comfyInstallName, encoderStagedBytes, isLtxSdcpp, pickVideo } from './fit-video.mjs';
+import { comfyInstallName, encoderStagedBytes, isLtxSdcpp } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
 import { fitFor } from './fit-registry.mjs';
 import { resolveComfySameModel } from './triage.mjs';
@@ -77,7 +77,7 @@ function chooseForEntry(stack, entry, packageId, machine, state) {
     const pkg = entry.packages.find(p => p.id === packageId);
     if (!pkg) return { error: `the entry ${entry.label} has no package ${cleanLabel(packageId)}` };
     if (!machine) return { pkg, runtime, build: null, diskNeedBytes: 0 };
-    const fit = stack.modality === 'video' ? pickVideo(machine, runtime, entry, { ...state, packageId }) 
+    const fit = stack.modality === 'video' || entry.fit === 'comfy-stage' ? fitFor(stack.modality)(machine, runtime, entry, { ...state, packageId })
       : runtime?.kind === 'python' ? fitFor(stack.modality)(machine, runtime, { ...entry, packages: [pkg] }, state) : fitPackage(machine, runtime, entry, pkg);
     if (fit.verdict === 'no-fit') {
       if (runtime?.kind === 'python') return { error: pythonUnavailableReason(stack, entry, fit.reason) };

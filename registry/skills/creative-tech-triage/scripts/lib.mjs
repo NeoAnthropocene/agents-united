@@ -16,7 +16,7 @@ import { pipeline } from 'node:stream/promises';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { validateVideoEntry, workflowPinOk } from './fit-video.mjs';
-import { validateBestAt, validateComfyImage } from './fit-image.mjs';
+import { validateBestAt, validateComfyStage } from './fit-comfy-stage.mjs';
 import { ADDENDUM_FIELDS, CPU_FLAGS, PROBES, cleanText, killTree, readSheet, resolveOnPath, systemToolPath } from '../../system-specs/scripts/specs.mjs';
 
 export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
@@ -25,7 +25,7 @@ export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
 export const GENERATED_MARK = 'creative-tech-triage generated';
 /** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
 export const NEEDS_BY_MODALITY = {
-  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation'],
+  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
@@ -676,8 +676,10 @@ export function validateStack(stack) {
     else if (NEEDS_BY_MODALITY[stack.modality] && entry.tasks.some(t => !NEEDS_BY_MODALITY[stack.modality].includes(t))) {
       bad(`entry ${entry.id}: a task is not ${/^[aeiou]/i.test(stack.modality) ? 'an' : 'a'} ${stack.modality} need (${NEEDS_BY_MODALITY[stack.modality].join(', ')})`);
     }
+    if (stack.modality === 'sound' && Array.isArray(entry.tasks) && entry.tasks.includes('music-cover')
+      && (entry.option !== 'A' || entry.runtime !== 'comfyui')) bad(`entry ${entry.id}: music-cover requires an option A ComfyUI sound entry`);
     if (entry.option === 'A') validateEntryA(entry, runtimes, stack.modality, bad);
-    else refuseComfyImageOnlyFields(entry, bad);
+    else refuseStagedFields(entry, stack.modality, bad);
     if (entry.balance !== undefined) validateBalance(entry, bad);
     if (entry.option === 'C') {
       const c = entry.catalog;
@@ -1202,16 +1204,18 @@ function validateOfferForCompany(entry, python, bad) {
 }
 
 /** Refuse staged image slots and licence fields on other entries, whatever their option. */
-function refuseComfyImageOnlyFields(entry, bad) {
+function refuseStagedFields(entry, modality, bad) {
+  if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries or ComfyUI sound entries`);
+  const allowed = modality === 'image' ? 'ComfyUI image entries' : 'ComfyUI image entries or ComfyUI sound entries';
   if (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.slot === 'depth_model'))) {
     bad(`entry ${entry.id}: a depth_model file is for ComfyUI image comfy-stage entries only`);
   }
-  if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ComfyUI image entries`);
+  if (entry.fileLicences !== undefined) bad(`entry ${entry.id}: fileLicences is only for ${allowed}`);
   for (const { repo, file, licence } of entryLicences(entry)) {
     if (!isObject(licence)) continue;
     const place = file ?? repo ?? entry.id;
-    if (licence.needsAcceptance !== undefined) bad(`entry ${entry.id}: needsAcceptance on the licence of ${place} is only for ComfyUI image entries`);
-    if (licence.forbids !== undefined) bad(`entry ${entry.id}: forbids on the licence of ${place} is only for ComfyUI image entries`);
+    if (licence.needsAcceptance !== undefined) bad(`entry ${entry.id}: needsAcceptance on the licence of ${place} is only for ${allowed}`);
+    if (licence.forbids !== undefined) bad(`entry ${entry.id}: forbids on the licence of ${place} is only for ${allowed}`);
   }
 }
 
@@ -1240,10 +1244,10 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
-  if (modality === 'image' && entry.runtime === 'comfyui') validateComfyImage(entry, bad);
+  const staged = ['image', 'sound'].includes(modality) && entry.runtime === 'comfyui';
+  if (staged) validateComfyStage(entry, bad, modality);
   else {
-    if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries`);
-    refuseComfyImageOnlyFields(entry, bad);
+    refuseStagedFields(entry, modality, bad);
     validateBestAt(entry, bad);
     validateVideoEntry(entry, bad);
   }
@@ -1262,7 +1266,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       if (isObject(f) && isText(f.path) && !safeRelative(f.path)) bad(`entry ${entry.id}: ${cleanLabel(f.path)} is not a plain relative path (forward slashes, no empty, . or .. segment, no leading dash)`);
       if (isObject(f) && String(f.path).split('/').some(seg => ALIAS_SEGMENT.test(seg))) bad(`entry ${entry.id}: ${f.path} has a segment ending in a dot or a space`);
       if (isObject(f) && isPickle(f.path) && !isAllowedPickle(modality, entry, f)) bad(`D26: ${f.path} of entry ${entry.id} is a pickle file; pin a GGUF or safetensors file instead`);
-      if (isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
+      if (!staged && isObject(f) && f.slot !== undefined && !SLOTS.includes(f.slot)) bad(`entry ${entry.id}: slot must be one of ${SLOTS.join(', ')}`);
       if (isObject(f) && f.slot === 'lora' && !['comfy-offload', 'comfy-stage'].includes(entry.fit)) bad(`entry ${entry.id}: ${f.path ?? 'file'}: a lora file is for comfy-offload and comfy-stage entries only`);
     }
     if (entry.offload === true && pkg.files.filter(f => f?.slot === 'diffusion_model').length !== 1) {
