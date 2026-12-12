@@ -21,3 +21,4 @@
 - [Ovis-Image](ovis-image.md) covers text-to-image.
 - [LLaDA-Image](llada-image.md) covers text-to-image and single-reference editing.
 - [MOSS Image](moss-image.md) covers text-to-image.
+- [Ideogram 4.6 dev](ideogram-46.md) covers text-to-image and single-reference editing (ComfyUI only).

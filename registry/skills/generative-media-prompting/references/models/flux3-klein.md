@@ -1,7 +1,7 @@
 # FLUX 3 Image Klein (distilled)
 
 Modes: [t2i](../modes/t2i.md), [edit-single](../modes/edit-single.md), [edit-multi-ref](../modes/edit-multi-ref.md)
-Runtime: ComfyUI. The node types were checked on the core release in Numbers. One text-to-image and one edit pilot ran on that release with the upsampler off (date and version in Numbers).
+Runtime: ComfyUI >=0.48.0 (ComfyUI-only; no stable-diffusion.cpp entry). The node types were checked on the core release in Numbers. One text-to-image and one edit pilot ran on that release with the upsampler off (date and version in Numbers).
 Stack entry: `image.a.flux3-klein.comfy` in creative-tech-triage holds the distilled weights, workflow revisions and licence conditions.
 Prompt family: a natural-language caption of the finished scene, with optional layout boxes
 
