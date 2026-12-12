@@ -224,7 +224,7 @@ test('CI-V3: every package slot count and allowed slot is enforced', () => {
   for (const [mutate, pattern] of cases) expectBad(e => mutate(e.packages[0]), pattern);
 });
 
-test('CI-V4: optional is LoRA-only, and a required LoRA is restricted to an image-edit-only entry', () => {
+test('CI-V4: optional is LoRA-only, and loraRequired supports dual-task ComfyUI entries as well as image-edit-only', () => {
   expectBad(e => { e.packages[0].files[0].optional = true; }, /optional is allowed only on a lora file/);
   for (const optional of [false, 'yes', 1]) {
     expectBad(e => { e.packages[0].files[0].optional = optional; }, /optional must be true when present/);
@@ -241,7 +241,13 @@ test('CI-V4: optional is LoRA-only, and a required LoRA is restricted to an imag
   expectBad(e => {
     e.packages[0].files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: false }));
   }, /lora file must set optional: true/);
-  expectBad(e => { e.loraRequired = true; }, /loraRequired requires tasks exactly \['image-edit'\]/);
+  expectBad(e => { e.loraRequired = true; }, /loraRequired needs exactly one lora file/);
+  assert.deepEqual(errorsFor(e => {
+    e.tasks = ['image', 'image-edit'];
+    e.loraRequired = true;
+    e.workflow.loraTemplates = [...e.workflow.templates];
+    for (const pkg of e.packages) pkg.files.push(fixtureFile(MAIN, pkg.id, 'lora', 'bf16', 0.2));
+  }), []);
   expectBad(e => {
     e.loraRequired = false;
     e.packages[0].files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: true }));
@@ -382,11 +388,36 @@ test('CI-V16: optional bestAt on any option A entry uses the comfy-stage sentenc
   assert.deepEqual(lib.validateStack(stack), []);
 });
 
-test('CI-V25: installWhen never validates next to below-maker-size, an unknown value is refused, and never still requires sameModelAs', () => {
+test('CI-V25: installWhen never validates next to below-maker-size, an unknown value is refused, and sameModelAs is required except on static ComfyUI alternatives with never', () => {
   assert.deepEqual(errorsFor(e => { e.installWhen = 'never'; }), []);
   expectBad(e => { e.installWhen = 'always'; }, /installWhen must be below-maker-size \(the card offers to install ComfyUI only when the same-model pick is below the maker's own sizes\) or never \(the card never asks to install ComfyUI for that entry; it is offered only where ComfyUI is found\)/);
   expectBad(e => { e.installWhen = 'never'; delete e.sameModelAs; }, /installWhen requires sameModelAs/);
+  expectBad(e => { e.installWhen = 'below-maker-size'; delete e.sameModelAs; e.alternative = 'Alt fixture'; }, /installWhen requires sameModelAs/);
+  assert.deepEqual(errorsFor(e => { e.installWhen = 'never'; delete e.sameModelAs; e.alternative = 'Alt fixture'; }), []);
   assert.equal(readJson(IMAGE).entries.find(e => e.id === Z_COMFY).installWhen, 'never');
+});
+
+test('CI-V26: a required LoRA declares every template that loads it, and loraTemplates stays within workflow.templates', () => {
+  const dualTask = e => {
+    e.tasks = ['image', 'image-edit'];
+    e.loraRequired = true;
+    e.workflow.templates = ['templates/fixture_image.json', 'templates/fixture_image_edit.json'];
+    e.workflow.sha256 = Object.fromEntries(e.workflow.templates.map(template => [template, SHA]));
+    for (const pkg of e.packages) pkg.files.push(fixtureFile(MAIN, pkg.id, 'lora', 'bf16', 0.2));
+  };
+  expectBad(e => dualTask(e), /loraRequired outside image-edit-only entries needs workflow\.loraTemplates naming every workflow template/);
+  expectBad(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = ['templates/fixture_image.json'];
+  }, /loraRequired outside image-edit-only entries needs workflow\.loraTemplates naming every workflow template/);
+  expectBad(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = ['templates/not-a-workflow-template.json'];
+  }, /workflow\.loraTemplates must be a subset of workflow\.templates without duplicates/);
+  assert.deepEqual(errorsFor(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = [...e.workflow.templates];
+  }), []);
 });
 
 // ------------------------------------------------------------------------------------------------ fit
@@ -1951,11 +1982,363 @@ test('CI-Q9: shipped Qwen-Image 2.1 ComfyUI route says its Best at text once whe
   assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
 });
 
-test('CI-Q9: Qwen-Image 2.1 in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+test('CI-Q10: Qwen-Image 2.1 in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
   const entry = readJson(IMAGE).entries.find(e => e.id === 'image.a.qwen-image-21.comfy');
   assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
   assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
   assert.equal(entry.speed.evidence, 'pilot');
   assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
   assert.doesNotMatch(entry.minComfyuiReason, /until a pilot/);
+});
+
+// ------------------------------------------------------------------------------------------------ shipped Ideogram 4.6 dev ComfyUI
+
+const IDEO_COMFY = 'image.a.ideogram-46.comfy';
+const IDEO_LABEL = 'Another model in ComfyUI: Ideogram 4.6 dev';
+const IDEO_BEST_AT = 'Typography and poster layouts from short prompts, and instruction edits';
+const IDEO_HUB_REPO = 'ideogram-ai/Ideogram-4.6-dev-Comfy';
+const IDEO_HUB_REV = 'd93b2476272e07ca999f8931ed950b7d8691c2ac';
+const IDEO_LICENCE_NAME = 'Ideogram 4.6 Non-Commercial Model Agreement';
+const IDEO_T2I_SHA256 = 'd19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120';
+const IDEO_EDIT_SHA256 = '75ed0a46b1fa150a9a928502ac36549c83afa35cff2a30d0c76a72c23ce07751';
+const IDEO_LICENCE_URL = `https://huggingface.co/${IDEO_HUB_REPO}/blob/${IDEO_HUB_REV}/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL`;
+
+test('CI-I1: shipped image.a.ideogram-46.comfy pins the int8_convrot package, four files including required LoRA, templates and conditional licence', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry, 'image.a.ideogram-46.comfy is present');
+  assert.equal(entry.option, 'A');
+  assert.equal(entry.label, 'Ideogram 4.6 dev in ComfyUI (text to image and editing, licence conditions)');
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.deepEqual(entry.languages, ['en']);
+  assert.equal(entry.runtime, 'comfyui');
+  assert.equal(entry.route, 'ideogram-46-comfy');
+  assert.equal(entry.alternative, IDEO_LABEL);
+  assert.equal(entry.fit, 'comfy-stage');
+  assert.equal(entry.maker, 'ideogram-ai/Ideogram-4.6-dev');
+  assert.deepEqual(entry.makers, ['ideogram-ai/Ideogram-4.6-dev', IDEO_HUB_REPO]);
+  assert.equal(entry.makerGated, true);
+  assert.equal(entry.needsSignIn, true);
+  assert.equal(entry.status, 'candidate');
+  assert.equal(entry.sameModelAs, undefined);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.loraRequired, true);
+  assert.equal(entry.bestAt, IDEO_BEST_AT);
+  assert.ok(entry.bestAt.length <= 90);
+  assert.equal(entry.promptGuide, 'generative-media-prompting/references/models/ideogram-46.md');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.match(entry.minComfyuiReason, /PR #18322/);
+  assert.match(entry.minComfyuiReason, /PR #18347/);
+  assert.match(entry.minComfyuiReason, /0\.48\.1 or later/);
+  assert.equal(entry.workflow.repo, 'Comfy-Org/workflow_templates');
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.templates, [
+    'templates/image_ideogram_4_6_text_to_image.json',
+    'templates/image_ideogram_4_6_image_edit.json',
+  ]);
+  assert.deepEqual(entry.workflow.loraTemplates, entry.workflow.templates);
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_ideogram_4_6_text_to_image.json': IDEO_T2I_SHA256,
+    'templates/image_ideogram_4_6_image_edit.json': IDEO_EDIT_SHA256,
+  });
+  assert.deepEqual(entry.workflow.customNodes, []);
+  assert.equal(entry.workflow.licence, 'MIT');
+  assert.equal(entry.workflow.source, 'https://docs.comfy.org/tutorials/image/ideogram/ideogram-4-6');
+  assert.equal(entry.workflow.readOn, '2026-12-12');
+  assert.match(entry.workflow.configuration, /CLIPLoader.*ideogram4/i);
+  assert.match(entry.workflow.configuration, /Ideogram4Scheduler/);
+  assert.match(entry.workflow.configuration, /Ideogram46MagicPrompt/);
+  assert.match(entry.workflow.configuration, /Ideogram46Snapback/);
+  assert.match(entry.workflow.configuration, /Turing|RTX 20/);
+  assert.match(entry.workflow.configuration, /0\.48\.1 or later/);
+  assert.doesNotMatch(entry.workflow.configuration, /in no release tag/);
+  assert.match(entry.workflow.configuration, /0\.84 GB/);
+  assert.deepEqual(entry.packages.map(p => p.id), ['ideogram_46_int8_convrot']);
+  const pkg = entry.packages[0];
+  assert.equal(pkg.precision, 'int8_convrot');
+  assert.deepEqual(pkg.files, [
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'diffusion_models/ideogram_4.6_int8_convrot.safetensors',
+      bytes: 9588217306,
+      sha256: '065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af',
+      gated: true,
+      slot: 'diffusion_model',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
+      bytes: 9350798360,
+      sha256: '8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f',
+      gated: true,
+      slot: 'text_encoder',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+      bytes: 840052936,
+      sha256: '6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0',
+      gated: true,
+      slot: 'lora',
+      precision: 'bf16',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'vae/flux2-vae.safetensors',
+      bytes: 336211292,
+      sha256: '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3',
+      gated: true,
+      slot: 'vae',
+      precision: 'fp32',
+    },
+  ]);
+  const lora = pkg.files.find(f => f.slot === 'lora');
+  assert.equal(Object.hasOwn(lora, 'optional'), false);
+  const qwenEntry = imageStack.entries.find(e => e.id === QWEN_COMFY);
+  const qwenEncoder = qwenEntry.packages[0].files.find(f => f.slot === 'text_encoder');
+  const ideoEncoder = pkg.files.find(f => f.slot === 'text_encoder');
+  assert.equal(ideoEncoder.bytes, qwenEncoder.bytes);
+  assert.equal(ideoEncoder.sha256, qwenEncoder.sha256);
+
+  assert.equal(entry.licence.name, IDEO_LICENCE_NAME);
+  assert.equal(entry.licence.spdx, null);
+  assert.equal(entry.licence.url, IDEO_LICENCE_URL);
+  assert.equal(entry.licence.commercial, 'conditional');
+  assert.equal(entry.licence.revenueLimitUsd, 1000000);
+  assert.equal(entry.licence.revenueUse, 'commercial');
+  assert.equal(entry.licence.credit, null);
+  assert.deepEqual(entry.licence.excludesRegions, []);
+  assert.equal(entry.licence.needsAcceptance, true);
+  assert.ok(entry.licence.forbids && entry.licence.forbids.length > 0);
+  assert.match(entry.licence.modelCard?.gateNotice ?? '', /Agree and access repository/);
+  assert.match(entry.licence.modelCard?.gateNotice ?? '', /signing in alone does not grant access/i);
+  assert.match(entry.licence.modelCard?.url ?? '', new RegExp(`huggingface\\.co/${IDEO_HUB_REPO}/tree/${IDEO_HUB_REV}`));
+  assert.ok(entry.fileLicences?.['text_encoders/qwen3vl_8b_int8_convrot.safetensors']);
+  assert.deepEqual(
+    entry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'],
+    qwenEntry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'],
+  );
+  assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.name, 'Apache-2.0');
+  assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.commercial, 'yes');
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.deepEqual(lib.validateStack(imageStack), []);
+});
+
+test('CI-I2: shipped Ideogram 4.6 dev ComfyUI route is offered on NVIDIA 16 GB with ComfyUI 0.48.0 for image, image-edit and both, saying Best at once', () => {
+  const imageStack = readJson(IMAGE);
+  for (const [needs, expectedDefault] of [
+    [['image'], [Z_COMFY]],
+    [['image-edit'], [K]],
+    [['image', 'image-edit'], [Z_COMFY, K]],
+  ]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'personal');
+    const card = result.options[0];
+    assert.deepEqual(card.picks.map(p => p.entry), expectedDefault, needs.join(','));
+    const alt = card.alternatives?.find(a => a.route === 'ideogram-46-comfy');
+    assert.ok(alt, needs.join(','));
+    assert.equal(alt.label, IDEO_LABEL);
+    assert.deepEqual(alt.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, IDEO_COMFY, 'ideogram_46_int8_convrot']));
+    const opt = result.askRoute?.options.find(o => o.label === IDEO_LABEL);
+    assert.ok(opt, needs.join(','));
+    assert.equal(opt.description.split(IDEO_BEST_AT).length - 1, 1, opt.description);
+    assert.ok(opt.description.includes(`Best at: ${IDEO_BEST_AT}.`), opt.description);
+  }
+});
+
+test('CI-I3: shipped Ideogram 4.6 dev ComfyUI route is hidden when ComfyUI is absent, at 0.47.0 or with unread version', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (comfyui, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = comfyui;
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === IDEO_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    assert.equal(routeAt({ status: 'not found', via: null, version: null }, needs), false, `absent ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.47.0' }, needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: null }, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.48.0' }, needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-I4: shipped Ideogram 4.6 dev ComfyUI is never the default pick, even with a pilot and when no default fits', () => {
+  const stack = readJson(IMAGE);
+  const entry = stack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry);
+  entry.pilots = [{ machineClass: 'nvidia-16gb', on: '2026-12-12', evidence: 'pilot fixture' }];
+  assert.deepEqual(lib.validateStack(stack), []);
+  const piloted = qwenCardFor(stack, ['image', 'image-edit'], 'nvidia-16', 'personal');
+  assert.deepEqual(piloted.options[0].picks.map(p => p.entry), [Z_COMFY, K]);
+  assert.ok(piloted.options[0].alternatives.some(a => a.route === 'ideogram-46-comfy'));
+
+  for (const id of [Z, Z_COMFY, K]) {
+    const item = stack.entries.find(e => e.id === id);
+    item.status = 'held';
+    item.holdReason = 'held for test';
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const noDefault = qwenCardFor(stack, ['image'], 'nvidia-16', 'personal');
+  assert.deepEqual(noDefault.options[0].picks, []);
+  assert.equal(noDefault.options[0].available, false);
+  assert.equal(Object.hasOwn(noDefault, 'askRoute'), false);
+  assert.equal(Object.hasOwn(noDefault.options[0], 'alternatives'), false);
+});
+
+test('CI-I5: company work shows Ideogram 4.6 dev with its conditional licence revenue limit, conditions and acceptance step surfaced', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = entryOf(imageStack, IDEO_COMFY);
+  assert.deepEqual(entry.licences[IDEO_HUB_REPO], entry.licence);
+  assert.match(entry.licence.condition, /at the end of a calendar month/i);
+  assert.match(entry.licence.condition, /outputs generated while you qualified remain commercially usable/i);
+  assert.match(entry.licence.condition, /measured separately from yours/i);
+  assert.match(entry.licence.condition, /your own products, services or outputs/i);
+  assert.match(entry.licence.condition, /at most once a year/i);
+  assert.match(entry.licence.condition, /certification signed by an authorized officer/i);
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'company');
+    const card = result.options[0];
+    assert.ok(card.alternatives?.some(a => a.route === 'ideogram-46-comfy'), needs.join(','));
+    assert.ok(card.description.includes(IDEO_LABEL), card.description);
+    assert.ok(card.description.includes('annual revenue threshold USD 1,000,000.'), card.description);
+    assert.ok(card.description.includes(IDEO_LICENCE_NAME), card.description);
+    const opt = result.askRoute?.options.find(o => o.label === IDEO_LABEL);
+    assert.ok(opt, needs.join(','));
+    assert.ok(opt.description.includes(IDEO_LICENCE_NAME), opt.description);
+    assert.ok(opt.description.includes(IDEO_LICENCE_URL), opt.description);
+  }
+});
+
+test('CI-I6: Ideogram 4.6 dev fetch enforces acceptances, sign-in, large download and 0.48.0 floor, then plans all four files', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, IDEO_COMFY);
+  assert.ok(entry);
+  const encoderLicence = entry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'];
+  const vaeLicence = entry.fileLicences['vae/flux2-vae.safetensors'];
+  assert.ok(encoderLicence && vaeLicence);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+
+  const ideoAcc = { entry: IDEO_COMFY, licence: entry.licence.name, on: '2026-12-12' };
+  const encAcc = { entry: IDEO_COMFY, licence: encoderLicence.name, on: '2026-12-12' };
+  const vaeAcc = { entry: IDEO_COMFY, licence: vaeLicence.name, on: '2026-12-12' };
+  const allAcc = [ideoAcc, encAcc, vaeAcc];
+
+  const runFetch = ({ use = 'company', licenceAccepted, hfLogin = true, largeDownloadApproved = true, version = '0.48.0' }) => {
+    writeJson(cwd, 'proj/media/project.json', {
+      triage: {
+        use,
+        image: {
+          pick: 'A',
+          answeredBy: 'user',
+          route: entry.route,
+          needs: ['image', 'image-edit'],
+          licenceAccepted,
+          hfLogin,
+          largeDownloadApproved,
+        },
+      },
+    });
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(
+      ['--stack', stackFile, '--project', 'proj', '--entry', IDEO_COMFY, '--sheet', sheetFile, '--dry-run'],
+      deps,
+    );
+  };
+
+  const noIdeo = await runFetch({ licenceAccepted: [encAcc, vaeAcc] });
+  assert.equal(noIdeo.code, 2, noIdeo.err);
+  assert.match(noIdeo.err, /Ideogram 4\.6 Non-Commercial Model Agreement.*has not been accepted/);
+  assert.ok(noIdeo.err.includes(IDEO_LICENCE_URL), noIdeo.err);
+
+  const noEnc = await runFetch({ licenceAccepted: [ideoAcc, vaeAcc] });
+  assert.equal(noEnc.code, 2, noEnc.err);
+  assert.match(noEnc.err, /Apache License 2\.0.*text_encoders\/qwen3vl_8b_int8_convrot\.safetensors.*has not been accepted/);
+
+  const noVae = await runFetch({ licenceAccepted: [ideoAcc, encAcc] });
+  assert.equal(noVae.code, 2, noVae.err);
+  assert.match(noVae.err, /Apache-2\.0.*vae\/flux2-vae\.safetensors.*has not been accepted/);
+
+  const noLogin = await runFetch({ licenceAccepted: allAcc, hfLogin: false });
+  assert.equal(noLogin.code, 2, noLogin.err);
+  assert.match(noLogin.err, /requires a sign-in/);
+
+  const noLarge = await runFetch({ licenceAccepted: allAcc, largeDownloadApproved: false });
+  assert.equal(noLarge.code, 2, noLarge.err);
+  assert.match(noLarge.err, /above 20 GB.*largeDownloadApproved/);
+
+  const belowFloor = await runFetch({ licenceAccepted: allAcc, version: '0.47.9' });
+  assert.equal(belowFloor.code, 2, belowFloor.err);
+  assert.match(belowFloor.err, /update ComfyUI \(found version 0\.47\.9\)/);
+
+  const ready = await runFetch({ licenceAccepted: allAcc, version: '0.48.0' });
+  assert.equal(ready.code, 0, ready.err);
+  const plannedLines = ready.out.split('\n').filter(line => line.startsWith(`- ${IDEO_COMFY}:`));
+  assert.equal(plannedLines.length, 4, ready.out);
+  for (const file of entry.packages[0].files) {
+    assert.ok(ready.out.includes(file.path), `missing ${file.path}\n${ready.out}`);
+  }
+  assert.equal(calls.download.length, 0);
+});
+
+test('CI-I7: shipped Ideogram 4.6 dev staged fit on 16 GB, 12 GB and 8 GB NVIDIA sheets and refusal on Apple silicon', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry);
+  const runtime = imageStack.runtimes.find(r => r.id === 'comfyui');
+  const { comfyImageStages, pickImage } = fitModule();
+  const stages = comfyImageStages(entry.packages[0]);
+  assert.equal(stages.diffusionBytes, 9588217306 + 840052936);
+  assert.equal(stages.textEncoderBytes, 9350798360);
+  assert.equal(stages.vaeBytes, 336211292);
+  assert.equal(stages.largestBytes, 10428270242);
+
+  const fit16 = pickImage(machineFor('nvidia-16', s => { s.comfyui = FOUND_048; }), runtime, entry);
+  assert.equal(fit16.verdict, 'fits');
+  assert.equal(fit16.pkg.id, 'ideogram_46_int8_convrot');
+  assert.equal(lib.round2(fit16.needGiB), 13.14);
+  assert.equal(fit16.availableGiB, 16);
+
+  for (const sheetName of ['nvidia-12', 'nvidia-8']) {
+    const fit = pickImage(machineFor(sheetName, s => { s.comfyui = FOUND_048; }), runtime, entry);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'memory'], sheetName);
+    const card = qwenCardFor(imageStack, ['image', 'image-edit'], sheetName, 'personal');
+    assert.ok(!(card.options[0].alternatives ?? []).some(a => a.route === 'ideogram-46-comfy'), sheetName);
+  }
+
+  for (const sheetName of ['apple-silicon-16', 'apple-silicon-32', 'apple-silicon-64']) {
+    const fit = pickImage(machineFor(sheetName, s => { s.comfyui = FOUND_048; }), runtime, entry);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'no ComfyUI image route on a Mac yet'], sheetName);
+    const card = qwenCardFor(imageStack, ['image', 'image-edit'], sheetName, 'personal').options[0];
+    assert.ok(!card.picks.some(p => p.entry === IDEO_COMFY), sheetName);
+    assert.ok(!(card.alternatives ?? []).some(a => a.route === 'ideogram-46-comfy'), sheetName);
+  }
+});
+
+test('CI-I8: Ideogram 4.6 dev ComfyUI records its 16 GB pilot, measured speed and downloaded pins', () => {
+  const entry = entryOf(readJson(IMAGE), IDEO_COMFY);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.match(entry.pilots[0].evidence, /ComfyUI 0\.48\.2/);
+  assert.match(entry.pilots[0].evidence, /both templates as shipped with the magic prompt on/i);
+  assert.match(entry.pilots[0].evidence, /two runs each/i);
+  assert.match(entry.pilots[0].evidence, /15\.2 GiB/);
+  assert.match(entry.pilots[0].evidence, /Turing cards.*below 16 GB.*magic prompt off/i);
+  assert.match(entry.speed.gpu, /11\.5 s per 2 MP text-to-image image/);
+  assert.match(entry.speed.gpu, /6\.5 s per edit of a 1360 x 768 image/);
+  assert.match(entry.speed.gpu, /37 s.*14 s.*models loading/i);
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /four files were downloaded on 2026-12-12/i);
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/i);
+  assert.match(entry.evidence.status, /VAE as F32/i);
+  assert.match(entry.minComfyuiReason, /2026-12-12 pilot.*0\.48\.2/i);
 });

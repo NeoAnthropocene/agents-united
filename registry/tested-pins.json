@@ -3549,7 +3549,9 @@
           "Qwen-Image 2.1 text-to-image template templates/image_qwen_image_2_1_t2i.json (78,636 bytes, sha256 faf66469c074a04174fd965a9ece6fef26a7a8c1b25a1d8cd1004fec6f42dcdc), including the nested subgraph: comfy-core and frontend MarkdownNote only; read from GitHub by the lead (Team SCOUT) on 2026-12-12.",
           "Qwen-Image 2.1 image-edit template templates/image_qwen_image_2_1_image_edit.json (99,596 bytes, sha256 4cd4f972f6d4d6b0c2cf618f1edc4e5701643aeedf020113ed155c9401020470), including the nested subgraph: comfy-core and frontend MarkdownNote only; read from GitHub by the lead (Team SCOUT) on 2026-12-12.",
           "templates/image_moss_image_t2i.json: 76726 bytes, SHA-256 1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only",
-          "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only"
+          "templates/image_moss_image_edit.json: 25907 bytes, SHA-256 d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c, computed from the pinned GitHub blob by Team SCOUT (Plan 053), read 2026-12-12; built-in nodes only",
+          "Ideogram 4.6 text-to-image template templates/image_ideogram_4_6_text_to_image.json (31,115 bytes, sha256 d19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120): comfy-core and frontend MarkdownNote only; read 2026-12-12 by Team SCOUT (Plan 053).",
+          "Ideogram 4.6 image-edit template templates/image_ideogram_4_6_image_edit.json (36,865 bytes, sha256 75ed0a46b1fa150a9a928502ac36549c83afa35cff2a30d0c76a72c23ce07751): comfy-core and frontend MarkdownNote only; read 2026-12-12 by Team SCOUT (Plan 053)."
         ]
       },
       "policy": {
@@ -13312,6 +13314,166 @@
         "evidence": [
           "Hub API tree read 2026-12-12 by the lead (Team SCOUT): https://huggingface.co/api/models/Comfy-Org/Qwen-Image-2.1/tree/aacf31a6d48e707f352ecba714cee0680da3479b?recursive=true -> vae/qwen_image_2.1_vae_bf16.safetensors: 675509688 bytes, lfs.oid bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9 (never downloaded)",
           "slot vae of package qwen_image_21_int8_convrot of entry image.a.qwen-image-21.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-ideogram-4-6-comfy-int8-convrot",
+      "kind": "hf-file",
+      "name": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/blob/d93b2476272e07ca999f8931ed950b7d8691c2ac/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+      "pin": {
+        "revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "path": "diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+        "bytes": 9588217306,
+        "sha256": "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.ideogram-46.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Ideogram Non-Commercial Model Agreement (entry name Ideogram 4.6 Non-Commercial Model Agreement, gated: auto): non-commercial use free; commercial use allowed under US$1,000,000 annual revenue (you + affiliates and employer/client); no commercial Model Service."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "d93b2476272e07ca999f8931ed950b7d8691c2ac"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub tree read 2026-12-12 by the lead (Team SCOUT): ideogram-ai/Ideogram-4.6-dev-Comfy at d93b2476272e07ca999f8931ed950b7d8691c2ac -> diffusion_models/ideogram_4.6_int8_convrot.safetensors: 9588217306 bytes, sha256 065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af (never downloaded)",
+          "slot diffusion_model of package ideogram_46_int8_convrot of entry image.a.ideogram-46.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-ideogram-4-6-comfy-qwen3vl-8b",
+      "kind": "hf-file",
+      "name": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/blob/d93b2476272e07ca999f8931ed950b7d8691c2ac/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "pin": {
+        "revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+        "bytes": 9350798360,
+        "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.ideogram-46.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Apache License 2.0 (Qwen/Qwen3-VL-8B-Instruct at 0c351dd01ed87e9c1b53cbc748cba10e6187ff3b); byte-identical to hf-image-qwen-image-2-1-comfy-qwen3vl-8b, hosted inside the gated ideogram-ai/Ideogram-4.6-dev-Comfy repository."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "d93b2476272e07ca999f8931ed950b7d8691c2ac"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub tree read 2026-12-12 by the lead (Team SCOUT): ideogram-ai/Ideogram-4.6-dev-Comfy at d93b2476272e07ca999f8931ed950b7d8691c2ac -> text_encoders/qwen3vl_8b_int8_convrot.safetensors: 9350798360 bytes, sha256 8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f (never downloaded)",
+          "slot text_encoder of package ideogram_46_int8_convrot of entry image.a.ideogram-46.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-ideogram-4-6-comfy-magic-prompt-lora",
+      "kind": "hf-file",
+      "name": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/blob/d93b2476272e07ca999f8931ed950b7d8691c2ac/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "pin": {
+        "revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "path": "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+        "bytes": 840052936,
+        "sha256": "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.ideogram-46.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Ideogram Non-Commercial Model Agreement (entry name Ideogram 4.6 Non-Commercial Model Agreement, gated: auto): same terms as the Ideogram 4.6 dev weights."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "d93b2476272e07ca999f8931ed950b7d8691c2ac"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub tree read 2026-12-12 by the lead (Team SCOUT): ideogram-ai/Ideogram-4.6-dev-Comfy at d93b2476272e07ca999f8931ed950b7d8691c2ac -> loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors: 840052936 bytes, sha256 6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0 (never downloaded)",
+          "required lora slot (not optional) of package ideogram_46_int8_convrot of entry image.a.ideogram-46.comfy"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-11",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-image-ideogram-4-6-comfy-flux2-vae",
+      "kind": "hf-file",
+      "name": "ideogram-ai/Ideogram-4.6-dev-Comfy",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/blob/d93b2476272e07ca999f8931ed950b7d8691c2ac/vae/flux2-vae.safetensors",
+      "pin": {
+        "revision": "d93b2476272e07ca999f8931ed950b7d8691c2ac",
+        "path": "vae/flux2-vae.safetensors",
+        "bytes": 336211292,
+        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "entry": "image.a.ideogram-46.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "Apache-2.0 per maintainer ruling D8 (2026-12-11), matching black-forest-labs/FLUX.2-dev ae.safetensors by size and SHA-256; hosted inside the gated ideogram-ai/Ideogram-4.6-dev-Comfy repository."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/image.json",
+          "match": "d93b2476272e07ca999f8931ed950b7d8691c2ac"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-12",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub tree read 2026-12-12 by the lead (Team SCOUT): ideogram-ai/Ideogram-4.6-dev-Comfy at d93b2476272e07ca999f8931ed950b7d8691c2ac -> vae/flux2-vae.safetensors: 336211292 bytes, sha256 868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3 (never downloaded)",
+          "slot vae of package ideogram_46_int8_convrot of entry image.a.ideogram-46.comfy"
         ]
       },
       "policy": {

@@ -54,7 +54,9 @@ const CARDS: Record<string, string> = {
   'ovis-image': 'Ovis-Image',
   'llada-image': 'LLaDA-Image',
   'moss-image': 'MOSS Image',
+  'ideogram-46': 'Ideogram 4.6 dev',
 };
+const COMFY_ONLY_CARDS = new Set(['ideogram-46']);
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}\n`);
@@ -106,6 +108,16 @@ describe('generative-media-prompting: shape', () => {
     expect(skill).toMatch(/English/);
   });
 
+  it('routes ComfyUI-only cards through the pinned template rather than the stable-diffusion.cpp checker', () => {
+    const skill = read(path.join(DIR, 'SKILL.md'));
+    const assembly = /^6\. \*\*Assemble and check\.\*\* (.+)$/m.exec(skill)?.[1] ?? '';
+    expect(assembly).toMatch(/Runtime:.*ComfyUI only has no flags or checker/i);
+    expect(assembly).toMatch(/keep the pinned template's sampler, scheduler, steps and guidance/i);
+    expect(assembly).toMatch(/put the prompt and size into its nodes/i);
+    expect(assembly).toMatch(/record the template path, revision and each changed widget value/i);
+    expect(skill).toMatch(/the checked command line or the ComfyUI template record in the project record/i);
+  });
+
   it('ships no second-hand or unchecked source in any file (D50, PRM-1 review): no "via web search", "not re-read", "not re-checked" or fb226da', () => {
     const files: string[] = [];
     const walk = (dir: string): void => {
@@ -147,7 +159,8 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
   it('names its model, the modes and the runtime tag it was checked against (D51)', () => {
     expect(text()).toContain(title);
     expect(text()).toMatch(/^Modes: /m);
-    expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
+    if (COMFY_ONLY_CARDS.has(card)) expect(text()).toContain('ComfyUI >=0.48.0');
+    else expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
   });
 
   it('keeps every number in its Numbers table, each row with a source that the Sources list defines with a read date (D50)', () => {
@@ -176,7 +189,7 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     const rest = text().replace(numbers, '').replace(sources, '');
     expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
     // Codex review of batch 4: a prompt weight such as (phrase:1.2) is a number too. Checked on the batch 4 cards; earlier cards predate the rule.
-    if (['z-image', 'ovis-image', 'llada-image', 'moss-image'].includes(card)) expect(rest).not.toMatch(/\(\w[^()]*:\d+\.\d+\)/);
+    if (['z-image', 'ovis-image', 'llada-image', 'moss-image', 'ideogram-46'].includes(card)) expect(rest).not.toMatch(/\(\w[^()]*:\d+\.\d+\)/);
   });
 });
 
