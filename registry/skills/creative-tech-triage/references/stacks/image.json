@@ -875,14 +875,20 @@
       },
       "speed": {
         "cpu": "not measured",
-        "gpu": "not measured",
-        "evidence": "none"
+        "gpu": "about 11 s per 1024 x 1024 image at the template's 25 steps and about 16 s per 1-megapixel edit at its 30 steps, models already loaded; about 17 s and 20 s on a first run that loads them",
+        "evidence": "pilot"
       },
-      "pilots": [],
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Plan 053 Log, entry 2026-12-12 (MOSS-Image in ComfyUI): ComfyUI 0.48.2 on Windows with a 16 GB NVIDIA card (RTX 5070 Ti) and 96 GiB of system memory; the pinned text-to-image and edit templates with the int8_convrot encoder, two runs each, all four files checked against the pinned sizes and SHA-256 before use; peak card memory about 15.4 GiB as read by nvidia-smi, including about 2 GiB in use before the run; less system memory is not tested"
+        }
+      ],
       "evidence": {
-        "status": "sizes and SHA-256 from the Hub listing of Comfy-Org/MOSS-Image at 2929efe3..., read 2026-12-11 and cross-checked 2026-12-12. Model bytes unverified. Small VAE precision (fp32) inferred from size",
+        "status": "sizes and SHA-256 from the Hub listing of Comfy-Org/MOSS-Image at 2929efe3..., read 2026-12-11 and re-read 2026-12-12; all four files downloaded on 2026-12-12 and their sizes and SHA-256 equal the pins; the tensor types were read from the safetensors headers (VAE F32, edit LoRA BF16, model and encoder I8 with BF16 and F32 parts)",
         "source": "https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095",
-        "readOn": "2026-12-11"
+        "readOn": "2026-12-12"
       }
     },
     {

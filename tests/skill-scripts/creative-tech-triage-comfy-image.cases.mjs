@@ -1630,3 +1630,11 @@ test('CI-M7: a route whose one entry covers both image needs says its Best at te
   assert.equal(option.description.split(bestAt).length - 1, 1, option.description);
   assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
 });
+
+test('CI-M8: MOSS-Image carries its dated 16 GB NVIDIA pilot and the measured speed', () => {
+  const entry = entryOf(readJson(IMAGE), MOSS_COMFY);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+});
