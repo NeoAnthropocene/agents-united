@@ -1644,7 +1644,7 @@ test('CI-M8: MOSS-Image carries its dated 16 GB NVIDIA pilot and the measured sp
 const QWEN = 'image.a.qwen-image-21';
 const QWEN_COMFY = 'image.a.qwen-image-21.comfy';
 const QWEN_COMFY_LABEL = 'Non-commercial alternative in ComfyUI: Qwen-Image 2.1';
-const QWEN_COMFY_BEST_AT = 'Dense typography at native 2K, and instruction edits that keep untouched parts';
+const QWEN_COMFY_BEST_AT = 'Dense typography, and instruction edits with up to ten reference images';
 const QWEN_COMFY_NC_HEADS_UP = 'non-commercial use only, which the licence defines as research or evaluation only; commercial use needs a separate licence from the maker';
 const QWEN_COMFY_NC_SENTENCE = `${QWEN_COMFY_NC_HEADS_UP[0].toUpperCase()}${QWEN_COMFY_NC_HEADS_UP.slice(1)}.`;
 const FOUND_048 = { status: 'found', via: 'folder', version: '0.48.0' };
@@ -1724,10 +1724,37 @@ test('CI-Q1: shipped image.a.qwen-image-21.comfy pins the int8_convrot package, 
     },
   ]);
   assert.equal(entry.extras.length, 2);
-  for (const extra of entry.extras) {
+  assert.deepEqual(entry.extras.map(e => e.label), [
+    'Qwen-Image 2.1 PE-T2I prompt rewriter',
+    'Qwen-Image 2.1 PE-I2I prompt rewriter',
+  ]);
+  const expectedExtraPaths = [
+    'text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors',
+    'text_encoders/qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors',
+  ];
+  for (const [idx, extra] of entry.extras.entries()) {
     assert.equal(extra.repo, 'Comfy-Org/Qwen-Image-2.1');
     assert.equal(extra.revision, 'aacf31a6d48e707f352ecba714cee0680da3479b');
+    assert.ok(extra.note.includes(expectedExtraPaths[idx]), extra.note);
+    assert.ok(extra.note.includes('off by default'), extra.note);
+    assert.ok(extra.note.includes('about 9.5 GB'), extra.note);
+    assert.ok(extra.note.includes('Qwen Research License Agreement'), extra.note);
+    assert.doesNotMatch(extra.note, /\b[0-9a-f]{64}\b/i);
   }
+  assert.deepEqual(entry.fileLicences, {
+    'text_encoders/qwen3vl_8b_int8_convrot.safetensors': {
+      name: 'Apache License 2.0',
+      spdx: 'Apache-2.0',
+      url: 'https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/README.md',
+      commercial: 'yes',
+      condition: 'The Hub card licence of Qwen/Qwen3-VL-8B-Instruct is apache-2.0 at the pinned revision (read by the lead on 2026-12-12); the Comfy-Org repackage holds the same model weights as an int8_convrot file.',
+      revenueLimitUsd: null,
+      credit: null,
+      excludesRegions: [],
+    },
+  });
+  assert.match(entry.workflow.configuration, /int8 \/ int8_convrot, fp16, bf16/);
+  assert.match(entry.workflow.configuration, /nvfp4.*refused/);
   assert.equal(entry.licence.name, 'Qwen Research License Agreement');
   assert.equal(entry.licence.commercial, 'no');
   assert.equal(entry.licence.offerForCompany, true);
@@ -1838,4 +1865,97 @@ test('CI-Q6: shipped Qwen-Image 2.1 ComfyUI is not offered on Apple silicon (D7)
     assert.ok(!card.picks.some(p => p.entry === QWEN_COMFY), sheetName);
     assert.ok(!(card.alternatives ?? []).some(a => a.route === 'qwen-image-21-comfy'), sheetName);
   }
+});
+
+test('CI-Q7: shipped Qwen-Image 2.1 ComfyUI fetch requires both licences and the 0.48.0 floor, and plans the three package files without extras for personal and company use', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, QWEN_COMFY);
+  assert.ok(entry);
+  const encoderPath = 'text_encoders/qwen3vl_8b_int8_convrot.safetensors';
+  const encoderLicence = entry.fileLicences[encoderPath];
+  assert.ok(encoderLicence);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+
+  const researchAcceptance = { entry: QWEN_COMFY, licence: entry.licence.name, on: '2026-12-12' };
+  const encoderAcceptance = { entry: QWEN_COMFY, licence: encoderLicence.name, on: '2026-12-12' };
+  const runFetch = (use, licenceAccepted, version) => {
+    writeJson(cwd, 'proj/media/project.json', {
+      triage: {
+        use,
+        image: { pick: 'A', answeredBy: 'user', route: entry.route, needs: ['image-edit'], licenceAccepted },
+      },
+    });
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(
+      ['--stack', stackFile, '--project', 'proj', '--entry', QWEN_COMFY, '--sheet', sheetFile, '--dry-run'],
+      deps,
+    );
+  };
+
+  for (const use of ['personal', 'company']) {
+    const noResearch = await runFetch(use, [encoderAcceptance], '0.48.0');
+    assert.equal(noResearch.code, 2, `${use} without research: ${noResearch.err}`);
+    assert.match(noResearch.err, /Qwen-Image 2\.1 in ComfyUI.*has not been accepted/);
+
+    const noApache = await runFetch(use, [researchAcceptance], '0.48.0');
+    assert.equal(noApache.code, 2, `${use} without apache: ${noApache.err}`);
+    assert.match(noApache.err, /Apache License 2\.0.*text_encoders\/qwen3vl_8b_int8_convrot\.safetensors.*has not been accepted/);
+
+    const belowFloor = await runFetch(use, [researchAcceptance, encoderAcceptance], '0.47.9');
+    assert.equal(belowFloor.code, 2, `${use} below floor: ${belowFloor.err}`);
+    assert.match(belowFloor.err, /update ComfyUI \(found version 0\.47\.9\)/);
+
+    const ready = await runFetch(use, [researchAcceptance, encoderAcceptance], '0.48.0');
+    assert.equal(ready.code, 0, `${use} ready: ${ready.err}`);
+    assert.doesNotMatch(ready.err, /does not allow company use/);
+    const plannedLines = ready.out.split('\n').filter(line => line.startsWith(`- ${QWEN_COMFY}:`));
+    assert.equal(plannedLines.length, 3, ready.out);
+    for (const file of entry.packages[0].files) {
+      assert.ok(ready.out.includes(file.path), `${use} missing ${file.path}`);
+    }
+    assert.equal(ready.out.includes('pe_t2i'), false, ready.out);
+    assert.equal(ready.out.includes('pe_i2i'), false, ready.out);
+  }
+  assert.equal(calls.download.length, 0);
+});
+
+test('CI-Q8: shipped Qwen-Image 2.1 ComfyUI route is offered only when ComfyUI is found and meets >=0.48.0', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (comfyui, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = comfyui;
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === QWEN_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit']]) {
+    assert.equal(routeAt({ status: 'not found', via: null, version: null }, needs), false, `absent ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.47.0' }, needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: null }, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.48.0' }, needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-Q9: shipped Qwen-Image 2.1 ComfyUI route says its Best at text once when covering both image needs', () => {
+  const stack = readJson(IMAGE);
+  const result = qwenCardFor(stack, ['image', 'image-edit']);
+  const route = result.options[0].alternatives.find(r => r.picks.some(p => p.entry === QWEN_COMFY));
+  assert.ok(route);
+  const option = result.askRoute.options.find(o => o.label === route.label);
+  assert.ok(option);
+  const bestAt = entryOf(stack, QWEN_COMFY).bestAt;
+  assert.equal(option.description.split(bestAt).length - 1, 1, option.description);
+  assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
+});
+
+test('CI-Q9: Qwen-Image 2.1 in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+  const entry = readJson(IMAGE).entries.find(e => e.id === 'image.a.qwen-image-21.comfy');
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+  assert.doesNotMatch(entry.minComfyuiReason, /until a pilot/);
 });
