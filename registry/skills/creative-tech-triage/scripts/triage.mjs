@@ -569,7 +569,8 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
       .filter(item => isText(item.text));
     if (!items.length) return null;
     const clean = value => value.replace(/\.$/, '');
-    const body = items.length === 1 ? clean(items[0].text) : items.map(item => needName(item.need) + ': ' + clean(item.text)).join('; ');
+    // One text for every changed need (one entry covering them all) is said once, without need names.
+    const body = new Set(items.map(item => clean(item.text))).size === 1 ? clean(items[0].text) : items.map(item => needName(item.need) + ': ' + clean(item.text)).join('; ');
     return 'Best at: ' + body + '.';
   };
   const acceptanceSentences = (picksList, byId) => acceptanceSteps(picksList, byId).map(s => ` ${sentence(s)}`).join('');

@@ -2,7 +2,7 @@
 
 Modes: [t2i](../modes/t2i.md), [edit-single](../modes/edit-single.md), [edit-multi-ref](../modes/edit-multi-ref.md), [transparent-rgba](../modes/transparent-rgba.md)
 Runtime: checked against stable-diffusion.cpp master-1117-0d71f96 (docs/models/qwen_image_2.1.md; recipes qwen-image-21.json, qwen-image-21-turbo.json).
-Stack entry: creative-tech-triage stack entry `image.a.qwen-image-21` holds the files and revisions.
+Stack entry: creative-tech-triage stack entry `image.a.qwen-image-21` holds the stable-diffusion.cpp files and revisions; `image.a.qwen-image-21.comfy` (ComfyUI, candidate, non-commercial alternative for text to image and image editing, with its own files and revisions) names this card for its prompt rules. The CLI flags and recipe rows below are stable-diffusion.cpp's: a ComfyUI run keeps the sampler, scheduler, steps and CFG of its pinned workflow templates.
 Prompt family: natural language with optional negative at guided CFG
 
 ## Prompt
@@ -22,6 +22,7 @@ The runtime guide points to maker-provided prompt rewriters. For the documented 
 - [edit-single](../modes/edit-single.md) uses `-r reference.png` and the edit instruction in `-p`. Editing needs vision weights. With a GGUF text encoder, pass its matching vision projector with `--llm_vision`. The edit guide says the runtime derives vision inputs from the VAE reference pixels. [S1] [S6]
 - [edit-multi-ref](../modes/edit-multi-ref.md) repeats `-r` in the order the prompt uses the images. Identify each reference by its position and describe what to take from it. The maker's base-model reference limit in Numbers is a maker claim. The pinned runtime documents repeated references without specifying a limit. [S1] [S4] [S6]
 - [transparent-rgba](../modes/transparent-rgba.md) works through prompt wording for generation and editing. Open by requesting RGBA with transparency, describe the asset or edit, and end by explicitly asking for an alpha channel and a transparent background. The prompt controls transparency even when a reference is opaque. Save to PNG or WebP to retain alpha. [S1] [S4] [S5]
+- ComfyUI note (`image.a.qwen-image-21.comfy`): both pinned templates keep their optional PE prompt rewriters off by default (`refine_prompt` false, thinking off). For image editing, wire the target photo to `image_1` and extra references to `image_2` onward, refer to them in the prompt as `<image1>`, `<image2>`, and so on, keep `resolution` at zero to preserve `image_1`'s aspect (aligned to the size multiple up to the cap in Numbers) with `custom_size` off by default (turning `custom_size` on sets the fixed square canvas in Numbers), and raise guidance above unit CFG only when using a negative prompt. [S9] [S10]
 
 ## Turbo
 
@@ -56,6 +57,7 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 | Default size, base and Turbo | `1024x1024` as the recipe default in `qwen-image-21.json` and `qwen-image-21-turbo.json`, outside the maker's listed sizes. | [S2] [S3] [S4] [S5] |
 | Maker-listed buckets, base and Turbo | `2048x2048` (1:1), `2400x1792` (4:3), `1792x2400` (3:4), `2528x1696` (3:2), `1696x2528` (2:3), `2752x1536` (16:9), `1536x2752` (9:16). | [S4] [S5] |
 | Reference count, base | The maker lists up to `10` references. The pinned CLI documents repeating `-r` without a stated maximum. | [S1] [S4] |
+| ComfyUI edit size | `resolution` `0` keeps `image_1`'s aspect in multiples of `32` up to `2048`; `custom_size` (off by default) sets a fixed `1024 x 1024`. | [S9] |
 
 ## Sources
 
@@ -67,4 +69,6 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 - [S6] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/docs/guides/edit.md, MIT, read 2026-11-30
 - [S7] https://raw.githubusercontent.com/leejet/stable-diffusion.cpp/0d71f963af9c94941f4a67e8ea145935651dd756/examples/common/common.cpp, MIT, read 2026-11-30
 - [S8] https://huggingface.co/Qwen/Qwen-Image-2.1/raw/d26bb61231c349cf6b7896fa83353113880e1ba3/LICENSE, Qwen Research License, read 2026-12-04
+- [S9] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_qwen_image_2_1_image_edit.json, MIT, read 2026-12-12
+- [S10] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_qwen_image_2_1_t2i.json, MIT, read 2026-12-12
 - Left out: a prompt length cap, a maker base guidance default, a Turbo reference limit and a maker default canvas size because the pinned sources give no values for them.

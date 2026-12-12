@@ -50,12 +50,24 @@ export function validateComfyImage(entry, bad) {
   if (!isText(w?.configuration)) problem('workflow configuration must be text');
   if (!isValidDate(w?.readOn)) problem('workflow readOn must be a valid date');
 
-  const editLora = Array.isArray(entry.tasks) && entry.tasks.length === 1 && entry.tasks[0] === 'image-edit' && entry.loraRequired === true;
-  if (entry.loraRequired !== undefined) {
-    if (entry.loraRequired !== true) problem('loraRequired must be true when present');
-    if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || entry.tasks[0] !== 'image-edit') {
-      problem("loraRequired requires tasks exactly ['image-edit']");
-    }
+  const requiredLora = entry.loraRequired === true;
+  if (entry.loraRequired !== undefined && entry.loraRequired !== true) {
+    problem('loraRequired must be true when present');
+  }
+  const loraTemplates = w?.loraTemplates;
+  if (loraTemplates !== undefined
+    && (!Array.isArray(loraTemplates)
+      || new Set(loraTemplates).size !== loraTemplates.length
+      || loraTemplates.some(template => typeof template !== 'string' || !templatePaths.includes(template)))) {
+    problem('workflow.loraTemplates must be a subset of workflow.templates without duplicates');
+  }
+  const imageEditOnly = Array.isArray(entry.tasks) && entry.tasks.length === 1 && entry.tasks[0] === 'image-edit';
+  if (requiredLora && !imageEditOnly
+    && (!Array.isArray(loraTemplates)
+      || loraTemplates.length !== templatePaths.length
+      || new Set(loraTemplates).size !== loraTemplates.length
+      || templatePaths.some(template => !loraTemplates.includes(template)))) {
+    problem('loraRequired outside image-edit-only entries needs workflow.loraTemplates naming every workflow template');
   }
 
   let previousRank = -1;
@@ -68,7 +80,7 @@ export function validateComfyImage(entry, bad) {
     if (count('text_encoder') < 1 || count('text_encoder') > 2) problem(`package ${pkg.id}: needs one or two text_encoder files`);
     if (count('vae') !== 1) problem(`package ${pkg.id}: needs exactly one vae file`);
     if (count('lora') > 1) problem(`package ${pkg.id}: needs at most one lora file`);
-    if (editLora && count('lora') !== 1) problem(`package ${pkg.id}: loraRequired needs exactly one lora file`);
+    if (requiredLora && count('lora') !== 1) problem(`package ${pkg.id}: loraRequired needs exactly one lora file`);
     if (files.some(f => !['diffusion_model', 'text_encoder', 'vae', 'lora'].includes(f.slot))) {
       problem(`package ${pkg.id}: only diffusion_model, text_encoder, vae and lora slots are allowed`);
     }
@@ -104,8 +116,8 @@ export function validateComfyImage(entry, bad) {
       if (f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);
       if (f.optional !== undefined && f.optional !== true) problem(`${path || 'file'}: optional must be true when present`);
       if (f.optional !== undefined && f.slot !== 'lora') problem(`${path || 'file'}: optional is allowed only on a lora file`);
-      if (editLora && f.slot === 'lora' && f.optional !== undefined) problem(`${path || 'file'}: a required lora file must not set optional`);
-      if (f.slot === 'lora' && f.optional !== true && !editLora) problem(`${path || 'file'}: a lora file must set optional: true`);
+      if (requiredLora && f.slot === 'lora' && f.optional !== undefined) problem(`${path || 'file'}: a required lora file must not set optional`);
+      if (f.slot === 'lora' && f.optional !== true && !requiredLora) problem(`${path || 'file'}: a lora file must set optional: true`);
     }
   }
   const modelCard = entry.licence?.modelCard;

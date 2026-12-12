@@ -30,6 +30,8 @@ const INT8 = 'fixture_int8_convrot';
 const BF16 = 'fixture_bf16';
 const Z = 'image.a.z-image-turbo';
 const Z_COMFY = 'image.a.z-image-turbo.comfy';
+const MOSS_COMFY = 'image.a.moss-image.comfy';
+const MOSS_PACKAGE = 'moss_image_sft_int8_convrot';
 const K = 'image.a.flux2-klein-4b';
 const FOUND = { status: 'found', via: 'folder', version: '0.48.0' };
 const c = lib.printable;
@@ -106,7 +108,7 @@ function withoutComfyImage(stack) {
   const copy = structuredClone(stack);
   copy.runtimes = copy.runtimes.filter(r => r.id !== 'comfyui');
   delete copy.routeOrder;
-  copy.entries = copy.entries.filter(e => e.id !== Z_COMFY);
+  copy.entries = copy.entries.filter(e => e.runtime !== 'comfyui');
   return copy;
 }
 
@@ -222,7 +224,7 @@ test('CI-V3: every package slot count and allowed slot is enforced', () => {
   for (const [mutate, pattern] of cases) expectBad(e => mutate(e.packages[0]), pattern);
 });
 
-test('CI-V4: optional is LoRA-only, and a required LoRA is restricted to an image-edit-only entry', () => {
+test('CI-V4: optional is LoRA-only, and loraRequired supports dual-task ComfyUI entries as well as image-edit-only', () => {
   expectBad(e => { e.packages[0].files[0].optional = true; }, /optional is allowed only on a lora file/);
   for (const optional of [false, 'yes', 1]) {
     expectBad(e => { e.packages[0].files[0].optional = optional; }, /optional must be true when present/);
@@ -239,7 +241,13 @@ test('CI-V4: optional is LoRA-only, and a required LoRA is restricted to an imag
   expectBad(e => {
     e.packages[0].files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: false }));
   }, /lora file must set optional: true/);
-  expectBad(e => { e.loraRequired = true; }, /loraRequired requires tasks exactly \['image-edit'\]/);
+  expectBad(e => { e.loraRequired = true; }, /loraRequired needs exactly one lora file/);
+  assert.deepEqual(errorsFor(e => {
+    e.tasks = ['image', 'image-edit'];
+    e.loraRequired = true;
+    e.workflow.loraTemplates = [...e.workflow.templates];
+    for (const pkg of e.packages) pkg.files.push(fixtureFile(MAIN, pkg.id, 'lora', 'bf16', 0.2));
+  }), []);
   expectBad(e => {
     e.loraRequired = false;
     e.packages[0].files.push(fixtureFile(MAIN, INT8, 'lora', 'bf16', 0.2, { optional: true }));
@@ -380,11 +388,36 @@ test('CI-V16: optional bestAt on any option A entry uses the comfy-stage sentenc
   assert.deepEqual(lib.validateStack(stack), []);
 });
 
-test('CI-V25: installWhen never validates next to below-maker-size, an unknown value is refused, and never still requires sameModelAs', () => {
+test('CI-V25: installWhen never validates next to below-maker-size, an unknown value is refused, and sameModelAs is required except on static ComfyUI alternatives with never', () => {
   assert.deepEqual(errorsFor(e => { e.installWhen = 'never'; }), []);
   expectBad(e => { e.installWhen = 'always'; }, /installWhen must be below-maker-size \(the card offers to install ComfyUI only when the same-model pick is below the maker's own sizes\) or never \(the card never asks to install ComfyUI for that entry; it is offered only where ComfyUI is found\)/);
   expectBad(e => { e.installWhen = 'never'; delete e.sameModelAs; }, /installWhen requires sameModelAs/);
+  expectBad(e => { e.installWhen = 'below-maker-size'; delete e.sameModelAs; e.alternative = 'Alt fixture'; }, /installWhen requires sameModelAs/);
+  assert.deepEqual(errorsFor(e => { e.installWhen = 'never'; delete e.sameModelAs; e.alternative = 'Alt fixture'; }), []);
   assert.equal(readJson(IMAGE).entries.find(e => e.id === Z_COMFY).installWhen, 'never');
+});
+
+test('CI-V26: a required LoRA declares every template that loads it, and loraTemplates stays within workflow.templates', () => {
+  const dualTask = e => {
+    e.tasks = ['image', 'image-edit'];
+    e.loraRequired = true;
+    e.workflow.templates = ['templates/fixture_image.json', 'templates/fixture_image_edit.json'];
+    e.workflow.sha256 = Object.fromEntries(e.workflow.templates.map(template => [template, SHA]));
+    for (const pkg of e.packages) pkg.files.push(fixtureFile(MAIN, pkg.id, 'lora', 'bf16', 0.2));
+  };
+  expectBad(e => dualTask(e), /loraRequired outside image-edit-only entries needs workflow\.loraTemplates naming every workflow template/);
+  expectBad(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = ['templates/fixture_image.json'];
+  }, /loraRequired outside image-edit-only entries needs workflow\.loraTemplates naming every workflow template/);
+  expectBad(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = ['templates/not-a-workflow-template.json'];
+  }, /workflow\.loraTemplates must be a subset of workflow\.templates without duplicates/);
+  assert.deepEqual(errorsFor(e => {
+    dualTask(e);
+    e.workflow.loraTemplates = [...e.workflow.templates];
+  }), []);
 });
 
 // ------------------------------------------------------------------------------------------------ fit
@@ -1507,6 +1540,965 @@ test('CI-S6: an Intel Mac with a found ComfyUI keeps the not-suitable card, name
     return copy;
   };
   assert.deepEqual(bare(withEntry), bare(withoutEntry));
+});
+
+test('CI-M1: shipped MOSS-Image pins the two native templates and one four-file SFT package', () => {
+  const stack = readJson(IMAGE);
+  const entry = entryOf(stack, MOSS_COMFY);
+  assert.ok(entry, 'the MOSS-Image ComfyUI entry is present');
+  const sibling = entryOf(stack, 'image.a.moss-image');
+  assert.equal(entry.sameModelAs, sibling.id);
+  assert.deepEqual(entry.languages, sibling.languages);
+  assert.equal(entry.promptGuide, sibling.promptGuide);
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.deepEqual(entry.packages.map(p => [p.id, p.precision]), [[MOSS_PACKAGE, 'int8_convrot']]);
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_moss_image_t2i.json': '1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5',
+    'templates/image_moss_image_edit.json': 'd7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c',
+  });
+  const files = entry.packages[0].files;
+  assert.ok(files.every(f => f.repo === 'Comfy-Org/MOSS-Image' && f.revision === '2929efe3cdd506c0a430bcfca70a9a8d805cc095' && f.gated === false));
+  assert.deepEqual(files.map(f => [f.slot, f.path, f.bytes, f.sha256]), [
+    ['diffusion_model', 'diffusion_models/moss_image_sft_int8_convrot.safetensors', 5413698958, 'b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f'],
+    ['text_encoder', 'text_encoders/qwen3.5_9b_int8_convrot.safetensors', 9748121532, '32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a'],
+    ['vae', 'vae/flux2-vae_small.safetensors', 249521340, 'd8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b'],
+    ['lora', 'loras/moss_image_edit_lora_rank_64_bf16.safetensors', 297382216, '17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf'],
+  ]);
+  assert.equal(files.find(f => f.slot === 'lora').optional, true);
+});
+
+test('CI-M2: NVIDIA 16 GB with ComfyUI offers MOSS-Image for generation, editing and both', () => {
+  const stack = readJson(IMAGE);
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    const result = cardFor(stack, needs);
+    const route = result.options[0].alternatives?.find(r => r.picks.some(p => p.entry === MOSS_COMFY));
+    assert.ok(route, needs.join('+'));
+    assert.deepEqual(route.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, MOSS_COMFY, MOSS_PACKAGE]));
+    const option = result.askRoute.options.find(o => o.label === route.label);
+    assert.ok(option.description.includes('Best at:'));
+    assert.ok(option.description.includes(entryOf(stack, MOSS_COMFY).bestAt));
+  }
+});
+
+test('CI-M3: MOSS-Image uses the encoder stage on 16 GB and exceeds both 12 and 8 GB', () => {
+  const entry = entryOf(readJson(IMAGE), MOSS_COMFY);
+  assert.ok(entry);
+  assert.deepEqual(fitModule().comfyImageStages(entry.packages[0]), {
+    textEncoderBytes: 9748121532, diffusionBytes: 5413698958, vaeBytes: 249521340, largestBytes: 9748121532,
+  });
+  const fit = comfyFit(machineFor('nvidia-16'), entry);
+  assert.equal(fit.verdict, 'fits');
+  assert.equal(lib.round2(fit.needGiB), 12.35);
+  for (const name of ['nvidia-12', 'nvidia-8']) {
+    assert.equal(comfyFit(machineFor(name), entry).reason, 'memory', name);
+  }
+});
+
+test('CI-M4: D7 excludes MOSS-Image on Apple, and a missing ComfyUI leaves NVIDIA cards unchanged', () => {
+  const stack = readJson(IMAGE);
+  assert.ok(entryOf(stack, MOSS_COMFY));
+  const before = { ...stack, entries: stack.entries.filter(e => e.id !== MOSS_COMFY) };
+  for (const name of ['apple-silicon-64', 'nvidia-16']) {
+    const sheet = readJson(sheetPath(name));
+    sheet.comfyui = name === 'nvidia-16' ? { status: 'not found', via: null, version: null } : FOUND;
+    for (const needs of [['image'], ['image-edit']]) {
+      const options = { sheet, needs, use: 'company', today: Date.parse('2026-12-12') };
+      assert.deepEqual(buildOptions({ ...options, stack }), buildOptions({ ...options, stack: before }));
+    }
+  }
+});
+
+test('CI-M5: MOSS-Image edit fetch refuses below the floor and plans all four files at the floor', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, MOSS_COMFY);
+  assert.ok(entry);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  writeJson(cwd, 'proj/media/project.json', { triage: { image: {
+    pick: 'A', answeredBy: 'user', route: entry.route, needs: ['image-edit'],
+    licenceAccepted: [{ entry: MOSS_COMFY, licence: entry.licence.name, on: '2026-12-12' }],
+  } } });
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+  const dryRun = version => {
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', MOSS_COMFY, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  const old = await dryRun('0.47.9');
+  assert.equal(old.code, 2, old.err);
+  assert.match(old.err, /update ComfyUI \(found version 0\.47\.9\)/);
+  assert.equal(calls.download.length, 0);
+  const ready = await dryRun('0.48.0');
+  assert.equal(ready.code, 0, ready.err);
+  for (const file of entry.packages[0].files) assert.ok(ready.out.includes(path.basename(file.path)), file.path);
+});
+
+test('CI-M6: the MOSS-Image route is offered only where the ComfyUI found meets its floor, so it never hides an update step', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (version, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = { ...FOUND, version };
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === MOSS_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit']]) {
+    assert.equal(routeAt('0.47.0', needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt(null, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt('0.48.0', needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-M7: a route whose one entry covers both image needs says its Best at text once', () => {
+  const stack = readJson(IMAGE);
+  const result = cardFor(stack, ['image', 'image-edit']);
+  const route = result.options[0].alternatives.find(r => r.picks.some(p => p.entry === MOSS_COMFY));
+  const option = result.askRoute.options.find(o => o.label === route.label);
+  const bestAt = entryOf(stack, MOSS_COMFY).bestAt;
+  assert.equal(option.description.split(bestAt).length - 1, 1, option.description);
+  assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
+});
+
+test('CI-M8: MOSS-Image carries its dated 16 GB NVIDIA pilot and the measured speed', () => {
+  const entry = entryOf(readJson(IMAGE), MOSS_COMFY);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+});
+
+// ------------------------------------------------------------------------------------------------ shipped Qwen-Image 2.1 ComfyUI
+
+const QWEN = 'image.a.qwen-image-21';
+const QWEN_COMFY = 'image.a.qwen-image-21.comfy';
+const QWEN_COMFY_LABEL = 'Non-commercial alternative in ComfyUI: Qwen-Image 2.1';
+const QWEN_COMFY_BEST_AT = 'Dense typography, and instruction edits with up to ten reference images';
+const QWEN_COMFY_NC_HEADS_UP = 'non-commercial use only, which the licence defines as research or evaluation only; commercial use needs a separate licence from the maker';
+const QWEN_COMFY_NC_SENTENCE = `${QWEN_COMFY_NC_HEADS_UP[0].toUpperCase()}${QWEN_COMFY_NC_HEADS_UP.slice(1)}.`;
+const FOUND_048 = { status: 'found', via: 'folder', version: '0.48.0' };
+const qwenCardFor = (stack, needs = ['image'], sheetName = 'nvidia-16', use = 'company') => {
+  const sheet = readJson(sheetPath(sheetName));
+  sheet.comfyui = FOUND_048;
+  return buildOptions({ sheet, stack, needs, use, today: Date.parse('2026-12-12T00:00:00Z') });
+};
+
+test('CI-Q1: shipped image.a.qwen-image-21.comfy pins the int8_convrot package, both templates, optional PE extras and non-commercial licence', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === QWEN_COMFY);
+  assert.ok(entry, 'image.a.qwen-image-21.comfy is present');
+  assert.equal(entry.option, 'A');
+  assert.equal(entry.label, 'Qwen-Image 2.1 in ComfyUI (text to image and editing, non-commercial licence)');
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.deepEqual(entry.languages, ['any']);
+  assert.equal(entry.runtime, 'comfyui');
+  assert.equal(entry.route, 'qwen-image-21-comfy');
+  assert.equal(entry.alternative, QWEN_COMFY_LABEL);
+  assert.equal(entry.fit, 'comfy-stage');
+  assert.equal(entry.maker, 'Qwen/Qwen-Image-2.1');
+  assert.equal(entry.makerGated, false);
+  assert.equal(entry.needsSignIn, false);
+  assert.equal(entry.status, 'candidate');
+  assert.equal(entry.sameModelAs, QWEN);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.bestAt, QWEN_COMFY_BEST_AT);
+  assert.equal(entry.promptGuide, 'generative-media-prompting/references/models/qwen-image-21.md');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.equal(entry.workflow.repo, 'Comfy-Org/workflow_templates');
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.templates, [
+    'templates/image_qwen_image_2_1_t2i.json',
+    'templates/image_qwen_image_2_1_image_edit.json',
+  ]);
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_qwen_image_2_1_t2i.json': 'faf66469c074a04174fd965a9ece6fef26a7a8c1b25a1d8cd1004fec6f42dcdc',
+    'templates/image_qwen_image_2_1_image_edit.json': '4cd4f972f6d4d6b0c2cf618f1edc4e5701643aeedf020113ed155c9401020470',
+  });
+  assert.deepEqual(entry.workflow.customNodes, []);
+  assert.equal(entry.workflow.licence, 'MIT');
+  assert.equal(entry.workflow.source, 'https://docs.comfy.org/tutorials/image/qwen/qwen-image-2-1');
+  assert.deepEqual(entry.packages.map(p => p.id), ['qwen_image_21_int8_convrot']);
+  const pkg = entry.packages[0];
+  assert.equal(pkg.precision, 'int8_convrot');
+  assert.deepEqual(pkg.files, [
+    {
+      repo: 'Comfy-Org/Qwen-Image-2.1',
+      revision: 'aacf31a6d48e707f352ecba714cee0680da3479b',
+      path: 'diffusion_models/qwen_image_2.1_int8_convrot.safetensors',
+      bytes: 7256783064,
+      sha256: 'cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d',
+      gated: false,
+      slot: 'diffusion_model',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: 'Comfy-Org/Qwen-Image-2.1',
+      revision: 'aacf31a6d48e707f352ecba714cee0680da3479b',
+      path: 'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
+      bytes: 9350798360,
+      sha256: '8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f',
+      gated: false,
+      slot: 'text_encoder',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: 'Comfy-Org/Qwen-Image-2.1',
+      revision: 'aacf31a6d48e707f352ecba714cee0680da3479b',
+      path: 'vae/qwen_image_2.1_vae_bf16.safetensors',
+      bytes: 675509688,
+      sha256: 'bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9',
+      gated: false,
+      slot: 'vae',
+      precision: 'bf16',
+    },
+  ]);
+  assert.equal(entry.extras.length, 2);
+  assert.deepEqual(entry.extras.map(e => e.label), [
+    'Qwen-Image 2.1 PE-T2I prompt rewriter',
+    'Qwen-Image 2.1 PE-I2I prompt rewriter',
+  ]);
+  const expectedExtraPaths = [
+    'text_encoders/qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors',
+    'text_encoders/qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors',
+  ];
+  for (const [idx, extra] of entry.extras.entries()) {
+    assert.equal(extra.repo, 'Comfy-Org/Qwen-Image-2.1');
+    assert.equal(extra.revision, 'aacf31a6d48e707f352ecba714cee0680da3479b');
+    assert.ok(extra.note.includes(expectedExtraPaths[idx]), extra.note);
+    assert.ok(extra.note.includes('off by default'), extra.note);
+    assert.ok(extra.note.includes('about 9.5 GB'), extra.note);
+    assert.ok(extra.note.includes('Qwen Research License Agreement'), extra.note);
+    assert.doesNotMatch(extra.note, /\b[0-9a-f]{64}\b/i);
+  }
+  assert.deepEqual(entry.fileLicences, {
+    'text_encoders/qwen3vl_8b_int8_convrot.safetensors': {
+      name: 'Apache License 2.0',
+      spdx: 'Apache-2.0',
+      url: 'https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/README.md',
+      commercial: 'yes',
+      condition: 'The Hub card licence of Qwen/Qwen3-VL-8B-Instruct is apache-2.0 at the pinned revision (read by the lead on 2026-12-12); the Comfy-Org repackage holds the same model weights as an int8_convrot file.',
+      revenueLimitUsd: null,
+      credit: null,
+      excludesRegions: [],
+    },
+  });
+  assert.match(entry.workflow.configuration, /int8 \/ int8_convrot, fp16, bf16/);
+  assert.match(entry.workflow.configuration, /nvfp4.*refused/);
+  assert.equal(entry.licence.name, 'Qwen Research License Agreement');
+  assert.equal(entry.licence.commercial, 'no');
+  assert.equal(entry.licence.offerForCompany, true);
+  assert.equal(entry.licence.needsAcceptance, undefined);
+  assert.deepEqual(lib.validateStack(imageStack), []);
+});
+
+test('CI-Q2: shipped Qwen-Image 2.1 ComfyUI route is offered on NVIDIA 16 GB with ComfyUI 0.48.0 for image, image-edit and both, with Best at and non-commercial heads-up', () => {
+  const imageStack = readJson(IMAGE);
+  for (const [needs, expectedDefault] of [
+    [['image'], [Z_COMFY]],
+    [['image-edit'], [K]],
+    [['image', 'image-edit'], [Z_COMFY, K]],
+  ]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'personal');
+    const card = result.options[0];
+    assert.deepEqual(card.picks.map(p => p.entry), expectedDefault, needs.join(','));
+    const alt = card.alternatives?.find(a => a.route === 'qwen-image-21-comfy');
+    assert.ok(alt, needs.join(','));
+    assert.equal(alt.label, QWEN_COMFY_LABEL);
+    assert.deepEqual(alt.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, QWEN_COMFY, 'qwen_image_21_int8_convrot']));
+    const opt = result.askRoute?.options.find(o => o.label === QWEN_COMFY_LABEL);
+    assert.ok(opt, needs.join(','));
+    assert.ok(opt.description.includes('Best at:'), opt.description);
+    assert.ok(opt.description.includes(QWEN_COMFY_BEST_AT), opt.description);
+    assert.ok(opt.description.includes(QWEN_COMFY_NC_SENTENCE), opt.description);
+    assert.ok(opt.description.includes('Optional prompt rewriter:'), opt.description);
+    assert.ok(card.description.includes(QWEN_COMFY_LABEL), card.description);
+    assert.ok(card.description.includes(QWEN_COMFY_NC_HEADS_UP), card.description);
+  }
+});
+
+test('CI-Q3: shipped Qwen-Image 2.1 ComfyUI is never the default pick, even with a recorded pilot and when no default fits', () => {
+  const stack = readJson(IMAGE);
+  const entry = stack.entries.find(e => e.id === QWEN_COMFY);
+  entry.pilots = [{ machineClass: 'nvidia-16gb', on: '2026-12-12', evidence: 'pilot fixture' }];
+  assert.deepEqual(lib.validateStack(stack), []);
+  const piloted = qwenCardFor(stack, ['image'], 'nvidia-16', 'personal');
+  assert.deepEqual(piloted.options[0].picks.map(p => p.entry), [Z_COMFY]);
+  assert.ok(piloted.options[0].alternatives.some(a => a.route === 'qwen-image-21-comfy'));
+
+  for (const id of [Z, Z_COMFY, K]) {
+    const item = stack.entries.find(e => e.id === id);
+    item.status = 'held';
+    item.holdReason = 'held for test';
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const noDefault = qwenCardFor(stack, ['image'], 'nvidia-16', 'personal');
+  assert.deepEqual(noDefault.options[0].picks, []);
+  assert.equal(noDefault.options[0].available, false);
+  assert.equal(Object.hasOwn(noDefault, 'askRoute'), false);
+  assert.equal(Object.hasOwn(noDefault.options[0], 'alternatives'), false);
+});
+
+test('CI-Q4: company work still offers Qwen-Image 2.1 ComfyUI (offerForCompany) with the non-commercial heads-up and no personal-only refusal', () => {
+  const imageStack = readJson(IMAGE);
+  for (const needs of [['image'], ['image', 'image-edit']]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'company');
+    const card = result.options[0];
+    assert.ok(card.alternatives?.some(a => a.route === 'qwen-image-21-comfy'), needs.join(','));
+    const opt = result.askRoute?.options.find(o => o.label === QWEN_COMFY_LABEL);
+    assert.ok(opt && opt.description.includes(QWEN_COMFY_NC_SENTENCE), opt?.description);
+    assert.ok(card.description.includes(QWEN_COMFY_NC_HEADS_UP), card.description);
+    assert.doesNotMatch(card.description, /personal use only|licence does not allow company use/);
+  }
+});
+
+test('CI-Q5: shipped Qwen-Image 2.1 ComfyUI staged heuristic fit on 16 GB, 12 GB and 8 GB NVIDIA sheets', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === QWEN_COMFY);
+  const runtime = imageStack.runtimes.find(r => r.id === 'comfyui');
+  const { comfyImageStages, pickImage } = fitModule();
+  const pkg = entry.packages[0];
+  const stages = comfyImageStages(pkg);
+  assert.equal(stages.textEncoderBytes, 9350798360);
+  assert.equal(stages.diffusionBytes, 7256783064);
+  assert.equal(stages.vaeBytes, 675509688);
+  assert.equal(stages.largestBytes, 9350798360);
+
+  for (const sheetName of ['nvidia-16', 'nvidia-12']) {
+    const machine = machineFor(sheetName, s => { s.comfyui = FOUND_048; });
+    const fit = pickImage(machine, runtime, entry);
+    assert.equal(fit.verdict, 'fits', sheetName);
+    assert.equal(fit.pkg.id, 'qwen_image_21_int8_convrot', sheetName);
+    assert.equal(lib.round2(fit.needGiB), 11.89, sheetName);
+    assert.equal(fit.availableGiB, sheetName === 'nvidia-16' ? 16 : 12, sheetName);
+  }
+  const fit8 = pickImage(machineFor('nvidia-8', s => { s.comfyui = FOUND_048; }), runtime, entry);
+  assert.deepEqual([fit8.verdict, fit8.reason], ['no-fit', 'memory']);
+
+  const card12 = qwenCardFor(imageStack, ['image', 'image-edit'], 'nvidia-12', 'personal');
+  assert.ok(card12.options[0].alternatives?.some(a => a.route === 'qwen-image-21-comfy'));
+  const card8 = qwenCardFor(imageStack, ['image', 'image-edit'], 'nvidia-8', 'personal');
+  assert.ok(!(card8.options[0].alternatives ?? []).some(a => a.route === 'qwen-image-21-comfy'));
+});
+
+test('CI-Q6: shipped Qwen-Image 2.1 ComfyUI is not offered on Apple silicon (D7), even when ComfyUI is found', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === QWEN_COMFY);
+  const runtime = imageStack.runtimes.find(r => r.id === 'comfyui');
+  const { pickImage } = fitModule();
+  for (const sheetName of ['apple-silicon-16', 'apple-silicon-32', 'apple-silicon-64']) {
+    const machine = machineFor(sheetName, s => { s.comfyui = FOUND_048; });
+    const fit = pickImage(machine, runtime, entry);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'no ComfyUI image route on a Mac yet'], sheetName);
+    const result = qwenCardFor(imageStack, ['image', 'image-edit'], sheetName, 'personal');
+    const card = result.options[0];
+    assert.ok(!card.picks.some(p => p.entry === QWEN_COMFY), sheetName);
+    assert.ok(!(card.alternatives ?? []).some(a => a.route === 'qwen-image-21-comfy'), sheetName);
+  }
+});
+
+test('CI-Q7: shipped Qwen-Image 2.1 ComfyUI fetch requires both licences and the 0.48.0 floor, and plans the three package files without extras for personal and company use', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, QWEN_COMFY);
+  assert.ok(entry);
+  const encoderPath = 'text_encoders/qwen3vl_8b_int8_convrot.safetensors';
+  const encoderLicence = entry.fileLicences[encoderPath];
+  assert.ok(encoderLicence);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+
+  const researchAcceptance = { entry: QWEN_COMFY, licence: entry.licence.name, on: '2026-12-12' };
+  const encoderAcceptance = { entry: QWEN_COMFY, licence: encoderLicence.name, on: '2026-12-12' };
+  const runFetch = (use, licenceAccepted, version) => {
+    writeJson(cwd, 'proj/media/project.json', {
+      triage: {
+        use,
+        image: { pick: 'A', answeredBy: 'user', route: entry.route, needs: ['image-edit'], licenceAccepted },
+      },
+    });
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(
+      ['--stack', stackFile, '--project', 'proj', '--entry', QWEN_COMFY, '--sheet', sheetFile, '--dry-run'],
+      deps,
+    );
+  };
+
+  for (const use of ['personal', 'company']) {
+    const noResearch = await runFetch(use, [encoderAcceptance], '0.48.0');
+    assert.equal(noResearch.code, 2, `${use} without research: ${noResearch.err}`);
+    assert.match(noResearch.err, /Qwen-Image 2\.1 in ComfyUI.*has not been accepted/);
+
+    const noApache = await runFetch(use, [researchAcceptance], '0.48.0');
+    assert.equal(noApache.code, 2, `${use} without apache: ${noApache.err}`);
+    assert.match(noApache.err, /Apache License 2\.0.*text_encoders\/qwen3vl_8b_int8_convrot\.safetensors.*has not been accepted/);
+
+    const belowFloor = await runFetch(use, [researchAcceptance, encoderAcceptance], '0.47.9');
+    assert.equal(belowFloor.code, 2, `${use} below floor: ${belowFloor.err}`);
+    assert.match(belowFloor.err, /update ComfyUI \(found version 0\.47\.9\)/);
+
+    const ready = await runFetch(use, [researchAcceptance, encoderAcceptance], '0.48.0');
+    assert.equal(ready.code, 0, `${use} ready: ${ready.err}`);
+    assert.doesNotMatch(ready.err, /does not allow company use/);
+    const plannedLines = ready.out.split('\n').filter(line => line.startsWith(`- ${QWEN_COMFY}:`));
+    assert.equal(plannedLines.length, 3, ready.out);
+    for (const file of entry.packages[0].files) {
+      assert.ok(ready.out.includes(file.path), `${use} missing ${file.path}`);
+    }
+    assert.equal(ready.out.includes('pe_t2i'), false, ready.out);
+    assert.equal(ready.out.includes('pe_i2i'), false, ready.out);
+  }
+  assert.equal(calls.download.length, 0);
+});
+
+test('CI-Q8: shipped Qwen-Image 2.1 ComfyUI route is offered only when ComfyUI is found and meets >=0.48.0', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (comfyui, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = comfyui;
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === QWEN_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit']]) {
+    assert.equal(routeAt({ status: 'not found', via: null, version: null }, needs), false, `absent ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.47.0' }, needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: null }, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.48.0' }, needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-Q9: shipped Qwen-Image 2.1 ComfyUI route says its Best at text once when covering both image needs', () => {
+  const stack = readJson(IMAGE);
+  const result = qwenCardFor(stack, ['image', 'image-edit']);
+  const route = result.options[0].alternatives.find(r => r.picks.some(p => p.entry === QWEN_COMFY));
+  assert.ok(route);
+  const option = result.askRoute.options.find(o => o.label === route.label);
+  assert.ok(option);
+  const bestAt = entryOf(stack, QWEN_COMFY).bestAt;
+  assert.equal(option.description.split(bestAt).length - 1, 1, option.description);
+  assert.ok(option.description.includes(`Best at: ${bestAt}.`), option.description);
+});
+
+test('CI-Q10: Qwen-Image 2.1 in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+  const entry = readJson(IMAGE).entries.find(e => e.id === 'image.a.qwen-image-21.comfy');
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+  assert.doesNotMatch(entry.minComfyuiReason, /until a pilot/);
+});
+
+// ------------------------------------------------------------------------------------------------ shipped Ideogram 4.6 dev ComfyUI
+
+const IDEO_COMFY = 'image.a.ideogram-46.comfy';
+const IDEO_LABEL = 'Another model in ComfyUI: Ideogram 4.6 dev';
+const IDEO_BEST_AT = 'Typography and poster layouts from short prompts, and instruction edits';
+const IDEO_HUB_REPO = 'ideogram-ai/Ideogram-4.6-dev-Comfy';
+const IDEO_HUB_REV = 'd93b2476272e07ca999f8931ed950b7d8691c2ac';
+const IDEO_LICENCE_NAME = 'Ideogram 4.6 Non-Commercial Model Agreement';
+const IDEO_T2I_SHA256 = 'd19e86a6c3c51f32f99956f6f93cef1a316a8b0eb64576076f22880dfe9dc120';
+const IDEO_EDIT_SHA256 = '75ed0a46b1fa150a9a928502ac36549c83afa35cff2a30d0c76a72c23ce07751';
+const IDEO_LICENCE_URL = `https://huggingface.co/${IDEO_HUB_REPO}/blob/${IDEO_HUB_REV}/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL`;
+
+test('CI-I1: shipped image.a.ideogram-46.comfy pins the int8_convrot package, four files including required LoRA, templates and conditional licence', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry, 'image.a.ideogram-46.comfy is present');
+  assert.equal(entry.option, 'A');
+  assert.equal(entry.label, 'Ideogram 4.6 dev in ComfyUI (text to image and editing, licence conditions)');
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.deepEqual(entry.languages, ['en']);
+  assert.equal(entry.runtime, 'comfyui');
+  assert.equal(entry.route, 'ideogram-46-comfy');
+  assert.equal(entry.alternative, IDEO_LABEL);
+  assert.equal(entry.fit, 'comfy-stage');
+  assert.equal(entry.maker, 'ideogram-ai/Ideogram-4.6-dev');
+  assert.deepEqual(entry.makers, ['ideogram-ai/Ideogram-4.6-dev', IDEO_HUB_REPO]);
+  assert.equal(entry.makerGated, true);
+  assert.equal(entry.needsSignIn, true);
+  assert.equal(entry.status, 'candidate');
+  assert.equal(entry.sameModelAs, undefined);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.loraRequired, true);
+  assert.equal(entry.bestAt, IDEO_BEST_AT);
+  assert.ok(entry.bestAt.length <= 90);
+  assert.equal(entry.promptGuide, 'generative-media-prompting/references/models/ideogram-46.md');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.match(entry.minComfyuiReason, /PR #18322/);
+  assert.match(entry.minComfyuiReason, /PR #18347/);
+  assert.match(entry.minComfyuiReason, /0\.48\.1 or later/);
+  assert.equal(entry.workflow.repo, 'Comfy-Org/workflow_templates');
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.templates, [
+    'templates/image_ideogram_4_6_text_to_image.json',
+    'templates/image_ideogram_4_6_image_edit.json',
+  ]);
+  assert.deepEqual(entry.workflow.loraTemplates, entry.workflow.templates);
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_ideogram_4_6_text_to_image.json': IDEO_T2I_SHA256,
+    'templates/image_ideogram_4_6_image_edit.json': IDEO_EDIT_SHA256,
+  });
+  assert.deepEqual(entry.workflow.customNodes, []);
+  assert.equal(entry.workflow.licence, 'MIT');
+  assert.equal(entry.workflow.source, 'https://docs.comfy.org/tutorials/image/ideogram/ideogram-4-6');
+  assert.equal(entry.workflow.readOn, '2026-12-12');
+  assert.match(entry.workflow.configuration, /CLIPLoader.*ideogram4/i);
+  assert.match(entry.workflow.configuration, /Ideogram4Scheduler/);
+  assert.match(entry.workflow.configuration, /Ideogram46MagicPrompt/);
+  assert.match(entry.workflow.configuration, /Ideogram46Snapback/);
+  assert.match(entry.workflow.configuration, /Turing|RTX 20/);
+  assert.match(entry.workflow.configuration, /0\.48\.1 or later/);
+  assert.doesNotMatch(entry.workflow.configuration, /in no release tag/);
+  assert.match(entry.workflow.configuration, /0\.84 GB/);
+  assert.deepEqual(entry.packages.map(p => p.id), ['ideogram_46_int8_convrot']);
+  const pkg = entry.packages[0];
+  assert.equal(pkg.precision, 'int8_convrot');
+  assert.deepEqual(pkg.files, [
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'diffusion_models/ideogram_4.6_int8_convrot.safetensors',
+      bytes: 9588217306,
+      sha256: '065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af',
+      gated: true,
+      slot: 'diffusion_model',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'text_encoders/qwen3vl_8b_int8_convrot.safetensors',
+      bytes: 9350798360,
+      sha256: '8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f',
+      gated: true,
+      slot: 'text_encoder',
+      precision: 'int8_convrot',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors',
+      bytes: 840052936,
+      sha256: '6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0',
+      gated: true,
+      slot: 'lora',
+      precision: 'bf16',
+    },
+    {
+      repo: IDEO_HUB_REPO,
+      revision: IDEO_HUB_REV,
+      path: 'vae/flux2-vae.safetensors',
+      bytes: 336211292,
+      sha256: '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3',
+      gated: true,
+      slot: 'vae',
+      precision: 'fp32',
+    },
+  ]);
+  const lora = pkg.files.find(f => f.slot === 'lora');
+  assert.equal(Object.hasOwn(lora, 'optional'), false);
+  const qwenEntry = imageStack.entries.find(e => e.id === QWEN_COMFY);
+  const qwenEncoder = qwenEntry.packages[0].files.find(f => f.slot === 'text_encoder');
+  const ideoEncoder = pkg.files.find(f => f.slot === 'text_encoder');
+  assert.equal(ideoEncoder.bytes, qwenEncoder.bytes);
+  assert.equal(ideoEncoder.sha256, qwenEncoder.sha256);
+
+  assert.equal(entry.licence.name, IDEO_LICENCE_NAME);
+  assert.equal(entry.licence.spdx, null);
+  assert.equal(entry.licence.url, IDEO_LICENCE_URL);
+  assert.equal(entry.licence.commercial, 'conditional');
+  assert.equal(entry.licence.revenueLimitUsd, 1000000);
+  assert.equal(entry.licence.revenueUse, 'commercial');
+  assert.equal(entry.licence.credit, null);
+  assert.deepEqual(entry.licence.excludesRegions, []);
+  assert.equal(entry.licence.needsAcceptance, true);
+  assert.ok(entry.licence.forbids && entry.licence.forbids.length > 0);
+  assert.match(entry.licence.modelCard?.gateNotice ?? '', /Agree and access repository/);
+  assert.match(entry.licence.modelCard?.gateNotice ?? '', /signing in alone does not grant access/i);
+  assert.match(entry.licence.modelCard?.url ?? '', new RegExp(`huggingface\\.co/${IDEO_HUB_REPO}/tree/${IDEO_HUB_REV}`));
+  assert.ok(entry.fileLicences?.['text_encoders/qwen3vl_8b_int8_convrot.safetensors']);
+  assert.deepEqual(
+    entry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'],
+    qwenEntry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'],
+  );
+  assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.name, 'Apache-2.0');
+  assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.commercial, 'yes');
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.deepEqual(lib.validateStack(imageStack), []);
+});
+
+test('CI-I2: shipped Ideogram 4.6 dev ComfyUI route is offered on NVIDIA 16 GB with ComfyUI 0.48.0 for image, image-edit and both, saying Best at once', () => {
+  const imageStack = readJson(IMAGE);
+  for (const [needs, expectedDefault] of [
+    [['image'], [Z_COMFY]],
+    [['image-edit'], [K]],
+    [['image', 'image-edit'], [Z_COMFY, K]],
+  ]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'personal');
+    const card = result.options[0];
+    assert.deepEqual(card.picks.map(p => p.entry), expectedDefault, needs.join(','));
+    const alt = card.alternatives?.find(a => a.route === 'ideogram-46-comfy');
+    assert.ok(alt, needs.join(','));
+    assert.equal(alt.label, IDEO_LABEL);
+    assert.deepEqual(alt.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, IDEO_COMFY, 'ideogram_46_int8_convrot']));
+    const opt = result.askRoute?.options.find(o => o.label === IDEO_LABEL);
+    assert.ok(opt, needs.join(','));
+    assert.equal(opt.description.split(IDEO_BEST_AT).length - 1, 1, opt.description);
+    assert.ok(opt.description.includes(`Best at: ${IDEO_BEST_AT}.`), opt.description);
+  }
+});
+
+test('CI-I3: shipped Ideogram 4.6 dev ComfyUI route is hidden when ComfyUI is absent, at 0.47.0 or with unread version', () => {
+  const stack = readJson(IMAGE);
+  const routeAt = (comfyui, needs) => {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    sheet.comfyui = comfyui;
+    const result = buildOptions({ sheet, stack, needs, use: 'company', today: Date.parse('2026-12-12T00:00:00Z') });
+    return (result.options[0].alternatives ?? []).some(r => r.picks.some(p => p.entry === IDEO_COMFY));
+  };
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    assert.equal(routeAt({ status: 'not found', via: null, version: null }, needs), false, `absent ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.47.0' }, needs), false, `0.47.0 ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: null }, needs), false, `unread version ${needs}`);
+    assert.equal(routeAt({ ...FOUND, version: '0.48.0' }, needs), true, `0.48.0 ${needs}`);
+  }
+});
+
+test('CI-I4: shipped Ideogram 4.6 dev ComfyUI is never the default pick, even with a pilot and when no default fits', () => {
+  const stack = readJson(IMAGE);
+  const entry = stack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry);
+  entry.pilots = [{ machineClass: 'nvidia-16gb', on: '2026-12-12', evidence: 'pilot fixture' }];
+  assert.deepEqual(lib.validateStack(stack), []);
+  const piloted = qwenCardFor(stack, ['image', 'image-edit'], 'nvidia-16', 'personal');
+  assert.deepEqual(piloted.options[0].picks.map(p => p.entry), [Z_COMFY, K]);
+  assert.ok(piloted.options[0].alternatives.some(a => a.route === 'ideogram-46-comfy'));
+
+  for (const id of [Z, Z_COMFY, K]) {
+    const item = stack.entries.find(e => e.id === id);
+    item.status = 'held';
+    item.holdReason = 'held for test';
+  }
+  assert.deepEqual(lib.validateStack(stack), []);
+  const noDefault = qwenCardFor(stack, ['image'], 'nvidia-16', 'personal');
+  assert.deepEqual(noDefault.options[0].picks, []);
+  assert.equal(noDefault.options[0].available, false);
+  assert.equal(Object.hasOwn(noDefault, 'askRoute'), false);
+  assert.equal(Object.hasOwn(noDefault.options[0], 'alternatives'), false);
+});
+
+test('CI-I5: company work shows Ideogram 4.6 dev with its conditional licence revenue limit, conditions and acceptance step surfaced', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = entryOf(imageStack, IDEO_COMFY);
+  assert.deepEqual(entry.licences[IDEO_HUB_REPO], entry.licence);
+  assert.match(entry.licence.condition, /at the end of a calendar month/i);
+  assert.match(entry.licence.condition, /outputs generated while you qualified remain commercially usable/i);
+  assert.match(entry.licence.condition, /measured separately from yours/i);
+  assert.match(entry.licence.condition, /your own products, services or outputs/i);
+  assert.match(entry.licence.condition, /at most once a year/i);
+  assert.match(entry.licence.condition, /certification signed by an authorized officer/i);
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    const result = qwenCardFor(imageStack, needs, 'nvidia-16', 'company');
+    const card = result.options[0];
+    assert.ok(card.alternatives?.some(a => a.route === 'ideogram-46-comfy'), needs.join(','));
+    assert.ok(card.description.includes(IDEO_LABEL), card.description);
+    assert.ok(card.description.includes('annual revenue threshold USD 1,000,000.'), card.description);
+    assert.ok(card.description.includes(IDEO_LICENCE_NAME), card.description);
+    const opt = result.askRoute?.options.find(o => o.label === IDEO_LABEL);
+    assert.ok(opt, needs.join(','));
+    assert.ok(opt.description.includes(IDEO_LICENCE_NAME), opt.description);
+    assert.ok(opt.description.includes(IDEO_LICENCE_URL), opt.description);
+  }
+});
+
+test('CI-I6: Ideogram 4.6 dev fetch enforces acceptances, sign-in, large download and 0.48.0 floor, then plans all four files', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, IDEO_COMFY);
+  assert.ok(entry);
+  const encoderLicence = entry.fileLicences['text_encoders/qwen3vl_8b_int8_convrot.safetensors'];
+  const vaeLicence = entry.fileLicences['vae/flux2-vae.safetensors'];
+  assert.ok(encoderLicence && vaeLicence);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+
+  const ideoAcc = { entry: IDEO_COMFY, licence: entry.licence.name, on: '2026-12-12' };
+  const encAcc = { entry: IDEO_COMFY, licence: encoderLicence.name, on: '2026-12-12' };
+  const vaeAcc = { entry: IDEO_COMFY, licence: vaeLicence.name, on: '2026-12-12' };
+  const allAcc = [ideoAcc, encAcc, vaeAcc];
+
+  const runFetch = ({ use = 'company', licenceAccepted, hfLogin = true, largeDownloadApproved = true, version = '0.48.0' }) => {
+    writeJson(cwd, 'proj/media/project.json', {
+      triage: {
+        use,
+        image: {
+          pick: 'A',
+          answeredBy: 'user',
+          route: entry.route,
+          needs: ['image', 'image-edit'],
+          licenceAccepted,
+          hfLogin,
+          largeDownloadApproved,
+        },
+      },
+    });
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(
+      ['--stack', stackFile, '--project', 'proj', '--entry', IDEO_COMFY, '--sheet', sheetFile, '--dry-run'],
+      deps,
+    );
+  };
+
+  const noIdeo = await runFetch({ licenceAccepted: [encAcc, vaeAcc] });
+  assert.equal(noIdeo.code, 2, noIdeo.err);
+  assert.match(noIdeo.err, /Ideogram 4\.6 Non-Commercial Model Agreement.*has not been accepted/);
+  assert.ok(noIdeo.err.includes(IDEO_LICENCE_URL), noIdeo.err);
+
+  const noEnc = await runFetch({ licenceAccepted: [ideoAcc, vaeAcc] });
+  assert.equal(noEnc.code, 2, noEnc.err);
+  assert.match(noEnc.err, /Apache License 2\.0.*text_encoders\/qwen3vl_8b_int8_convrot\.safetensors.*has not been accepted/);
+
+  const noVae = await runFetch({ licenceAccepted: [ideoAcc, encAcc] });
+  assert.equal(noVae.code, 2, noVae.err);
+  assert.match(noVae.err, /Apache-2\.0.*vae\/flux2-vae\.safetensors.*has not been accepted/);
+
+  const noLogin = await runFetch({ licenceAccepted: allAcc, hfLogin: false });
+  assert.equal(noLogin.code, 2, noLogin.err);
+  assert.match(noLogin.err, /requires a sign-in/);
+
+  const noLarge = await runFetch({ licenceAccepted: allAcc, largeDownloadApproved: false });
+  assert.equal(noLarge.code, 2, noLarge.err);
+  assert.match(noLarge.err, /above 20 GB.*largeDownloadApproved/);
+
+  const belowFloor = await runFetch({ licenceAccepted: allAcc, version: '0.47.9' });
+  assert.equal(belowFloor.code, 2, belowFloor.err);
+  assert.match(belowFloor.err, /update ComfyUI \(found version 0\.47\.9\)/);
+
+  const ready = await runFetch({ licenceAccepted: allAcc, version: '0.48.0' });
+  assert.equal(ready.code, 0, ready.err);
+  const plannedLines = ready.out.split('\n').filter(line => line.startsWith(`- ${IDEO_COMFY}:`));
+  assert.equal(plannedLines.length, 4, ready.out);
+  for (const file of entry.packages[0].files) {
+    assert.ok(ready.out.includes(file.path), `missing ${file.path}\n${ready.out}`);
+  }
+  assert.equal(calls.download.length, 0);
+});
+
+test('CI-I7: shipped Ideogram 4.6 dev staged fit on 16 GB, 12 GB and 8 GB NVIDIA sheets and refusal on Apple silicon', () => {
+  const imageStack = readJson(IMAGE);
+  const entry = imageStack.entries.find(e => e.id === IDEO_COMFY);
+  assert.ok(entry);
+  const runtime = imageStack.runtimes.find(r => r.id === 'comfyui');
+  const { comfyImageStages, pickImage } = fitModule();
+  const stages = comfyImageStages(entry.packages[0]);
+  assert.equal(stages.diffusionBytes, 9588217306 + 840052936);
+  assert.equal(stages.textEncoderBytes, 9350798360);
+  assert.equal(stages.vaeBytes, 336211292);
+  assert.equal(stages.largestBytes, 10428270242);
+
+  const fit16 = pickImage(machineFor('nvidia-16', s => { s.comfyui = FOUND_048; }), runtime, entry);
+  assert.equal(fit16.verdict, 'fits');
+  assert.equal(fit16.pkg.id, 'ideogram_46_int8_convrot');
+  assert.equal(lib.round2(fit16.needGiB), 13.14);
+  assert.equal(fit16.availableGiB, 16);
+
+  for (const sheetName of ['nvidia-12', 'nvidia-8']) {
+    const fit = pickImage(machineFor(sheetName, s => { s.comfyui = FOUND_048; }), runtime, entry);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'memory'], sheetName);
+    const card = qwenCardFor(imageStack, ['image', 'image-edit'], sheetName, 'personal');
+    assert.ok(!(card.options[0].alternatives ?? []).some(a => a.route === 'ideogram-46-comfy'), sheetName);
+  }
+
+  for (const sheetName of ['apple-silicon-16', 'apple-silicon-32', 'apple-silicon-64']) {
+    const fit = pickImage(machineFor(sheetName, s => { s.comfyui = FOUND_048; }), runtime, entry);
+    assert.deepEqual([fit.verdict, fit.reason], ['no-fit', 'no ComfyUI image route on a Mac yet'], sheetName);
+    const card = qwenCardFor(imageStack, ['image', 'image-edit'], sheetName, 'personal').options[0];
+    assert.ok(!card.picks.some(p => p.entry === IDEO_COMFY), sheetName);
+    assert.ok(!(card.alternatives ?? []).some(a => a.route === 'ideogram-46-comfy'), sheetName);
+  }
+});
+
+test('CI-I8: Ideogram 4.6 dev ComfyUI records its 16 GB pilot, measured speed and downloaded pins', () => {
+  const entry = entryOf(readJson(IMAGE), IDEO_COMFY);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.match(entry.pilots[0].evidence, /ComfyUI 0\.48\.2/);
+  assert.match(entry.pilots[0].evidence, /both templates as shipped with the magic prompt on/i);
+  assert.match(entry.pilots[0].evidence, /two runs each/i);
+  assert.match(entry.pilots[0].evidence, /15\.2 GiB/);
+  assert.match(entry.pilots[0].evidence, /Turing cards.*below 16 GB.*magic prompt off/i);
+  assert.match(entry.speed.gpu, /11\.5 s per 2 MP text-to-image image/);
+  assert.match(entry.speed.gpu, /6\.5 s per edit of a 1360 x 768 image/);
+  assert.match(entry.speed.gpu, /37 s.*14 s.*models loading/i);
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /four files were downloaded on 2026-12-12/i);
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/i);
+  assert.match(entry.evidence.status, /VAE as F32/i);
+  assert.match(entry.minComfyuiReason, /2026-12-12 pilot.*0\.48\.2/i);
+});
+
+const FLUX3 = 'image.a.flux3-klein.comfy';
+const FLUX3_ROUTE = 'flux3-klein-comfy';
+const FLUX3_PACKAGE = 'flux3_klein_int8_convrot';
+const FLUX3_REPO = 'black-forest-labs/flux-3-image-klein-comfy';
+const FLUX3_REV = '09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51';
+const FLUX3_ENCODER = 'text_encoders/qwen3vl_4b_int8_convrot.safetensors';
+const FLUX3_EXTRA = 'text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors';
+const fluxEntry = stack => {
+  const entry = entryOf(stack, FLUX3);
+  assert.ok(entry, 'the distilled FLUX 3 klein ComfyUI entry is shipped');
+  return entry;
+};
+
+test('CI-K1: distilled FLUX 3 klein pins both workflows, three gated package files and one optional upsampler', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  assert.deepEqual(lib.validateStack(stack), []);
+  assert.equal(entry.route, FLUX3_ROUTE);
+  assert.equal(entry.alternative, 'Another model in ComfyUI: FLUX 3 klein');
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.equal(entry.sameModelAs, undefined);
+  assert.equal(entry.maker, FLUX3_REPO);
+  assert.equal(entry.makerGated, true);
+  assert.equal(entry.needsSignIn, true);
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.deepEqual(entry.languages, ['en']);
+  assert.deepEqual(entry.packages.map(p => [p.id, p.precision]), [[FLUX3_PACKAGE, 'int8_convrot']]);
+  assert.deepEqual(entry.packages[0].files.map(f => [f.slot, f.path, f.bytes, f.sha256]), [
+    ['diffusion_model', 'diffusion_models/flux3-image-klein-int8-convrot.safetensors', 5827874779, '847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2'],
+    ['text_encoder', FLUX3_ENCODER, 4858559240, '32de113cbf8282b02cbff0794b637b9d6676da09314a1db5a30bcea9bf4ee01c'],
+    ['vae', 'vae/flux2-vae.safetensors', 336211292, '868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3'],
+  ]);
+  assert.ok(entry.packages[0].files.every(f => f.repo === FLUX3_REPO && f.revision === FLUX3_REV && f.gated));
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_flux3_klein_distilled_t2i.json': 'b9866ee8ceab2d74f458113899b7be8c3d036d1b7c97256b6cf787fcd706893d',
+    'templates/image_flux3_klein_distilled_image_edit.json': '6fc91ad3807102c31937fbb2cb669e89fa19e70e76c5f2cf9eb9e26a9c49ddce',
+  });
+  assert.equal(entry.extras.length, 1);
+  const [extra] = entry.extras;
+  assert.equal(extra.repo, FLUX3_REPO);
+  assert.equal(extra.revision, FLUX3_REV);
+  assert.ok(extra.note.includes(FLUX3_EXTRA));
+  assert.equal(extra.bytes, 9748113996);
+  assert.equal(extra.sha256, 'cb8cb9b9dcd2569509de755dca54d96fd93a16a7aabfd2f4051f0a144230620f');
+  assert.equal(entry.licence.commercial, 'conditional');
+  assert.equal(entry.licence.needsAcceptance, true);
+  assert.equal(entry.licence.revenueLimitUsd, 5000000);
+  assert.equal(entry.fileLicences[FLUX3_ENCODER].spdx, 'Apache-2.0');
+  assert.equal(entry.fileLicences['vae/flux2-vae.safetensors'].spdx, 'Apache-2.0');
+});
+
+test('CI-K2: the FLUX 3 klein alternative covers each image need and both, with one Best at line and the company licence heads-up', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  for (const [needs, defaults] of [[['image'], [Z_COMFY]], [['image-edit'], [K]], [['image', 'image-edit'], [Z_COMFY, K]]]) {
+    const result = cardFor(stack, needs, 'nvidia-16', 'company');
+    const card = result.options[0];
+    assert.deepEqual(card.picks.map(p => p.entry), defaults);
+    const alt = card.alternatives.find(a => a.route === FLUX3_ROUTE);
+    assert.deepEqual(alt?.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, FLUX3, FLUX3_PACKAGE]));
+    const option = result.askRoute.options.find(o => o.label === entry.alternative);
+    assert.equal(option.description.split(`Best at: ${entry.bestAt}.`).length - 1, 1);
+    assert.ok(option.description.includes(entry.licence.forbids));
+    assert.ok(card.description.includes('USD 5,000,000'));
+    assert.ok(card.description.includes(entry.licence.condition));
+  }
+});
+
+test('CI-K3: FLUX 3 klein requires installed ComfyUI with a readable version meeting the floor', () => {
+  const stack = readJson(IMAGE);
+  fluxEntry(stack);
+  for (const needs of [['image'], ['image-edit']]) {
+    const sheet = readJson(sheetPath('nvidia-16'));
+    for (const version of [undefined, '0.47.0', null, '0.48.0']) {
+      if (version !== undefined) sheet.comfyui = { ...FOUND, version };
+      const card = buildOptions({ sheet, stack, needs }).options[0];
+      assert.equal((card.alternatives ?? []).some(a => a.route === FLUX3_ROUTE), version === '0.48.0');
+    }
+  }
+});
+
+test('CI-K4: even a piloted FLUX 3 klein cannot become the default when the primary models are held', () => {
+  const stack = readJson(IMAGE);
+  fluxEntry(stack).pilots = [{ machineClass: 'nvidia-16gb', on: '2026-12-12', evidence: 'pilot fixture' }];
+  for (const id of [Z, Z_COMFY, K]) {
+    Object.assign(entryOf(stack, id), { status: 'held', holdReason: 'held for test' });
+  }
+  for (const need of ['image', 'image-edit']) {
+    assert.deepEqual(cardFor(stack, [need]).options[0].picks, []);
+  }
+});
+
+test('CI-K5: FLUX 3 klein fits its largest loading stage on NVIDIA 16, 12 and 8 GB, and is absent on Apple', () => {
+  const stack = readJson(IMAGE);
+  const entry = fluxEntry(stack);
+  assert.deepEqual(fitModule().comfyImageStages(entry.packages[0]), {
+    textEncoderBytes: 4858559240, diffusionBytes: 5827874779, vaeBytes: 336211292, largestBytes: 5827874779,
+  });
+  for (const gb of [16, 12, 8]) {
+    const sheet = `nvidia-${gb}`;
+    const fit = comfyFit(machineFor(sheet), entry);
+    assert.equal(fit.verdict, 'fits', sheet);
+    assert.equal(lib.round2(fit.needGiB), 7.78);
+    assert.equal(fit.availableGiB, gb);
+    assert.equal(fit.downloadBytes, 11022645311);
+    assert.ok(cardFor(stack, ['image'], sheet).options[0].alternatives.some(a => a.route === FLUX3_ROUTE));
+  }
+  for (const sheet of ['apple-silicon-16', 'apple-silicon-32', 'apple-silicon-64']) {
+    assert.equal(comfyFit(machineFor(sheet), entry).verdict, 'no-fit');
+    const card = cardFor(stack, ['image', 'image-edit'], sheet).options[0];
+    assert.ok(!card.picks.some(p => p.entry === FLUX3));
+    assert.ok(!(card.alternatives ?? []).some(a => a.route === FLUX3_ROUTE));
+  }
+});
+
+test('CI-K6: FLUX 3 klein fetch enforces the model and file acceptances and sign-in, and plans only the package', async t => {
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = fluxEntry(stack);
+  const cwd = useDir(t);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheetFile = writeJson(cwd, 'sheet.json', { ...readJson(sheetPath('nvidia-16')), comfyui: FOUND });
+  const { deps, calls } = makeDeps(cwd);
+  const names = [entry.licence.name, entry.fileLicences[FLUX3_ENCODER].name, entry.fileLicences['vae/flux2-vae.safetensors'].name];
+  const fetchWith = (licences, hfLogin = true) => {
+    const licenceAccepted = licences.map(licence => ({ entry: FLUX3, licence, on: '2026-12-12' }));
+    writeJson(cwd, 'proj/media/project.json', { triage: { use: 'company', image: {
+      pick: 'A', answeredBy: 'user', route: FLUX3_ROUTE, needs: ['image-edit'], licenceAccepted, hfLogin,
+    } } });
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', FLUX3, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  for (const [idx, name] of names.entries()) {
+    const refusal = await fetchWith(names.filter(n => n !== name));
+    assert.equal(refusal.code, 2);
+    assert.match(refusal.err, /has not been accepted/);
+    assert.ok(refusal.err.includes([entry.licence.url, FLUX3_ENCODER, 'vae/flux2-vae.safetensors'][idx]));
+  }
+  assert.match((await fetchWith(names, false)).err, /requires a sign-in/);
+  const ready = await fetchWith(names);
+  assert.equal(ready.code, 0, ready.err);
+  const lines = ready.out.split('\n').filter(line => line.startsWith(`- ${FLUX3}:`));
+  assert.equal(lines.length, 3);
+  for (const f of entry.packages[0].files) assert.ok(lines.some(line => line.includes(f.path)));
+  assert.doesNotMatch(ready.out, /upsampler/);
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
+});
+
+test('CI-K7: FLUX 3 klein in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
+  const entry = fluxEntry(readJson(IMAGE));
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
+  assert.equal(entry.speed.evidence, 'pilot');
+  assert.match(entry.evidence.status, /sizes and SHA-256 equal the pins/);
+  assert.doesNotMatch(entry.evidence.status, /inferred from size|unverified/i);
+  assert.match(entry.minComfyuiReason, /2026-12-12 pilot loaded the int8_convrot package on 0\.48\.2/);
 });
 
 test('CI-S9: Z-Image Turbo in ComfyUI carries its dated 16 GB NVIDIA pilot, and its byte check', () => {
