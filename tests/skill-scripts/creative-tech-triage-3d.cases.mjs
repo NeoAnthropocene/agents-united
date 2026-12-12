@@ -294,40 +294,39 @@ const machineFrom = (sheet, over = {}, gpu = {}) => {
   return { ...m, ...over, gpu: m.gpu ? { ...m.gpu, ...gpu } : m.gpu, gpus: m.gpus.map(g => ({ ...g, ...gpu })) };
 };
 
-// What D34 needs from the mark, in the four cases of a coding-first stack (option C absent or partial, no option B), on a machine
-// where option A fits. Team TRI builds the rule in the shared buildOptions; the cases it does not give yet are marked todo.
 const mark = result => result.options.find(o => o.recommended)?.letter;
-const dPartial = () => {
-  const stack = readJson(STACK);
-  stack.entries.find(e => e.option === 'D').tasks = ['3d-scene', '3d-from-image'];
-  return stack;
-};
 
-test('D34 case 1, A covers all and D covers all: a realistic model from a photo marks A where it fits', async t => {
-  assert.equal(readJson(STACK).codingFirst, true);
-  for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) assert.equal(mark((await run(t, sheet, '3d-realistic')).result), 'A', sheet);
+test('D34 case 1, realistic 3D marks a fitting A even if D lists the need', async t => {
+  const stack = readJson(STACK);
+  stack.entries.find(e => e.option === 'D').tasks.push('3d-realistic');
+  const file = writeJson(useDir(t), 'd-all.json', stack);
+  for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) assert.equal(mark((await run(t, sheet, '3d-realistic', [], file)).result), 'A', sheet);
 });
 
-test('D34 case 2, A partial and D covers all: a mixed brief marks D, with A still selectable for the realistic part', async t => {
+test('D34 case 2, a mixed brief marks a partial A for the realistic part and D covers the scene or reference image', async t => {
   for (const sheet of ['nvidia-8', 'nvidia-24', 'amd-8']) {
     for (const need of ['3d-scene,3d-realistic', '3d-from-image,3d-realistic']) {
       const { result } = await run(t, sheet, need);
-      assert.equal(mark(result), 'D', `${sheet} ${need}`);
-      assert.equal(result.options[0].available, true);
+      assert.equal(mark(result), 'A', `${sheet} ${need}`);
+      const a = result.options[0];
+      assert.equal(a.available, true);
+      assert.deepEqual(a.picks.map(p => p.need), ['3d-realistic']);
+      assert.match(a.description, /falls? back to option D/);
+      const covered = need.startsWith('3d-scene') ? '3D scenes from a written brief' : '3D models from a reference image';
+      assert.ok(result.options.find(o => o.letter === 'D').description.includes(`covering ${covered}; realistic 3D models from a photo are not covered`));
     }
   }
 });
 
 test('D34 case 3, A covers all and D partial: A is marked (only the photo route covers the realistic model)', async t => {
-  const file = writeJson(useDir(t), 'd-partial.json', dPartial());
-  assert.equal(mark((await run(t, 'nvidia-8', '3d-realistic', [], file)).result), 'A');
+  assert.equal(mark((await run(t, 'nvidia-8', '3d-realistic')).result), 'A');
 });
 
-test('D34 case 4, neither covers all: coding first marks D for the scene; A stays selectable for the realistic part', async t => {
-  const file = writeJson(useDir(t), 'd-partial.json', dPartial());
-  const { result } = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
-  assert.equal(mark(result), 'D');
-  assert.equal(result.options[0].available, true);
+test('D34 case 4, neither covers all: partial A is marked and D describes the written scene it covers', async t => {
+  const { result } = await run(t, 'nvidia-8', '3d-scene,3d-realistic');
+  assert.equal(mark(result), 'A');
+  assert.deepEqual(result.options[0].picks.map(p => p.need), ['3d-realistic']);
+  assert.match(result.options.find(o => o.letter === 'D').description, /covering 3D scenes from a written brief; realistic 3D models from a photo are not covered/);
 });
 
 test('3D fit rule: only a card whose name shows a generation the CUDA build covers gets CUDA; any other goes to Vulkan, said, never guessed', () => {
@@ -404,14 +403,14 @@ test('hand-off: 3d-asset-review receives a generated mesh the same way it receiv
   assert.ok(evals.some(e => /trellis\.cpp/.test(e.prompt) && /exactly as a coded GLB/.test(e.expected_output)));
 });
 
-test('D34 case 5, neither A nor D covers all but a connected service does: the service is marked, ahead of a partial D', async t => {
-  const stack = dPartial();
+test('D34 case 5, neither A nor D covers all but a connected service does: connected B takes the mark, otherwise A does', async t => {
+  const stack = readJson(STACK);
   stack.entries.push({ id: '3d.b.test-service', option: 'B', label: 'Test 3D service', tasks: ['3d-scene', '3d-from-image', '3d-realistic'], server: 'test3d', connectStep: 'connect the test service' });
   const file = writeJson(useDir(t), 'b-covers.json', stack);
   const connected = await run(t, 'nvidia-8', '3d-scene,3d-realistic', ['--connected', 'test3d'], file);
   assert.equal(mark(connected.result), 'B');
   const notConnected = await run(t, 'nvidia-8', '3d-scene,3d-realistic', [], file);
-  assert.equal(mark(notConnected.result), 'D', 'not connected: coding first, D even partial');
+  assert.equal(mark(notConnected.result), 'A', 'available A covers the realistic part');
 });
 
 test('the consent journey in references/asking.md names the conversion go-ahead while the 3D stack has a conversion block', () => {
