@@ -1048,8 +1048,11 @@ test('untested MOSS and Qwen alternatives do not change the recommendation mark 
   const dir = useDir(t);
   const stack = readJson(IMAGE);
   stack.entries = stack.entries.filter(e => e.id !== MOSS && e.id !== QWEN && e.sameModelAs !== MOSS && e.sameModelAs !== QWEN);
-  const { result: full } = await run(t, 'nvidia-24', 'image');
-  const { result: without } = await run(t, 'nvidia-24', 'image', [], writeJson(dir, 'without-new.json', stack));
+  const coded = await run(t, 'nvidia-24', 'image');
+  assert.equal(coded.result.options.find(o => o.recommended).letter, 'C');
+  const photo = ['--realism', 'yes'];
+  const { result: full } = await run(t, 'nvidia-24', 'image', photo);
+  const { result: without } = await run(t, 'nvidia-24', 'image', photo, writeJson(dir, 'without-new.json', stack));
   assert.deepEqual(full.options.filter(o => o.recommended).map(o => o.letter), ['A']);
   assert.deepEqual(full.options.filter(o => o.recommended).map(o => o.letter), without.options.filter(o => o.recommended).map(o => o.letter));
 });

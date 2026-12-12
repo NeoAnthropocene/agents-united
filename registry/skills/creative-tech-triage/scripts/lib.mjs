@@ -564,7 +564,7 @@ export function validateStack(stack) {
   if (!isSafeSegment(stack.modality)) bad('modality must be a safe path segment');
   if (!Array.isArray(stack.runtimes)) bad('runtimes must be an array');
   if (!Array.isArray(stack.entries)) bad('entries must be an array');
-  if (stack.codingFirst !== undefined && typeof stack.codingFirst !== 'boolean') bad('codingFirst must be true or false');
+  if (stack.codingFirst !== undefined) bad('codingFirst is gone: the coding-first order applies to every stack');
   if (errors.length) return errors;
   if (stack.helpers !== undefined) validateHelpers(stack.helpers, bad, new Set(stack.entries.map(e => e?.id)));
   const runtimes = new Map();

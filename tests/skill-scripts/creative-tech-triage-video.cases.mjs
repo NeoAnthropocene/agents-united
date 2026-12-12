@@ -78,20 +78,20 @@ const LETTERS = (a, c = 'C') => [a, 'B(step)', c, 'D'];
 const EXPECTED = {
   'cpu-only-16': { class: 'cpu-only', [T2V]: LETTERS('A[]', 'C*'), [I2V]: LETTERS('A[]', 'C*'), both: LETTERS('A[]', 'C*') },
   'nvidia-8': {
-    class: 'nvidia-8gb', [T2V]: LETTERS('A*(step)[text-to-video:f16@cuda:fits-offload]'), [I2V]: LETTERS('A*(step)[image-to-video:f16@cuda:fits-offload]'),
-    both: LETTERS('A*(step)[text-to-video:f16@cuda:fits-offload image-to-video:f16@cuda:fits-offload]'),
+    class: 'nvidia-8gb', [T2V]: LETTERS('A(step)[text-to-video:f16@cuda:fits-offload]', 'C*'), [I2V]: LETTERS('A(step)[image-to-video:f16@cuda:fits-offload]', 'C*'),
+    both: LETTERS('A(step)[text-to-video:f16@cuda:fits-offload image-to-video:f16@cuda:fits-offload]', 'C*'),
   },
   'nvidia-12': {
-    class: 'nvidia-12gb', [T2V]: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@cuda:fits-offload]'),
-    both: LETTERS('A*[text-to-video:q6_k@cuda:fits-offload image-to-video:q6_k@cuda:fits-offload]'),
+    class: 'nvidia-12gb', [T2V]: LETTERS('A[text-to-video:q6_k@cuda:fits-offload]', 'C*'), [I2V]: LETTERS('A[image-to-video:q6_k@cuda:fits-offload]', 'C*'),
+    both: LETTERS('A[text-to-video:q6_k@cuda:fits-offload image-to-video:q6_k@cuda:fits-offload]', 'C*'),
   },
   'nvidia-16': {
-    class: 'nvidia-16gb', [T2V]: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q8_0@cuda:fits-offload]'),
-    both: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'),
+    class: 'nvidia-16gb', [T2V]: LETTERS('A[text-to-video:q8_0@cuda:fits-offload]', 'C*'), [I2V]: LETTERS('A[image-to-video:q8_0@cuda:fits-offload]', 'C*'),
+    both: LETTERS('A[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]', 'C*'),
   },
   'nvidia-24': {
-    class: 'nvidia-24gb', [T2V]: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q8_0@cuda:fits-offload]'),
-    both: LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'),
+    class: 'nvidia-24gb', [T2V]: LETTERS('A[text-to-video:q8_0@cuda:fits-offload]', 'C*'), [I2V]: LETTERS('A[image-to-video:q8_0@cuda:fits-offload]', 'C*'),
+    both: LETTERS('A[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]', 'C*'),
   },
   'nvidia-4': { class: 'nvidia-4gb', [T2V]: LETTERS('A[]', 'C*'), [I2V]: LETTERS('A[]', 'C*'), both: LETTERS('A[]', 'C*') },
   'apple-silicon-16': {
@@ -99,8 +99,8 @@ const EXPECTED = {
     both: LETTERS('A[text-to-video:q5_k_m@metal:fits-slow image-to-video:q5_k_m@metal:fits-slow]', 'C*'),
   },
   'amd-8': {
-    class: 'amd', [T2V]: LETTERS('A*[text-to-video:q6_k@vulkan:fits-offload]'), [I2V]: LETTERS('A*[image-to-video:q6_k@vulkan:fits-offload]'),
-    both: LETTERS('A*[text-to-video:q6_k@vulkan:fits-offload image-to-video:q6_k@vulkan:fits-offload]'),
+    class: 'amd', [T2V]: LETTERS('A[text-to-video:q6_k@vulkan:fits-offload]', 'C*'), [I2V]: LETTERS('A[image-to-video:q6_k@vulkan:fits-offload]', 'C*'),
+    both: LETTERS('A[text-to-video:q6_k@vulkan:fits-offload image-to-video:q6_k@vulkan:fits-offload]', 'C*'),
   },
 };
 
@@ -284,19 +284,33 @@ test('O1: a card too small for every clip is a memory refusal, not the too-slow 
   assert.match(unknown.result.options[0].description, /memory of this computer is not determined/);
 });
 
-test('without the catalog option C is left out and the mark falls to the existing order: A where it fits or is offered, else D', async t => {
+test('without the catalog D is marked for composed motion, and footage marks an offered A or a service', async t => {
   const dir = useDir(t);
   const none = ['--catalog', path.join(dir, 'no-catalog')];
-  const big = await run(t, 'nvidia-24', T2V, none);
+  const coded = await run(t, 'nvidia-24', T2V, none);
+  assert.equal(coded.result.options.find(o => o.recommended).letter, 'D');
+  const footage = [...none, '--realism', 'yes'];
+  const big = await run(t, 'nvidia-24', T2V, footage);
   assert.deepEqual(big.result.options.map(o => o.letter), ['A', 'B', 'D']);
   assert.equal(big.result.options.find(o => o.recommended).letter, 'A');
-  const mac = await run(t, 'apple-silicon-16', T2V, none);
-  assert.equal(mac.result.options.find(o => o.recommended).letter, 'A', 'A is offered on the Mac, so it takes the mark when C is absent');
-  const cpu = await run(t, 'cpu-only-16', T2V, none);
-  assert.equal(cpu.result.options.find(o => o.recommended).letter, 'D', 'D covers both video needs');
+  const mac = await run(t, 'apple-silicon-16', T2V, footage);
+  assert.equal(mac.result.options.find(o => o.recommended).letter, 'A', 'A is offered on the Mac for footage');
+  for (const sheet of ['cpu-only-16', 'nvidia-4']) {
+    const composed = await run(t, sheet, T2V, none);
+    assert.equal(composed.result.options.find(o => o.recommended).letter, 'D', sheet);
+  }
+  const cpu = await run(t, 'cpu-only-16', T2V, footage);
+  assert.equal(cpu.result.options.find(o => o.recommended).letter, 'B', 'a service can make the footage once connected');
   assert.ok(cpu.result.notes.some(n => /external Skill catalog is not installed here/.test(n)), cpu.result.notes.join('\n'));
-  const small = await run(t, 'nvidia-4', T2V, none);
-  assert.equal(small.result.options.find(o => o.recommended).letter, 'D');
+  const small = await run(t, 'nvidia-4', T2V, footage);
+  assert.equal(small.result.options.find(o => o.recommended).letter, 'B');
+});
+
+test('a CPU-only laptop marks a service for footage even with the video catalog installed', async t => {
+  const { result } = await run(t, 'cpu-only-16', T2V, ['--realism', 'yes']);
+  assert.equal(result.options[0].description, TOO_SLOW);
+  assert.equal(result.options.find(o => o.recommended).letter, 'B');
+  assert.ok(result.options.some(o => o.letter === 'C' && o.available));
 });
 
 test('VID-1 review 3: a file two picked sets share counts once on disk too: the room left decides, not the doubled sum', async t => {
@@ -317,7 +331,11 @@ test('VID-1 review 3: a file two picked sets share counts once on disk too: the 
   assert.ok(sheet.freeDiskGiB * GIB > once && sheet.freeDiskGiB * GIB < twice);
   const file = writeJson(useDir(t), 'tight-disk.json', sheet);
   const { deps } = makeDeps(useDir(t));
-  const out = await triage.runCli(['options', '--sheet', file, '--stack', VIDEO, '--need', `${T2V},${I2V}`, '--json'], deps);
+  const args = ['options', '--sheet', file, '--stack', VIDEO, '--need', `${T2V},${I2V}`, '--json'];
+  const coded = await triage.runCli(args, deps);
+  assert.equal(coded.code, 0, coded.err);
+  assert.equal(JSON.parse(coded.out).options.find(o => o.recommended).letter, 'C');
+  const out = await triage.runCli([...args, '--realism', 'yes'], deps);
   assert.equal(out.code, 0, out.err);
   assert.deepEqual(shape(JSON.parse(out.out)), LETTERS('A*[text-to-video:q8_0@cuda:fits-offload image-to-video:q8_0@cuda:fits-offload]'));
 });

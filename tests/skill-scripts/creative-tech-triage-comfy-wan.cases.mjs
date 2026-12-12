@@ -277,13 +277,15 @@ test('J. video-with-audio (LTX) and fetch-stack dry-run work for Wan 2.2 TI2V-5B
   assert.match(page, /Floor: ComfyUI version 0\.3\.45 or newer/);
 });
 
-test('L. the ComfyUI route is the marked one on 8 and 12 GiB (maintainer ruling): option A is recommended although the entry is untested', () => {
+test('L. the ComfyUI route is marked for footage on 8 and 12 GiB (maintainer ruling): option A is recommended although the entry is untested', () => {
   const stack = readJson(video);
   const cases = [['nvidia-8', null], ['nvidia-8', found], ['nvidia-12', found]];
   for (const [name, comfyui] of cases) {
     const sheet = readJson(sheetPath(name));
     if (comfyui) sheet.comfyui = comfyui;
-    const result = buildOptions({ sheet, stack, needs });
+    const coded = buildOptions({ sheet, stack, needs });
+    assert.equal(coded.options.find(o => o.recommended).letter, 'D');
+    const result = buildOptions({ sheet, stack, needs, realism: 'yes' });
     const a = result.options.find(o => o.letter === 'A');
     assert.ok(a.picks.every(p => p.entry === comfyId), `${name} ${comfyui ? 'found' : 'absent'}: the ComfyUI entry is the default way`);
     assert.equal(a.recommended, true, `${name} ${comfyui ? 'found' : 'absent'}: option A carries the mark`);
@@ -305,7 +307,7 @@ test('L2. the untested mark rule stays for other entries: markedWhileUntested ne
   const noMark = structuredClone(stack);
   delete findComfy(noMark).markedWhileUntested;
   const sheet = readJson(sheetPath('nvidia-8'));
-  assert.equal(buildOptions({ sheet, stack: noMark, needs }).options[0].recommended, false, 'without the field the old untested rule withholds the mark');
+  assert.equal(buildOptions({ sheet, stack: noMark, needs, realism: 'yes' }).options[0].recommended, false, 'an untested pick needing installation qualifies for neither the full-fit nor the available-A mark');
 });
 
 test('M. a pick note shared by both needs is printed once', () => {
