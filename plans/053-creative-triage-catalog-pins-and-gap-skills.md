@@ -2133,3 +2133,88 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - the existing stable-diffusion.cpp entry and its pins keep the repository name `Comfy-Org/Z-Image-Turbo`, which is current; the templates' links use the old `z_image_turbo`, which redirects;
     - the pilot on the 16 GB machine needs the maintainer's own go-ahead.
   - **Unverified:** no run; the encoder and VAE precisions; whether ComfyUI 0.48.x loads the int8_convrot file.
+- **2026-12-12. Code creation first on the triage card (Team PILOT).** Base: `dev` at `e8d92b6f` (#369 merged). Code, stack, reference and test slice; nothing was downloaded, installed or run beyond tests. The maintainer decided it over three rounds of questions in the orchestrator's session, starting from: "we already have 3djs option as a separated skill for the 3d creative agent. Our first tech suggestion should be code creation always with supported skills for the specialist agent." The last answer, "Yes, build it", approved the rule below.
+  - **The rule.** It applies to sound, image, video and 3D. The letters A to D stay; only the recommended mark moves. The mark goes, in this order:
+    1. to external Skills (C) when they cover every need;
+    2. else to native coding (D) when it covers every need, also when option A would fit well;
+    3. else to option A when it is a full good fit (unchanged), else to connected services (B) that cover every need;
+    4. else to the existing fallback: B when connected services cover what A leaves, else an available A, else D; a D mark becomes B when B covers every need after its connect step.
+  - **The realism exception.** When a photo, live-action footage, a realistic 3D model or finished music is asked, C and D do not count as covering, so steps 1 and 2 are skipped.
+    - For image, video and sound the specialist passes `triage.mjs options --realism yes|no`; unsaid counts as no, and another value is a usage error.
+    - 3D keeps its `3d-realistic` need, and `--realism` is refused there.
+    - With `--realism yes` the notes gain one line saying that a realistic result was asked; nothing is added when it is no or unsaid, or in 3D.
+    - The answer is not recorded in the project record, and no other script reads it.
+    - The image-creation Skill, which calls the triage for photographs, always passes `--realism yes`.
+  - **What changed:**
+    - `triage.mjs`:
+      - the mark block of `buildOptionsForStack` is the order above;
+      - `buildOptions` and the CLI take `realism`;
+      - the HELP text names `--realism`;
+      - the constant `UNTESTED_A_TAKES_FALLBACK_MARK` holds the untested-fallback decision in one place.
+    - `lib.mjs`: `validateStack` refuses a stack that still sets `codingFirst` ("codingFirst is gone: the coding-first order applies to every stack").
+    - `stacks/3d.json`:
+      - `codingFirst` is removed;
+      - `3d.d.threejs` no longer lists `3d-realistic`;
+      - the stack note that named the flag is reworded;
+      - the page `stacks/3d.md` is regenerated.
+    - Texts:
+      - `asking.md`: the mark list, a realism paragraph, line 43, and the sound example, regenerated, where the mark moves from A to C. The example's ElevenLabs cost line was stale on dev and now reads as the script prints it.
+      - `method.md`: the triage step.
+      - `3d.md`: the `3d-realistic` row reads "A only", the mixed-brief bullet changes, and there is the TripoSR sentence.
+      - `video.md`: lines 26, 139, 169 and 170.
+      - `image-creation/references/local-rung.md`: `--realism yes`.
+      - The triage's `SKILL.md` and `fit-rules.md` are unchanged.
+  - **The orchestrator's rulings on the design note:**
+    - **Q1, a 3D mixed brief with realism:** one fallback for all four areas. The partial A takes the mark, and its card says D makes the rest. This replaces the "partial D before partial A" row settled on 2026-11-30.
+    - **Q2, realistic 3D alone with an untested pick:** option A takes the mark, with its untested note shown. This reverses the earlier position (TripoSR not recommended while untested, python-tier case "TripoSR torchmcubes heads-up …"). The maintainer decided it on 2026-12-12 ("TripoSR, with note"). The reason: Three.js no longer lists realistic 3D, and 3D has no connected service, so nothing else can do the request. From 3d.json it concerns TripoSR only, since TRELLIS.2 is tested and both TripoSG ways carry `markedWhileUntested`. Setting the constant to false gives that mark to D.
+    - **Q3:** with footage asked on a computer where A is too slow, B takes the mark with its connect step.
+    - **The ruling of 2026-12-04 on video.md line 26** ("Option A still carries the mark here") is kept word for word. The new rule narrows it to the footage case: without `--realism yes`, native coding covers both video needs and takes the mark.
+  - **Cases.** Under the new rule 47 cases and the 3D page test failed with realism unsaid; each was changed, none dropped:
+    - **Per-sheet tables and mark-only cases** (base 8, i.e. 6 tables plus the ask-user label and the text output; sound 6; video 15): only the expected mark changed.
+    - **Rule cases** (base 5, sound 1, video 2, image 1, comfy-wan 1, plus its L2 case, which kept its point by moving under realism): they keep their old assertion under `--realism yes` and gain one assertion without it.
+    - **Two cases now assert something new:**
+      - Base "option B is recommended only for a need no A entry covers …" asserted D while B is unconnected. Under realism, D does not count and the after-connect line gives B, so that assertion now reads B and the title says so; without realism it still asserts D.
+      - Makers "without the flag nothing changes" had nothing left to test once the flag was gone. Its five assertions moved: two into the first makers case (C, then D over a full good A); its partial-A row into the realism cases, where it now gives D without realism and B with a connection under realism.
+    - **Makers "neither covers all, no C and D covers no need"** keeps testing "B for what A leaves". For that, its fixture's ElevenLabs entry covers only sfx, since a B that covers every need now takes step 3.
+    - **The 3D D34 cases:**
+      - cases 2 and 4 mark A, and their D card says what it covers;
+      - case 5 without the connection marks A;
+      - case 1 adds `3d-realistic` to D to show that realism still marks A.
+    - **python-tier:** case 107 (TripoSR) is the one case that names `UNTESTED_A_TAKES_FALLBACK_MARK`. The TripoSG case's withheld half now asserts the fallback mark.
+    - **New:**
+      - makers +5: C and D over a full good A; realism with A and B; the D-to-B line under realism; `codingFirst` refused; realism no equal to unsaid, with the one note, on image, video and sound; `--realism` refused on 3D and for a bad value;
+      - video +1: a CPU-only laptop with footage asked marks B even with the catalog installed.
+  - **Proof:**
+    - **The method:**
+      - Cards before (`git archive e8d92b6f registry`) and after (this branch), built in-process with `--json`.
+      - All 12 sheets, each as-is and as Windows and Linux where the sheet names an OS.
+      - Every need alone, every pair, and all needs together.
+      - Personal and company × region yes and no × realism unsaid, no and yes (3D: the need only).
+      - The shipped catalog and none × nothing connected and every B server connected.
+      - 57,312 runs, 0 errors either side.
+    - **Moved marks:**
+      - 3D: 360 of 2,016 (all D to A: briefs with a realistic model).
+      - Image: 456 of 1,728 with realism unsaid (A to C 184, A to D 208, B to D 40, A to B 24); with realism yes, 180 of 1,728 against the old card.
+      - Sound: 1,404 of 12,672 unsaid (A to C 648, A to D 648, B to D 108); 324 of 12,672 with realism yes.
+      - Video: 1,040 of 4,032 unsaid (A to C 360, A to D 432, B to D 216, A to B 32); 788 of 4,032 with realism yes.
+      - Realism no equals unsaid on every card.
+    - **Nothing else changed.** Outside the mark there are 0 other card differences, except the 3D D card's coverage line. That line changed on 1,152 of 2,016 cards, exactly those that ask for `3d-realistic`; its time estimate shrinks with the covered needs.
+    - **The note** is on every realism-yes card once, on no other card, and the other notes are unchanged.
+  - **Who built what:**
+    - The design note and the throwaway count: Team PILOT.
+    - The build: Codex (GPT-6.2 Astra, high effort, WSL), in one run.
+    - The lead's own edits: the mark list in asking.md reworded, the constant's comment and the TripoSR sentence in 3d.md given the maintainer's decision.
+  - **Checks:**
+    - all 22 creative-tech-triage case files pass (1,384);
+    - `page --check` is current for all four stacks;
+    - vitest on the 29 files that read the four stacks, the triage, image-creation and the other changed texts, with skill-layout and docs-links: 963 pass, 1 skipped;
+    - typecheck clean; `diff --check` clean.
+  - **Review:**
+    - A read-only pass on Antigravity (Gemini Orchestrator, high), a host that built none of this, read commit `9d898ef1`. It found six problems, all fixed in the next commit:
+      - video.md line 26 said native coding takes the mark without footage; with the catalog it is external Skills (C), and D only where the catalog is not installed;
+      - video.md lines 139 and 170 said "mark A where it fits" for footage on a Mac; A fits only slowly there, so a connected service comes first, then A;
+      - asking.md said the note shows whenever realism is asked; it shows only with `--realism yes`, never in 3D;
+      - 3d.md, the 3d.json note and the 3D page said a mixed brief marks A; that holds where A fits, else native coding is marked;
+      - the sound case "a connected ElevenLabs makes option B available without a step" and the comfy-h3 cases S3, B1, U7 and P1 no longer compared option A's mark, because C or D now comes first. The comfy-h3 cases did not fail, so the first count missed them. They now run with footage asked (`buildFor` defaults to `realism: 'yes'`, and the CLI check passes `--realism yes`), and S3 gains the no-realism mark (D without the catalog). The sound case keeps its assertion under `--realism yes` and gains C without it.
+    - The lead's own search for the same gap found one more: the fastmetal case "2. unheld copy on apple-silicon-16" keeps its assertions and gains one: with footage asked, the untested FastMetal A takes the fallback mark, by `UNTESTED_A_TAKES_FALLBACK_MARK`. That entry is held in the shipped stack, so no shipped card shows it.
+    - The reviewer could run no commands; its findings were checked by hand against the code, and the regenerated sound example in asking.md matches the script's output line for line.

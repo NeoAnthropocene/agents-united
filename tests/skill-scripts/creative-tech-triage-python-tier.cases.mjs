@@ -1292,7 +1292,7 @@ test('buildOptions applies TripoSG commercial and region restrictions and offers
   assert.equal(offered.picks[0].device, 'cuda');
 });
 
-test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft; the option names both pins changed by us and is not recommended', () => {
+test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft; the option names both pins changed by us and takes the fallback mark for realistic 3D alone', () => {
   const stack = readJson(catalogue);
   stack.entries = stack.entries.filter(e => e.option !== 'A' || e.id === '3d.a.triposr');
   const triposr = stack.entries[0];
@@ -1307,7 +1307,7 @@ test('TripoSR torchmcubes heads-up states MPL-2.0 file-level copyleft; the optio
   assert.equal(res.picks[0].entry, '3d.a.triposr');
   assert.ok(res.notes.includes(triposr.fitNote), JSON.stringify(res.notes));
   assert.match(triposr.fitNote, /omegaconf 2\.3\.0 to 2\.4\.0/);
-  assert.equal(res.recommended, false);
+  assert.equal(res.recommended, true); // UNTESTED_A_TAKES_FALLBACK_MARK
 });
 
 const ALL_GENERATORS = ['Visual Studio 15 2017', 'Visual Studio 16 2019', 'Visual Studio 17 2022', 'Visual Studio 18 2026'];
@@ -5671,13 +5671,12 @@ test('TripoSG without a compile step card: the fit note is shown, the entry is t
   const text = renderOptions(result);
   assert.ok(text.includes(`   * ${nc.fitNote}`), 'the printed card carries the fit note');
   assert.match(text, /^A\. Open models on this computer \[recommended\]$/m, 'option A keeps its recommended mark');
-  // without markedWhileUntested, untested: true withholds option A's recommended mark (triage.mjs mark rule)
   const withoutMark = structuredClone(stack);
   delete withoutMark.entries.find(e => e.id === '3d.a.triposg-nocompile').markedWhileUntested;
-  const withheld = buildOptions({ sheet, stack: withoutMark, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
-  assert.equal(withheld.options[0].available, true);
-  assert.equal(withheld.options[0].recommended, false, 'untested without markedWhileUntested withholds option A mark');
-  assert.ok(withheld.options[0].notes.includes(nc.fitNote), 'the fit note still shows without the mark');
+  const fallback = buildOptions({ sheet, stack: withoutMark, needs: ['3d-realistic'], use: 'personal', regionEuUkKr: 'no' });
+  assert.equal(fallback.options[0].available, true);
+  assert.equal(fallback.options[0].recommended, true, 'without markedWhileUntested, available A still takes the fallback mark');
+  assert.ok(fallback.options[0].notes.includes(nc.fitNote), 'the fit note still shows with the fallback mark');
 });
 
 test('TripoSG without a compile step setup digest is unchanged by the pilot slice: the pilots, untested, markedWhileUntested and fitNote fields are not in it', () => {

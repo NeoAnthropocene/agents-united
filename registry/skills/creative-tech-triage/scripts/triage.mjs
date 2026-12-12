@@ -4,7 +4,7 @@
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
- *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
+ *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
  * that catalog (default: the sibling folder ../../external-skill-catalog), never copied into the stack.
@@ -39,6 +39,10 @@ export const NEED_NAMES = {
 };
 /** The words of the question for each modality ("How should the images for this project be made?"). */
 const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips' };
+// The maintainer's decision of 2026-12-12 ("TripoSR, with note"): an available untested A takes the fallback mark when nothing else
+// can do the request (TripoSR for realistic 3D alone), with its fit note shown. Set false to give that fallback mark to D.
+const UNTESTED_A_TAKES_FALLBACK_MARK = true;
+const REALISM_3D_ERROR = '--realism is not used for 3D: ask for the 3d-realistic need instead';
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** What option B sends out, per modality, with its verb. */
 const SENT_WORDS = {
@@ -511,7 +515,7 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, connected, balances, today, overlaid, catalog, recordedEncoderBytes }) {
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes }) {
   const baseMachine = deriveMachine(sheet);
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
@@ -665,28 +669,30 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   if (askUs) notes.push('a model that is not offered in the USA is held out until the USA question is answered');
   if (!a.card.available && !a.card.needsStep) notes.push(a.card.description);
 
+  const realistic = stack.modality === '3d' ? needs.includes('3d-realistic') : realism === 'yes';
+  if (realism === 'yes') notes.push('a realistic result was asked, so external Skills and native coding are not counted for the recommended mark');
+
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
-  // An untested entry withholds the mark unless the stack says it is marked anyway (markedWhileUntested); its fit note still shows.
+  // An untested pick needs markedWhileUntested to qualify as a full good fit.
   const aUntested = picked.picks.some(p => fullEntriesById.get(p.entry)?.untested === true && fullEntriesById.get(p.entry)?.markedWhileUntested !== true);
   const aGood = allFits && !aUntested && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   const dCoversAll = needs.every(n => d.tasks.includes(n));
-  const existingOrder = () => (bCovers ? 'B' : a.card.available ? 'A' : 'D');
-  let recommended = 'D';
-  if (aGood) recommended = 'A';
-  else if (stack.codingFirst === true) {
-    // Coding first (a stack-level flag) orders D against A only; an option that covers every need beats one that does not. A is
-    // marked only as a full good fit; otherwise C, then D, then connected B when it covers every need; then a partial D (its card
-    // says what it leaves out); then the existing order (B for what A leaves, then a partial A).
-    const bConnectedAll = b && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
-    recommended = c && c.coversAll ? 'C' : dCoversAll ? 'D' : bConnectedAll ? 'B'
-      : needs.some(n => d.tasks.includes(n)) ? 'D' : existingOrder();
-  } else if (c && c.coversAll) recommended = 'C';
-  else recommended = existingOrder();
-  // D is never the mark for a need it cannot do while option B, after its connect step, covers every need.
-  if (recommended === 'D' && !dCoversAll && stack.codingFirst !== true && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
+  const cCounts = c && c.coversAll && !realistic;
+  const dCounts = dCoversAll && !realistic;
+
+  // Full coding coverage leads, then a good local fit, then connected services. Fall back to what covers the remaining needs.
+  let recommended;
+  if (cCounts) recommended = 'C';
+  else if (dCounts) recommended = 'D';
+  else if (aGood) recommended = 'A';
+  else if (b && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n)))) recommended = 'B';
+  else if (bCovers) recommended = 'B';
+  else if (a.card.available && (!aUntested || UNTESTED_A_TAKES_FALLBACK_MARK)) recommended = 'A';
+  else recommended = 'D';
+  if (recommended === 'D' && !dCounts && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
   for (const o of options) o.recommended = o.letter === recommended;
 
   const selectable = options.filter(o => o.available || o.needsStep);
@@ -714,10 +720,12 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, connected, balances, today, overlaid, catalog, recordedEncoderBytes };
+  if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
+  if (![undefined, 'yes', 'no'].includes(realism)) throw new Error(`realism must be yes or no, not ${JSON.stringify(realism)}`);
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1141,7 +1149,7 @@ async function loadRecordedEncoderBytes(deps, cwd, projectInput, stack) {
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
-                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--connected elevenlabs,...]
+                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
@@ -1149,7 +1157,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install] [--project <dir>]
   node triage.mjs help
 
-Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown.
+Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown, --realism no (3D uses the 3d-realistic need).
 Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
 `;
 
@@ -1188,7 +1196,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
+    realism: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -1223,6 +1231,9 @@ export async function runCli(argv, deps) {
   }
   const stack = loadStack(deps, path.resolve(cwd, opts.stack));
   if (stack.error) return fail(stack.error);
+  const { realism } = opts;
+  if (realism !== undefined && stack.stack.modality === '3d') return usage(REALISM_3D_ERROR);
+  if (realism !== undefined && !YES_NO.includes(realism)) return usage('--realism must be yes or no');
   const recorded = opts.project === undefined ? { bytes: null }
     : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
   if (recorded.error) return refuse(recorded.error);
@@ -1242,7 +1253,7 @@ export async function runCli(argv, deps) {
   if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
-    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs,
+    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism,
     connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });

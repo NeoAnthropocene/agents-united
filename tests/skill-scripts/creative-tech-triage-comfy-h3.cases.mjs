@@ -148,11 +148,12 @@ const TOTAL_BYTES = 20970379616 + 15687142551 + 2811065184 + 605254808 + 1956193
 const T2V = ['text-to-video'];
 const ALT = 'Another model for video: MiniMax H3, one pilot on a 16 GB card';
 const withoutH3 = stack => ({ ...stack, entries: stack.entries.filter(e => e.id !== shippedId) });
-const buildFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', needs = T2V, stack = readJson(video), comfyui = { status: 'found', via: 'folder', version: '0.47.0' } } = {}) => {
+const buildFor = (sheetName, { memoryGiB = 64, region = 'no', us = 'no', use = 'company', needs = T2V, stack = readJson(video), comfyui = { status: 'found', via: 'folder', version: '0.47.0' }, realism = 'yes' } = {}) => {
   const sheet = readJson(sheetPath(sheetName));
   sheet.memoryGiB = memoryGiB;
   sheet.comfyui = comfyui;
-  const result = buildOptions({ sheet, stack, needs, use, regionEuUkKr: region, regionUs: us });
+  // Footage is asked by default, so option A's mark is what these cases compare (code creation first marks C or D otherwise).
+  const result = buildOptions({ sheet, stack, needs, use, regionEuUkKr: region, regionUs: us, realism });
   const card = result.options[0];
   return { result, card, alt: (card.alternatives ?? []).find(a => a.label === ALT) };
 };
@@ -224,16 +225,18 @@ test('S3. D33: with ComfyUI found and region answers no, the default pick and th
   }
   assert.equal(buildFor('nvidia-24').card.picks[0].entry, 'video.a.wan22-t2v-a14b');
   assert.equal(buildFor('nvidia-16').card.picks[0].entry, 'video.a.wan22-ti2v-5b.comfy');
+  assert.equal(buildFor('nvidia-24').result.options.find(o => o.recommended).letter, 'A', 'footage asked: option A carries the mark');
+  assert.equal(buildFor('nvidia-24', { realism: 'no' }).result.options.find(o => o.recommended).letter, 'D', 'footage not asked, no catalog: native coding');
   // The same through the command line with the catalog: the recommended letter is the one without H3.
   const cwd = useDir(t);
   const sheet = readJson(sheetPath('nvidia-24'));
   sheet.memoryGiB = 64;
   sheet.comfyui = found;
   const file = writeJson(cwd, 'n24.json', sheet);
-  const out = await runCli(['options', '--sheet', file, '--stack', video, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--json'], makeDeps(cwd).deps);
+  const out = await runCli(['options', '--sheet', file, '--stack', video, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--realism', 'yes', '--json'], makeDeps(cwd).deps);
   assert.equal(out.code, 0, out.err);
   const noH3 = writeJson(cwd, 'noh3.json', withoutH3(readJson(video)));
-  const base = await runCli(['options', '--sheet', file, '--stack', noH3, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--json'], makeDeps(cwd).deps);
+  const base = await runCli(['options', '--sheet', file, '--stack', noH3, '--need', 'text-to-video', '--region-eu-uk-kr', 'no', '--region-us', 'no', '--realism', 'yes', '--json'], makeDeps(cwd).deps);
   const letters = o => JSON.parse(o.out).options.find(x => x.recommended).letter;
   assert.equal(letters(out), letters(base));
 });
