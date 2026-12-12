@@ -940,6 +940,123 @@
       }
     },
     {
+      "id": "image.a.qwen-image-21.comfy",
+      "option": "A",
+      "label": "Qwen-Image 2.1 in ComfyUI (text to image and editing, non-commercial licence)",
+      "tasks": [
+        "image",
+        "image-edit"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "comfyui",
+      "route": "qwen-image-21-comfy",
+      "alternative": "Non-commercial alternative in ComfyUI: Qwen-Image 2.1",
+      "fit": "comfy-stage",
+      "maker": "Qwen/Qwen-Image-2.1",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "sameModelAs": "image.a.qwen-image-21",
+      "installWhen": "never",
+      "bestAt": "Dense typography at native 2K, and instruction edits that keep untouched parts",
+      "promptGuide": "generative-media-prompting/references/models/qwen-image-21.md",
+      "minComfyui": ">=0.48.0",
+      "minComfyuiReason": "first supported by ComfyUI PR #16400 (merge 6bfaacc67c2103481e5f0c84d75257cd0581d86a, first tag v0.37.0); the lane's 0.48 core is the floor until a pilot shows a lower release loads these files",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/image_qwen_image_2_1_t2i.json",
+          "templates/image_qwen_image_2_1_image_edit.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/image_qwen_image_2_1_t2i.json": "faf66469c074a04174fd965a9ece6fef26a7a8c1b25a1d8cd1004fec6f42dcdc",
+          "templates/image_qwen_image_2_1_image_edit.json": "4cd4f972f6d4d6b0c2cf618f1edc4e5701643aeedf020113ed155c9401020470"
+        },
+        "licence": "MIT",
+        "source": "https://docs.comfy.org/tutorials/image/qwen/qwen-image-2-1",
+        "readOn": "2026-12-12",
+        "configuration": "Both templates load diffusion_models/qwen_image_2.1_int8_convrot.safetensors, text_encoders/qwen3vl_8b_int8_convrot.safetensors (CLIPLoader type qwen_image), and vae/qwen_image_2.1_vae_bf16.safetensors directly; no file named by either template falls outside the lane's precision order (int8_convrot, nvfp4, fp16, bf16). Both default to 25 steps (notes mention 40 to 50 for the official pipeline), euler sampler, simple scheduler, CFG 1 (negative prompt unused at CFG 1), QwenImage21Cache, TextEncodeQwenImage21, and core nodes plus one subgraph and MarkdownNote only. Text to image defaults to 1024 x 1024 (1:1 at 1 MP; supports native 2K at 4 MP / 2048 x 2048). Image edit takes up to 10 reference images (image_1 is the edit target, referred to as <image1>, <image2>, ...), defaults to resolution 0 (keep image_1 aspect at multiples of 32; up to 2048) and custom_size off (1024 x 1024 when enabled). Prompt enhancement (TextGenerateV2 with optional PE-T2I / PE-I2I int8_convrot models) is off by default in both templates (refine_prompt false, thinking off)."
+      },
+      "packages": [
+        {
+          "id": "qwen_image_21_int8_convrot",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+              "bytes": 7256783064,
+              "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+              "bytes": 9350798360,
+              "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+              "gated": false,
+              "slot": "text_encoder",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/Qwen-Image-2.1",
+              "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+              "path": "vae/qwen_image_2.1_vae_bf16.safetensors",
+              "bytes": 675509688,
+              "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+              "gated": false,
+              "slot": "vae",
+              "precision": "bf16"
+            }
+          ]
+        }
+      ],
+      "extras": [
+        {
+          "label": "Qwen-Image 2.1 PE-T2I prompt rewriter",
+          "repo": "Comfy-Org/Qwen-Image-2.1",
+          "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+          "note": "optional text-to-image prompt enhancer for TextGenerateV2, off by default, about 9.5 GB under the same Qwen Research License Agreement; SHA-256 9182abae56fe05459840a86d22abd21f972061c92fce032630af680c8c5178d3"
+        },
+        {
+          "label": "Qwen-Image 2.1 PE-I2I prompt rewriter",
+          "repo": "Comfy-Org/Qwen-Image-2.1",
+          "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+          "note": "optional prompt enhancer for image edits with TextGenerateV2, off by default, about 9.5 GB under the same Qwen Research License Agreement; SHA-256 32707d01b427e488af252b95c551989aad59f9fec611a694f5db6bde7f0f1f6c"
+        }
+      ],
+      "licence": {
+        "name": "Qwen Research License Agreement",
+        "spdx": null,
+        "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/d26bb61231c349cf6b7896fa83353113880e1ba3/LICENSE",
+        "commercial": "no",
+        "condition": "Release date September 20, 2026, read first-hand on 2026-12-04. Section 1(i) defines \"Non-Commercial\" as \"for research or evaluation purposes only\"; section 2a grants use \"FOR NON-COMMERCIAL PURPOSES ONLY\"; section 2b asks for a separate licence from the maker for any commercial use. No region is excluded; section 4a asks for compliance with export controls. The Hub card of the Comfy-Org repackage names the same licence (qwen-research).",
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": [],
+        "offerForCompany": true
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "sizes and SHA-256 from the Hub listing of Comfy-Org/Qwen-Image-2.1 at aacf31a6..., read by the lead (Team SCOUT) on 2026-12-12 (worker used the saved copy); templates read by the lead on 2026-12-12 at Comfy-Org/workflow_templates 9c8a4c61...; not downloaded, not verified against the bytes",
+        "source": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/tree/aacf31a6d48e707f352ecba714cee0680da3479b",
+        "readOn": "2026-12-12"
+      }
+    },
+    {
       "id": "image.b.image-gen",
       "option": "B",
       "label": "The image-gen server (Gemini, OpenAI or Seedream)",
