@@ -26,11 +26,11 @@ Input: the model (a card under `references/models/`, or the stack entry's `promp
 ## Step-by-Step Runbook
 
 1. **Card.** Find the model's card in [the model index](references/models/index.md) and open it. No card yet: say so, follow [references/principles.md](references/principles.md) and take no number from memory.
-2. **Mode.** Pick the mode file in `references/modes/` and follow its phrasing rule.
+2. **Mode.** Pick the mode file from [the mode index](references/modes/index.md) and follow its phrasing rule.
 3. **Size and frames.** Take the bucket, multiple, frame rule and fps from the card and [references/sizes.md](references/sizes.md); map the placement to the nearest bucket and crop.
 4. **Expand.** For natural-language models always expand the prompt with the maker's rules in [references/expand-prompt.md](references/expand-prompt.md), using [references/vocabulary.md](references/vocabulary.md); "use my prompt as written" is always possible. English by default; a Chinese prompt is only a retry on a model whose maker recommends it, with the English translation shown.
 5. **Show.** Show the expanded prompt before every video run and before image batches of more than four; a single image goes ahead.
-6. **Assemble and check.** A card whose `Runtime:` is ComfyUI only has no flags or checker: keep the pinned template's sampler, scheduler, steps and guidance, put the prompt and size into its nodes, and record the template path, revision and each changed widget value. Otherwise build the flags from [references/sdcpp-flags.md](references/sdcpp-flags.md), then run `node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model <card id> [--mode <mode>] -- <flags>`. A block stops the run until it is fixed; a warning is shown to the user.
+6. **Assemble and check.** A card whose `Runtime:` is ComfyUI only has no flags or checker: load the template from its pinned link (the stack entry's `workflow`) and check its SHA-256 against `workflow.sha256`; a mismatch stops the run. A copy from ComfyUI's own template list may be newer and is used only if its SHA-256 matches. Keep the pinned template's sampler, scheduler, steps and guidance, put the prompt and size into its nodes, and record the template path, revision and each changed widget value. Otherwise build the flags from [references/sdcpp-flags.md](references/sdcpp-flags.md), then run `node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model <card id> [--mode <mode>] -- <flags>`. A block stops the run until it is fixed; a warning is shown to the user.
 7. **Record.** Save the original prompt, the expanded prompt and the checked command line or the ComfyUI template record in the project record. Then hand off to the Skill that owns the run, under its go-ahead.
 
 ## Code & Config Exemplars
@@ -42,7 +42,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/check-params.mjs --model z-image-turbo -- -p "<
 Read [examples/worked-example.md](examples/worked-example.md) for one expansion and one blocked command line.
 
 Cards: [Model index](references/models/index.md).
-Modes: `references/modes/t2i.md`, `references/modes/i2i.md`, `references/modes/inpaint-outpaint.md`, `references/modes/edit-single.md`, `references/modes/edit-multi-ref.md`, `references/modes/control.md`, `references/modes/upscale.md`, `references/modes/transparent-rgba.md`, `references/modes/t2v.md`, `references/modes/i2v.md`, `references/modes/first-last-frame.md`, `references/modes/reference-to-video.md`, `references/modes/video-edit-vace.md`, `references/modes/speech-to-video.md`, `references/modes/video-with-audio.md`, `references/modes/multi-shot.md`.
+Modes: [Mode index](references/modes/index.md).
 
 Anti-patterns, with reasons:
 - A negative prompt on a model run at cfg 1 does nothing; describe the wanted state in positive words.
@@ -62,4 +62,5 @@ Anti-patterns, with reasons:
 - [ ] The card and mode file were read; every number used came from them.
 - [ ] The prompt was expanded, or the user asked for it as written; the expanded prompt was shown before any video run or image batch of more than four.
 - [ ] `check-params.mjs` reported no block and its warnings were shown (stable-diffusion.cpp cards).
+- [ ] The ComfyUI template's SHA-256 matched the stack entry's `workflow.sha256` (ComfyUI-only cards).
 - [ ] The original prompt, the expanded prompt and the command line or ComfyUI template record are in the project record.

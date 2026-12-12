@@ -94,7 +94,8 @@ export function makeDeps(cwd, over = {}) {
 }
 
 /** A path that would leak the machine: a drive path, a home folder, or the temporary folder. */
-export const LEAK = /[A-Za-z]:[\\/]|\/home\/|\/Users\/|fakeuser|FAKE-HOST|sentinelname|SENTINELHOST/;
+// A word boundary keeps the `s:/` inside `https:/` from counting as a drive path.
+export const LEAK = /\b[A-Za-z]:[\\/]|\/home\/|\/Users\/|fakeuser|FAKE-HOST|sentinelname|SENTINELHOST/;
 
 /**
  * A fake clock for the wheel downloads. `setTimer` records a timer; `advance(ms)` moves the time forward and fires, in order,

@@ -1081,7 +1081,7 @@ test('CI-FE1: fetch enforces file licences and needsAcceptance with exact refusa
   assert.equal(r1.res.code, 2);
   assert.equal(
     r1.res.err.trim(),
-    `refused: the licence of Fixture staged image has not been accepted in the project record; it forbids ${c('redistribution without attribution')}: show the user the licence first (${c('https://example.invalid/primary')}); ${ON_USER_WORD}`,
+    `refused: the licence of Fixture staged image has not been accepted in the project record; it forbids ${c('redistribution without attribution')}: show the user the licence first (${c('https://example.invalid/primary')}); ${ON_USER_WORD}; also not yet accepted: ${c('Fixture File Licence')} of \`${c(vaePath)}\` (${c('https://example.invalid/file')}), which forbids ${c('commercial service hosting')}`,
   );
   assert.equal(r1.calls.run.length + r1.calls.fetch.length + r1.calls.download.length, 0);
 
@@ -2268,6 +2268,17 @@ test('CI-I6: Ideogram 4.6 dev fetch enforces acceptances, sign-in, large downloa
   assert.equal(noVae.code, 2, noVae.err);
   assert.match(noVae.err, /Apache-2\.0.*vae\/flux2-vae\.safetensors.*has not been accepted/);
 
+  // Follow-up from #374: the route card asks only for the licence that needs acceptance, so one dry run must name every
+  // licence still to record, with its file and link, instead of one per run.
+  const onlyIdeo = await runFetch({ licenceAccepted: [ideoAcc] });
+  assert.equal(onlyIdeo.code, 2, onlyIdeo.err);
+  for (const [licence, file] of [[encoderLicence, 'text_encoders/qwen3vl_8b_int8_convrot.safetensors'], [vaeLicence, 'vae/flux2-vae.safetensors']]) {
+    assert.ok(onlyIdeo.err.includes(licence.name), onlyIdeo.err);
+    assert.ok(onlyIdeo.err.includes(file), onlyIdeo.err);
+    assert.ok(onlyIdeo.err.includes(licence.url), onlyIdeo.err);
+  }
+  assert.doesNotMatch(onlyIdeo.err, /Non-Commercial Model Agreement/);
+
   const noLogin = await runFetch({ licenceAccepted: allAcc, hfLogin: false });
   assert.equal(noLogin.code, 2, noLogin.err);
   assert.match(noLogin.err, /requires a sign-in/);
@@ -2288,6 +2299,35 @@ test('CI-I6: Ideogram 4.6 dev fetch enforces acceptances, sign-in, large downloa
     assert.ok(ready.out.includes(file.path), `missing ${file.path}\n${ready.out}`);
   }
   assert.equal(calls.download.length, 0);
+});
+
+test('ComfyUI install approval requires a fresh sheet finding ComfyUI before fetch', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(fixtureStack());
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+  const runFetch = (comfyui, machineWideApproved) => {
+    const sheetFile = writeJson(cwd, 'sheet.json', { ...sheet, comfyui });
+    writeJson(cwd, 'proj/media/project.json', { triage: { image: {
+      pick: 'A', answeredBy: 'user', machineWideApproved,
+      licenceAccepted: [{ entry: MAIN, licence: entryOf(stack).licence.name, on: '2026-12-12' }],
+    } } });
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', MAIN, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  const absent = { status: 'not found', via: null, version: null };
+  for (const approval of ['ComfyUI', 'ComfyUI Desktop']) {
+    const approved = await runFetch(absent, [approval]);
+    assert.equal(approved.code, 2, approved.out + approved.err);
+    assert.match(approved.err, /Install ComfyUI first \(the approved step\), collect a new System Specs sheet, and run fetch again/);
+  }
+  const unapproved = await runFetch(absent, []);
+  assert.equal(unapproved.code, 2, unapproved.out + unapproved.err);
+  assert.match(unapproved.err, /Ask for the separate machine-wide approval/);
+  const found = await runFetch(FOUND, []);
+  assert.equal(found.code, 0, found.err);
+  assert.ok(found.out.includes(`- ${MAIN}:`), found.out);
+  assert.deepEqual(calls, { run: [], fetch: [], download: [] });
 });
 
 test('CI-I7: shipped Ideogram 4.6 dev staged fit on 16 GB, 12 GB and 8 GB NVIDIA sheets and refusal on Apple silicon', () => {

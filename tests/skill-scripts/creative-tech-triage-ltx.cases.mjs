@@ -542,8 +542,9 @@ test('a held node, licence, sign-in, fit, install and large-download gates all p
   await check(video, null, {}, /--sheet/);
   for (const name of sheets.slice(1)) await check(video, sheetPath(name), {}, /does not fit/);
   await check(video, sheetPath('nvidia-24'), {}, /Install the current ComfyUI release from Comfy-Org\/ComfyUI \(GPL-3\.0\)\. On Windows the Desktop build is that release\./);
-  await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI'] }, null);
-  await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI Desktop'] }, null);
+  const approvedInstall = /Install ComfyUI first \(the approved step\), collect a new System Specs sheet, and run fetch again/;
+  await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI'] }, approvedInstall);
+  await check(video, sheetPath('nvidia-24'), { machineWideApproved: ['ComfyUI Desktop'] }, approvedInstall);
   await check(video, present, {}, null);
   assert.deepEqual(calls, { run: [], fetch: [], download: [] });
 });
