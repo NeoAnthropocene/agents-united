@@ -75,13 +75,14 @@ Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh 
 
 ## The local Comfy MCP (`comfy-mcp`)
 
-Offered only when the System Specs sheet has `comfyui.status` `found`; the body is `references/comfy-local.md`. Needs `uv`, Python 3.10 or newer, an existing ComfyUI workspace (`comfy set-default <path>`, run by the user) and, for execution, a running ComfyUI (`comfy launch`, started by the user). No key, token or account. Not run here: read from Comfy's docs on 2026-11-29.
+Offered only when the System Specs sheet has `comfyui.status` `found`, also once the user picks a ComfyUI route in `creative-tech-triage`; the body is `references/comfy-local.md`, which also holds the Codex, Cline and Antigravity forms. Needs `uv`, Python 3.10 or newer, an existing ComfyUI workspace (`comfy set-default <path>`, run by the user) and, for execution, a running ComfyUI (`comfy launch`, started by the user). No key, token or account. The server was piloted on 2026-12-12 through a plain MCP client, Codex and Cline; Claude Code itself was not run.
 
 | Step | Command | Who runs it |
 |---|---|---|
 | 1 | `uv tool install "comfy-cli==1.26.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
-| 2 | `uv tool install "comfy-mcp==0.11.0"` (a candidate pin until 2026-11-30) | the user, same as step 1 |
-| 3 | `claude mcp add --scope project comfy-mcp -- comfy-mcp` | the lead, after the user's yes and once the user has confirmed `comfy` and `comfy-mcp` are found in their terminal; only when `comfy` is not on PATH: `claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp` |
+| 2 | `uv tool install "comfy-mcp==0.11.0"` | the user, same as step 1 |
+| 3 | `claude mcp add --scope project comfy-mcp --env DO_NOT_TRACK=1 --env COMFY_NO_TELEMETRY=1 -- comfy-mcp` (Comfy's plain form is `claude mcp add --scope project comfy-mcp -- comfy-mcp`) | the lead, after the user's yes and once the user has confirmed `comfy` and `comfy-mcp` are found in their terminal; only when `comfy` is not on PATH: `claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp` |
+| 4 | the seven `permissions.deny` rules of the card (`mcp__comfy-mcp__download_model` and the rest) in the project's `.claude/settings.json` | the lead, merged into the file with the user's own rules kept |
 
 ## The Blender Lab MCP (opt-in)
 

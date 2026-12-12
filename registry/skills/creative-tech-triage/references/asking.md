@@ -27,6 +27,7 @@ The sheet finds ComfyUI only in some places (see the `system-specs` sheet format
 - **No, no answer, or a timeout:** nothing changes; the lookup keeps its "not found" lines, and the ComfyUI install step stays behind its own consent.
 - **The user set `COMFYUI_PATH` themselves:** collect honours it; the Skill never sets `COMFYUI_PATH`.
 - The folder never enters a brief, log, record or the project files.
+- **After a ComfyUI pick:** when the user picks a ComfyUI route and the sheet says `found`, the lead may offer the local Comfy MCP once, by the `mcp-setup` card `references/comfy-local.md` (its install steps per host, seven tools denied). A no changes nothing.
 
 ## The five consequence fields
 
