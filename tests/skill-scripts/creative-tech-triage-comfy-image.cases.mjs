@@ -30,6 +30,8 @@ const INT8 = 'fixture_int8_convrot';
 const BF16 = 'fixture_bf16';
 const Z = 'image.a.z-image-turbo';
 const Z_COMFY = 'image.a.z-image-turbo.comfy';
+const MOSS_COMFY = 'image.a.moss-image.comfy';
+const MOSS_PACKAGE = 'moss_image_sft_int8_convrot';
 const K = 'image.a.flux2-klein-4b';
 const FOUND = { status: 'found', via: 'folder', version: '0.48.0' };
 const c = lib.printable;
@@ -106,7 +108,7 @@ function withoutComfyImage(stack) {
   const copy = structuredClone(stack);
   copy.runtimes = copy.runtimes.filter(r => r.id !== 'comfyui');
   delete copy.routeOrder;
-  copy.entries = copy.entries.filter(e => e.id !== Z_COMFY);
+  copy.entries = copy.entries.filter(e => e.runtime !== 'comfyui');
   return copy;
 }
 
@@ -1507,4 +1509,99 @@ test('CI-S6: an Intel Mac with a found ComfyUI keeps the not-suitable card, name
     return copy;
   };
   assert.deepEqual(bare(withEntry), bare(withoutEntry));
+});
+
+test('CI-M1: shipped MOSS-Image pins the two native templates and one four-file SFT package', () => {
+  const stack = readJson(IMAGE);
+  const entry = entryOf(stack, MOSS_COMFY);
+  assert.ok(entry, 'the MOSS-Image ComfyUI entry is present');
+  const sibling = entryOf(stack, 'image.a.moss-image');
+  assert.equal(entry.sameModelAs, sibling.id);
+  assert.deepEqual(entry.languages, sibling.languages);
+  assert.equal(entry.promptGuide, sibling.promptGuide);
+  assert.deepEqual(entry.tasks, ['image', 'image-edit']);
+  assert.equal(entry.installWhen, 'never');
+  assert.equal(entry.minComfyui, '>=0.48.0');
+  assert.deepEqual(entry.packages.map(p => [p.id, p.precision]), [[MOSS_PACKAGE, 'int8_convrot']]);
+  assert.equal(entry.workflow.revision, '9c8a4c6118b70478780197f17be9685503c6d5c5');
+  assert.deepEqual(entry.workflow.sha256, {
+    'templates/image_moss_image_t2i.json': '1cb6953f12f70e1693133d7a5b74b8a04734bb8d639ea6af9797743abb353dd5',
+    'templates/image_moss_image_edit.json': 'd7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c',
+  });
+  const files = entry.packages[0].files;
+  assert.ok(files.every(f => f.repo === 'Comfy-Org/MOSS-Image' && f.revision === '2929efe3cdd506c0a430bcfca70a9a8d805cc095' && f.gated === false));
+  assert.deepEqual(files.map(f => [f.slot, f.path, f.bytes, f.sha256]), [
+    ['diffusion_model', 'diffusion_models/moss_image_sft_int8_convrot.safetensors', 5413698958, 'b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f'],
+    ['text_encoder', 'text_encoders/qwen3.5_9b_int8_convrot.safetensors', 9748121532, '32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a'],
+    ['vae', 'vae/flux2-vae_small.safetensors', 249521340, 'd8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b'],
+    ['lora', 'loras/moss_image_edit_lora_rank_64_bf16.safetensors', 297382216, '17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf'],
+  ]);
+  assert.equal(files.find(f => f.slot === 'lora').optional, true);
+});
+
+test('CI-M2: NVIDIA 16 GB with ComfyUI offers MOSS-Image for generation, editing and both', () => {
+  const stack = readJson(IMAGE);
+  for (const needs of [['image'], ['image-edit'], ['image', 'image-edit']]) {
+    const result = cardFor(stack, needs);
+    const route = result.options[0].alternatives?.find(r => r.picks.some(p => p.entry === MOSS_COMFY));
+    assert.ok(route, needs.join('+'));
+    assert.deepEqual(route.picks.map(p => [p.need, p.entry, p.package]), needs.map(n => [n, MOSS_COMFY, MOSS_PACKAGE]));
+    const option = result.askRoute.options.find(o => o.label === route.label);
+    assert.ok(option.description.includes('Best at:'));
+    assert.ok(option.description.includes(entryOf(stack, MOSS_COMFY).bestAt));
+  }
+});
+
+test('CI-M3: MOSS-Image uses the encoder stage on 16 GB and exceeds both 12 and 8 GB', () => {
+  const entry = entryOf(readJson(IMAGE), MOSS_COMFY);
+  assert.ok(entry);
+  assert.deepEqual(fitModule().comfyImageStages(entry.packages[0]), {
+    textEncoderBytes: 9748121532, diffusionBytes: 5413698958, vaeBytes: 249521340, largestBytes: 9748121532,
+  });
+  const fit = comfyFit(machineFor('nvidia-16'), entry);
+  assert.equal(fit.verdict, 'fits');
+  assert.equal(lib.round2(fit.needGiB), 12.35);
+  for (const name of ['nvidia-12', 'nvidia-8']) {
+    assert.equal(comfyFit(machineFor(name), entry).reason, 'memory', name);
+  }
+});
+
+test('CI-M4: D7 excludes MOSS-Image on Apple, and a missing ComfyUI leaves NVIDIA cards unchanged', () => {
+  const stack = readJson(IMAGE);
+  assert.ok(entryOf(stack, MOSS_COMFY));
+  const before = { ...stack, entries: stack.entries.filter(e => e.id !== MOSS_COMFY) };
+  for (const name of ['apple-silicon-64', 'nvidia-16']) {
+    const sheet = readJson(sheetPath(name));
+    sheet.comfyui = name === 'nvidia-16' ? { status: 'not found', via: null, version: null } : FOUND;
+    for (const needs of [['image'], ['image-edit']]) {
+      const options = { sheet, needs, use: 'company', today: Date.parse('2026-12-12') };
+      assert.deepEqual(buildOptions({ ...options, stack }), buildOptions({ ...options, stack: before }));
+    }
+  }
+});
+
+test('CI-M5: MOSS-Image edit fetch refuses below the floor and plans all four files at the floor', async t => {
+  const cwd = useDir(t);
+  const stack = withoutListings(readJson(IMAGE));
+  const entry = entryOf(stack, MOSS_COMFY);
+  assert.ok(entry);
+  const stackFile = writeJson(cwd, 'stack.json', stack);
+  writeJson(cwd, 'proj/media/project.json', { triage: { image: {
+    pick: 'A', answeredBy: 'user', route: entry.route, needs: ['image-edit'],
+    licenceAccepted: [{ entry: MOSS_COMFY, licence: entry.licence.name, on: '2026-12-12' }],
+  } } });
+  const sheet = readJson(sheetPath('nvidia-16'));
+  const { deps, calls } = makeDeps(cwd);
+  const dryRun = version => {
+    sheet.comfyui = { ...FOUND, version };
+    const sheetFile = writeJson(cwd, 'sheet.json', sheet);
+    return fetchStack.runCli(['--stack', stackFile, '--project', 'proj', '--entry', MOSS_COMFY, '--sheet', sheetFile, '--dry-run'], deps);
+  };
+  const old = await dryRun('0.47.9');
+  assert.equal(old.code, 2, old.err);
+  assert.match(old.err, /update ComfyUI \(found version 0\.47\.9\)/);
+  assert.equal(calls.download.length, 0);
+  const ready = await dryRun('0.48.0');
+  assert.equal(ready.code, 0, ready.err);
+  for (const file of entry.packages[0].files) assert.ok(ready.out.includes(path.basename(file.path)), file.path);
 });

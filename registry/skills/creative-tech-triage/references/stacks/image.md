@@ -105,6 +105,21 @@ Evidence: verified-listing. Pilots: none (unverified).
 | moss_image_sft_q4_k | q4_k | tokenizer | OpenMOSS-Team/MOSS-Image-SFT | f972bd4b4b9e... | tokenizer/tokenizer.json | 19989325 | 06b9509352d2af50... |
 | moss_image_sft_q4_k | q4_k | vae | Comfy-Org/MOSS-Image | 2929efe3cdd5... | vae/flux2-vae.safetensors | 336211292 | 868fe7b343cc8f3a... |
 
+### MOSS-Image in ComfyUI (text to image and editing) (`image.a.moss-image.comfy`)
+
+Tasks: image, image-edit. Languages: en, zh. Maker: OpenMOSS-Team/MOSS-Image-SFT.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Another model in ComfyUI: MOSS-Image.
+Workflow: In both templates set CLIPLoader (type moss_image) to qwen3.5_9b_int8_convrot.safetensors. The templates name qwen3.5_9b_w4a8_gptq.safetensors, outside the lane's precision order. Text to image uses 25 steps, er_sde, simple scheduler, CFG 2.5 and a 1024 x 1024 default canvas. Editing uses 30 steps, euler, normal scheduler and CFG 4. It scales the input to 1 megapixel at its aspect ratio, in multiples of 16, and loads moss_image_edit_lora_rank_64_bf16.safetensors with LoraLoaderModelOnly at strength 1. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.0 or newer (MOSS-Image support in #17095 (e087d8f6cb7c6cdb11b59dc7c9bf17c79f8d877d) first shipped in v0.42.0 and edit LoRA support in #17296 in v0.43.0. The lane's 0.48 core is the floor until a pilot shows a lower release loads these files). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095), read 2026-12-11. [Licence](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT).
+Evidence: sizes and SHA-256 from the Hub listing of Comfy-Org/MOSS-Image at 2929efe3..., read 2026-12-11 and cross-checked 2026-12-12. Model bytes unverified. Small VAE precision (fp32) inferred from size. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| moss_image_sft_int8_convrot | int8_convrot | diffusion_model | Comfy-Org/MOSS-Image | 2929efe3cdd5... | diffusion_models/moss_image_sft_int8_convrot.safetensors | 5413698958 | b4d1475bc7eeffd7... |
+| moss_image_sft_int8_convrot | int8_convrot | text_encoder | Comfy-Org/MOSS-Image | 2929efe3cdd5... | text_encoders/qwen3.5_9b_int8_convrot.safetensors | 9748121532 | 32e3787472f708fa... |
+| moss_image_sft_int8_convrot | int8_convrot | vae | Comfy-Org/MOSS-Image | 2929efe3cdd5... | vae/flux2-vae_small.safetensors | 249521340 | d8d52ba036475f5f... |
+| moss_image_sft_int8_convrot | int8_convrot | lora | Comfy-Org/MOSS-Image | 2929efe3cdd5... | loras/moss_image_edit_lora_rank_64_bf16.safetensors | 297382216 | 17a48b8c605dcffd... |
+
 ### Qwen-Image 2.1 (text to image, non-commercial licence, untested) (`image.a.qwen-image-21`)
 
 Tasks: image. Languages: any. Makers: Qwen/Qwen-Image-2.1, Qwen/Qwen3-VL-8B-Instruct-GGUF.

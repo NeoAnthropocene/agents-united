@@ -1585,6 +1585,7 @@ export function routeAlternatives(stack, machine, needs, fits) {
   const out = new Map();
   const active = stack.entries.filter(e => e.option === 'A' && e.status !== 'held');
   for (const e of active) {
+    if (e.installWhen === 'never' && !machine?.comfyui) continue;
     if (isText(e.alternative)) out.set(e.id, e.alternative);
   }
   const order = routeOrder(stack, machine);
