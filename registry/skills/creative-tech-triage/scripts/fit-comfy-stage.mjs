@@ -10,7 +10,7 @@ import { workflowPinOk } from './fit-video.mjs';
 
 const PACKAGE_RANK = { int8: 0, int8_convrot: 0, fp16: 1, bf16: 2 };
 const MODEL_PRECISIONS = Object.keys(PACKAGE_RANK);
-const IMAGE_PRECISIONS = [...MODEL_PRECISIONS, 'fp32'];
+const FILE_PRECISIONS = [...MODEL_PRECISIONS, 'fp32'];
 const SUPERLATIVE = /\b(?:best|fastest|highest|most|top|leading|state-of-the-art|unmatched|world-class)\b/i;
 const PINNED_MODEL_CARD = /^https:\/\/huggingface\.co\/(?:[^/?#\s]+\/)+[0-9a-f]{40}(?:\/[^?#\s]*)?(?:[?#]\S*)?$/;
 
@@ -62,7 +62,6 @@ export function validateComfyStage(entry, bad, modality) {
     if (entry.loraRequired !== undefined || w?.loraTemplates !== undefined) problem('LoRA templates are only supported on staged image entries');
   } else validateLoraTemplates(entry, templatePaths, problem);
 
-  const precisions = sound ? MODEL_PRECISIONS : IMAGE_PRECISIONS;
   let previousRank = -1;
   let gated = false;
   for (const pkg of Array.isArray(entry.packages) ? entry.packages : []) {
@@ -119,6 +118,7 @@ export function validateComfyStage(entry, bad, modality) {
           problem(`${path || 'file'}: a gated file must come from entry.maker or entry.makers, never an allowed mirror`);
         }
       }
+      const precisions = sound && f.slot !== 'vae' ? MODEL_PRECISIONS : FILE_PRECISIONS;
       if (!precisions.includes(f.precision)) problem(`${path || 'file'}: precision must be one of ${precisions.join(', ')}`);
       if (f.slot === 'depth_model' && !['fp16', 'bf16'].includes(f.precision)) problem(`${path}: depth_model requires fp16 or bf16`);
       if (!sound && f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);

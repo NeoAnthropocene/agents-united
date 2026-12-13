@@ -2,7 +2,7 @@
 
 Modes: [song](../modes/song.md), [instrumental](../modes/instrumental.md)
 Runtime: ComfyUI >=0.48.2 (lane requirement, ComfyUI-only, no stable-diffusion.cpp entry). Template revision `9c8a4c6118b70478780197f17be9685503c6d5c5`. [S3]
-Stack entry: no stack entry yet
+Stack entry: `sound.a.minimax-music-3.comfy` holds the song template and weights.
 Prompt family: a music caption for the performance and arrangement, with a separate block for lyrics
 
 Under the MiniMax-Music3 Community License, display `MiniMax-Music3` prominently in the interface of a commercial product or service that uses it. Obtain prior written permission from MiniMax if annual revenue from those products and services across you and your affiliates exceeds US$20 million. Before letting third parties generate music, put technical and organizational safeguards in place to prevent prohibited uses and rights violations. Maintain, test and regularly review those safeguards. [S2]

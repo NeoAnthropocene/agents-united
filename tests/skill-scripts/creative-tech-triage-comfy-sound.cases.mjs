@@ -36,7 +36,8 @@ function entry(id, tasks, stages) {
 
 function fixture() {
   const stack = shipped('sound');
-  stack.runtimes.push(shipped('image').runtimes.find(r => r.id === 'comfyui'));
+  stack.entries = stack.entries.filter(e => e.runtime !== 'comfyui');
+  stack.runtimes = [stack.runtimes.find(r => r.id === 'audio-cpp'), shipped('image').runtimes.find(r => r.id === 'comfyui')];
   stack.routeOrder = [
     { runtime: 'comfyui', when: 'comfyui-found' },
     { runtime: 'audio-cpp', alternativeLabels: { music: 'Use audio.cpp' } },
@@ -56,6 +57,65 @@ function fixture() {
 test('sound accepts split, checkpoint with two encoders, and cover packages', () => {
   assert.deepEqual(validateStack(fixture().stack), []);
   assert.match(NEED_NAMES['music-cover'], /your own.*public.domain/i);
+});
+
+test('a sound VAE can use fp32 while the text encoder keeps the sound precision ladder', () => {
+  const { stack, split } = fixture();
+  split.packages[0].files.find(f => f.slot === 'vae').precision = 'fp32';
+  assert.deepEqual(validateStack(stack), []);
+  split.packages[0].files.find(f => f.slot === 'text_encoder').precision = 'fp32';
+  assert.match(validateStack(stack).join('\n'), /text_encoder.*precision/);
+});
+
+const realStack = shipped('sound');
+const installed = { ...found, version: '0.48.2' };
+const minimax = 'sound.a.minimax-music-3.comfy';
+const yue = 'sound.a.yue2-3b.comfy';
+const yueCover = 'sound.a.yue2-3b-cover.comfy';
+function realOptions(needs, use = 'personal', device = 'nvidia-16', state = installed) {
+  return buildOptions({ sheet: sheet(device, state), stack: realStack, needs, use });
+}
+
+test('the shipped sound stack offers MiniMax first for vocals and names its acceptance', () => {
+  assert.deepEqual(validateStack(realStack), []);
+  const result = realOptions(['music-vocals']);
+  const card = result.options[0];
+  assert.equal(card.picks[0].entry, minimax);
+  assert.match(card.description, /show the user the MiniMax-Music3 Community License first/);
+  assert.equal(realOptions(['music-vocals'], 'company').options[0].picks[0].entry, minimax);
+  assert.ok(result.askRoute.options.some(o => o.label.includes('YuE2')));
+  assert.ok(result.askRoute.options.some(o => o.label.includes('audio.cpp')));
+});
+
+test('only YuE2 covers personal recordings and its helper is exclusive to that route', () => {
+  const result = realOptions(['music-cover']);
+  assert.deepEqual(result.options[0].picks.map(p => p.entry), [yueCover]);
+  assert.equal(result.askRoute, undefined);
+  const song = realStack.entries.find(e => e.id === yue);
+  const cover = realStack.entries.find(e => e.id === yueCover);
+  assert.deepEqual(song.tasks, ['music', 'music-vocals']);
+  assert.deepEqual(cover.tasks, ['music-cover']);
+  assert.deepEqual(song.packages[0].files.map(f => f.slot), ['checkpoint']);
+  assert.deepEqual(cover.packages[0].files.map(f => f.slot), ['checkpoint', 'audio_encoder']);
+  assert.deepEqual(cover.packages[0].files[0], song.packages[0].files[0]);
+  for (const scope of ['YuE2-3B', 'SheetSage2']) {
+    assert.ok(result.options[0].description.includes(`show the user the CC-BY-NC-4.0 (${scope}) first`));
+  }
+  const company = realOptions(['music-cover'], 'company');
+  assert.deepEqual(company.options[0].picks, []);
+  assert.match(company.options[0].description, /licence does not allow company use/);
+});
+
+test('without ComfyUI the shipped stack uses audio.cpp, and 8 GB excludes MiniMax', () => {
+  const missing = realOptions(['music', 'music-vocals'], 'personal', 'nvidia-16', absent);
+  assert.deepEqual(missing.options[0].picks.map(p => realStack.entries.find(e => e.id === p.entry).runtime), ['audio-cpp', 'audio-cpp']);
+  assert.equal(missing.askRoute, undefined);
+  assert.deepEqual(realOptions(['music-cover'], 'personal', 'nvidia-16', absent).options[0].picks, []);
+  const small = realOptions(['music-vocals'], 'personal', 'nvidia-8');
+  assert.ok(!small.options[0].picks.some(p => p.entry === minimax));
+  assert.ok(small.askRoute.options.some(o => o.label.includes('YuE2')));
+  const row = fitTable(sheet('nvidia-8', installed), realStack).entries.find(e => e.id === minimax);
+  assert.equal(row.packages[0].verdict, 'no-fit');
 });
 
 test('sound enforces staged pins, slot shapes, precision, and the gated-maker rule', () => {
