@@ -1,6 +1,6 @@
 # Plan 053, Stream SND addendum: a ComfyUI lane for music and sound
 
-**Status: planned, not started (2026-12-12).** Written by Team SCOUT (Claude Opus 5.5) at the maintainer's request: "Plan right now only. Save the plan, I will run it another time with the main Orchestration session." Nothing below is built. Every size, licence and template fact is a read from the dates given; no sound model has run in ComfyUI here.
+**Status (2026-12-12): MiniMax Music 3 and YuE2 3B piloted, with entries and prompt cards.** Team SCOUT (Claude Opus 5.5) wrote the original plan on 2026-12-12, before the pilots. The Log records the implemented slices and the models still on hold.
 
 ## Why
 
@@ -131,6 +131,10 @@ The orchestration session leads and judges. Edits happen in each worker's own wo
 - a gate that does not pass.
 
 D43's hold on sound prompt cards is already lifted for this lane (see "Prompt cards"). It is not asked again.
+
+## Log
+
+- 2026-12-12 — Slices 4b and 4c (entries and cards), following the sound format and modes in PR #383 and the prompt cards in PR #385. The maintainer passed the MiniMax Music 3 and YuE2 3B listens on 2026-12-12. Both now have pinned ComfyUI song routes. YuE2 also has a personal-only cover route with SheetSage2. ACE Music V1 Flash has a prompt card only, pending a ComfyUI release with its nodes. Stable Audio 3 Medium has no entry or card because its gated maker files remain unread.
 
 ## Not in scope
 

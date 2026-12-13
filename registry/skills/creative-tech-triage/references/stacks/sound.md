@@ -1,7 +1,7 @@
 <!-- creative-tech-triage generated: do not edit; run node scripts/triage.mjs page references/stacks/sound.json -->
 # sound stack
 
-Read on 2026-11-30. Every route is unverified until a pilot on a machine class is recorded.
+Read on 2026-12-12. Every route is unverified until a pilot on a machine class is recorded.
 
 ## Runtimes
 
@@ -20,7 +20,54 @@ Tag v0.9.6, commit 04a37f2e80ff..., licence Apache-2.0, about 3 minutes of setup
 | macos | arm64 | metal | audio-v0.9.6-bin-macos-arm64-metal.tar.gz | 40423741 | none |
 | macos | x64 | metal | audio-v0.9.6-bin-macos-x64-metal.tar.gz | 43083262 | none |
 
+### Comfy-Org/ComfyUI (comfyui)
+
+User-managed runtime: current ComfyUI release (no version pin), licence GPL-3.0. Desktop install size and time unverified. [Download page](https://comfy.org/download), read 2026-12-01.
+
 ## Option A: free models on this computer
+
+### MiniMax Music 3 in ComfyUI (`sound.a.minimax-music-3.comfy`)
+
+Tasks: music, music-vocals. Languages: en. Maker: MiniMaxAI/MiniMax-Music3.
+Licence: MiniMax-Music3 Community License (no SPDX id), commercial use conditional, Display MiniMax-Music3 prominently in the interface of a commercial product or service. Obtain prior written permission when combined annual revenue from those products and services across you and your affiliates exceeds US$20 million. Maintain, test and review safeguards before and while providing generation to third parties. Keep the notices with copies and disclose machine generation when sharing publicly, revenue limit USD 20000000.
+Workflow: Use the fp16 DiT, pruned int8_convrot text encoder (CLIPLoader type minimax) and DAV VAE. Enter caption and lyrics separately. The template caps duration at 60 s and uses Euler, simple scheduling, 30 steps and CFG 1.7. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.2 or newer (All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/MiniMax-Music-3/tree/9e364ccd290a401561091fb441ed19cd7de92550), read 2026-12-12. [Licence](https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/1b525ccb685ae809f33027c51c351eeb5833cf72/LICENSE), read 2026-12-12.
+[templates/audio_minimax_music_3.json](https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_minimax_music_3.json), SHA-256 `1a6c00544453c019a4e6184df25197b40988ee31ef18ef370c3417a7fc7562cd`, workflow licence MIT.
+Evidence: Sizes and SHA-256 from the pinned Comfy-Org listing, confirmed on download. The DAV VAE header has 121 F32 tensors. The repack incorrectly tags the files as apache-2.0. The pinned MiniMaxAI maker licence governs all three files. Pilots: nvidia-16gb.
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| minimax_music3_fp16 | fp16 | diffusion_model | Comfy-Org/MiniMax-Music-3 | 9e364ccd290a... | diffusion_models/minimax_music3_dit_fp16.safetensors | 4914197682 | 45494a2b6b69af11... |
+| minimax_music3_fp16 | fp16 | text_encoder | Comfy-Org/MiniMax-Music-3 | 9e364ccd290a... | text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors | 9196611886 | 010b7416d2336a08... |
+| minimax_music3_fp16 | fp16 | vae | Comfy-Org/MiniMax-Music-3 | 9e364ccd290a... | vae/minimax_music3_dav.safetensors | 216696128 | 2a32155b769be014... |
+
+### YuE2 3B in ComfyUI (personal use only) (`sound.a.yue2-3b.comfy`)
+
+Tasks: music, music-vocals. Languages: en, zh. Maker: m-a-p/YuE2-3B.
+Licence: CC-BY-NC-4.0 (CC-BY-NC-4.0), commercial use no, Personal projects only. Credit the maker and identify the source when sharing, credit "m-a-p/YuE2-3B".
+Use YuE2 3B in ComfyUI (personal use only).
+Workflow: Load the YuE2 checkpoint. Enter Style and Lyrics separately. ABC Planning in full mode plans melody and chords before generating the song. The template caps duration at 120 s. The pilot set it to 60 s. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.2 or newer (All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/YuE2/tree/2f76ca75e6ee094169de899cc7fc99d6887e2196), read 2026-12-12. [Licence](https://huggingface.co/m-a-p/YuE2-3B/blob/8f24312f187763b9854adeec87e437e2b03bbff1/LICENSE), read 2026-12-12.
+[templates/audio_yue2_text2music.json](https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_yue2_text2music.json), SHA-256 `4c3f94b35018951705ed4f99702ab73eb9c70ba5022468c00979006e6bef65af`, workflow licence MIT.
+Evidence: Sizes and SHA-256 from the pinned Comfy-Org/YuE2 listing, confirmed on download. The maker licence covers the checkpoint including its VAE. Pilots: nvidia-16gb.
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| yue2_3b_int8_convrot | int8_convrot | checkpoint | Comfy-Org/YuE2 | 2f76ca75e6ee... | checkpoints/yue2_3b_int8_convrot.safetensors | 3960938800 | 96fe199377309001... |
+
+### YuE2 3B cover in ComfyUI (personal use only) (`sound.a.yue2-3b-cover.comfy`)
+
+Tasks: music-cover. Languages: en, zh. Makers: m-a-p/YuE2-3B, m-a-p/SheetSage2.
+Licence: CC-BY-NC-4.0 (CC-BY-NC-4.0), commercial use no, Personal projects only. Credit the maker and identify the source when sharing, credit "m-a-p/YuE2-3B".
+Licence of m-a-p/SheetSage2: CC-BY-NC-4.0 (SheetSage2) (CC-BY-NC-4.0), commercial use no, Personal projects only. Credit the maker and identify the source when sharing, credit "m-a-p/SheetSage2".
+Licence of `audio_encoders/sheetsage2_bf16.safetensors`: CC-BY-NC-4.0 (SheetSage2) (CC-BY-NC-4.0), commercial use no, Personal projects only. Credit the maker and identify the source when sharing, credit "m-a-p/SheetSage2".
+Cover a recording with YuE2 3B in ComfyUI (personal use only).
+Workflow: Load your own or a public-domain recording with LoadAudio. SheetSage2 transcribes the melody to ABC. Review the score and give YuE2 the new style and lyrics in melody mode. The template caps duration at 360 s. The pilot set it to 60 s. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.2 or newer (All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/YuE2/tree/2f76ca75e6ee094169de899cc7fc99d6887e2196), read 2026-12-12. [Licence](https://huggingface.co/m-a-p/YuE2-3B/blob/8f24312f187763b9854adeec87e437e2b03bbff1/LICENSE), read 2026-12-12.
+[templates/audio_yue2_music_cover.json](https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_yue2_music_cover.json), SHA-256 `5f84a4af7a7c2df75e0371c423689508cc800a845e84a2b0deb7596472defe8a`, workflow licence MIT.
+Evidence: Sizes and SHA-256 from the pinned Comfy-Org/YuE2 listing, confirmed on download. Both maker cards specify CC-BY-NC-4.0. The SheetSage2 licence preamble names MERT2 weights. The SheetSage2 maker card identifies the adapter licence at the same revision. Pilots: nvidia-16gb.
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| yue2_3b_int8_convrot_cover | int8_convrot | checkpoint | Comfy-Org/YuE2 | 2f76ca75e6ee... | checkpoints/yue2_3b_int8_convrot.safetensors | 3960938800 | 96fe199377309001... |
+| yue2_3b_int8_convrot_cover | int8_convrot | audio_encoder | Comfy-Org/YuE2 | 2f76ca75e6ee... | audio_encoders/sheetsage2_bf16.safetensors | 1386868122 | 5fd960ce3df281e3... |
 
 ### Stable Audio 3 Small (music) (`sound.a.stable-audio-3-small-music`)
 
@@ -28,10 +75,10 @@ Tasks: music. Languages: en. Maker: stabilityai/stable-audio-3-small-music (gate
 Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| stable_audio_3_small_music_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf | 2358473088 | 560ea1505deadf6c... |
-| stable_audio_3_small_music_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf | 1683576608 | a6d9176e11b85740... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| stable_audio_3_small_music_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf | 2358473088 | 560ea1505deadf6c... |
+| stable_audio_3_small_music_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf | 1683576608 | a6d9176e11b85740... |
 
 ### Stable Audio 3 Small (sound effects) (`sound.a.stable-audio-3-small-sfx`)
 
@@ -39,10 +86,10 @@ Tasks: sfx. Languages: en. Maker: stabilityai/stable-audio-3-small-sfx (gated).
 Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| stable_audio_3_small_sfx_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf | 2358472992 | 0ecda5dbf3b4107e... |
-| stable_audio_3_small_sfx_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf | 1683576512 | bfe435d2c5841868... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| stable_audio_3_small_sfx_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf | 2358472992 | 0ecda5dbf3b4107e... |
+| stable_audio_3_small_sfx_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf | 1683576512 | bfe435d2c5841868... |
 
 ### ACE-Step 1.5 Turbo (music with vocals) (`sound.a.ace-step-1-5-turbo`)
 
@@ -50,9 +97,9 @@ Tasks: music-vocals. Languages: any. Maker: ACE-Music/Ace-Step1.5. Mode: dit-onl
 Licence: MIT (MIT), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| ace_step_turbo_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf | 6185468096 | 1f0015f81c10a118... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| ace_step_turbo_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf | 6185468096 | 1f0015f81c10a118... |
 
 ### Kokoro 82M (speech) (`sound.a.kokoro-82m`)
 
@@ -60,10 +107,10 @@ Tasks: speech. Languages: en, es, fr, hi, it, ja, pt, zh. Maker: hexgrad/Kokoro-
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| kokoro_82m_bf16 | bf16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-bf16.gguf | 211956384 | 0d2c2afac39b0ff0... |
-| kokoro_82m_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf | 189550976 | 9a4ca6176460cdc8... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| kokoro_82m_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-bf16.gguf | 211956384 | 0d2c2afac39b0ff0... |
+| kokoro_82m_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf | 189550976 | 9a4ca6176460cdc8... |
 
 ### Voice Isolator v1 (offline) (`sound.a.voice-isolator`)
 
@@ -71,10 +118,10 @@ Tasks: isolation. Languages: any. Maker: inworld/voice-isolator.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| voice_isolator_safetensors | f32 | inworld/voice-isolator | 9b0285b3fe84... | denoiser.safetensors | 256260128 | 647335a6aeb4dc70... |
-| voice_isolator_safetensors | f32 | inworld/voice-isolator | 9b0285b3fe84... | denoiser_realtime.safetensors | 232780800 | 76598f05523c0669... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| voice_isolator_safetensors | f32 | - | inworld/voice-isolator | 9b0285b3fe84... | denoiser.safetensors | 256260128 | 647335a6aeb4dc70... |
+| voice_isolator_safetensors | f32 | - | inworld/voice-isolator | 9b0285b3fe84... | denoiser_realtime.safetensors | 232780800 | 76598f05523c0669... |
 
 ### Phonon-2 (`sound.a.phonon-2`)
 
@@ -82,10 +129,10 @@ Tasks: transcription. Languages: en. Maker: FermionResearch/Phonon-2.
 Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "Phonon-2 by Fermion Research, derived from NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0); keep the NOTICE file". Fermion's NOTICE file (FermionResearch/Phonon-2 at revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef, read 2026-11-30) says the training audio includes SPGISpeech, "used under Kensho's public terms". The kensho/spgispeech dataset card (read 2026-11-30) says "The Content is provided for academic research purposes and internal use only" and forbids derivative works without Kensho's consent. This is a doubt about the upstream data terms. Nobody here has asked Fermion or Kensho. This is not legal advice.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| phonon_2_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-f16.gguf | 1301737856 | de6e2e26ce1e924f... |
-| phonon_2_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-q8.gguf | 1183640960 | 8245772967def6ed... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| phonon_2_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-f16.gguf | 1301737856 | de6e2e26ce1e924f... |
+| phonon_2_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Phonon-2-GGUF/phonon-2-mixed-q8.gguf | 1183640960 | 8245772967def6ed... |
 
 ### Parakeet-TDT 0.6B v3 (`sound.a.parakeet-tdt-0-6b-v3`)
 
@@ -93,10 +140,10 @@ Tasks: transcription. Languages: bg, cs, da, de, el, en, es, et, fi, fr, hr, hu,
 Licence: Creative Commons Attribution 4.0 International (CC-BY-4.0), commercial use yes, credit "NVIDIA Parakeet-TDT 0.6B v3 (CC-BY-4.0)".
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| parakeet_tdt_0_6b_v3_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf | 1255386336 | 1720770887bbb6ae... |
-| parakeet_tdt_0_6b_v3_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf | 915735760 | 6fa498f10f8cb606... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| parakeet_tdt_0_6b_v3_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf | 1255386336 | 1720770887bbb6ae... |
+| parakeet_tdt_0_6b_v3_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf | 915735760 | 6fa498f10f8cb606... |
 
 ### Qwen3-ASR 1.7B (`sound.a.qwen3-asr-1-7b`)
 
@@ -104,10 +151,10 @@ Tasks: transcription. Languages: zh, en, yue, ar, de, fr, es, pt, id, it, ko, ru
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| qwen3_asr_1_7b_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf | 4087660800 | 59baf62f2454a1b4... |
-| qwen3_asr_1_7b_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf | 2473017600 | 3bc2462eca3a3a8f... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen3_asr_1_7b_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf | 4087660800 | 59baf62f2454a1b4... |
+| qwen3_asr_1_7b_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf | 2473017600 | 3bc2462eca3a3a8f... |
 
 ### Qwen3-ASR 0.6B (`sound.a.qwen3-asr-0-6b`)
 
@@ -115,10 +162,10 @@ Tasks: transcription. Languages: zh, en, yue, ar, de, fr, es, pt, id, it, ko, ru
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
 Evidence: verified-listing. Pilots: none (unverified).
 
-| Package | Precision | Repo | Revision | Path | Bytes | SHA-256 |
-|---|---|---|---|---|---|---|
-| qwen3_asr_0_6b_f16 | f16 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf | 1880649568 | 490fefbe91b33e1a... |
-| qwen3_asr_0_6b_q8_0 | q8_0 | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf | 1151279968 | 5c53bbb9a6b2ade8... |
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen3_asr_0_6b_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf | 1880649568 | 490fefbe91b33e1a... |
+| qwen3_asr_0_6b_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf | 1151279968 | 5c53bbb9a6b2ade8... |
 
 ## Option B: online services
 
@@ -143,4 +190,4 @@ Evidence: verified-listing. Pilots: none (unverified).
 - The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.
 - Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.
 - Commercial status of Stable Audio 3 follows audio.cpp docs/model_licenses.md; the Stability licence text sits behind the Hugging Face gate and was not read.
-- Every route is unverified on every machine class: no pilots yet (O9).
+- The ComfyUI pilots cover a 16 GB NVIDIA card on Windows. The audio.cpp routes remain unverified on every machine class (O9).

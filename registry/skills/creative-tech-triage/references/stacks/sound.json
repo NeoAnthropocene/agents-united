@@ -1,7 +1,7 @@
 {
   "schema": "creative-tech-triage-stack/1",
   "modality": "sound",
-  "readOn": "2026-11-30",
+  "readOn": "2026-12-12",
   "hubVersion": "2.4.0",
   "runtimes": [
     {
@@ -154,9 +154,354 @@
           }
         }
       ]
+    },
+    {
+      "id": "comfyui",
+      "name": "Comfy-Org/ComfyUI",
+      "delivery": "user-managed",
+      "licence": "GPL-3.0",
+      "downloadPage": "https://comfy.org/download",
+      "readOn": "2026-12-01",
+      "builds": [],
+      "pin": "comfyui-core"
+    }
+  ],
+  "routeOrder": [
+    {
+      "runtime": "comfyui",
+      "when": "comfyui-found"
+    },
+    {
+      "runtime": "audio-cpp",
+      "alternativeLabels": {
+        "music": "Use audio.cpp",
+        "music-vocals": "Use audio.cpp"
+      }
     }
   ],
   "entries": [
+    {
+      "id": "sound.a.minimax-music-3.comfy",
+      "option": "A",
+      "label": "MiniMax Music 3 in ComfyUI",
+      "tasks": [
+        "music",
+        "music-vocals"
+      ],
+      "languages": [
+        "en"
+      ],
+      "runtime": "comfyui",
+      "fit": "comfy-stage",
+      "maker": "MiniMaxAI/MiniMax-Music3",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Songs shaped by a caption, lyrics and section tags",
+      "promptGuide": "generative-media-prompting/references/models/minimax-music-3.md",
+      "minComfyui": ">=0.48.2",
+      "minComfyuiReason": "All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/audio_minimax_music_3.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/audio_minimax_music_3.json": "1a6c00544453c019a4e6184df25197b40988ee31ef18ef370c3417a7fc7562cd"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_minimax_music_3.json",
+        "readOn": "2026-12-12",
+        "configuration": "Use the fp16 DiT, pruned int8_convrot text encoder (CLIPLoader type minimax) and DAV VAE. Enter caption and lyrics separately. The template caps duration at 60 s and uses Euler, simple scheduling, 30 steps and CFG 1.7."
+      },
+      "packages": [
+        {
+          "id": "minimax_music3_fp16",
+          "precision": "fp16",
+          "files": [
+            {
+              "repo": "Comfy-Org/MiniMax-Music-3",
+              "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
+              "path": "diffusion_models/minimax_music3_dit_fp16.safetensors",
+              "bytes": 4914197682,
+              "sha256": "45494a2b6b69af115902ff28eaf54118d19067aa54da01000f3e3efce7ba0e34",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "fp16"
+            },
+            {
+              "repo": "Comfy-Org/MiniMax-Music-3",
+              "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
+              "path": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+              "bytes": 9196611886,
+              "sha256": "010b7416d2336a08c711bc22ee65849c9623069ddb7d89bec011a75699e52014",
+              "gated": false,
+              "slot": "text_encoder",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/MiniMax-Music-3",
+              "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
+              "path": "vae/minimax_music3_dav.safetensors",
+              "bytes": 216696128,
+              "sha256": "2a32155b769be01445fcc2a8663b910fc9e1751e18dc1c3ec528064512d9ef0c",
+              "gated": false,
+              "slot": "vae",
+              "precision": "fp32"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "MiniMax-Music3 Community License",
+        "spdx": null,
+        "url": "https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/1b525ccb685ae809f33027c51c351eeb5833cf72/LICENSE",
+        "commercial": "conditional",
+        "revenueLimitUsd": 20000000,
+        "revenueUse": "commercial",
+        "condition": "Display MiniMax-Music3 prominently in the interface of a commercial product or service. Obtain prior written permission when combined annual revenue from those products and services across you and your affiliates exceeds US$20 million. Maintain, test and review safeguards before and while providing generation to third parties. Keep the notices with copies and disclose machine generation when sharing publicly",
+        "needsAcceptance": true,
+        "forbids": "the uses listed in Exhibit A, public distribution without prominent disclosure of machine generation, and commercial use above the stated revenue threshold without prior written permission",
+        "readOn": "2026-12-12"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "60.0 s song in 76.4 s cold and 75.2 s warm",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI 0.48.2 on a 16 GB NVIDIA card. A 60.0 s song peaked at 15,534 MiB cold and 15,602 MiB warm. Peak memory includes other processes on the card. The maintainer passed the listen on 2026-12-12."
+        }
+      ],
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org listing, confirmed on download. The DAV VAE header has 121 F32 tensors. The repack incorrectly tags the files as apache-2.0. The pinned MiniMaxAI maker licence governs all three files",
+        "source": "https://huggingface.co/Comfy-Org/MiniMax-Music-3/tree/9e364ccd290a401561091fb441ed19cd7de92550",
+        "readOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "sound.a.yue2-3b.comfy",
+      "option": "A",
+      "label": "YuE2 3B in ComfyUI (personal use only)",
+      "tasks": [
+        "music",
+        "music-vocals"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "runtime": "comfyui",
+      "route": "yue2-3b-comfy",
+      "alternative": "Use YuE2 3B in ComfyUI (personal use only)",
+      "installWhen": "never",
+      "fit": "comfy-stage",
+      "maker": "m-a-p/YuE2-3B",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Songs with an editable ABC plan for melody and chords",
+      "promptGuide": "generative-media-prompting/references/models/yue2-3b.md",
+      "minComfyui": ">=0.48.2",
+      "minComfyuiReason": "All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/audio_yue2_text2music.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/audio_yue2_text2music.json": "4c3f94b35018951705ed4f99702ab73eb9c70ba5022468c00979006e6bef65af"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_yue2_text2music.json",
+        "readOn": "2026-12-12",
+        "configuration": "Load the YuE2 checkpoint. Enter Style and Lyrics separately. ABC Planning in full mode plans melody and chords before generating the song. The template caps duration at 120 s. The pilot set it to 60 s."
+      },
+      "packages": [
+        {
+          "id": "yue2_3b_int8_convrot",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "Comfy-Org/YuE2",
+              "revision": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+              "path": "checkpoints/yue2_3b_int8_convrot.safetensors",
+              "bytes": 3960938800,
+              "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6",
+              "gated": false,
+              "slot": "checkpoint",
+              "precision": "int8_convrot"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "CC-BY-NC-4.0",
+        "acceptanceScope": "YuE2-3B",
+        "spdx": "CC-BY-NC-4.0",
+        "url": "https://huggingface.co/m-a-p/YuE2-3B/blob/8f24312f187763b9854adeec87e437e2b03bbff1/LICENSE",
+        "commercial": "no",
+        "condition": "Personal projects only. Credit the maker and identify the source when sharing",
+        "credit": "m-a-p/YuE2-3B",
+        "needsAcceptance": true,
+        "forbids": "commercial use of the weights",
+        "readOn": "2026-12-12"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "60.0 s song in 16.3 s cold and 14.1 s warm",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI 0.48.2 on a 16 GB NVIDIA card. With full ABC planning, a 60.0 s song peaked at 5,885 MiB cold and 7,645 MiB warm. Peak memory includes other processes on the card. The maintainer passed the listen on 2026-12-12."
+        }
+      ],
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org/YuE2 listing, confirmed on download. The maker licence covers the checkpoint including its VAE",
+        "source": "https://huggingface.co/Comfy-Org/YuE2/tree/2f76ca75e6ee094169de899cc7fc99d6887e2196",
+        "readOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "sound.a.yue2-3b-cover.comfy",
+      "option": "A",
+      "label": "YuE2 3B cover in ComfyUI (personal use only)",
+      "tasks": [
+        "music-cover"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "runtime": "comfyui",
+      "route": "yue2-3b-comfy",
+      "alternative": "Cover a recording with YuE2 3B in ComfyUI (personal use only)",
+      "installWhen": "never",
+      "offerAlone": true,
+      "fit": "comfy-stage",
+      "maker": "m-a-p/YuE2-3B",
+      "makers": [
+        "m-a-p/YuE2-3B",
+        "m-a-p/SheetSage2"
+      ],
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "New arrangements that follow the melody of your own or a public-domain recording",
+      "promptGuide": "generative-media-prompting/references/models/yue2-3b.md",
+      "minComfyui": ">=0.48.2",
+      "minComfyuiReason": "All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/audio_yue2_music_cover.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/audio_yue2_music_cover.json": "5f84a4af7a7c2df75e0371c423689508cc800a845e84a2b0deb7596472defe8a"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_yue2_music_cover.json",
+        "readOn": "2026-12-12",
+        "configuration": "Load your own or a public-domain recording with LoadAudio. SheetSage2 transcribes the melody to ABC. Review the score and give YuE2 the new style and lyrics in melody mode. The template caps duration at 360 s. The pilot set it to 60 s."
+      },
+      "packages": [
+        {
+          "id": "yue2_3b_int8_convrot_cover",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "Comfy-Org/YuE2",
+              "revision": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+              "path": "checkpoints/yue2_3b_int8_convrot.safetensors",
+              "bytes": 3960938800,
+              "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6",
+              "gated": false,
+              "slot": "checkpoint",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/YuE2",
+              "revision": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+              "path": "audio_encoders/sheetsage2_bf16.safetensors",
+              "bytes": 1386868122,
+              "sha256": "5fd960ce3df281e3f3a889d174584d88f96247711480cf96377b12d7e8b6adc5",
+              "gated": false,
+              "slot": "audio_encoder",
+              "precision": "bf16"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "CC-BY-NC-4.0",
+        "acceptanceScope": "YuE2-3B",
+        "spdx": "CC-BY-NC-4.0",
+        "url": "https://huggingface.co/m-a-p/YuE2-3B/blob/8f24312f187763b9854adeec87e437e2b03bbff1/LICENSE",
+        "commercial": "no",
+        "condition": "Personal projects only. Credit the maker and identify the source when sharing",
+        "credit": "m-a-p/YuE2-3B",
+        "needsAcceptance": true,
+        "forbids": "commercial use of the weights",
+        "readOn": "2026-12-12"
+      },
+      "licences": {
+        "m-a-p/SheetSage2": {
+          "name": "CC-BY-NC-4.0",
+          "acceptanceScope": "SheetSage2",
+          "spdx": "CC-BY-NC-4.0",
+          "url": "https://huggingface.co/m-a-p/SheetSage2/blob/fc5537d158e6045d5f45b3410c831fce638ca4c1/LICENSE",
+          "commercial": "no",
+          "condition": "Personal projects only. Credit the maker and identify the source when sharing",
+          "credit": "m-a-p/SheetSage2",
+          "needsAcceptance": true,
+          "forbids": "commercial use of the weights",
+          "readOn": "2026-12-12"
+        }
+      },
+      "fileLicences": {
+        "audio_encoders/sheetsage2_bf16.safetensors": {
+          "name": "CC-BY-NC-4.0",
+          "acceptanceScope": "SheetSage2",
+          "spdx": "CC-BY-NC-4.0",
+          "url": "https://huggingface.co/m-a-p/SheetSage2/blob/fc5537d158e6045d5f45b3410c831fce638ca4c1/LICENSE",
+          "commercial": "no",
+          "condition": "Personal projects only. Credit the maker and identify the source when sharing",
+          "credit": "m-a-p/SheetSage2",
+          "needsAcceptance": true,
+          "forbids": "commercial use of the weights",
+          "readOn": "2026-12-12"
+        }
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "59.8 s cover in 14.0 s",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI 0.48.2 on a 16 GB NVIDIA card. The melody cover of the lead’s MiniMax recording peaked at 7,301 MiB. Peak memory includes other processes on the card. The maintainer passed the listen on 2026-12-12."
+        }
+      ],
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org/YuE2 listing, confirmed on download. Both maker cards specify CC-BY-NC-4.0. The SheetSage2 licence preamble names MERT2 weights. The SheetSage2 maker card identifies the adapter licence at the same revision",
+        "source": "https://huggingface.co/Comfy-Org/YuE2/tree/2f76ca75e6ee094169de899cc7fc99d6887e2196",
+        "readOn": "2026-12-12"
+      }
+    },
     {
       "id": "sound.a.stable-audio-3-small-music",
       "option": "A",
@@ -938,6 +1283,6 @@
     "The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.",
     "Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.",
     "Commercial status of Stable Audio 3 follows audio.cpp docs/model_licenses.md; the Stability licence text sits behind the Hugging Face gate and was not read.",
-    "Every route is unverified on every machine class: no pilots yet (O9)."
+    "The ComfyUI pilots cover a 16 GB NVIDIA card on Windows. The audio.cpp routes remain unverified on every machine class (O9)."
   ]
 }

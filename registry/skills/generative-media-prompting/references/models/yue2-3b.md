@@ -4,7 +4,7 @@ Personal use only. Refuse company projects. YuE2 and its SheetSage2 cover helper
 
 Modes: [song](../modes/song.md), [music-cover](../modes/music-cover.md)
 Runtime: ComfyUI >=0.48.2 (lane requirement, ComfyUI-only, no stable-diffusion.cpp entry). Template revision `9c8a4c6118b70478780197f17be9685503c6d5c5`. [S4] [S5]
-Stack entry: no stack entry yet
+Stack entry: `sound.a.yue2-3b.comfy` holds the text-to-music template and checkpoint. `sound.a.yue2-3b-cover.comfy` adds SheetSage2 for the cover template.
 Prompt family: style and sectioned lyrics with an optional ABC score for a song, or a transcribed melody for a cover
 
 ## Prompt

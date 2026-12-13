@@ -104,7 +104,7 @@ function fixtureEntry(id = MAIN, task = 'image') {
   };
 }
 
-function withoutComfyImage(stack) {
+function withoutComfy(stack) {
   const copy = structuredClone(stack);
   copy.runtimes = copy.runtimes.filter(r => r.id !== 'comfyui');
   delete copy.routeOrder;
@@ -113,7 +113,7 @@ function withoutComfyImage(stack) {
 }
 
 function fixtureStack() {
-  const stack = withoutComfyImage(readJson(IMAGE));
+  const stack = withoutComfy(readJson(IMAGE));
   stack.runtimes.push({
     id: 'comfyui', name: 'Comfy-Org/ComfyUI', delivery: 'user-managed', licence: 'GPL-3.0',
     downloadPage: 'https://comfy.org/download', readOn: '2026-12-01', builds: [], pin: 'comfyui-core',
@@ -728,7 +728,7 @@ test('CI-U1: every shipped stack keeps identical buildOptions JSON with the lega
   try {
     for (const modality of ['sound', 'image', 'video', '3d']) {
       const rawStack = readJson(path.join(STACKS, modality + '.json'));
-      const stack = modality === 'image' ? withoutComfyImage(rawStack) : rawStack;
+      const stack = ['image', 'sound'].includes(modality) ? withoutComfy(rawStack) : rawStack;
       const needs = lib.NEEDS_BY_MODALITY[modality];
       const needSets = [...needs.map(need => [need]), needs, [...needs].reverse()];
       for (const file of fs.readdirSync(SHEETS).filter(f => f.endsWith('.json')).sort()) {
@@ -1452,7 +1452,7 @@ test('CI-S2: shipped image stack defaults to Z-Image Turbo in ComfyUI int8_convr
 
 test('CI-S3: shipped image stack keeps identical cards without ComfyUI/install preference and on Apple silicon', () => {
   const shipped = readJson(IMAGE);
-  const without = withoutComfyImage(shipped);
+  const without = withoutComfy(shipped);
   const today = Date.parse('2026-12-11T00:00:00Z');
   const notFound = { status: 'not found', via: null, version: null };
   for (const [sheetName, comfyui] of [
@@ -1499,7 +1499,7 @@ test('CI-S4: shipped Z-Image Turbo ComfyUI packages compute the expected staged 
 
 test('CI-S5: with ComfyUI absent, installWhen never keeps the shipped cards byte-identical on nvidia-12, nvidia-16 and nvidia-24, personal and company', () => {
   const shipped = readJson(IMAGE);
-  const without = withoutComfyImage(shipped);
+  const without = withoutComfy(shipped);
   const today = Date.parse('2026-12-11T00:00:00Z');
   const notFound = { status: 'not found', via: null, version: null };
   for (const sheetName of ['nvidia-12', 'nvidia-16', 'nvidia-24']) {
@@ -1515,7 +1515,7 @@ test('CI-S5: with ComfyUI absent, installWhen never keeps the shipped cards byte
 
 test('CI-S6: an Intel Mac with a found ComfyUI keeps the not-suitable card, names the ComfyUI image reason and gains one skip line', () => {
   const shipped = readJson(IMAGE);
-  const without = withoutComfyImage(shipped);
+  const without = withoutComfy(shipped);
   const today = Date.parse('2026-12-11T00:00:00Z');
   const sheet = readJson(sheetPath('intel-mac-16'));
   sheet.comfyui = { status: 'found', via: 'folder', version: '0.48.2' };
