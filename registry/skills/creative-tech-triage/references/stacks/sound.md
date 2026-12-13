@@ -69,6 +69,21 @@ Evidence: Sizes and SHA-256 from the pinned Comfy-Org/YuE2 listing, confirmed on
 | yue2_3b_int8_convrot_cover | int8_convrot | checkpoint | Comfy-Org/YuE2 | 2f76ca75e6ee... | checkpoints/yue2_3b_int8_convrot.safetensors | 3960938800 | 96fe199377309001... |
 | yue2_3b_int8_convrot_cover | int8_convrot | audio_encoder | Comfy-Org/YuE2 | 2f76ca75e6ee... | audio_encoders/sheetsage2_bf16.safetensors | 1386868122 | 5fd960ce3df281e3... |
 
+### Stable Audio 3 Medium in ComfyUI (`sound.a.stable-audio-3-medium.comfy`)
+
+Tasks: music, sfx. Languages: en. Maker: stabilityai/stable-audio-3-medium (gated).
+Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Register commercial use with Stability AI. When you and your affiliates together exceed US$1,000,000 in annual revenue, the licence ends and an enterprise licence from Stability AI is needed. When distributing the model or a product that uses it, include the licence, keep the Notice text and prominently show "Powered by Stability AI". T5Gemma falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
+Licence of `text_encoders/qwen3.5_2b_bf16.safetensors`: Apache License 2.0 (Apache-2.0), commercial use yes, The Hub card licence of Qwen/Qwen3.5-2B is apache-2.0 at the pinned revision (read by the lead on 2026-12-13); the Comfy-Org/Qwen3.5 repackage tags the same licence for the bf16 file used for the optional reprompt..
+Workflow: Use the fp32 checkpoint, the T5Gemma text encoder (CLIPLoader type stable_audio) and Qwen 3.5 2B for the optional reprompt. Enter a short idea, a length in seconds, a seed and a category (Music, Instrument, SFX or One-shot); turn the reprompt off to use a full prompt as written. The template uses 8 steps, CFG 1, lcm and simple scheduling, and a 150 s default length. [Pinned templates](https://github.com/Comfy-Org/workflow_templates/tree/9c8a4c6118b70478780197f17be9685503c6d5c5/templates). Floor: ComfyUI version 0.48.2 or newer (All nodes in the pinned workflow are present in ComfyUI 0.48.2, the release used for the pilot). Model sizes are heuristic budgets from [the listing](https://huggingface.co/Comfy-Org/stable-audio-3/tree/75aad8836271cb5a5123fb58304fae5d3bb4b0f9), read 2026-12-13. [Licence](https://huggingface.co/stabilityai/stable-audio-3-medium/blob/d4d3579395a8ac0df4ab13b5b1d7138ce7290f81/LICENSE.md), read 2026-12-13.
+[templates/audio_stable_audio_3_medium.json](https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_stable_audio_3_medium.json), SHA-256 `630c7b396eeda82971c5c50e3e2414fcc112372c522635d1c346e9f7b505a1a9`, workflow licence MIT.
+Evidence: Sizes and SHA-256 from the pinned Comfy-Org listings, confirmed on download. The checkpoint header has 997 F32 tensors; no smaller precision is published. The maker repository is gated (auto); its card and licence were read at the pinned revision after the maintainer accepted the terms. Pilots: nvidia-16gb.
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| stable_audio_3_medium_fp32 | fp32 | checkpoint | Comfy-Org/stable-audio-3 | 75aad8836271... | checkpoints/stable_audio_3_medium.safetensors | 9222116660 | 48d9c65e290e7bcd... |
+| stable_audio_3_medium_fp32 | fp32 | text_encoder | Comfy-Org/stable-audio-3 | 75aad8836271... | text_encoders/t5gemma_b_b_ul2.safetensors | 1187264003 | 1e1eba25be8872ed... |
+| stable_audio_3_medium_fp32 | fp32 | text_encoder | Comfy-Org/Qwen3.5 | a3f61d217d07... | text_encoders/qwen3.5_2b_bf16.safetensors | 4548221488 | aa33250c4fc64891... |
+
 ### Stable Audio 3 Small (music) (`sound.a.stable-audio-3-small-music`)
 
 Tasks: music. Languages: en. Maker: stabilityai/stable-audio-3-small-music (gated).

@@ -1,6 +1,6 @@
 # Plan 053, Stream SND addendum: a ComfyUI lane for music and sound
 
-**Status (2026-12-12): MiniMax Music 3 and YuE2 3B piloted, with entries and prompt cards.** Team SCOUT (Claude Opus 5.5) wrote the original plan on 2026-12-12, before the pilots. The Log records the implemented slices and the models still on hold.
+**Status (2026-12-13): MiniMax Music 3, YuE2 3B and Stable Audio 3 Medium piloted, with entries and prompt cards.** Team SCOUT (Claude Opus 5.5) wrote the original plan on 2026-12-12, before the pilots. The Log records the implemented slices and the models still on hold.
 
 ## Why
 
@@ -135,6 +135,7 @@ D43's hold on sound prompt cards is already lifted for this lane (see "Prompt ca
 ## Log
 
 - 2026-12-12 — Slices 4b and 4c (entries and cards), following the sound format and modes in PR #383 and the prompt cards in PR #385. The maintainer passed the MiniMax Music 3 and YuE2 3B listens on 2026-12-12. Both now have pinned ComfyUI song routes. YuE2 also has a personal-only cover route with SheetSage2. ACE Music V1 Flash has a prompt card only, pending a ComfyUI release with its nodes. Stable Audio 3 Medium has no entry or card because its gated maker files remain unread.
+- 2026-12-13 — Stable Audio 3 Medium (slice 4d): the maintainer opened the gated maker repository, so the lead read its card, licence and prompting guide, piloted the Medium template on ComfyUI 0.48.2 and added the prompt card and `sound.a.stable-audio-3-medium.comfy` (music and sound effects; Stability AI Community License, conditional). The only published Medium checkpoint is fp32, so the sound fit now accepts an fp32 checkpoint, ranked after bf16 and fetched only when no smaller package exists. The Medium Base template is left out: its checkpoint was not downloaded, and the Medium template with the reprompt off covers a prompt used as written. Codex and Cline were out of quota, so the lead wrote this slice.
 
 ## Not in scope
 

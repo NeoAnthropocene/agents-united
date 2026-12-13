@@ -2456,6 +2456,127 @@
       "status": "candidate"
     },
     {
+      "id": "hf-sound-stable-audio-3-medium-checkpoint",
+      "kind": "hf-file",
+      "name": "Comfy-Org/stable-audio-3",
+      "source": "https://huggingface.co/Comfy-Org/stable-audio-3/blob/75aad8836271cb5a5123fb58304fae5d3bb4b0f9/checkpoints/stable_audio_3_medium.safetensors",
+      "pin": {
+        "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
+        "path": "checkpoints/stable_audio_3_medium.safetensors",
+        "bytes": 9222116660,
+        "sha256": "48d9c65e290e7bcd5194e0633bfc2424a59ee9683f5c2d58762d997b7d8ce0b5",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-medium.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Stability AI Community License (stabilityai/stable-audio-3-medium, gated). https://huggingface.co/stabilityai/stable-audio-3-medium/blob/d4d3579395a8ac0df4ab13b5b1d7138ce7290f81/LICENSE.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-13",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 9222116660 bytes and SHA-256 48d9c65e290e7bcd5194e0633bfc2424a59ee9683f5c2d58762d997b7d8ce0b5.",
+          "Slot checkpoint of package stable_audio_3_medium_fp32 in sound.a.stable-audio-3-medium.comfy.",
+          "The header holds 997 F32 tensors; no smaller precision is published."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-medium-t5gemma",
+      "kind": "hf-file",
+      "name": "Comfy-Org/stable-audio-3",
+      "source": "https://huggingface.co/Comfy-Org/stable-audio-3/blob/75aad8836271cb5a5123fb58304fae5d3bb4b0f9/text_encoders/t5gemma_b_b_ul2.safetensors",
+      "pin": {
+        "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
+        "path": "text_encoders/t5gemma_b_b_ul2.safetensors",
+        "bytes": 1187264003,
+        "sha256": "1e1eba25be8872edb0d3c6335c6658fd6388e7b14b60da6e454e404cfcd8150e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-medium.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "Gemma Terms of Use, redistributed with Stable Audio 3 (stabilityai/stable-audio-3-medium). https://huggingface.co/stabilityai/stable-audio-3-medium/blob/d4d3579395a8ac0df4ab13b5b1d7138ce7290f81/LICENSE_GEMMA.md"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-13",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1187264003 bytes and SHA-256 1e1eba25be8872edb0d3c6335c6658fd6388e7b14b60da6e454e404cfcd8150e.",
+          "Slot text_encoder of package stable_audio_3_medium_fp32 in sound.a.stable-audio-3-medium.comfy."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-stable-audio-3-medium-qwen3-5-2b",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Qwen3.5",
+      "source": "https://huggingface.co/Comfy-Org/Qwen3.5/blob/a3f61d217d07c6936174625ce5d06e6079e9393e/text_encoders/qwen3.5_2b_bf16.safetensors",
+      "pin": {
+        "revision": "a3f61d217d07c6936174625ce5d06e6079e9393e",
+        "path": "text_encoders/qwen3.5_2b_bf16.safetensors",
+        "bytes": 4548221488,
+        "sha256": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.stable-audio-3-medium.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "a3f61d217d07c6936174625ce5d06e6079e9393e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-13",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 4548221488 bytes and SHA-256 aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1.",
+          "Slot text_encoder of package stable_audio_3_medium_fp32 in sound.a.stable-audio-3-medium.comfy.",
+          "The optional reprompt model of the template; Qwen/Qwen3.5-2B is apache-2.0 at 15852e8c16360a2fea060d615a32b45270f8a8fc."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-12",
+      "status": "candidate"
+    },
+    {
       "id": "hf-sound-stable-audio-3-small-music-f16",
       "kind": "hf-file",
       "name": "audio-cpp/audio.cpp-gguf",
@@ -3815,7 +3936,8 @@
           "MOSS-Image Color & Depth Control template templates/image_moss_image_color_depth_control.json (49,087 bytes, SHA-256 701ee652c9af2e2449902fa702eecfbc237edb22c5a909e969856fb5f5e6e43d), including its MoGe depth subgraph, read 2026-12-12 by Team SCOUT.",
           "templates/audio_minimax_music_3.json (33,562 bytes, SHA-256 1a6c00544453c019a4e6184df25197b40988ee31ef18ef370c3417a7fc7562cd). Team SCOUT checked the pinned template and its core nodes on ComfyUI 0.48.2 on 2026-12-12.",
           "templates/audio_yue2_text2music.json (48,530 bytes, SHA-256 4c3f94b35018951705ed4f99702ab73eb9c70ba5022468c00979006e6bef65af). Team SCOUT checked the pinned template and its core nodes on ComfyUI 0.48.2 on 2026-12-12.",
-          "templates/audio_yue2_music_cover.json (40,602 bytes, SHA-256 5f84a4af7a7c2df75e0371c423689508cc800a845e84a2b0deb7596472defe8a). Team SCOUT checked the pinned template and its core nodes on ComfyUI 0.48.2 on 2026-12-12."
+          "templates/audio_yue2_music_cover.json (40,602 bytes, SHA-256 5f84a4af7a7c2df75e0371c423689508cc800a845e84a2b0deb7596472defe8a). Team SCOUT checked the pinned template and its core nodes on ComfyUI 0.48.2 on 2026-12-12.",
+          "templates/audio_stable_audio_3_medium.json (115,676 bytes, SHA-256 630c7b396eeda82971c5c50e3e2414fcc112372c522635d1c346e9f7b505a1a9). Team SCOUT checked the pinned template and its core nodes on ComfyUI 0.48.2 on 2026-12-13."
         ]
       },
       "policy": {
