@@ -436,6 +436,16 @@ const alive = pid => {
   try { process.kill(pid, 0); } catch { return false; }
   try { return !/^\d+ \(.*\) Z /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return true; }
 };
+// SIGKILL reaches another process asynchronously: a killed process may still be exiting when killTree resolves.
+// Poll until it is gone, with a hard deadline, instead of checking once.
+const goneWithin = async (pid, ms = 5000) => {
+  const deadline = Date.now() + ms;
+  while (alive(pid)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  return true;
+};
 const realEnv = over => ({ ...process.env, ...over });
 
 // ---- 1: a timeout ends the whole process tree
@@ -459,8 +469,8 @@ test('killTree ends a child and its grandchild; the runner timeout glue reports 
     }
     const [childPid, grandPid] = fs.readFileSync(pidFile, 'utf8').split(' ').map(Number);
     await specs.killTree(child, process.platform, process.env);
-    assert.ok(!alive(childPid), 'the child is gone');
-    assert.ok(!alive(grandPid), 'the grandchild is gone');
+    assert.ok(await goneWithin(childPid), 'the child is gone');
+    assert.ok(await goneWithin(grandPid), 'the grandchild is gone');
     const run = specs.realRunner(process.env, process.platform);
     const res = await run(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { timeoutMs: 1000 });
     assert.equal(res.status, 'timeout');
