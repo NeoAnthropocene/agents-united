@@ -18,3 +18,7 @@ One file per mode, each with its phrasing rule. Pick the one the job needs.
 - [Speech-to-video](speech-to-video.md)
 - [Video with audio](video-with-audio.md)
 - [Multi-shot video](multi-shot.md)
+- [Song with lyrics](song.md)
+- [Instrumental music](instrumental.md)
+- [Sound effect](sound-effect.md)
+- [Music cover](music-cover.md)
