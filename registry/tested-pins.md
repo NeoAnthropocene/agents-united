@@ -42,7 +42,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 
 | Id | Name | Pinned value | Status | Licence | Published | Checked on | Next review | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| comfy-cli | comfy-cli | 1.26.0 | current | GPL-3.0-only | 2026-11-11 | 2026-11-29 | 2026-12-06 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
+| comfy-cli | comfy-cli | 1.29.0 | current | GPL-3.0-only | 2026-11-24 | 2026-12-12 | 2026-12-19 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
 | comfy-kitchen-0-2-42 | comfy-kitchen | 0.2.42 | candidate | Apache-2.0 | 2026-11-21 | 2026-12-01 | 2026-12-08 | registry/skills/creative-tech-triage/references/helpers.md |
 | comfy-mcp | comfy-mcp | 0.11.0 | current | AGPL-3.0-or-later (or the Comfy commercial licence (LicenseRef-Comfy-Commercial); run as a separate tool, never vendored) | 2026-11-16 | 2026-12-12 | 2026-12-19 | registry/skills/mcp-setup/references/comfy-local.md<br>registry/skills/mcp-setup/references/claude-code.md |
 | fastvideo-0-2-1 | fastvideo | 0.2.1 | candidate | Apache-2.0 | 2026-08-28 | 2026-12-03 | 2026-12-10 | registry/skills/creative-tech-triage/references/runtimes/fastmetal.md<br>registry/skills/creative-tech-triage/references/stacks/video.json |

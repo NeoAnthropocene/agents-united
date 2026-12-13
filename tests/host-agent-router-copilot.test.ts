@@ -438,10 +438,10 @@ describe('plan, status and run --dry-run for copilot', () => {
   });
 });
 
-// ------------------------------------------------------------------------------------------------ the other hosts are unchanged
+// ------------------------------------------------------------------------------------------------ comparison with 1.3.0
 
-describe('the other hosts: plans and classifications are the 1.3.0 ones', () => {
-  it('every tier and effort plan of cline, antigravity, codex and claude equals the plan 1.3.0 gave (copilot removed)', async () => {
+describe('the other hosts: plans and classifications compared with 1.3.0', () => {
+  it('every tier and effort plan matches the 1.3.0 baseline with the documented Cline and Codex additions', async () => {
     const { buildPlan } = await lib();
     const statuses = JSON.parse(fs.readFileSync(path.join(FIX, 'statuses-1.3.0.json'), 'utf8'));
     const before = JSON.parse(fs.readFileSync(path.join(FIX, 'plans-1.3.0.json'), 'utf8')) as Record<string, Any>;
@@ -454,7 +454,7 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
       // The ONLY differences from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`)
       // and Cline `medium` a fifth (Nemotron 3.5 Super VL (free), `nvidia/nemotron-3.5-super-vl:free`), so the Cline candidate of a `simple` or a `medium`
       // plan (and `selected`, which is that candidate) has one more alternate, last in the tier and with the same effort mapping as the one before it.
-      // That entry is marked `free: true` (1.5.0: a limit on a paid Cline model goes to it). `high` plans, every other host, key and byte are the 1.3.0 ones.
+      // That entry is marked `free: true` (1.5.0). Codex `high` leads with GPT-6.3 Astra in 1.6.0 and keeps the previous first model as an alternate.
       const expected = JSON.parse(JSON.stringify(was)) as Any;
       const added: Record<string, [string, string]> = {
         simple: ['nvidia/nemotron-3.5-lightning-free', 'Nemotron 3.5 Lightning Free'],
@@ -466,6 +466,15 @@ describe('the other hosts: plans and classifications are the 1.3.0 ones', () => 
           if (c?.host === 'cline' && c.alternates) { const { model: _m, effort, label: _l, ...rest } = c.alternates.at(-1); c.alternates.push({ model: added[tier][0], effort, label: added[tier][1], free: true, ...rest }); patched++; }
         }
         expect(patched, key).toBe(2); // the candidate and `selected`
+      }
+      if (tier === 'high') {
+        for (const candidate of expected.candidates) {
+          if (candidate.host !== 'codex') continue;
+          const { host: _host, side: _side, alternates, ...firstAlternate } = candidate;
+          candidate.model = 'gpt-6.3-astra';
+          candidate.label = 'GPT-6.3 Astra';
+          candidate.alternates = [firstAlternate, ...alternates];
+        }
       }
       expect(JSON.stringify(strip(now)), key).toBe(JSON.stringify(expected));
       expect(strip(now).selected, key).not.toBeNull();
@@ -1164,9 +1173,9 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
 // ------------------------------------------------------------------------------------------------ the documents
 
 describe('the documents', () => {
-  it('SKILL.md is 1.5.0, names Copilot and stays inside the layout gate', () => {
+  it('SKILL.md is 1.6.0, names Copilot and stays inside the layout gate', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1.5.0/);
+    expect(t).toMatch(/version: 1\.6\.0/);
     expect(t).toMatch(/^description: "Use when /m);
     expect(t).toContain('Cline, Antigravity, Codex, Copilot, Claude');
     expect(t).toContain('headroom (Cline, Copilot: unknown)');
