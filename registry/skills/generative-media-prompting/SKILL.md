@@ -11,7 +11,7 @@ metadata:
 
 ## Overview & Purpose
 
-After `creative-tech-triage` picks the model and files, read one card and one mode file for phrasing and runtime settings. It states the makers' rules and the runtime's settings, and claims no better output: no sound prompt from it has run yet.
+After `creative-tech-triage` picks the model and files, read one card and one mode file for phrasing and runtime settings. It states the makers' rules and the runtime's settings, and claims no better output; a card's Pilot line says what was run and heard.
 
 ## Execution Triggers
 

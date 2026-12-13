@@ -58,8 +58,15 @@ const CARDS: Record<string, string> = {
   'llada-image': 'LLaDA-Image',
   'moss-image': 'MOSS Image',
   'ideogram-46': 'Ideogram 4.6 dev',
+  'minimax-music-3': 'MiniMax Music 3',
+  'ace-music-v1-flash': 'ACE Music V1 Flash',
+  'yue2-3b': 'YuE2 3B',
 };
-const COMFY_ONLY_CARDS = new Set(['ideogram-46', 'flux3-klein']);
+const COMFY_ONLY_CARDS = new Map([
+  ['ideogram-46', 'ComfyUI >=0.48.0'], ['flux3-klein', 'ComfyUI >=0.48.0'],
+  ['minimax-music-3', 'ComfyUI >=0.48.2'], ['yue2-3b', 'ComfyUI >=0.48.2'],
+  ['ace-music-v1-flash', 'ComfyUI: the first release that includes #18379 (none yet; piloted on master commit 35415aed1)'],
+]);
 
 function section(text: string, heading: string): string {
   const start = text.indexOf(`\n## ${heading}\n`);
@@ -82,7 +89,7 @@ describe('generative-media-prompting: shape', () => {
     expect(fs.existsSync(path.join(LAID_OUT_DIR, SKILL))).toBe(true);
   });
 
-  it('has the five references, the hosted pointer, all twenty mode files, the eight cards of D48 and the PRM-2 cards', () => {
+  it('has the expected references, mode files and model cards', () => {
     for (const file of REFERENCES) expect(fs.existsSync(path.join(REFS, file)), file).toBe(true);
     expect(fs.readdirSync(path.join(REFS, 'modes')).sort()).toEqual(['index.md', ...MODES.map(mode => `${mode}.md`)].sort());
     expect(fs.readdirSync(path.join(REFS, 'models')).sort()).toEqual(['index.md', ...Object.keys(CARDS).map(card => `${card}.md`)].sort());
@@ -194,7 +201,8 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
   it('names its model, the modes and the runtime tag it was checked against (D51)', () => {
     expect(text()).toContain(title);
     expect(text()).toMatch(/^Modes: /m);
-    if (COMFY_ONLY_CARDS.has(card)) expect(text()).toContain('ComfyUI >=0.48.0');
+    const comfyRuntime = COMFY_ONLY_CARDS.get(card);
+    if (comfyRuntime) expect(text()).toContain(`Runtime: ${comfyRuntime}`);
     else expect(text()).toContain(`stable-diffusion.cpp ${RUNTIME_TAG}`);
   });
 
@@ -225,6 +233,44 @@ describe.each(Object.entries(CARDS))('model card %s', (card, title) => {
     expect(rest).not.toMatch(/\b\d{3,4}\s*[x×]\s*\d{3,4}\b|\b\d+\s*(steps|fps|frames)\b|cfg(-scale)?\s*[= ]\s*\d/i);
     // Codex review of batch 4: a prompt weight such as (phrase:1.2) is a number too. Checked on the batch 4 cards; earlier cards predate the rule.
     if (['z-image', 'ovis-image', 'llada-image', 'moss-image', 'ideogram-46'].includes(card)) expect(rest).not.toMatch(/\(\w[^()]*:\d+\.\d+\)/);
+  });
+});
+
+describe('sound card licences and lyrics', () => {
+  function checkLyrics(card: string): void {
+    const prompt = section(card, 'Prompt');
+    expect(prompt).toMatch(/user's own lyrics or lyrics written fresh by the agent/i);
+    expect(prompt).toMatch(/never use the lyrics of an existing song/i);
+  }
+
+  it('gives MiniMax commercial terms, public disclosure and the lyrics rule', () => {
+    const card = read(path.join(REFS, 'models', 'minimax-music-3.md'));
+    expect(card).toContain('MiniMax-Music3 Community License');
+    expect(card).toMatch(/display `MiniMax-Music3` prominently in the interface of a commercial product or service/i);
+    expect(card).toMatch(/prior written permission.*annual revenue.*affiliates.*exceeds US\$20 million/i);
+    expect(card).toMatch(/third parties.*generat.*safeguards/i);
+    expect(card).toMatch(/tell the user.*public.*machine-generated.*Exhibit A item 11/i);
+    checkLyrics(card);
+  });
+
+  it('gives ACE commercial terms, service licensing, attribution and the lyrics rule', () => {
+    const card = read(path.join(REFS, 'models', 'ace-music-v1-flash.md'));
+    expect(card).toContain('ACE Music v1 Flash Community License Agreement');
+    expect(card).toMatch(/commercial use is allowed.*§4\.1/i);
+    expect(card).toMatch(/revenue.*affiliates.*exceeds US\$500,000.*notify.*in writing within 30 days/i);
+    expect(card).toMatch(/after 90 days.*separate written licence.*§4\.2/i);
+    expect(card).toMatch(/main purpose.*generating music.*for others.*separate written licence.*regardless of revenue.*§4\.3/i);
+    expect(card).toMatch(/outside your company.*display \[ACE Music\]\(https:\/\/acemusic\.ai\).*§3/i);
+    checkLyrics(card);
+  });
+
+  it('limits YuE2 and its cover helper to personal use and checks the recording and lyrics', () => {
+    const card = read(path.join(REFS, 'models', 'yue2-3b.md'));
+    const opening = card.split('\n').find(line => line.trim() && !line.startsWith('#'));
+    expect(opening).toMatch(/personal use only.*refuse company projects/i);
+    expect(opening).toMatch(/YuE2.*SheetSage2.*CC-BY-NC-4\.0/i);
+    expect(section(card, 'Modes and phrasing')).toMatch(/input recording must be the user's own or in the public domain/i);
+    checkLyrics(card);
   });
 });
 
@@ -445,7 +491,7 @@ describe('PRM-2 cards quote the pinned recipe values on the right row', () => {
 // The "Stack entry" line of each card names, by id, exactly the creative-tech-triage stack entries whose promptGuide is that card.
 describe('card Stack entry lines match the creative-tech-triage stacks', () => {
   const STACKS = path.resolve('registry/skills/creative-tech-triage/references/stacks');
-  const entries = ['image.json', 'video.json'].flatMap(file =>
+  const entries = ['image.json', 'video.json', 'sound.json'].flatMap(file =>
     (JSON.parse(fs.readFileSync(path.join(STACKS, file), 'utf8')) as { entries: Array<{ id: string; promptGuide?: string }> }).entries);
   it.each(Object.keys(CARDS))('card %s names the stack entries that point at it', card => {
     const line = /^Stack entry: (.*)$/m.exec(read(path.join(REFS, 'models', `${card}.md`)))?.[1];
