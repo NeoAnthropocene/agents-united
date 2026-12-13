@@ -61,10 +61,11 @@ const CARDS: Record<string, string> = {
   'minimax-music-3': 'MiniMax Music 3',
   'ace-music-v1-flash': 'ACE Music V1 Flash',
   'yue2-3b': 'YuE2 3B',
+  'stable-audio-3-medium': 'Stable Audio 3 Medium',
 };
 const COMFY_ONLY_CARDS = new Map([
   ['ideogram-46', 'ComfyUI >=0.48.0'], ['flux3-klein', 'ComfyUI >=0.48.0'],
-  ['minimax-music-3', 'ComfyUI >=0.48.2'], ['yue2-3b', 'ComfyUI >=0.48.2'],
+  ['minimax-music-3', 'ComfyUI >=0.48.2'], ['yue2-3b', 'ComfyUI >=0.48.2'], ['stable-audio-3-medium', 'ComfyUI >=0.48.2'],
   ['ace-music-v1-flash', 'ComfyUI: the first release that includes #18379 (none yet; piloted on master commit 35415aed1)'],
 ]);
 

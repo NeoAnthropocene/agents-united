@@ -8,8 +8,9 @@ import {
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
-const PACKAGE_RANK = { int8: 0, int8_convrot: 0, fp16: 1, bf16: 2 };
-const MODEL_PRECISIONS = Object.keys(PACKAGE_RANK);
+// fp32 ranks last and is valid only on a sound checkpoint (Stable Audio 3 Medium publishes no smaller file).
+const PACKAGE_RANK = { int8: 0, int8_convrot: 0, fp16: 1, bf16: 2, fp32: 3 };
+const MODEL_PRECISIONS = ['int8', 'int8_convrot', 'fp16', 'bf16'];
 const FILE_PRECISIONS = [...MODEL_PRECISIONS, 'fp32'];
 const SUPERLATIVE = /\b(?:best|fastest|highest|most|top|leading|state-of-the-art|unmatched|world-class)\b/i;
 const PINNED_MODEL_CARD = /^https:\/\/huggingface\.co\/(?:[^/?#\s]+\/)+[0-9a-f]{40}(?:\/[^?#\s]*)?(?:[?#]\S*)?$/;
@@ -93,9 +94,11 @@ export function validateComfyStage(entry, bad, modality) {
     const model = files.find(f => f.slot === modelSlot);
     if (!Object.hasOwn(PACKAGE_RANK, pkg.precision) || model?.precision !== pkg.precision) {
       problem(`package ${pkg.id}: package precision must name its ${modelSlot} file's precision`);
+    } else if (pkg.precision === 'fp32' && !checkpoint) {
+      problem(`package ${pkg.id}: fp32 is allowed only on a sound checkpoint`);
     } else {
       const rank = PACKAGE_RANK[pkg.precision];
-      if (rank < previousRank) problem("packages must be ordered int8 / int8_convrot, then fp16, then bf16 (the maintainer's precision order)");
+      if (rank < previousRank) problem("packages must be ordered int8 / int8_convrot, then fp16, then bf16, then fp32 (the maintainer's precision order; fp32 only for a sound checkpoint)");
       previousRank = rank;
     }
     for (const f of files) {
@@ -118,7 +121,7 @@ export function validateComfyStage(entry, bad, modality) {
           problem(`${path || 'file'}: a gated file must come from entry.maker or entry.makers, never an allowed mirror`);
         }
       }
-      const precisions = sound && f.slot !== 'vae' ? MODEL_PRECISIONS : FILE_PRECISIONS;
+      const precisions = sound && !['vae', 'checkpoint'].includes(f.slot) ? MODEL_PRECISIONS : FILE_PRECISIONS;
       if (!precisions.includes(f.precision)) problem(`${path || 'file'}: precision must be one of ${precisions.join(', ')}`);
       if (f.slot === 'depth_model' && !['fp16', 'bf16'].includes(f.precision)) problem(`${path}: depth_model requires fp16 or bf16`);
       if (!sound && f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);

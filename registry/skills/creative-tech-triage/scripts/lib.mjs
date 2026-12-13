@@ -1550,6 +1550,9 @@ export function orderedPackages(entry, device) {
 
 /** Whether a package rung may be fetched at all (D26: never below Q4; f32 only where the entry has nothing else). */
 export const isAllowedPrecision = (entry, pkg) => (entry.fit === 'comfy-stage' && ['int8', 'int8_convrot', 'fp16', 'bf16'].includes(pkg.precision))
+  // A sound checkpoint published only in fp32 (Stable Audio 3 Medium): taken only when the entry has no smaller package.
+  || (entry.fit === 'comfy-stage' && pkg.precision === 'fp32' && Array.isArray(pkg.files) && pkg.files.some(f => f?.slot === 'checkpoint' && f.precision === 'fp32')
+    && !entry.packages.some(p => p.precision !== 'fp32'))
   || (entry.fit === 'comfy-int8' && pkg.precision === 'int8-convrot')
   // comfy-offload takes int8-convrot only when the package says so AND its diffusion_model file is an int8_convrot file (Wan's f16 package cannot claim it).
   || (entry.fit === 'comfy-offload' && pkg.precision === 'int8-convrot' && Array.isArray(pkg.files)

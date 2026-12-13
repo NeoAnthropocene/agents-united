@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { isAllowedPrecision, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { buildOptions, NEED_NAMES, renderStackPage } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { fitTable } from '../../registry/skills/creative-tech-triage/scripts/hf-fit.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
@@ -67,11 +67,33 @@ test('a sound VAE can use fp32 while the text encoder keeps the sound precision 
   assert.match(validateStack(stack).join('\n'), /text_encoder.*precision/);
 });
 
+test('only a sound checkpoint may be fp32, ranked last, and the fetch takes it only without a smaller package', () => {
+  const { stack, checkpoint, split } = fixture();
+  const pkg = checkpoint.packages[0];
+  pkg.precision = 'fp32';
+  pkg.files.find(f => f.slot === 'checkpoint').precision = 'fp32';
+  assert.deepEqual(validateStack(stack), []);
+  assert.equal(isAllowedPrecision(checkpoint, pkg), true);
+  checkpoint.packages.unshift({ id: 'smaller', precision: 'bf16', files: pkg.files.map(f => ({ ...f, path: f.path.replace('.safetensors', '-bf16.safetensors'), precision: 'bf16' })) });
+  assert.deepEqual(validateStack(stack), []);
+  assert.equal(isAllowedPrecision(checkpoint, pkg), false);
+  checkpoint.packages.reverse();
+  assert.match(validateStack(stack).join('\n'), /packages must be ordered .* then fp32/);
+  checkpoint.packages.reverse();
+  pkg.files.find(f => f.slot === 'text_encoder').precision = 'fp32';
+  assert.match(validateStack(stack).join('\n'), /text_encoder.*precision/);
+  const splitPkg = split.packages[0];
+  splitPkg.precision = 'fp32';
+  splitPkg.files.find(f => f.slot === 'diffusion_model').precision = 'fp32';
+  assert.match(validateStack(stack).join('\n'), /fp32 is allowed only on a sound checkpoint|precision must be one of/);
+});
+
 const realStack = shipped('sound');
 const installed = { ...found, version: '0.48.2' };
 const minimax = 'sound.a.minimax-music-3.comfy';
 const yue = 'sound.a.yue2-3b.comfy';
 const yueCover = 'sound.a.yue2-3b-cover.comfy';
+const sa3 = 'sound.a.stable-audio-3-medium.comfy';
 function realOptions(needs, use = 'personal', device = 'nvidia-16', state = installed) {
   return buildOptions({ sheet: sheet(device, state), stack: realStack, needs, use });
 }
@@ -116,6 +138,25 @@ test('without ComfyUI the shipped stack uses audio.cpp, and 8 GB excludes MiniMa
   assert.ok(small.askRoute.options.some(o => o.label.includes('YuE2')));
   const row = fitTable(sheet('nvidia-8', installed), realStack).entries.find(e => e.id === minimax);
   assert.equal(row.packages[0].verdict, 'no-fit');
+});
+
+test('Stable Audio 3 Medium leads sound effects with its licence, keeps audio.cpp as a fallback and needs more than 8 GB', () => {
+  const company = realOptions(['sfx'], 'company');
+  assert.deepEqual(company.options[0].picks.map(p => p.entry), [sa3]);
+  assert.match(company.options[0].description, /show the user the Stability AI Community License first/);
+  assert.ok(company.askRoute.options.some(o => o.label === 'Use audio.cpp'));
+  const both = realOptions(['music', 'sfx']);
+  assert.deepEqual(both.options[0].picks.map(p => [p.need, p.entry]), [['music', minimax], ['sfx', sa3]]);
+  const entry = realStack.entries.find(e => e.id === sa3);
+  assert.deepEqual(entry.tasks, ['music', 'sfx']);
+  assert.equal(entry.packages[0].precision, 'fp32');
+  assert.equal(entry.licence.commercial, 'conditional');
+  assert.equal(entry.makerGated, true);
+  const small = realOptions(['sfx'], 'personal', 'nvidia-8');
+  assert.ok(!small.options[0].picks.some(p => p.entry === sa3));
+  assert.equal(fitTable(sheet('nvidia-8', installed), realStack).entries.find(e => e.id === sa3).packages[0].verdict, 'no-fit');
+  const missing = realOptions(['sfx'], 'personal', 'nvidia-16', absent);
+  assert.deepEqual(missing.options[0].picks.map(p => realStack.entries.find(e => e.id === p.entry).runtime), ['audio-cpp']);
 });
 
 test('sound enforces staged pins, slot shapes, precision, and the gated-maker rule', () => {
