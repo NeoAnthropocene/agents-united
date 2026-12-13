@@ -58,6 +58,22 @@ function isInside(root, file) {
   return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
 
+function validateLatestPolicy(policy, root, check) {
+  check(policy.minAgeDays === undefined, 'policy.minAgeDays cannot be combined with policy.track');
+  const { decided } = policy;
+  if (!check(isObject(decided), 'policy.decided is required for policy.track latest')) return;
+  check(isText(decided.by), 'policy.decided.by must be a non-empty string');
+  check(isDate(decided.on), 'policy.decided.on must be a valid YYYY-MM-DD date');
+  if (!check(isRepoPath(decided.adr), 'policy.decided.adr must be a repository-relative path')) return;
+  try {
+    const realRoot = fs.realpathSync(root);
+    const adr = fs.realpathSync(path.join(realRoot, decided.adr));
+    check(isInside(realRoot, adr) && fs.statSync(adr).isFile(), 'policy.decided.adr must be a file inside the repository');
+  } catch {
+    check(false, 'policy.decided.adr cannot be resolved: ' + decided.adr);
+  }
+}
+
 /** Require token boundaries at the alphanumeric ends of a literal match. */
 function containsToken(haystack, needle) {
   const checkStart = /^[0-9A-Za-z]/.test(needle);
@@ -235,14 +251,18 @@ export function validateList(list, { root }) {
       const isRegistryPackage = entry.kind === 'npm' || entry.kind === 'pypi';
       const cadence = isRegistryPackage ? 'weekly' : 'monthly';
       check(isObject(policy) && policy.cadence === cadence, 'policy.cadence must be ' + cadence + ' for ' + entry.kind);
-      if (isRegistryPackage) {
+      if (policy?.track !== undefined) {
+        if (check(isRegistryPackage && policy.track === 'latest', 'policy.track must be latest and is only allowed for npm and pypi')) {
+          validateLatestPolicy(policy, root, check);
+        }
+      } else if (isRegistryPackage) {
         check(isCount(minAgeDays) && minAgeDays >= 14, 'policy.minAgeDays must be an integer of at least 14 for npm and pypi');
       } else if (entry.kind === 'github-release' && entry.name === 'leejet/stable-diffusion.cpp') {
         check(isCount(minAgeDays) && minAgeDays >= 7, 'policy.minAgeDays must be an integer of at least 7 for leejet/stable-diffusion.cpp');
       } else if (minAgeDays !== undefined) {
         check(isCount(minAgeDays), 'policy.minAgeDays must be a non-negative integer');
       }
-      if (entry.status === 'current' && isCount(minAgeDays) && isDate(entry.pin?.publishedAt) && isDate(checked?.on)) {
+      if (policy?.track !== 'latest' && entry.status === 'current' && isCount(minAgeDays) && isDate(entry.pin?.publishedAt) && isDate(checked?.on)) {
         check(Date.parse(entry.pin.publishedAt) + minAgeDays * DAY_MS <= Date.parse(checked.on),
           'pin did not meet policy.minAgeDays when checked');
       }

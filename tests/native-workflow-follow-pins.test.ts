@@ -316,12 +316,44 @@ describe('workflow-follow-pins decisions made in code (Plan 053 PIN-2 review har
     expect(result.prepared).toEqual([]);
   });
 
-  it('B2: the 14-day floor for npm applies whatever the policy says', async () => {
+  it('B2: a shorter minAgeDays cannot lower the npm floor', async () => {
     const policy = { cadence: 'weekly', minAgeDays: 3 };
     const { result } = await run({ today: '2026-11-12', dryRun: true }, bumpOnly(npmRecord('mcp-image', { policy })));
     expect(byId(result, 'mcp-image')).toMatchObject({ decision: 'keep', waitUntil: '2026-11-19' });
     const longer = await run({ today: '2026-11-29', dryRun: true }, bumpOnly(npmRecord('mcp-image', { policy: { cadence: 'weekly', minAgeDays: 40 } })));
     expect(byId(longer.result, 'mcp-image')).toMatchObject({ decision: 'keep', waitUntil: '2026-12-15' });
+  });
+
+  it('applies ADR 0090 only to comfy-mcp and still checks security before proposing the newest release', async () => {
+    const decided = { by: 'maintainer', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md' };
+    const policy = { cadence: 'weekly', track: 'latest', decided };
+    const record = {
+      id: 'comfy-mcp', name: 'comfy-mcp', kind: 'pypi', status: 'current', source: 'https://pypi.org/project/comfy-mcp/',
+      pinField: 'version', pinned: '0.11.0', latest: '0.12.0', latestPublishedAt: '2026-12-12T05:28:39Z',
+      newer: true, securityFix: false, usedBy: row('comfy-mcp==0.11.0'), policy,
+    };
+    const review = (over: Record<string, unknown>, findings: string[] = []) =>
+      run({ today: '2026-12-12', dryRun: true }, bumpOnly({ ...record, ...over }, {
+        evidence: { results: [clean(record.id)] },
+        security: { results: [secure(record.id, { findings, checks: ['Licence checked'] })] },
+      }));
+    const { result, calls } = await review({});
+    expect(calls[0].prompt).toContain('track');
+    expect(calls[0].prompt).toContain('decided');
+    expect(byId(result, record.id)).toMatchObject({ decision: 'bump', to: '0.12.0', nextReview: '2026-12-19' });
+    expect(result.report).toContain('pilot');
+    expect(byId((await review({}, ['licence changed'])).result, record.id).decision).toBe('hold');
+    for (const over of [
+      { policy: { ...policy, track: 'other' } }, { policy: { ...policy, decided: undefined } },
+      { policy: { ...policy, decided: { ...decided, adr: 'docs/adr/missing.md' } } },
+      { id: 'comfy-cli', name: 'comfy-cli' },
+    ]) {
+      const held = await review(over);
+      expect(held.result.decisions[0].decision).toBe('hold');
+      expect(held.calls).toHaveLength(1);
+    }
+    const standard = await review({ policy: { cadence: 'weekly', minAgeDays: 14 } });
+    expect(byId(standard.result, record.id)).toMatchObject({ decision: 'keep', waitUntil: '2026-12-26' });
   });
 
   it('B2: the 7-day floor for leejet/stable-diffusion.cpp, and a missing or malformed policy is held', async () => {

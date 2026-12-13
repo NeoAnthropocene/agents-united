@@ -8,12 +8,25 @@ import { findPinStrings, renderPage, scanSkillText, staleEntries, uncoveredHits,
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
-const list = (): { entries: { id: string; usedBy: { path: string; match: string }[] }[] } =>
-  JSON.parse(read('registry/tested-pins.json'));
+interface ListedPin {
+  id: string;
+  kind: string;
+  policy: { track?: string; minAgeDays?: number };
+  usedBy: { path: string; match: string }[];
+}
+const list = (): { entries: ListedPin[] } => JSON.parse(read('registry/tested-pins.json'));
 
 describe('the shared tested pins', () => {
   it('validates the schema and every reference back into Skill text', () => {
     expect(validateList(list(), { root: ROOT })).toEqual([]);
+  });
+
+  it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp', () => {
+    const packages = list().entries.filter(entry => ['npm', 'pypi'].includes(entry.kind));
+    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id)).toEqual(['comfy-mcp']);
+    for (const entry of packages.filter(entry => entry.id !== 'comfy-mcp')) {
+      expect(entry.policy.minAgeDays, entry.id).toBeGreaterThanOrEqual(14);
+    }
   });
 
   it('covers every pin found in canonical and host Skill text', () => {
@@ -288,7 +301,53 @@ describe('tested pins enforcement', () => {
     });
   });
 
-  it.each(['npm', 'pypi'])('requires at least 14 days of minimum age for every %s pin', kind => {
+  describe('recorded latest-release policy', () => {
+    const decided = { by: 'maintainer', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md' };
+    const policy = { cadence: 'weekly', track: 'latest', decided };
+
+    it.each(['npm', 'pypi'])('allows a same-day current %s pin with a recorded decision', kind => {
+      withSkill('1.0.0', root => {
+        fs.mkdirSync(path.join(root, 'docs/adr'), { recursive: true });
+        fs.writeFileSync(path.join(root, decided.adr), '# Decision');
+        const pins = fixture('1.0.0');
+        const [entry] = pins.entries;
+        const current = {
+          ...entry, kind, policy, status: 'current',
+          pin: { ...entry.pin, publishedAt: decided.on },
+          checked: { ...entry.checked, on: decided.on }, nextReview: '2026-12-19',
+        };
+        expect(validateList({ ...pins, entries: [current] }, { root })).toEqual([]);
+        expect(validateList({ ...pins, entries: [{ ...current, policy: entry.policy }] }, { root }))
+          .toEqual([expect.stringContaining('did not meet policy.minAgeDays')]);
+      });
+    });
+
+    it.each([
+      { change: { decided: undefined }, error: 'policy.decided' },
+      { change: { decided: { ...decided, by: ' ' } }, error: 'policy.decided.by' },
+      { change: { decided: { ...decided, on: '2026-02-30' } }, error: 'policy.decided.on' },
+      { change: { decided: { ...decided, adr: 'docs/adr/missing.md' } }, error: 'policy.decided.adr' },
+      { change: { decided: { ...decided, adr: 'docs/adr' } }, error: 'policy.decided.adr' },
+      { change: { decided: { ...decided, adr: '../outside.md' } }, error: 'policy.decided.adr' },
+      { change: { minAgeDays: 14 }, error: 'policy.minAgeDays' },
+      { change: { track: 'newest', minAgeDays: 14 }, error: 'policy.track' },
+    ])('refuses invalid $error (case %#)', ({ change, error }) => {
+      const pins = fixture();
+      const entry = { ...pins.entries[0], usedBy: [], policy: { ...policy, ...change } };
+      expect(validateList({ ...pins, entries: [entry] }, { root: ROOT })).toContainEqual(expect.stringContaining(error));
+    });
+
+    it('does not extend the package exception to other kinds', () => {
+      const pins = fixture();
+      const entry = {
+        ...pins.entries[0], kind: 'remote-service', pin: { readOn: decided.on }, usedBy: [],
+        policy: { ...policy, cadence: 'monthly' },
+      };
+      expect(validateList({ ...pins, entries: [entry] }, { root: ROOT })).toEqual([expect.stringContaining('policy.track')]);
+    });
+  });
+
+  it.each(['npm', 'pypi'])('requires at least 14 days of minimum age for a standard %s pin', kind => {
     const pins = fixture();
     const [entry] = pins.entries;
     const policy = { cadence: 'weekly' };

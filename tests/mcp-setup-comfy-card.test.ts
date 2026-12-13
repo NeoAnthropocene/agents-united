@@ -21,7 +21,7 @@ const claudeSection = (): string => {
 };
 
 const CLI_LINE = 'uv tool install "comfy-cli==1.29.0"';
-const MCP_LINE = 'uv tool install "comfy-mcp==0.11.0"';
+const MCP_LINE = 'uv tool install "comfy-mcp==0.12.0"';
 const ADD_LINE = 'claude mcp add --scope project comfy-mcp -- comfy-mcp';
 const DENIED = ['partner_generate', 'auth_login', 'download_model', 'download', 'install_node', 'update_comfyui', 'switch_comfyui_version'];
 const hostSection = (text: string, host: string): string => {
@@ -94,6 +94,18 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     expect(text).toMatch(/## Not verified/);
   });
 
+  it('distinguishes the two new read-only tools from the denied download and records both pilots', () => {
+    const text = CARD();
+    expect(text).toContain('43 tools (0.12.0)');
+    expect(text).toMatch(/read-only[^\n]*`check_template`[^\n]*`workflow_models`/i);
+    expect(text).toMatch(/`workflow_models`[^\n]*1\.31\.0[^\n]*`download_model`[^\n]*denied/);
+    expect(text).toContain('ADR 0090');
+    for (const reference of [text, claudeSection()]) {
+      expect(reference).toMatch(/0\.11\.0[^\n]*41 tools/);
+      expect(reference).toMatch(/0\.12\.0[^\n]*43 tools[^\n]*3\.2 s[^\n]*1,054,056-byte/);
+    }
+  });
+
   it('gives an install section for every host, each denying the same seven tools and switching telemetry off', () => {
     const text = CARD();
     for (const host of ['Claude Code', 'Codex', 'Cline', 'Antigravity']) {
@@ -146,19 +158,29 @@ describe('mcp-setup: the local Comfy MCP card', () => {
   });
 
   it('has the two rows in registry/tested-pins.json', () => {
-    const pins = JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8')) as { entries: Array<Record<string, any>> };
+    const pins: { entries: Array<{
+      name: string; kind: string; status: string; pin: { version: string; publishedAt: string };
+      policy: unknown; licence: { spdx: string }; usedBy: { match: string }[];
+      checked: { evidence: string[] }; nextReview: string;
+    }> } = JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8'));
     const cli = pins.entries.find(e => e.name === 'comfy-cli');
     const mcp = pins.entries.find(e => e.name === 'comfy-mcp');
     expect(cli?.kind).toBe('pypi');
     expect(cli?.pin.version).toBe('1.29.0');
+    expect(cli?.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
     expect(cli?.status).toBe('current');
     expect(cli?.licence.spdx).toBe('GPL-3.0-only');
     expect(mcp?.kind).toBe('pypi');
-    expect(mcp?.pin.version).toBe('0.11.0');
+    expect(mcp?.pin).toEqual({ version: '0.12.0', publishedAt: '2026-12-12' });
+    expect(mcp?.policy).toEqual({
+      cadence: 'weekly', track: 'latest',
+      decided: { by: 'maintainer', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md' },
+    });
+    expect(mcp?.nextReview).toBe('2026-12-19');
     expect(mcp?.status).toBe('current');
     expect(mcp?.checked.evidence.join(' ')).toMatch(/2026-12-12/);
     expect(mcp?.licence.spdx).toBe('AGPL-3.0-or-later');
-    expect(cli?.usedBy.map((u: any) => u.match)).toContain(CLI_LINE);
-    expect(mcp?.usedBy.map((u: any) => u.match)).toContain(MCP_LINE);
+    expect(cli?.usedBy.map(u => u.match)).toContain(CLI_LINE);
+    expect(mcp?.usedBy.map(u => u.match)).toEqual([MCP_LINE, MCP_LINE]);
   });
 });

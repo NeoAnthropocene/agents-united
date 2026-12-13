@@ -1,6 +1,6 @@
 # Comfy MCP, local (`comfy-mcp`)
 
-An opt-in card of the `mcp-setup` skill (Plan 053 IMG-5, D20, D25, D28; every host added in the ComfyUI lane follow-ups of 2026-12-12). Facts read 2026-11-29 from PyPI and Comfy's docs (https://docs.comfy.org/agent-tools/mcp, repository https://github.com/Comfy-Org/comfy-mcp), and on 2026-12-12 from the `comfy-mcp` README at tag `v0.11.0` (commit `df37dc8963aabd7a2f66fd401a23cee8190cd4e0`). The server is in beta; the maintainer chose to adopt it anyway (2026-12-12).
+An opt-in card of the `mcp-setup` skill (Plan 053 IMG-5, D20, D25, D28, extended to every host on 2026-12-12). Facts read 2026-11-29 from PyPI and Comfy's docs (https://docs.comfy.org/agent-tools/mcp, repository https://github.com/Comfy-Org/comfy-mcp). On 2026-12-12 Team SCOUT read the `comfy-mcp` README at tag `v0.11.0` (commit `df37dc8963aabd7a2f66fd401a23cee8190cd4e0`), the 0.12.0 release notes and PyPI metadata. The maintainer adopted the beta server that day.
 
 ## When it is offered
 
@@ -14,7 +14,8 @@ It is offered at two moments: when the user asks to connect ComfyUI, and once th
 
 - ComfyUI itself is never installed by this card: the lead never runs `comfy install`. The user's existing workspace is pointed to with `comfy set-default <path>`, which the user runs. Instead of that, the registration may set `COMFY_PROJECT` to the absolute path of the ComfyUI folder: comfy-cli then runs from that folder and takes it as the workspace (seen in the pilot).
 - A running ComfyUI is needed for the execution tools. The user starts it as they always do (`comfy launch`, the desktop app or their own script); the server does not start or launch it here, because `launch_comfyui` and the other lifecycle tools are left to the user.
-- The server serves 41 tools (0.11.0). Seven of them are denied in every host below.
+- The server offers 43 tools (0.12.0). Seven of them are denied in every host below.
+- Two new tools are read-only. `check_template` checks whether the required models are present. `workflow_models` lists missing models but needs `comfy-cli` 1.31.0 or newer. By the 0.12.0 release notes it reports that requirement on an older one such as the pinned 1.29.0 (not called in the pilot). Even when it returns arguments for `download_model`, that tool stays denied.
 - comfy-cli keeps its own settings and job records in the user's app-data folder. Telemetry is switched off with `DO_NOT_TRACK=1` and `COMFY_NO_TELEMETRY=1` in the server's environment; both are passed through to comfy-cli, and every host block below sets them.
 
 ## The seven denied tools
@@ -37,7 +38,7 @@ The server's own confirmation prompts stay on as a second guard: never set `COMF
 
 ```bash
 uv tool install "comfy-cli==1.29.0"
-uv tool install "comfy-mcp==0.11.0"
+uv tool install "comfy-mcp==0.12.0"
 ```
 
 2. The user confirms in their own terminal that `comfy` and `comfy-mcp` are found (for example `comfy --help` and `comfy-mcp --help`); the lead does not register a server the user has not installed. The user runs `comfy set-default <path>` for the workspace (or the registration sets `COMFY_PROJECT`), and starts ComfyUI when a generation is wanted.
@@ -152,7 +153,7 @@ The other tools run in Ask mode until the user allows them (`mcp(comfy-mcp/<tool
 | Tool | Pin | Status | Licence |
 |---|---|---|---|
 | `comfy-cli` | 1.29.0 (2026-11-24) | current (newest release at least 14 days old on 2026-12-12) | GPL-3.0-only |
-| `comfy-mcp` | 0.11.0 (2026-11-16) | current: 26 days old on 2026-12-12, and run in the pilot below (0.12.0 of 2026-12-12 is too young) | AGPL-3.0-or-later or the Comfy commercial licence |
+| `comfy-mcp` | 0.12.0 (2026-12-12) | current (follows the latest release by the maintainer's decision, ADR 0090) | AGPL-3.0-or-later or the Comfy commercial licence |
 
 Both are used as separate tools, run from the user's tool folder and never vendored; ComfyUI is the user's own install. The pins are rows of `registry/tested-pins.json`.
 
@@ -170,9 +171,11 @@ One Windows 11 machine with a 16 GB NVIDIA card and a running ComfyUI 0.48.2 (a 
 
 In a second pilot in a scratch virtual environment with `comfy-cli` 1.29.0, `comfy-mcp` 0.11.0 and both telemetry opt-outs set, a plain MCP client listed 41 tools, `server_info` returned the `COMFY_PROJECT` workspace, `run_workflow` ran the Z-Image Turbo API workflow with the same prompt and seed from ComfyUI's cache in 0.54 s, and `fetch_outputs` copied the 1,031,046-byte image.
 
+With `comfy-mcp` 0.12.0, `comfy-cli` 1.29.0, `mcp` 2.3.0 and both telemetry opt-outs set in a scratch virtual environment, a plain MCP client listed 43 tools, `server_info` and `search_templates` succeeded, `run_workflow` generated a fresh Z-Image Turbo image with a new seed in 3.2 s, and `fetch_outputs` copied the 1,054,056-byte image.
+
 ## Not verified
 
 - Claude Code: not run, because the CLI's sign-in on the pilot machine had lapsed. The registration command and the deny rules come from the Claude Code docs.
 - Antigravity: not run (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
-- Fresh image generation with `comfy-cli` 1.29.0.
+- Host integrations with 0.12.0 and calls to the two new read-only tools.
 - `uv tool install` of the two pins, `comfy set-default`, the Cline IDE extensions, `cline mcp add`, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.

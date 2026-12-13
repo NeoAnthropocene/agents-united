@@ -62,7 +62,13 @@ const DETECT = {
           source: TEXT,
           policy: {
             type: 'object',
-            properties: { cadence: { type: 'string', enum: ['weekly', 'monthly'] }, minAgeDays: { type: 'integer' }, humanReview: { type: 'boolean' } },
+            properties: {
+              cadence: { type: 'string', enum: ['weekly', 'monthly'] },
+              minAgeDays: { type: 'integer' },
+              track: TEXT,
+              decided: { type: 'object', properties: { by: TEXT, on: TEXT, adr: TEXT }, required: ['by', 'on', 'adr'] },
+              humanReview: { type: 'boolean' },
+            },
             required: ['cadence'],
           },
           usedBy: { type: 'array', items: { type: 'object', properties: { path: TEXT, match: TEXT }, required: ['path', 'match'], additionalProperties: false } },
@@ -181,7 +187,8 @@ const selection =
   (typeof request.today === 'string' ? ` Today is ${request.today}.` : ' Today is the current UTC date; read it from the system clock (a date command) and return it as `today`.')
 const detectPrompt = kinds =>
   `${BOUNDARY}\n\nRead registry/tested-pins.json (schema tested-pins/1). ${selection}${kinds ? ` Only entries of kind ${kinds.join(' or ')}.` : ''}\n` +
-  'For each selected entry read the upstream record for its kind and return one record: id, kind, name, status (copy it from the entry: current or candidate), pinned (the current pin value), pinField (which pin field holds it: version for npm and pypi, tag for github-release, commit for git-commit, revision for hf-file), latest, latestPublishedAt (ISO timestamp), pinnedPublishedAt (github-release only: the pin.publishedAt of the entry, ISO timestamp), latestCommit (github-release only), newer (true only when latest differs from pinned as an exact string), securityFix (true only when the upstream release notes or an advisory say the release fixes a security issue), source, policy (copy cadence, minAgeDays and humanReview from the entry), usedBy (copy each path and match from the entry) and, for a remote-service, changelogRead, pricePageDate and readOn (copy pin.readOn from the entry). ' +
+  'For each selected entry read the upstream record for its kind and return one record: id, kind, name, status (copy it from the entry: current or candidate), pinned (the current pin value), pinField (which pin field holds it: version for npm and pypi, tag for github-release, commit for git-commit, revision for hf-file), latest, latestPublishedAt (ISO timestamp), pinnedPublishedAt (github-release only: the pin.publishedAt of the entry, ISO timestamp), latestCommit (github-release only), newer (true only when latest differs from pinned as an exact string), securityFix (true only when the upstream release notes or an advisory say the release fixes a security issue), source, policy (copy cadence, minAgeDays or track and decided, and humanReview when present from the entry), usedBy (copy each path and match from the entry) and, for a remote-service, changelogRead, pricePageDate and readOn (copy pin.readOn from the entry). ' +
+  'For track latest, report the newest release regardless of age. If the recorded ADR file is missing, omit decided and report the gap in problem. ' +
   'Sources by kind: npm registry document, PyPI JSON, GitHub releases and commits API, Hugging Face file listing, the public changelog and price page of a remote-service (latest is null, newer is false). Copy values exactly; do not guess a missing one. Put any read that failed in `problem`.'
 const detected = await run(groupJobs('detect', detectPrompt, DETECT), 'Detect')
 
@@ -273,6 +280,12 @@ const compareVersions = (kind, a, b) => {
 }
 const repoName = name => scrub(name, 200).toLowerCase().replace(/^https:\/\/github\.com\//, '').replace(/(?:\.git|\/)+$/, '')
 const ageFloor = record => (VERSION_KINDS.includes(record.kind) ? 14 : record.kind === 'github-release' && repoName(record.name) === 'leejet/stable-diffusion.cpp' ? 7 : 0)
+// Detect is agent output. Only the decision in ADR 0090 can lower the floor in this file-free runtime.
+const approvedLatest = ({ id, kind, name, policy }) =>
+  id === 'comfy-mcp' && kind === 'pypi' && name === 'comfy-mcp' &&
+  policy.track === 'latest' && policy.cadence === 'weekly' && policy.minAgeDays === undefined &&
+  policy.decided?.by === 'maintainer' && policy.decided.on === '2026-12-12' &&
+  policy.decided.adr === 'docs/adr/0090-comfy-mcp-follows-latest.md'
 const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&')
 const embedsPinned = (id, pinned) => {
   const found = /\d+(?:\.\d+)+/.exec(pinned)
@@ -336,6 +349,7 @@ const screen = record => {
   const policyOk =
     policy && typeof policy === 'object' && !Array.isArray(policy) && Object.prototype.hasOwnProperty.call(CADENCE_DAYS, policy.cadence) && (policy.minAgeDays === undefined || (Number.isInteger(policy.minAgeDays) && policy.minAgeDays >= 0))
   if (!policyOk) return make('hold', 'policy missing: the Detect record has no usable cadence or minAgeDays', target)
+  if (policy.track !== undefined && !approvedLatest(record)) return make('hold', 'invalid track or missing approval for the age exception', target)
   if (record.status !== 'current' && record.status !== 'candidate') return make('hold', 'evidence incomplete: the Detect record has no status (current or candidate)', target)
   const published = typeof record.latestPublishedAt === 'string' ? record.latestPublishedAt.slice(0, 10) : ''
   if (record.pinField !== PIN_FIELD_OF[kind] || !isDay(published) || !Array.isArray(record.usedBy)) {
@@ -352,7 +366,7 @@ const screen = record => {
   }
   if (embedsPinned(record.id, pinned)) return make('hold for review', 'pinned line; a new line is a new entry', target)
   if (nameCount.get(nameKey(record)) > 1) return make('hold for review', `two records in this run share the name ${scrub(record.name, 80)}, so a bump could land on the wrong one`, target)
-  const minAge = Math.max(ageFloor(record), policy.minAgeDays || 0)
+  const minAge = policy.track === 'latest' ? 0 : Math.max(ageFloor(record), policy.minAgeDays || 0)
   const waitUntil = addDays(published, minAge)
   if (waitUntil > today) {
     if (record.securityFix === true) return make('hold for review', 'age wait skipped only for a claimed security fix; confirm the advisory', { ...target, waitUntil })
@@ -469,6 +483,7 @@ const decide = record => {
   const regression = strings(evidence.regression)
   if (regression.length > 0) return make('hold for review', `regression reports since the release: ${regression.join('; ')}`, target)
   const pin = { [record.pinField]: latest, publishedAt: ready.published }
+  if (ready.policy.track === 'latest') notes.push('Before accepting the comfy-mcp bump, run and record a pilot with the pinned comfy-cli and keep the seven denied tools blocked (ADR 0090).')
   if (record.kind === 'github-release') pin.commit = record.latestCommit
   prepared.push({
     id: record.id,
