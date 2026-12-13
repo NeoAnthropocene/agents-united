@@ -61,15 +61,17 @@ This segmentation updates Antigravity for the Nov 30, 2026 retirement of Gemini 
 
 2026-11-30 (skill 1.3.0): Antigravity `simple` and `medium` gain a last entry, Claude Sonnet 5.5 (`claude-sonnet-5-5-low` / `-medium`; `agy models` lists Low, Medium and High, labelled "Claude Sonnet 5.5 (Low)" and so on), so that those tiers still run on Antigravity when Gemini Models is below the floor and Claude and GPT models is above it. It is only tried after every Gemini entry of the tier (passed over for quota, a missing pool entry or a refused model). `--effort low|medium|high` picks the Sonnet rung of that name. Sonnet has no xhigh rung, so `--effort extra` maps to `claude-sonnet-5-5-high`; the plan's `ran.model` shows it, so nothing is hidden. `high` is unchanged.
 
-**Codex** (the slugs are the ones the app-server `model/list` returned on this machine on 2026-11-19 and re-checked on 2026-11-22 with `codex-cli 0.171.0` and on 2026-11-29 with `codex-cli 0.172.0`):
+**Codex** (the slugs are the ones the app-server `model/list` returned on this machine on 2026-11-19 and re-checked on 2026-11-22 with `codex-cli 0.171.0`, on 2026-11-29 with `codex-cli 0.172.0` and on 2026-12-12 with `codex-cli 0.177.4`):
 
 | Tier | Order: the first one the account has runs | Selectable with `--effort` |
 |---|---|---|
 | simple | in two stages by job scale, with `--effort` as the knob: `gpt-6.1-terra` (medium to higher scale) at the asked effort, default medium, then `gpt-6-luna` behind it; with `--effort low` the smaller stage, `gpt-6-luna` at medium (its effort is not lowered), then `gpt-6.1-terra` at medium behind it | `low` (selects Luna), `medium`, `high`, `extra` (`xhigh`), `xhigh`, `max` (Terra) |
 | medium | `gpt-6.2-sol`, then `gpt-6.1-sol`, then `gpt-6.1-terra`; all at medium | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh`, `max` |
-| high | `gpt-6.2-astra` at high, then `gpt-6.2-sol` at high, then `gpt-6-astra` at high | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh`, `max` |
+| high | `gpt-6.3-astra` at high, then `gpt-6.2-astra` at high, then `gpt-6.2-sol` at high, then `gpt-6-astra` at high | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh`, `max` |
 
 This order was updated on 2026-11-22 to put current-gen `gpt-6.2-sol` ahead of legacy `gpt-6-astra`, raise `gpt-6-astra` to `high` effort (when 6.2 is disabled on Enterprise/Edu), add `gpt-6.1-terra` as the 3rd fallback in `medium`, and map `--effort extra` -> `xhigh` across all Codex tiers for cross-host compatibility with Antigravity. Per the vendor: GPT-6.2 Astra is for the hardest end-to-end work, GPT-6.2 Sol for everyday coding at fewer credits than Astra, GPT-6.1 Terra is fast and efficient with visual understanding and computer use, GPT-6 Luna is the most efficient model, for high-volume and focused coding tasks. Plans: Free and Go get Luna only; Business, Enterprise and Edu include Astra, Sol and Terra, and on Enterprise and Edu GPT-6.2 is off until an admin enables it. The simple tier follows the maintainer's two stages ("lower scale: gpt-6-luna; medium to higher scale: gpt-6.1-terra"), built with the shipped shapes alone: the Terra entry's `efforts.low` names the model Luna with effort medium, and the Luna entry's `efforts.low` names Terra, so the two swap places under `--effort low`; the pool, the headroom, the per-model effort list and the retry apply to them as to any entry. The router offers `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh` and `max`: `max` is for the hardest problems, and `ultra` is not offered because it runs parallel subagents, is meant only for divisible work and spends much more (`--effort ultra` is a usage error, and a config that names `ultra` as an effort, a map key or a map value is refused). A model can lack an effort on an account: the pool lists the efforts of each Codex model (Luna has no `ultra`), and an asked effort that the chosen model does not list is not applied (a note says so); this holds for the model a user's `efforts` map puts first as for any entry.
+
+On 2026-12-12 (skill 1.6.0), GPT-6.3 Astra moved to the front of the Codex high tier at the maintainer’s direction. `codex-cli 0.172.0`’s `model/list` did not list it on this machine; after the update to `codex-cli 0.177.4` it was listed on Windows and on WSL, so an older CLI runs GPT-6.2 Astra instead. The library has no pricing for GPT-6.3 Astra.
 
 **Cline** (`cline-pass` catalog checked on 2026-11-22 in `cline 3.0.75` `@cline/llms/dist/models.js`):
 
@@ -279,14 +281,14 @@ What is different, each with the 1.1.2 behaviour and the new one:
 9. A config that names `ultra` (for example `efforts: {"ultra": "ultra"}`, or `"effort": "ultra"`) loaded in 1.1.2 and is refused at startup now (exit 64, so every command stops until the key is removed). The message reads `invalid config (<your file>):` and then `- codex/medium: efforts.ultra: "ultra" is not offered by the router (it runs parallel subagents and spends much more)` (the same sentence ends the message for an `effort` or an entry, with `entry N:` or `effort:` after the tier).
 10. The first model changed for Antigravity high and for Codex medium and high; Antigravity simple and medium keep theirs (medium gains a second model, point 6), and so does Codex simple: its first model is `gpt-6.1-terra` again, as in 1.1.2, with `gpt-6-luna` behind it, and `--effort low` there now selects Luna:
 
-| Host and tier | 1.1.2 | 1.2.0 (first model, then the fallbacks) |
+| Host and tier | 1.1.2 | 1.2.0 (first model, then the fallbacks, with later changes noted) |
 |---|---|---|
 | Antigravity high | `gemini-4-argon-medium` | Orchestrator (Carbon) when the account has it, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator-g1-pro`, `gemini-4-hydrogen-high` |
 | Antigravity medium | `gemini-4-hydrogen-medium` | the same, then `gemini-3.8-flash-high` |
 | Antigravity simple | `gemini-3.8-flash-medium` | the same |
 | Codex simple | `gpt-6.1-terra` | the same, then `gpt-6-luna`; with `--effort low`, `gpt-6-luna` first and `gpt-6.1-terra` behind it |
 | Codex medium | `gpt-6.1-sol` | `gpt-6.2-sol`, then `gpt-6.1-sol`, then `gpt-6.1-terra` |
-| Codex high | `gpt-6-astra` (medium) | `gpt-6.2-astra` (high), then `gpt-6.2-sol` (high), then `gpt-6-astra` (high) |
+| Codex high | `gpt-6-astra` (medium) | `gpt-6.3-astra` (high, added in 1.6.0), then `gpt-6.2-astra` (high), then `gpt-6.2-sol` (high), then `gpt-6-astra` (high) |
 
 A shipped tier now also has fallbacks, and the model can differ from the one a 1.1.2 plan named. If you want exactly one model per tier on a host, give `"model"` for that tier as above.
 

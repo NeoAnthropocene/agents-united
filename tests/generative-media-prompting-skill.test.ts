@@ -627,7 +627,8 @@ describe('wiring', () => {
 });
 
 // Plan 053 ComfyUI lane follow-up (2026-12-12): the FUSION object-blending LoRA for Ideogram 4.6 is a bring-your-own note in the
-// card, not a pinned stack file: its repository states no licence. The card names the pinned edit template as the workflow to use.
+// card, not a pinned stack file (an Ideogram package holds one LoRA); its repository states no licence, and the maintainer treats it
+// as under the Ideogram 4.6 licence (2026-12-12). The card names the pinned edit template as the workflow to use.
 describe('ideogram-46 card: the FUSION LoRA is a bring-your-own note with the workflow link', () => {
   const card = (): string => read(path.join(REFS, 'models', 'ideogram-46.md'));
   const FUSION_REV = '65b3d908daab05ea60c11c96aac18645d9764ff6';
@@ -640,6 +641,11 @@ describe('ideogram-46 card: the FUSION LoRA is a bring-your-own note with the wo
     expect(text).toContain('LoraLoaderModelOnly');
     expect(text).toMatch(/bring(s)? (it|their own)/i);
     expect(text).toMatch(/no licence/i);
+    // The maintainer's decision of 2026-12-12: the FUSION LoRA is treated as under the Ideogram 4.6 licence.
+    const bullet = text.split('\n').find(line => line.includes('IG46_FUSION_v0.1.safetensors')) ?? '';
+    expect(bullet).toMatch(/maintainer decided on 2026-12-12 to treat it as under the Ideogram 4\.6 Non-Commercial Model Agreement/);
+    expect(bullet).toMatch(/same acceptance as the base model/i);
+    expect(bullet).not.toMatch(/personal experiments/);
   });
 
   it('cites the FUSION card at its revision and the pinned edit template as the workflow', () => {
