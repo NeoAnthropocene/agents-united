@@ -212,7 +212,7 @@ describe('selection: host priority, then the side with more headroom', () => {
     const { buildPlan } = await lib();
     const st = { codex: { windows: status({ binding: 50 }), wsl: status({ installed: false }) } };
     const c = buildPlan(CFG, 'high', st, 'windows').selected;
-    expect([c?.model, c?.effort]).toEqual(['gpt-6.2-astra', 'high']); // no pool in the status: the first entry that has a model id
+    expect([c?.model, c?.effort]).toEqual(['gpt-6.3-astra', 'high']); // no pool in the status: the first entry that has a model id
     expect(new Set(buildPlan(CFG, 'simple', all(status({ binding: 80 })), 'windows', ['claude']).candidates.map(x => x.host))).toEqual(new Set(['claude']));
     const none = buildPlan(CFG, 'simple', all(status({ installed: false })), 'windows');
     expect([none.selected, none.candidates]).toEqual([null, []]);
@@ -238,7 +238,7 @@ describe('the default config', () => {
     expect(CFG.priority).toEqual(['cline', 'antigravity', 'codex', 'copilot', 'claude']);
     expect(m('cline')).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/glm-5.3', 'cline-pass/kimi-k3.1-pro']);
     expect(m('antigravity')).toEqual(['gemini-4-hydrogen-low', 'gemini-pro-orchestrator-neon', 'gemini-pro-orchestrator']);
-    expect(m('codex')).toEqual(['gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra']);
+    expect(m('codex')).toEqual(['gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra']);
     expect(m('claude')).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']);
   });
 
@@ -249,7 +249,7 @@ describe('the default config', () => {
     expect(merged.hosts.codex!.tiers.high).toEqual({ model: 'gpt-6-sol', effort: 'medium' });
     expect(mergeConfig(CFG, { hosts: { antigravity: { tiers: { high: { model: 'gemini-4-argon-medium' } } } } }).hosts.antigravity!.tiers.high).toEqual({ model: 'gemini-4-argon-medium', effort: 'medium' }); // never the fixed effort of the shipped Orchestrator
     expect(merged.hosts.codex!.tiers.simple).toEqual(CFG.hosts.codex!.tiers.simple);
-    expect(firstOf(CFG.hosts.codex!.tiers.high!).model).toBe('gpt-6.2-astra'); // the base is not mutated
+    expect(firstOf(CFG.hosts.codex!.tiers.high!).model).toBe('gpt-6.3-astra'); // the base is not mutated
     // A model override over a one-model tier defines it completely too (1.1.2 kept the label of the model it replaced, which named the wrong model).
     expect(mergeConfig(CFG, { hosts: { cline: { tiers: { medium: { model: 'cline-pass/x' } } } } }).hosts.cline!.tiers.medium).toEqual({ model: 'cline-pass/x', effort: 'medium' });
     expect(validateConfig(merged)).toEqual([]);
@@ -276,7 +276,7 @@ describe('command building: the host CLI flags that carry model, effort and acce
   it('Codex: exec with model, reasoning effort and a sandbox; edit is workspace-write, never full access', async () => {
     const s = await spec('codex', 'high');
     expect(s.args[0]).toBe('exec');
-    expect(after(s.args, '-m')).toBe('gpt-6.2-astra');
+    expect(after(s.args, '-m')).toBe('gpt-6.3-astra');
     expect(s.args).toContain('model_reasoning_effort="high"');
     expect(after(s.args, '-s')).toBe('read-only');
     expect(s.args.at(-1)).toBe('-');
@@ -1577,7 +1577,7 @@ describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
       'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-neon-xhigh',
     ]));
     expect(new Set(m).size).toBe(m.length);
-    expect(configuredModels(CFGE, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6-astra']);
+    expect(configuredModels(CFGE, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6-astra']);
   });
 });
 
@@ -2011,9 +2011,9 @@ describe('the documents describe the new behaviour in one wording', () => {
     }
   });
 
-  it('SKILL.md is version 1.5.0 and names the new options', () => {
+  it('SKILL.md is version 1.6.0 and names the new options', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1.5.0/);
+    expect(t).toMatch(/version: 1\.6\.0/);
     for (const w of ['--effort', '--skill', 'router.mjs" machine', '--pin-host']) expect(t, w).toContain(w);
   });
 
@@ -2476,7 +2476,7 @@ describe('operator mistakes caught before a worker starts (2026-11-15)', () => {
       expect(t).toContain('--allow-cmd-file');
       expect(t).toMatch(/dry.run[^.\n]*(length|too long)[^.\n]*exact lines/i);
       expect(t).toContain('`too_long`');
-      expect(t).toMatch(/version: 1.5.0/);
+      expect(t).toMatch(/version: 1\.6\.0/);
     });
 
     it('the brief guide has an Antigravity paragraph: number every command line, no env var or directory change, the shell is not for reading files', () => {
@@ -2823,7 +2823,7 @@ describe('a temp folder the Antigravity sandbox can use (edit runs, 2026-11-15)'
       const t = doc('SKILL.md');
       expect(t.length).toBeLessThanOrEqual(6000);
       expect(t.split('\n').length).toBeLessThanOrEqual(90);
-      expect(t).toMatch(/version: 1.5.0/);
+      expect(t).toMatch(/version: 1\.6\.0/);
     });
   });
 });

@@ -36,7 +36,7 @@ The server's own confirmation prompts stay on as a second guard: never set `COMF
 1. The two `uv tool install` lines install user-wide tools, so the lead asks one follow-up question (D20), then prints the two `uv tool install` lines for the user to run in their own terminal. The lead never runs them. Comfy's docs use pip; this repository uses `uv` for every Python tool (D25), so the `uv` form is ours.
 
 ```bash
-uv tool install "comfy-cli==1.26.0"
+uv tool install "comfy-cli==1.29.0"
 uv tool install "comfy-mcp==0.11.0"
 ```
 
@@ -151,7 +151,7 @@ The other tools run in Ask mode until the user allows them (`mcp(comfy-mcp/<tool
 
 | Tool | Pin | Status | Licence |
 |---|---|---|---|
-| `comfy-cli` | 1.26.0 (2026-11-11) | current (newer releases exist; a move is a `workflow-follow-pins` step) | GPL-3.0-only |
+| `comfy-cli` | 1.29.0 (2026-11-24) | current (newest release at least 14 days old on 2026-12-12) | GPL-3.0-only |
 | `comfy-mcp` | 0.11.0 (2026-11-16) | current: 26 days old on 2026-12-12, and run in the pilot below (0.12.0 of 2026-12-12 is too young) | AGPL-3.0-or-later or the Comfy commercial licence |
 
 Both are used as separate tools, run from the user's tool folder and never vendored; ComfyUI is the user's own install. The pins are rows of `registry/tested-pins.json`.
@@ -168,8 +168,11 @@ One Windows 11 machine with a 16 GB NVIDIA card and a running ComfyUI 0.48.2 (a 
 - **Codex 0.172.0**, with the table above given as `-c` overrides to `codex exec` (no config file written): the model saw 34 tools, and none of the seven denied ones. With approval needed, the calls were refused, as the host says. With `approval_mode = "approve"` on `server_info` and `search_templates` only, both ran and gave the same version, address, card and 14 templates.
 - **Cline CLI 3.0.76**, with the entry above in a scratch settings file named by `CLINE_MCP_SETTINGS_PATH`, `autoApprove` set to those two read-only tools for the run, and a free model: both calls ran and gave the same answers.
 
+In a second pilot in a scratch virtual environment with `comfy-cli` 1.29.0, `comfy-mcp` 0.11.0 and both telemetry opt-outs set, a plain MCP client listed 41 tools, `server_info` returned the `COMFY_PROJECT` workspace, `run_workflow` ran the Z-Image Turbo API workflow with the same prompt and seed from ComfyUI's cache in 0.54 s, and `fetch_outputs` copied the 1,031,046-byte image.
+
 ## Not verified
 
 - Claude Code: not run, because the CLI's sign-in on the pilot machine had lapsed. The registration command and the deny rules come from the Claude Code docs.
 - Antigravity: not run (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
+- Fresh image generation with `comfy-cli` 1.29.0.
 - `uv tool install` of the two pins, `comfy set-default`, the Cline IDE extensions, `cline mcp add`, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.
