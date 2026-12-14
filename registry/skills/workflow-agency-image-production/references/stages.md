@@ -2,7 +2,7 @@
 
 Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the image stack `references/stacks/image.json`, its page, `references/image.md`, `references/helpers.md`, the runtime cards and `asking.md`) and from `image-creation` and `image-generation`. The triage decides which route a machine gets: the lead runs it once for the whole job, asks the user word for word, and records the pick. A card names the need to ask for; it does not pick for the user.
 
-**Reading a card.** "First choice" is what the triage offers first for that need. "Verified on" means one pilot passed on one machine class, with its date. Today every pilot is on one 16 GB NVIDIA card on Windows (`nvidia-16gb`). Anything else says **unverified**. **Owner** is who decides the look and whether the stage passes; **Runner** is who presses the button. The creative designer holds no shell, so the lead runs every local job, and she opens each output with `Read`.
+**Reading a card.** "First choice" is what the triage offers first for that need. "Verified on" means one pilot passed on one machine class, with its date. Today every pilot is on one 16 GB NVIDIA card on Windows (`nvidia-16gb`). Anything else says **unverified**. **Owner** is who decides the look and whether the stage passes; **Runner** is who presses the button. The creative designer runs every local job with her guarded shell and opens each output with `Read`; the lead asks the user.
 
 **Every stage.** Write a new file, never an overwrite. Each stage output has its own asset id (`<name>-hero`, `<name>-edit`, `<name>-variant`, `<name>-cutout`, `<name>-upscale`), the same id in the `asset` field of its record and in its file name. Write the provenance file beside it before the file moves on: `<name>-hero-a1.png` has `<name>-hero-a1.provenance.json`, the image extension replaced. Generate at 1024 pixels or less on the long side: the triage fit figures hold up to 1024 x 1024, and other generation sizes are unverified; only stage 5 goes above it. Option B (hosted) is not a route of this runbook: if the user picks it, hand over to the hosted route of `image-creation` and the hosted go-ahead card of `image-generation` before any input leaves the computer. Depth Anything 3 is not a stage: the stage 3 template makes its own depth map, and feeding it another is untested.
 
@@ -18,7 +18,7 @@ Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the ima
 - **Output:** `media/assets/<name>-hero-a<attempt>.png` and `<name>-hero-a<attempt>.provenance.json`, asset id `<name>-hero`.
 - **Check:** open the file with `Read`: anatomy, objects, stray lettering, the copy zone, the palette; say what a downscaled copy hid. Then the file check of `image-creation`. At most two regenerations of this asset id, each changing one instruction.
 - **Owner:** the creative designer (prompt, look, keep or regenerate); the user gives the go.
-- **Runner:** the lead.
+- **Runner:** the creative designer.
 - **Verified on:** ComfyUI route: one pilot on `nvidia-16gb`, 2026-12-12 (ComfyUI 0.48.2, Windows, two runs). stable-diffusion.cpp and mflux routes: unverified.
 
 ## Stage 2: Instruction edit (`image-edit`)
@@ -30,7 +30,7 @@ Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the ima
 - **Inputs:** the stage 1 file; the edit instruction in the shape of `generative-media-prompting` mode `edit-single`: name the target uniquely, say what changes into what, list what must stay unchanged; an integer seed.
 - **Output:** `media/assets/<name>-edit-a<attempt>.png` and its provenance file, asset id `<name>-edit`, `inputImages` listing the stage 1 file. The stage 1 file stays untouched.
 - **Check:** open both files side by side: the asked change is there, the rest did not drift (background, subject, light), no stray text. The file check. The cap applies to the asset id `<name>-edit`.
-- **Owner:** the creative designer. **Runner:** the lead.
+- **Owner:** the creative designer. **Runner:** the creative designer.
 - **Verified on:** MOSS-Image in ComfyUI: one pilot on `nvidia-16gb`, 2026-12-12 (two runs of the edit template). FLUX.2 klein 4B on stable-diffusion.cpp and on mflux: unverified.
 
 ## Stage 3: Colour-and-depth variant (`image-control`, personal use only)
@@ -42,7 +42,7 @@ Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the ima
 - **Inputs:** the stage 1 or stage 2 file as the reference photo; region prompts (what each region holds, in sentences); an integer seed.
 - **Output:** `media/assets/<name>-variant-a<attempt>.png` and its provenance file, asset id `<name>-variant`, with "personal use only (MoGe 3, CC BY-NC-SA 4.0)" in `notes`. The file does not go into a company deliverable.
 - **Check:** the layout of the reference holds (the regions sit where they did); no stray text; the file check. Say that depth, not colour, steered it.
-- **Owner:** the creative designer; the user confirms personal use. **Runner:** the lead.
+- **Owner:** the creative designer; the user confirms personal use. **Runner:** the creative designer.
 - **Verified on:** one pilot on `nvidia-16gb`, 2026-12-12, two runs with the template's own sample photo, depth only. The colour map and a project photo: unverified.
 
 ## Stage 4: Cut-out (helper)
@@ -54,7 +54,7 @@ Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the ima
 - **Inputs:** one stage file (stage 1, 2 or 3).
 - **Output:** `media/assets/<name>-cutout-a<attempt>.png` with a transparent background, and its provenance file, asset id `<name>-cutout`: `prompt` `none (cut-out of <input path>)`, `seed` `0`.
 - **Check:** open it over a dark and a light backdrop: edges, hair, glass and shadow; the pilot saw a faint halo on fine hair with v2. The file check.
-- **Owner:** the creative designer. **Runner:** the lead.
+- **Owner:** the creative designer. **Runner:** the creative designer.
 - **Verified on:** BiRefNet v2 general, v2 light and v1: one pilot each on `nvidia-16gb`, 2026-12-11 (two pictures of 1920 x 1280 and 2048 x 1522, not a clean ComfyUI install). WeVisOne-VL 2B INT8: one 900 x 900 picture, the words "a glass mug frozen mid-air with its splash", two requests, the words set on the query box by script and not typed; the 4B file and other prompts were not run. RMBG-3.0, the large-photo and camouflage files: unverified.
 
 ## Stage 5: Upscale (helper)
@@ -66,5 +66,5 @@ Read with `SKILL.md`. Every line here comes from `creative-tech-triage` (the ima
 - **Inputs:** the file to deliver and a target of 2K or above on the long side. Upscale last: after the cut-out when one is wanted.
 - **Output:** `media/assets/<name>-upscale-a<attempt>.png` and its provenance file, asset id `<name>-upscale`: `prompt` `none (upscale of <input path>)`, `seed` `0`. Sizes above 1024 pixels are outside the generation fit figures; say so.
 - **Check:** compare with the input at 100 percent: sharpness without invented detail, faces and logos not changed, edges and alpha kept. The file check.
-- **Owner:** the creative designer; the user for any custom-node install. **Runner:** the lead.
+- **Owner:** the creative designer; the user for any custom-node install. **Runner:** the creative designer.
 - **Verified on:** Kandinsky ImageSR: one pilot, 2026-12-07 to 2026-12-10, on one 16 GB NVIDIA card; no 12 GB card was run. SeedVR2 is unverified on every machine class, and so is the stable-diffusion.cpp route.

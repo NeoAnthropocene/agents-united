@@ -56,9 +56,10 @@ describe('the grant: one tool, four roles', () => {
     }
   });
 
-  it('keeps the shell and delegation out of her hands: the image route widened nothing else', () => {
+  it('keeps delegation out of her hands; the shell she holds comes from ADR 0093, not from the image route', () => {
     const held = tools('agency-creative-designer');
-    for (const forbidden of ['Bash', 'PowerShell', 'Agent', 'Workflow']) expect(held, forbidden).not.toContain(forbidden);
+    for (const forbidden of ['Agent', 'Workflow']) expect(held, forbidden).not.toContain(forbidden);
+    for (const shell of ['Bash', 'PowerShell']) expect(held, shell).toContain(shell);
   });
 });
 

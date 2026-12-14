@@ -69,9 +69,10 @@ describe('the grant: the roles that make documents hold Artifact', () => {
     expect(HOLDER_ROLES.filter(role => /^(agency|marketing)-(growth|content|campaign|conversion)-/.test(role))).toHaveLength(8);
   });
 
-  it('keeps the creative designer\'s other tools as they were: no shell, no delegation, the editors and the connected servers', () => {
+  it('keeps the creative designer\'s other tools: the guarded shell of ADR 0093, no delegation, the editors and the connected servers', () => {
     const held = toolsOf(HER);
-    for (const forbidden of ['Bash', 'PowerShell', 'Agent', 'Workflow', 'CronCreate']) expect(held, forbidden).not.toContain(forbidden);
+    for (const forbidden of ['Agent', 'Workflow', 'CronCreate']) expect(held, forbidden).not.toContain(forbidden);
+    for (const shell of ['Bash', 'PowerShell']) expect(held, shell).toContain(shell);
     for (const needed of ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'SendMessage', 'mcp__figma', 'mcp__stitch']) expect(held, needed).toContain(needed);
   });
 
