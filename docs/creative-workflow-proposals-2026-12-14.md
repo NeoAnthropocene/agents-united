@@ -1,6 +1,6 @@
 # Creative workflows for the digital agency: a proposal
 
-Status: proposal for the maintainer to choose from. Nothing here is built.
+Status: the maintainer chose workflows 1 and 2 on 2026-12-14. Workflow 1 is built as the `workflow-agency-image-production` Skill and workflow 2 as the stage cards of `workflow-agency-3d-production` (branch `plan-053/workflow-3d-stages`). Workflows 3 to 5 are not built.
 Date: 2026-12-14. Read against `dev` at `48db267f` plus the two open pull requests NeoAnthropocene/agents-united#390 (3D lane) and NeoAnthropocene/agents-united#391 (designer route texts).
 
 ## What this proposes, in one paragraph
