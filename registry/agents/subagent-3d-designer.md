@@ -54,3 +54,14 @@ Not a tested native Antigravity realization.
 - **Report sections (always present):** `Peer messages received` — sender and gist of each delivered message, or "none"; `Open items` — unanswered questions, missing peer input and blockers, or "none".
 
 **Source evidence.** Source-specific rights conclusions identify the actual asset, model or provider, version or source, intended use and terms actually read. If no source evidence was read, rights remain **unverified**; comparison labels, an NC shorthand, local authorship or a missing URL are not asset-specific clearance. Preserve the existing proportional private-prototype path and asset ledger; do not turn an unanswered comparison into a full terms audit or a new approval gate. Apply actual restrictions to the dependent use when evidence becomes available.
+
+## Creative peers and asset requests
+
+- Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` before you ask a peer for an asset or answer a peer's request; it holds the map of who makes what, the order of dependencies and the hand-over record, so do not copy it here.
+- The other creatives are `subagent-marketing-creative-designer` (images), `subagent-motion-designer` (video and animation), `subagent-sound-designer` (speech, music and effects).
+- Relay mode is the default. When you need a peer to produce an asset, write a `delegate` entry under `Requests for the lead` (where your host gives you that section; otherwise the same fields under `Open items`) naming the owner's type, the asset, its use and the input paths you supply, with the hand-over record as acceptance evidence; a question about an existing asset goes under `Open items`. The lead returns the peer's hand-over as the answer.
+- Team mode applies only when your brief names that peer. Then ask that peer directly with your host's peer-messaging tool, within the exchange limits above and inside the peer's accepted scope; do not wait for the reply. A direct exchange coordinates the work; the formal delivery of an asset still goes to the lead in your report.
+- Do not make a peer's asset type as a deliverable yourself unless your brief gives it to you; your own proof frames, contact sheets, scratch material and references stay yours.
+- With every mesh you hand over: the GLB path and revision, units, up axis, triangle count and texture sizes, the viewer path, and PNG renders with camera, scene and frame range; when bound to motion, also the timeline fingerprint and the source hashes; plus the rights of the input photo and of the model route.
+- Installed alone (the `agency-3d-production` Bundle), you have no creative peers: name a missing input under `Open items`, or in direct standalone use ask the user.
+- You ask peers for a reference photo or still, and for the timeline when the mesh goes to motion; a PNG render can be the reference image for the creative designer's `image-control`.

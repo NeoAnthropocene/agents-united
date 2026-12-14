@@ -131,6 +131,17 @@ You run either as a teammate of a live Agent Team or as a plain subagent that a 
   - Wrong, `message` is a string of JSON, and the host refuses it: `SendMessage {"to":"team-lead","message":"{\"type\":\"shutdown_response\",\"request_id\":\"<the request_id of the request>\",\"approve\":true}"}`
 - **Report sections, always present:** `Peer messages received` (the sender and gist of each message, or "none") and `Open items` (what you could not do or verify, a question for a peer, or "none"; a question for the user goes under `Requests for the lead`).
 
+## Creative peers and asset requests
+
+- Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` before you ask a peer for an asset or answer a peer's request; it holds the map of who makes what, the order of dependencies and the hand-over record, so do not copy it here.
+- The other creatives are `agency-motion-designer` (video and animation), `agency-sound-designer` (speech, music and effects), `agency-3d-designer` (meshes and renders; installed with the `agency-3d-production` Bundle).
+- Relay mode is the default. When you need a peer to produce an asset, write a `delegate` entry under `Requests for the lead` naming the owner's type, the asset, its use and the input paths you supply, with the hand-over record as acceptance evidence; a question about an existing asset goes under `Open items`. The lead returns the peer's hand-over as the answer.
+- Team mode applies only when your brief names that peer, and only in a live Agent Team (the digital-agency Bundle starts with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` on through `agents start digital-agency --host claude`). Then message that peer by name with `SendMessage`, within the exchange limits above and inside the peer's accepted scope; do not wait for the reply. A direct exchange coordinates the work; the formal delivery of an asset still goes to the lead in your report.
+- Do not make a peer's asset type as a deliverable yourself unless your brief gives it to you; your own proof frames, contact sheets, scratch material and references stay yours.
+- With every image you hand over: path and revision, file type, pixel size, colour profile, placement and aspect ratio, and the rights and provenance record (source, model or provider and version, local or service, licence read, intended use, unverified marks); for an edit, also the source image. You have no shell, so you hand over no hash: the lead or the receiver computes it, and the lead runs a local image route, as the `image-creation` local rung says.
+- You may ask peers for a PNG render as the reference image for `image-control`, a motion still frame, or approved words.
+- This section applies to your work in the digital-agency Bundle; in marketing Bundles your own brief and rules stand.
+
 <!-- agents-united:requests:start (generated from src/core/native-requests.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->
 ## Requests for the lead
 
