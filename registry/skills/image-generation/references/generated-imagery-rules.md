@@ -40,10 +40,10 @@ Say which rule, once, and give the way through: a placeholder and an image brief
 
 ## Local generation
 
-When `creative-tech-triage` is installed in this install (and offered only when it is installed) and the user picks option A for need `image`, the same nine rules, recipes, prompt rules and cap of two regenerations per asset apply:
+When `creative-tech-triage` is installed in this install (and offered only when it is installed) and the user picks option A for need `image`, `image-edit` or `image-control`, the same nine rules, recipes, prompt rules and cap of two regenerations per asset apply:
 
 - **Go-ahead**: use the local card in [../assets/go-ahead-card.md](../assets/go-ahead-card.md). Local images cost $0 (`estimatedCostUsd: 0`), the prompt stays on this computer, and the card quotes the download size, setup time (marked **unverified** until a maintainer pilot on that machine class) and licence line printed by `creative-tech-triage`.
-- **Execution**: the creative designer writes the prompt, integer seed and placement size under Open items; the lead runs the download and pinned runtime through `creative-tech-triage` and its runtime card (`stable-diffusion.cpp`) after the pick, licence acceptance and go-ahead.
+- **Execution**: the creative designer writes the prompt, integer seed and placement size under Open items; the lead runs the download and pinned runtime through `creative-tech-triage` and the runtime card of the picked entry (stable-diffusion.cpp, mflux or ComfyUI) after the pick, licence acceptance and go-ahead.
 - **Record**: write `<image>.provenance.json` beside the saved image using `image-creation/assets/provenance-template-local.json` (project-relative paths only, no absolute path, no user-name field, no token-like string).
 
 ## Anti-patterns and their reasons
