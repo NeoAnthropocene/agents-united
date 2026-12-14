@@ -27,7 +27,7 @@ export const GENERATED_MARK = 'creative-tech-triage generated';
 export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
-  '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
+  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */
@@ -86,6 +86,16 @@ export const SOUND_MIRROR = 'audio-cpp/audio.cpp-gguf';
  * the RIFE frame-interpolation weights at this revision, for the FastMetal fast mode only. It does not make the owner an allowed owner.
  */
 export const FAST_MODE_EXCEPTION = Object.freeze({ repo: 'mlx-community/RIFE-4.25', revision: '6b650eaa5664aab280119511fe944861491aa15e', paths: Object.freeze(['model.safetensors', 'config.json']) });
+/**
+ * The one-file exception to D23 for 3d-texture (the maintainer, 2026-12-14, "KV file, as an exception"): the FLUX.2 Klein 9B KV
+ * int8 file UltraTex was tested with, at this revision and path, for a 3d-texture entry only. It does not make the owner an allowed
+ * owner. The file sits at the repository root, so it lands in ComfyUI's `folder`.
+ */
+export const TEXTURE_MODEL_EXCEPTION = Object.freeze({ repo: 'wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI', revision: '686016cf4a324e5c5a1a8855b11446533f0eef5f',
+  paths: Object.freeze(['flux-2-klein-9b-kv-int8-convrot.safetensors']), folder: 'diffusion_models', need: '3d-texture' });
+/** Whether a file of an entry is the 3d-texture exception file: a 3d-texture entry, the exact repository, revision and path. */
+export const isTextureModelException = (entry, file) => Array.isArray(entry?.tasks) && entry.tasks.length === 1 && entry.tasks[0] === TEXTURE_MODEL_EXCEPTION.need
+  && file?.repo === TEXTURE_MODEL_EXCEPTION.repo && file?.revision === TEXTURE_MODEL_EXCEPTION.revision && TEXTURE_MODEL_EXCEPTION.paths.includes(file?.path);
 export const REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const GIB = 1024 ** 3;
@@ -1205,7 +1215,9 @@ function validateOfferForCompany(entry, python, bad) {
 
 /** Refuse staged image slots and licence fields on other entries, whatever their option. */
 function refuseStagedFields(entry, modality, bad) {
-  if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries or ComfyUI sound entries`);
+  if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries, ComfyUI sound entries or ComfyUI 3D entries`);
+  if (entry.minComfyuiUnreleased !== undefined) bad(`entry ${entry.id}: minComfyuiUnreleased is only for ComfyUI comfy-stage entries`);
+  if (entry.minComfyuiPatch !== undefined) bad(`entry ${entry.id}: minComfyuiPatch is only for ComfyUI comfy-stage entries`);
   const allowed = modality === 'image' ? 'ComfyUI image entries' : 'ComfyUI image entries or ComfyUI sound entries';
   if (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.slot === 'depth_model'))) {
     bad(`entry ${entry.id}: a depth_model file is for ComfyUI image comfy-stage entries only`);
@@ -1244,7 +1256,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
-  const staged = ['image', 'sound'].includes(modality) && entry.runtime === 'comfyui';
+  const staged = ['image', 'sound', '3d'].includes(modality) && entry.runtime === 'comfyui';
   if (staged) validateComfyStage(entry, bad, modality);
   else {
     refuseStagedFields(entry, modality, bad);
@@ -1279,12 +1291,14 @@ function validateEntryA(entry, runtimes, modality, bad) {
  * Where a file of an option A entry sits on disk, the one place that computes it. An entry with `makers` keeps each file under
  * its own repository folder (`<owner>/<name>/<path>`), so files of several repositories never collide; any other entry keeps
  * the plain `<path>`. `rel` is relative to media/models/<modality> with forward slashes (the manifest `target`), `abs` is the
- * file under `modelsDir`, and `localDir` is the folder `hf download --local-dir` gets.
+ * file under `modelsDir`, and `localDir` is the folder `hf download --local-dir` gets. The 3d-texture exception file sits at its
+ * repository root and goes to its ComfyUI folder (`diffusion_models/<path>`).
  */
 export function fileTarget(modelsDir, entry, file) {
   const perRepo = Array.isArray(entry?.makers) && entry.makers.length > 0;
-  const rel = perRepo ? `${file.repo}/${file.path}` : String(file.path);
-  const localDir = perRepo ? path.join(modelsDir, ...String(file.repo).split('/')) : modelsDir;
+  const rel = perRepo ? `${file.repo}/${file.path}` : isTextureModelException(entry, file) ? `${TEXTURE_MODEL_EXCEPTION.folder}/${file.path}` : String(file.path);
+  const localDir = perRepo ? path.join(modelsDir, ...String(file.repo).split('/'))
+    : isTextureModelException(entry, file) ? path.join(modelsDir, TEXTURE_MODEL_EXCEPTION.folder) : modelsDir;
   return { rel, abs: path.join(modelsDir, ...rel.split('/')), localDir };
 }
 
@@ -1396,6 +1410,25 @@ export function meetsVersionFloor(version, floor) {
     if (delta !== 0) return delta > 0;
   }
   return true;
+}
+
+/**
+ * Whether the ComfyUI found meets an entry's floor: by its version, or, for an entry whose support is in no release yet,
+ * by the word (--comfyui-patch) that this ComfyUI is a development build that includes the pull request the entry names.
+ */
+export function comfyuiFloorMet(machine, entry) {
+  if (!machine?.comfyui) return false;
+  if (meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui)) return true;
+  const pr = entry.minComfyuiUnreleased === true ? entry.minComfyuiPatch?.pr : undefined;
+  return Boolean(pr && Array.isArray(machine.comfyuiPatches) && machine.comfyuiPatches.includes(pr));
+}
+
+/** The --comfyui-patch value: ComfyUI pull request numbers, comma separated, an optional # before each. */
+export function parseComfyuiPatches(value) {
+  if (value === undefined) return { patches: [] };
+  const patches = String(value).split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
+  if (!patches.length || patches.some(p => !/^[1-9]\d{0,6}$/.test(p))) return { error: '--comfyui-patch takes ComfyUI pull request numbers, such as 18397' };
+  return { patches: [...new Set(patches)] };
 }
 
 /** The facts of a sheet that the fit rules read, with the machine class label. */

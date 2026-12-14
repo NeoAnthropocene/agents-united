@@ -19,6 +19,7 @@
  */
 import path from 'node:path';
 import { GIB, buildBytes, cleanLabel, deviceOptions, entryLicences, interpreterFits, isAllowedPrecision, isValidDate, lockArch, lockCandidates, orderedPackages, packageBytes, parseJson, parseLockId } from './lib.mjs';
+import { pickComfyStage } from './fit-comfy-stage.mjs';
 
 export const WEIGHT_FACTOR = 1.25;
 export const RUNTIME_OVERHEAD_GIB = 1;
@@ -404,6 +405,8 @@ export function devices3d(machine, runtime) {
  * the device's memory, then the disk. Same result shape as lib.mjs pickEntry, so the triage reads it unchanged.
  */
 export function pickEntry3d(machine, runtime, entry, opts = {}) {
+  // A ComfyUI 3D entry (the Direct3D-V3 refine route) uses the shared staged fit with its measured working memory.
+  if (entry.runtime === 'comfyui') return pickComfyStage(machine, entry, '3d', opts);
   if (runtime?.kind === 'python') return pickPython(machine, runtime, entry, opts);
   const { usedDiskBytes = 0, buildsCounted = new Set() } = opts;
   if (!Number.isFinite(machine.memoryGiB)) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
