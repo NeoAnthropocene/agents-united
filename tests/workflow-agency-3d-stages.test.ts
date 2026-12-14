@@ -147,11 +147,12 @@ describe('Tier 3: the Skill carries the phases, the gates and the rollback', () 
   it('puts the stage order and the link in Phase 2', () => {
     const p2 = skill.slice(skill.indexOf('## Phase 2: Production'), skill.indexOf('## Phase 3:'));
     expect(p2).toContain('[stage cards](references/stages.md)');
-    for (let n = 0; n <= 6; n++) expect(p2).toContain(`Stage ${n}`);
+    for (let n = 0; n <= 3; n++) expect(p2).toContain(`Stage ${n}`);
   });
 
   it('puts the check, render and hand-off in Phase 3', () => {
     const p3 = skill.slice(skill.indexOf('## Phase 3:'));
+    for (let n = 4; n <= 6; n++) expect(p3).toContain(`Stage ${n}`);
     expect(p3).toContain('inspect-glb.mjs');
     expect(p3).toContain('render-three.mjs');
     expect(p3).toContain('shot-handoff.mjs');
