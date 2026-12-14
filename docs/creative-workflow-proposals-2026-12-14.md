@@ -25,7 +25,7 @@ Option letters are the triage's: **A** open models on this computer, **B** conne
 | Need | First choice (A) | Other A routes | Pilot | Licence notes | B / C / D |
 |---|---|---|---|---|---|
 | `image` (a still from text) | Z-Image Turbo in ComfyUI (`image_z_image_turbo_int8.json`) | Z-Image Turbo on stable-diffusion.cpp; MOSS Image, Qwen-Image 2.1, Ideogram 4.6, FLUX 3 klein in ComfyUI; mflux Z-Image Turbo on Apple silicon (64 GB and up) | ComfyUI entries: pilot 2026-12-12. stable-diffusion.cpp and mflux: none | Qwen-Image 2.1 non-commercial; Ideogram 4.6 and FLUX 3 klein conditional | B image-gen server or Comfy Cloud; C illustration Skills; D SVG and CSS art |
-| `image-edit` (an edit of a supplied picture) | MOSS-Image edit in ComfyUI (`image_moss_image_edit.json`) | FLUX.2 klein 4B on stable-diffusion.cpp (`-r`); Qwen-Image 2.1, Ideogram 4.6, FLUX 3 klein edits in ComfyUI; mflux FLUX.2 klein 4B (32 GB and up) | ComfyUI: pilot 2026-12-12. Others: none | as above | B image-gen server |
+| `image-edit` (an edit of a supplied picture) | FLUX.2 klein 4B on stable-diffusion.cpp (`-r`), the default editor the triage prints first | MOSS-Image edit in ComfyUI (`image_moss_image_edit.json`); Qwen-Image 2.1, Ideogram 4.6, FLUX 3 klein edits in ComfyUI; mflux FLUX.2 klein 4B (32 GB and up) | ComfyUI: pilot 2026-12-12. Others: none | as above | B image-gen server |
 | `image-control` (from a photo's colour regions and depth) | MOSS-Image colour and depth control in ComfyUI (`image_moss_image_color_depth_control.json`); the template makes the depth itself with MoGe 3 | none | pilot 2026-12-12, depth only (the colour map input was not tried) | **personal use only** (MoGe 3 is CC BY-NC-SA) | none |
 | Helper: cut-out | BiRefNet v2 in ComfyUI (core nodes) | BiRefNet v1; WeVisOne-VL (cut out what you name); RMBG-3.0 (personal only) | BiRefNet v2, v2-lite, v1 and WeVisOne-VL 2B: pilot 2026-12-11 | v2 and v2-lite under the DINOv3 License (accepted once); v1 MIT; WeVisOne-VL Apache-2.0 | |
 | Helper: upscale | SeedVR2 in ComfyUI; Kandinsky ImageSR 2.0 (12 GB and up, custom node) | SeedVR2 on stable-diffusion.cpp when ComfyUI is not found (experimental) | Kandinsky: pilot 2026-12-07 to 12-10. SeedVR2: none | SeedVR2 Apache-2.0; Kandinsky MIT | |
@@ -97,7 +97,7 @@ Each one follows the shape of the existing workflow Skills (`workflow-agency-mot
 | Stage | Need | Tool (first choice) | Input | Output |
 |---|---|---|---|---|
 | 1 Hero | `image` | Z-Image Turbo in ComfyUI, or on stable-diffusion.cpp | prompt, integer seed, placement size (1K) | `media/assets/<name>.png` and `.provenance.json` |
-| 2 Edit | `image-edit` | MOSS-Image edit in ComfyUI, or FLUX.2 klein 4B on stable-diffusion.cpp | stage 1 file plus the edit instruction | a new file, never an overwrite |
+| 2 Edit | `image-edit` | FLUX.2 klein 4B on stable-diffusion.cpp (the triage's first), or MOSS-Image edit in ComfyUI (the only piloted edit route) | stage 1 file plus the edit instruction | a new file, never an overwrite |
 | 3 Variant | `image-control` | MOSS-Image colour and depth control in ComfyUI, the template as shipped (it makes the depth map itself) | stage 1 or 2 file, region prompts | variant file |
 | 4 Cut-out | helper | BiRefNet v2 in ComfyUI | any stage file | transparent PNG |
 | 5 Upscale | helper | SeedVR2 or Kandinsky ImageSR in ComfyUI | the chosen file | the delivery file at 2K or above |
@@ -116,7 +116,7 @@ Each one follows the shape of the existing workflow Skills (`workflow-agency-mot
 
 | Stage | Need | Tool | Input | Output |
 |---|---|---|---|---|
-| 0 Views | `image-edit` (asked of Creative) | MOSS-Image or FLUX 3 klein edit in ComfyUI | the front picture | back and side pictures, same pose, plain background |
+| 0 Views | `image-edit` (asked of Creative) | the creative designer's `image-edit` route, picked by her triage | the front picture | back and side pictures, same pose, plain background |
 | 1 Coarse mesh | `3d-from-views` | Pixal3D, `3d_pixal3d_front_back.json` | front and back pictures | GLB, about 700,000 triangles |
 | 2 Refine | `3d-refine` | Direct3D-V3, `3d_direct3d_v3_refine_front_back.json` | stage 1 mesh, front and back **normal maps** | denser untextured GLB |
 | 3 Texture | `3d-texture` | UltraTex, `3d_ultratex_views.json` | stage 2 mesh, front, back and side pictures | GLB with albedo, metallic and roughness maps |
