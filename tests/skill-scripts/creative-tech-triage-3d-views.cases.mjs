@@ -39,7 +39,7 @@ const problemsWith = change => {
 // ------------------------------------------------------------------------------------------------ the shipped data
 
 test('3d-from-views is a 3D need with a plain label, listed before 3d-refine', () => {
-  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine']);
+  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture']);
   assert.equal(NEED_NAMES['3d-from-views'], 'a 3D mesh from two to four pictures of one object');
 });
 
@@ -77,7 +77,7 @@ test('the views package rules refuse a stage, a second model, a missing encoder 
     [e => { files(e).find(f => f.slot === 'vae').slot = 'text_encoder'; }, /3D slots must be one of diffusion_model, clip_vision, vae, background_removal/],
     [e => { files(e)[0].precision = 'fp32'; e.packages[0].precision = 'fp32'; }, /fp32/],
     [e => { delete e.packages[0].workingGiB; }, /workingGiB must be the measured card memory/],
-    [e => { e.tasks = ['3d-from-views', '3d-refine']; }, /a ComfyUI 3D entry covers one need: 3d-refine or 3d-from-views/],
+    [e => { e.tasks = ['3d-from-views', '3d-refine']; }, /a ComfyUI 3D entry covers one need: 3d-refine, 3d-from-views or 3d-texture/],
     [(e, s) => { s.entries.find(x => x.id === V3).packages[0].files.find(f => f.slot === 'clip_vision').slot = 'vae'; }, /3D slots must be one of diffusion_model, clip_vision, background_removal/],
   ];
   for (const [change, reason] of cases) assert.match(problemsWith(change), reason);

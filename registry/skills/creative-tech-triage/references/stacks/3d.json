@@ -24622,6 +24622,137 @@
       ]
     },
     {
+      "id": "3d.a.ultratex.comfy",
+      "option": "A",
+      "label": "UltraTex in ComfyUI (colour and material textures for an existing mesh, from pictures of it)",
+      "tasks": [
+        "3d-texture"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "comfyui",
+      "fit": "comfy-stage",
+      "maker": "Comfy-Org/UltraTex",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Textures for a refined mesh from its front picture or ready pictures of every side",
+      "minComfyui": ">=0.48.2",
+      "minComfyuiReason": "the UltraTex nodes (UltraTexConditioning, BakeTextureFromViews, RenderMesh, UnwrapMesh, ApplyTextureToMesh) came with ComfyUI pull request 17636 (0.45.0 and newer), and ComfyUI 0.48.2 is the release the pilot used",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "d2d7d6f6fb92e046538df0a8bef766a319dd7a3e",
+        "templates": [
+          "templates/3d_ultratex_texture_3d_model.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/3d_ultratex_texture_3d_model.json": "16a651a27294d9b2d4cbb3b65f57bcf76325a465004da62aa01c0a08c74b90f9"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/blob/d2d7d6f6fb92e046538df0a8bef766a319dd7a3e/templates/3d_ultratex_texture_3d_model.json",
+        "readOn": "2026-12-14",
+        "configuration": "Use one of the two shipped workflows, both the pinned template with the KV model (no base model and no distillation LoRA), a decimate, smooth-normals and unwrap chain before the renders (refined meshes have no UVs) and a Create Camera Info first camera framed on the mesh: references/workflows/3d_ultratex_one_image.json takes the front picture alone and paints the other sides to match; references/workflows/3d_ultratex_views.json takes the front, the back and both sides the user already has, cuts each out with BiRefNet and frames it like the mesh renders (UltraTex calls the camera at +X its right view: it sees the object's own left side). The mesh stands on Y and faces +Z, as Pixal3D and Direct3D-V3 leave it. Sampling stays as the template has it: albedo 4 steps (seed 1), metallic and roughness 8 steps (seed 4), cfg 1, euler, simple; the maps are baked at 4096 and the textured GLB is saved to output/3d."
+      },
+      "licence": {
+        "name": "FLUX Non-Commercial License v2.1",
+        "url": "https://github.com/black-forest-labs/flux2/blob/50fe5162777813d869182b139e83b10743caef15/model_licenses/LICENSE-FLUX-NON-COMMERICAL",
+        "commercial": "no",
+        "condition": "The UltraTex LoRAs, the empty-prompt embedding and the VAE (Comfy-Org/UltraTex) and the FLUX.2 Klein 9B KV int8 file (wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI, an int8 repack of black-forest-labs/FLUX.2-klein-9b-kv) are all under the FLUX Non-Commercial License v2.1: personal, research and evaluation use only, never for revenue-generating work or in production. Outputs may be used for any purpose, commercial included, but not to train a model that competes with FLUX. Review the textures for unlawful or infringing content before sharing, and say they were made with AI where the law asks it. Passing the weights on needs a copy of the licence and its attribution notice. The cut-out model (Comfy-Org/BiRefNet) is MIT; the template is MIT.",
+        "credit": null,
+        "needsAcceptance": true,
+        "forbids": "commercial or production use of the weights, military purposes, surveillance, biometric processing, and training a model that competes with FLUX on the outputs",
+        "readOn": "2026-12-14"
+      },
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org/UltraTex and Comfy-Org/BiRefNet listings, the four UltraTex files confirmed on download (aria2, one file after another); the KV file from its pinned listing, matched on this machine by name and size. Working memory is the card memory the pilot measured above the idle desktop, rounded up to the next 0.5 GiB.",
+        "source": "https://huggingface.co/Comfy-Org/UltraTex/tree/42368baa82740df7888146a94989eb9f566651bd",
+        "readOn": "2026-12-14"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "one picture: 54 s; front and three views: 57 s (models loaded)",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-14",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI 0.48.2 on a 16 GB NVIDIA card: a refined character mesh (Pixal3D front and back, then Direct3D-V3 1.1) with no UVs, both shipped workflows. One picture: 54 s, peak 14,690 MiB, other processes included (2,400 MiB before the run). Front and three views: 57 s with the models still loaded, peak 14,579 MiB. The lead looked at textured renders from four sides: the one-picture result invents the back, the views result follows the pictures; the maintainer has not judged the meshes yet."
+        }
+      ],
+      "packages": [
+        {
+          "id": "ultratex_flux2_klein_9b_kv_int8_convrot",
+          "precision": "int8_convrot",
+          "workingGiB": 12.5,
+          "files": [
+            {
+              "repo": "wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI",
+              "revision": "686016cf4a324e5c5a1a8855b11446533f0eef5f",
+              "path": "flux-2-klein-9b-kv-int8-convrot.safetensors",
+              "bytes": 9439891920,
+              "sha256": "b446f68e990a43f78887a6d15fc52ba84ea6cf1d2d9ca89d7f5e6d113240c886",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot"
+            },
+            {
+              "repo": "Comfy-Org/UltraTex",
+              "revision": "42368baa82740df7888146a94989eb9f566651bd",
+              "path": "loras/ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+              "bytes": 478172752,
+              "sha256": "3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c",
+              "gated": false,
+              "slot": "lora",
+              "precision": "fp32"
+            },
+            {
+              "repo": "Comfy-Org/UltraTex",
+              "revision": "42368baa82740df7888146a94989eb9f566651bd",
+              "path": "loras/ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+              "bytes": 478172752,
+              "sha256": "13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1",
+              "gated": false,
+              "slot": "lora",
+              "precision": "fp32"
+            },
+            {
+              "repo": "Comfy-Org/UltraTex",
+              "revision": "42368baa82740df7888146a94989eb9f566651bd",
+              "path": "embeddings/flux-2-klein-9b_empty_prompt.safetensors",
+              "bytes": 25170136,
+              "sha256": "e669c60cb10b22a71b4fd5b7150595cc95090bd7958abe4a8e6917a482957de7",
+              "gated": false,
+              "slot": "embedding",
+              "precision": "fp32"
+            },
+            {
+              "repo": "Comfy-Org/UltraTex",
+              "revision": "42368baa82740df7888146a94989eb9f566651bd",
+              "path": "vae/ultratex_flux2_vae_fp32.safetensors",
+              "bytes": 336211292,
+              "sha256": "48d3b69e2c4667ea8d26972d67b28cdf4e0d63fa25b39dd2bb2849041ddc5a1f",
+              "gated": false,
+              "slot": "vae",
+              "precision": "fp32"
+            },
+            {
+              "repo": "Comfy-Org/BiRefNet",
+              "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+              "path": "background_removal/birefnet.safetensors",
+              "bytes": 444473596,
+              "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+              "gated": false,
+              "slot": "background_removal",
+              "precision": "fp16"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "3d.c.img2threejs",
       "option": "C",
       "label": "img2threejs (a coded model from a reference image)",

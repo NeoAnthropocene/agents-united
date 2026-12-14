@@ -12,7 +12,7 @@ It returns a denser mesh with more surface detail, such as panel lines, folds an
 
 It does **not**:
 - make a mesh from a photo alone or from a written brief (use `3d-realistic`, `3d-from-views` or `3d-from-image` for that, then refine);
-- make texture, colour or UV maps: the result is untextured geometry;
+- make texture, colour or UV maps: the result is untextured geometry (use `3d-texture` next, see [3D texture](3d-texture.md));
 - make a game-ready asset: the result has about 1 million vertices and 2 million triangles, so plan decimation or retopology before real-time use;
 - repair a wrong shape: a coarse mesh with the wrong pose or proportions stays wrong, only in more detail.
 

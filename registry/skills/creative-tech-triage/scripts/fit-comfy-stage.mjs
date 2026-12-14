@@ -4,7 +4,7 @@
  */
 import {
   ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, entryLicences, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes,
-  comfyuiFloorMet, printable, validateAcceptanceFields, validateEntryLicenceValue,
+  comfyuiFloorMet, isTextureModelException, printable, validateAcceptanceFields, validateEntryLicenceValue,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
@@ -34,8 +34,11 @@ const IMAGE_SLOTS = ['diffusion_model', 'text_encoder', 'vae', 'lora', 'depth_mo
 const THREED_SLOTS = ['diffusion_model', 'clip_vision', 'background_removal'];
 /** 3D from views (Pixal3D on the TRELLIS.2 pipeline): one diffusion model, the DINOv3 + NAF encoder, the shape VAE and the cut-out model. */
 const VIEWS_SLOTS = ['diffusion_model', 'clip_vision', 'vae', 'background_removal'];
+/** 3D texture (UltraTex on FLUX.2 Klein 9B): one diffusion model, the albedo and the metallic-roughness LoRA, the empty-prompt
+ * embedding, the UltraTex VAE and the cut-out model. */
+const TEXTURE_SLOTS = ['diffusion_model', 'lora', 'embedding', 'vae', 'background_removal'];
 /** The 3D needs a ComfyUI entry may cover, one each, and the package rule each one uses. */
-const THREED_COMFY_TASKS = ['3d-refine', '3d-from-views'];
+const THREED_COMFY_TASKS = ['3d-refine', '3d-from-views', '3d-texture'];
 /** The stage resolutions of the cascade, in the order the workflow runs them; a package runs the first two or all three. */
 const THREED_STAGES = [512, 1024, 1536];
 /** The 3D fit reads measured working memory, not file sizes: the voxel activations, not the weights, fill the card. */
@@ -80,7 +83,7 @@ export function validateComfyStage(entry, bad, modality) {
   }
   if (threeD) {
     if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || !THREED_COMFY_TASKS.includes(entry.tasks[0])) {
-      problem('a ComfyUI 3D entry covers one need: 3d-refine or 3d-from-views');
+      problem('a ComfyUI 3D entry covers one need: 3d-refine, 3d-from-views or 3d-texture');
     }
     if (entry.loraRequired !== undefined || w?.loraTemplates !== undefined) problem('LoRA templates are only supported on staged image entries');
   } else if (sound) {
@@ -97,8 +100,11 @@ export function validateComfyStage(entry, bad, modality) {
     const files = pkg.files.filter(isObject);
     const count = slot => files.filter(f => f.slot === slot).length;
     const checkpoint = sound && count('checkpoint') > 0;
+    const texture = threeD && entry.tasks?.[0] === '3d-texture';
     if (threeD && entry.tasks?.[0] === '3d-from-views') {
       validateViewsPackage(pkg, files, count, problem);
+    } else if (texture) {
+      validateTexturePackage(pkg, files, count, problem);
     } else if (threeD) {
       validateThreeDPackage(pkg, files, count, problem);
     } else if (pkg.workingGiB !== undefined || files.some(f => f.stage !== undefined)) {
@@ -149,7 +155,8 @@ export function validateComfyStage(entry, bad, modality) {
         problem(`${path}: use the maintainer's precision order: int8 / int8_convrot, then fp16, then bf16`);
       }
       if (!path.endsWith('.safetensors')) problem(`${path || 'file'} must end in .safetensors`);
-      const allowed = REPO_RE.test(repo) && (repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo)) || ALLOWED_OWNERS.includes(repo.split('/')[0]));
+      const allowed = REPO_RE.test(repo) && (repo === entry.maker || (Array.isArray(entry.makers) && entry.makers.includes(repo))
+        || ALLOWED_OWNERS.includes(repo.split('/')[0]) || isTextureModelException(entry, f));
       if (!allowed) bad(`D23: the repository ${repo} of entry ${entry.id} is not from the maker or an allowed source (owner/name)`);
       if (!HEX40.test(String(f.revision ?? ''))) bad(`D23: ${repo} of entry ${entry.id} is not pinned to a 40-character lowercase commit`);
       if (typeof f.gated !== 'boolean') problem(`${path || 'file'}: gated must be true or false`);
@@ -162,8 +169,14 @@ export function validateComfyStage(entry, bad, modality) {
       const precisions = sound && !['vae', 'checkpoint'].includes(f.slot) ? MODEL_PRECISIONS : FILE_PRECISIONS;
       if (!precisions.includes(f.precision)) problem(`${path || 'file'}: precision must be one of ${precisions.join(', ')}`);
       if (f.slot === 'depth_model' && !['fp16', 'bf16'].includes(f.precision)) problem(`${path}: depth_model requires fp16 or bf16`);
-      const fp32Slots = threeD ? ['text_encoder', 'vae', 'clip_vision'] : ['text_encoder', 'vae'];
-      if (!sound && f.precision === 'fp32' && !fp32Slots.includes(f.slot)) problem(`${path}: fp32 is allowed only on a ${threeD ? 'text_encoder, vae or clip_vision' : 'text_encoder or vae'} file`);
+      const fp32Slots = texture ? ['lora', 'embedding', 'vae'] : threeD ? ['text_encoder', 'vae', 'clip_vision'] : ['text_encoder', 'vae'];
+      if (!sound && f.precision === 'fp32' && !fp32Slots.includes(f.slot)) {
+        problem(`${path}: fp32 is allowed only on a ${texture ? 'lora, embedding or vae' : threeD ? 'text_encoder, vae or clip_vision' : 'text_encoder or vae'} file`);
+      }
+      if (texture) {
+        // A 3d-texture package loads every file; validateTexturePackage refused optional.
+        continue;
+      }
       if (f.optional !== undefined && f.optional !== true) problem(`${path || 'file'}: optional must be true when present`);
       if (f.optional !== undefined && f.slot !== 'lora') problem(`${path || 'file'}: optional is allowed only on a lora file`);
       if (entry.loraRequired && f.slot === 'lora' && f.optional !== undefined) problem(`${path || 'file'}: a required lora file must not set optional`);
@@ -259,6 +272,20 @@ function validateViewsPackage(pkg, files, count, problem) {
   if (files.some(f => !VIEWS_SLOTS.includes(f.slot))) problem(`package ${pkg.id}: 3D slots must be one of ${VIEWS_SLOTS.join(', ')}`);
   if (files.some(f => f.stage !== undefined)) problem(`package ${pkg.id}: a 3d-from-views package has no stages`);
   for (const slot of VIEWS_SLOTS) if (count(slot) !== 1) problem(`package ${pkg.id}: needs exactly one ${slot} file`);
+  validateWorkingGiB(pkg, problem);
+}
+
+/** A 3d-texture package: one diffusion model with no stage, the albedo LoRA then the metallic-roughness LoRA (both loaded, never
+ * optional), one embedding (the empty prompt), one vae, one background_removal, and the working memory the pilot measured. */
+function validateTexturePackage(pkg, files, count, problem) {
+  if (files.some(f => !TEXTURE_SLOTS.includes(f.slot))) problem(`package ${pkg.id}: 3D texture slots must be one of ${TEXTURE_SLOTS.join(', ')}`);
+  if (files.some(f => f.stage !== undefined)) problem(`package ${pkg.id}: a 3d-texture package has no stages`);
+  if (files.some(f => f.optional !== undefined)) problem(`package ${pkg.id}: a 3d-texture package loads every file; optional is not allowed`);
+  const loras = files.filter(f => f.slot === 'lora').map(f => String(f.path ?? ''));
+  if (loras.length !== 2 || !/albedo/i.test(loras[0]) || !/metallic_roughness/i.test(loras[1])) {
+    problem(`package ${pkg.id}: needs exactly two lora files: albedo, then metallic and roughness`);
+  }
+  for (const slot of TEXTURE_SLOTS) if (slot !== 'lora' && count(slot) !== 1) problem(`package ${pkg.id}: needs exactly one ${slot} file`);
   validateWorkingGiB(pkg, problem);
 }
 

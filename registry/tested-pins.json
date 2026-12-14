@@ -14808,7 +14808,249 @@
         "by": "Team SCOUT (Plan 053)",
         "method": "upstream-evidence",
         "evidence": [
-          "templates/3d_pixal3d_multi_views.json (sha256 b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0): comfy-core nodes only; the head of main when read on 2026-12-14. The shipped workflow references/workflows/3d_pixal3d_front_back.json is derived from it and was loaded, converted and run in ComfyUI 0.48.2."
+          "templates/3d_pixal3d_multi_views.json (sha256 b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0): comfy-core nodes only; the head of main when read on 2026-12-14. The shipped workflow references/workflows/3d_pixal3d_front_back.json is derived from it and was loaded, converted and run in ComfyUI 0.48.2.",
+          "templates/3d_ultratex_texture_3d_model.json (67,230 bytes, sha256 16a651a27294d9b2d4cbb3b65f57bcf76325a465004da62aa01c0a08c74b90f9): comfy-core nodes only, read 2026-12-14 by Team SCOUT (Plan 053). The shipped workflows references/workflows/3d_ultratex_one_image.json and references/workflows/3d_ultratex_views.json are derived from it in the ComfyUI 0.48.2 frontend and both ran on a 16 GB NVIDIA card."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-kv-model",
+      "kind": "hf-file",
+      "name": "wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI",
+      "source": "https://huggingface.co/wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI/blob/686016cf4a324e5c5a1a8855b11446533f0eef5f/flux-2-klein-9b-kv-int8-convrot.safetensors",
+      "pin": {
+        "revision": "686016cf4a324e5c5a1a8855b11446533f0eef5f",
+        "path": "flux-2-klein-9b-kv-int8-convrot.safetensors",
+        "bytes": 9439891920,
+        "sha256": "b446f68e990a43f78887a6d15fc52ba84ea6cf1d2d9ca89d7f5e6d113240c886",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1; the repository card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B. An int8 repack of black-forest-labs/FLUX.2-klein-9b-kv (gated, FLUX Non-Commercial). D23 exception for this one file at this revision (the maintainer, 2026-12-14: \"KV file, as an exception\")"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "686016cf4a324e5c5a1a8855b11446533f0eef5f"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree gives 9439891920 bytes and SHA-256 b446f68e990a43f78887a6d15fc52ba84ea6cf1d2d9ca89d7f5e6d113240c886; the pilot used a copy already on the machine that matches by name and size (its hash was not read).",
+          "Step-distilled KV diffusion model, slot diffusion_model, landing in diffusion_models/, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-albedo-lora",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/loras/ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "loras/ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+        "bytes": 478172752,
+        "sha256": "3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 478172752 bytes and SHA-256 3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c.",
+          "Albedo LoRA (float32 tensors despite the name), slot lora, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-metallic-roughness-lora",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/loras/ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "loras/ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+        "bytes": 478172752,
+        "sha256": "13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 478172752 bytes and SHA-256 13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1.",
+          "Metallic and roughness LoRA (float32 tensors despite the name), slot lora, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-empty-prompt",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/embeddings/flux-2-klein-9b_empty_prompt.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "embeddings/flux-2-klein-9b_empty_prompt.safetensors",
+        "bytes": 25170136,
+        "sha256": "e669c60cb10b22a71b4fd5b7150595cc95090bd7958abe4a8e6917a482957de7",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 25170136 bytes and SHA-256 e669c60cb10b22a71b4fd5b7150595cc95090bd7958abe4a8e6917a482957de7.",
+          "Empty-prompt conditioning, slot embedding, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/vae/ultratex_flux2_vae_fp32.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "vae/ultratex_flux2_vae_fp32.safetensors",
+        "bytes": 336211292,
+        "sha256": "48d3b69e2c4667ea8d26972d67b28cdf4e0d63fa25b39dd2bb2849041ddc5a1f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 336211292 bytes and SHA-256 48d3b69e2c4667ea8d26972d67b28cdf4e0d63fa25b39dd2bb2849041ddc5a1f.",
+          "UltraTex VAE (float32), slot vae, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows.",
+          "Same size as the FLUX.2 autoencoder ae.safetensors that the maintainer ruled Apache-2.0 on 2026-12-11, but a different SHA-256 (868fe7b3... there), so the repository licence applies; the entry is non-commercial either way."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "The same file as for 3d.a.pixal3d-multiview.comfy: 444473596 bytes, SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154, already on the machine and matched before the pilot.",
+          "Cut-out model, slot background_removal, of 3d.a.ultratex.comfy (the reference and each ready view); piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
         ]
       },
       "policy": {

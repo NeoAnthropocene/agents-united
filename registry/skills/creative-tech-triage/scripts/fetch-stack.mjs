@@ -24,7 +24,7 @@
  */
 import path from 'node:path';
 import {
-  ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
+  ALLOWED_OWNERS, isTextureModelException, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
   checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, comfyuiFloorMet, parseComfyuiPatches, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, alternativeRefusal, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
 } from './lib.mjs';
@@ -346,7 +346,7 @@ export async function runCli(argv, deps) {
       if (!REPO_RE.test(String(file.repo))) return refuse(`${entry.label}: file.repo is not a valid owner/repo`);
       if (!safeRelative(file.path)) return refuse(`${entry.label}: a file path in the stack is not a plain relative path`);
       if ((chosen.runtime?.kind === 'python' ? isPythonPickle(file.path) : isPickle(file.path)) && !isAllowedPickle(stack.modality, entry, file)) return refuse(`${cleanLabel(file.path)} is a pickle file and is never fetched`);
-      if (!repoAllowed(file.repo, entry, stack.modality)) return refuse(`the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
+      if (!repoAllowed(file.repo, entry, stack.modality) && !isTextureModelException(entry, file)) return refuse(`the repository ${cleanLabel(file.repo)} is not from the maker or an allowed source`);
       if (!HEX40.test(String(file.revision))) return refuse(`${cleanLabel(file.repo)} is not pinned to a 40-character commit (a branch is never fetched)`);
       plan.push({ entry, pkg: chosen.pkg, file, target: fileTarget(modelsDir, entry, file) });
     }
@@ -419,7 +419,7 @@ export async function runCli(argv, deps) {
     comfy ? `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB into ${relDir}.${budgetSource}`
       : `${plan.length} file(s), ${round2(totalBytes / 1e9)} GB, about ${minutes} minutes assuming a 100 Mbit/s connection, into ${relDir}`,
     held.bytes > 0 ? `the project already holds ${round2(held.bytes / 1e9)} GB for ${stack.modality}; with this run ${round2(runningTotal / 1e9)} GB` : null,
-    ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path} (${p.file.bytes} bytes)`),
+    ...plan.map(p => `- ${p.entry.id}: ${p.file.repo}@${p.file.revision.slice(0, 12)} ${p.file.path}${![p.file.path, `${p.file.repo}/${p.file.path}`].includes(p.target.rel) ? ` to ${p.target.rel}` : ''} (${p.file.bytes} bytes)`),
     ...runtimeLines,
     ...conversionLines,
   ].filter(Boolean).join('\n');
