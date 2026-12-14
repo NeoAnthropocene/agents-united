@@ -258,10 +258,11 @@ describe('tier 3: evals, bundle and designer wiring', () => {
     expect(bundles['full']!.skills).toContain(SKILL);
   });
 
-  it('is in the creative designer skills, and in the skill tables of her host file and of the digital-agency lead', () => {
-    const designer = read('registry/agents/subagent-marketing-creative-designer.md');
-    const skills = /^skills:\n((?:  - .+\n)+)/m.exec(designer)![1]!;
-    expect(skills).toContain(`  - ${SKILL}\n`);
+  it('is only in the digital-agency scope: not in the canonical designer or the marketing bundles, and in the skill tables of her host file and of the digital-agency lead', () => {
+    // Scope: the digital-agency Bundle only (maintainer). The canonical designer's `skills:` and the marketing bundles stay without it.
+    expect(read('registry/agents/subagent-marketing-creative-designer.md')).not.toContain(SKILL);
+    const bundles = (JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills?: string[] }> }).bundles;
+    for (const name of ['growth-marketing', 'performance-paid-acquisition']) expect(bundles[name]!.skills).not.toContain(SKILL);
     expect(read('registry/hosts/claude/agents/agency-creative-designer.md')).toMatch(new RegExp(`^\\| .*\\| \`${SKILL}\` \\|`, 'm'));
     expect(read('registry/hosts/claude/agents/orchestrator-digital-agency.md')).toMatch(new RegExp(`^\\| .*\\| \`${SKILL}\` \\|`, 'm'));
   });

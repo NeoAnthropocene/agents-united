@@ -46,7 +46,6 @@ skills:
   - ad-creative-design
   - design-system-tokens
   - commercial-stock-sourcer
-  - workflow-agency-image-production
 mcpServers:
   - name: stitch
   - name: figma
