@@ -271,5 +271,5 @@ test('the guide says when to texture from one picture or from ready views, and t
   assert.match(guide, /\*\*Top and bottom pictures\.\*\*[^\n]*not the 1\.1 of the side views/, 'top and bottom pictures need their own framing');
   assert.doesNotMatch(guide, /^- the `FluxKVCache` node;$/m);
   assert.match(text('references/3d.md'), /\| `3d-texture` \| textures for an existing 3D mesh from pictures of it \| A \(UltraTex in ComfyUI\) only \|/);
-  assert.match(text('SKILL.md'), /`3d-texture` \(ComfyUI; textures for an existing mesh, see \[3d-texture\]\(references\/3d-texture\.md\)\)/);
+  assert.match(text('SKILL.md'), /`3d-texture` \(ComfyUI, with \[templates\]\(references\/workflows\/index\.md\); see \[3d-refine\]\(references\/3d-refine\.md\) and \[3d-texture\]\(references\/3d-texture\.md\)\)/);
 });

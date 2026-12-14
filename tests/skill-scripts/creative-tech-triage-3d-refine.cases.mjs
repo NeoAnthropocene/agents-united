@@ -280,7 +280,7 @@ test('the guide tells the agent why, when and how, and keeps the version rule in
   }
   assert.match(text('references/3d.md'), /\| `3d-refine` \| more surface detail on an existing 3D mesh \| A \(Direct3D-V3 in ComfyUI\) only \|/);
   assert.match(text('references/3d.md'), /\[3D refine\]\(3d-refine\.md\)/);
-  assert.match(text('SKILL.md'), /`3d-refine` \(ComfyUI; more detail on an existing mesh, see \[3d-refine\]\(references\/3d-refine\.md\)\)/);
+  assert.match(text('SKILL.md'), /`3d-from-views`, `3d-refine` and `3d-texture` \(ComfyUI, with \[templates\]\(references\/workflows\/index\.md\); see \[3d-refine\]\(references\/3d-refine\.md\)/);
 });
 
 // ------------------------------------------------------------------------------------------------ the extra-view workflows
