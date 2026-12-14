@@ -87,7 +87,7 @@ Evidence: Sizes and SHA-256 from the pinned Comfy-Org listings, confirmed on dow
 ### Stable Audio 3 Small (music) (`sound.a.stable-audio-3-small-music`)
 
 Tasks: music. Languages: en. Maker: stabilityai/stable-audio-3-small-music (gated).
-Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
+Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Register commercial use with Stability AI. When you and your affiliates together exceed US$1,000,000 in annual revenue, the licence ends and an enterprise licence from Stability AI is needed. When distributing the model or a product that uses it, include the licence, keep the Notice text and prominently show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
@@ -98,7 +98,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 ### Stable Audio 3 Small (sound effects) (`sound.a.stable-audio-3-small-sfx`)
 
 Tasks: sfx. Languages: en. Maker: stabilityai/stable-audio-3-small-sfx (gated).
-Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise licence is needed. Register commercial use with Stability AI (stated by audio.cpp docs/model_licenses.md; the licence text sits behind the gate and was not read). Show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
+Licence: Stability AI Community License (LicenseRef-Stability-AI-Community), commercial use conditional, Register commercial use with Stability AI. When you and your affiliates together exceed US$1,000,000 in annual revenue, the licence ends and an enterprise licence from Stability AI is needed. When distributing the model or a product that uses it, include the licence, keep the Notice text and prominently show "Powered by Stability AI". The Gemma text encoder inside the files falls under the Gemma Terms of Use., revenue limit USD 1000000, credit "Powered by Stability AI".
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
@@ -204,5 +204,5 @@ Evidence: verified-listing. Pilots: none (unverified).
 - hf runs as: uvx --from huggingface_hub==2.4.0 hf (uploaded to PyPI on 2026-10-29; picked over 2.5.0 of 2026-11-26 because it meets the 14-day minimum age).
 - The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.
 - Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.
-- Commercial status of Stable Audio 3 follows audio.cpp docs/model_licenses.md; the Stability licence text sits behind the Hugging Face gate and was not read.
+- The Stable Audio 3 licence text (Stability AI Community License, Last Updated July 5, 2024) was read at the pinned Small and Medium revisions on 2026-12-13, after the maintainer accepted the gated terms; the three files are identical.
 - The ComfyUI pilots cover a 16 GB NVIDIA card on Windows. The audio.cpp routes remain unverified on every machine class (O9).

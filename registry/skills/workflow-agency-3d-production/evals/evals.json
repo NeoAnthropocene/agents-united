@@ -34,7 +34,7 @@
     {
       "id": 5,
       "prompt": "The user asks what creative-tech-triage can do for 3D jobs on their machine today.",
-      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) and that the sound, image and 3D stacks are filled: a written brief gets route D (Three.js), a reference image route C (img2threejs; Blockout for camera moves), and only a realistic model from a photo gets route A where the fit rule allows, after a download and a local conversion; coding routes need no model download, and every route stays unverified until a pilot.",
+      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) and that the 3D stack is filled: a written brief gets route D (Three.js), a reference image route C (img2threejs; Blockout for camera moves), and route A covers four needs where the fit rule allows: 3d-realistic (TRELLIS.2 on trellis.cpp, after a download and a local conversion, or TripoSG in the Python tier), and in ComfyUI 3d-from-views (Pixal3D, a coarse mesh from two to four pictures), 3d-refine (Direct3D-V3, more detail on an existing mesh) and 3d-texture (UltraTex, textures from the front picture or from ready pictures of every side; personal use only). Coding routes need no model download, and every route stays unverified until a pilot on the machine class.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }
