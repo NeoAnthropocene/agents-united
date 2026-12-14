@@ -1,10 +1,10 @@
 /**
- * ComfyUI image and sound entries: strict staged-package validation and the NVIDIA staged fit.
+ * ComfyUI image, sound and 3D entries: strict staged-package validation and the NVIDIA staged fit.
  * Node 20+, built-ins only, ESM. Nothing here reads a file, runs a process or touches the network.
  */
 import {
   ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, entryLicences, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes,
-  printable, validateAcceptanceFields, validateEntryLicenceValue,
+  meetsVersionFloor, printable, validateAcceptanceFields, validateEntryLicenceValue,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
@@ -30,6 +30,12 @@ export function validateBestAt(entry, bad, required = false) {
 
 const SOUND_SLOTS = ['checkpoint', 'diffusion_model', 'text_encoder', 'vae', 'audio_encoder'];
 const IMAGE_SLOTS = ['diffusion_model', 'text_encoder', 'vae', 'lora', 'depth_model'];
+/** 3D (the Direct3D-V3 refine cascade): one diffusion model per stage, the DINOv3 image encoder and the cut-out model. */
+const THREED_SLOTS = ['diffusion_model', 'clip_vision', 'background_removal'];
+/** The stage resolutions of the cascade, in the order the workflow runs them; a package runs the first two or all three. */
+const THREED_STAGES = [512, 1024, 1536];
+/** The 3D fit reads measured working memory, not file sizes: the voxel activations, not the weights, fill the card. */
+const THREED_WORKING_MAX_GIB = 128;
 
 /** Validate one staged ComfyUI entry, including every repository, file and template pin. */
 export function validateComfyStage(entry, bad, modality) {
@@ -56,7 +62,14 @@ export function validateComfyStage(entry, bad, modality) {
   if (!isValidDate(w?.readOn)) problem('workflow readOn must be a valid date');
 
   const sound = modality === 'sound';
-  if (sound) {
+  const threeD = modality === '3d';
+  if (entry.minComfyuiUnreleased !== undefined && (entry.minComfyuiUnreleased !== true || !isText(entry.minComfyui))) {
+    problem('minComfyuiUnreleased must be true and needs minComfyui (the floor no release meets yet)');
+  }
+  if (threeD) {
+    if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || entry.tasks[0] !== '3d-refine') problem('a ComfyUI 3D entry covers 3d-refine only');
+    if (entry.loraRequired !== undefined || w?.loraTemplates !== undefined) problem('LoRA templates are only supported on staged image entries');
+  } else if (sound) {
     if (Array.isArray(entry.tasks) && entry.tasks.some(t => !['music', 'music-vocals', 'sfx', 'music-cover'].includes(t))) {
       problem('ComfyUI sound tasks must be music, music-vocals, sfx or music-cover');
     }
@@ -70,7 +83,14 @@ export function validateComfyStage(entry, bad, modality) {
     const files = pkg.files.filter(isObject);
     const count = slot => files.filter(f => f.slot === slot).length;
     const checkpoint = sound && count('checkpoint') > 0;
-    if (checkpoint) {
+    if (threeD) {
+      validateThreeDPackage(pkg, files, count, problem);
+    } else if (pkg.workingGiB !== undefined || files.some(f => f.stage !== undefined)) {
+      problem(`package ${pkg.id}: workingGiB and stage are only for ComfyUI 3D packages`);
+    }
+    if (threeD) {
+      // validateThreeDPackage checks the 3D slots and counts.
+    } else if (checkpoint) {
       if (count('checkpoint') !== 1 || count('diffusion_model') || count('vae')) problem(`package ${pkg.id}: one checkpoint replaces the diffusion_model and vae`);
       if (count('text_encoder') > 2) problem(`package ${pkg.id}: a checkpoint allows at most two text_encoder files`);
     } else {
@@ -78,7 +98,9 @@ export function validateComfyStage(entry, bad, modality) {
       if (count('text_encoder') < 1 || count('text_encoder') > 2) problem(`package ${pkg.id}: needs one or two text_encoder files`);
       if (count('vae') !== 1) problem(`package ${pkg.id}: needs exactly one vae file`);
     }
-    if (sound) {
+    if (threeD) {
+      // validateThreeDPackage checked the 3D slots above.
+    } else if (sound) {
       if (files.some(f => !SOUND_SLOTS.includes(f.slot))) problem(`package ${pkg.id}: sound slots must be one of ${SOUND_SLOTS.join(', ')}`);
       if (count('audio_encoder') > 1) problem(`package ${pkg.id}: needs at most one audio_encoder file`);
       if (count('audio_encoder') && !(entry.tasks?.length === 1 && entry.tasks[0] === 'music-cover')) {
@@ -199,6 +221,23 @@ export function validateComfyStage(entry, bad, modality) {
   }
 }
 
+/** A 3D package: two or three diffusion models for the stages 512, 1024 (and 1536) in that order, one clip_vision, one
+ * background_removal, all diffusion files at the package precision, and the working memory the pilot measured. */
+function validateThreeDPackage(pkg, files, count, problem) {
+  if (files.some(f => !THREED_SLOTS.includes(f.slot))) problem(`package ${pkg.id}: 3D slots must be one of ${THREED_SLOTS.join(', ')}`);
+  const stages = files.filter(f => f.slot === 'diffusion_model');
+  if (stages.length < 2 || stages.length > 3 || stages.some((f, i) => f.stage !== THREED_STAGES[i])) {
+    problem(`package ${pkg.id}: needs the diffusion models of stages 512 and 1024, or 512, 1024 and 1536, in that order, each with its stage`);
+  }
+  if (stages.some(f => f.precision !== stages[0]?.precision)) problem(`package ${pkg.id}: every stage model must have the same precision`);
+  if (files.some(f => f.slot !== 'diffusion_model' && f.stage !== undefined)) problem(`package ${pkg.id}: stage is only for a diffusion_model file`);
+  if (count('clip_vision') !== 1) problem(`package ${pkg.id}: needs exactly one clip_vision file`);
+  if (count('background_removal') !== 1) problem(`package ${pkg.id}: needs exactly one background_removal file`);
+  if (typeof pkg.workingGiB !== 'number' || !Number.isFinite(pkg.workingGiB) || pkg.workingGiB <= 0 || pkg.workingGiB > THREED_WORKING_MAX_GIB) {
+    problem(`package ${pkg.id}: workingGiB must be the measured card memory of the run, more than 0 and at most ${THREED_WORKING_MAX_GIB}`);
+  }
+}
+
 function validateLoraTemplates(entry, templatePaths, problem) {
   const requiredLora = entry.loraRequired === true;
   if (entry.loraRequired !== undefined && entry.loraRequired !== true) {
@@ -240,6 +279,14 @@ export function comfyStages(pkg) {
 export function pickComfyStage(machine, entry, modality, { usedDiskBytes = 0, filesCounted = new Set(), packageId = null } = {}) {
   const no = reason => ({ verdict: 'no-fit', reason, notes: [] });
   if (entry.status === 'held') return no('held');
+  // An entry whose ComfyUI support is in no release yet is passed over, so the next entry for the same need is picked,
+  // unless the ComfyUI found already meets its floor. The memory and system checks come first, so a card too small for
+  // it hears that, not the release wait.
+  if (entry.minComfyuiUnreleased === true && !(machine.comfyui && meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui))) {
+    const plain = pickComfyStage(machine, { ...entry, minComfyuiUnreleased: undefined }, modality, { usedDiskBytes, filesCounted, packageId });
+    if (plain.verdict === 'no-fit' || plain.verdict === 'unknown') return plain;
+    return no(`waits for a ComfyUI release (${entry.minComfyui.replace('>=', '')} or newer): ${entry.minComfyuiReason}`);
+  }
   if (modality === 'sound' && !machine.comfyui && packageId === null) return no('ComfyUI not found');
   if (machine.apple || machine.family === 'macos') return no(`no ComfyUI ${modality} route on a Mac yet`);
   if (machine.nvidiaVramUnknown) return { verdict: 'unknown', reason: 'memory unknown', notes: [] };
@@ -257,7 +304,7 @@ export function pickComfyStage(machine, entry, modality, { usedDiskBytes = 0, fi
   let systemMemoryBlocked = false;
   for (const pkg of packages) {
     const stages = comfyStages(pkg);
-    const needGiB = (stages.largestBytes / GIB) * 1.25 + 1;
+    const needGiB = modality === '3d' ? pkg.workingGiB + 1 : (stages.largestBytes / GIB) * 1.25 + 1;
     const availableGiB = gpu.vramGiB;
     if (needGiB > availableGiB) continue;
     if ((packageBytes(pkg) / GIB) * 1.1 + 4 > machine.memoryGiB) { systemMemoryBlocked = true; continue; }
@@ -270,7 +317,9 @@ export function pickComfyStage(machine, entry, modality, { usedDiskBytes = 0, fi
     return {
       verdict: 'fits', reason: null, pkg, device: 'cuda', build: null, needGiB, availableGiB,
       downloadBytes: packageBytes(pkg), addedFileBytes, diskNeedBytes,
-      notes: [`Fit is a heuristic (the largest loading stage x 1.25 + 1 GiB on the card, the package x 1.1 + 4 GiB in system memory), unverified. Download size from the pinned listing (read ${entry.evidence.readOn}).`,
+      notes: [modality === '3d'
+        ? `Fit is a heuristic (the card memory the pilot measured for this package + 1 GiB, the package x 1.1 + 4 GiB in system memory), measured on one card only. Download size from the pinned listing (read ${entry.evidence.readOn}).`
+        : `Fit is a heuristic (the largest loading stage x 1.25 + 1 GiB on the card, the package x 1.1 + 4 GiB in system memory), unverified. Download size from the pinned listing (read ${entry.evidence.readOn}).`,
         ...(!Number.isFinite(machine.freeDiskGiB) ? ['free disk unknown'] : [])],
     };
   }

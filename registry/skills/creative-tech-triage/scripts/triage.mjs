@@ -34,6 +34,7 @@ export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', 'music-cover': 'a cover of a song from your own or a public-domain recording', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits', 'image-control': "images that follow a reference image's colour regions and depth",
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
+  '3d-refine': 'more surface detail on an existing 3D mesh',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
   'video-with-audio': 'video with synced sound',
 };

@@ -113,6 +113,16 @@
       "builds": [],
       "licence": "MIT OR Apache-2.0",
       "note": "uv is the user's own tool: never installed by these scripts. The Python tier builds a project-local environment per entry."
+    },
+    {
+      "id": "comfyui",
+      "name": "Comfy-Org/ComfyUI",
+      "delivery": "user-managed",
+      "licence": "GPL-3.0",
+      "downloadPage": "https://comfy.org/download",
+      "readOn": "2026-12-01",
+      "builds": [],
+      "pin": "comfyui-core"
     }
   ],
   "entries": [
@@ -24119,6 +24129,373 @@
       ]
     },
     {
+      "id": "3d.a.direct3d-v3-1.comfy",
+      "option": "A",
+      "label": "Direct3D-V3 1.1 in ComfyUI (adds detail to an existing mesh)",
+      "tasks": [
+        "3d-refine"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "comfyui",
+      "fit": "comfy-stage",
+      "maker": "wushuang98/Direct3D-V3-1.1",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Fine surface detail such as engravings, on a coarse mesh with an aligned front image",
+      "minComfyui": ">=0.49.0",
+      "minComfyuiUnreleased": true,
+      "minComfyuiReason": "the Direct3D-V3 1.1 weights load only with ComfyUI pull request 18397 (merged 2026-12-12, commit 6e6edc6617abd25c22ee730eee65404aa7dd7236), which no release has: v0.48.2 is the newest, and the 0.48.x patch releases are cut from 0.48.0, so 0.49.0 is the first release expected to include it (unverified). On 0.48.2 the 1.1 files stop in UNETLoader with a decoder size mismatch",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "8e1505fdea66a5850f11385c72b103f23607a39f",
+        "templates": [
+          "templates/3d_direct3d_v3_refine.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/3d_direct3d_v3_refine.json": "f423ab9ba5f96e08ba39f16988f83f0f6da5337df19c392bfcb4f56cc415d1ee"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/pull/1573",
+        "readOn": "2026-12-14",
+        "configuration": "Version 1.1: pick direct3d_v3_1.1_512, _1024 and _1536_int8_convrot.safetensors in the three UNETLoader nodes. The pinned template is an unmerged draft (Comfy-Org/workflow_templates pull request 1573, made by an automated tool and not yet reviewed by Comfy-Org); its graph is the example of ComfyUI pull request 18144 with Load 3D (Advanced) in place of Load 3D. Load the coarse mesh in Load 3D (Advanced) and the aligned front image in Load Image; set CLIPVisionLoader to dino_v3_vit_h_bf16.safetensors (the template names dino_v3_vit_h.safetensors, which the repackage does not publish). Sampling stays as the template has it: lcm, simple, 15 steps, CFG 1 with CFGOverride 4 from 0.1 to 0.9, seed 2026 fixed; solid remesh at the last stage resolution, then decimation to 2,000,000 faces. The _1024 package runs two stages: bypass the stage-3 group (the 1536 UNETLoader, ModelAttentionBackend, CFGOverride, Direct3DV3UpsampleStage and KSampler), connect the stage-2 KSampler to Direct3DV3Decode and set RemeshMesh resolution to 1024."
+      },
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://huggingface.co/wushuang98/Direct3D-V3-1.1/blob/3df0baaf29128ec512e878e4d630489aec72a85d/LICENSE",
+        "commercial": "yes",
+        "condition": "The LICENSE file of wushuang98/Direct3D-V3-1.1 at the pinned revision is MIT (\"Copyright (c) 2026 Direct3D-V3 contributors\"), and the Comfy-Org/Direct3D-v3 repackage card names the same licence. The cut-out model (Comfy-Org/BiRefNet, byte-identical to the ZhengPeng7/BiRefNet pin) is MIT at its pinned revision too. The DINOv3 image encoder file has its own licence.",
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "fileLicences": {
+        "clip_vision/dino_v3_vit_h_bf16.safetensors": {
+          "name": "DINOv3 License",
+          "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license/",
+          "commercial": "yes",
+          "condition": "Comfy-Org re-hosts the DINOv3 ViT-H/16+ weights of facebook/dinov3-vith16plus-pretrain-lvd1689m (gated at Meta) under the DINOv3 License, the licence the 3D stack already accepts for TRELLIS.2. Commercial use is allowed and the licence sets no revenue or user limit. It forbids use for military or warfare purposes, nuclear industries or applications, espionage, guns or illegal weapons, and ITAR activities, and use by sanctioned or trade-controlled parties; pass a copy of the licence on with the weights. The licence text was read from Meta's own repository (facebookresearch/dinov3 LICENSE.md, last updated August 19, 2025)",
+          "forbids": "military or warfare purposes, nuclear industries or applications, espionage, guns or illegal weapons, and ITAR activities, and use by sanctioned or trade-controlled parties",
+          "needsAcceptance": true
+        }
+      },
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org/Direct3D-v3 listing, confirmed on download (aria2, one file after another). Working memory per package is the card memory the pilot measured above the idle desktop, rounded up to the next 0.5 GiB.",
+        "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/tree/87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "readOn": "2026-12-14"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "three stages: 268 to 272 s for the maker character example and 459 s for the vehicle example; two stages: 100 s",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-14",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI from master at e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69 (not a release) on a 16 GB NVIDIA card, the maker example coarse meshes 6 and 44 with their front normal images. Three stages peaked at 15,157 to 15,641 MiB and two stages at 11,885 MiB, other processes included (about 2,500 to 2,900 MiB at idle). The lead looked at clay renders of the results; the maintainer had not yet."
+        }
+      ],
+      "packages": [
+        {
+          "id": "direct3d_v3_1_1_int8_convrot_1536",
+          "precision": "int8_convrot",
+          "workingGiB": 12.5,
+          "files": [
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1.1_512_int8_convrot.safetensors",
+              "bytes": 1581910690,
+              "sha256": "97cd9133a051fe0b0d1035afac370ffaf572f5ec421a7f4a25c1c2fa2fa86f1f",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 512
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1.1_1024_int8_convrot.safetensors",
+              "bytes": 1581910690,
+              "sha256": "036d920e714c7c55ccaa5a7562db935e2c312ee7f48babaf8f9061a1834a8c67",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1024
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1.1_1536_int8_convrot.safetensors",
+              "bytes": 1581910690,
+              "sha256": "853a054c692a508abd464b697714b8611f87204da193999d52beedaf8654b9ab",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1536
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+              "bytes": 1681247696,
+              "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+              "gated": false,
+              "slot": "clip_vision",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/BiRefNet",
+              "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+              "path": "background_removal/birefnet.safetensors",
+              "bytes": 444473596,
+              "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+              "gated": false,
+              "slot": "background_removal",
+              "precision": "fp16"
+            }
+          ]
+        },
+        {
+          "id": "direct3d_v3_1_1_int8_convrot_1024",
+          "precision": "int8_convrot",
+          "workingGiB": 9.5,
+          "files": [
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1.1_512_int8_convrot.safetensors",
+              "bytes": 1581910690,
+              "sha256": "97cd9133a051fe0b0d1035afac370ffaf572f5ec421a7f4a25c1c2fa2fa86f1f",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 512
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1.1_1024_int8_convrot.safetensors",
+              "bytes": 1581910690,
+              "sha256": "036d920e714c7c55ccaa5a7562db935e2c312ee7f48babaf8f9061a1834a8c67",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1024
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+              "bytes": 1681247696,
+              "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+              "gated": false,
+              "slot": "clip_vision",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/BiRefNet",
+              "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+              "path": "background_removal/birefnet.safetensors",
+              "bytes": 444473596,
+              "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+              "gated": false,
+              "slot": "background_removal",
+              "precision": "fp16"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3d.a.direct3d-v3.comfy",
+      "option": "A",
+      "label": "Direct3D-V3 in ComfyUI (adds detail to an existing mesh)",
+      "tasks": [
+        "3d-refine"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "comfyui",
+      "fit": "comfy-stage",
+      "maker": "wushuang98/Direct3D-V3",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Surface detail on a coarse mesh with an aligned front image, on ComfyUI 0.48.2",
+      "minComfyui": ">=0.48.2",
+      "minComfyuiReason": "Direct3D-V3 support (ComfyUI pull request 18144) is in ComfyUI 0.48.0 and newer; every node of the pinned workflow is in ComfyUI 0.48.2, the release used for the pilot",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "8e1505fdea66a5850f11385c72b103f23607a39f",
+        "templates": [
+          "templates/3d_direct3d_v3_refine.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/3d_direct3d_v3_refine.json": "f423ab9ba5f96e08ba39f16988f83f0f6da5337df19c392bfcb4f56cc415d1ee"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/pull/1573",
+        "readOn": "2026-12-14",
+        "configuration": "Version 1.0: the template's own stage files. The pinned template is an unmerged draft (Comfy-Org/workflow_templates pull request 1573, made by an automated tool and not yet reviewed by Comfy-Org); its graph is the example of ComfyUI pull request 18144 with Load 3D (Advanced) in place of Load 3D. Load the coarse mesh in Load 3D (Advanced) and the aligned front image in Load Image; set CLIPVisionLoader to dino_v3_vit_h_bf16.safetensors (the template names dino_v3_vit_h.safetensors, which the repackage does not publish). Sampling stays as the template has it: lcm, simple, 15 steps, CFG 1 with CFGOverride 4 from 0.1 to 0.9, seed 2026 fixed; solid remesh at the last stage resolution, then decimation to 2,000,000 faces. The _1024 package runs two stages: bypass the stage-3 group (the 1536 UNETLoader, ModelAttentionBackend, CFGOverride, Direct3DV3UpsampleStage and KSampler), connect the stage-2 KSampler to Direct3DV3Decode and set RemeshMesh resolution to 1024."
+      },
+      "licence": {
+        "name": "MIT",
+        "spdx": "MIT",
+        "url": "https://huggingface.co/wushuang98/Direct3D-V3/blob/eb07ea6f671a7424d365b41ca0119cb981c158b3/LICENSE",
+        "commercial": "yes",
+        "condition": "The LICENSE file of wushuang98/Direct3D-V3 at the pinned revision is MIT (\"Copyright (c) 2026 Direct3D-V3 contributors\"), and the Comfy-Org/Direct3D-v3 repackage card names the same licence. The cut-out model (Comfy-Org/BiRefNet, byte-identical to the ZhengPeng7/BiRefNet pin) is MIT at its pinned revision too. The DINOv3 image encoder file has its own licence.",
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "fileLicences": {
+        "clip_vision/dino_v3_vit_h_bf16.safetensors": {
+          "name": "DINOv3 License",
+          "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license/",
+          "commercial": "yes",
+          "condition": "Comfy-Org re-hosts the DINOv3 ViT-H/16+ weights of facebook/dinov3-vith16plus-pretrain-lvd1689m (gated at Meta) under the DINOv3 License, the licence the 3D stack already accepts for TRELLIS.2. Commercial use is allowed and the licence sets no revenue or user limit. It forbids use for military or warfare purposes, nuclear industries or applications, espionage, guns or illegal weapons, and ITAR activities, and use by sanctioned or trade-controlled parties; pass a copy of the licence on with the weights. The licence text was read from Meta's own repository (facebookresearch/dinov3 LICENSE.md, last updated August 19, 2025)",
+          "forbids": "military or warfare purposes, nuclear industries or applications, espionage, guns or illegal weapons, and ITAR activities, and use by sanctioned or trade-controlled parties",
+          "needsAcceptance": true
+        }
+      },
+      "evidence": {
+        "status": "Sizes and SHA-256 from the pinned Comfy-Org/Direct3D-v3 listing, confirmed on download (aria2, one file after another). Working memory per package is the card memory the pilot measured above the idle desktop, rounded up to the next 0.5 GiB.",
+        "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/tree/87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "readOn": "2026-12-14"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "three stages: 212 s for the maker character example and 362 s for the vehicle example; two stages: 62 s",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-14",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI 0.48.2 on a 16 GB NVIDIA card, the maker example coarse meshes 6 and 44 with their front normal images. Three stages peaked at 15,647 and 15,715 MiB and two stages at 11,915 MiB, other processes included (about 2,000 to 2,700 MiB at idle). The lead looked at clay renders of the results; the maintainer had not yet."
+        }
+      ],
+      "packages": [
+        {
+          "id": "direct3d_v3_int8_convrot_1536",
+          "precision": "int8_convrot",
+          "workingGiB": 13.5,
+          "files": [
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_512_int8_convrot.safetensors",
+              "bytes": 1345122006,
+              "sha256": "aa727f40221e619ba06b5e31b3ed76e2b26f20667dbb5fc1087a1086cc50190c",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 512
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1024_int8_convrot.safetensors",
+              "bytes": 1345122006,
+              "sha256": "752758941e4e81896107ed84ee15239de957f76171f9843095cf61aa3e7c843f",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1024
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1536_int8_convrot.safetensors",
+              "bytes": 1345122006,
+              "sha256": "73d1f6f01545bee7bf3cfe6d2306fff0db1da9aba85bd2d3dfe5032c9bcd96da",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1536
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+              "bytes": 1681247696,
+              "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+              "gated": false,
+              "slot": "clip_vision",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/BiRefNet",
+              "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+              "path": "background_removal/birefnet.safetensors",
+              "bytes": 444473596,
+              "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+              "gated": false,
+              "slot": "background_removal",
+              "precision": "fp16"
+            }
+          ]
+        },
+        {
+          "id": "direct3d_v3_int8_convrot_1024",
+          "precision": "int8_convrot",
+          "workingGiB": 9.5,
+          "files": [
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_512_int8_convrot.safetensors",
+              "bytes": 1345122006,
+              "sha256": "aa727f40221e619ba06b5e31b3ed76e2b26f20667dbb5fc1087a1086cc50190c",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 512
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "diffusion_models/direct3d_v3_1024_int8_convrot.safetensors",
+              "bytes": 1345122006,
+              "sha256": "752758941e4e81896107ed84ee15239de957f76171f9843095cf61aa3e7c843f",
+              "gated": false,
+              "slot": "diffusion_model",
+              "precision": "int8_convrot",
+              "stage": 1024
+            },
+            {
+              "repo": "Comfy-Org/Direct3D-v3",
+              "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+              "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+              "bytes": 1681247696,
+              "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+              "gated": false,
+              "slot": "clip_vision",
+              "precision": "bf16"
+            },
+            {
+              "repo": "Comfy-Org/BiRefNet",
+              "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+              "path": "background_removal/birefnet.safetensors",
+              "bytes": 444473596,
+              "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+              "gated": false,
+              "slot": "background_removal",
+              "precision": "fp16"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "3d.c.img2threejs",
       "option": "C",
       "label": "img2threejs (a coded model from a reference image)",
@@ -24157,6 +24534,7 @@
     "Disk counts the originals, the F16 conversion (the quantizer reads it) and, for Q8_0 or Q4_0, the quantized files, all present at the peak.",
     "Code creation comes first: external Skills, then native coding, take the mark when they cover every need; a realistic model (3d-realistic) is made by option A, so a brief that mixes a written scene or a reference image with a realistic model marks option A where it fits, and its card says native coding makes the rest; where option A does not fit, native coding is marked.",
     "BiRefNet cuts the subject out of the photo; the pinned DINOv3 file is model.safetensors, never the pytorch_model.bin pickle in the same repository.",
-    "Every figure here is unverified on every machine class until a maintainer pilot runs."
+    "Every figure here is unverified on every machine class until a maintainer pilot runs.",
+    "Direct3D-V3 (3d-refine) is a refiner, not an image-to-3D model: it adds surface detail to a coarse mesh that already exists, guided by a front image aligned with it. Its ComfyUI fit reads the working memory measured in the pilot (the voxel activations, not the 1.3 to 1.6 GB stage files, fill the card). Version 1.1 is listed first and waits for a ComfyUI release with its support (minComfyuiUnreleased); until then version 1.0 is picked. Guide: references/3d-refine.md."
   ]
 }

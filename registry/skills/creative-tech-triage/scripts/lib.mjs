@@ -27,7 +27,7 @@ export const GENERATED_MARK = 'creative-tech-triage generated';
 export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
-  '3d': ['3d-scene', '3d-from-image', '3d-realistic'],
+  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-refine'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */
@@ -1205,7 +1205,8 @@ function validateOfferForCompany(entry, python, bad) {
 
 /** Refuse staged image slots and licence fields on other entries, whatever their option. */
 function refuseStagedFields(entry, modality, bad) {
-  if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries or ComfyUI sound entries`);
+  if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries, ComfyUI sound entries or ComfyUI 3D entries`);
+  if (entry.minComfyuiUnreleased !== undefined) bad(`entry ${entry.id}: minComfyuiUnreleased is only for ComfyUI comfy-stage entries`);
   const allowed = modality === 'image' ? 'ComfyUI image entries' : 'ComfyUI image entries or ComfyUI sound entries';
   if (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.slot === 'depth_model'))) {
     bad(`entry ${entry.id}: a depth_model file is for ComfyUI image comfy-stage entries only`);
@@ -1244,7 +1245,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);
   if (entry.offload !== undefined && typeof entry.offload !== 'boolean') bad(`entry ${entry.id}: offload must be true or false`);
   if (entry.goodFitOnly !== undefined && typeof entry.goodFitOnly !== 'boolean') bad(`entry ${entry.id}: goodFitOnly must be true or false`);
-  const staged = ['image', 'sound'].includes(modality) && entry.runtime === 'comfyui';
+  const staged = ['image', 'sound', '3d'].includes(modality) && entry.runtime === 'comfyui';
   if (staged) validateComfyStage(entry, bad, modality);
   else {
     refuseStagedFields(entry, modality, bad);
