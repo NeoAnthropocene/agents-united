@@ -130,6 +130,7 @@ The personas of the AstrolabsAI team, and the type that plays each:
 | Brand and design-system foundations | `workflow-agency-brand-design-system` | The brief is a brand refresh or a token set |
 | A scoped proposal from an RFP or a deck | `workflow-agency-client-pitch-proposal` | The input is a pitch to answer, not a job to run |
 | Approved motion and sound production | `workflow-agency-motion-production` | An included Media Request has an accepted brief |
+| Image production in stages: a hero still, then an edit, a variant, a cut-out or an upscale | `workflow-agency-image-production` | An accepted brief needs a hero image and at least one more image step |
 | Shared media contracts and review | `audiovisual-review` | Validating preferences, fixed timing and final handoffs |
 | Session handoff notes | `/handoff` | You stop with work unfinished |
 

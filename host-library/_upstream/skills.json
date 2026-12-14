@@ -1985,6 +1985,11 @@
       "skill": "workflow-agency-full-campaign",
       "source": "https://github.com/NeoAnthropocene/agents-united"
     },
+    "workflow-agency-image-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-14",
+      "skill": "workflow-agency-image-production"
+    },
     "workflow-agency-motion-production": {
       "provenance": "in-house",
       "recoveredAt": "2026-10-25",
