@@ -183,9 +183,9 @@ describe('review fixes: what the protocol does not take away', () => {
     for (const file of [ROLES[3].canonical, ROLES[3].native]) expect(section(read(file), HEADING, file)).toMatch(/Installed alone \(the `agency-3d-production` Bundle\), you have no creative peers/);
   });
 
-  it('the creative designer carries audiovisual-review in its canonical skills list (Cline scopes Skill discovery to it)', () => {
+  it('the creative designer does not list audiovisual-review in its canonical skills list (the marketing Bundles install her without it)', () => {
     const fm = read(ROLES[0].canonical).split('\n---\n')[0];
-    expect(fm).toMatch(/\nskills:\n(?: {2}- .+\n)*? {2}- audiovisual-review\n/);
+    expect(fm).not.toMatch(/\n {2}- audiovisual-review\n/);
   });
 
   it('sound asks only the hand-over fields that apply, and scratch narration may precede the timing approval', () => {
