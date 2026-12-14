@@ -17,7 +17,7 @@ const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8')
 const skillText = (): string => read(`registry/skills/${SKILL}/SKILL.md`);
 const stagesText = (): string => read(`registry/skills/${SKILL}/references/stages.md`);
 
-interface StackItem { workflow?: { templates?: string[] }; id?: string; label?: string; tasks?: string[]; runtime?: string }
+interface StackItem { workflow?: { templates?: string[] }; id?: string; label?: string; tasks?: string[]; runtime?: string; licence?: { name?: string; commercial?: string; needsAcceptance?: boolean } }
 const stack = (): { entries: StackItem[]; helpers: StackItem[] } =>
   JSON.parse(read('registry/skills/creative-tech-triage/references/stacks/image.json')) as { entries: StackItem[]; helpers: StackItem[] };
 const entry = (id: string): StackItem => {
