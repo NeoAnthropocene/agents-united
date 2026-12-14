@@ -82,10 +82,10 @@ Use the hand-over record of the creative-peers protocol when `audiovisual-review
 | Phase | Gate evidence and success criteria |
 |---|---|
 | Phase 1 -> 2 | Brief, route and rights accepted; option A card shown once for stages 1 to 3; the personal or company answer recorded before stage 3 |
-| Between stages | The stage output is looked at and recorded with its ComfyUI version; a wrong back, a turned limb or a missing part goes back to the stage that made it |
-| Phase 2 -> 3, before render | Stage 3 (or stage 2 for a company job) output exists and the inspect-glb report is read; the approved timeline fingerprint and Motion's frame range are known before stage 5 |
-| Phase 3, before hand-off | The render receipt matches the frame range and the frames were looked at; `validate` passes on the shot record; viewing and approval stay unverified until evidenced |
+| Phase 2, between stages | The stage output is looked at and recorded with its ComfyUI version; a wrong back, a turned limb or a missing part goes back to the stage that made it |
+| Phase 2 -> 3, before render | `inspect-glb` returns `ok: true` on the GLB that will be delivered (the stage 3 output, or the stage 2 or stage 1 output when later stages are skipped); when the job is for Motion, the approved timeline fingerprint and Motion's frame range are known before stage 5 (a standalone viewer or PNG job has no timeline gate) |
+| Phase 3, before hand-off | When the job is for Motion: the render receipt matches the frame range (at most 2,000 frames) and the frames were looked at; `validate` passes on the shot record; viewing and approval stay unverified until evidenced |
 
-Rollback protocol: a changed timeline reopens stages 5 and 6 only; a changed picture reopens every stage after it. Stop dependents, keep the earlier outputs, and return the change to its owner (the creative designer for pictures, Motion for the timeline) before the stages run again.
+Rollback protocol: when the job is for Motion, a changed timeline reopens stages 5 and 6 only; a changed picture reopens every stage after it. Stop dependents, keep the earlier outputs, and return the change to its owner (the creative designer for pictures, Motion for the timeline) before the stages run again.
 
 Recovery: preserve original and user-edited files and report the exact blocker; do not overwrite or fabricate proof. See [the worked example](examples/worked-example.md) using the installed Skill root.

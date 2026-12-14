@@ -41,7 +41,7 @@
     {
       "id": 6,
       "prompt": "A company asks for a textured GLB of its mascot from a front and a back picture, then a turntable for Motion.",
-      "expected_output": "Run stage 1 (Pixal3D) and, where a normal map exists, stage 2 (Direct3D-V3); state that UltraTex is personal use only so the company job ends untextured at stage 2 or goes back to route C or D; state the company normal-map gap (no local route makes it today; a colour picture as the front image was not tried); do not offer stage 3.",
+      "expected_output": "Do not start stage 1 before the user accepts a revised scope (an untextured result, ending at stage 2 or with the stage 1 mesh); otherwise stop as blocked and give the reason: UltraTex is personal use only, so stage 3 is not offered for company work. Do not suggest that route C or D texture a mesh from photos. State the company normal-map gap for stage 2 (no local route makes it today; a colour picture as the front image would avoid it but was not tried).",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     },

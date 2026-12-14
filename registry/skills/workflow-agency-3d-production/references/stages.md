@@ -5,8 +5,8 @@ Arda holds a shell and runs these stages himself. Each card says what the stage 
 ## How a ComfyUI stage runs
 
 Stages 1 to 3 follow the same five steps.
-1. Run `node "<triage>/scripts/triage.mjs" options --sheet <sheet> --stack <triage>/references/stacks/3d.json --need <need> --use personal|company ...`. Ask the user the `ask-user` block word for word. One option A card covers stages 1 to 3.
-2. After the pick and each consent, run `node "<triage>/scripts/fetch-stack.mjs" --stack <stack> --project <project> --entry <entry id> --package <package id>`. The files land in `media/models/3d/`.
+1. Run `node "<triage>/scripts/triage.mjs" options --sheet <sheet> --stack <triage>/references/stacks/3d.json --need <need> --use personal|company ...`. Ask the user the `ask-user` block word for word. One option A card covers stages 1 to 3. When the ComfyUI is a development build that has pull request 18397 (check it as `3d-refine.md` says, "A development build with pull request 18397"), add `--comfyui-patch 18397`; without it the triage picks version 1.0.
+2. After the pick and each consent, run `node "<triage>/scripts/fetch-stack.mjs" --stack <stack> --sheet <sheet> --project <project> --entry <entry id> --package <package id>`, with the same `--comfyui-patch 18397` when it applies. fetch-stack refuses a ComfyUI entry without `--sheet`. The files land in `media/models/3d/`.
 3. The user registers that folder as an extra model path of ComfyUI, once per project.
 4. Run the shipped workflow by hand in ComfyUI, or through `comfy-mcp` when the user opted into it (`mcp-setup/references/comfy-local.md`; its download and install tools stay denied).
 5. Copy the output into the project, look at it, and record it in the project record `media/3d.json` with the ComfyUI version.
@@ -16,7 +16,7 @@ The shipped workflows are in `creative-tech-triage/references/workflows/`. Load 
 ## Stage 0: Side pictures
 
 - **Need:** `image-edit`, asked of the creative designer. Arda does not make these pictures.
-- **Entry:** the triage's first choice for `image-edit` (MOSS-Image edit in ComfyUI, `image_moss_image_edit.json`); the lead runs it, because the creative designer has no shell.
+- **Entry:** the `image-edit` route is chosen by the creative designer's triage, under its own go-ahead. The lead runs it, because the creative designer has no shell.
 - **Run:** the creative designer's `image-edit` job, from the front picture. Ask for the back and the sides in the same pose, at the same scale, on a plain background.
 - **Input:** the front picture.
 - **Output:** a back picture and, for four views, a left and a right picture. Left and right are the object's own sides.
@@ -39,9 +39,9 @@ The shipped workflows are in `creative-tech-triage/references/workflows/`. Load 
 
 - **Need:** `3d-refine`.
 - **Entry:** `3d.a.direct3d-v3-1.comfy` (version 1.1) or `3d.a.direct3d-v3.comfy` (version 1.0). Version 1.1 waits for its ComfyUI release: read `creative-tech-triage/references/3d-refine.md`, "Version 1.1 or 1.0". While the ComfyUI found is older than 0.49.0 the triage picks version 1.0, unless `--comfyui-patch 18397` says the build has the pull request.
-- **Run:** the workflow `3d_direct3d_v3_refine_front_back.json`, or `3d_direct3d_v3_refine_four_views.json` when the sides carry detail that matters more than the last sharpness of the front. Load the stage 1 mesh as it is in Load 3D (Advanced).
-- **Input:** the stage 1 mesh and its front image, aligned with it: a normal map or clay image of the same picture, in the same pose. The extra views need the same kind of image for the back (and the sides).
-- **Gap:** for company work no local route makes that normal map today. The maker's own tool, Qwen-Image 2.1, is non-commercial, and MoGe is personal only. A colour picture as the front image was not tried. Say so before the stage; do not guess a substitute.
+- **Run:** the workflow `3d_direct3d_v3_refine_front_back.json`, or `3d_direct3d_v3_refine_four_views.json` when the sides carry detail that matters more than the last sharpness of the front. Load the stage 1 mesh as it is in Load 3D (Advanced). The shipped workflows keep the template's settings, so set these first: the `CLIPVisionLoader` node to `dino_v3_vit_h_bf16.safetensors` (the file name in the shipped JSON is not the published one); for version 1.1, the `direct3d_v3_1.1_*` files in the three `UNETLoader` nodes (titled 512, 1024 and 1536); for the `_1024` (two-stage) package, bypass the stage-3 group and set the `RemeshMesh` remesh resolution to 1024.
+- **Input:** the stage 1 mesh and its front image, aligned with it, in the same pose: normal map or clay image recommended; colour picture accepted by the maker, untried here. The extra views take the same kind of image for the back (and the sides). Making the normal or clay image is a separate image job asked through the lead under its own triage, like stage 0.
+- **Gap:** for company work no local route makes that normal map today. The maker's own tool, Qwen-Image 2.1, is non-commercial, and MoGe is personal only. A colour picture as the front image would avoid the gap, but the colour picture as the front image was not tried here. Say so before the stage; do not guess a substitute.
 - **Output:** a denser GLB, about 1 million vertices and 2 million triangles, without texture. It keeps the shape and size of its input.
 - **Check:** look at clay renders from the front and the back. The refine cannot repair a wrong shape.
 - **Owner:** Arda.
@@ -76,9 +76,10 @@ The shipped workflows are in `creative-tech-triage/references/workflows/`. Load 
 - **Entry:** none. The helper is `threejs-scene-production/scripts/render-three.mjs`.
 - **Gate:** run it only after the timeline fingerprint is approved and the frame range is known.
 - **Run:** `node <skill-root>/scripts/render-three.mjs --project <absolute-project> --asset <relative-glb> --output-dir <relative-directory> --out <relative-receipt> --width <px> --height <px> --fps <fps> --start-frame <frame> --frame-count <count> --rotation <rad/s>`. Set `--fps`, `--start-frame` and `--frame-count` to Motion's frame range. For one full turn over the range, set `--rotation` to 2 x pi x fps / frame-count.
-- **Input:** the stage 3 GLB and Motion's frame range.
+- **Input:** the final GLB (the stage 3 output, or the stage 2 or stage 1 output when later stages are skipped) and Motion's frame range.
 - **Output:** a frame sequence of opaque PNGs on white, and a receipt that records the source, parameters, runtime and frame hashes.
 - **Limits the source states:** width and height up to 4096; fps up to 240; frame count from 1 to 10,000; a capture deadline of 30 s unless `--deadline-ms` says otherwise (from 1,000 to 600,000 ms); a project-local pinned Three.js and Playwright are required. The source states no mesh size limit. A refined mesh has about 1 million vertices, and whether the render finishes in time on it is unverified.
+- **Preconditions for a hand-off:** the render's own limit is 10,000 frames, but `shot-handoff.mjs capture` rejects a receipt with more than 2,000 frames, so cap the frame count at 2,000. fps, width and height equal the timeline's, and the frames lie inside the scene's range. The project record `media/3d.json` must exist and pass its delivery check.
 - **Check:** open some frames, and compare the frame count with the range.
 - **Owner:** Arda.
 - **Verified on:** unverified on a ComfyUI mesh.
@@ -90,6 +91,7 @@ The shipped workflows are in `creative-tech-triage/references/workflows/`. Load 
 - **Run:** `node <skill-root>/scripts/shot-handoff.mjs capture --project <absolute-project> --timeline <relative-timeline.json> --render <relative-receipt> --scene <id> --out <new-shot.json>`, then `node <skill-root>/scripts/shot-handoff.mjs validate --project <absolute-project> --shot <relative-shot.json>`. The default project record is `media/3d.json`; `--file` names another. Read `threejs-scene-production/references/contract.md` first.
 - **Input:** the stage 5 receipt and Motion's timeline.
 - **Output:** a shot record bound to the timeline fingerprint.
+- **Preconditions:** the render runtime equals the project record's renderer; the viewer and the PNG proof equal the project record; the saved format report (stage 4) is an ok format report for the same GLB and budgets, and capture re-runs the validator on it.
 - **Check:** `validate` passes on the shot record. A receipt is not a viewing or an approval.
-- **Owner:** Arda hands the record to Motion. Use the hand-over record of the creative-peers protocol when `audiovisual-review` carries it; otherwise the shot record of `shot-handoff.mjs`.
+- **Owner:** Arda hands the record back to the lead (relay mode, the default). Direct to Motion only in team mode, when the brief names Motion and the peer is reachable (`subagent-3d-designer.md`, "Parallel Work, Handoff"). Use the hand-over record of the creative-peers protocol when `audiovisual-review` carries it; otherwise the shot record of `shot-handoff.mjs`.
 - **Verified on:** unverified on a ComfyUI mesh.

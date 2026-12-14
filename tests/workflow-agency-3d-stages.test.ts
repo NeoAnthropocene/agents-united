@@ -65,15 +65,66 @@ describe('Tier 1: the seven stages are named', () => {
     expect(c).toMatch(/Verified on:\*\* unverified/);
   });
 
-  it('names only shipped workflow files that exist', () => {
-    const named = new Set([...stages.matchAll(/`(3d_[a-z0-9_]+\.json)`/g)].map(m => m[1]));
-    for (const f of ['3d_pixal3d_front_back.json', '3d_direct3d_v3_refine_front_back.json', '3d_direct3d_v3_refine_four_views.json',
-      '3d_ultratex_views.json', '3d_ultratex_one_image.json']) {
-      expect(named.has(f), `${f} is named`).toBe(true);
-    }
-    for (const f of named) {
+  it('maps each stage to its own shipped workflow files, and stage 0 has none', () => {
+    const wf = (n: number): string[] => [...card(n).matchAll(/`(3d_[a-z0-9_]+\.json)`/g)].map(m => m[1]).sort();
+    expect(wf(0)).toEqual([]);
+    expect(wf(1)).toEqual(['3d_pixal3d_front_back.json']);
+    expect(wf(2)).toEqual(['3d_direct3d_v3_refine_four_views.json', '3d_direct3d_v3_refine_front_back.json']);
+    expect(wf(3)).toEqual(['3d_ultratex_one_image.json', '3d_ultratex_views.json']);
+    for (const n of [4, 5, 6]) expect(wf(n)).toEqual([]);
+    for (const f of [...wf(1), ...wf(2), ...wf(3)]) {
       expect(fs.existsSync(path.join(skills, 'creative-tech-triage/references/workflows', f)), `${f} exists`).toBe(true);
     }
+  });
+
+  it('passes --sheet to fetch-stack and the development-build flag to both triage and fetch', () => {
+    const run = stages.slice(stages.indexOf('## How a ComfyUI stage runs'), stages.indexOf('## Stage 0:'));
+    expect(run).toMatch(/fetch-stack\.mjs" --stack <stack> --sheet <sheet> --project/);
+    expect(run).toMatch(/--comfyui-patch 18397/);
+    expect(run.match(/--comfyui-patch 18397/g)!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('says what to set in the refine workflow, and what the node titles are', () => {
+    const c = card(2);
+    expect(c).toContain('CLIPVisionLoader');
+    expect(c).toContain('dino_v3_vit_h_bf16.safetensors');
+    expect(c).toContain('UNETLoader');
+    expect(c).toContain('direct3d_v3_1.1_');
+    expect(c).toMatch(/_1024/);
+    expect(c).toMatch(/bypass the stage-3 group/);
+    expect(c).toMatch(/remesh resolution to 1024/i);
+    for (const f of ['3d_direct3d_v3_refine_front_back.json', '3d_direct3d_v3_refine_four_views.json']) {
+      const types = JSON.stringify(JSON.parse(read(`creative-tech-triage/references/workflows/${f}`)).nodes.map((n: { type: string }) => n.type));
+      for (const t of ['CLIPVisionLoader', 'UNETLoader', 'RemeshMesh']) expect(types).toContain(t);
+    }
+  });
+
+  it('qualifies the front image: normal or clay recommended, colour picture accepted by the maker and untried', () => {
+    const c = card(2);
+    expect(c).toMatch(/normal map or clay image recommended/);
+    expect(c).toMatch(/colour picture accepted by the maker, untried here/);
+    expect(c).toMatch(/separate image job asked through the lead/);
+  });
+
+  it('does not hard-code an image-edit model on stage 0', () => {
+    expect(card(0)).not.toMatch(/first choice/);
+    expect(card(0)).toMatch(/chosen by the creative designer's triage/);
+  });
+
+  it('states the hand-off preconditions: 2,000 frame cap, timebase, range, runtime, proof, format report', () => {
+    const c5 = card(5), c6 = card(6);
+    expect(c5).toMatch(/2,000 frames/);
+    expect(c5).toMatch(/the final GLB/);
+    expect(c5).toMatch(/fps, width and height equal the timeline/);
+    expect(c5).toMatch(/inside the scene's range/);
+    expect(c6).toMatch(/runtime equals the project record's renderer/);
+    expect(c6).toMatch(/viewer and the PNG proof equal the project record/);
+    expect(c6).toMatch(/ok format report/);
+  });
+
+  it('hands the record back to the lead by default, to Motion only in team mode', () => {
+    expect(card(6)).toMatch(/lead \(relay mode, the default\)/);
+    expect(card(6)).toMatch(/team mode/);
   });
 
   it('names the helpers of stages 4 to 6 and each script exists', () => {
@@ -158,8 +209,14 @@ describe('Tier 3: the Skill carries the phases, the gates and the rollback', () 
     expect(p3).toContain('shot-handoff.mjs');
   });
 
-  it('has a gate table with at least four Phase rows', () => {
-    expect(skill.match(/^\| Phase/gm)?.length ?? 0).toBeGreaterThanOrEqual(4);
+  it('has the four gate rows by name, and scopes the timeline gate to Motion jobs', () => {
+    const rows = skill.split('\n').filter(l => l.startsWith('| Phase'));
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    for (const key of ['Phase 1 -> 2', 'between stages', 'before render', 'before hand-off']) {
+      expect(rows.some(r => r.includes(key)), key).toBe(true);
+    }
+    expect(rows.find(r => r.includes('before render'))).toMatch(/when the job is for Motion/);
+    expect(rows.find(r => r.includes('before render'))).toMatch(/inspect-glb returns ok: true on the GLB that will be delivered/);
   });
 
   it('has a rollback line: a changed timeline reopens stages 5 and 6 only, a changed picture every later stage', () => {
@@ -187,5 +244,11 @@ describe('Tier 4: the evals', () => {
     expect(text).toMatch(/company/i);
     expect(text).toMatch(/turntable/i);
     expect(text).toMatch(/back/i);
+    const by = (id: number): string => evals.evals.find(e => e.id === id)?.expected_output ?? '';
+    expect(by(6)).toMatch(/before the user accepts a revised scope/);
+    expect(by(6)).not.toMatch(/route C or D can texture/);
+    expect(by(7)).toMatch(/before the timeline fingerprint is approved/);
+    expect(by(8)).toMatch(/cannot repair a wrong back/);
+    expect(by(9)).toMatch(/Reopen stages 5 and 6 only/);
   });
 });
