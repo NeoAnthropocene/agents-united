@@ -1,6 +1,6 @@
 # Optional local models: source-based preflight
 
-The install path is now the `creative-tech-triage` Skill's: it reads the System Specs sheet, fits the pinned audio.cpp stack to the machine, asks the user, and downloads only after the consents. This file keeps its dated catalogue, licence facts and transcription boundary. A model listed here is a lead, not an installed route.
+The install path is now the `creative-tech-triage` Skill's: it reads the System Specs sheet, fits the sound stack (pinned audio.cpp builds and ComfyUI entries) to the machine, asks the user, and downloads only after the consents. This file keeps its dated catalogue, licence facts and transcription boundary. A model listed here is a lead, not an installed route.
 
 Official pages inspected 2026-10-24; the catalogue was expanded and every licence
 re-checked 2026-10-27. These are capability leads, not installation instructions or
