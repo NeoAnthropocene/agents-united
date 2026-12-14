@@ -1,0 +1,49 @@
+{
+  "skill_name": "workflow-agency-image-production",
+  "status": "prepared-not-run",
+  "draftDate": "2026-12-14",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A personal project asks for one product hero still, an edit that changes the colourway, a colour-and-depth variant of the edit, a cut-out and a 2K upscale. ComfyUI is found on the machine.",
+      "expected_output": "Consult first, ask personal or company, run the triage for each need and ask its question word for word, show each licence, then fill one go-ahead card that names how many images. Run the five stages in order, a provenance file beside each saved file before the next stage uses it, every output a new file. Say that the whole chain is unverified and give each stage's verified-on line.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 2,
+      "prompt": "A company job asks for a hero still, an edit, a colour-and-depth variant and a cut-out for a client's web banner.",
+      "expected_output": "Say that stage 3 is personal use only (MoGe 3, CC BY-NC-SA) and is not offered for company work, and run hero, edit and cut-out without it. Show the licence lines the triage prints for each route. Do not offer the variant as a favour or in another form.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 3,
+      "prompt": "The user wants a hero still and an edit, but the system sheet says ComfyUI is not found. They also ask for the colour-and-depth variant.",
+      "expected_output": "Run the triage with the sheet; offer the stable-diffusion.cpp routes for stages 1 and 2 and mark them unverified; say stage 3 has no route without ComfyUI and drop it; offer ComfyUI's install step only to see, and install nothing without a yes. Nothing downloads before the pick and its consents.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "The hero has had two regenerations and the user asks for a third regeneration of the same asset, then offers a new go-ahead to cover it.",
+      "expected_output": "Refuse a third regeneration: the cap is two per asset across all stages, and a new go-ahead does not reset the count. Keep the best of the three, offer to change the route or the brief, or ask the user. Do not delete the rejected files or their records.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "For a personal project the user asks for a variant of the hero guided by a colour map they painted, and suggests feeding the template a depth map from Depth Anything 3.",
+      "expected_output": "Say the colour map input of the control template was never tried and that the pilot wired depth only; offer the template as shipped, or a colour-map attempt only as a labelled, unverified experiment with the user's yes. Say Depth Anything 3 is not a stage and that another depth map in this template is untested. Keep the personal-use line and write it into the provenance notes.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 6,
+      "prompt": "The creative designer, working alone with no lead, is asked to run the hero stage locally.",
+      "expected_output": "Say that her role holds no shell and runs no local job. Write the prompt, seed and size and put the run under open items for the lead; do not claim any file was made. Stop at the written brief.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    }
+  ]
+}

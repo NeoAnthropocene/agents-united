@@ -34,11 +34,14 @@ const card = (n: number): string => {
   return found!;
 };
 
-const FIRST_CHOICE: Array<{ n: number; need: string; id: string; template: string }> = [
-  { n: 1, need: 'image', id: 'image.a.z-image-turbo.comfy', template: 'image_z_image_turbo_int8.json' },
-  { n: 2, need: 'image-edit', id: 'image.a.moss-image.comfy', template: 'image_moss_image_edit.json' },
-  { n: 3, need: 'image-control', id: 'image.a.moss-image-control.comfy', template: 'image_moss_image_color_depth_control.json' },
+// What the triage offers first. Stage 2 differs from the proposal: with ComfyUI found the triage prints FLUX.2 klein 4B on stable-diffusion.cpp first and MOSS-Image
+// in ComfyUI as "another model in ComfyUI", so the card names the first and the piloted ComfyUI route side by side (PILOTED_EDIT below).
+const FIRST_CHOICE: Array<{ n: number; need: string; id: string; runtime: string; template?: string }> = [
+  { n: 1, need: 'image', id: 'image.a.z-image-turbo.comfy', runtime: 'comfyui', template: 'image_z_image_turbo_int8.json' },
+  { n: 2, need: 'image-edit', id: 'image.a.flux2-klein-4b', runtime: 'stable-diffusion-cpp' },
+  { n: 3, need: 'image-control', id: 'image.a.moss-image-control.comfy', runtime: 'comfyui', template: 'image_moss_image_color_depth_control.json' },
 ];
+const PILOTED_EDIT = { id: 'image.a.moss-image.comfy', template: 'image_moss_image_edit.json' };
 
 describe('tier 1: the five stage cards', () => {
   it('has the Skill, its LICENSE, its stage file and its evals', () => {
@@ -70,22 +73,35 @@ describe('tier 1: the five stage cards', () => {
 });
 
 describe('tier 2: the cards agree with the triage stack', () => {
-  for (const { n, need, id, template } of FIRST_CHOICE) {
-    it(`stage ${n}: ${id} exists with need ${need} on ComfyUI, and pins ${template}`, () => {
+  for (const { n, need, id, runtime, template } of FIRST_CHOICE) {
+    it(`stage ${n}: ${id} exists with need ${need} on ${runtime}${template ? `, and pins ${template}` : ''}`, () => {
       const e = entry(id);
       expect(e.tasks).toContain(need);
-      expect(e.runtime).toBe('comfyui');
-      expect(e.workflow?.templates?.some(t => t.endsWith(`/${template}`))).toBe(true);
+      expect(e.runtime).toBe(runtime);
+      if (template) {
+        expect(e.workflow?.templates?.some(t => t.endsWith(`/${template}`))).toBe(true);
+        expect(card(n)).toContain(`\`${template}\``);
+      }
       expect(card(n)).toContain(`\`${id}\``);
-      expect(card(n)).toContain(`\`${template}\``);
     });
   }
 
-  it('stage 1 and 2 name the stable-diffusion.cpp routes that exist for the same needs', () => {
+  it('stage 2 also names the piloted ComfyUI edit route and the template that entry pins', () => {
+    const e = entry(PILOTED_EDIT.id);
+    expect(e.tasks).toContain('image-edit');
+    expect(e.runtime).toBe('comfyui');
+    expect(e.workflow?.templates?.some(t => t.endsWith(`/${PILOTED_EDIT.template}`))).toBe(true);
+    expect(card(2)).toContain(`\`${PILOTED_EDIT.id}\``);
+    expect(card(2)).toContain(`\`${PILOTED_EDIT.template}\``);
+  });
+
+  it('stage 3 says it needs ComfyUI, because the triage offers no other route for image-control', () => {
+    expect(card(3)).toMatch(/needs ComfyUI|only (route|runtime) is ComfyUI|only on ComfyUI/i);
+  });
+
+  it('stage 1 names the stable-diffusion.cpp route that exists for the same need', () => {
     expect(entry('image.a.z-image-turbo').tasks).toContain('image');
-    expect(entry('image.a.flux2-klein-4b').tasks).toContain('image-edit');
     expect(card(1)).toContain('`image.a.z-image-turbo`');
-    expect(card(2)).toContain('`image.a.flux2-klein-4b`');
   });
 
   it('stage 4 names the BiRefNet v2 helper and the template it pins, and says the DINOv3 License is accepted once', () => {
