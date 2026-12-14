@@ -5,6 +5,7 @@
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
  *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
+ *                           [--comfyui-patch <pull request number>[,...]]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
  * that catalog (default: the sibling folder ../../external-skill-catalog), never copied into the stack.
@@ -21,6 +22,7 @@ import {
   loadAndOverlayAddendum, loadSheet, loadStack, parseArgv, planWrite, entryLicences, helperLicences, helperCompanyUseProblem, round2, runMain, setupMinutes, shown,
   splitList, writeAtomic, cleanLabel, printable, fileKey, fitComfyHelpers, fitStableDiffusionHelpers, gateNotice, helperAcceptance, projectPath, readTriageRecord,
   validPilot,
+  comfyuiFloorMet, parseComfyuiPatches,
 } from './lib.mjs';
 export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
@@ -34,6 +36,9 @@ export const NEED_NAMES = {
   music: 'music', 'music-vocals': 'music with vocals', 'music-cover': 'a cover of a song from your own or a public-domain recording', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits', 'image-control': "images that follow a reference image's colour regions and depth",
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
+  '3d-from-views': 'a 3D mesh from two to four pictures of one object',
+  '3d-texture': 'textures for an existing 3D mesh from pictures of it',
+  '3d-refine': 'more surface detail on an existing 3D mesh',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
   'video-with-audio': 'video with synced sound',
 };
@@ -227,7 +232,7 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
   const installComfy = Boolean(comfy && !machine.comfyui);
   // Every ComfyUI pick's floor is checked, not only the first pick's (a mixed request can put an entry without a floor first).
   const floorEntry = machine.comfyui ? unique(picks.filter(p => p.runtime === 'comfyui').map(p => p.entry)).map(id => entriesById.get(id))
-    .find(e => e?.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, e.minComfyui)) : undefined;
+    .find(e => e?.minComfyui && !comfyuiFloorMet(machine, e)) : undefined;
   const updateComfy = Boolean(floorEntry);
   const comfyVersionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
   const comfyUpdateStep = updateComfy ? `update ComfyUI (${comfyVersionState}): ${floorEntry.minComfyuiReason}` : null;
@@ -514,8 +519,8 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes }) {
-  const baseMachine = deriveMachine(sheet);
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches }) {
+  const baseMachine = { ...deriveMachine(sheet), comfyuiPatches };
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
     const r = fitFor(stack.modality)(m, stack.runtimes.find(x => x.id === entry.runtime), entry, {
@@ -725,12 +730,12 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [] }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
   if (![undefined, 'yes', 'no'].includes(realism)) throw new Error(`realism must be yes or no, not ${JSON.stringify(realism)}`);
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes };
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1158,6 +1163,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
+                          [--comfyui-patch <pull request number>[,...]] (a ComfyUI development build that includes it)
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
@@ -1204,6 +1210,7 @@ export async function runCli(argv, deps) {
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
     realism: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
+    'comfyui-patch': 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -1216,6 +1223,8 @@ export async function runCli(argv, deps) {
   if (!['personal', 'company'].includes(use)) return usage('--use must be personal or company');
   const regionEuUkKr = opts['region-eu-uk-kr'] ?? 'yes';
   const regionUs = opts['region-us'] ?? 'unknown';
+  const comfyuiPatches = parseComfyuiPatches(opts['comfyui-patch']);
+  if (comfyuiPatches.error) return usage(comfyuiPatches.error);
   if (!YES_NO.includes(regionEuUkKr)) return usage('--region-eu-uk-kr must be yes or no');
   if (opts['region-us'] !== undefined && !YES_NO.includes(regionUs)) return usage('--region-us must be yes or no');
 
@@ -1261,7 +1270,7 @@ export async function runCli(argv, deps) {
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism,
-    connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes,
+    connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);
