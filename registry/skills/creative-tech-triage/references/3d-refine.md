@@ -35,9 +35,33 @@ The quality of the result depends on this image. In the maker's own pipeline, on
 - **Also accepted:** the original colour picture. The maker's demo can run without the normal or clay step; this was not tried here.
 - **Making it is a separate image step.** The maker's scripts make it with Qwen-Image-2.1-Turbo, which is under the Qwen research licence and needs separate permission for commercial use (the maker's README), or with a hosted image service; the maker also names Lotus-2 for normal maps. None of these is part of this route or was tried here. Plan the step with the Image specialist, under its own triage.
 - **A mesh of your own or a blockout:** render it from the front as a clay or normal image in the pose the mesh is loaded in. This was not tried here.
-- The node also takes optional left, back and right views and masks. The pilot used the front image only; whether extra views help was not tested. In the pilot the back of each result came out smoother than the front.
+- The node also takes optional left, back and right views and masks: see [Extra views](#extra-views). With the front image alone, the back of each result comes out smoother than the front.
 
 The template cuts the object out of the image with BiRefNet, so a plain background is fine.
+
+## Extra views
+
+Two workflows ship with this guide, derived from the pinned template (MIT) with one `Load Image` and one `Remove Background` node per extra view, wired to the view's image and mask inputs of `Direct3DV3Conditioning`:
+- [`workflows/3d_direct3d_v3_refine_front_back.json`](workflows/3d_direct3d_v3_refine_front_back.json): front and back;
+- [`workflows/3d_direct3d_v3_refine_four_views.json`](workflows/3d_direct3d_v3_refine_four_views.json): front, left, back and right.
+
+Apart from the extra nodes they are the template, so the configuration text in the stack still applies (the DINOv3 file name, the 1.1 files, the two-stage bypass). "Left" and "right" are the character's own sides: the left view is seen from the character's left, with the face towards the left edge of the image. Every stage also predicts the mesh from each extra view and blends it in where the surface faces that view, so each view adds about the same time again as the front (see the table below).
+
+**Extra views help only when they are as sharp as the front.** In the pilot, smooth normal maps (from MoGe 3) on every view gave a soft result whatever the views; sharp normal maps (below) made the larger difference. With sharp maps:
+- front and back kept the front as sharp as the front alone and added the armour scales, plate ornaments and fur strands the back view showed: the best trade in the pilot;
+- four views added armour detail on the sides but softened the face and beard a little, where the side views are blended in near the diagonals, and took 3.4 times as long as the front alone.
+Extra views do not change the overall shape: the coarse mesh sets it. Pick front and back by default; four views when the sides carry detail that matters more than the last sharpness of the front.
+
+**Making the views** is a separate image step, planned with the Image specialist under its own triage, as for the front image:
+1. Render the coarse mesh as plain clay from the front, the left, the back and the right, orthographic, at one scale, so the figure has the same height in every view. These renders fix the pose and outline of each view.
+2. Paint one view at a time with an image-edit model: the clay render of that side as the first image, the front picture as the second, and a prompt that keeps the pose and outline of the first and the look of the second, on plain white.
+3. Check every view by eye before going on. In the pilot, one run of the edit model put the front belt buckle on the back and turned a leg; another turned the side view three-quarters and lost the spear. Repaint such a view; do not pass it on.
+4. Make the normal map of each view, square, at about 1536 by 1536 (the node crops each view to the subject and scales it to 1536 by 1536, so a smaller view is blurred). The maker makes its normal maps with Qwen-Image-2.1-Turbo and the prompt file `assets/prompt_normal.txt` of DreamTechAI/Direct3D-V3, at 1280 by 1280. In the pilot, the same prompt with the Qwen-Image 2.1 edit files at 25 steps gave sharp normals: at CFG 1 for the original front picture, but the painted side views stayed in colour until CFG 4 with a negative prompt naming the colours.
+5. If the normal map comes back with a backdrop behind the figure, take the mask from the colour view (Remove Background) and put the normal map on white before loading it.
+
+MoGe 3 is not a substitute here: its normals come from the predicted depth and are smooth. In the pilot no setting of `Run MoGe Inference` changed that (refine steps 0 to 8, a 10-degree field of view, no projection, the input enlarged two and three times).
+
+Qwen-Image 2.1, base and Turbo, is under the Qwen Research License: no commercial use without its publisher's permission (`image.a.qwen-image-21.comfy`). For a company, use an image-edit model whose licence allows it, chosen by the Image specialist.
 
 ## Version 1.1 or 1.0
 
@@ -45,12 +69,20 @@ Both versions use the same workflow and the same nodes. Version 1.1 has retraine
 
 The new layer sizes need new ComfyUI code: [ComfyUI pull request 18397](https://github.com/Comfy-Org/ComfyUI/pull/18397), merged on 2026-12-12. **No ComfyUI release has it yet.** The newest release is 0.48.2, and the 0.48.x patch releases are cut from 0.48.0, so 0.49.0 is the first release expected to have it. On 0.48.2 the version 1.1 files stop in `UNETLoader` with a decoder size mismatch (checkpoint 4, model 8); the pilot saw this.
 
-So the stack lists version 1.1 first, with `minComfyui: ">=0.49.0"` and `minComfyuiUnreleased: true`:
-- while the ComfyUI found is older than 0.49.0, or no ComfyUI is found, the fit passes version 1.1 over and picks version 1.0, which works on 0.48.2;
+So the stack lists version 1.1 first, with `minComfyui: ">=0.49.0"`, `minComfyuiUnreleased: true` and `minComfyuiPatch` (pull request 18397 and its merge commit):
+- while the ComfyUI found is older than 0.49.0, or no ComfyUI is found, the fit passes version 1.1 over and picks version 1.0, which works on 0.48.2, unless `--comfyui-patch 18397` says the ComfyUI found is a development build that includes the pull request (next section);
 - once the ComfyUI found is 0.49.0 or newer, version 1.1 is picked;
 - when 0.49.0 is released, check that it contains pull request 18397, run the pilot again, and remove `minComfyuiUnreleased` (or move the floor if the fix landed in another release).
 
-Do not offer version 1.1 on a ComfyUI built from the development branch unless the user asks for it: the triage reads release numbers only.
+### A development build with pull request 18397
+
+A ComfyUI built from the development branch at or after the merge of pull request 18397 runs version 1.1 now (the pilot ran it on such a build). It still reports the version of its last release (0.48.0 on 2026-12-14), so the triage cannot see the difference by itself. Check it, then say so with `--comfyui-patch 18397`:
+
+1. If the ComfyUI folder is a git checkout, run `git merge-base --is-ancestor 6e6edc6617abd25c22ee730eee65404aa7dd7236 HEAD` in it. Exit 0 means the build has the pull request; exit 1 means it does not. A portable or desktop install is not a git checkout: ask the user, and do not guess.
+2. Run `triage.mjs options` with `--comfyui-patch 18397`, and `fetch-stack.mjs` with the same flag and the same `--sheet`.
+3. Without the flag, or with another number, version 1.0 is picked as before. With the flag but no ComfyUI found, nothing changes either.
+
+The flag counts only for an entry whose stack names that pull request (`minComfyuiPatch`), and only while it waits for a release. It never installs or updates ComfyUI. When the user would rather stay on a release, leave the flag out: version 1.0 is the tested route on 0.48.2.
 
 ## The fit
 
@@ -108,10 +140,15 @@ Team SCOUT, 2026-12-14, Windows 11, one 16 GB NVIDIA card. The inputs were the m
 | 1.1 | development build | 44, three | 459 | 15,641 |
 | 1.1 | development build | 6, two | 100 | 11,885 |
 | 1.1 | 0.48.2 | 6 | failed in `UNETLoader` (size mismatch) | |
+| 1.1 | development build | 6, three, front only (Qwen normal) | 271 | 15,491 |
+| 1.1 | development build | 6, three, front and back | 487 | 15,560 |
+| 1.1 | development build | 6, three, four views | 924 | 15,555 |
 
 The desktop used about 2,000 to 2,900 MiB before each run. The version 1.1 runs used ComfyUI from its development branch at `e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69`, which includes pull request 18397.
 
-Not verified: a colour image as the front image, extra views, a coarse mesh made by TRELLIS.2 or TripoSG, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
+The last three rows are the extra-view test on the maker's coarse mesh 6, with views painted and turned into normal maps from a colour picture of the same character, as [Extra views](#extra-views) describes; the same three runs with MoGe 3 normal maps took 274, 507 and 981 s.
+
+Not verified: a colour image as the front image, extra views on version 1.0, a coarse mesh made by TRELLIS.2 or TripoSG, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
 
 ## Sources
 

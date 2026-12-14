@@ -4,7 +4,7 @@
  * record, and verify each file's size and SHA-256 against the stack. Node 20+, built-ins only.
  *
  *   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
- *                        [--sheet <json>] [--hub-version <version>] [--replace-mismatched]
+ *                        [--sheet <json>] [--hub-version <version>] [--replace-mismatched] [--comfyui-patch <number>[,...]]
  *
  * Files come from Hugging Face through `uvx --from huggingface_hub==<version> hf download` (the injected runner, an argument
  * array, a timeout). The script never passes or reads a token, never runs `hf auth login`, never installs uv, and refuses a
@@ -25,7 +25,7 @@
 import path from 'node:path';
 import {
   ALLOWED_OWNERS, HEX40, HEX64, isPickle, isPythonPickle, isAllowedPickle, isAllowedPrecision, LARGE_DOWNLOAD_BYTES, REPO_RE, SOUND_MIRROR, GIB, buildBytes, comfyInstallText, deriveMachine, entryRoute, fitPackage,
-  checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, meetsVersionFloor, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
+  checkSafePath, isInside, isText, listArchive, listingMismatch, archiveProblem, loadSheet, loadStack, comfyuiFloorMet, parseComfyuiPatches, nearestRealpath, packageBytes, parseArgv, parseJson, planWrite, projectPath, readRecord, round2,
   NEEDS_BY_MODALITY, routeAlternatives, runMain, safeRelative, setupMinutes, splitList, writeAtomic, alternativeRefusal, cleanLabel, companyUseProblem, entryLicences, fileTarget, targetKey, gateNotice, licenceAcceptanceProblem,
 } from './lib.mjs';
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp } from './fit-video.mjs';
@@ -52,7 +52,7 @@ const appleOnlyRuntime = runtime => Array.isArray(runtime?.builds) && runtime.bu
 const HELP = `fetch-stack: download and verify the files of the picked option A entries.
 
   node fetch-stack.mjs --stack <json> --project <dir> --entry <id>[,<id>] [--package <id>] [--runtime] [--dry-run]
-                       [--sheet <json>] [--hub-version <version>] [--replace-mismatched]
+                       [--sheet <json>] [--hub-version <version>] [--replace-mismatched] [--comfyui-patch <number>[,...]]
 
 A file already in the project that does not match the stack stops the run; --replace-mismatched deletes it and downloads it again.
 Exit codes: 0 done, 1 nothing to do, 2 refused (nothing was written), 3 a download failed or a file did not verify,
@@ -195,9 +195,12 @@ export async function runCli(argv, deps) {
   if (argv[0] === 'help' || argv[0] === '--help') return { code: 0, out: HELP, err: '' };
   const parsed = parseArgv(argv, {
     stack: 'value', project: 'value', entry: 'value', package: 'value', runtime: 'bool', 'dry-run': 'bool', sheet: 'value', 'hub-version': 'value',
-    'replace-mismatched': 'bool',
+    'replace-mismatched': 'bool', 'comfyui-patch': 'value',
   });
   if (parsed.error) return usage(parsed.error);
+  const comfyuiPatches = parseComfyuiPatches(parsed.opts['comfyui-patch']);
+  if (comfyuiPatches.error) return usage(comfyuiPatches.error);
+  if (comfyuiPatches.patches.length && !parsed.opts.sheet) return usage('--comfyui-patch needs --sheet');
   const { opts } = parsed;
   if (parsed.positionals.length) return usage('unexpected argument');
   if (!opts.stack || !opts.project || !opts.entry) return usage('--stack, --project and --entry are required');
@@ -242,7 +245,7 @@ export async function runCli(argv, deps) {
   if (opts.sheet) {
     const sheet = loadSheet(deps, path.resolve(cwd, opts.sheet));
     if (sheet.error) return failed(1, sheet.error);
-    machine = deriveMachine(sheet.sheet);
+    machine = { ...deriveMachine(sheet.sheet), comfyuiPatches: comfyuiPatches.patches };
   }
   if (opts.runtime && !machine) return refuse('--runtime needs --sheet to choose the build for this computer');
 
@@ -328,7 +331,7 @@ export async function runCli(argv, deps) {
       if (comfyApproved) return refuse('needs a step: Install ComfyUI first (the approved step), collect a new System Specs sheet, and run fetch again');
       return refuse(`needs a step: ${comfyInstallText(machine)} Ask for the separate machine-wide approval`);
     }
-    if (entry.runtime === 'comfyui' && machine.comfyui && entry.minComfyui && !meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui)) {
+    if (entry.runtime === 'comfyui' && machine.comfyui && entry.minComfyui && !comfyuiFloorMet(machine, entry)) {
       const versionState = machine.comfyuiVersion ? `found version ${machine.comfyuiVersion}` : 'installed version could not be read';
       return refuse(`needs a step: update ComfyUI (${versionState}): ${entry.minComfyuiReason}`);
     }

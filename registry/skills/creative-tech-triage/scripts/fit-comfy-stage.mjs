@@ -4,7 +4,7 @@
  */
 import {
   ALLOWED_OWNERS, GIB, HEX40, HEX64, REPO_RE, entryLicences, isHttpsUrl, isObject, isText, isValidDate, newFileBytes, packageBytes,
-  meetsVersionFloor, printable, validateAcceptanceFields, validateEntryLicenceValue,
+  comfyuiFloorMet, printable, validateAcceptanceFields, validateEntryLicenceValue,
 } from './lib.mjs';
 import { workflowPinOk } from './fit-video.mjs';
 
@@ -65,6 +65,14 @@ export function validateComfyStage(entry, bad, modality) {
   const threeD = modality === '3d';
   if (entry.minComfyuiUnreleased !== undefined && (entry.minComfyuiUnreleased !== true || !isText(entry.minComfyui))) {
     problem('minComfyuiUnreleased must be true and needs minComfyui (the floor no release meets yet)');
+  }
+  if (entry.minComfyuiPatch !== undefined) {
+    const p = entry.minComfyuiPatch;
+    if (entry.minComfyuiUnreleased !== true) problem('minComfyuiPatch is only for an entry with minComfyuiUnreleased');
+    if (!isObject(p) || Object.keys(p).sort().join(',') !== 'commit,pr,source' || !/^[1-9]\d{0,6}$/.test(String(p.pr ?? ''))
+      || typeof p.pr !== 'string' || !HEX40.test(p.commit ?? '') || !isHttpsUrl(p.source)) {
+      problem('minComfyuiPatch must be { pr, commit, source }: the ComfyUI pull request number as text, its 40-hex merge commit and an https source');
+    }
   }
   if (threeD) {
     if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || entry.tasks[0] !== '3d-refine') problem('a ComfyUI 3D entry covers 3d-refine only');
@@ -280,12 +288,14 @@ export function pickComfyStage(machine, entry, modality, { usedDiskBytes = 0, fi
   const no = reason => ({ verdict: 'no-fit', reason, notes: [] });
   if (entry.status === 'held') return no('held');
   // An entry whose ComfyUI support is in no release yet is passed over, so the next entry for the same need is picked,
-  // unless the ComfyUI found already meets its floor. The memory and system checks come first, so a card too small for
-  // it hears that, not the release wait.
-  if (entry.minComfyuiUnreleased === true && !(machine.comfyui && meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui))) {
+  // unless the ComfyUI found already meets its floor, or the user's word (--comfyui-patch) says it is a development build
+  // that includes the entry's pull request. The memory and system checks come first, so a card too small for it hears
+  // that, not the release wait.
+  if (entry.minComfyuiUnreleased === true && !comfyuiFloorMet(machine, entry)) {
     const plain = pickComfyStage(machine, { ...entry, minComfyuiUnreleased: undefined }, modality, { usedDiskBytes, filesCounted, packageId });
     if (plain.verdict === 'no-fit' || plain.verdict === 'unknown') return plain;
-    return no(`waits for a ComfyUI release (${entry.minComfyui.replace('>=', '')} or newer): ${entry.minComfyuiReason}`);
+    const patch = entry.minComfyuiPatch ? `; a ComfyUI development build that includes pull request #${entry.minComfyuiPatch.pr} runs it now (--comfyui-patch ${entry.minComfyuiPatch.pr})` : '';
+    return no(`waits for a ComfyUI release (${entry.minComfyui.replace('>=', '')} or newer): ${entry.minComfyuiReason}${patch}`);
   }
   if (modality === 'sound' && !machine.comfyui && packageId === null) return no('ComfyUI not found');
   if (machine.apple || machine.family === 'macos') return no(`no ComfyUI ${modality} route on a Mac yet`);

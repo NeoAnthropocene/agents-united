@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { NEEDS_BY_MODALITY, entryRoute, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
+import { NEEDS_BY_MODALITY, entryRoute, parseComfyuiPatches, validateStack } from '../../registry/skills/creative-tech-triage/scripts/lib.mjs';
 import { pickComfyStage } from '../../registry/skills/creative-tech-triage/scripts/fit-comfy-stage.mjs';
-import { buildOptions, NEED_NAMES } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
+import { buildOptions, NEED_NAMES, runCli as triageCli } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { runCli as fetchStack } from '../../registry/skills/creative-tech-triage/scripts/fetch-stack.mjs';
 import { makeDeps, readJson, sheetPath, useDir, writeJson } from '../fixtures/creative-tech-triage/helpers.mjs';
 
@@ -58,6 +58,8 @@ test('the shipped 3D stack validates, lists version 1.1 before version 1.0 and p
   assert.deepEqual(v31.workflow.sha256, v3.workflow.sha256);
   assert.equal(v31.minComfyui, '>=0.49.0');
   assert.equal(v31.minComfyuiUnreleased, true);
+  assert.deepEqual(v31.minComfyuiPatch, { pr: '18397', commit: '6e6edc6617abd25c22ee730eee65404aa7dd7236', source: 'https://github.com/Comfy-Org/ComfyUI/pull/18397' });
+  assert.equal(v3.minComfyuiPatch, undefined);
   assert.match(v31.minComfyuiReason, /pull request 18397/);
   assert.equal(v3.minComfyui, '>=0.48.2');
   assert.equal(v3.minComfyuiUnreleased, undefined);
@@ -80,6 +82,11 @@ test('the 3D package rules refuse a wrong stage list, a missing encoder, a forei
     [e => { e.minComfyuiUnreleased = true; delete e.minComfyui; }, /minComfyuiUnreleased must be true and needs minComfyui/],
     [e => { e.minComfyuiUnreleased = 'yes'; }, /minComfyuiUnreleased must be true/],
     [(e, s) => { s.entries.find(x => x.id === '3d.a.trellis2').minComfyuiUnreleased = true; }, /minComfyuiUnreleased is only for ComfyUI comfy-stage entries/],
+    [(e, s) => { s.entries.find(x => x.id === '3d.a.trellis2').minComfyuiPatch = {}; }, /minComfyuiPatch is only for ComfyUI comfy-stage entries/],
+    [(e, s) => { e.minComfyuiPatch = { ...s.entries.find(x => x.id === V31).minComfyuiPatch }; }, /minComfyuiPatch is only for an entry with minComfyuiUnreleased/],
+    [(e, s) => { s.entries.find(x => x.id === V31).minComfyuiPatch.pr = 18397; }, /minComfyuiPatch must be \{ pr, commit, source \}/],
+    [(e, s) => { s.entries.find(x => x.id === V31).minComfyuiPatch.commit = '6e6edc6'; }, /minComfyuiPatch must be \{ pr, commit, source \}/],
+    [(e, s) => { s.entries.find(x => x.id === V31).minComfyuiPatch.extra = 1; }, /minComfyuiPatch must be \{ pr, commit, source \}/],
   ];
   for (const [change, reason] of cases) assert.match(problemsWith(change), reason);
 });
@@ -144,6 +151,43 @@ test('3d-refine fit: version 1.1 alone, on ComfyUI 0.48.2, says it waits for the
   const a = result.options.find(o => o.letter === 'A');
   assert.equal(a.available, false);
   assert.match(a.description, /waits for a ComfyUI release \(0\.49\.0 or newer\): the Direct3D-V3 1\.1 weights load only with ComfyUI pull request 18397/);
+  assert.match(a.description, /a ComfyUI development build that includes pull request #18397 runs it now \(--comfyui-patch 18397\)/);
+});
+
+// The user's word that the ComfyUI is a development build with pull request 18397 (--comfyui-patch) offers version 1.1 before
+// the release; a development build reports the version of its last release, so 0.48.0 here.
+const PATCH_CASES = [
+  ['a development build reporting 0.48.0 with pull request 18397 gets version 1.1 and no update step', nvidia(16, '0.48.0'), ['18397'], V31, '_1536', null],
+  ['a 12 GB card on 0.48.2 with pull request 18397 gets version 1.1, two stages', nvidia(12, '0.48.2'), ['18397'], V31, '_1024', null],
+  ['another pull request number keeps version 1.0', nvidia(16, '0.48.2'), ['18144'], V3, '_1536', null],
+  ['without ComfyUI the word alone changes nothing: version 1.0 behind the install step', nvidia(16, null), ['18397'], V3, '_1536', /Install the current ComfyUI release/],
+  ['on 0.48.1 the pull request covers version 1.1 too, so no update step is asked', nvidia(16, '0.48.1'), ['18397'], V31, '_1536', null],
+];
+for (const [name, sheet, patches, entry, pkg, step] of PATCH_CASES) {
+  test(`3d-refine fit with --comfyui-patch: ${name}`, () => {
+    const a = buildOptions({ sheet, stack: stack(), needs: ['3d-refine'], comfyuiPatches: patches }).options.find(o => o.letter === 'A');
+    assert.deepEqual(a.picks.map(p => p.entry), [entry]);
+    assert.ok(a.picks[0].package.endsWith(pkg), a.picks[0].package);
+    if (step) assert.match(a.needsStep, step);
+    else assert.ok(!a.needsStep, a.needsStep);
+  });
+}
+
+test('--comfyui-patch takes pull request numbers only, and the triage CLI passes it to the fit', async t => {
+  assert.deepEqual(parseComfyuiPatches(undefined), { patches: [] });
+  assert.deepEqual(parseComfyuiPatches('#18397, 18144,18397'), { patches: ['18397', '18144'] });
+  for (const bad of ['', 'abc', '18397x', '0', '-1', 'https://github.com/Comfy-Org/ComfyUI/pull/18397']) assert.ok(parseComfyuiPatches(bad).error, bad);
+  const { deps } = makeDeps(useDir(t));
+  const sheet = writeJson(useDir(t), 'sheet.json', nvidia(16, '0.48.2'));
+  const run = extra => triageCli(['options', '--sheet', sheet, '--stack', STACK, '--need', '3d-refine', '--json', ...extra], deps);
+  const plain = await run([]);
+  const patched = await run(['--comfyui-patch', '18397']);
+  const picked = out => JSON.parse(out.out).options.find(o => o.letter === 'A').picks[0].entry;
+  assert.equal(picked(plain), V3);
+  assert.equal(picked(patched), V31);
+  const refused = await run(['--comfyui-patch', 'yes']);
+  assert.equal(refused.code, 2);
+  assert.match(refused.err, /--comfyui-patch takes ComfyUI pull request numbers, such as 18397/);
 });
 
 for (const name of ['amd-8', 'apple-silicon-16', 'cpu-only-16', 'nvidia-8']) {
@@ -166,7 +210,7 @@ test('the option card names the DINOv3 License before the download', () => {
 
 // ------------------------------------------------------------------------------------------------ the fetch
 
-async function dryRun(t, entryId, pkg, version) {
+async function dryRun(t, entryId, pkg, version, extra = []) {
   const cwd = useDir(t);
   const entry = stack().entries.find(e => e.id === entryId);
   const licences = [...new Set([entry.licence.name, ...Object.values(entry.fileLicences).map(l => l.name)])];
@@ -174,7 +218,7 @@ async function dryRun(t, entryId, pkg, version) {
     licenceAccepted: licences.map(licence => ({ entry: entryId, licence, on: '2026-12-14' })) } } });
   const sheet = writeJson(cwd, 'sheet.json', nvidia(16, version));
   const { deps, calls } = makeDeps(cwd);
-  const out = await fetchStack(['--stack', STACK, '--entry', entryId, '--project', 'proj', '--package', pkg, '--sheet', sheet, '--dry-run'], deps);
+  const out = await fetchStack(['--stack', STACK, '--entry', entryId, '--project', 'proj', '--package', pkg, '--sheet', sheet, '--dry-run', ...extra], deps);
   return { out, calls };
 }
 
@@ -200,6 +244,20 @@ test('fetch dry run: version 1.1 is refused on ComfyUI 0.48.2 and accepted on 0.
   assert.deepEqual(accepted.calls, { run: [], fetch: [], download: [] });
 });
 
+test('fetch dry run: version 1.1 on a development build is accepted with --comfyui-patch 18397, and the flag needs --sheet', async t => {
+  const patched = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18397']);
+  assert.equal(patched.out.code, 0, patched.out.err);
+  assert.match(patched.out.out, /5 file\(s\)/);
+  assert.ok(patched.out.out.includes('diffusion_models/direct3d_v3_1.1_1536_int8_convrot.safetensors'));
+  assert.deepEqual(patched.calls, { run: [], fetch: [], download: [] });
+  const other = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18144']);
+  assert.equal(other.out.code, 2);
+  const { deps } = makeDeps(useDir(t));
+  const noSheet = await fetchStack(['--stack', STACK, '--entry', V31, '--project', 'proj', '--comfyui-patch', '18397', '--dry-run'], deps);
+  assert.notEqual(noSheet.code, 0);
+  assert.match(noSheet.err, /--comfyui-patch needs --sheet/);
+});
+
 // ------------------------------------------------------------------------------------------------ the guide
 
 test('the guide tells the agent why, when and how, and keeps the version rule in step with the stack', () => {
@@ -212,6 +270,8 @@ test('the guide tells the agent why, when and how, and keeps the version rule in
   assert.ok(guide.includes(`minComfyui: ">=${v31.minComfyui.slice(2)}"`));
   assert.ok(guide.includes('minComfyuiUnreleased: true'));
   assert.match(guide, /pull request 18397/);
+  assert.ok(guide.includes('--comfyui-patch 18397'));
+  assert.ok(guide.includes('git merge-base --is-ancestor 6e6edc6617abd25c22ee730eee65404aa7dd7236 HEAD'));
   assert.match(guide, /refiner/);
   assert.match(guide, /untextured/);
   assert.match(guide, /dino_v3_vit_h_bf16\.safetensors/);
@@ -221,4 +281,52 @@ test('the guide tells the agent why, when and how, and keeps the version rule in
   assert.match(text('references/3d.md'), /\| `3d-refine` \| more surface detail on an existing 3D mesh \| A \(Direct3D-V3 in ComfyUI\) only \|/);
   assert.match(text('references/3d.md'), /\[3D refine\]\(3d-refine\.md\)/);
   assert.match(text('SKILL.md'), /`3d-refine` \(ComfyUI; more detail on an existing mesh, see \[3d-refine\]\(references\/3d-refine\.md\)\)/);
+});
+
+// ------------------------------------------------------------------------------------------------ the extra-view workflows
+
+const WORKFLOWS = [['3d_direct3d_v3_refine_front_back', ['back']], ['3d_direct3d_v3_refine_four_views', ['left', 'back', 'right']]];
+for (const [name, views] of WORKFLOWS) {
+  test(`the ${name} workflow is the pinned template plus its extra views, wired whole`, () => {
+    const wf = JSON.parse(text(`references/workflows/${name}.json`));
+    const pin = stack().entries.find(e => e.id === V31).workflow;
+    const from = wf.extra.agents_united.derivedFrom;
+    assert.deepEqual([from.repo, from.revision, from.path, from.sha256, from.licence],
+      [pin.repo, pin.revision, pin.templates[0], pin.sha256[pin.templates[0]], pin.licence]);
+    assert.deepEqual(wf.extra.agents_united.views, ['front', ...views]);
+    const nodes = new Map(wf.nodes.map(n => [n.id, n]));
+    assert.equal(nodes.size, wf.nodes.length, 'node ids are unique');
+    const cond = nodes.get(10);
+    assert.equal(cond.type, 'Direct3DV3Conditioning');
+    assert.deepEqual(cond.widgets_values, ['512'], 'only the resolution widget: the template\'s stale extra_views value is dropped');
+    assert.deepEqual(cond.inputs.map(i => i.name), ['clip_vision', 'mesh', 'front_image', 'front_mask', ...views.flatMap(v => [`${v}_image`, `${v}_mask`])]);
+    // every link is listed once, and both of its ends name it
+    const ids = wf.links.map(l => l[0]);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.ok(Math.max(...ids) <= wf.last_link_id && Math.max(...nodes.keys()) <= wf.last_node_id);
+    for (const [id, from, fromSlot, to, toSlot] of wf.links) {
+      assert.ok(nodes.get(from).outputs[fromSlot].links.includes(id), `link ${id} leaves node ${from}`);
+      assert.equal(nodes.get(to).inputs[toSlot].link, id, `link ${id} reaches node ${to}`);
+    }
+    for (const v of views) {
+      const image = wf.links.find(l => l[0] === cond.inputs.find(i => i.name === `${v}_image`).link);
+      const mask = wf.links.find(l => l[0] === cond.inputs.find(i => i.name === `${v}_mask`).link);
+      const load = nodes.get(image[1]);
+      const remove = nodes.get(mask[1]);
+      assert.equal(load.type, 'LoadImage');
+      assert.equal(load.title, `Load Image (${v} view)`);
+      assert.equal(remove.type, 'RemoveBackground');
+      assert.equal(wf.links.find(l => l[0] === remove.inputs[1].link)[1], load.id, 'the mask is cut from the same view image');
+      assert.equal(wf.links.find(l => l[0] === remove.inputs[0].link)[1], 2, 'the shared BiRefNet loader');
+    }
+  });
+}
+
+test('the guide points to both extra-view workflows and says how to make the views', () => {
+  const guide = text('references/3d-refine.md');
+  for (const [name] of WORKFLOWS) assert.ok(guide.includes(`workflows/${name}.json`), name);
+  assert.ok(guide.includes('## Extra views'));
+  assert.match(guide, /"Left" and "right" are the character's own sides/);
+  assert.match(guide, /Pick front and back by default/);
+  assert.match(guide, /Qwen Research License/);
 });

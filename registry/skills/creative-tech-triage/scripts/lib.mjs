@@ -1207,6 +1207,7 @@ function validateOfferForCompany(entry, python, bad) {
 function refuseStagedFields(entry, modality, bad) {
   if (entry.fit === 'comfy-stage') bad(`entry ${entry.id}: fit comfy-stage is only for ComfyUI image entries, ComfyUI sound entries or ComfyUI 3D entries`);
   if (entry.minComfyuiUnreleased !== undefined) bad(`entry ${entry.id}: minComfyuiUnreleased is only for ComfyUI comfy-stage entries`);
+  if (entry.minComfyuiPatch !== undefined) bad(`entry ${entry.id}: minComfyuiPatch is only for ComfyUI comfy-stage entries`);
   const allowed = modality === 'image' ? 'ComfyUI image entries' : 'ComfyUI image entries or ComfyUI sound entries';
   if (Array.isArray(entry.packages) && entry.packages.some(p => Array.isArray(p?.files) && p.files.some(f => f?.slot === 'depth_model'))) {
     bad(`entry ${entry.id}: a depth_model file is for ComfyUI image comfy-stage entries only`);
@@ -1397,6 +1398,25 @@ export function meetsVersionFloor(version, floor) {
     if (delta !== 0) return delta > 0;
   }
   return true;
+}
+
+/**
+ * Whether the ComfyUI found meets an entry's floor: by its version, or, for an entry whose support is in no release yet,
+ * by the word (--comfyui-patch) that this ComfyUI is a development build that includes the pull request the entry names.
+ */
+export function comfyuiFloorMet(machine, entry) {
+  if (!machine?.comfyui) return false;
+  if (meetsVersionFloor(machine.comfyuiVersion, entry.minComfyui)) return true;
+  const pr = entry.minComfyuiUnreleased === true ? entry.minComfyuiPatch?.pr : undefined;
+  return Boolean(pr && Array.isArray(machine.comfyuiPatches) && machine.comfyuiPatches.includes(pr));
+}
+
+/** The --comfyui-patch value: ComfyUI pull request numbers, comma separated, an optional # before each. */
+export function parseComfyuiPatches(value) {
+  if (value === undefined) return { patches: [] };
+  const patches = String(value).split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
+  if (!patches.length || patches.some(p => !/^[1-9]\d{0,6}$/.test(p))) return { error: '--comfyui-patch takes ComfyUI pull request numbers, such as 18397' };
+  return { patches: [...new Set(patches)] };
 }
 
 /** The facts of a sheet that the fit rules read, with the machine class label. */
