@@ -47,7 +47,15 @@ Missing runtime, unsupported assets, unsafe paths, rights restrictions and exist
 
 Identify the request, rights, budgets and destination. Transition only when the brief and route are accepted; otherwise return include/defer/decline without writing deliverables.
 
-Follow D34's coding-first route order: route C (`img2threejs` via `external-skill-catalog`, fetched only after user pick; Blockout for camera moves or video hand-off) for a reference image, route D (Three.js) for a text brief, and route A only for realistic/organic shapes from a photo, photo-matched textures, batches or a rejected coded draft. `creative-tech-triage` reads `system-specs` with the sound, image and 3D stacks filled; its option A (trellis.cpp) covers only a realistic model from a photo, where the fit rule allows, and is set up by `fetch-stack` then `convert-stack`, each after its own go-ahead; routes C and D need no model download; every route remains unverified live.
+Follow D34's coding-first route order: route C (`img2threejs` via `external-skill-catalog`, fetched only after user pick; Blockout for camera moves or video hand-off) for a reference image, route D (Three.js) for a text brief, and route A only for realistic/organic shapes from a photo, photo-matched textures, batches or a rejected coded draft, and for work on a mesh that already exists (more detail, or textures from pictures of it).
+
+`creative-tech-triage` reads `system-specs` and offers option A for four 3D needs, each only where its fit rule allows and each unverified until a pilot passes on the machine class:
+- `3d-realistic`: a mesh from one photo, TRELLIS.2 on trellis.cpp (set up by `fetch-stack` then `convert-stack`, each after its own go-ahead), or TripoSG in the Python tier;
+- `3d-from-views`: a coarse mesh from two to four pictures of one object, Pixal3D in ComfyUI, when the back or sides matter (guide: `creative-tech-triage/references/3d-refine.md`);
+- `3d-refine`: more surface detail on an existing mesh from a front image aligned with it, Direct3D-V3 in ComfyUI (guide: `creative-tech-triage/references/3d-refine.md`); the result is untextured;
+- `3d-texture`: colour and material textures for an existing mesh, UltraTex in ComfyUI (guide: `creative-tech-triage/references/3d-texture.md`), from the front picture alone or, better, from the front and ready pictures of the other sides that the user already has.
+
+The ComfyUI routes are set up by `fetch-stack` alone (no conversion step), after the user registers the project's model folder with ComfyUI, and run the shipped workflows that the guides name. A brief that goes from pictures to a finished asset asks for `3d-from-views`, then `3d-refine`, then `3d-texture`, on one option A card. UltraTex is non-commercial: personal projects only; company work gets no option A for textures. Routes C and D need no model download; every route remains unverified live.
 
 ## Phase 2: Production
 
