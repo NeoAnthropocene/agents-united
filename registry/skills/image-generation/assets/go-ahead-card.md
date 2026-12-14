@@ -25,12 +25,12 @@ How to fill it:
 
 ## Local generation
 
-Fill this card when `creative-tech-triage` is installed and the user chose open models on this computer, run by the lead through the triage, for need `image`:
+Fill this card when `creative-tech-triage` is installed and the user chose open models on this computer, run by the lead through the triage, for need `image`, `image-edit` or `image-control`:
 
 ```text
 Images:           <how many, and for which placements>
 Route:            open models on this computer, run by the lead through the triage (creative-tech-triage)
-Model:            <stack entry label from creative-tech-triage> (<pinned runtime tag>)
+Model:            <stack entry label from creative-tech-triage> (<runtime and its pinned tag, or the ComfyUI version>)
 Size / Ratio:     <1K (at most 1024 px on the long side, e.g. 816 x 1024 for 4:5; other sizes unverified)> / <aspectRatio> (<width> x <height>)
 Download / Setup: <GB to download and setup minutes at 100 Mbit/s from triage> (unverified on this machine class)
 Money cost:       $0 (cap of two regenerations per asset still applies)

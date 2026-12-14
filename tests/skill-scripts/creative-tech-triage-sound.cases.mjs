@@ -325,7 +325,7 @@ test('shipped sound stack: descriptions have no precision tokens or .mjs names, 
   const sound = readJson(SOUND);
   assert.equal(
     sound.entries.find(e => e.id === 'sound.a.stable-audio-3-small-sfx').licence.url,
-    'https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/main/LICENSE.md',
+    'https://huggingface.co/stabilityai/stable-audio-3-small-sfx/blob/05ca3857881c94a2b84026b1111c537d78f5f9f0/LICENSE.md',
   );
   const d = sound.entries.find(e => e.option === 'D');
   assert.deepEqual(d.tasks, ['music', 'sfx']);

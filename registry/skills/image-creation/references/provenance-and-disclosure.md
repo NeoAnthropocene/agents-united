@@ -29,7 +29,7 @@ For a local image made through `creative-tech-triage` (option A), write `<image>
 | Field | What goes in it |
 |---|---|
 | `route` | `"local"` |
-| `server` | `"local (stable-diffusion.cpp <tag>)"` using the pinned runtime tag |
+| `server` | `"local (<runtime> <tag or version>)"`: the pinned runtime tag, for example `"local (stable-diffusion.cpp master-1117-0d71f96)"`, or the ComfyUI version for a ComfyUI entry |
 | `model` | The stack entry label (for example `"Z-Image Turbo (text to image)"`) |
 | `modelRevision` | The 40-character hex commit hash pinned in the triage stack |
 | `runtime` | The pinned runtime tag (for example `"master-1117-0d71f96"`) |

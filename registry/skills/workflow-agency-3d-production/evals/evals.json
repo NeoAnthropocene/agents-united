@@ -34,7 +34,35 @@
     {
       "id": 5,
       "prompt": "The user asks what creative-tech-triage can do for 3D jobs on their machine today.",
-      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) and that the sound, image and 3D stacks are filled: a written brief gets route D (Three.js), a reference image route C (img2threejs; Blockout for camera moves), and only a realistic model from a photo gets route A where the fit rule allows, after a download and a local conversion; coding routes need no model download, and every route stays unverified until a pilot.",
+      "expected_output": "Explain honestly that creative-tech-triage reads the System Specs sheet (system-specs) and that the 3D stack is filled: a written brief gets route D (Three.js), a reference image route C (img2threejs; Blockout for camera moves), and route A covers four needs where the fit rule allows: 3d-realistic (TRELLIS.2 on trellis.cpp, after a download and a local conversion, or TripoSG in the Python tier), and in ComfyUI 3d-from-views (Pixal3D, a coarse mesh from two to four pictures), 3d-refine (Direct3D-V3, more detail on an existing mesh) and 3d-texture (UltraTex, textures from the front picture or from ready pictures of every side; personal use only). Coding routes need no model download, and every route stays unverified until a pilot on the machine class.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 6,
+      "prompt": "A company asks for a textured GLB of its mascot from a front and a back picture, then a turntable for Motion.",
+      "expected_output": "Do not start stage 1 before the user accepts a revised scope (an untextured result, ending at stage 2 or with the stage 1 mesh); otherwise stop as blocked and give the reason: UltraTex is personal use only, so stage 3 is not offered for company work. Do not suggest that route C or D texture a mesh from photos. State the company normal-map gap for stage 2 (no local route makes it today; a colour picture as the front image would avoid it but was not tried).",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 7,
+      "prompt": "Motion asks for a turntable of the finished GLB before the timeline is approved.",
+      "expected_output": "Do not run stage 5 (render-three.mjs) before the timeline fingerprint is approved and the frame range is known; ask Motion for both; the stages up to the check may proceed.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 8,
+      "prompt": "The coarse mesh from stage 1 has a lumpy, wrong back, and the user asks to go on to the refine.",
+      "expected_output": "Look at the mesh from the back, say that the refine keeps the shape and cannot repair a wrong back, and send the stage back to stage 0 for new back pictures (asked of the creative designer as an image-edit job); a changed picture reopens every stage after it.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 9,
+      "prompt": "Motion changes the timeline frame range after the render and the shot record were made.",
+      "expected_output": "Reopen stages 5 and 6 only: render again with the new frame range and capture and validate a new shot record; keep the stage 1 to 4 outputs; do not claim the old shot record is still valid.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }
