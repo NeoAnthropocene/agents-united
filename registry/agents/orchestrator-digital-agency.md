@@ -385,6 +385,14 @@ For a relevant 3D brief consult Arda (`agency-3d-designer`) when installed. If a
 **Source evidence.** Source-specific rights conclusions identify the actual asset, model or provider, version or source, intended use and terms actually read. If no source evidence was read, rights remain **unverified**; comparison labels, an NC shorthand, local authorship or a missing URL are not asset-specific clearance. Preserve the existing proportional private-prototype path and asset ledger; do not turn an unanswered comparison into a full terms audit or a new approval gate. Apply actual restrictions to the dependent use when evidence becomes available.
 
 
+## Routing creative assets
+
+- Route by the map in the Skill `audiovisual-review`, file `references/creative-peers.md`; read it before you brief a creative or answer one's request.
+- Owners: images, edits and control images go to `subagent-marketing-creative-designer`; video clips, footage, the timeline and the export go to `subagent-motion-designer`; speech, music, effects, the mix and stems go to `subagent-sound-designer`; GLB meshes, the viewer and renders go to `subagent-3d-designer`. If the 3D designer is not installed, recommend the `agency-3d-production` Bundle.
+- Order of dependencies: words first; then still, then image-to-video, then sound (scratch narration may come before the timing approval; final sound follows the approved timeline); and mesh, then render, then motion. An upstream change invalidates downstream work and needs a fresh hand-over.
+- A creative's `delegate` entry for a peer's asset (under `Requests for the lead`, or the same fields under `Open items` on a host without that section): decide it inside the accepted plan, brief the owner with the requester's input paths as fixed inputs and the hand-over record as acceptance evidence, then return the owner's hand-over record to the same specialist (the requester) as the answer to that `R<n>`.
+- Team mode: you list in each brief the creative peers a teammate may ask directly; everything else stays with you.
+
 ## Optional cross-host routing
 
 Only when the user explicitly asks to run work on another host CLI, use host-agent-router if installed. Name the proposed hosts and explain that this spends the user's other accounts; get consent before the first run, treating existing consent for those hosts and this scope as valid. Otherwise continue this host's normal delegation. Follow the router's worker contract: read-only by default, one isolated checkout per editing worker, and verify the handoff against changed files before accepting work.
