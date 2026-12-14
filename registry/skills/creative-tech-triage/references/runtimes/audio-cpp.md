@@ -102,7 +102,7 @@ Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack 
 - One maintainer. The tag is unsigned.
 - Disk: the Windows CUDA builds with their runtime archive are about 0.86 to 1.08 GB before models.
 - The Stable Audio models are gated at the maker. We use the ungated `audio-cpp/audio.cpp-gguf` copy, which is allowed for sound. If that copy disappears, `references/hf-access.md` has the sign-in route.
-- Licence of Stable Audio 3: conditional (revenue limit, credit line, registration). The Stability text is behind the gate and was not read. The general Stability Community License page (read 2026-11-29) confirms the USD 1,000,000 limit and the "Powered by Stability AI" line.
+- Licence of Stable Audio 3: conditional (revenue limit, credit line, registration). The Stability AI Community License text was read at the pinned Small revisions on 2026-12-13, after the maintainer accepted the gated terms: the USD 1,000,000 limit, registration of commercial use and the "Powered by Stability AI" line.
 
 ## Unverified
 
