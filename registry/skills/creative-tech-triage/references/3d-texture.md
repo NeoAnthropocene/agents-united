@@ -68,6 +68,10 @@ The package downloads about 11.2 GB:
 
 **Framing.** `Create Camera Info` counts the camera distance in bounding-sphere diameters of the mesh. The shipped 1.376 frames a standing figure whose height is 0.8 of its bounding-box diagonal. For another mesh, set the distance to 1.72 × height ÷ bounding-box diagonal.
 
+**Top and bottom pictures.** UltraTex also takes a top and a bottom picture as extra views, and the result follows them; the shipped workflows leave the two slots empty because few creators have such pictures. To add one, cut it out and frame it like the other views, but with the padding of the mesh's own render from that side, not the 1.1 of the side views: render the mesh from the top or the bottom (cameras five and six of `Create Camera Orbit` with its poles on) and set `pad_factor` to the render's width divided by the longest side of the silhouette in it. In the pilot the top and bottom silhouettes filled only 74% and 81% of the frame (padding 1.346 and 1.238); with 1.1 the picture would be about a fifth too large. A top picture also tints the upper edges that the side views see, so it must agree with them.
+
+**Flux KV Cache.** The KV image-edit template puts a `Flux KV Cache` node after the model. In UltraTex it made the sampling about twice as slow (16 to 32 s for the metallic and roughness pass), raised the peak by about 1.3 GB to 15,739 MiB on the 16 GB card, and did not improve the textures, so the shipped workflows leave it out.
+
 ## The smoke test
 
 Run the one-picture workflow once on the user's mesh and front picture. Report the real time and the peak card memory, and look at the textured mesh from the front, the back and both sides before running the views workflow.
@@ -80,13 +84,15 @@ Team SCOUT, 2026-12-14, Windows 11, ComfyUI 0.48.2, one 16 GB NVIDIA card. The m
 |---|---|---|
 | one picture | 54 | 14,690 (2,400 before the run) |
 | front and three views | 57 (models still loaded) | 14,579 |
+| front and three views, ComfyUI restarted, models loaded in the run | 60 | 14,460 (2,097 before the run) |
+| the same with `Flux KV Cache` after each LoRA, models loaded | 90 | 15,739 |
+| front, three views, and tinted top and bottom pictures | 56 | 14,407 |
 
-A first run of each with the same graph built by script took 53 and 60 s, with peaks of 14,651 and 14,615 MiB.
+A first run of each with the same graph built by script took 53 and 60 s, with peaks of 14,651 and 14,615 MiB. The top and bottom test used renders of the textured result from straight above and below, with red and blue swapped inside the silhouette and placed smaller and off-centre on a white canvas; the new top and bottom took the swapped colours and lined up with the mesh.
 
 Not verified:
 - the template's own base model and distillation LoRA;
-- the `FluxKVCache` node;
-- pictures of the top and the bottom;
+- top and bottom pictures painted by a person (the pilot used tinted renders of the mesh);
 - a mesh from another tool;
 - any card other than 16 GB;
 - Linux;

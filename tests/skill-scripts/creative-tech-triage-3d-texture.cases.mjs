@@ -267,6 +267,9 @@ test('the guide says when to texture from one picture or from ready views, and t
   for (const rel of Object.values(WORKFLOWS)) assert.match(guide, new RegExp(rel.replace('references/', '').replace(/\./g, '\\.')));
   assert.match(guide, /Pick the views workflow whenever pictures of the other sides exist/);
   assert.match(guide, /FLUX Non-Commercial License/);
+  assert.match(guide, /\*\*Flux KV Cache\.\*\*[^\n]*twice as slow[^\n]*leave it out/, 'the tested KV cache node is named and left out');
+  assert.match(guide, /\*\*Top and bottom pictures\.\*\*[^\n]*not the 1\.1 of the side views/, 'top and bottom pictures need their own framing');
+  assert.doesNotMatch(guide, /^- the `FluxKVCache` node;$/m);
   assert.match(text('references/3d.md'), /\| `3d-texture` \| textures for an existing 3D mesh from pictures of it \| A \(UltraTex in ComfyUI\) only \|/);
   assert.match(text('SKILL.md'), /`3d-texture` \(ComfyUI; textures for an existing mesh, see \[3d-texture\]\(references\/3d-texture\.md\)\)/);
 });
