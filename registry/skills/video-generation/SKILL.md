@@ -11,7 +11,7 @@ metadata:
 Produce inspected local source clips for Motion's editable composition. Generation is an independently optional footage route for native HTML/SVG/canvas or Remotion; it does not replace storyboard, approved copy, brand assets, timeline or final rendering. This is original [MIT work](LICENSE).
 
 ## Execution Triggers
-Use after Chris explicitly includes external footage and selects provider/model/route and spending limits. Start from an approved shot need; an available account or a renderer choice is not generation permission. Licensed stock through commercial-stock-sourcer or existing footage may satisfy the shot without generation.
+Use after Chris explicitly includes external footage and selects provider/model/route and spending limits. Start from an approved shot need; an available account or a renderer choice is not generation permission. Licensed stock through commercial-stock-sourcer or existing footage may satisfy the shot without generation. Footage from open models on this computer, offered only when `creative-tech-triage` is installed, follows [local footage](references/local-footage.md): Motion runs the triage, Chris asks its options, and steps 3 and 4 below are replaced by that page.
 
 ## Input/Output Requirements
 Require the shot brief, visual references with rights/likeness permissions, exact protected copy/brand treatment, destination/timebase, generatedFootage choice and acknowledged job ceiling. Return original local clips/hashes, model/task/parameter provenance, [shot sheet](assets/shot-sheet.md), measured format/duration and frame/playback review findings. Mark unperformed checks **unverified**. Final timing follows the sibling [media contract](../audiovisual-review/references/media-contract.md).
