@@ -37,6 +37,7 @@ The maker's guide suggests choosing words close to the text of its training data
 - **The take comes back with a vocal-like texture.** The model cannot sing intelligibly. Add `TrackType: Music, VocalType: Instrumental`, which the maker says gives cleaner, more coherent instrumental output, and describe the lead instrument. [S5]
 - **An effect runs on after the event.** The length is a target the model fills: shorten **duration** and say how the sound ends. [S5]
 - **A prompt edit is hard to compare.** The template's seed starts in randomize mode. Fix the seed before comparing takes. [S3] [S5]
+- **The run stops with an out-of-memory error on a card smaller than 16 GB.** GPU memory grows with **duration**: the template's default length came close to a 16 GB card's limit, while a one-minute track used about two thirds of it. Shorten **duration** first. (pilot)
 - **The expanded prompt drifts from the idea.** Read the Qwen expansion before the run. Turn **use_reprompt** off and send a full description yourself. [S3]
 
 ## Numbers

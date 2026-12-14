@@ -14193,6 +14193,871 @@
       },
       "nextReview": "2027-01-11",
       "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-1-comfy-stage-512",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_1.1_512_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_1.1_512_int8_convrot.safetensors",
+        "bytes": 1581910690,
+        "sha256": "97cd9133a051fe0b0d1035afac370ffaf572f5ec421a7f4a25c1c2fa2fa86f1f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3-1.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1581910690 bytes and SHA-256 97cd9133a051fe0b0d1035afac370ffaf572f5ec421a7f4a25c1c2fa2fa86f1f.",
+          "Stage 512 diffusion model of 3d.a.direct3d-v3-1.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-1-comfy-stage-1024",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_1.1_1024_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_1.1_1024_int8_convrot.safetensors",
+        "bytes": 1581910690,
+        "sha256": "036d920e714c7c55ccaa5a7562db935e2c312ee7f48babaf8f9061a1834a8c67",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3-1.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1581910690 bytes and SHA-256 036d920e714c7c55ccaa5a7562db935e2c312ee7f48babaf8f9061a1834a8c67.",
+          "Stage 1024 diffusion model of 3d.a.direct3d-v3-1.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-1-comfy-stage-1536",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_1.1_1536_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_1.1_1536_int8_convrot.safetensors",
+        "bytes": 1581910690,
+        "sha256": "853a054c692a508abd464b697714b8611f87204da193999d52beedaf8654b9ab",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3-1.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1581910690 bytes and SHA-256 853a054c692a508abd464b697714b8611f87204da193999d52beedaf8654b9ab.",
+          "Stage 1536 diffusion model of 3d.a.direct3d-v3-1.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-1-comfy-dinov3",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/clip_vision/dino_v3_vit_h_bf16.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+        "bytes": 1681247696,
+        "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3-1.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19), named by the Comfy-Org/Direct3D-v3 card at the revision for this file; Comfy-Org re-hosts the ViT-H/16+ weights of the gated facebook/dinov3-vith16plus-pretrain-lvd1689m ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1681247696 bytes and SHA-256 a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53.",
+          "Image encoder (clip_vision) of 3d.a.direct3d-v3-1.comfy, slot clip_vision; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-1-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3-1.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 444473596 bytes and SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154.",
+          "Cut-out model (background_removal) of 3d.a.direct3d-v3-1.comfy, slot background_removal; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-comfy-stage-512",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_512_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_512_int8_convrot.safetensors",
+        "bytes": 1345122006,
+        "sha256": "aa727f40221e619ba06b5e31b3ed76e2b26f20667dbb5fc1087a1086cc50190c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1345122006 bytes and SHA-256 aa727f40221e619ba06b5e31b3ed76e2b26f20667dbb5fc1087a1086cc50190c.",
+          "Stage 512 diffusion model of 3d.a.direct3d-v3.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-comfy-stage-1024",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_1024_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_1024_int8_convrot.safetensors",
+        "bytes": 1345122006,
+        "sha256": "752758941e4e81896107ed84ee15239de957f76171f9843095cf61aa3e7c843f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1345122006 bytes and SHA-256 752758941e4e81896107ed84ee15239de957f76171f9843095cf61aa3e7c843f.",
+          "Stage 1024 diffusion model of 3d.a.direct3d-v3.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-comfy-stage-1536",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/diffusion_models/direct3d_v3_1536_int8_convrot.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "diffusion_models/direct3d_v3_1536_int8_convrot.safetensors",
+        "bytes": 1345122006,
+        "sha256": "73d1f6f01545bee7bf3cfe6d2306fff0db1da9aba85bd2d3dfe5032c9bcd96da",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of wushuang98/Direct3D-V3 (eb07ea6f) and wushuang98/Direct3D-V3-1.1 (3df0baaf) is MIT, read at those revisions; the Comfy-Org/Direct3D-v3 card says licence mit"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1345122006 bytes and SHA-256 73d1f6f01545bee7bf3cfe6d2306fff0db1da9aba85bd2d3dfe5032c9bcd96da.",
+          "Stage 1536 diffusion model of 3d.a.direct3d-v3.comfy, slot diffusion_model; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-comfy-dinov3",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Direct3D-v3",
+      "source": "https://huggingface.co/Comfy-Org/Direct3D-v3/blob/87eb28efa85057d6b2b4843b2641b22df8ede363/clip_vision/dino_v3_vit_h_bf16.safetensors",
+      "pin": {
+        "revision": "87eb28efa85057d6b2b4843b2641b22df8ede363",
+        "path": "clip_vision/dino_v3_vit_h_bf16.safetensors",
+        "bytes": 1681247696,
+        "sha256": "a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19), named by the Comfy-Org/Direct3D-v3 card at the revision for this file; Comfy-Org re-hosts the ViT-H/16+ weights of the gated facebook/dinov3-vith16plus-pretrain-lvd1689m ungated"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "87eb28efa85057d6b2b4843b2641b22df8ede363"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1681247696 bytes and SHA-256 a29ef35101a16966972a0d50732a6f3a608ff7cfffb2afa9bbe9007cb842cc53.",
+          "Image encoder (clip_vision) of 3d.a.direct3d-v3.comfy, slot clip_vision; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-direct3d-v3-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.direct3d-v3.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 444473596 bytes and SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154.",
+          "Cut-out model (background_removal) of 3d.a.direct3d-v3.comfy, slot background_removal; piloted in ComfyUI on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "direct3d-v3-refine-comfy-workflow-templates",
+      "kind": "git-commit",
+      "name": "Comfy-Org/workflow_templates",
+      "source": "https://github.com/Comfy-Org/workflow_templates/tree/8e1505fdea66a5850f11385c72b103f23607a39f",
+      "pin": {
+        "commit": "8e1505fdea66a5850f11385c72b103f23607a39f"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "8e1505fdea66a5850f11385c72b103f23607a39f"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "templates/3d_direct3d_v3_refine.json (30,297 bytes, sha256 f423ab9ba5f96e08ba39f16988f83f0f6da5337df19c392bfcb4f56cc415d1ee): comfy-core nodes only, the graph of the ComfyUI pull request 18144 example with Load 3D (Advanced); every node is in ComfyUI 0.48.2 (object_info read on 2026-12-14). The commit is the head of the open, unreviewed pull request 1573, not a merged commit."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate",
+      "notes": "Repin to the merged commit when pull request 1573 merges."
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-model",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+        "bytes": 5584555824,
+        "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of TencentARC/Pixal3D (b0cb2e1b) is MIT, read at that revision; the Comfy-Org/Pixal3D card says licence mit and names TencentARC/Pixal3D as its base model"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 5584555824 bytes and SHA-256 6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477.",
+          "Multi-view diffusion model, slot diffusion_model, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-dinov3-naf",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/clip_vision/dino_v3_L_naf_fp32.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "clip_vision/dino_v3_L_naf_fp32.safetensors",
+        "bytes": 1215214176,
+        "sha256": "4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19) for the DINOv3 ViT-L/16 weights of the gated facebook/dinov3-vitl16-pretrain-lvd1689m, merged with the NAF upsampler of valeoai/NAF (Apache-2.0), as the Comfy-Org/Pixal3D card says at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1215214176 bytes and SHA-256 4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f.",
+          "Image encoder with NAF upsampler, slot clip_vision, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-shape-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/vae/trellis_2_shape_vae_bf16.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "vae/trellis_2_shape_vae_bf16.safetensors",
+        "bytes": 1095844024,
+        "sha256": "de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of TencentARC/Pixal3D (b0cb2e1b) is MIT, read at that revision; the Comfy-Org/Pixal3D card says licence mit and names TencentARC/Pixal3D as its base model"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1095844024 bytes and SHA-256 de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4.",
+          "TRELLIS.2 shape decoder, slot vae, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 444473596 bytes and SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154.",
+          "Cut-out model, slot background_removal, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "pixal3d-multiview-comfy-workflow-templates",
+      "kind": "git-commit",
+      "name": "Comfy-Org/workflow_templates",
+      "source": "https://github.com/Comfy-Org/workflow_templates/tree/d2d7d6f6fb92e046538df0a8bef766a319dd7a3e",
+      "pin": {
+        "commit": "d2d7d6f6fb92e046538df0a8bef766a319dd7a3e"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "d2d7d6f6fb92e046538df0a8bef766a319dd7a3e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "templates/3d_pixal3d_multi_views.json (sha256 b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0): comfy-core nodes only; the head of main when read on 2026-12-14. The shipped workflow references/workflows/3d_pixal3d_front_back.json is derived from it and was loaded, converted and run in ComfyUI 0.48.2.",
+          "templates/3d_ultratex_texture_3d_model.json (67,230 bytes, sha256 16a651a27294d9b2d4cbb3b65f57bcf76325a465004da62aa01c0a08c74b90f9): comfy-core nodes only, read 2026-12-14 by Team SCOUT (Plan 053). The shipped workflows references/workflows/3d_ultratex_one_image.json and references/workflows/3d_ultratex_views.json are derived from it in the ComfyUI 0.48.2 frontend and both ran on a 16 GB NVIDIA card."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-kv-model",
+      "kind": "hf-file",
+      "name": "wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI",
+      "source": "https://huggingface.co/wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI/blob/686016cf4a324e5c5a1a8855b11446533f0eef5f/flux-2-klein-9b-kv-int8-convrot.safetensors",
+      "pin": {
+        "revision": "686016cf4a324e5c5a1a8855b11446533f0eef5f",
+        "path": "flux-2-klein-9b-kv-int8-convrot.safetensors",
+        "bytes": 9439891920,
+        "sha256": "b446f68e990a43f78887a6d15fc52ba84ea6cf1d2d9ca89d7f5e6d113240c886",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1; the repository card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B. An int8 repack of black-forest-labs/FLUX.2-klein-9b-kv (gated, FLUX Non-Commercial). D23 exception for this one file at this revision (the maintainer, 2026-12-14: \"KV file, as an exception\")"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "686016cf4a324e5c5a1a8855b11446533f0eef5f"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree gives 9439891920 bytes and SHA-256 b446f68e990a43f78887a6d15fc52ba84ea6cf1d2d9ca89d7f5e6d113240c886; the pilot used a copy already on the machine that matches by name and size (its hash was not read).",
+          "Step-distilled KV diffusion model, slot diffusion_model, landing in diffusion_models/, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-albedo-lora",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/loras/ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "loras/ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+        "bytes": 478172752,
+        "sha256": "3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 478172752 bytes and SHA-256 3b1915177a81bc2ab43f501355bf39113df0128e6cbc6fedf8b8621d5e06a01c.",
+          "Albedo LoRA (float32 tensors despite the name), slot lora, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-metallic-roughness-lora",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/loras/ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "loras/ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+        "bytes": 478172752,
+        "sha256": "13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 478172752 bytes and SHA-256 13e94f5a30a789b1e3e76d8c96cbba5f52fb2f68411e56377f382e145da23fc1.",
+          "Metallic and roughness LoRA (float32 tensors despite the name), slot lora, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-empty-prompt",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/embeddings/flux-2-klein-9b_empty_prompt.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "embeddings/flux-2-klein-9b_empty_prompt.safetensors",
+        "bytes": 25170136,
+        "sha256": "e669c60cb10b22a71b4fd5b7150595cc95090bd7958abe4a8e6917a482957de7",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 25170136 bytes and SHA-256 e669c60cb10b22a71b4fd5b7150595cc95090bd7958abe4a8e6917a482957de7.",
+          "Empty-prompt conditioning, slot embedding, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/UltraTex",
+      "source": "https://huggingface.co/Comfy-Org/UltraTex/blob/42368baa82740df7888146a94989eb9f566651bd/vae/ultratex_flux2_vae_fp32.safetensors",
+      "pin": {
+        "revision": "42368baa82740df7888146a94989eb9f566651bd",
+        "path": "vae/ultratex_flux2_vae_fp32.safetensors",
+        "bytes": 336211292,
+        "sha256": "48d3b69e2c4667ea8d26972d67b28cdf4e0d63fa25b39dd2bb2849041ddc5a1f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-FLUX-Non-Commercial-2.1",
+        "note": "FLUX Non-Commercial License v2.1 (black-forest-labs/flux2 model_licenses at 50fe5162777813d869182b139e83b10743caef15, read 2026-12-14); the Comfy-Org/UltraTex card says license flux-non-commercial-license and base model black-forest-labs/FLUX.2-klein-9B"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "42368baa82740df7888146a94989eb9f566651bd"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 336211292 bytes and SHA-256 48d3b69e2c4667ea8d26972d67b28cdf4e0d63fa25b39dd2bb2849041ddc5a1f.",
+          "UltraTex VAE (float32), slot vae, of 3d.a.ultratex.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows.",
+          "Same size as the FLUX.2 autoencoder ae.safetensors that the maintainer ruled Apache-2.0 on 2026-12-11, but a different SHA-256 (868fe7b3... there), so the repository licence applies; the entry is non-commercial either way."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-ultratex-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.ultratex.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "The same file as for 3d.a.pixal3d-multiview.comfy: 444473596 bytes, SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154, already on the machine and matched before the pilot.",
+          "Cut-out model, slot background_removal, of 3d.a.ultratex.comfy (the reference and each ready view); piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14 with both shipped workflows."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
     }
   ],
   "exemptions": [
