@@ -27,7 +27,7 @@ export const GENERATED_MARK = 'creative-tech-triage generated';
 export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
-  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-refine'],
+  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */

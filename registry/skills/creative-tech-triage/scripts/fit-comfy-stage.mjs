@@ -32,6 +32,10 @@ const SOUND_SLOTS = ['checkpoint', 'diffusion_model', 'text_encoder', 'vae', 'au
 const IMAGE_SLOTS = ['diffusion_model', 'text_encoder', 'vae', 'lora', 'depth_model'];
 /** 3D (the Direct3D-V3 refine cascade): one diffusion model per stage, the DINOv3 image encoder and the cut-out model. */
 const THREED_SLOTS = ['diffusion_model', 'clip_vision', 'background_removal'];
+/** 3D from views (Pixal3D on the TRELLIS.2 pipeline): one diffusion model, the DINOv3 + NAF encoder, the shape VAE and the cut-out model. */
+const VIEWS_SLOTS = ['diffusion_model', 'clip_vision', 'vae', 'background_removal'];
+/** The 3D needs a ComfyUI entry may cover, one each, and the package rule each one uses. */
+const THREED_COMFY_TASKS = ['3d-refine', '3d-from-views'];
 /** The stage resolutions of the cascade, in the order the workflow runs them; a package runs the first two or all three. */
 const THREED_STAGES = [512, 1024, 1536];
 /** The 3D fit reads measured working memory, not file sizes: the voxel activations, not the weights, fill the card. */
@@ -75,7 +79,9 @@ export function validateComfyStage(entry, bad, modality) {
     }
   }
   if (threeD) {
-    if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || entry.tasks[0] !== '3d-refine') problem('a ComfyUI 3D entry covers 3d-refine only');
+    if (!Array.isArray(entry.tasks) || entry.tasks.length !== 1 || !THREED_COMFY_TASKS.includes(entry.tasks[0])) {
+      problem('a ComfyUI 3D entry covers one need: 3d-refine or 3d-from-views');
+    }
     if (entry.loraRequired !== undefined || w?.loraTemplates !== undefined) problem('LoRA templates are only supported on staged image entries');
   } else if (sound) {
     if (Array.isArray(entry.tasks) && entry.tasks.some(t => !['music', 'music-vocals', 'sfx', 'music-cover'].includes(t))) {
@@ -91,7 +97,9 @@ export function validateComfyStage(entry, bad, modality) {
     const files = pkg.files.filter(isObject);
     const count = slot => files.filter(f => f.slot === slot).length;
     const checkpoint = sound && count('checkpoint') > 0;
-    if (threeD) {
+    if (threeD && entry.tasks?.[0] === '3d-from-views') {
+      validateViewsPackage(pkg, files, count, problem);
+    } else if (threeD) {
       validateThreeDPackage(pkg, files, count, problem);
     } else if (pkg.workingGiB !== undefined || files.some(f => f.stage !== undefined)) {
       problem(`package ${pkg.id}: workingGiB and stage are only for ComfyUI 3D packages`);
@@ -154,7 +162,8 @@ export function validateComfyStage(entry, bad, modality) {
       const precisions = sound && !['vae', 'checkpoint'].includes(f.slot) ? MODEL_PRECISIONS : FILE_PRECISIONS;
       if (!precisions.includes(f.precision)) problem(`${path || 'file'}: precision must be one of ${precisions.join(', ')}`);
       if (f.slot === 'depth_model' && !['fp16', 'bf16'].includes(f.precision)) problem(`${path}: depth_model requires fp16 or bf16`);
-      if (!sound && f.precision === 'fp32' && !['text_encoder', 'vae'].includes(f.slot)) problem(`${path}: fp32 is allowed only on a text_encoder or vae file`);
+      const fp32Slots = threeD ? ['text_encoder', 'vae', 'clip_vision'] : ['text_encoder', 'vae'];
+      if (!sound && f.precision === 'fp32' && !fp32Slots.includes(f.slot)) problem(`${path}: fp32 is allowed only on a ${threeD ? 'text_encoder, vae or clip_vision' : 'text_encoder or vae'} file`);
       if (f.optional !== undefined && f.optional !== true) problem(`${path || 'file'}: optional must be true when present`);
       if (f.optional !== undefined && f.slot !== 'lora') problem(`${path || 'file'}: optional is allowed only on a lora file`);
       if (entry.loraRequired && f.slot === 'lora' && f.optional !== undefined) problem(`${path || 'file'}: a required lora file must not set optional`);
@@ -241,6 +250,19 @@ function validateThreeDPackage(pkg, files, count, problem) {
   if (files.some(f => f.slot !== 'diffusion_model' && f.stage !== undefined)) problem(`package ${pkg.id}: stage is only for a diffusion_model file`);
   if (count('clip_vision') !== 1) problem(`package ${pkg.id}: needs exactly one clip_vision file`);
   if (count('background_removal') !== 1) problem(`package ${pkg.id}: needs exactly one background_removal file`);
+  validateWorkingGiB(pkg, problem);
+}
+
+/** A 3d-from-views package: one diffusion model with no stage, one clip_vision, one vae (the shape decoder), one
+ * background_removal, and the working memory the pilot measured. */
+function validateViewsPackage(pkg, files, count, problem) {
+  if (files.some(f => !VIEWS_SLOTS.includes(f.slot))) problem(`package ${pkg.id}: 3D slots must be one of ${VIEWS_SLOTS.join(', ')}`);
+  if (files.some(f => f.stage !== undefined)) problem(`package ${pkg.id}: a 3d-from-views package has no stages`);
+  for (const slot of VIEWS_SLOTS) if (count(slot) !== 1) problem(`package ${pkg.id}: needs exactly one ${slot} file`);
+  validateWorkingGiB(pkg, problem);
+}
+
+function validateWorkingGiB(pkg, problem) {
   if (typeof pkg.workingGiB !== 'number' || !Number.isFinite(pkg.workingGiB) || pkg.workingGiB <= 0 || pkg.workingGiB > THREED_WORKING_MAX_GIB) {
     problem(`package ${pkg.id}: workingGiB must be the measured card memory of the run, more than 0 and at most ${THREED_WORKING_MAX_GIB}`);
   }

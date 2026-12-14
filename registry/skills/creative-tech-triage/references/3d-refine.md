@@ -11,7 +11,7 @@ Direct3D-V3 is a **refiner**, not an image-to-3D model. It takes two inputs:
 It returns a denser mesh with more surface detail, such as panel lines, folds and engravings. The overall shape and size stay the same: in the pilot, every result kept the bounding box of its input mesh.
 
 It does **not**:
-- make a mesh from a photo alone or from a written brief (use `3d-realistic` or `3d-from-image` for that, then refine);
+- make a mesh from a photo alone or from a written brief (use `3d-realistic`, `3d-from-views` or `3d-from-image` for that, then refine);
 - make texture, colour or UV maps: the result is untextured geometry;
 - make a game-ready asset: the result has about 1 million vertices and 2 million triangles, so plan decimation or retopology before real-time use;
 - repair a wrong shape: a coarse mesh with the wrong pose or proportions stays wrong, only in more detail.
@@ -19,14 +19,26 @@ It does **not**:
 ## When the 3D designer asks for `3d-refine`
 
 Ask for it only when all of these hold:
-- there is a coarse mesh to start from: the user's own, a blockout, or a mesh made by option A for `3d-realistic` (TRELLIS.2) from a picture;
+- there is a coarse mesh to start from: the user's own, a blockout, or a mesh made by option A for `3d-realistic` (TRELLIS.2) from a picture or for `3d-from-views` (Pixal3D) from two to four pictures;
 - the brief wants finer surface detail than that mesh has (a close-up, a hero asset, a print);
 - a front image aligned with the mesh exists or can be made: for a mesh made from a picture, a normal map or clay version of that same picture (see the next section);
 - the user accepts an untextured, heavy mesh as the result, with texture and clean-up as later steps.
 
 Do not ask for it for a scene, for a quick concept, or when the coded Three.js route (option D) already meets the brief. The coding-first order of [3D](3d.md) still applies to the rest of the brief.
 
-A brief can ask for `3d-realistic` and `3d-refine` together: the triage then shows option A with TRELLIS.2 for the first mesh and Direct3D-V3 for the refinement.
+A brief can ask for `3d-realistic` and `3d-refine` together: the triage then shows option A with TRELLIS.2 for the first mesh and Direct3D-V3 for the refinement. When the back matters, ask for `3d-from-views` instead of `3d-realistic` (see [A coarse mesh from several views](#a-coarse-mesh-from-several-views)).
+
+## A coarse mesh from several views
+
+Direct3D-V3 keeps the shape of its coarse mesh, and a coarse mesh made from the front picture alone guesses the back. In the pilot, the maker's own example mesh 6 (made from one picture) had a lumpy back that did not match the character: the refine sharpened it, and a correct back view could not move it.
+
+When the back or a side matters and pictures of it exist or can be painted, the 3D designer asks for `3d-from-views` before `3d-refine`. Option A then makes the coarse mesh with Pixal3D multi-view in ComfyUI (`3d.a.pixal3d-multiview.comfy`; MIT, its image encoder under the DINOv3 License) and refines it with Direct3D-V3. The triage shows both on one card and counts the shared cut-out model once.
+- **Workflow:** [`workflows/3d_pixal3d_front_back.json`](workflows/3d_pixal3d_front_back.json), the ComfyUI template `3d_pixal3d_multi_views` cut to two views and the shape (no texture). Load the front picture and the back picture; it cuts each out, frames it as the conditioning node expects, saves the two framed views to check, and saves the mesh as GLB.
+- **Pictures:** the whole object in one pose, on a plain background, at the same scale; the back seen from behind. Colour pictures are what Pixal3D reads, not normal maps. Check painted views by eye as for [extra views](#extra-views): front features copied onto the back, or a turned limb, become the shape.
+- **The mesh** comes out about one unit tall and facing +Z, about 700,000 triangles. Load it as it is in Load 3D (Advanced) of the refine workflow; then refine with front and back, using normal maps of the same two pictures (see [Extra views](#extra-views)).
+- **Four views:** the pinned template itself takes a turnaround sheet with front, left, back and right. It also bakes a texture and loads a texture decoder this package leaves out; the pilot did not run it.
+
+In the pilot the coarse mesh took 42 to 44 s with a peak of 13,615 MiB on the 16 GB card, and the front-and-back refine on it 448 s. The back came out right, with strand-level hair, scale armour and the belt, where the one-picture coarse mesh gave a smooth lump.
 
 ## The front image
 
@@ -143,12 +155,13 @@ Team SCOUT, 2026-12-14, Windows 11, one 16 GB NVIDIA card. The inputs were the m
 | 1.1 | development build | 6, three, front only (Qwen normal) | 271 | 15,491 |
 | 1.1 | development build | 6, three, front and back | 487 | 15,560 |
 | 1.1 | development build | 6, three, four views | 924 | 15,555 |
+| 1.1 | development build | Pixal3D mesh of 6, three, front and back | 448 | 14,523 |
 
 The desktop used about 2,000 to 2,900 MiB before each run. The version 1.1 runs used ComfyUI from its development branch at `e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69`, which includes pull request 18397.
 
-The last three rows are the extra-view test on the maker's coarse mesh 6, with views painted and turned into normal maps from a colour picture of the same character, as [Extra views](#extra-views) describes; the same three runs with MoGe 3 normal maps took 274, 507 and 981 s.
+The last three rows are the extra-view test on the maker's coarse mesh 6, with views painted and turned into normal maps from a colour picture of the same character, as [Extra views](#extra-views) describes; the same three runs with MoGe 3 normal maps took 274, 507 and 981 s. The last row refines the Pixal3D coarse mesh made from the same front picture and a colour back picture ([A coarse mesh from several views](#a-coarse-mesh-from-several-views)), with the maker's front normal map and a normal map of that back picture.
 
-Not verified: a colour image as the front image, extra views on version 1.0, a coarse mesh made by TRELLIS.2 or TripoSG, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
+Not verified: a colour image as the front image, extra views on version 1.0, a coarse mesh made by TRELLIS.2 or TripoSG, Pixal3D with four views or with its texture, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
 
 ## Sources
 

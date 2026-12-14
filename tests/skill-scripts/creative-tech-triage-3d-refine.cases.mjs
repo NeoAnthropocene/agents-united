@@ -35,7 +35,7 @@ const problemsWith = change => {
 // ------------------------------------------------------------------------------------------------ the shipped data
 
 test('3d-refine is a 3D need with a plain label', () => {
-  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-refine']);
+  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine']);
   assert.equal(NEED_NAMES['3d-refine'], 'more surface detail on an existing 3D mesh');
 });
 
@@ -78,7 +78,7 @@ test('the 3D package rules refuse a wrong stage list, a missing encoder, a forei
     [e => { e.packages[0].files.find(f => f.slot === 'clip_vision').stage = 512; }, /stage is only for a diffusion_model file/],
     [e => { delete e.packages[0].workingGiB; }, /workingGiB must be the measured card memory/],
     [e => { e.packages[0].workingGiB = 0; }, /workingGiB must be the measured card memory/],
-    [e => { e.tasks = ['3d-realistic']; }, /covers 3d-refine only/],
+    [e => { e.tasks = ['3d-realistic']; }, /a ComfyUI 3D entry covers one need: 3d-refine or 3d-from-views/],
     [e => { e.minComfyuiUnreleased = true; delete e.minComfyui; }, /minComfyuiUnreleased must be true and needs minComfyui/],
     [e => { e.minComfyuiUnreleased = 'yes'; }, /minComfyuiUnreleased must be true/],
     [(e, s) => { s.entries.find(x => x.id === '3d.a.trellis2').minComfyuiUnreleased = true; }, /minComfyuiUnreleased is only for ComfyUI comfy-stage entries/],

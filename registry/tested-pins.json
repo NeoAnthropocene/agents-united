@@ -14625,6 +14625,197 @@
       "nextReview": "2027-01-13",
       "status": "candidate",
       "notes": "Repin to the merged commit when pull request 1573 merges."
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-model",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "diffusion_models/pixal3d_multiview_int8_convrot.safetensors",
+        "bytes": 5584555824,
+        "sha256": "6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of TencentARC/Pixal3D (b0cb2e1b) is MIT, read at that revision; the Comfy-Org/Pixal3D card says licence mit and names TencentARC/Pixal3D as its base model"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 5584555824 bytes and SHA-256 6b1eb3328930d921d3b57508d9c46cceec1c174dcedeebc14f176ab67d49f477.",
+          "Multi-view diffusion model, slot diffusion_model, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-dinov3-naf",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/clip_vision/dino_v3_L_naf_fp32.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "clip_vision/dino_v3_L_naf_fp32.safetensors",
+        "bytes": 1215214176,
+        "sha256": "4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "LicenseRef-DINOv3",
+        "note": "DINOv3 License (Meta, last updated 2025-08-19) for the DINOv3 ViT-L/16 weights of the gated facebook/dinov3-vitl16-pretrain-lvd1689m, merged with the NAF upsampler of valeoai/NAF (Apache-2.0), as the Comfy-Org/Pixal3D card says at the revision"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1215214176 bytes and SHA-256 4ad2ec4e0879a5b5b04cd97325cc37da954a7b6edca5170b86510f17f2b2290f.",
+          "Image encoder with NAF upsampler, slot clip_vision, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-shape-vae",
+      "kind": "hf-file",
+      "name": "Comfy-Org/Pixal3D",
+      "source": "https://huggingface.co/Comfy-Org/Pixal3D/blob/18e1dedea2294d98e81a74897e6e760fb268ac07/vae/trellis_2_shape_vae_bf16.safetensors",
+      "pin": {
+        "revision": "18e1dedea2294d98e81a74897e6e760fb268ac07",
+        "path": "vae/trellis_2_shape_vae_bf16.safetensors",
+        "bytes": 1095844024,
+        "sha256": "de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "LICENSE of TencentARC/Pixal3D (b0cb2e1b) is MIT, read at that revision; the Comfy-Org/Pixal3D card says licence mit and names TencentARC/Pixal3D as its base model"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "18e1dedea2294d98e81a74897e6e760fb268ac07"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 1095844024 bytes and SHA-256 de0cb4949a76c59ee5c091a995a69bcc8c51d5aeda939f0c641a50d2a72341f4.",
+          "TRELLIS.2 shape decoder, slot vae, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-3d-pixal3d-multiview-comfy-birefnet",
+      "kind": "hf-file",
+      "name": "Comfy-Org/BiRefNet",
+      "source": "https://huggingface.co/Comfy-Org/BiRefNet/blob/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors",
+      "pin": {
+        "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6",
+        "path": "background_removal/birefnet.safetensors",
+        "bytes": 444473596,
+        "sha256": "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "entry": "3d.a.pixal3d-multiview.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "MIT",
+        "note": "Hub card licence mit, not gated, read at the revision; the file is byte-identical to the ZhengPeng7/BiRefNet pin"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Pinned Hub tree and pilot download agree on 444473596 bytes and SHA-256 9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154.",
+          "Cut-out model, slot background_removal, of 3d.a.pixal3d-multiview.comfy; piloted in ComfyUI 0.48.2 on a 16 GB NVIDIA card on 2026-12-14."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
+    },
+    {
+      "id": "pixal3d-multiview-comfy-workflow-templates",
+      "kind": "git-commit",
+      "name": "Comfy-Org/workflow_templates",
+      "source": "https://github.com/Comfy-Org/workflow_templates/tree/d2d7d6f6fb92e046538df0a8bef766a319dd7a3e",
+      "pin": {
+        "commit": "d2d7d6f6fb92e046538df0a8bef766a319dd7a3e"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
+          "match": "d2d7d6f6fb92e046538df0a8bef766a319dd7a3e"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-14",
+        "by": "Team SCOUT (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "templates/3d_pixal3d_multi_views.json (sha256 b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0): comfy-core nodes only; the head of main when read on 2026-12-14. The shipped workflow references/workflows/3d_pixal3d_front_back.json is derived from it and was loaded, converted and run in ComfyUI 0.48.2."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-13",
+      "status": "candidate"
     }
   ],
   "exemptions": [
