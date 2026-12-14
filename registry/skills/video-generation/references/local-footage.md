@@ -25,6 +25,20 @@ Option A covers three needs. Each engine is offered only where the triage's fit 
 - **Licences:** Wan is Apache-2.0. MiniMax H3 and LTX-2.5 have community licences with conditions, which the triage prints; Chris records the user's decision.
 - **Synced sound:** the sound of a `video-with-audio` clip is a draft. Keep it apart from the picture for Sound's consent, listening and finishing decision, as step 6 says.
 
+## The guide and the ComfyUI templates
+
+Read `creative-tech-triage/references/video.md` before proposing a route. It holds the fit rule, the licence card, the smoke test and the measured runs, including memory peaks and the tiled VAE decode that keeps Wan 2.2 TI2V-5B inside 8 GB.
+
+A ComfyUI entry runs one of Comfy-Org's own templates, from `Comfy-Org/workflow_templates` at revision `e7cd011d` (pinned in the stack). Before the first run, apply the entry's `Workflow` line on the stack page `creative-tech-triage/references/stacks/video.md`: it lists the loader and decode changes that the lane makes to the template.
+
+| Entry | `text-to-video` | `image-to-video` |
+|---|---|---|
+| Wan 2.2 TI2V-5B | `video_wan2_2_5B_ti2v.json` | the same template, with the still |
+| MiniMax H3 | `video_minimax_h3_t2v.json` | `video_minimax_h3_i2v.json` |
+| LTX-2.5 (`video-with-audio`) | `video_ltx2_5_t2v.json` | `video_ltx2_5_i2v.json` |
+
+The stable-diffusion.cpp entries need no template: their runtime card in the triage gives the `sd-cli` command and each file's slot.
+
 ## Takes and the record
 
 - **Takes:** each take is a new file with its own recorded integer seed. There is no hidden batch and no silent switch to another engine or to a hosted provider.

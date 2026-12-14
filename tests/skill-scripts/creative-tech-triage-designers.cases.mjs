@@ -88,3 +88,27 @@ test('sound: the audio Skill no longer says the triage stack is audio.cpp alone'
   assert.doesNotMatch(s, /load `creative-tech-triage` \(audio\.cpp, pinned stack\)/);
   assert.doesNotMatch(read('skills/audio-generation/references/local-models.md'), /fits the pinned audio\.cpp stack to the machine/);
 });
+
+// The ComfyUI templates each designer's route text must name, and the triage guide it must point at for the fit, the licence card and
+// the loader changes a template needs (the "Workflow" line of each entry on the generated stack page).
+const GUIDES = {
+  image: { text: () => read('skills/image-creation/references/local-rung.md'), guide: 'creative-tech-triage/references/image.md' },
+  video: { text: () => read('skills/video-generation/references/local-footage.md'), guide: 'creative-tech-triage/references/video.md' },
+};
+for (const [m, g] of Object.entries(GUIDES)) {
+  const comfy = stack(m).entries.filter(e => e.runtime === 'comfyui' && e.status !== 'held');
+  test(`${m}: the route text points at the triage's ${m} guide and stack page`, () => {
+    const text = g.text();
+    assert.ok(text.includes(`\`${g.guide}\``), g.guide);
+    assert.ok(text.includes(`\`creative-tech-triage/references/stacks/${m}.md\``), `stacks/${m}.md`);
+    assert.match(text, /the entry's `Workflow` line on the stack page/);
+  });
+  test(`${m}: the route text names every ComfyUI template of the stack, with the pinned repository and revision`, () => {
+    const text = g.text();
+    for (const e of comfy) {
+      for (const t of e.workflow.templates) assert.ok(text.includes(`\`${t.replace(/^templates\//, '')}\``), `${e.id}: ${t}`);
+      assert.ok(text.includes(e.workflow.repo), e.workflow.repo);
+      assert.ok(text.includes(`\`${e.workflow.revision.slice(0, 8)}\``), `${e.id}: revision ${e.workflow.revision.slice(0, 8)}`);
+    }
+  });
+}

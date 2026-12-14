@@ -14,6 +14,19 @@ Local generation goes only through `creative-tech-triage` and its consents. Its 
 2. **The lead holds the shell.** The lead runs `creative-tech-triage` for need `image` with `--realism yes`, hands its `ask-user` question to the user word for word, records the pick, shows and records the licence acceptance and any large-download or machine-wide consent, and only after the go-ahead runs the download (`fetch-stack.mjs`) and then the job on the runtime of the entry the user picked, following its runtime card: the pinned `stable-diffusion.cpp` (`sd-cli`) or mflux build. ComfyUI entries run the template the triage names, in the user's ComfyUI, once the project's model folder is registered with it. The output is saved inside the project.
 3. **Inspection and provenance.** Once the file is saved inside the project, the creative designer opens it with `Read`, names any defects and what a downscaled copy could not show, and writes the local provenance record beside it.
 
+## ComfyUI templates
+
+A ComfyUI entry runs one of Comfy-Org's own templates, from `Comfy-Org/workflow_templates` at revision `9c8a4c61` (pinned in the stack with its SHA-256). Before the first run, the lead applies the entry's `Workflow` line on the stack page `creative-tech-triage/references/stacks/image.md`: some templates name a loader file that this lane replaces. The fit rule, the licence card and the smoke test are in `creative-tech-triage/references/image.md`. When writing the request, name the template that matches the need, so the lead does not have to look it up.
+
+| Entry | `image` | `image-edit` or `image-control` |
+|---|---|---|
+| Z-Image Turbo | `image_z_image_turbo_int8.json` or `image_z_image_turbo.json` (one per package) | none |
+| MOSS-Image | `image_moss_image_t2i.json` | `image_moss_image_edit.json` |
+| MOSS-Image colour and depth control (personal use only) | none | `image_moss_image_color_depth_control.json` (as shipped, the depth map only; a colour map needs one link added by hand) |
+| Qwen-Image 2.1 (non-commercial) | `image_qwen_image_2_1_t2i.json` | `image_qwen_image_2_1_image_edit.json` |
+| Ideogram 4.6 dev (licence conditions) | `image_ideogram_4_6_text_to_image.json` | `image_ideogram_4_6_image_edit.json` |
+| FLUX 3 klein (licence conditions) | `image_flux3_klein_distilled_t2i.json` | `image_flux3_klein_distilled_image_edit.json` |
+
 ## Go-ahead, cap and unverified figures
 
 - **Before the first run**, present the local go-ahead (using the local variant of `image-generation`'s `assets/go-ahead-card.md`): number of images, size and ratio, model from the triage stack, that the prompt stays on this computer, the download size and setup time that `creative-tech-triage` prints, and the licence line the triage prints.
