@@ -20,7 +20,7 @@ The `digital-agency` Bundle has four creative roles: the creative designer (imag
 
 ## Consequences
 
-- A new need or runtime in an image, video, sound or 3D stack now also fails the map's test until the map names it. The 3D lane that the ComfyUI refine and texture work adds (`3d-from-views`, `3d-refine`, `3d-texture`) must be added to the 3D row in whichever change lands second.
+- A new need or runtime in an image, video, sound or 3D stack now also fails the map's test until the map names it. The 3D row names the ComfyUI 3D lane that ADR 0091 added (`3d-from-views`, `3d-refine`, `3d-texture`), merged from dev before this change landed.
 - The creative designer now loads `audiovisual-review` for this one reference, although its review runbook stays a motion and sound Skill. Its canonical `skills:` list gains `audiovisual-review`, because Cline scopes a Configured Agent's Skill discovery to that list; the marketing Bundles that also ship this role do not ship the Skill, so there the entry finds nothing, and the section is scoped to the digital-agency Bundle.
 - A direct exchange in team mode coordinates; the formal delivery of an asset still goes to the lead in the owner's report, as the sound and motion roles already require. A role's own proof frames, contact sheets and scratch material are not a peer's asset type.
 - The 3D designer installed alone has no creative peers: it names a missing input under `Open items`, or asks the user in direct standalone use.
