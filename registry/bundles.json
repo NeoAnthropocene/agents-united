@@ -302,6 +302,7 @@
         "signup-flow-cro",
         "social-media-campaign",
         "image-creation",
+        "workflow-agency-image-production",
         "image-generation",
         "mcp-setup",
         "workflow-marketing-panel",
@@ -467,6 +468,7 @@
         "stitch-design-taste",
         "commercial-stock-sourcer",
         "image-creation",
+        "workflow-agency-image-production",
         "image-generation",
         "mcp-setup",
         "design-artifact-publishing",
@@ -1358,6 +1360,7 @@
         "audio-post-production",
         "audiovisual-review",
         "workflow-agency-motion-production",
+        "workflow-agency-image-production",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1606,6 +1609,7 @@
         "audio-post-production",
         "audiovisual-review",
         "workflow-agency-motion-production",
+        "workflow-agency-image-production",
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
