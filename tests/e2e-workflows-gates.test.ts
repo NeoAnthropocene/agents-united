@@ -116,12 +116,13 @@ describe('E2E Workflow Metadata & Phase Gates Validation (Tier 1-4)', () => {
 
   // Tier 1: Feature Coverage (Happy Path)
   describe('Tier 1: Feature Coverage (Workflow Parsing & Phase Gates)', () => {
-    it('should locate and parse all 72 workflow skill playbooks in registry/skills/workflow-*/SKILL.md', async () => {
+    it('should locate and parse all 73 workflow skill playbooks in registry/skills/workflow-*/SKILL.md', async () => {
       const workflowDirs = await getWorkflowSkillDirs();
 
-      expect(workflowDirs.length).toBe(72);
+      expect(workflowDirs.length).toBe(73);
       expect(workflowDirs).toContain('workflow-agency-motion-production');
       expect(workflowDirs).toContain('workflow-agency-3d-production');
+      expect(workflowDirs).toContain('workflow-agency-image-production');
 
       for (const dirName of workflowDirs) {
         const filePath = path.join(skillsDir, dirName, 'SKILL.md');
@@ -201,11 +202,11 @@ describe('E2E Workflow Metadata & Phase Gates Validation (Tier 1-4)', () => {
 
   // Tier 3: Cross-Feature Pairwise Audit
   describe('Tier 3: Cross-Feature Pairwise Audit', () => {
-    it('should cross-validate all 70 workflow skills referenced in bundles.json against registry/skills/ directory', async () => {
+    it('should cross-validate all 71 workflow skills referenced in bundles.json against registry/skills/ directory', async () => {
       const bundlesJson = await fs.readJson(bundlesPath);
       const fullBundleWorkflows: string[] = (bundlesJson.bundles.full.skills || []).filter((s: string) => s.startsWith('workflow-'));
 
-      expect(fullBundleWorkflows.length).toBe(70);
+      expect(fullBundleWorkflows.length).toBe(71);
       expect(fullBundleWorkflows).toContain('workflow-agency-motion-production');
 
       for (const workflowName of fullBundleWorkflows) {
@@ -226,10 +227,10 @@ describe('E2E Workflow Metadata & Phase Gates Validation (Tier 1-4)', () => {
 
   // Tier 4: Real-World Scenario Audit
   describe('Tier 4: Real-World Scenario Audit', () => {
-    it('should perform complete audit of all 72 workflow skill playbooks in registry/skills/workflow-*/SKILL.md', async () => {
+    it('should perform complete audit of all 73 workflow skill playbooks in registry/skills/workflow-*/SKILL.md', async () => {
       const workflowDirs = await getWorkflowSkillDirs();
 
-      expect(workflowDirs.length).toBe(72);
+      expect(workflowDirs.length).toBe(73);
 
       const report = {
         totalWorkflows: workflowDirs.length,
@@ -247,8 +248,8 @@ describe('E2E Workflow Metadata & Phase Gates Validation (Tier 1-4)', () => {
         if (result.hasRollbackProtocols) report.withRollbackProtocols++;
       }
 
-      expect(report.totalWorkflows).toBe(72);
-      expect(report.withPhasesCount).toBe(72);
+      expect(report.totalWorkflows).toBe(73);
+      expect(report.withPhasesCount).toBe(73);
     });
   });
 });
