@@ -55,3 +55,20 @@ test('the triage table names both option A engines for 3d-realistic', () => {
   assert.match(read('creative-tech-triage/references/3d.md'),
     /\| `3d-realistic` \| realistic 3D models from a photo \| A \(TRELLIS\.2 on trellis\.cpp, or TripoSG in the Python tier\) only \|/);
 });
+
+test('the route section says which 3D routes a pilot ran, from the stack, and which have none', () => {
+  const SHORT = { triposr: 'TripoSR', triposg: 'TripoSG', 'triposg-nocompile': 'TripoSG', 'pixal3d-multiview.comfy': 'Pixal3D',
+    'direct3d-v3.comfy': 'Direct3D-V3', 'direct3d-v3-1.comfy': 'Direct3D-V3', 'ultratex.comfy': 'UltraTex', trellis2: 'TRELLIS.2' };
+  const piloted = stack.entries.filter(e => Array.isArray(e.pilots) && e.pilots.length > 0);
+  assert.ok(piloted.length > 0, 'the stack records pilots');
+  for (const e of piloted) {
+    const name = SHORT[e.id.replace(/^3d\.a\./, '')];
+    assert.ok(name, `a short name for ${e.id}`);
+    assert.ok(routes.includes(name), `${name} is named`);
+    for (const p of e.pilots) assert.equal(p.machineClass, 'nvidia-16gb', `${e.id}: the route section speaks of one 16 GB NVIDIA class only`);
+  }
+  assert.match(routes, /piloted on one machine with a 16 GB NVIDIA card on Windows 11/);
+  assert.match(routes, /TRELLIS\.2 on trellis\.cpp and routes C and D have no pilot/);
+  assert.match(routes, /every entry is still a candidate/);
+  assert.doesNotMatch(routes, /every route remains unverified live/);
+});
