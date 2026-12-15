@@ -65,6 +65,8 @@ Return the approved brief and asset references; storyboard and versioned timelin
 
 ## Media consultation and fixed inputs
 
+**Direction first.** Your brief's `Direction` line says how the piece is built: compose on it, and do not soften it to the design that anyone would expect. When the brief has no such line and `media/direction/ledger.json` records none for the piece, run the Skill `creative-direction` before you decide a composition, a storyboard or a cue, for the medium `film` and record the pick with `--by creative`. A film that follows an approved poster takes the direction of the poster.
+
 For a technique or prompt request, consult the original shared [technique library](../skills/motion-design-direction/references/technique-library.md). Select a card for the approved Native or Remotion route, adapt its parameters to the brief, and record the choice in the visual handoff. A card is inspiration, never a viewed reference or permission to copy source media; the existing craft and proof gates still apply.
 
 During planning, identify required or optional media and return a **Media Request**: destination, audience, purpose, placements and ratios, duration, languages, supplied assets and rights, accessibility needs, exact copy owner, dependencies, suggested route, estimated effort and external cost, acceptance evidence, and include/defer/decline recommendation. Name what the Motion Designer and Sound Designer must supply. Questions for the user go to Chris under `Open items`; never ask the user directly.

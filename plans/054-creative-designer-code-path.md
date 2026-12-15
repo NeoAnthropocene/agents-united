@@ -29,6 +29,8 @@ So Remotion, HyperFrames and Three.js were connected already, to the motion and 
 | CODE-7 | Try the Remotion and HyperFrames hand-overs, and an MP4 with a shader background | A rendered film that was watched | Open. A film by the native renderer, with a coded cloth and 3D frames, was made on 2026-12-15 (CODE-8) |
 
 | CODE-8 | The creatives know what their peers can make and ask for it ([ADR 0092](../docs/adr/0092-creative-peers-share-one-capability-map.md), amendment) | Guard tests pass; seen live in direct messages, in relay mode and in an Agent Team | Done 2026-12-15: direct messages, relay mode and an Agent Team seen live, on paper jobs; then with real files, the 3D designer included, in an Agent Team and in relay mode |
+| CODE-9 | A direction before making: the `creative-direction` Skill with its dealer, a `Direction` line in the lead's brief, and a look at the first proof ([ADR 0095](../docs/adr/0095-a-piece-gets-a-direction-before-it-is-made.md); [research](../docs/research/2026-12-creative-libraries.md)) | Guard tests pass; then six posters of one brief, three from `dev` without it and three with it, compared with the condition hidden | Built 2026-12-15. The comparison is open |
+| CODE-10 | Outside style libraries as catalog entries (`lemo-opuscar` at its last MIT commit, `graphic-base` without its hooks, `huashu-design` for stills) | Only if CODE-9 shows a gain | Not started |
 
 ## Not planned
 

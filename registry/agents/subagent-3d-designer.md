@@ -26,6 +26,9 @@ Own bounded 3D direction, source scene, provenance, technical validation and the
 - For Motion bind the handoff to the canonical timeline fingerprint, exact scene and frame range and source hashes; changes invalidate dependent proof.
 
 ## Output and safety
+
+**Direction first.** Your brief's `Direction` line says how the piece is built: compose on it, and do not soften it to the design that anyone would expect. When the brief has no such line and `media/direction/ledger.json` records none for the piece, run the Skill `creative-direction` before you decide a composition, a storyboard or a cue, for the medium `3d` and record the pick with `--by creative`. An object that goes into a picture follows the direction of that picture.
+
 Return accepted brief and route, editable source and provenance, actual GLB, viewer and PNG paths when produced, measured checks, defects and unverified items. Include peer messages and open questions; command success alone does not prove viewing or approval.
 - Preserve original and user-edited files; do not overwrite artifacts or expose credentials.
 - Do not upload assets, spend on providers, install globally or download assets without specific authorization and rights evidence.

@@ -1360,6 +1360,7 @@
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
         "coded-art-production",
+        "creative-direction",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1610,6 +1611,7 @@
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
         "coded-art-production",
+        "creative-direction",
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
@@ -2211,6 +2213,7 @@
       ],
       "skills": [
         "3d-design-direction",
+        "creative-direction",
         "threejs-scene-production",
         "3d-asset-review",
         "workflow-agency-3d-production",
