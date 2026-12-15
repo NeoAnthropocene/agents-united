@@ -203,10 +203,12 @@ describe('the direction reaches the creatives through the brief', () => {
     expect(t.indexOf('**Direction first.**')).toBeGreaterThan(0);
     for (const n of ['creative', 'motion', 'sound']) {
       const r = read(`registry/hosts/claude/agents/agency-${n}-designer.md`);
-      expect(r.indexOf('**Direction first.**'), n).toBeLessThan(r.indexOf('**Inputs first.**'));
+      const how = r.slice(r.indexOf('\n## How to work\n'));
+      expect(how.indexOf('**Direction first.**'), n).toBeGreaterThan(how.indexOf('**Inputs first.**'));
+      expect(how.indexOf('**Direction first.**'), n).toBeLessThan(how.indexOf('\n1. '));
       expect(r, n).toMatch(/no such line and `media\/direction\/ledger\.json` records none/);
     }
-    expect(read('registry/skills/marketing-creative-design/SKILL.md')).toMatch(/only when both are missing/);
+    expect(read('registry/skills/marketing-creative-design/SKILL.md')).toMatch(/`Direction` or the recorded pick \(neither: run `creative-direction`\)/);
   });
   it('the lead orders an expected asset, passes the card on whole, and does not accept a weakness it can name (seen live, 2026-12-15)', () => {
     expect(native()).toMatch(/\*\*An asset on this line is ordered, not suggested\*\*[^\n]*In relay mode order it from its owner first/);
