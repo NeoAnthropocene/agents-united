@@ -25,6 +25,15 @@ Two more models make images on the same stable-diffusion.cpp build. Each is a se
 - On stable-diffusion.cpp both cover `image` only. Qwen-Image 2.1 edits there would need the vision projector file, and MOSS Image edits there need LoRAs from a publisher outside the allowed sources, so neither stable-diffusion.cpp entry is offered for `image-edit`. The Qwen-Image 2.1 turbo LoRAs are left out for the same reason. Editing with either model is offered only through its ComfyUI entry (`image.a.moss-image.comfy` or `image.a.qwen-image-21.comfy`), which covers `image` and `image-edit` from the files pinned there; see the generated page [stacks/image.md](stacks/image.md).
 - The pinned build documents both (nothing was run here): [docs/models/moss_image.md](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/moss_image.md), [docs/models/qwen_image_2.1.md](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/docs/models/qwen_image_2.1.md), and the server recipes [moss-image-sft.json](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/moss-image-sft.json) and [qwen-image-21.json](https://github.com/leejet/stable-diffusion.cpp/blob/0d71f963af9c94941f4a67e8ea145935651dd756/examples/server/recipes/qwen-image-21.json), at commit `0d71f963af9c94941f4a67e8ea145935651dd756` (`master-1117-0d71f96`).
 
+## Guided pictures (`image-control`)
+
+One entry covers the need `image-control`, a picture laid out from a reference photo's depth and, when the user paints them, flat colour regions: MOSS-Image Color & Depth Control in ComfyUI (`image.a.moss-image-control.comfy`), on ComfyUI 0.48.0 or newer with the pinned Comfy-Org template. stable-diffusion.cpp and mflux have no entry for this need.
+
+- **Personal use only.** The model is under the Apache License 2.0, but the MoGe 3 depth weights it loads are CC BY-NC-SA 4.0, non-commercial, so the triage offers it for personal projects only (`fileLicences` in the stack): for a company project, option A has no entry for this need.
+- **Depth only, as shipped.** The pinned template wires the depth branch; its colour-map input stays unconnected until the user paints regions with `Painter` and connects them. The generated page [stacks/image.md](stacks/image.md) has the steps.
+- **One pilot.** The depth branch ran on one machine with a 16 GB NVIDIA card on Windows and ComfyUI 0.48.2. Colour-map control, region prompts and every other machine class are untested.
+- Prompts follow the `moss-image` card of the `generative-media-prompting` Skill.
+
 ## The fit rule
 
 - **Memory needed** = the sum of the package's files (in GiB) × 1.25 + 1 GiB, at up to 1024 × 1024.

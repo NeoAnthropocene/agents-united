@@ -298,4 +298,4 @@ A found ComfyUI is used first (with an update step when below a version floor or
 - On a processor the Q4 rung is tried first: image models are memory-bound and Q8 doubles the memory for little visible gain.
 - Z-Image Turbo and FLUX.2 klein 4B use different text encoders and VAEs, so a job that needs both downloads both sets.
 - MOSS Image and Qwen-Image 2.1 (added 2026-12-04, revisions read that day through the Hub API, every repository ungated, no pickle file) are second ways to make images, never the default pick: each is an alternative the user chooses after picking option A. Qwen-Image 2.1 carries a non-commercial licence; it is shown for company work too, with that heads-up, and the user decides. Both are untested, so neither takes the recommendation mark.
-- Every route is unverified on every machine class: no pilots yet.
+- Six ComfyUI entries record a pilot, each on one machine with a 16 GB NVIDIA card on Windows: Z-Image Turbo, MOSS Image, MOSS-Image Color & Depth Control, Qwen-Image 2.1, Ideogram 4.6 and FLUX 3 klein. Every other route, and every other machine class, is unverified.
