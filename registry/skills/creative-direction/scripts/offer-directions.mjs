@@ -19,7 +19,8 @@ const USAGE = `Usage (absolute project folder):
   show  --card <id>
   offer --project <folder> --piece <name> --suits <id,id,...> [--again "<why none of the three fits>"] [--seed <number>]
   pick  --project <folder> --piece <name> --card <id> | --look "<the style in the user's words>" --meaning "<one sentence: what it means for this subject>"
-"pick" records a choice that the user made. Without a choice, run nothing.`;
+  none  --project <folder> --piece <name>
+"pick" records a choice that the user made, "none" that the user wanted no style. When nobody was asked, run neither.`;
 
 class Refusal extends Error {}
 const refuse = (message) => { throw new Refusal(message); };
@@ -29,6 +30,7 @@ const OPTIONS = {
   show: ['card'],
   offer: ['project', 'piece', 'suits', 'again', 'seed'],
   pick: ['project', 'piece', 'card', 'look', 'meaning'],
+  none: ['project', 'piece'],
 };
 
 function parse(argv) {
@@ -91,7 +93,8 @@ function isEntry(entry, cards) {
   const known = (id) => cards.some((card) => card.id === id);
   if (!entry.offers.every((item) => Array.isArray(item?.cards) && item.cards.length === HAND && item.cards.every(known))) return false;
   if (entry.pick === undefined) return true;
-  const { card, look, meaning } = entry.pick ?? {};
+  const { card, look, meaning, none } = entry.pick ?? {};
+  if (none !== undefined) return none === true && card === undefined && look === undefined;
   return isText(meaning) && (look === undefined ? known(card) : isText(look) && card === undefined);
 }
 
@@ -117,7 +120,8 @@ function withLock(project, work) {
     try { fs.closeSync(fs.openSync(lock, 'wx')); break; } catch (error) {
       if (!['EEXIST', 'EPERM'].includes(error.code)) throw error;
       const age = Date.now() - (fs.lstatSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
-      if (age > LOCK_STALE_MS) { fs.rmSync(lock, { force: true }); continue; }
+      // Never removed here: two commands that both clean up could each delete the other's new lock.
+      if (age > LOCK_STALE_MS) refuse(`A command that was stopped left ${lock}. When no other command runs, delete that file and run this one again.`);
       if (Date.now() > end) refuse('Another command is writing the ledger. Run this one again in a moment.');
       pause(50);
     }
@@ -126,8 +130,10 @@ function withLock(project, work) {
 }
 
 function writeLedger(file, ledger) {
+  const content = `${JSON.stringify(ledger, null, 2)}\n`;
+  if (Buffer.byteLength(content) > MAX_LEDGER) refuse('The ledger would grow over 1 MB. Nothing was changed.');
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(ledger, null, 2)}\n`, { flag: 'wx' });
+  fs.writeFileSync(temporary, content, { flag: 'wx' });
   try { fs.renameSync(temporary, file); } catch (error) { fs.rmSync(temporary, { force: true }); throw error; }
 }
 
@@ -163,8 +169,9 @@ function draw(cards, hand, roll) {
   return drawn;
 }
 
-const describePick = (cards, pick) =>
-  `Direction: "${pick.look ?? findCard(cards, pick.card).name}", chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
+const describePick = (cards, pick) => pick.none
+  ? 'The user wanted no style for this piece. Do not ask again and leave the Direction line out.'
+  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}", chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
 
 function offer(options) {
   const cards = loadCards();
@@ -175,7 +182,7 @@ function offer(options) {
   const reason = options.again === undefined ? undefined : text(options, 'again');
   const print = (hand, heading) => `${heading}\n\n${hand.map((id) => describeCard(findCard(cards, id))).join('\n\n')}\n\nAll styles with pictures: ${GALLERY}`;
   return onPiece(options, cards, ({ entry, ledger, save }) => {
-    if (entry.pick) return `The user has chosen already. For the brief:\n\n${describePick(cards, entry.pick)}`;
+    if (entry.pick) return `The user has answered already. ${describePick(cards, entry.pick)}`;
     if (entry.offers.length > 0 && !reason) return print(entry.offers.at(-1).cards, 'These three were offered before:');
     if (entry.offers.length > 1) refuse('This piece had two offers. Show the user the whole gallery instead.');
     const seen = new Set(entry.offers.flatMap((item) => item.cards));
@@ -197,13 +204,22 @@ function pick(options) {
   return onPiece(options, cards, ({ entry, save }) => {
     entry.pick = chosen;
     save();
-    return `Recorded. For the brief:\n\n${describePick(cards, chosen)}`;
+    return `Recorded. ${describePick(cards, chosen)}`;
+  });
+}
+
+function none(options) {
+  return onPiece(options, loadCards(), ({ entry, save }) => {
+    entry.pick = { none: true };
+    save();
+    return `Recorded. ${describePick([], entry.pick)}`;
   });
 }
 
 const COMMANDS = {
   offer,
   pick,
+  none,
   show: (options) => describeCard(findCard(loadCards(), options.card)),
   list: () => loadCards().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n'),
 };

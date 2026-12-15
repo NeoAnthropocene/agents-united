@@ -9,18 +9,17 @@ Every picture shows the same watering can, the same two words and the same colou
 | <a href="#specimen-sheet"><img src="gallery/specimen-sheet.webp" width="240" alt="Watering can poster in the style Specimen sheet"></a><br>**Specimen sheet** | <a href="#pattern-with-a-gap"><img src="gallery/pattern-with-a-gap.webp" width="240" alt="Watering can poster in the style Pattern with a gap"></a><br>**Pattern with a gap** | <a href="#the-pile"><img src="gallery/the-pile.webp" width="240" alt="Watering can poster in the style The pile"></a><br>**The pile** |
 | <a href="#letters-made-of-it"><img src="gallery/letters-made-of-it.webp" width="240" alt="Watering can poster in the style Letters made of it"></a><br>**Letters made of it** | <a href="#wall-of-type"><img src="gallery/wall-of-type.webp" width="240" alt="Watering can poster in the style Wall of type"></a><br>**Wall of type** | <a href="#the-long-line"><img src="gallery/the-long-line.webp" width="240" alt="Watering can poster in the style The long line"></a><br>**The long line** |
 | <a href="#two-inks"><img src="gallery/two-inks.webp" width="240" alt="Watering can poster in the style Two inks"></a><br>**Two inks** | <a href="#carved-block"><img src="gallery/carved-block.webp" width="240" alt="Watering can poster in the style Carved block"></a><br>**Carved block** | <a href="#paper-layers"><img src="gallery/paper-layers.webp" width="240" alt="Watering can poster in the style Paper layers"></a><br>**Paper layers** |
-| <a href="#copier-collage"><img src="gallery/copier-collage.webp" width="240" alt="Watering can poster in the style Copier collage"></a><br>**Copier collage** | <a href="#rubber-stamp"><img src="gallery/rubber-stamp.webp" width="240" alt="Watering can poster in the style Stamped and filed"></a><br>**Stamped and filed** | <a href="#taken-apart"><img src="gallery/taken-apart.webp" width="240" alt="Watering can poster in the style Taken apart"></a><br>**Taken apart** |
+| <a href="#copier-collage"><img src="gallery/copier-collage.webp" width="240" alt="Watering can poster in the style Copier collage"></a><br>**Copier collage** | <a href="#stamped-and-filed"><img src="gallery/rubber-stamp.webp" width="240" alt="Watering can poster in the style Stamped and filed"></a><br>**Stamped and filed** | <a href="#taken-apart"><img src="gallery/taken-apart.webp" width="240" alt="Watering can poster in the style Taken apart"></a><br>**Taken apart** |
 | <a href="#a-map-of-it"><img src="gallery/a-map-of-it.webp" width="240" alt="Watering can poster in the style A map of it"></a><br>**A map of it** | <a href="#wordless-manual"><img src="gallery/wordless-manual.webp" width="240" alt="Watering can poster in the style Wordless manual"></a><br>**Wordless manual** | <a href="#cross-section"><img src="gallery/cross-section.webp" width="240" alt="Watering can poster in the style Cross-section"></a><br>**Cross-section** |
-| <a href="#just-before"><img src="gallery/just-before.webp" width="240" alt="Watering can poster in the style Just before it happens"></a><br>**Just before it happens** | <a href="#only-the-trace"><img src="gallery/only-the-trace.webp" width="240" alt="Watering can poster in the style Only the trace"></a><br>**Only the trace** | <a href="#four-beats"><img src="gallery/four-beats.webp" width="240" alt="Watering can poster in the style Four beats"></a><br>**Four beats** |
-| <a href="#find-it"><img src="gallery/find-it.webp" width="240" alt="Watering can poster in the style Find it in the crowd"></a><br>**Find it in the crowd** | <a href="#off-grid-module"><img src="gallery/off-grid-module.webp" width="240" alt="Watering can poster in the style Hard grid, wrong module"></a><br>**Hard grid, wrong module** | <a href="#one-angle"><img src="gallery/one-angle.webp" width="240" alt="Watering can poster in the style Everything on one angle"></a><br>**Everything on one angle** |
+| <a href="#just-before-it-happens"><img src="gallery/just-before.webp" width="240" alt="Watering can poster in the style Just before it happens"></a><br>**Just before it happens** | <a href="#only-the-trace"><img src="gallery/only-the-trace.webp" width="240" alt="Watering can poster in the style Only the trace"></a><br>**Only the trace** | <a href="#four-beats"><img src="gallery/four-beats.webp" width="240" alt="Watering can poster in the style Four beats"></a><br>**Four beats** |
+| <a href="#find-it-in-the-crowd"><img src="gallery/find-it.webp" width="240" alt="Watering can poster in the style Find it in the crowd"></a><br>**Find it in the crowd** | <a href="#hard-grid-wrong-module"><img src="gallery/off-grid-module.webp" width="240" alt="Watering can poster in the style Hard grid, wrong module"></a><br>**Hard grid, wrong module** | <a href="#everything-on-one-angle"><img src="gallery/one-angle.webp" width="240" alt="Watering can poster in the style Everything on one angle"></a><br>**Everything on one angle** |
 | <a href="#unequal-halves"><img src="gallery/unequal-halves.webp" width="240" alt="Watering can poster in the style Unequal halves"></a><br>**Unequal halves** | <a href="#pushed-to-the-edges"><img src="gallery/pushed-to-the-edges.webp" width="240" alt="Watering can poster in the style Pushed to the edges"></a><br>**Pushed to the edges** | <a href="#through-the-hole"><img src="gallery/through-the-hole.webp" width="240" alt="Watering can poster in the style Through the hole"></a><br>**Through the hole** |
-| <a href="#one-low-light"><img src="gallery/one-low-light.webp" width="240" alt="Watering can poster in the style One low light"></a><br>**One low light** | <a href="#so-close"><img src="gallery/so-close.webp" width="240" alt="Watering can poster in the style So close it is a place"></a><br>**So close it is a place** | <a href="#dark-shape-bright-air"><img src="gallery/dark-shape-bright-air.webp" width="240" alt="Watering can poster in the style Dark shape, bright air"></a><br>**Dark shape, bright air** |
+| <a href="#one-low-light"><img src="gallery/one-low-light.webp" width="240" alt="Watering can poster in the style One low light"></a><br>**One low light** | <a href="#so-close-it-is-a-place"><img src="gallery/so-close.webp" width="240" alt="Watering can poster in the style So close it is a place"></a><br>**So close it is a place** | <a href="#dark-shape-bright-air"><img src="gallery/dark-shape-bright-air.webp" width="240" alt="Watering can poster in the style Dark shape, bright air"></a><br>**Dark shape, bright air** |
 
 Not sure? Ask for three styles that suit your piece. You can also take no style at all.
 
 ## Scale
 
-<a id="too-big-for-the-page"></a>
 ### Too big for the page
 
 <img src="gallery/too-big-for-the-page.webp" width="320" alt="Watering can poster in the style Too big for the page">
@@ -33,7 +32,6 @@ The subject is larger than the format and does not fit in it. The viewer complet
 - **It goes wrong as:** Shrinking it until it fits. Then it is a product shot again.
 - **Name for the script:** `too-big-for-the-page`
 
-<a id="one-small-thing"></a>
 ### One small thing
 
 <img src="gallery/one-small-thing.webp" width="320" alt="Watering can poster in the style One small thing">
@@ -46,7 +44,6 @@ The subject is tiny and the emptiness around it does the talking.
 - **It goes wrong as:** Filling the empty part with a badge, a line or a second message.
 - **Name for the script:** `one-small-thing`
 
-<a id="seen-from-below"></a>
 ### Seen from below
 
 <img src="gallery/seen-from-below.webp" width="320" alt="Watering can poster in the style Seen from below">
@@ -61,7 +58,6 @@ The viewer lies on the ground and the subject towers like a building.
 
 ## Repetition
 
-<a id="specimen-sheet"></a>
 ### Specimen sheet
 
 <img src="gallery/specimen-sheet.webp" width="320" alt="Watering can poster in the style Specimen sheet">
@@ -74,7 +70,6 @@ Many variants of one thing laid out like a collection. Comparing them is the ple
 - **It goes wrong as:** Identical copies. Without differences it is wrapping paper.
 - **Name for the script:** `specimen-sheet`
 
-<a id="pattern-with-a-gap"></a>
 ### Pattern with a gap
 
 <img src="gallery/pattern-with-a-gap.webp" width="320" alt="Watering can poster in the style Pattern with a gap">
@@ -87,7 +82,6 @@ The subject becomes an all-over pattern, and the message lives where the pattern
 - **It goes wrong as:** A quiet pattern behind a centred text box.
 - **Name for the script:** `pattern-with-a-gap`
 
-<a id="the-pile"></a>
 ### The pile
 
 <img src="gallery/the-pile.webp" width="320" alt="Watering can poster in the style The pile">
@@ -102,7 +96,6 @@ A heap, a stack or a tower of the thing. Weight and excess say what one item can
 
 ## Type
 
-<a id="letters-made-of-it"></a>
 ### Letters made of it
 
 <img src="gallery/letters-made-of-it.webp" width="320" alt="Watering can poster in the style Letters made of it">
@@ -115,7 +108,6 @@ The headline is built from the material of the subject. There is no separate pic
 - **It goes wrong as:** A normal font with a texture on it, next to a picture of the subject.
 - **Name for the script:** `letters-made-of-it`
 
-<a id="wall-of-type"></a>
 ### Wall of type
 
 <img src="gallery/wall-of-type.webp" width="320" alt="Watering can poster in the style Wall of type">
@@ -128,7 +120,6 @@ The headline is the architecture and the subject has to find room in it.
 - **It goes wrong as:** A large headline that keeps polite margins.
 - **Name for the script:** `wall-of-type`
 
-<a id="the-long-line"></a>
 ### The long line
 
 <img src="gallery/the-long-line.webp" width="320" alt="Watering can poster in the style The long line">
@@ -143,7 +134,6 @@ The sentence runs on one path through the picture, and reading it is walking it.
 
 ## Print and paper
 
-<a id="two-inks"></a>
 ### Two inks
 
 <img src="gallery/two-inks.webp" width="320" alt="Watering can poster in the style Two inks">
@@ -156,7 +146,6 @@ It looks printed with only two spot inks, so every form must be solved with them
 - **It goes wrong as:** A full-colour picture with grain added.
 - **Name for the script:** `two-inks`
 
-<a id="carved-block"></a>
 ### Carved block
 
 <img src="gallery/carved-block.webp" width="320" alt="Watering can poster in the style Carved block">
@@ -169,7 +158,6 @@ Everything is cut out of one dark block, and the white lines are the marks of th
 - **It goes wrong as:** A thin outline drawing in black.
 - **Name for the script:** `carved-block`
 
-<a id="paper-layers"></a>
 ### Paper layers
 
 <img src="gallery/paper-layers.webp" width="320" alt="Watering can poster in the style Paper layers">
@@ -182,7 +170,6 @@ A small stage of cut paper with real depth between the sheets.
 - **It goes wrong as:** Flat shapes with a drop shadow on all of them alike.
 - **Name for the script:** `paper-layers`
 
-<a id="copier-collage"></a>
 ### Copier collage
 
 <img src="gallery/copier-collage.webp" width="320" alt="Watering can poster in the style Copier collage">
@@ -195,7 +182,6 @@ Torn, enlarged, copied again. The rough making is the energy.
 - **It goes wrong as:** Neat tiles with a torn-paper border.
 - **Name for the script:** `copier-collage`
 
-<a id="rubber-stamp"></a>
 ### Stamped and filed
 
 <img src="gallery/rubber-stamp.webp" width="320" alt="Watering can poster in the style Stamped and filed">
@@ -210,7 +196,6 @@ The picture is a mark on a document: a seal, a ticket, a parcel label.
 
 ## Information
 
-<a id="taken-apart"></a>
 ### Taken apart
 
 <img src="gallery/taken-apart.webp" width="320" alt="Watering can poster in the style Taken apart">
@@ -223,7 +208,6 @@ The subject is opened along one axis, so that its inside becomes the story.
 - **It goes wrong as:** Invented technical claims, or parts that could not fit together.
 - **Name for the script:** `taken-apart`
 
-<a id="a-map-of-it"></a>
 ### A map of it
 
 <img src="gallery/a-map-of-it.webp" width="320" alt="Watering can poster in the style A map of it">
@@ -236,7 +220,6 @@ The subject is a country: contour lines, paths, names of places.
 - **It goes wrong as:** A map texture behind a product.
 - **Name for the script:** `a-map-of-it`
 
-<a id="wordless-manual"></a>
 ### Wordless manual
 
 <img src="gallery/wordless-manual.webp" width="320" alt="Watering can poster in the style Wordless manual">
@@ -249,7 +232,6 @@ It explains something with the dry calm of an instruction leaflet. The humour is
 - **It goes wrong as:** Rows of icons with text under each.
 - **Name for the script:** `wordless-manual`
 
-<a id="cross-section"></a>
 ### Cross-section
 
 <img src="gallery/cross-section.webp" width="320" alt="Watering can poster in the style Cross-section">
@@ -264,7 +246,6 @@ A clean cut shows what is under the surface, and the layers tell the time or the
 
 ## Story
 
-<a id="just-before"></a>
 ### Just before it happens
 
 <img src="gallery/just-before.webp" width="320" alt="Watering can poster in the style Just before it happens">
@@ -277,7 +258,6 @@ The picture stops one moment before or after the event, and the viewer plays the
 - **It goes wrong as:** An object at rest with speed lines.
 - **Name for the script:** `just-before`
 
-<a id="only-the-trace"></a>
 ### Only the trace
 
 <img src="gallery/only-the-trace.webp" width="320" alt="Watering can poster in the style Only the trace">
@@ -290,7 +270,6 @@ The subject is not there. We see its imprint, its shadow, the hole it left.
 - **It goes wrong as:** Showing the subject as well, just to be safe.
 - **Name for the script:** `only-the-trace`
 
-<a id="four-beats"></a>
 ### Four beats
 
 <img src="gallery/four-beats.webp" width="320" alt="Watering can poster in the style Four beats">
@@ -303,7 +282,6 @@ A short strip: set-up, wait, turn, silence.
 - **It goes wrong as:** Four different views of the product.
 - **Name for the script:** `four-beats`
 
-<a id="find-it"></a>
 ### Find it in the crowd
 
 <img src="gallery/find-it.webp" width="320" alt="Watering can poster in the style Find it in the crowd">
@@ -318,7 +296,6 @@ A busy scene with one thing to discover, and the search is the reward.
 
 ## Order
 
-<a id="off-grid-module"></a>
 ### Hard grid, wrong module
 
 <img src="gallery/off-grid-module.webp" width="320" alt="Watering can poster in the style Hard grid, wrong module">
@@ -331,7 +308,6 @@ A strict modular grid in which one module breaks the order.
 - **It goes wrong as:** A neat centred stack with thin lines.
 - **Name for the script:** `off-grid-module`
 
-<a id="one-angle"></a>
 ### Everything on one angle
 
 <img src="gallery/one-angle.webp" width="320" alt="Watering can poster in the style Everything on one angle">
@@ -344,7 +320,6 @@ One diagonal rules the picture: objects, light, words and edges obey it.
 - **It goes wrong as:** One tilted object in a level layout.
 - **Name for the script:** `one-angle`
 
-<a id="unequal-halves"></a>
 ### Unequal halves
 
 <img src="gallery/unequal-halves.webp" width="320" alt="Watering can poster in the style Unequal halves">
@@ -357,7 +332,6 @@ Two worlds meet at one hard border, and the border is the message.
 - **It goes wrong as:** Half picture, half text box.
 - **Name for the script:** `unequal-halves`
 
-<a id="pushed-to-the-edges"></a>
 ### Pushed to the edges
 
 <img src="gallery/pushed-to-the-edges.webp" width="320" alt="Watering can poster in the style Pushed to the edges">
@@ -370,7 +344,6 @@ All elements press against the rim, and the middle stays bare and tense.
 - **It goes wrong as:** Putting the headline in the empty middle.
 - **Name for the script:** `pushed-to-the-edges`
 
-<a id="through-the-hole"></a>
 ### Through the hole
 
 <img src="gallery/through-the-hole.webp" width="320" alt="Watering can poster in the style Through the hole">
@@ -385,7 +358,6 @@ We look through something at something: a gap, a buttonhole, a keyhole, a window
 
 ## Light
 
-<a id="one-low-light"></a>
 ### One low light
 
 <img src="gallery/one-low-light.webp" width="320" alt="Watering can poster in the style One low light">
@@ -398,7 +370,6 @@ Nearly dark. One light grazes the surface, and texture tells what the thing is.
 - **It goes wrong as:** A dark gradient with the object lit in full.
 - **Name for the script:** `one-low-light`
 
-<a id="so-close"></a>
 ### So close it is a place
 
 <img src="gallery/so-close.webp" width="320" alt="Watering can poster in the style So close it is a place">
@@ -411,7 +382,6 @@ Magnified until the surface is a landscape and the subject is a second thought.
 - **It goes wrong as:** A texture as background with the product on top.
 - **Name for the script:** `so-close`
 
-<a id="dark-shape-bright-air"></a>
 ### Dark shape, bright air
 
 <img src="gallery/dark-shape-bright-air.webp" width="320" alt="Watering can poster in the style Dark shape, bright air">

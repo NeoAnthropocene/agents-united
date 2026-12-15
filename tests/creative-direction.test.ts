@@ -55,6 +55,11 @@ describe('the style index and its gallery', () => {
     expect(check.status, check.stderr).toBe(0);
     const page = read(`${SKILL}/references/gallery.md`);
     for (const c of cards()) expect(page.split(`src="gallery/${c.id}.webp"`), c.id).toHaveLength(3);
+    const headings = [...page.matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
+    expect(new Set(headings).size).toBe(headings.length);
+    const links = [...page.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toHaveLength(30);
+    for (const link of links) expect(headings).toContain(link);
   });
 });
 
@@ -108,6 +113,38 @@ describe('the script that offers styles', () => {
     expect(offer('poster').stdout).toContain(line);
     expect(at('pick', 'poster', '--look', 'like our winter poster', ...meaning).stdout).toContain('"like our winter poster", chosen by the user');
     expect(ledger()[0].pick).toEqual({ look: 'like our winter poster', meaning: meaning[1] });
+  });
+  it('remembers that the user wanted no style', () => {
+    offer('poster', '--seed', '1');
+    expect(at('none', 'poster').status).toBe(0);
+    expect(ledger()[0].pick).toEqual({ none: true });
+    const again = offer('poster').stdout;
+    expect(again).toContain('wanted no style');
+    expect(again).not.toContain('Direction:');
+    expect(at('pick', 'poster', '--card', 'two-inks', ...meaning).stdout).toContain('Direction: "Two inks"');
+  });
+  it('never removes the lock of another command, and names one that was left behind', () => {
+    offer('poster');
+    const lock = path.join(project, 'media/direction/ledger.lock');
+    fs.writeFileSync(lock, '');
+    const old = new Date(Date.now() - 5 * 60_000);
+    fs.utimesSync(lock, old, old);
+    const r = offer('next');
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('ledger.lock');
+    expect(fs.existsSync(lock)).toBe(true);
+    expect(ledger()).toHaveLength(1);
+  });
+  it('does not write a ledger that it would refuse to read', () => {
+    const file = path.join(project, 'media/direction/ledger.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const pieces = Array.from({ length: 9000 }, (_, i) => ({ piece: `p${i}`, offers: [], pick: { look: 'x', meaning: 'y'.repeat(25) } }));
+    const full = JSON.stringify({ schema: 'creative-direction-ledger/1', pieces });
+    expect(full.length).toBeLessThan(1024 * 1024);
+    expect(JSON.stringify({ pieces }, null, 2).length).toBeGreaterThan(1024 * 1024);
+    fs.writeFileSync(file, full);
+    expect(offer('new').status).toBe(2);
+    expect(fs.readFileSync(file, 'utf8')).toBe(full);
   });
   it('shows and lists without writing anything', () => {
     const [c] = cards();
@@ -172,9 +209,10 @@ describe('the choice reaches the creatives through the brief', () => {
   it('both leads never choose for the user, work as before without a choice, and keep approved content', () => {
     for (const t of [native(), canonical()]) {
       expect(t).toContain('Never choose a style for the user.');
-      expect(t).toMatch(/said to ask nothing, cannot be asked or wants no style, leave the line out and brief as usual/);
+      expect(t).toMatch(/Only when there is no choice [^\n]{0,120}leave the line out and brief as usual/);
+      expect(t).toMatch(/A style that the user named needs no question: record it[^\n]{0,90}also when the user said to ask nothing/);
       expect(t).toMatch(/never changes the approved words, colours, fonts, picture idea or rights; when the choice and the brief disagree, ask which one wins/);
-      expect(t).toMatch(/is a reason to send the piece back once, not a line for the report/);
+      expect(t).toMatch(/send the piece back once before you report; report what is still weak after that/);
     }
   });
   it('the lead orders an expected asset instead of suggesting it (seen live, 2026-12-15)', () => {

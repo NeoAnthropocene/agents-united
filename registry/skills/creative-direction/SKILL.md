@@ -21,13 +21,13 @@ Inputs: the brief (subject, message, audience, placement) and the approved words
 Output: the user's choice in `media/direction/ledger.json`, and one `Direction:` line for the brief of everyone who works on the piece. Without a choice there is no line, and the work goes on as usual.
 
 ## Step-by-Step Runbook
-1. **Check that there is something to ask.** The user named a style or a reference: go to step 5 and record it. The user cannot be asked, or said to ask nothing: stop here and brief as usual.
+1. **Check that there is something to ask.** The user named a style or a reference: go to step 5 and record it, also when no questions are allowed. Otherwise, when the user cannot be asked or said to ask nothing, stop here and brief as usual.
 2. **Mark what suits.** Run `list` and take six to ten styles whose `Suits` fits this brief and whose `Less fit for` does not. Leave out what the approved content rules out: a real-looking object does not go with cut paper, and a serious subject does not go with a joke.
 3. **Run `offer`** with these names. It takes three from different families and prints each with its picture and the path of the gallery.
 4. **Ask once.** Show the three pictures when the host can show a picture or send a file; otherwise give their paths. Give one plain sentence for each on what it would mean for this subject, say which one you recommend and why, and name two more answers: any other style from the gallery, and no style. When the user wants three others, run `offer` again with `--again`, once.
-5. **Record the choice** with `pick`: `--card` for a style of the gallery, also one that was not offered, or `--look` for the user's own words. `--meaning` is one sentence that says what the style means for this subject.
+5. **Record the choice** with `pick`: `--card` for a style of the gallery, also one that was not offered, or `--look` for the user's own words. `--meaning` is one sentence that says what the style means for this subject. When the user wanted no style, run `none`, so that nobody asks again.
 6. **Put the printed line into every brief** for this piece, so that the poster, its film and its 3D object share one style. Do not add the rest of the card: in our comparison the best poster had the name and one sentence only.
-7. **Look at the first proof.** Would the user recognise the chosen style beside its example picture? If not, send it back once and say what is missing.
+7. **Look at the first proof.** Would the user recognise the chosen style beside its example picture? If not, send it back once and say what is missing. What is still weak after that goes into your report.
 
 ## Code & Config Exemplars
 ```text
@@ -50,7 +50,7 @@ Anti-patterns, each with its reason:
 - **Sound and 3D scenes on their own** have no styles here. Sound for a film and a 3D object for a picture follow the style of that piece.
 - **The user changes the choice**: run `pick` again and tell everyone who works on the piece.
 - **No shell**: choose three from different families in `references/directions.json` and name them with their pictures; write the line yourself as in step 5, and say that nothing was recorded.
-- **The ledger is refused** (a link, damaged, another format): report the message and do not delete the file. A busy ledger only needs a second try.
+- **The ledger is refused** (a link, damaged, another format): report the message and do not delete the file. A busy ledger only needs a second try; a lock that a stopped command left is named in the message.
 
 ## Verification Checklist
 - [ ] The user made the choice, or there is no `Direction` line.

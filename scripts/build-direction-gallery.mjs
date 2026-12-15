@@ -17,14 +17,16 @@ const FAMILIES = {
 
 export function buildGallery(cards) {
   const picture = (card, width) => `<img src="gallery/${card.id}.webp" width="${width}" alt="Watering can poster in the style ${card.name}">`;
-  const cell = (card) => `<a href="#${card.id}">${picture(card, 240)}</a><br>**${card.name}**`;
+  // The address that GitHub gives a heading; its own cleaning would change an id that we set.
+  const slug = (card) => card.name.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+  const cell = (card) => `<a href="#${slug(card)}">${picture(card, 240)}</a><br>**${card.name}**`;
   const row = (cells) => `| ${[...cells, ...Array(COLUMNS - cells.length).fill('')].join(' | ')} |`;
   const families = Object.keys(FAMILIES);
   const sorted = families.flatMap((family) => cards.filter((card) => card.family === family));
   if (sorted.length !== cards.length) throw new Error('A card has a family without a heading.');
   const rows = [];
   for (let i = 0; i < sorted.length; i += COLUMNS) rows.push(row(sorted.slice(i, i + COLUMNS).map(cell)));
-  const entry = (card) => `<a id="${card.id}"></a>\n### ${card.name}\n\n${picture(card, 320)}\n\n${card.idea}\n\n- **Suits:** ${card.suits}.\n- **Less fit for:** ${card.not}.\n- **Built like this:** ${card.compose}\n- **It goes wrong as:** ${card.trap}\n- **Name for the script:** \`${card.id}\``;
+  const entry = (card) => `### ${card.name}\n\n${picture(card, 320)}\n\n${card.idea}\n\n- **Suits:** ${card.suits}.\n- **Less fit for:** ${card.not}.\n- **Built like this:** ${card.compose}\n- **It goes wrong as:** ${card.trap}\n- **Name for the script:** \`${card.id}\``;
   return `<!-- Written by scripts/build-direction-gallery.mjs. Change directions.json and run it again. -->
 # Style gallery: ${cards.length} directions for pictures and films
 
