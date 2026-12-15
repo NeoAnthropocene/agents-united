@@ -211,6 +211,8 @@ describe('the choice reaches the creatives through the brief', () => {
       expect(t).toContain('Never choose a style for the user.');
       // Seen live, 2026-12-15: a lead that was allowed to ask skipped the question "since you asked for low effort".
       expect(t).toMatch(/a low effort, an accepted plan[^\n]{0,60}is no reason to skip it; only the user's word not to ask is/);
+      // Seen live the same day: the lead asked, but with three styles of its own and no pictures.
+      expect(t).toMatch(/Never make up the styles: before you write the question[^\n]{0,160}the three names, their pictures and the gallery come from there/);
       expect(t).toMatch(/Only when there is no choice [^\n]{0,120}leave the line out and brief as usual/);
       expect(t).toMatch(/A style that the user named needs no question: record it[^\n]{0,90}also when the user said to ask nothing/);
       expect(t).toMatch(/never changes the approved words, colours, fonts, picture idea or rights; when the choice and the brief disagree, ask which one wins/);
