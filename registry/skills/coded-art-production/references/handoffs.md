@@ -1,6 +1,6 @@
 # Handing coded art to a film, a page or a 3D scene
 
-Send every hand-over through the lead, with the source, one approved PNG as the reference, the receipt, the credits, and the size and time that were approved.
+Send every hand-over through the lead, or straight to the peer that your brief names in team mode (the lead still gets it in your report), with the source, one approved PNG as the reference, the receipt, the credits, and the size and time that were approved.
 
 | To | Send | They do |
 | --- | --- | --- |

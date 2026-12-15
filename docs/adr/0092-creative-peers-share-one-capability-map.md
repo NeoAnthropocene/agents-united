@@ -25,4 +25,25 @@ The `digital-agency` Bundle has four creative roles: the creative designer (imag
 - A direct exchange in team mode coordinates; the formal delivery of an asset still goes to the lead in the owner's report, as the sound and motion roles already require. A role's own proof frames, contact sheets and scratch material are not a peer's asset type.
 - The 3D designer installed alone has no creative peers: it names a missing input under `Open items`, or asks the user in direct standalone use.
 - An independent review of the first draft by another model (Codex, GPT-6.2 Sol, read-only) found ten problems that this version fixes. One more is left for later: the creative designer's and the lead's older canonical sections still name host tools in the bodies other hosts read (`registry/agents/subagent-marketing-creative-designer.md`, `Parallel Work`; `registry/agents/orchestrator-digital-agency.md`, the delegation protocol).
-- The protocol is text only. Not run live with any creative role, in relay mode or in team mode.
+- The protocol is text only. The first live runs are recorded in the amendment below.
+
+## Amendment, 2026-12-15: a role must meet the map, not look for it
+
+Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestrator; both read-only) and two live runs on Claude Code 2.1.332 led to these changes. A third run then tested relay mode, and two interactive runs tested a coordinated Agent Team.
+
+1. **The lead's brief carries the map.** In the first run each role's file already said to read the map when a brief arrives, and none of the three creatives opened it. Their report was that the film could move the poster's cloth from the still. The lead's brief now has a "Peer assets" line. In the second run, with the same prompt, all three opened the map; the motion designer asked for a loopable cloth layer or a shader that matches the poster and for a mark with separate strokes, and the creative designer answered with named layers.
+2. **The map has a list "Easy to miss"**: what to ask for, whom, and what to send along. Its rows also name outside routes and licensed stock.
+3. **One set of request fields for both modes**, and the owner replies to the asker with the hand-over record.
+4. **An asset that an accepted piece needs is inside the plan**, also when nobody listed it. In the first run the lead declined such a request as a wider scope.
+5. **An idea outside the plan** is marked as such, and the lead puts it to the user instead of dropping it.
+6. **The lead keeps an asker alive** while a peer's answer is open, and continues an owner that already works instead of launching a second one. These two rules, and the test in item 4, are generated for every native lead (`src/core/native-requests.ts`).
+7. **The lead copies the "Peer assets" line word for word.** In the first Agent Team run it left the line out of two briefs and added "if you can load it" to the third, and none of the three opened the map. With the exact-copy rule all three briefs carried the line and all three opened the map.
+
+**Relay mode, seen live once** (third run, Agent Teams off). The lead started only the motion designer. It opened the map and filed two `delegate` entries: a moving cloth that matches the poster, and the brand mark as an SVG with separate groups. The lead started the creative designer for them, took the hand-over back to the same motion designer, and the storyboard was updated from it. The job's text allowed other creatives to work when needed.
+
+**Team mode, seen live** (interactive session; the host forms a team only there, so the first two runs were ordinary subagents that messaged each other by name all the same). The session records show three `in_process_teammate` members of one team.
+
+- First team run: direct questions and answers, but no file. The test was started without Node.js on the `PATH`, so the roles' guard hook could not start, and it blocks when it fails.
+- Second team run, with Node.js: three files written. The motion designer asked for a loopable cloth, a mark in separate strokes, a scratch narration and a timed transcript; the creative designer answered with named layers and four stroke paths. Two different frames for the finished mark (72 and 54) were settled between the peers, and the creative designer corrected its own earlier answer.
+
+Limits: each form of the text was run once, and the runs wrote text only, so no asset file changed hands. The 3D designer took part in none of them.

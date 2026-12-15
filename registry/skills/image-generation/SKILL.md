@@ -13,7 +13,7 @@ disable-slash-command: true
 Rules and recipes for a generated image.
 
 ## Overview & Purpose
-For whoever calls or briefs `mcp__image-gen__generate_image`. The nine rules are prose, not enforcement; your role restates them. `image-creation` decides whether to generate; the lead owns setup (`mcp-setup`). A local image, offered only when `creative-tech-triage` is installed, keeps the same nine rules; the lead runs it with its runtime card (figures unverified).
+For whoever calls or briefs `mcp__image-gen__generate_image`. The nine rules are prose, not enforcement; your role restates them. `image-creation` decides whether to generate; the lead owns setup (`mcp-setup`). A local image, offered only when `creative-tech-triage` is installed, keeps the same nine rules; the image's maker runs it by its runtime card.
 
 ## Execution Triggers
 Load it to plan a generation and before every call; skip it when `ToolSearch` lists no tool and no local image is offered, and for vectors.
