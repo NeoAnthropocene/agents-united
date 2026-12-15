@@ -25,4 +25,17 @@ The `digital-agency` Bundle has four creative roles: the creative designer (imag
 - A direct exchange in team mode coordinates; the formal delivery of an asset still goes to the lead in the owner's report, as the sound and motion roles already require. A role's own proof frames, contact sheets and scratch material are not a peer's asset type.
 - The 3D designer installed alone has no creative peers: it names a missing input under `Open items`, or asks the user in direct standalone use.
 - An independent review of the first draft by another model (Codex, GPT-6.2 Sol, read-only) found ten problems that this version fixes. One more is left for later: the creative designer's and the lead's older canonical sections still name host tools in the bodies other hosts read (`registry/agents/subagent-marketing-creative-designer.md`, `Parallel Work`; `registry/agents/orchestrator-digital-agency.md`, the delegation protocol).
-- The protocol is text only. Not run live with any creative role, in relay mode or in team mode.
+- The protocol is text only. The first live runs are recorded in the amendment below.
+
+## Amendment, 2026-12-15: a role must meet the map, not look for it
+
+Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestrator; both read-only) and two live runs on Claude Code 2.1.332 led to these changes.
+
+1. **The lead's brief carries the map.** In the first run each role's file already said to read the map when a brief arrives, and none of the three creatives opened it. Their report was that the film could move the poster's cloth from the still. The lead's brief now has a "Peer assets" line. In the second run, with the same prompt, all three opened the map; the motion designer asked for a loopable cloth layer or a shader that matches the poster and for a mark with separate strokes, and the creative designer answered with named layers.
+2. **The map has a list "Easy to miss"**: what to ask for, whom, and what to send along. Its rows also name outside routes and licensed stock.
+3. **One set of request fields for both modes**, and the owner replies to the asker with the hand-over record.
+4. **An asset that an accepted piece needs is inside the plan**, also when nobody listed it. In the first run the lead declined such a request as a wider scope.
+5. **An idea outside the plan** is marked as such, and the lead puts it to the user instead of dropping it.
+6. **The lead keeps an asker alive** while a peer's answer is open, and continues an owner that already works instead of launching a second one. These two rules, and the test in item 4, are generated for every native lead (`src/core/native-requests.ts`).
+
+Not seen live: relay mode through the lead, and a coordinated Agent Team. Both runs were headless; the host launched the three as ordinary subagents, and they messaged each other by name with `SendMessage` all the same. The runs wrote text only, so no asset file changed hands.
