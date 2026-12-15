@@ -79,22 +79,13 @@ Qwen-Image 2.1, base and Turbo, is under the Qwen Research License: no commercia
 
 Both versions use the same workflow and the same nodes. Version 1.1 has retrained weights: the maker raised the transformer blocks from 17 to 22 and cut the decoder hidden size from 8 to 4. The maker reports finer geometric detail and clearer surface patterns on some character designs. In the pilot the two versions looked alike at full size (the lead's clay-render look; the maintainer has not judged them).
 
-The new layer sizes need new ComfyUI code: [ComfyUI pull request 18397](https://github.com/Comfy-Org/ComfyUI/pull/18397), merged on 2026-12-12. **No ComfyUI release has it yet.** The newest release is 0.48.2, and the 0.48.x patch releases are cut from 0.48.0, so 0.49.0 is the first release expected to have it. On 0.48.2 the version 1.1 files stop in `UNETLoader` with a decoder size mismatch (checkpoint 4, model 8); the pilot saw this.
+The new layer sizes need new ComfyUI code: [ComfyUI pull request 18397](https://github.com/Comfy-Org/ComfyUI/pull/18397), merged on 2026-12-12 and first released in **ComfyUI 0.49.0** (2026-12-15). On 0.48.2 the version 1.1 files stop in `UNETLoader` with a decoder size mismatch (checkpoint 4, model 8); the pilot saw this.
 
-So the stack lists version 1.1 first, with `minComfyui: ">=0.49.0"`, `minComfyuiUnreleased: true` and `minComfyuiPatch` (pull request 18397 and its merge commit):
-- while the ComfyUI found is older than 0.49.0, or no ComfyUI is found, the fit passes version 1.1 over and picks version 1.0, which works on 0.48.2, unless `--comfyui-patch 18397` says the ComfyUI found is a development build that includes the pull request (next section);
+So the stack lists version 1.1 first, with `minComfyui: ">=0.49.0"`:
 - once the ComfyUI found is 0.49.0 or newer, version 1.1 is picked;
-- when 0.49.0 is released, check that it contains pull request 18397, run the pilot again, and remove `minComfyuiUnreleased` (or move the floor if the fix landed in another release).
+- while the ComfyUI found is older than 0.49.0, the triage still offers version 1.1, behind the step "update ComfyUI". The update is a machine-wide change: ask the user first. When they would rather not update, the triage has no fallback to version 1.0, so say that the refine waits for the update and record it as an open item (the maintainer's choice of 2026-12-15). Version 1.0 stays in the stack as the version that was tested on 0.48.2.
 
-### A development build with pull request 18397
-
-A ComfyUI built from the development branch at or after the merge of pull request 18397 runs version 1.1 now (the pilot ran it on such a build). It still reports the version of its last release (0.48.0 on 2026-12-14), so the triage cannot see the difference by itself. Check it, then say so with `--comfyui-patch 18397`:
-
-1. If the ComfyUI folder is a git checkout, run `git merge-base --is-ancestor 6e6edc6617abd25c22ee730eee65404aa7dd7236 HEAD` in it. Exit 0 means the build has the pull request; exit 1 means it does not. A portable or desktop install is not a git checkout: ask the user, and do not guess.
-2. Run `triage.mjs options` with `--comfyui-patch 18397`, and `fetch-stack.mjs` with the same flag and the same `--sheet`.
-3. Without the flag, or with another number, version 1.0 is picked as before. With the flag but no ComfyUI found, nothing changes either.
-
-The flag counts only for an entry whose stack names that pull request (`minComfyuiPatch`), and only while it waits for a release. It never installs or updates ComfyUI. When the user would rather stay on a release, leave the flag out: version 1.0 is the tested route on 0.48.2.
+Until 0.49.0 was released, the entry waited for a release (`minComfyuiUnreleased`), and `--comfyui-patch 18397` let a development build with the pull request run it early. The triage still offers that flag for any entry that waits for a release; no 3D entry waits now.
 
 ## The fit
 
@@ -102,7 +93,7 @@ The fit reads the card memory the pilot measured, not the file sizes. The 1.3 to
 
 | Package | Stages | Working memory (GiB) | Card needed (GiB) |
 |---|---|---|---|
-| `_1536` | 512, 1024, 1536 | 13.5 (1.0), 12.5 (1.1) | 14.5 (1.0), 13.5 (1.1) |
+| `_1536` | 512, 1024, 1536 | 13.5 (1.0), 13 (1.1) | 14.5 (1.0), 14 (1.1) |
 | `_1024` | 512, 1024 | 9.5 | 10.5 |
 
 Working memory is the measured peak minus what the desktop already used, rounded up. The card needed adds 1 GiB.
@@ -141,7 +132,7 @@ Run one two-stage refine of a small mesh and its front image, with a 10-minute c
 
 ## What the pilot measured
 
-Team SCOUT, 2026-12-14, Windows 11, one 16 GB NVIDIA card. The inputs were the maker's example coarse meshes 6 (a character) and 44 (a vehicle) with their front normal maps, from DreamTechAI/Direct3D-V3 (MIT).
+Team SCOUT, 2026-12-14 and 2026-12-15 (the 0.49.0 rows), Windows 11, one 16 GB NVIDIA card. The inputs were the maker's example coarse meshes 6 (a character) and 44 (a vehicle) with their front normal maps, from DreamTechAI/Direct3D-V3 (MIT).
 
 | Version | ComfyUI | Input, stages | Time (s) | Peak card memory, desktop included (MiB) |
 |---|---|---|---|---|
@@ -151,21 +142,24 @@ Team SCOUT, 2026-12-14, Windows 11, one 16 GB NVIDIA card. The inputs were the m
 | 1.1 | development build | 6, three | 268 to 272 | 15,024 to 15,157 |
 | 1.1 | development build | 44, three | 459 | 15,641 |
 | 1.1 | development build | 6, two | 100 | 11,885 |
+| 1.1 | 0.49.0 | 6, three | 271 | 15,473 |
+| 1.1 | 0.49.0 | 44, three | 380 | 15,493 |
+| 1.1 | 0.49.0 | 6, two | 98 | 11,201 |
 | 1.1 | 0.48.2 | 6 | failed in `UNETLoader` (size mismatch) | |
 | 1.1 | development build | 6, three, front only (Qwen normal) | 271 | 15,491 |
 | 1.1 | development build | 6, three, front and back | 487 | 15,560 |
 | 1.1 | development build | 6, three, four views | 924 | 15,555 |
 | 1.1 | development build | Pixal3D mesh of 6, three, front and back | 448 | 14,523 |
 
-The desktop used about 2,000 to 2,900 MiB before each run. The version 1.1 runs used ComfyUI from its development branch at `e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69`, which includes pull request 18397.
+The desktop used about 2,000 to 2,900 MiB before each run. The development-build runs used ComfyUI from its development branch at `e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69`, which includes pull request 18397. On the 0.49.0 release the three-stage runs used up to 12.8 GiB above the idle desktop, about 0.4 GiB more than on the development build, which is why version 1.1's three-stage working memory is 13 GiB. Each 0.49.0 result kept its input's bounding box at about 2 million triangles, and its clay render looked like the development-build result (the lead's look; the maintainer has not judged them).
 
 The last three rows are the extra-view test on the maker's coarse mesh 6, with views painted and turned into normal maps from a colour picture of the same character, as [Extra views](#extra-views) describes; the same three runs with MoGe 3 normal maps took 274, 507 and 981 s. The last row refines the Pixal3D coarse mesh made from the same front picture and a colour back picture ([A coarse mesh from several views](#a-coarse-mesh-from-several-views)), with the maker's front normal map and a normal map of that back picture.
 
-Not verified: a colour image as the front image, extra views on version 1.0, a coarse mesh made by TRELLIS.2 or TripoSG, Pixal3D with four views or with its texture, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
+Not verified: a colour image as the front image, extra views on version 1.0, the extra views and the Pixal3D mesh on the 0.49.0 release (they ran only on the development build, which used about 0.4 GiB less), a coarse mesh made by TRELLIS.2 or TripoSG, Pixal3D with four views or with its texture, any card other than 16 GB, Linux, and the judgement of a person other than the lead on the results.
 
 ## Sources
 
 - Repackaged weights: [Comfy-Org/Direct3D-v3](https://huggingface.co/Comfy-Org/Direct3D-v3/tree/87eb28efa85057d6b2b4843b2641b22df8ede363), read 2026-12-14.
 - Makers: [wushuang98/Direct3D-V3](https://huggingface.co/wushuang98/Direct3D-V3/tree/eb07ea6f671a7424d365b41ca0119cb981c158b3) and [wushuang98/Direct3D-V3-1.1](https://huggingface.co/wushuang98/Direct3D-V3-1.1/tree/3df0baaf29128ec512e878e4d630489aec72a85d) (version 1.1 notes in its README), read 2026-12-14.
-- ComfyUI support: [pull request 18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) (version 1.0, in 0.48.0 and newer) and [pull request 18397](https://github.com/Comfy-Org/ComfyUI/pull/18397) (version 1.1, in no release yet).
+- ComfyUI support: [pull request 18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) (version 1.0, in 0.48.0 and newer) and [pull request 18397](https://github.com/Comfy-Org/ComfyUI/pull/18397) (version 1.1, first released in 0.49.0).
 - Template: [Comfy-Org/workflow_templates pull request 1573](https://github.com/Comfy-Org/workflow_templates/pull/1573) at `8e1505fdea66a5850f11385c72b103f23607a39f`.

@@ -77,11 +77,11 @@ describe('Tier 1: the seven stages are named', () => {
     }
   });
 
-  it('passes --sheet to fetch-stack and the development-build flag to both triage and fetch', () => {
+  it('passes --sheet to fetch-stack, and no development-build flag now that ComfyUI 0.49.0 is released', () => {
     const run = stages.slice(stages.indexOf('## How a ComfyUI stage runs'), stages.indexOf('## Stage 0:'));
     expect(run).toMatch(/fetch-stack\.mjs" --stack <stack> --sheet <sheet> --project/);
-    expect(run).toMatch(/--comfyui-patch 18397/);
-    expect(run.match(/--comfyui-patch 18397/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(run).not.toMatch(/--comfyui-patch/);
+    expect(run).toMatch(/older than 0\.49\.0, the triage offers Direct3D-V3 1\.1 for `3d-refine` behind an "update ComfyUI" step/);
   });
 
   it('says what to set in the refine workflow, and what the node titles are', () => {
@@ -157,9 +157,9 @@ describe('Tier 2: the stated limits and gaps', () => {
     expect(c).toMatch(/colour picture as the front image was not tried/);
   });
 
-  it('says version 1.1 waits for its ComfyUI release', () => {
-    expect(card(2)).toMatch(/1\.1/);
-    expect(card(2)).toMatch(/waits for its ComfyUI release|no ComfyUI release/);
+  it('says version 1.1 needs ComfyUI 0.49.0 or newer', () => {
+    expect(card(2)).toMatch(/Version 1\.1 needs ComfyUI 0\.49\.0 or newer/);
+    expect(card(2)).not.toMatch(/waits for its ComfyUI release/);
   });
 
   it('says ran, never accepted, for the pilot of stages 1 to 3', () => {
