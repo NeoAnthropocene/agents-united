@@ -24,7 +24,7 @@ Inputs: the campaign message and call to action from the copy owner; brand token
 Output: the master design; the adaptations (one fenced SVG block per aspect ratio, or the files in the design tool); the export table; alt text for every non-decorative image; the asset list with sources and licences; the hand-over note. **Evidence to attach**: the tokens used, the measured file sizes, and the source and licence of each image.
 
 ## Step-by-Step Runbook
-1. **Design one master first**, at the largest format, on the brief's `Direction` or the recorded pick (neither: run `creative-direction`). An ad reads hook, value, proof, call to action. Check that it works in one second at thumbnail size.
+1. **Design one master first**, at the largest format, on the brief's `Direction` or the recorded pick (neither: run `creative-direction`). Ads read hook, value, proof, call to action. Check that it works in one second at thumbnail size.
 2. **Adapt, do not resize.** For each ratio (1:1, 4:5, 9:16, 16:9, and 1.91:1 where used) recompose: hook and call to action inside the safe zone, new line breaks, deliberate crops. A scaled master is a failed adaptation.
 3. **Prefer SVG for anything geometric** (logos, icons, shapes, charts) and a modern raster (WebP or AVIF) for photographs, with a PNG or JPEG fallback only where a channel requires it. Outline or embed fonts so the file renders the same everywhere.
 4. **Use tokens, never loose values**: colours and type from `design-tokens.json`; a colour that is not a token goes to the design-system owner.
