@@ -47,3 +47,21 @@ Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestra
 - Second team run, with Node.js: three files written. The motion designer asked for a loopable cloth, a mark in separate strokes, a scratch narration and a timed transcript; the creative designer answered with named layers and four stroke paths. Two different frames for the finished mark (72 and 54) were settled between the peers, and the creative designer corrected its own earlier answer.
 
 Limits: each form of the text was run once, and the runs wrote text only, so no asset file changed hands. The 3D designer took part in none of them.
+
+## Second amendment, 2026-12-15: ask before you imitate
+
+The runs above were paper jobs. Four more runs on the same day made real files: a poster and a three-second film with sound, for one brief (a wooden button on a knitted cloth), with code only and nothing generated or downloaded during the job. Claude Code 2.1.332, Sonnet, low effort.
+
+**Agent Team, one run, with the 3D designer.** Four creatives, all opened the map. The 3D designer delivered a GLB, a transparent picture and 90 turning frames at the place and size that the creative designer named; the creative designer put the picture on its cloth; the motion designer built the film from both; the sound designer moved its effect to the frame that the motion designer gave. Checked on the files: the 90 frames in the film's sources are byte-identical to the delivered ones, and the poster equals the cloth plus the delivered button. The lead noticed that a late change of the button had made the poster stale and had it rebuilt.
+
+**Relay mode, one poster job, three runs with the same prompt.** Only the creative designer was started.
+
+| Run | What happened | What changed after it |
+|---|---|---|
+| 1 | It opened the map, named the 3D designer as the owner of such an object, and drew a flat button itself without asking | The map says "Ask before you imitate" and has a row for solid objects that must look real; only approved words go into a picture; the lead's brief names the peer assets it expects |
+| 2 | It asked. The lead had written "none expected" and declined, because the poster was "complete without it" | A stand-in is no reason to decline; the lead goes through the piece part by part and names each owner |
+| 3 | The lead named the 3D designer in the brief, passed the request on, and returned the render; the poster was made again with it | |
+
+Decision: an imitation by the asker is a stand-in, never a reason to skip or to decline the request.
+
+Limits: the last form of the text ran once, and its wording uses a button as an example, the same object as in the test. In run 3 the lead left the map line out of the brief of the 3D designer, the second one it wrote. The 3D designer wrote its own renderer in both jobs, because the bundled one gives an opaque white background only.
