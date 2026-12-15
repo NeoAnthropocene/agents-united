@@ -1,6 +1,6 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-15 Plan 054, CODE-9:** a piece gets a direction before it is made (`creative-direction`, [ADR 0095](../docs/adr/0095-a-piece-gets-a-direction-before-it-is-made.md)); the comparison on real posters is open.
+**2026-12-15 Plan 054, CODE-9:** a piece gets a direction before it is made (`creative-direction`, [ADR 0095](../docs/adr/0095-a-piece-gets-a-direction-before-it-is-made.md)); the comparison on real posters showed no gain, so it is not merged in this form.
 
 **2026-12-15 Plan 054 started:** [The creative designer's code path](054-creative-designer-code-path.md): a renderer for SVG, HTML and shaders, two shader libraries in the outside Skill catalog, and a guide for the live run of the designer's shell.
 

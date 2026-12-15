@@ -1,6 +1,6 @@
 # ADR 0095: A piece gets a direction before it is made
 
-- **Status**: Accepted, 2026-12-15. The maintainer asked why the creatives' work looks generic, read the research and said: build the direction step and the index, then test them.
+- **Status**: Proposed, 2026-12-15. Built and tested, but the comparison did not support it (see Result). The maintainer asked why the creatives' work looks generic, read the research and said: build the direction step and the index, then test them.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Builds on**: [ADR 0092](0092-creative-peers-share-one-capability-map.md) (the brief is the place that creatives reliably read) and the [research note](../research/2026-12-creative-libraries.md).
 
@@ -26,4 +26,10 @@ Five outside design Skills solve this the same way: a script or a clock deals th
 - Every media job gets one more planning step: one Skill, two short script calls and a few lines of text.
 - The script writes one file inside the project, refuses links and a damaged ledger, opens no network and needs no package.
 - A card can be wrong for a subject. The lead may leave cards out, ask for one new deal, or record a fixed look.
-- Different is not better. Whether the posters improve is open until pictures from both conditions are compared with the condition hidden (Plan 054, CODE-9).
+- Different is not better. The comparison below confirms that.
+
+## Result of the comparison
+
+Six posters of one brief, three without the step and three with it, judged with the condition hidden (Plan 054, CODE-9). The maintainer and a model of another company both called the set **without** the step less generic. The maintainer also preferred its typography and object positions. The other model found the set with the step better made.
+
+The lead picked the same quiet card in two of three jobs, so decision 1 did not prevent sameness: each project has its own ledger, and a new project starts with an empty one. The cards that were picked ask for small type. Three posters in each set and one brief are few, so this does not show that the idea cannot work. It does show no gain, and decision 8 therefore keeps the outside libraries out.
