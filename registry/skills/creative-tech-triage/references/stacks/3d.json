@@ -24267,13 +24267,7 @@
       "status": "candidate",
       "bestAt": "Fine surface detail such as engravings, on a coarse mesh with an aligned front image",
       "minComfyui": ">=0.49.0",
-      "minComfyuiUnreleased": true,
-      "minComfyuiReason": "the Direct3D-V3 1.1 weights load only with ComfyUI pull request 18397 (merged 2026-12-12, commit 6e6edc6617abd25c22ee730eee65404aa7dd7236), which no release has: v0.48.2 is the newest, and the 0.48.x patch releases are cut from 0.48.0, so 0.49.0 is the first release expected to include it (unverified). On 0.48.2 the 1.1 files stop in UNETLoader with a decoder size mismatch",
-      "minComfyuiPatch": {
-        "pr": "18397",
-        "commit": "6e6edc6617abd25c22ee730eee65404aa7dd7236",
-        "source": "https://github.com/Comfy-Org/ComfyUI/pull/18397"
-      },
+      "minComfyuiReason": "the Direct3D-V3 1.1 weights load only with ComfyUI pull request 18397 (merged 2026-12-12, commit 6e6edc6617abd25c22ee730eee65404aa7dd7236), first released in v0.49.0 (2026-12-15; GitHub's compare of that commit with the v0.49.0 tag shows it included, and the pilot ran on that release). On 0.48.2 the 1.1 files stop in UNETLoader with a decoder size mismatch",
       "workflow": {
         "repo": "Comfy-Org/workflow_templates",
         "revision": "8e1505fdea66a5850f11385c72b103f23607a39f",
@@ -24316,7 +24310,7 @@
       },
       "speed": {
         "cpu": "not measured",
-        "gpu": "three stages: 268 to 272 s for the maker character example and 459 s for the vehicle example; two stages: 100 s",
+        "gpu": "three stages: 268 to 272 s for the maker character example and 380 to 459 s for the vehicle example; two stages: 98 to 100 s",
         "evidence": "pilot"
       },
       "pilots": [
@@ -24324,13 +24318,18 @@
           "machineClass": "nvidia-16gb",
           "on": "2026-12-14",
           "evidence": "Team SCOUT, Windows 11 and ComfyUI from master at e9046258e6b3b08f4b22e7b1cd6c99dca31b6d69 (not a release) on a 16 GB NVIDIA card, the maker example coarse meshes 6 and 44 with their front normal images. Three stages peaked at 15,157 to 15,641 MiB and two stages at 11,885 MiB, other processes included (about 2,500 to 2,900 MiB at idle). The lead looked at clay renders of the results; the maintainer had not yet."
+        },
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-15",
+          "evidence": "Team SCOUT, Windows 11 and the ComfyUI 0.49.0 release on a 16 GB NVIDIA card, the maker example coarse meshes 6 and 44 with their front normal images. Three stages took 271 s and 380 s and peaked at 15,473 and 15,493 MiB (about 2,300 to 2,400 MiB at idle, so up to 12.8 GiB for the job, which raised the 1536 package's working memory from 12.5 to 13 GiB); two stages took 98 s and peaked at 11,201 MiB. Each result kept its input's bounding box, about 2 million triangles. The lead compared clay renders with the development-build results and saw no difference; the maintainer has not judged them."
         }
       ],
       "packages": [
         {
           "id": "direct3d_v3_1_1_int8_convrot_1536",
           "precision": "int8_convrot",
-          "workingGiB": 12.5,
+          "workingGiB": 13,
           "files": [
             {
               "repo": "Comfy-Org/Direct3D-v3",
@@ -24793,6 +24792,6 @@
     "BiRefNet cuts the subject out of the photo; the pinned DINOv3 file is model.safetensors, never the pytorch_model.bin pickle in the same repository.",
     "Seven entries record a pilot, each on one machine with a 16 GB NVIDIA card on Windows: TripoSR, TripoSG (with and without the compile step), and in ComfyUI Pixal3D multi-view, Direct3D-V3 1.0 and 1.1, and UltraTex. Every other figure, route and machine class is unverified.",
     "Pixal3D (3d-from-views) makes a coarse mesh from two to four pictures of one object (front, left, back, right) on the TRELLIS.2 pipeline in ComfyUI. A coarse mesh made from the front picture alone guesses the back, and Direct3D-V3 does not fix a shape, so when the back matters the 3D designer asks for 3d-from-views before 3d-refine. Its fit reads the working memory measured in the pilot. Guide: references/3d-refine.md (A coarse mesh from several views).",
-    "Direct3D-V3 (3d-refine) is a refiner, not an image-to-3D model: it adds surface detail to a coarse mesh that already exists, guided by a front image aligned with it. Its ComfyUI fit reads the working memory measured in the pilot (the voxel activations, not the 1.3 to 1.6 GB stage files, fill the card). Version 1.1 is listed first and waits for a ComfyUI release with its support (minComfyuiUnreleased); until then version 1.0 is picked, unless the ComfyUI is a development build that includes pull request 18397 (minComfyuiPatch; triage and fetch take --comfyui-patch 18397 after the check in the guide). Guide: references/3d-refine.md."
+    "Direct3D-V3 (3d-refine) is a refiner, not an image-to-3D model: it adds surface detail to a coarse mesh that already exists, guided by a front image aligned with it. Its ComfyUI fit reads the working memory measured in the pilot (the voxel activations, not the 1.3 to 1.6 GB stage files, fill the card). Version 1.1 is listed first and needs ComfyUI 0.49.0 or newer; on an older ComfyUI it is offered behind an update step, with no fallback to version 1.0. Guide: references/3d-refine.md."
   ]
 }

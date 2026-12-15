@@ -17,7 +17,7 @@ const STACK = fileURLToPath(new URL('references/stacks/3d.json', SKILL));
 const ULTRATEX = '3d.a.ultratex.comfy';
 const PKG = 'ultratex_flux2_klein_9b_kv_int8_convrot';
 const PIXAL = '3d.a.pixal3d-multiview.comfy';
-const V3 = '3d.a.direct3d-v3.comfy';
+const V31 = '3d.a.direct3d-v3-1.comfy';
 const KV_REPO = 'wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI';
 const KV_REVISION = '686016cf4a324e5c5a1a8855b11446533f0eef5f';
 const KV_PATH = 'flux-2-klein-9b-kv-int8-convrot.safetensors';
@@ -168,7 +168,7 @@ test('company use: UltraTex is not offered, and the card says the licence does n
 
 test('3d-from-views, 3d-refine and 3d-texture together: one option A card, the cut-out model counted once', () => {
   const { a } = optionA(nvidia(16, '0.48.2'), ['3d-from-views', '3d-refine', '3d-texture']);
-  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-from-views', PIXAL], ['3d-refine', V3], ['3d-texture', ULTRATEX]]);
+  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-from-views', PIXAL], ['3d-refine', V31], ['3d-texture', ULTRATEX]]);
   const total = a.picks.reduce((sum, p) => sum + p.downloadBytes, 0) - 2 * BIREFNET_BYTES;
   assert.match(a.description, new RegExp(`about ${(total / 1e9).toFixed(2).replace('.', '\\.')} GB`), 'BiRefNet is counted once');
 });

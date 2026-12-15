@@ -32,3 +32,9 @@ The fit rule of the staged ComfyUI lane reads file sizes. For this model that ru
 - The working-memory figures come from one 16 GB NVIDIA card. Other cards, Linux, and a full chain from a photo through TRELLIS.2 to a refined mesh are not verified.
 - The pinned template is the head of an unmerged, automated pull request in Comfy-Org/workflow_templates (1573). It is repinned when that pull request merges.
 - `3d-from-views`, `3d-refine` and `3d-texture` can sit on one option A card, from pictures to a textured mesh. UltraTex is the first non-commercial 3D route: a company brief that needs textures gets no option A for that need. The UltraTex figures (54 to 57 s, 12.5 GiB) come from one mesh on one card; the template's own base model is not tested (the maintainer chose to skip its 11.4 GB download); the `Flux KV Cache` node was tested and left out (twice as slow, no gain), and top and bottom pictures work with their own framing.
+
+## Update, 2026-12-15: ComfyUI 0.49.0 is released
+
+- ComfyUI 0.49.0 contains pull request 18397, and the pilot passed on that release. So, as decision 5 says, version 1.1 no longer carries `minComfyuiUnreleased`, nor `minComfyuiPatch`. Decisions 4 and 6 stay for any later entry that waits for a release.
+- On a ComfyUI older than 0.49.0, or with none found, the triage now offers version 1.1 behind an update or install step, not version 1.0. The maintainer chose this ("1.1 with update step") over passing version 1.1 over. The cost is that a user who declines the update gets no local refine: the triage has no fallback to version 1.0. Version 1.0 stays in the stack as the version tested on 0.48.2.
+- The three-stage working memory of version 1.1 rises from 12.5 to 13 GiB, measured on 0.49.0.

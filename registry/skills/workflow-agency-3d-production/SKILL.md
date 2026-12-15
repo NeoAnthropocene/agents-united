@@ -65,7 +65,7 @@ Run the chain only after the brief, route and rights are accepted. Use the insta
 The chain goes from pictures to a textured GLB. Each stage has a card in the [stage cards](references/stages.md): its need, entry, workflow file or command, input, output, check, owner and what has been seen.
 - Stage 0, side pictures: asked of the creative designer as an `image-edit` job. Arda does not make them. Unverified as a reliable way to make matching views.
 - Stage 1, coarse mesh (`3d-from-views`): Pixal3D, `3d_pixal3d_front_back.json`.
-- Stage 2, refine (`3d-refine`): Direct3D-V3, `3d_direct3d_v3_refine_front_back.json` or `3d_direct3d_v3_refine_four_views.json`. Its front image is a normal map or clay image aligned with the mesh. For company work no local route makes that normal map today (Qwen-Image 2.1 is non-commercial, MoGe is personal only); a colour picture as the front image was not tried. Version 1.1 waits for its ComfyUI release.
+- Stage 2, refine (`3d-refine`): Direct3D-V3, `3d_direct3d_v3_refine_front_back.json` or `3d_direct3d_v3_refine_four_views.json`. Its front image is a normal map or clay image aligned with the mesh. For company work no local route makes that normal map today (Qwen-Image 2.1 is non-commercial, MoGe is personal only); a colour picture as the front image was not tried. Version 1.1 needs ComfyUI 0.49.0 or newer.
 - Stage 3, texture (`3d-texture`): UltraTex, `3d_ultratex_views.json` when side pictures exist, else `3d_ultratex_one_image.json`. Personal use only: a company job ends untextured at stage 2, or goes back to route C or D.
 
 Stages 1 to 3 ran in order on `nvidia-16gb` on 2026-12-14. The maintainer has not judged those meshes yet: they ran, they are not accepted.

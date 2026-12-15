@@ -1,5 +1,5 @@
-// Plan 053: the 3d-refine need, Direct3D-V3 in ComfyUI. The two shipped entries (version 1.1 first, waiting for a ComfyUI
-// release; version 1.0 working on 0.48.2), the staged 3D package rules, the measured-memory fit, the option lists, the fetch
+// Plan 053: the 3d-refine need, Direct3D-V3 in ComfyUI. The two shipped entries (version 1.1 first, on ComfyUI 0.49.0 and
+// newer; version 1.0 working on 0.48.2), the waiting-for-a-release path kept on a copy of the 1.1 entry, the staged 3D package rules, the measured-memory fit, the option lists, the fetch
 // dry run and the guide that tells the agent when and how to use it. Fixture sheets, fake deps, no network.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,8 +26,16 @@ const optionA = (sheet, needs = ['3d-refine']) => {
   const result = buildOptions({ sheet, stack: stack(), needs });
   return { result, a: result.options.find(o => o.letter === 'A') };
 };
-const problemsWith = change => {
+// The 1.1 entry as it shipped before ComfyUI 0.49.0 was released: waiting for the release, with the pull request a development
+// build may carry. The shipped entry no longer waits; this copy keeps the waiting path and --comfyui-patch tested.
+const PATCH_18397 = { pr: '18397', commit: '6e6edc6617abd25c22ee730eee65404aa7dd7236', source: 'https://github.com/Comfy-Org/ComfyUI/pull/18397' };
+const waitingStack = () => {
   const s = stack();
+  Object.assign(s.entries.find(e => e.id === V31), { minComfyuiUnreleased: true, minComfyuiPatch: { ...PATCH_18397 } });
+  return s;
+};
+const problemsWith = change => {
+  const s = waitingStack();
   change(s.entries.find(e => e.id === V3), s);
   return validateStack(s).join('\n');
 };
@@ -57,10 +65,13 @@ test('the shipped 3D stack validates, lists version 1.1 before version 1.0 and p
   assert.equal(v31.workflow.revision, v3.workflow.revision);
   assert.deepEqual(v31.workflow.sha256, v3.workflow.sha256);
   assert.equal(v31.minComfyui, '>=0.49.0');
-  assert.equal(v31.minComfyuiUnreleased, true);
-  assert.deepEqual(v31.minComfyuiPatch, { pr: '18397', commit: '6e6edc6617abd25c22ee730eee65404aa7dd7236', source: 'https://github.com/Comfy-Org/ComfyUI/pull/18397' });
+  assert.equal(v31.minComfyuiUnreleased, undefined, 'ComfyUI 0.49.0 is released and contains pull request 18397');
+  assert.equal(v31.minComfyuiPatch, undefined);
   assert.equal(v3.minComfyuiPatch, undefined);
   assert.match(v31.minComfyuiReason, /pull request 18397/);
+  assert.match(v31.minComfyuiReason, /0\.49\.0/);
+  assert.ok(v31.pilots.some(p => /ComfyUI 0\.49\.0/.test(p.evidence)), 'a pilot on the 0.49.0 release is recorded');
+  assert.deepEqual(validateStack(waitingStack()), [], 'the waiting form still validates');
   assert.equal(v3.minComfyui, '>=0.48.2');
   assert.equal(v3.minComfyuiUnreleased, undefined);
   assert.ok(v31.packages[0].files.every(f => f.slot !== 'diffusion_model' || f.path.includes('direct3d_v3_1.1_')));
@@ -101,24 +112,24 @@ test('workingGiB and stage stay 3D-only: an image ComfyUI package that carries t
 // ------------------------------------------------------------------------------------------------ the fit
 
 test('the 3D ComfyUI fit reads the measured working memory plus 1 GiB, not the file sizes', () => {
-  const entry = stack().entries.find(e => e.id === V3);
-  const machine = { ...nvidia(16, '0.48.2') };
+  const entry = stack().entries.find(e => e.id === V31);
+  const machine = { ...nvidia(16, '0.49.0') };
   const derived = buildOptions({ sheet: machine, stack: stack(), needs: ['3d-refine'] }).options.find(o => o.letter === 'A').picks[0];
   assert.equal(derived.needGiB, entry.packages[0].workingGiB + 1);
-  assert.equal(derived.needGiB, 14.5);
+  assert.equal(derived.needGiB, 14);
   const fileGiB = Math.max(...entry.packages[0].files.map(f => f.bytes)) / 1024 ** 3;
   assert.ok(fileGiB * 1.25 + 1 < 4, 'the file-size rule would have said about 3 GiB, far under the measured need');
   assert.equal(typeof pickComfyStage, 'function');
 });
 
 const FIT_CASES = [
-  ['a 16 GB card with ComfyUI 0.48.2 gets version 1.0, three stages', nvidia(16, '0.48.2'), V3, '_1536', null],
+  ['a 16 GB card with ComfyUI 0.48.2 gets version 1.1, three stages, behind an update step', nvidia(16, '0.48.2'), V31, '_1536', /update ComfyUI \(found version 0\.48\.2\)/],
   ['a 16 GB card with ComfyUI 0.49.0 gets version 1.1, three stages', nvidia(16, '0.49.0'), V31, '_1536', null],
   ['a 24 GB card with ComfyUI 0.50.1 gets version 1.1, three stages', nvidia(24, '0.50.1'), V31, '_1536', null],
-  ['a 12 GB card with ComfyUI 0.48.2 gets version 1.0, two stages', nvidia(12, '0.48.2'), V3, '_1024', null],
+  ['a 12 GB card with ComfyUI 0.48.2 gets version 1.1, two stages, behind an update step', nvidia(12, '0.48.2'), V31, '_1024', /update ComfyUI \(found version 0\.48\.2\)/],
   ['a 12 GB card with ComfyUI 0.49.0 gets version 1.1, two stages', nvidia(12, '0.49.0'), V31, '_1024', null],
-  ['a 16 GB card without ComfyUI gets version 1.0 behind the install step', nvidia(16, null), V3, '_1536', /Install the current ComfyUI release/],
-  ['a 16 GB card with ComfyUI 0.48.1 gets version 1.0 behind an update step', nvidia(16, '0.48.1'), V3, '_1536', /update ComfyUI \(found version 0\.48\.1\)/],
+  ['a 16 GB card without ComfyUI gets version 1.1 behind the install step', nvidia(16, null), V31, '_1536', /Install the current ComfyUI release/],
+  ['a 16 GB card with ComfyUI 0.48.1 gets version 1.1 behind an update step', nvidia(16, '0.48.1'), V31, '_1536', /update ComfyUI \(found version 0\.48\.1\)/],
 ];
 for (const [name, sheet, entry, pkg, step] of FIT_CASES) {
   test(`3d-refine fit: ${name}`, () => {
@@ -144,8 +155,8 @@ test('3d-refine fit: a 10 GB card hears that the card is too small, not that ver
   assert.doesNotMatch(a.description, /waits for a ComfyUI release/);
 });
 
-test('3d-refine fit: version 1.1 alone, on ComfyUI 0.48.2, says it waits for the 0.49.0 release and why', () => {
-  const s = stack();
+test('3d-refine fit: version 1.1 alone, waiting for its release, on ComfyUI 0.48.2, says it waits for the 0.49.0 release and why', () => {
+  const s = waitingStack();
   s.entries = s.entries.filter(e => e.id !== V3);
   const result = buildOptions({ sheet: nvidia(16, '0.48.2'), stack: s, needs: ['3d-refine'] });
   const a = result.options.find(o => o.letter === 'A');
@@ -165,7 +176,7 @@ const PATCH_CASES = [
 ];
 for (const [name, sheet, patches, entry, pkg, step] of PATCH_CASES) {
   test(`3d-refine fit with --comfyui-patch: ${name}`, () => {
-    const a = buildOptions({ sheet, stack: stack(), needs: ['3d-refine'], comfyuiPatches: patches }).options.find(o => o.letter === 'A');
+    const a = buildOptions({ sheet, stack: waitingStack(), needs: ['3d-refine'], comfyuiPatches: patches }).options.find(o => o.letter === 'A');
     assert.deepEqual(a.picks.map(p => p.entry), [entry]);
     assert.ok(a.picks[0].package.endsWith(pkg), a.picks[0].package);
     if (step) assert.match(a.needsStep, step);
@@ -179,7 +190,8 @@ test('--comfyui-patch takes pull request numbers only, and the triage CLI passes
   for (const bad of ['', 'abc', '18397x', '0', '-1', 'https://github.com/Comfy-Org/ComfyUI/pull/18397']) assert.ok(parseComfyuiPatches(bad).error, bad);
   const { deps } = makeDeps(useDir(t));
   const sheet = writeJson(useDir(t), 'sheet.json', nvidia(16, '0.48.2'));
-  const run = extra => triageCli(['options', '--sheet', sheet, '--stack', STACK, '--need', '3d-refine', '--json', ...extra], deps);
+  const waiting = writeJson(useDir(t), 'stack-waiting.json', waitingStack());
+  const run = extra => triageCli(['options', '--sheet', sheet, '--stack', waiting, '--need', '3d-refine', '--json', ...extra], deps);
   const plain = await run([]);
   const patched = await run(['--comfyui-patch', '18397']);
   const picked = out => JSON.parse(out.out).options.find(o => o.letter === 'A').picks[0].entry;
@@ -200,7 +212,7 @@ for (const name of ['amd-8', 'apple-silicon-16', 'cpu-only-16', 'nvidia-8']) {
 
 test('3d-realistic and 3d-refine together: option A picks TRELLIS.2 for the mesh and Direct3D-V3 for the detail', () => {
   const { a } = optionA(nvidia(16, '0.48.2'), ['3d-realistic', '3d-refine']);
-  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-realistic', '3d.a.trellis2'], ['3d-refine', V3]]);
+  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-realistic', '3d.a.trellis2'], ['3d-refine', V31]]);
 });
 
 test('the option card names the DINOv3 License before the download', () => {
@@ -210,15 +222,16 @@ test('the option card names the DINOv3 License before the download', () => {
 
 // ------------------------------------------------------------------------------------------------ the fetch
 
-async function dryRun(t, entryId, pkg, version, extra = []) {
+async function dryRun(t, entryId, pkg, version, extra = [], stackData = null) {
   const cwd = useDir(t);
-  const entry = stack().entries.find(e => e.id === entryId);
+  const stackFile = stackData ? writeJson(cwd, 'stack-waiting.json', stackData) : STACK;
+  const entry = (stackData ?? stack()).entries.find(e => e.id === entryId);
   const licences = [...new Set([entry.licence.name, ...Object.values(entry.fileLicences).map(l => l.name)])];
   writeJson(cwd, 'proj/media/project.json', { triage: { '3d': { pick: 'A', answeredBy: 'user', needs: ['3d-refine'], route: entryRoute(entry),
     licenceAccepted: licences.map(licence => ({ entry: entryId, licence, on: '2026-12-14' })) } } });
   const sheet = writeJson(cwd, 'sheet.json', nvidia(16, version));
   const { deps, calls } = makeDeps(cwd);
-  const out = await fetchStack(['--stack', STACK, '--entry', entryId, '--project', 'proj', '--package', pkg, '--sheet', sheet, '--dry-run', ...extra], deps);
+  const out = await fetchStack(['--stack', stackFile, '--entry', entryId, '--project', 'proj', '--package', pkg, '--sheet', sheet, '--dry-run', ...extra], deps);
   return { out, calls };
 }
 
@@ -236,7 +249,8 @@ test('fetch dry run: version 1.0 on ComfyUI 0.48.2 lists the five files in Comfy
 test('fetch dry run: version 1.1 is refused on ComfyUI 0.48.2 and accepted on 0.49.0', async t => {
   const refused = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.2');
   assert.equal(refused.out.code, 2);
-  assert.match(refused.out.err, /waits for a ComfyUI release \(0\.49\.0 or newer\)/);
+  assert.match(refused.out.err, /0\.49\.0/);
+  assert.doesNotMatch(refused.out.err, /waits for a ComfyUI release/, 'the release exists, so the refusal asks for an update');
   const accepted = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1024', '0.49.0');
   assert.equal(accepted.out.code, 0, accepted.out.err);
   assert.match(accepted.out.out, /4 file\(s\)/);
@@ -244,13 +258,13 @@ test('fetch dry run: version 1.1 is refused on ComfyUI 0.48.2 and accepted on 0.
   assert.deepEqual(accepted.calls, { run: [], fetch: [], download: [] });
 });
 
-test('fetch dry run: version 1.1 on a development build is accepted with --comfyui-patch 18397, and the flag needs --sheet', async t => {
-  const patched = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18397']);
+test('fetch dry run: an entry waiting for its release is accepted on a development build with --comfyui-patch, and the flag needs --sheet', async t => {
+  const patched = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18397'], waitingStack());
   assert.equal(patched.out.code, 0, patched.out.err);
   assert.match(patched.out.out, /5 file\(s\)/);
   assert.ok(patched.out.out.includes('diffusion_models/direct3d_v3_1.1_1536_int8_convrot.safetensors'));
   assert.deepEqual(patched.calls, { run: [], fetch: [], download: [] });
-  const other = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18144']);
+  const other = await dryRun(t, V31, 'direct3d_v3_1_1_int8_convrot_1536', '0.48.0', ['--comfyui-patch', '18144'], waitingStack());
   assert.equal(other.out.code, 2);
   const { deps } = makeDeps(useDir(t));
   const noSheet = await fetchStack(['--stack', STACK, '--entry', V31, '--project', 'proj', '--comfyui-patch', '18397', '--dry-run'], deps);
@@ -268,10 +282,9 @@ test('the guide tells the agent why, when and how, and keeps the version rule in
   }
   const v31 = stack().entries.find(e => e.id === V31);
   assert.ok(guide.includes(`minComfyui: ">=${v31.minComfyui.slice(2)}"`));
-  assert.ok(guide.includes('minComfyuiUnreleased: true'));
-  assert.match(guide, /pull request 18397/);
-  assert.ok(guide.includes('--comfyui-patch 18397'));
-  assert.ok(guide.includes('git merge-base --is-ancestor 6e6edc6617abd25c22ee730eee65404aa7dd7236 HEAD'));
+  assert.ok(!guide.includes('minComfyuiUnreleased: true'), 'version 1.1 no longer waits for a release');
+  assert.match(guide, /pull request 18397[^\n]*first released in \*\*ComfyUI 0\.49\.0\*\*/);
+  assert.match(guide, /\| 1\.1 \| 0\.49\.0 \| 6, three \|/);
   assert.match(guide, /refiner/);
   assert.match(guide, /untextured/);
   assert.match(guide, /dino_v3_vit_h_bf16\.safetensors/);

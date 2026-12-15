@@ -14,7 +14,7 @@ const SKILL = new URL('../../registry/skills/creative-tech-triage/', import.meta
 const STACK = fileURLToPath(new URL('references/stacks/3d.json', SKILL));
 const PIXAL = '3d.a.pixal3d-multiview.comfy';
 const PKG = 'pixal3d_multiview_int8_convrot';
-const V3 = '3d.a.direct3d-v3.comfy';
+const V31 = '3d.a.direct3d-v3-1.comfy';
 const WORKFLOW = 'references/workflows/3d_pixal3d_front_back.json';
 const FILES = ['diffusion_models/pixal3d_multiview_int8_convrot.safetensors', 'clip_vision/dino_v3_L_naf_fp32.safetensors',
   'vae/trellis_2_shape_vae_bf16.safetensors', 'background_removal/birefnet.safetensors'];
@@ -78,7 +78,7 @@ test('the views package rules refuse a stage, a second model, a missing encoder 
     [e => { files(e)[0].precision = 'fp32'; e.packages[0].precision = 'fp32'; }, /fp32/],
     [e => { delete e.packages[0].workingGiB; }, /workingGiB must be the measured card memory/],
     [e => { e.tasks = ['3d-from-views', '3d-refine']; }, /a ComfyUI 3D entry covers one need: 3d-refine, 3d-from-views or 3d-texture/],
-    [(e, s) => { s.entries.find(x => x.id === V3).packages[0].files.find(f => f.slot === 'clip_vision').slot = 'vae'; }, /3D slots must be one of diffusion_model, clip_vision, background_removal/],
+    [(e, s) => { s.entries.find(x => x.id === V31).packages[0].files.find(f => f.slot === 'clip_vision').slot = 'vae'; }, /3D slots must be one of diffusion_model, clip_vision, background_removal/],
   ];
   for (const [change, reason] of cases) assert.match(problemsWith(change), reason);
 });
@@ -119,7 +119,7 @@ for (const name of ['amd-8', 'apple-silicon-16', 'cpu-only-16', 'nvidia-8']) {
 
 test('3d-from-views and 3d-refine together: option A picks Pixal3D for the mesh, then Direct3D-V3, and counts BiRefNet once', () => {
   const { a } = optionA(nvidia(16, '0.48.2'), ['3d-from-views', '3d-refine']);
-  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-from-views', PIXAL], ['3d-refine', V3]]);
+  assert.deepEqual(a.picks.map(p => [p.need, p.entry]), [['3d-from-views', PIXAL], ['3d-refine', V31]]);
   const total = a.picks.reduce((sum, p) => sum + p.downloadBytes, 0) - 444473596;
   assert.match(a.description, new RegExp(`about ${(total / 1e9).toFixed(2).replace('.', '\\.')} GB`), 'the shared cut-out model is counted once');
 });
