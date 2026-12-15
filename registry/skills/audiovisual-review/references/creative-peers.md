@@ -22,7 +22,7 @@ A local route is offered only after `creative-tech-triage` has run for it (by it
 | A cut-out, an upscale, or a depth or colour-region picture | Creative designer | The source picture and its rights |
 | A photograph, an illustration or B-roll from licensed stock | Creative designer | Subject, length or size, where it will be published |
 | A texture or pattern for a mesh or a page | Creative designer | Size, whether it must repeat, the base colours |
-| A PNG render of the product from an exact angle, also as the reference for `image-control` | 3D designer | Camera, light, size, and the background: white, or transparent to place on your own picture (the render has no shadow; add it when you place it) |
+| A PNG render of the product from an exact angle, also as the reference for `image-control` | 3D designer | Camera, light, size, background |
 | A turning object, a camera blockout or a mesh for a shot | 3D designer | The shot's frames, the picture or brief of the object |
 | A clip from an approved still, or a short composed clip (HyperFrames is one route) | Motion designer | The still, the movement, the length |
 | The timeline, or the event file that effects are placed against | Motion designer | The revision you work from |
