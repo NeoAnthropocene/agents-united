@@ -9,7 +9,7 @@
       "visible": true,
       "option": "C",
       "useWhen": "Coding comes first. Offer route C first when there is a reference image to rebuild as editable Three.js geometry. For a text brief use route D, Three.js written by the host model with threejs-scene-production.",
-      "notFor": "External profiles, model-based vision adapters, rigging, installer or showcase tests. Use the built-in generic or static character profile. If the subject needs a plugin, report the gap. The runbook's runtime/scripts/export_mesh_geometry.mjs is absent at this pin. Read a project-supplied exporter before use or stop at the mesh review gate and report missing evidence.",
+      "notFor": "External profiles, model-based vision adapters, rigging, installer or showcase tests. Use the built-in generic or static character profile. If the subject needs a plugin, report the gap. The runbook's runtime/scripts/export_mesh_geometry.mjs is absent at this pin: fetch it from the companion entry img2threejs/mesh-exporter, read it first and run it only against the project's own preview. Do not move this pin in a routine bump. After upstream commit 66ef4af02f9648f4a6f05b03da769e571ce36857 (2026-11-22) the Skill's default became a model made by a paid generator (Tripo) plus a Blender step, and code-built Three.js turned into an opt-in procedural profile, so a later commit does a different job. The v2.4 release is past that change.",
       "licenceNote": "Keep the root LICENSE. The v2.0.1 commit was 25 days old at review. The research reports conflicting star counts of 22.0k and 4.2k, so neither establishes adoption.",
       "bundles": [
         "agency-3d-production"
@@ -223,6 +223,102 @@
       "neighbours": [
         "threejs-scene-production",
         "3d-asset-review"
+      ],
+      "modality": "3d"
+    },
+    {
+      "id": "shader-skills/shader-art-coding-3d",
+      "source": "shader-skills",
+      "path": "skills/shader-art-coding",
+      "visible": true,
+      "option": "C",
+      "useWhen": "3D uses: a procedural surface, sky or animated backdrop plane for a Three.js scene, written first as a Shadertoy or WebGL2 fragment, checked in the offline preview, then ported to a ShaderMaterial or baked to a texture. Port the uniforms and the output yourself and keep the project's pinned Three.js. Look for a ready study in the pinned glsl-studies entry first (it is offered for images and video).",
+      "notFor": "Photographs, logos and text. Anything that must work without WebGL2: the preview and the checker assume a WebGL2 browser. HLSL, Unity ShaderLab, CSS-only graphics and non-graphics compute. The Skill's step 1 sends the reader to the GLSL Studies repository on a moving branch: never follow that link, and use the pinned glsl-studies entry (glsl-studies/study) instead. The library-wide check (glsl_tools.py check with no file), the multipass studies page and the showcase builder need the multipass/ and showcases/ folders, which are not fetched.",
+      "licenceNote": "Keep the root LICENSE (MIT, as the Skill's frontmatter says). The root CREDITS.md records the technique sources and states that no third-party shader source is copied: cite it when a shader is delivered. The repository's worlds/ folder has its own notices and is never fetched.",
+      "bundles": [
+        "agency-3d-production"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "glsl/",
+        "references/",
+        "templates/",
+        "viewer/viewer.html",
+        "viewer/viewer.js",
+        "scripts/glsl_tools.py",
+        "scripts/build_viewer.py",
+        "scripts/build_alpine_cache.py",
+        "scripts/build_sparse_volume.py"
+      ],
+      "skip": [
+        "agents/",
+        "multipass/",
+        "showcases/",
+        "viewer/showcases.html",
+        "viewer/showcase-buffer.js",
+        "viewer/terrain-lod.js",
+        "scripts/bake_curled_leaf.py",
+        "scripts/bake_mesh_sdf.py",
+        "scripts/build_showcases.py",
+        "scripts/salt_marsh_solver.js",
+        "scripts/salt_marsh_solver.py"
+      ],
+      "needs": [
+        "Python 3 standard library only, run through uv from the fetched folder: uv run --no-project python scripts/glsl_tools.py search|examples <name>, bundle in.glsl -o out.glsl, check out.glsl --standalone, and scripts/build_viewer.py preview.html --shader out.glsl. Do not add -I: build_viewer.py imports its sibling scripts from its own folder.",
+        "A WebGL2 browser to open the preview page. The page loads no CDN or network file.",
+        "glslangValidator is optional. Without it glsl_tools.py check only lints. Add --require-compiler when compilation must be proved."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/glsl_tools.py",
+          "scripts/build_viewer.py",
+          "scripts/build_alpine_cache.py",
+          "scripts/build_sparse_volume.py",
+          "viewer/viewer.html",
+          "viewer/viewer.js"
+        ]
+      },
+      "neighbours": [
+        "threejs-scene-production",
+        "3d-asset-review",
+        "3d-design-direction"
+      ],
+      "modality": "3d"
+    },
+    {
+      "id": "img2threejs/mesh-exporter",
+      "source": "img2threejs-exporter",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Companion of img2threejs/img2threejs: fetch it with that entry. It is not a pick of its own and does not count against the two-entry limit. It writes the live Three.js scene of the project's preview as world-space JSON for self_intersection.py, pairwise_penetration.py and vertex_region_gate.py, which the img2threejs runbook calls at its mesh review gate.",
+      "notFor": "Not a Skill, and not part of img2threejs v2.0.1: these are two files of a later commit of the same repository, and nothing else from that commit may be fetched. runtime/scripts/export_mesh_buffers.mjs (raw buffers for the rig and mesh-parity gates) is skipped because those gates are not fetched with img2threejs. The script opens only the --url it is given: serve the project's own viewer locally and pass that address.",
+      "licenceNote": "Apache-2.0 from the repository's root LICENSE at this commit: keep it with the two files. The script imports only Node built-ins and Playwright, reads the project's package.json, and makes no request of its own beyond opening the --url page.",
+      "bundles": [
+        "agency-3d-production"
+      ],
+      "fetch": [
+        "runtime/scripts/export_mesh_geometry.mjs",
+        "runtime/scripts/mesh_export.mjs"
+      ],
+      "skip": [
+        "runtime/scripts/export_mesh_buffers.mjs"
+      ],
+      "needs": [
+        "Node 20 or later",
+        "A Playwright installation the project already has, found from the project's package.json or passed with --driver. Install nothing for it: the script stops with a message when none is found.",
+        "A viewer page that sets window.__IMG2THREEJS_READY__ to true and exposes the Three.js scene on window.__IMG2THREEJS_VIEWER__, as docs/integrations/reference_fidelity_tooling.md at the img2threejs pin describes. Pass --ready-flag and --viewer-handle for other names."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "runtime/scripts/export_mesh_geometry.mjs",
+          "runtime/scripts/mesh_export.mjs"
+        ]
+      },
+      "neighbours": [
+        "threejs-scene-production",
+        "3d-asset-review",
+        "3d-design-direction"
       ],
       "modality": "3d"
     }

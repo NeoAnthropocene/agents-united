@@ -2,6 +2,8 @@
 
 Prefer the in-house neighbour when it covers the job. Use these hints to find the job’s domain, then open only that domain’s entries file. In `full`, use the job’s domain and the same hints below.
 
+Two entry shapes need care at the fetch step. A `fetch` item with a `<placeholder>` such as `<collection>` or `<study>` is a template: fill it from the user’s pick and fetch that one file, never the parent directory (`glsl-studies/study`). An entry whose `useWhen` begins “Companion of” rides with its parent entry and does not count toward the two-entry limit (`img2threejs/mesh-exporter`).
+
 ## `agency-3d-production`
 
 | Job | Domain file | Entry |
@@ -9,6 +11,8 @@ Prefer the in-house neighbour when it covers the job. Use these hints to find th
 | Rebuild a reference image as editable Three.js. Offer this first. For a text brief, use route D with the in-house `threejs-scene-production` Skill. | `entries/3d.json` | `img2threejs/img2threejs` |
 | Plan camera moves or hand an animatic to video. | `entries/3d.json` | `blockout/blockout-3d` |
 | Light a scene with an HDRI, texture a surface or place a CC0 glTF model. | `entries/3d.json` | `polyhaven` via the in-house helper |
+| A procedural surface, sky or backdrop for a Three.js scene, written as a GLSL fragment and ported to a ShaderMaterial. | `entries/3d.json` | `shader-skills/shader-art-coding-3d` |
+| The img2threejs mesh review gate needs `export_mesh_geometry.mjs`, which is absent at its pin. | `entries/3d.json` | `img2threejs/mesh-exporter`, fetched with `img2threejs/img2threejs` and not a pick of its own |
 
 ## `agent-factory`
 
@@ -76,6 +80,8 @@ Prefer the in-house neighbour when it covers the job. Use these hints to find th
 | Wide header, banner, square or portrait version of such an illustration. | `references/svg-illustration-variants.md` | The same entry plus `scripts/check-variant.mjs` |
 | Composed video (titles, captions, data scenes, product films) written as HTML. | `entries/video.json` | `hyperframes/hyperframes` (read `references/hyperframes.md`) or, when Remotion's licence review is done, `remotion-production`. Motion sources: `reelforge/reelforge`, `animated-diagrams/animated-svg`, `hyperframes-motion-library/hyperframes-motion-library`, `saas-motion-kit/saas-motion-video`, `product-launch-motion/product-launch-motion` |
 | Talking-head edit: cut silences, cut flubs, short-form vertical. | `entries/video.json` | `hyperframes-student-kit/cut-silences`, `cut-mistakes`, `short-form-edit` (local Whisper first) |
+| A picture made with code: a procedural GLSL still, poster, texture or SDF scene. Look in the studies first. | `entries/image.json` | `glsl-studies/study` (one study file per use), then `shader-skills/shader-art-coding` to write, fix or port a shader |
+| An animated procedural background, plate or loop from a shader. | `entries/video.json` | `glsl-studies/study-video`, then `shader-skills/shader-art-coding-video` |
 | Explainer film, 9:16 reel or browser screen recording from the HTML route. | `entries/video.json` | `mengto/html-explainer-video`, `mengto/html-reel`, `mengto/browser-video-recording` |
 | Previs or first and last frames before a long download or a paid video run. | `entries/video.json` | `blockout/blockout`, or `seedance-camera-control/cinematic-previs` to pick a named camera move |
 | Original instrumental music composed locally (editable notes, sampled instruments, stems, MIDI, game loops, no generation model). | `entries/sound.json` | `owoevan/music-production` (hand stems to `audio-post-production`) |

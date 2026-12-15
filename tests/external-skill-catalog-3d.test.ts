@@ -32,9 +32,11 @@ const pinned = [
 ];
 
 describe('3D route C', () => {
-  it('offers three visible picks in the 3D Bundle, in recommendation order', () => {
+  it('offers its visible picks in the 3D Bundle, in recommendation order, the exporter companion last', () => {
     expect(file).toMatchObject({ domain: '3d', schema: 'external-skill-entries/1' });
-    expect(file?.entries.map(entry => entry.id)).toEqual(['img2threejs/img2threejs', 'blockout/blockout-3d', 'polyhaven']);
+    expect(file?.entries.map(entry => entry.id)).toEqual([
+      'img2threejs/img2threejs', 'blockout/blockout-3d', 'polyhaven', 'shader-skills/shader-art-coding-3d', 'img2threejs/mesh-exporter',
+    ]);
     for (const entry of file!.entries) {
       expect(entry).toMatchObject({ modality: '3d', option: 'C', visible: true, bundles: ['agency-3d-production'] });
       expect(entry.fetch.join(' ')).not.toMatch(/(?:\.claude|hooks|plugins|(?:^| )\.(?:\/| |$))/i);
@@ -69,6 +71,7 @@ describe('3D route C', () => {
       'grimoire/readiness/animation_contract.md', 'grimoire/readiness/procedural_rigging_contract.md',
     ].sort());
     expect(image.notFor).toMatch(/export_mesh_geometry\.mjs[^.]*absent/i);
+    expect(image.notFor).toContain('img2threejs/mesh-exporter');
   });
 
   it('requires review of the pinned command-line scripts before use', () => {
@@ -132,7 +135,7 @@ describe('3D route C', () => {
     expect(commit).toMatch(/^[a-f0-9]{40}$/);
     expect(sources[id]).toMatchObject({ repo, commit, licence: spdx, licenceFile: 'LICENSE', readOn: '2026-11-30', cadence: 'monthly' });
     expect((sources[id] as { licenceClass?: string }).licenceClass).toBe(spdx.startsWith('AGPL') ? 'strong-copyleft' : 'permissive');
-    expect(pins.filter(pin => pin.name === repo)).toHaveLength(1);
+    expect(pins.filter(pin => pin.id === id)).toHaveLength(1);
     expect(pins.find(pin => pin.id === id)).toMatchObject({
       kind: 'git-commit', name: repo, pin: { commit }, licence: { spdx }, status: 'candidate',
       policy: { cadence: 'monthly', humanReview: true }, usedBy: [{ path: sourcesPath, match: commit }],
