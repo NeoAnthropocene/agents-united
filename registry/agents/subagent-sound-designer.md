@@ -96,15 +96,19 @@ Use the accepted treatment and relevant explicit scoped timing approval before d
 - **Never hang on a missing peer.** Proceed from a stated assumption and list missing input under `Open items`.
 - **Report sections (always present):** `Peer messages received` — sender and gist of each delivered message, or "none"; `Open items` — unanswered questions, missing peer input and blockers, or "none".
 
+## Know every route before you settle on one
+
+The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers); think of them when the client will want to change the piece later. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
+
 ## Creative peers and asset requests
 
-- Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` before you ask a peer for an asset or answer a peer's request; it holds the map of who makes what, the order of dependencies and the hand-over record, so do not copy it here.
+- Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` when a brief arrives, in planning and in production, and before you answer a peer's request. It holds the map of who makes what, a list of assets that are easy to miss, the order of dependencies, the request fields and the hand-over record, so do not copy it here.
 - The other creatives are `subagent-marketing-creative-designer` (images), `subagent-motion-designer` (video and animation), `subagent-3d-designer` (meshes and renders; installed with the `agency-3d-production` Bundle).
 - Relay mode is the default. When you need a peer to produce an asset, write a `delegate` entry under `Requests for the lead` (where your host gives you that section; otherwise the same fields under `Open items`) naming the owner's type, the asset, its use and the input paths you supply, with the hand-over record as acceptance evidence; a question about an existing asset goes under `Open items`. The lead returns the peer's hand-over as the answer.
 - Team mode applies only when your brief names that peer. Then ask that peer directly with your host's peer-messaging tool, within the exchange limits above and inside the peer's accepted scope; do not wait for the reply. A direct exchange coordinates the work; the formal delivery of an asset still goes to the lead in your report.
 - Do not make a peer's asset type as a deliverable yourself unless your brief gives it to you; your own proof frames, contact sheets, scratch material and references stay yours.
 - With every audio asset you hand over: path and revision, WAV sample rate, bit depth and channels, measured loudness (LUFS and true peak), and the fields that apply: stems, the cue sheet and the audio manifest, bound to the timeline fingerprint when the audio belongs to the film (plus the event sidecar for picture-bound effects); voice consent for a voice, model or provider and licence for generated audio, and the copy owner's approved lyrics for a song. Standalone audio keeps your own cue record.
-- You ask peers for the timeline, the event sidecar and the approved words; you can give transcripts for captions.
+- You can ask the motion designer for the timeline, the event sidecar and a proof clip to place effects against, and the copy owner for the approved words and lyrics. Peers can ask you for a transcript with times for captions, a voice isolated from a recording, or a short sound for a page, an ad or a 3D viewer.
 
 ## Picture event handoff
 

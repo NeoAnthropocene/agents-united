@@ -88,6 +88,25 @@ describe('the shared capability map', () => {
     expect(m).toMatch(/A change upstream invalidates what was made from it/);
   });
 
+  it('is read when a brief arrives, so a role learns what it can ask for before it plans without it', () => {
+    expect(read(MAP)).toMatch(/Read it when a brief arrives, in planning and in production/);
+  });
+
+  it('names what is easy to miss, each with its owner, so a peer can ask for it by name', () => {
+    const m = read(MAP);
+    const start = m.indexOf('\n## Easy to miss\n');
+    expect(start).toBeGreaterThan(0);
+    const s = m.slice(start, m.indexOf('\n## ', start + 5));
+    for (const want of ['shader', 'SVG', 'cut-out', 'licensed stock', 'depth', 'caption', 'PNG render', 'texture', 'blockout', 'HyperFrames']) expect(s, want).toContain(want);
+  });
+
+  it('gives team mode the same request fields as relay mode, and an owner that replies with the record', () => {
+    const m = read(MAP);
+    expect(m).toMatch(/\*\*The request carries\*\*[\s\S]{0,400}target path/);
+    expect(m).toMatch(/The owner replies to the asker with the hand-over record/);
+    expect(m).toMatch(/An idea outside the plan is welcome/);
+  });
+
   it('stays host-neutral', () => {
     expect(read(MAP)).not.toMatch(HOST_WORDS);
   });
@@ -128,6 +147,39 @@ const PEER_TYPES = {
   native: { 'creative-designer': 'agency-creative-designer', 'motion-designer': 'agency-motion-designer', 'sound-designer': 'agency-sound-designer', '3d-designer': 'agency-3d-designer' },
 } as const;
 const HEADING = '## Creative peers and asset requests';
+
+describe('awareness: a role learns what its peers make without having to know it first', () => {
+  for (const r of ROLES) {
+    for (const file of [r.canonical, r.native]) {
+      it(`${file} reads the map when a brief arrives and says by name what it can ask for`, () => {
+        const s = section(read(file), HEADING, file);
+        expect(s).toMatch(/when a (?:digital-agency )?brief arrives, in planning and in production/);
+        expect(s).toMatch(/You can ask/);
+      });
+    }
+  }
+  it('the motion designer knows the coded artwork, the transcript and the local footage route', () => {
+    for (const file of [ROLES[1].canonical, ROLES[1].native]) {
+      expect(section(read(file), HEADING, file)).toMatch(/SVG[\s\S]*shader[\s\S]*transcript/);
+      expect(read(file)).toMatch(/`creative-tech-triage`[\s\S]{0,300}`image-to-video`/);
+    }
+  });
+  it('the 3D designer knows the local 3D needs and the code route', () => {
+    for (const file of [ROLES[3].canonical, ROLES[3].native]) {
+      for (const need of ['3d-realistic', '3d-from-views', '3d-refine', '3d-texture']) expect(read(file), need).toContain(`\`${need}\``);
+    }
+  });
+  it('the frontend architect reads the map before it specifies media', () => {
+    expect(read('registry/hosts/claude/agents/agency-frontend-architect.md')).toContain('`references/creative-peers.md`');
+  });
+  it('the Claude lead can name Arda as a teammate, keeps an asker alive for a pending answer and does not launch an owner twice', () => {
+    const t = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
+    expect(t).toMatch(/\| Arda \| `agency-3d-designer` \|/);
+    expect(t).toMatch(/`sound-designer`, `arda`/);
+    expect(t).toMatch(/do not ask a teammate to shut down while[^.]*answer from a peer/);
+    expect(t).toMatch(/already working or has reported, continue it/);
+  });
+});
 
 describe('each creative role points at the map and asks through the lead', () => {
   for (const r of ROLES) {
