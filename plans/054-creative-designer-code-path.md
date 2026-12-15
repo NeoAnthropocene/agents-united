@@ -62,3 +62,10 @@ So Remotion, HyperFrames and Three.js were connected already, to the motion and 
   - A gap found and closed: neither the Skill nor the refusal message named the route for a card that the user chose (`pick --by user`). No live job has used the new wording.
   - The style and the brief disagreed: the brief asks for a real-looking lamp, and all three new posters have one of cut paper. The old posters were made first, not in turns.
 - **2026-12-15. CODE-9 rebuilt and CODE-11 built**, after the maintainer's word. The lead no longer deals or chooses; it offers three suited styles with pictures, and without a choice it works as before. Only the name and one sentence go into the brief. The sound and 3D cards of the first version are gone. Of the 30 pictures, 22 were drawn by the AI session that leads this plan, 6 by a worker of the same company and 2 by Codex; the lead looked at each one. Sources: `docs/assets/creative-direction/`.
+  - **Review**: Codex read the branch and found seven faults, all fixed before the last two live jobs. The two serious ones: a style that the user named could be dropped when no questions were allowed, and two commands that cleaned up the same old lock could lose a record.
+  - **Live jobs** (headless Claude Code, Sonnet at low effort, the library poster brief; run and read by the AI session that leads this plan, which also gave the answer in place of a user):
+    - May ask, first try: the lead skipped the question "since you asked for low effort". Rule added.
+    - May ask, second try: it asked, but with three styles of its own and no pictures. Rule added.
+    - May ask, third try: it ran the script, named three styles with the paths of their pictures and the gallery, and stopped. The answer "Unequal halves", a style outside the three, was recorded, and the creative's brief had the one line. The poster follows the style.
+    - Must not ask: no question, no `Direction` line, no ledger, and a finished poster.
+  - **Not verified**: the question box of an interactive session, other hosts, a film, and whether work made this way is better. No comparison was run on this form.
