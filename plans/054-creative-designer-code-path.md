@@ -31,6 +31,34 @@ So Remotion, HyperFrames and Three.js were connected already, to the motion and 
 | CODE-8 | The creatives know what their peers can make and ask for it ([ADR 0092](../docs/adr/0092-creative-peers-share-one-capability-map.md), amendment) | Guard tests pass; seen live in direct messages, in relay mode and in an Agent Team | Done 2026-12-15: direct messages, relay mode and an Agent Team seen live, on paper jobs; then with real files, the 3D designer included, in an Agent Team and in relay mode |
 | CODE-9 | A direction before making: the `creative-direction` Skill with its dealer, a `Direction` line in the lead's brief, and a look at the first proof ([ADR 0095](../docs/adr/0095-a-piece-gets-a-direction-before-it-is-made.md); [research](../docs/research/2026-12-creative-libraries.md)) | Guard tests pass; then six posters of one brief, three from `dev` without it and three with it, compared with the condition hidden | Built 2026-12-15. The comparison is open |
 | CODE-10 | Outside style libraries as catalog entries (`lemo-opuscar` at its last MIT commit, `graphic-base` without its hooks, `huashu-design` for stills) | Only if CODE-9 shows a gain | Not started |
+| CODE-11 | A gallery of all directions that can be browsed in the repository, and three suitable ones offered to the user (proposal below) | The maintainer accepts the proposal; then every card has an example that was looked at, a test finds a stale page, and one live job shows the choice | Proposed 2026-12-15, for after CODE-9 |
+
+## Proposal: the direction gallery (CODE-11)
+
+Asked for by the maintainer on 2026-12-15: a page in the repository that lists every style with a small example, used to show the user all options and to offer the three that suit the case.
+
+**The page.** `registry/skills/creative-direction/references/gallery.md`, plain Markdown, because GitHub shows Markdown and pictures in the file view but not an HTML page. It starts with a table of small pictures, grouped by family, so that all 30 directions for pictures and film can be seen at once. Under it stands one short entry for each card: the picture, the idea, what it suits, what it does not suit, and how it goes wrong. Sound and 3D have their own parts. The page is generated from `directions.json`, and a test fails when the two differ.
+
+**The examples.** Every picture shows the same subject with the same words and the same two colours, so that only the direction differs. A neutral subject that no client job uses, such as a watering can. All are drawn by us in code, so no outside rights are involved.
+
+| Medium | Example | Form |
+| --- | --- | --- |
+| Picture, film | One small poster for each card | SVG, or WebP where a texture needs it, a size limit for each file |
+| 3D | One still for each card, the same object | WebP |
+| Sound | A drawn timeline of loud, quiet and silent parts, and a link to a short clip | SVG and an audio file. Whether the file view can play it is to be checked |
+
+**How the user chooses.**
+
+1. The lead reads the brief and marks the cards that suit it, eight to ten from at least five families. New fields `suits` and `avoid for` on each card support this.
+2. The dealer takes three from that shortlist, from different families. This joins both aims: the three suit the case, and chance still keeps the lead from returning to its favourites.
+3. The user sees three options: the small picture, one sentence on what it would mean for this subject, and which one the lead recommends. A fourth choice is "show me all", which gives the link to the gallery.
+4. The user may name any card from the gallery. The dealer records that already (`pick --by user`).
+
+In a session that cannot show pictures, the lead gives the three sentences and the links. Without a user to ask, the lead picks, as now.
+
+**Order of work.** (a) Fields and shortlist in the dealer, with tests. (b) Six examples, two each from three families, looked at by the maintainer before the rest is drawn. (c) The other pictures, the page generator and its test. (d) 3D and sound. (e) One live job with a user who chooses.
+
+**To decide by the maintainer:** the neutral subject, and whether the pictures ship with the installed Skill (works offline, larger install) or stay in the repository only. Suggested: they ship, in small sizes, because the choice happens in the user's session.
 
 ## Not planned
 
