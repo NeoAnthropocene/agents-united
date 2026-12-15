@@ -95,6 +95,7 @@ describe('the dealer', () => {
     expect(ok.stdout).toContain('Direction:');
     expect(ledger()[0].pick).toMatchObject({ card: dealt[1], by: 'lead', expected: why[1], reason: why[3] });
     expect(ok.stdout).toContain('stay readable');
+    expect(ok.stdout).toContain('the picture idea remains the main picture');
     const again = at('pick', 'poster', 'picture', '--card', dealt[0], '--by', 'creative', ...why);
     expect(again.status).toBe(2);
     expect(again.stderr).toContain(dealt[1]);
@@ -206,6 +207,14 @@ describe('the direction reaches the creatives through the brief', () => {
       expect(r, n).toMatch(/no such line and `media\/direction\/ledger\.json` records none/);
     }
     expect(read('registry/skills/marketing-creative-design/SKILL.md')).toMatch(/only when both are missing/);
+  });
+  it('the lead orders an expected asset, passes the card on whole, and does not accept a weakness it can name (seen live, 2026-12-15)', () => {
+    expect(native()).toMatch(/\*\*An asset on this line is ordered, not suggested\*\*[^\n]*In relay mode order it from its owner first/);
+    expect(canonical()).toMatch(/as an order and never as a suggestion; when the maker cannot reach the owner directly, order the asset first/);
+    for (const t of [native(), canonical()]) {
+      expect(t).toMatch(/whole and word for word/);
+      expect(t).toMatch(/is a reason to send the piece back once, not a line for the report/);
+    }
   });
   it('a look that the user fixed is not sent back for being the expected design', () => {
     for (const t of [native(), canonical()]) expect(t).toMatch(/A look that the user fixed is checked against the user's words instead/);

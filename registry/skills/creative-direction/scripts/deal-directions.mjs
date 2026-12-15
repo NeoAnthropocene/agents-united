@@ -14,7 +14,7 @@ const MAX_LEDGER = 1024 * 1024;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/1';
-const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are, and the words stay readable at the size at which the piece is seen.';
+const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are: the picture idea remains the main picture and is made in full, and the words stay readable at the size at which the piece is seen.';
 const LABELS = { idea: 'Idea', compose: 'Compose', shape: 'Shape', colour: 'Colour', type: 'Type', move: 'Move', make: 'Make', trap: 'It goes wrong as' };
 const USAGE = `Usage (absolute project folder; <medium> is ${MEDIUMS.join(', ')}):
   deal  --project <folder> --piece <name> --medium <medium> [--avoid <id,id>] [--seed <number>] [--redeal "<why none fits>"]

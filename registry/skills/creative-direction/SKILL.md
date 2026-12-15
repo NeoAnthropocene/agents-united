@@ -25,7 +25,7 @@ Output: one entry in `media/direction/ledger.json` (the three dealt cards, the p
 2. **Write the expected design in one sentence**: the layout, light and mood that most designers would deliver for this brief. It is ruled out.
 3. **Deal once** with the medium of the piece: `picture`, `film`, `sound` or `3d`. Stills and film share their cards, so a poster and its film use one card. For the sound of a film, deal `sound` after the picture is chosen and pick what fits it. A 3D object that goes into a picture follows the picture's card; deal `3d` only when the 3D scene is the piece.
 4. **Choose one of the three.** When you are asking the user about this piece anyway, describe the three in one plain sentence each and let the user choose. Otherwise choose yourself: the card that says the most about this subject, not the one that comes closest to the expected design. Read each card against the brief: the approved picture idea must still be there.
-5. **Record the pick** with `pick`, the expected design and the reason. Copy the printed `Direction:` text into every brief for this piece, and add one sentence on what it means for this subject.
+5. **Record the pick** with `pick`, the expected design and the reason. Copy the printed `Direction:` text into every brief for this piece, whole and word for word, and add one sentence on what it means for this subject.
 6. **Make it.** Follow `Compose` (or `Shape`) first; it carries the idea. Colour and type come second. Read `It goes wrong as` before you start and again before you deliver.
 7. **Check the first proof, not the last one.** Put it beside the expected design. If the layout is the same, go back to step 6 once. Then ask: would it still work with a competitor's name on it? Say the answer in the report.
 
@@ -42,6 +42,7 @@ Anti-patterns, each with its reason:
 - **Choosing the mildest card, or softening a card until it is the expected design.** Then the step cost time and changed nothing.
 - **Three versions of one layout in other colours.** Those are variants, not directions.
 - **A card used as decoration around the old layout.** The card is the layout.
+- **A card that pushes the approved picture idea into a corner.** Cloth that should fill the picture does not become a swatch between letters; let the card shape the cloth.
 
 ## Edge Cases & Error Recovery
 - **Strict brand rules**: they win. A direction never changes the approved words, colours, fonts, picture idea or rights; it changes scale, crop, order, viewpoint, light and rhythm. Where a card's `Colour` or `Type` disagrees with the brand, keep the brand.
