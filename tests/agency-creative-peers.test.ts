@@ -186,6 +186,20 @@ describe('awareness: a role learns what its peers make without having to know it
     expect(t).toMatch(/\*\*Copy the `Peer assets` line word for word into the brief of every creative\*\* \(`jamileh`, `motion-designer`, `sound-designer`, `arda`\), in both modes/);
     for (const f of [t, read('registry/agents/orchestrator-digital-agency.md')]) expect(f).toMatch(/lies inside the plan, also when nobody listed it/);
   });
+  it('asks before it imitates: a solid object belongs to the 3D designer, and the lead names the expected assets (seen live, 2026-12-15)', () => {
+    const map = read('registry/skills/audiovisual-review/references/creative-peers.md');
+    expect(map).toMatch(/\*\*Ask before you imitate\.\*\*/);
+    expect(map).toMatch(/\| A solid object that must look real[^\n]*\| 3D designer \|[^\n]*transparent background/);
+    const native = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
+    const template = native.slice(native.indexOf('Every brief is self-contained:'), native.indexOf('**Team mode and relay mode.**'));
+    expect(template).toMatch(/\nPeer assets I expect here: </);
+    expect(template).toMatch(/never copy the text in angle brackets/);
+    expect(read('registry/agents/orchestrator-digital-agency.md')).toMatch(/order it from the owner before you accept the piece/);
+    for (const f of ['registry/hosts/claude/agents/agency-creative-designer.md', 'registry/agents/subagent-marketing-creative-designer.md']) {
+      expect(read(f)).toMatch(/ask for a render before you draw it flat/);
+      expect(read(f)).toMatch(/Put only approved words into a picture/);
+    }
+  });
 });
 
 describe('each creative role points at the map and asks through the lead', () => {

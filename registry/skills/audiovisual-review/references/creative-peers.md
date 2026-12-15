@@ -15,6 +15,8 @@ A local route is offered only after `creative-tech-triage` has run for it (by it
 
 ## Easy to miss
 
+**Ask before you imitate.** When a part of your piece is another creative's craft in the map above, file the request first, also when you could make a stand-in yourself. Work on with the stand-in while you wait, mark it as one, and swap it when the asset lands. Your own version is the final one only when the owner is not available, the request was declined, or the brief asks for that look; say which in your report. "Not needed" without such a reason is a missed request.
+
 | You need | Ask | Send with the request |
 |---|---|---|
 | A moving background that matches the poster: a shader drawn inside the film | Creative designer | The timeline's size and frame rate, the seconds it covers, the renderer. One source can draw both the poster and the film, so ask before the poster is drawn |
@@ -22,6 +24,7 @@ A local route is offered only after `creative-tech-triage` has run for it (by it
 | A cut-out, an upscale, or a depth or colour-region picture | Creative designer | The source picture and its rights |
 | A photograph, an illustration or B-roll from licensed stock | Creative designer | Subject, length or size, where it will be published |
 | A texture or pattern for a mesh or a page | Creative designer | Size, whether it must repeat, the base colours |
+| A solid object that must look real, such as a product, a bottle or a button, also in a still picture | 3D designer | The brief of the object, the light of your picture, its place and size in pixels, a transparent background when it lies on your picture |
 | A PNG render of the product from an exact angle, also as the reference for `image-control` | 3D designer | Camera, light, size, background |
 | A turning object, a camera blockout or a mesh for a shot | 3D designer | The shot's frames, the picture or brief of the object |
 | A clip from an approved still, or a short composed clip (HyperFrames is one route) | Motion designer | The still, the movement, the length |
