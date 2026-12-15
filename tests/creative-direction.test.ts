@@ -102,6 +102,10 @@ describe('the dealer', () => {
     expect(at('deal', 'poster', 'picture', '--redeal', 'another').stdout).toContain(dealt[1]);
     expect(ledger()[0].deals).toHaveLength(1);
     expect(at('pick', 'poster', 'picture', '--card', other, '--by', 'user', ...why).status).toBe(0);
+    // A lead in the second comparison did not find this route: the refusal and the Skill both name it.
+    expect(at('pick', 'no-deal', 'picture', '--card', other, ...why).stderr).toContain('--by user');
+    expect(at('pick', 'no-deal', 'picture', '--card', other, '--by', 'user', ...why).stdout).toContain('Direction:');
+    expect(fs.readFileSync('registry/skills/creative-direction/SKILL.md', 'utf8')).toContain('pick --card <id> --by user');
     expect(ledger()[0].pick).toMatchObject({ card: other, by: 'user' });
   });
   it('records a look that the user named without a deal', () => {

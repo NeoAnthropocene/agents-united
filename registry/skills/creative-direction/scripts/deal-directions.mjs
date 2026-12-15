@@ -201,7 +201,7 @@ function pick(options) {
   return onPiece(options, cards, ({ entry, save }) => {
     if (!card.mediums.includes(entry.medium)) refuse(`${card.id} is not a card for ${entry.medium}.`);
     if (entry.pick && by !== 'user') refuse(`This piece has its direction already, and only the user changes it (--by user).\n\n${describePick(cards, entry.pick)}`);
-    if (by !== 'user' && !entry.deals.at(-1)?.cards.includes(card.id)) refuse(`${card.id} was not dealt for this piece. Run "deal" first and pick from it.`);
+    if (by !== 'user' && !entry.deals.at(-1)?.cards.includes(card.id)) refuse(`${card.id} was not dealt for this piece. Run "deal" first and pick from it. When the user chose this card, add --by user; then no deal is needed.`);
     entry.pick = chosen;
     save();
     return `Recorded. For the brief:\n\n${describePick(cards, chosen)}`;
