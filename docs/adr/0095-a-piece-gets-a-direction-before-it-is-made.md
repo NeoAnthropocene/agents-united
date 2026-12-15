@@ -33,3 +33,9 @@ Five outside design Skills solve this the same way: a script or a clock deals th
 Six posters of one brief, three without the step and three with it, judged with the condition hidden (Plan 054, CODE-9). The maintainer and a model of another company both called the set **without** the step less generic. The maintainer also preferred its typography and object positions. The other model found the set with the step better made.
 
 The lead picked the same quiet card in two of three jobs, so decision 1 did not prevent sameness: each project has its own ledger, and a new project starts with an empty one. The cards that were picked ask for small type. Three posters in each set and one brief are few, so this does not show that the idea cannot work. It does show no gain, and decision 8 therefore keeps the outside libraries out.
+
+## Result of the second comparison
+
+A new brief, and this time the maintainer chose the style from six example pictures. The maintainer then preferred one poster of the new set, knowing the style. Codex, without labels, preferred the old set in eight of nine pairs and called the new set less generic. The preferred poster came from the job that passed on only the name of the style and one sentence, not the card.
+
+So there is some support for a user who chooses from pictures, and none so far for a lead that deals and chooses alone (decision 3) or for passing on the whole card word for word. The ADR stays proposed until those two parts are changed or tested again.
