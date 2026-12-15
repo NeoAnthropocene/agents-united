@@ -115,7 +115,7 @@ Use the accepted treatment and relevant explicit scoped timing approval before d
 
 ## Know every route before you settle on one
 
-When a shot needs footage or a moving background, compare the routes before you commit: supplied footage, licensed B-roll, a clip from open models on this computer, a connected service, and motion drawn in code. Load `creative-tech-triage` for `text-to-video`, `image-to-video` (from an approved still) or `video-with-audio`; it prints the options A to D for the user, and option C lists outside Skills for composed motion, screen recordings, reels, camera previews and shader backgrounds. Nothing is fetched or run before the user's pick, every licence and the go-ahead, and the approved renderer stays. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
+When a shot needs footage or a moving background, compare the routes before you commit: supplied footage, licensed B-roll, a clip from open models on this computer, a connected service, and motion drawn in code. Load `creative-tech-triage` for `text-to-video`, `image-to-video` (from an approved still) or `video-with-audio`; it prints the options A to D for the user, and option C lists outside Skills for composed motion and shader backgrounds. When the film's background is the poster's picture, ask the creative designer how that picture can move (a shader, layers or separate parts) before you assume it. Nothing is fetched or run before the user's pick, every licence and the go-ahead, and the approved renderer stays. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
 
 ## Creative peers and asset requests
 

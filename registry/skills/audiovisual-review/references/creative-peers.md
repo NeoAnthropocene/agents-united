@@ -17,7 +17,7 @@ A local route is offered only after `creative-tech-triage` has run for it (by it
 
 | You need | Ask | Send with the request |
 |---|---|---|
-| A moving background that matches the poster: a shader drawn inside the film | Creative designer | The timeline's size and frame rate, the seconds it covers, the renderer |
+| A moving background that matches the poster: a shader drawn inside the film | Creative designer | The timeline's size and frame rate, the seconds it covers, the renderer. One source can draw both the poster and the film, so ask before the poster is drawn |
 | A logo, icon or diagram as SVG, so it stays sharp and can be animated | Creative designer | Where it sits, the parts that must move as separate groups |
 | A cut-out, an upscale, or a depth or colour-region picture | Creative designer | The source picture and its rights |
 | A photograph, an illustration or B-roll from licensed stock | Creative designer | Subject, length or size, where it will be published |
@@ -38,7 +38,7 @@ Ask for an asset only after its inputs exist, and pass them as fixed inputs:
 1. Words first: approved copy and lyrics come from the copy owner before any speech, song, caption or text in a frame.
 2. Still, then motion, then sound: an approved still goes to `image-to-video`; scratch narration from the sound designer may come before the timing approval; the timing approval fixes the timeline; final sound works against that timeline fingerprint and, for picture-bound effects, the Motion event sidecar.
 3. Mesh, then render, then motion: a reference photo or brief gives the mesh, the mesh gives the renders, the renders or the scene go to the motion composition, and sound follows the timeline as above.
-4. A render can feed an image: a PNG render from the 3D designer can be the reference image from which `image-control` takes its colour regions and depth.
+4. A render can feed an image: a PNG render from the 3D designer can be the reference image from which `image-control` takes its depth; colour regions are painted separately. That route is for personal use only.
 5. Transcription feeds captions: the sound designer's transcript goes to the motion designer for captions, checked against the approved copy.
 
 A change upstream invalidates what was made from it: a new still, mesh, render or timeline needs a fresh hand-over downstream, never a relabelled old one.
@@ -55,7 +55,7 @@ A change upstream invalidates what was made from it: a new still, mesh, render o
 
 **Team mode only when your brief names the peer.** Then, when that peer is actually reachable, ask it directly with your host's peer-messaging tool, inside the limits your peers section already sets: at most two exchanges per pair and one directed question per peer per planning round. One request and its reply is one exchange. The owner replies to the asker with the hand-over record, and repeats it in its report to the lead. A direct exchange coordinates the work and may pass a working file; the formal delivery of an asset still goes to the lead in the owner's report. Ask only for an asset inside the peer's accepted scope; a new asset outside the accepted plan goes to the lead as a `delegate` entry. Do not wait for the reply: go on from a placeholder, and name every unanswered request in your report so that the lead keeps the route open.
 
-**An idea outside the plan is welcome.** When a peer's asset would clearly make the work better and nobody planned it, say so once: a non-blocking `delegate` entry whose `Why` starts with "Outside the plan", with what it adds and what it needs. The lead puts it to the user. Finish your own piece without it.
+**An idea outside the plan is welcome.** When a peer's asset would clearly make the work better and nobody planned it, say so once: a non-blocking `delegate` entry whose `Why` starts with "Outside the plan", with what it adds and what it needs. The lead puts it to the user. In a planning consultation, put the idea in your scope-of-work statement instead. Finish your own piece without it.
 
 Do not make a peer's asset type as a deliverable yourself unless your brief gives it to you; your own proof frames, contact sheets, scratch material and references stay yours. Brand approval, copy, rights review and QA stay with their owners.
 

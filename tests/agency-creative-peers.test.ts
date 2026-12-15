@@ -179,6 +179,12 @@ describe('awareness: a role learns what its peers make without having to know it
     expect(t).toMatch(/do not ask a teammate to shut down while[^.]*answer from a peer/);
     expect(t).toMatch(/already working or has reported, continue it/);
   });
+  it('the lead puts the map into every creative brief, because a role does not open it from its own file alone (seen live, 2026-12-15)', () => {
+    const t = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
+    const brief = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
+    expect(brief).toMatch(/Peer assets \(every creative[\s\S]*`references\/creative-peers\.md`[\s\S]*Easy to miss/);
+    for (const f of [t, read('registry/agents/orchestrator-digital-agency.md')]) expect(f).toMatch(/lies inside the plan, also when nobody listed it/);
+  });
 });
 
 describe('each creative role points at the map and asks through the lead', () => {
