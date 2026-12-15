@@ -194,6 +194,9 @@ describe('awareness: a role learns what its peers make without having to know it
     const template = native.slice(native.indexOf('Every brief is self-contained:'), native.indexOf('**Team mode and relay mode.**'));
     expect(template).toMatch(/\nPeer assets I expect here: </);
     expect(template).toMatch(/never copy the text in angle brackets/);
+    expect(template).toMatch(/A solid object that must look real belongs to `agency-3d-designer`, also in a still picture/);
+    for (const f of [native, read('registry/agents/orchestrator-digital-agency.md')]) expect(f).toMatch(/"complete without it", is no reason to decline/);
+    expect(native).toMatch(/a stand-in that the asker made is no reason to decline/);
     expect(read('registry/agents/orchestrator-digital-agency.md')).toMatch(/order it from the owner before you accept the piece/);
     for (const f of ['registry/hosts/claude/agents/agency-creative-designer.md', 'registry/agents/subagent-marketing-creative-designer.md']) {
       expect(read(f)).toMatch(/ask for a render before you draw it flat/);
