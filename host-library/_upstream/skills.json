@@ -216,6 +216,11 @@
       "recoveredAt": "2026-09-30",
       "skill": "code-refactoring"
     },
+    "coded-art-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-15",
+      "skill": "coded-art-production"
+    },
     "codeql-scanning": {
       "audit": {
         "findings": [

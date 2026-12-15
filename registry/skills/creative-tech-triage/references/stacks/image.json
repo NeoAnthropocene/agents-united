@@ -1731,14 +1731,32 @@
       }
     },
     {
-      "id": "image.d.coded-art",
-      "option": "D",
-      "label": "Art drawn in code (SVG and CSS)",
+      "id": "image.c.shader-art",
+      "option": "C",
+      "label": "Shader art Skills (materials, landscapes and patterns computed by code, no AI model)",
       "tasks": [
         "image"
       ],
-      "helpers": [],
-      "qualityNote": "Vector art, icons, diagrams and flat illustrations drawn as SVG or CSS; never a photograph.",
+      "qualityNote": "computed surfaces, scenery and patterns; a rendered picture, never a photograph of a real product, place or person.",
+      "catalog": {
+        "domain": "image",
+        "entries": [
+          "glsl-studies/study",
+          "shader-skills/shader-art-coding"
+        ]
+      }
+    },
+    {
+      "id": "image.d.coded-art",
+      "option": "D",
+      "label": "Art drawn in code (SVG, HTML and shaders)",
+      "tasks": [
+        "image"
+      ],
+      "helpers": [
+        "coded-art-production/scripts/render-coded-art.mjs"
+      ],
+      "qualityNote": "Vector art, icons, diagrams, layouts and flat illustrations drawn as SVG or HTML, or a surface drawn by a shader, rendered to PNG at exact sizes; never a photograph.",
       "minutesPerAsset": {
         "min": 5,
         "max": 20,
