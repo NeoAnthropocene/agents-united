@@ -29,7 +29,7 @@ The `digital-agency` Bundle has four creative roles: the creative designer (imag
 
 ## Amendment, 2026-12-15: a role must meet the map, not look for it
 
-Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestrator; both read-only) and two live runs on Claude Code 2.1.332 led to these changes.
+Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestrator; both read-only) and two live runs on Claude Code 2.1.332 led to these changes. A third run then tested relay mode.
 
 1. **The lead's brief carries the map.** In the first run each role's file already said to read the map when a brief arrives, and none of the three creatives opened it. Their report was that the film could move the poster's cloth from the still. The lead's brief now has a "Peer assets" line. In the second run, with the same prompt, all three opened the map; the motion designer asked for a loopable cloth layer or a shader that matches the poster and for a mark with separate strokes, and the creative designer answered with named layers.
 2. **The map has a list "Easy to miss"**: what to ask for, whom, and what to send along. Its rows also name outside routes and licensed stock.
@@ -38,4 +38,6 @@ Two audits by other hosts (Codex, GPT-6.3 Astra; Antigravity, its Neon orchestra
 5. **An idea outside the plan** is marked as such, and the lead puts it to the user instead of dropping it.
 6. **The lead keeps an asker alive** while a peer's answer is open, and continues an owner that already works instead of launching a second one. These two rules, and the test in item 4, are generated for every native lead (`src/core/native-requests.ts`).
 
-Not seen live: relay mode through the lead, and a coordinated Agent Team. Both runs were headless; the host launched the three as ordinary subagents, and they messaged each other by name with `SendMessage` all the same. The runs wrote text only, so no asset file changed hands.
+**Relay mode, seen live once** (third run, Agent Teams off). The lead started only the motion designer. It opened the map and filed two `delegate` entries: a moving cloth that matches the poster, and the brand mark as an SVG with separate groups. The lead started the creative designer for them, took the hand-over back to the same motion designer, and the storyboard was updated from it. The job's text allowed other creatives to work when needed.
+
+Not seen live: a coordinated Agent Team. All three runs were headless, and the host forms a team only in an interactive session; in the first two it launched the three as ordinary subagents, and they messaged each other by name with `SendMessage` all the same. The runs wrote text only, so no asset file changed hands.
