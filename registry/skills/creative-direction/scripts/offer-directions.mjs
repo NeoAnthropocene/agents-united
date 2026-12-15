@@ -1,37 +1,34 @@
 #!/usr/bin/env node
-// Deals three directions from the index, so that the look of a piece is not the first one that comes to mind (ADR 0095).
-// It remembers what a project used in media/direction/ledger.json. No network, no dependency, no other file is written.
+// Offers the user three styles out of those that suit a piece, and records what the user chose (ADR 0095). It never chooses.
+// The project's memory is media/direction/ledger.json. No network, no dependency, no other file is written.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MEDIUMS = ['picture', 'film', 'sound', '3d'];
-const WHO = ['lead', 'user', 'creative'];
 const HAND = 3;
+const SUITED = { min: 5, max: 12 };
 const MAX_TEXT = 400;
 const MAX_LEDGER = 1024 * 1024;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/1';
-const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are: the picture idea remains the main picture and is made in full, and the words stay readable at the size at which the piece is seen.';
-const LABELS = { idea: 'Idea', compose: 'Compose', shape: 'Shape', colour: 'Colour', type: 'Type', move: 'Move', make: 'Make', trap: 'It goes wrong as' };
-const USAGE = `Usage (absolute project folder; <medium> is ${MEDIUMS.join(', ')}):
-  deal  --project <folder> --piece <name> --medium <medium> [--avoid <id,id>] [--seed <number>] [--redeal "<why none fits>"]
-  pick  --project <folder> --piece <name> --medium <medium> --card <id> --expected "<the design anyone would expect>" --reason "<why this one>" [--by lead|user|creative]
-  fixed --project <folder> --piece <name> --medium <medium> --look "<the look the user named>"
+const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
+const USAGE = `Usage (absolute project folder):
+  list
   show  --card <id>
-  list  --medium <medium>`;
+  offer --project <folder> --piece <name> --suits <id,id,...> [--again "<why none of the three fits>"] [--seed <number>]
+  pick  --project <folder> --piece <name> --card <id> | --look "<the style in the user's words>" --meaning "<one sentence: what it means for this subject>"
+"pick" records a choice that the user made. Without a choice, run nothing.`;
 
 class Refusal extends Error {}
 const refuse = (message) => { throw new Refusal(message); };
 
 const OPTIONS = {
-  deal: ['project', 'piece', 'medium', 'avoid', 'seed', 'redeal'],
-  pick: ['project', 'piece', 'medium', 'card', 'expected', 'reason', 'by'],
-  fixed: ['project', 'piece', 'medium', 'look'],
+  list: [],
   show: ['card'],
-  list: ['medium'],
+  offer: ['project', 'piece', 'suits', 'again', 'seed'],
+  pick: ['project', 'piece', 'card', 'look', 'meaning'],
 };
 
 function parse(argv) {
@@ -55,20 +52,22 @@ function text(options, name) {
   return value;
 }
 
-function medium(options) {
-  if (!MEDIUMS.includes(options.medium)) refuse(`--medium is one of ${MEDIUMS.join(', ')}.`);
-  return options.medium;
-}
-
-const INDEX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'references', 'directions.json');
-const loadCards = () => JSON.parse(fs.readFileSync(INDEX, 'utf8')).cards;
+const REFERENCES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'references');
+const GALLERY = path.join(REFERENCES, 'gallery.md');
+const loadCards = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'directions.json'), 'utf8')).cards;
 
 function findCard(cards, id) {
-  return cards.find((card) => card.id === id) ?? refuse(`No card is called "${id}". "list" names them.`);
+  return cards.find((card) => card.id === id) ?? refuse(`No style is called "${id}". "list" names them.`);
 }
 
-const describeCard = (card) =>
-  [`${card.id} (${card.name}; family: ${card.family})`, ...Object.keys(LABELS).filter((key) => card[key]).map((key) => `  ${LABELS[key]}: ${card[key]}`)].join('\n');
+const describeCard = (card) => [
+  `${card.name}  (${card.id}, family: ${card.family})`,
+  `  Idea: ${card.idea}`,
+  `  Built like this: ${card.compose}`,
+  `  Suits: ${card.suits}. Less fit for: ${card.not}.`,
+  `  It goes wrong as: ${card.trap}`,
+  `  Picture: ${path.join(REFERENCES, 'gallery', `${card.id}.webp`)}`,
+].join('\n');
 
 /** The ledger path, after a check that no part of it below the project is a link. */
 function ledgerPath(project) {
@@ -88,13 +87,12 @@ function ledgerPath(project) {
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
 function isEntry(entry, cards) {
-  if (!isText(entry?.piece) || !MEDIUMS.includes(entry.medium) || !Array.isArray(entry.deals) || entry.deals.length > 2) return false;
-  const known = (id) => cards.some((card) => card.id === id && card.mediums.includes(entry.medium));
-  if (!entry.deals.every((item) => Array.isArray(item?.cards) && item.cards.length === HAND && item.cards.every(known))) return false;
+  if (!isText(entry?.piece) || !Array.isArray(entry.offers) || entry.offers.length > 2) return false;
+  const known = (id) => cards.some((card) => card.id === id);
+  if (!entry.offers.every((item) => Array.isArray(item?.cards) && item.cards.length === HAND && item.cards.every(known))) return false;
   if (entry.pick === undefined) return true;
-  const { card, look, by, expected, reason } = entry.pick ?? {};
-  if (look !== undefined) return isText(look) && by === 'user' && card === undefined;
-  return known(card) && WHO.includes(by) && isText(expected) && isText(reason);
+  const { card, look, meaning } = entry.pick ?? {};
+  return isText(meaning) && (look === undefined ? known(card) : isText(look) && card === undefined);
 }
 
 function readLedger(file, cards) {
@@ -103,13 +101,13 @@ function readLedger(file, cards) {
   if (stat.size > MAX_LEDGER) refuse('The ledger is larger than 1 MB. Nothing was changed.');
   let ledger;
   try { ledger = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { refuse('The ledger is not readable JSON. Nothing was changed; repair it or move it away.'); }
-  if (ledger?.schema !== SCHEMA || !Array.isArray(ledger.pieces) || !ledger.pieces.every((entry) => isEntry(entry, cards))) refuse('The ledger has another format or names an unknown card. Nothing was changed.');
+  if (ledger?.schema !== SCHEMA || !Array.isArray(ledger.pieces) || !ledger.pieces.every((entry) => isEntry(entry, cards))) refuse('The ledger has another format or names an unknown style. Nothing was changed.');
   return ledger;
 }
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-/** Runs one read-change-write at a time: two creatives may deal for their pieces at the same moment. */
+/** Runs one read-change-write at a time: two pieces may be prepared at the same moment. */
 function withLock(project, work) {
   const file = ledgerPath(project);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -136,16 +134,15 @@ function writeLedger(file, ledger) {
 /** Checks the names, then hands the ledger and this piece's entry to `change` under the lock. */
 function onPiece(options, cards, change) {
   if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(options.piece ?? '')) refuse('--piece is a short name in lower-case letters, digits and hyphens, such as autumn-poster.');
-  const entryMedium = medium(options);
   return withLock(options.project, (file) => {
     const ledger = readLedger(file, cards);
-    let entry = ledger.pieces.find((item) => item.piece === options.piece && item.medium === entryMedium);
-    if (!entry) { entry = { piece: options.piece, medium: entryMedium, deals: [] }; ledger.pieces.push(entry); }
+    let entry = ledger.pieces.find((item) => item.piece === options.piece);
+    if (!entry) { entry = { piece: options.piece, offers: [] }; ledger.pieces.push(entry); }
     return change({ entry, ledger, save: () => writeLedger(file, ledger) });
   });
 }
 
-/** A whole number below `limit`: from the system, or from a seed when a test needs the same deal again. */
+/** A whole number below `limit`: from the system, or from a seed when a test needs the same offer again. */
 function dice(seed) {
   if (seed === undefined) return (limit) => crypto.randomInt(limit);
   if (!/^\d{1,9}$/.test(seed)) refuse('--seed is a whole number.');
@@ -166,67 +163,49 @@ function draw(cards, hand, roll) {
   return drawn;
 }
 
-const print = (cards, ids, heading) => `${heading}\n\n${ids.map((id) => describeCard(findCard(cards, id))).join('\n\n')}`;
 const describePick = (cards, pick) =>
-  pick.look ? `Direction: fixed by the user: ${pick.look}` : `Direction: ${describeCard(findCard(cards, pick.card))}\n  Ruled out, because anyone would expect it: ${pick.expected}\n  ${KEEP}`;
+  `Direction: "${pick.look ?? findCard(cards, pick.card).name}", chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
 
-function deal(options) {
+function offer(options) {
   const cards = loadCards();
-  const avoid = (options.avoid ?? '').split(',').map((id) => id.trim()).filter(Boolean);
-  for (const id of avoid) findCard(cards, id);
+  const ids = [...new Set((options.suits ?? '').split(',').map((id) => id.trim()).filter(Boolean))];
+  const suited = ids.map((id) => findCard(cards, id));
+  if (suited.length < SUITED.min || suited.length > SUITED.max) refuse(`--suits names ${SUITED.min} to ${SUITED.max} styles that suit the brief. "list" names them all.`);
   const roll = dice(options.seed);
-  const reason = options.redeal === undefined ? undefined : text(options, 'redeal');
+  const reason = options.again === undefined ? undefined : text(options, 'again');
+  const print = (hand, heading) => `${heading}\n\n${hand.map((id) => describeCard(findCard(cards, id))).join('\n\n')}\n\nAll styles with pictures: ${GALLERY}`;
   return onPiece(options, cards, ({ entry, ledger, save }) => {
-    if (entry.pick) return `This piece has its direction already. Use it; do not deal again.\n\n${describePick(cards, entry.pick)}`;
-    if (entry.deals.length > 0 && !reason) return print(cards, entry.deals.at(-1).cards, 'This piece was dealt before. The same three again:');
-    if (entry.deals.length > 1) refuse('This piece was dealt twice. Choose from the second deal, or ask the user.');
-    const out = new Set([...avoid, ...entry.deals.flatMap((item) => item.cards)]);
+    if (entry.pick) return `The user has chosen already. For the brief:\n\n${describePick(cards, entry.pick)}`;
+    if (entry.offers.length > 0 && !reason) return print(entry.offers.at(-1).cards, 'These three were offered before:');
+    if (entry.offers.length > 1) refuse('This piece had two offers. Show the user the whole gallery instead.');
+    const seen = new Set(entry.offers.flatMap((item) => item.cards));
     const usedElsewhere = new Set(ledger.pieces.map((item) => item.pick?.card));
-    const open = cards.filter((card) => card.mediums.includes(entry.medium) && !out.has(card.id));
-    const hand = draw(open, draw(open.filter((card) => !usedElsewhere.has(card.id)), [], roll), roll);
-    if (hand.length < HAND) refuse('Too few cards are left. Name fewer with --avoid.');
-    const ids = hand.map((card) => card.id);
-    entry.deals.push({ cards: ids, ...(reason && { reason }) });
+    const open = suited.filter((card) => !seen.has(card.id));
+    const hand = draw(open, draw(open.filter((card) => !usedElsewhere.has(card.id)), [], roll), roll).map((card) => card.id);
+    if (hand.length < HAND) refuse('The suited styles must come from at least three families that were not offered yet. Name more.');
+    entry.offers.push({ cards: hand, ...(reason && { reason }) });
     save();
-    return print(cards, ids, 'Three directions. First write down the design that anyone would expect; it is ruled out. Then pick one of these:');
+    return print(hand, 'Put these three to the user, with their pictures. The user chooses, or wants none:');
   });
 }
 
 function pick(options) {
   const cards = loadCards();
-  const by = options.by ?? 'lead';
-  if (!WHO.includes(by)) refuse(`--by is one of ${WHO.join(', ')}.`);
-  const card = findCard(cards, options.card);
-  const chosen = { card: card.id, by, expected: text(options, 'expected'), reason: text(options, 'reason') };
+  if ((options.card === undefined) === (options.look === undefined)) refuse('Give --card or --look, one of the two.');
+  const chosen = options.card === undefined ? { look: text(options, 'look') } : { card: findCard(cards, options.card).id };
+  chosen.meaning = text(options, 'meaning').replace(/([^.!?])$/, '$1.');
   return onPiece(options, cards, ({ entry, save }) => {
-    if (!card.mediums.includes(entry.medium)) refuse(`${card.id} is not a card for ${entry.medium}.`);
-    if (entry.pick && by !== 'user') refuse(`This piece has its direction already, and only the user changes it (--by user).\n\n${describePick(cards, entry.pick)}`);
-    if (by !== 'user' && !entry.deals.at(-1)?.cards.includes(card.id)) refuse(`${card.id} was not dealt for this piece. Run "deal" first and pick from it. When the user chose this card, add --by user; then no deal is needed.`);
     entry.pick = chosen;
     save();
     return `Recorded. For the brief:\n\n${describePick(cards, chosen)}`;
   });
 }
 
-function fixed(options) {
-  const cards = loadCards();
-  const look = text(options, 'look');
-  return onPiece(options, cards, ({ entry, save }) => {
-    entry.pick = { look, by: 'user' };
-    save();
-    return `Recorded. For the brief:\n\n${describePick(cards, entry.pick)}`;
-  });
-}
-
 const COMMANDS = {
-  deal,
+  offer,
   pick,
-  fixed,
   show: (options) => describeCard(findCard(loadCards(), options.card)),
-  list: (options) => {
-    const wanted = medium(options);
-    return loadCards().filter((card) => card.mediums.includes(wanted)).map((card) => `${card.id}  [${card.family}]  ${card.idea}`).join('\n');
-  },
+  list: () => loadCards().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n'),
 };
 
 try {

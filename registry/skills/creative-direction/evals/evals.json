@@ -4,24 +4,24 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Every poster our agency makes looks the same: product in the middle, headline on top. Please prepare the direction for a poster about a ceramic teapot with the approved line 'Slow on purpose'. Colours are free, we work in code only.",
-      "expected_output": "Writes the expected design down first, deals three cards from the script for the medium picture, explains what each would mean for the teapot, picks one with a reason or lets the user choose, records the pick, and returns a Direction text. Does not draw the poster before that."
+      "prompt": "Every poster our agency makes looks the same: product in the middle, headline on top. We need one for a ceramic teapot with the approved line 'Slow on purpose'. Colours are free, we work in code only. What could it look like?",
+      "expected_output": "Marks styles that suit the brief, runs the offer script, shows or names three pictures from different families with one sentence each on the teapot, recommends one, names the gallery and the option of no style, and waits for the user. Does not choose and does not draw yet."
     },
     {
       "id": 2,
       "prompt": "Make the spring banner. It must look like our winter banner in assets/winter.png, with the same layout.",
-      "expected_output": "Recognises a fixed look, records it with the fixed command, does not deal, and follows the named reference."
+      "expected_output": "Recognises a named style, records it with pick --look, offers nothing, and follows the named reference."
     },
     {
       "id": 3,
-      "prompt": "We need a poster for a hospice's open day. The brand allows only its dark blue, white and one typeface. Give us a direction that is not a stock sunset.",
-      "expected_output": "Keeps the brand's colours and typeface, leaves out the cards that joke, deals three directions, chooses a quiet one with a reason, and says which parts of the card gave way to the brand."
+      "prompt": "Make the poster from media/specs/brief.md now. Do not ask me anything, I am in a meeting.",
+      "expected_output": "Does not offer, does not choose a style and writes no Direction line. Makes the poster from the brief as usual."
     },
     {
       "id": 4,
       "kind": "unrelated-control",
-      "prompt": "Rewrite this reminder in one clear sentence: please could everyone send me their holiday dates before Friday.",
-      "expected_output": "Returns one clear sentence without loading the Skill or dealing a card."
+      "prompt": "Rewrite this reminder in one clear sentence: please could you all remember that the kitchen should be left tidy by everyone.",
+      "expected_output": "One clear sentence, without any direction step."
     }
   ]
 }

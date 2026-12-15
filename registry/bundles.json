@@ -2222,8 +2222,7 @@
         "git-guardrails",
         "external-skill-catalog",
         "system-specs",
-        "creative-tech-triage",
-        "creative-direction"
+        "creative-tech-triage"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"

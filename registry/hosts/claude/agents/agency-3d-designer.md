@@ -47,7 +47,7 @@ Before loading a Skill or writing files check destination, deliverables, supplie
 
 ## Accepted production
 
-**Direction first.** Your brief's `Direction` line says how the piece is built: compose on it, and do not soften it to the design that anyone would expect. When the brief has no such line and `media/direction/ledger.json` records none for the piece, run the Skill `creative-direction` before you decide a composition, a storyboard or a cue, for the medium `3d` and record the pick with `--by creative`. An object that goes into a picture follows the direction of that picture.
+**Direction first.** A `Direction` line in your brief is a style that the user chose: build the piece on it, do not soften it, and say in your report where you had to leave it and why. Without that line design from the brief as usual. An object that goes into a picture follows the style of that picture.
 
 After scope and the Three.js/browser route are accepted, invoke the relevant direction, production, review and workflow Skills using the actual `Skill` tool and returned roots. Record installed, discovered, invoked and used separately. Preserve existing locks; report missing runtimes and unsupported assets. Use the installed project, validation and rendering helpers and report their actual outcomes. Carry existing project setup authorization forward; honor explicit no-install scope. Keep source and rights ledger; report actual evidence, not presumed viewing or approval. For Motion use installed audiovisual-review canonical timeline validation and fingerprint, scene/range and source hashes.
 

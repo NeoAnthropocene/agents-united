@@ -1,5 +1,5 @@
-// ADR 0095: a piece gets a direction before it is made. The dealer offers three cards from different families, remembers what
-// was used, and the lead writes the pick into every creative's brief.
+// ADR 0095: the user chooses the style of a piece from pictures. The script offers three styles out of those that suit, and
+// records the choice; the lead writes it into every creative's brief, and leaves the line out when nobody chose.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,149 +9,131 @@ import path from 'node:path';
 const ROOT = path.resolve(__dirname, '..');
 const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const SKILL = 'registry/skills/creative-direction';
-const SCRIPT = path.join(ROOT, SKILL, 'scripts/deal-directions.mjs');
+const SCRIPT = path.join(ROOT, SKILL, 'scripts/offer-directions.mjs');
 
-interface Card { id: string; name: string; mediums: string[]; family: string; idea: string; trap: string; [k: string]: unknown }
-interface Deal { cards: string[]; reason?: string }
-interface Entry { piece: string; medium: string; deals: Deal[]; pick?: { card?: string; look?: string; by: string; expected?: string; reason?: string } }
+interface Card { id: string; name: string; family: string; idea: string; compose: string; suits: string; not: string; trap: string }
+interface Entry { piece: string; offers: { cards: string[]; reason?: string }[]; pick?: { card?: string; look?: string; meaning: string } }
 const cards = (): Card[] => (JSON.parse(read(`${SKILL}/references/directions.json`)) as { cards: Card[] }).cards;
 const family = (id: string): string => cards().find((c) => c.id === id)!.family;
+/** Two styles from each of the first four families. */
+const suited = (): string[] => [...new Set(cards().map((c) => c.family))].slice(0, 4).flatMap((f) => cards().filter((c) => c.family === f).slice(0, 2)).map((c) => c.id);
 
 let project: string;
 beforeEach(() => { project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'direction-'))); });
 afterEach(() => { fs.rmSync(project, { recursive: true, force: true }); });
 const run = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
-const at = (cmd: string, piece: string, medium: string, ...rest: string[]) => run(cmd, '--project', project, '--piece', piece, '--medium', medium, ...rest);
+const at = (cmd: string, piece: string, ...rest: string[]) => run(cmd, '--project', project, '--piece', piece, ...rest);
+const offer = (piece: string, ...rest: string[]) => at('offer', piece, '--suits', suited().join(','), ...rest);
 const ledger = (): Entry[] => (JSON.parse(fs.readFileSync(path.join(project, 'media/direction/ledger.json'), 'utf8')) as { pieces: Entry[] }).pieces;
-const why = ['--expected', 'the product centred on a plain ground', '--reason', 'it shows the stitches'];
+const meaning = ['--meaning', 'The lamp stands in a night of paper sheets.'];
 
-describe('the direction index', () => {
-  it('covers every medium with enough families to deal three that differ in structure', () => {
-    for (const [medium, min] of [['picture', 24], ['film', 24], ['sound', 10], ['3d', 10]] as const) {
-      const of = cards().filter((c) => c.mediums.includes(medium));
-      expect(of.length, medium).toBeGreaterThanOrEqual(min);
-      expect(new Set(of.map((c) => c.family)).size, medium).toBeGreaterThanOrEqual(5);
-    }
-  });
-  it('gives every card a unique id, an idea and the way it goes wrong, in few words', () => {
+describe('the style index and its gallery', () => {
+  it('has 30 styles in enough families, each with what it suits and what it does not', () => {
     const all = cards();
-    expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
+    expect(all).toHaveLength(30);
+    expect(new Set(all.map((c) => c.id)).size).toBe(30);
+    expect(new Set(all.map((c) => c.family)).size).toBeGreaterThanOrEqual(6);
     for (const c of all) {
       expect(c.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      expect(c.idea.length, c.id).toBeGreaterThan(40);
-      expect(c.trap.length, c.id).toBeGreaterThan(20);
-      expect(Object.values(c).join(' ').split(/\s+/).length, c.id).toBeLessThanOrEqual(130);
-      for (const k of c.mediums.includes('picture') ? ['compose', 'colour', 'type', 'make'] : c.mediums.includes('film') ? ['move'] : ['shape', 'make']) expect(c[k], `${c.id}.${k}`).toBeTruthy();
-      if (c.mediums.includes('film')) expect(c.move, c.id).toBeTruthy();
+      for (const k of ['name', 'idea', 'compose', 'suits', 'not', 'trap'] as const) expect(c[k]?.length, `${c.id}.${k}`).toBeGreaterThan(5);
     }
+  });
+  it('has one small picture and one drawing for every style, and no others', () => {
+    const names = (dir: string, ext: string): string[] => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort();
+    const ids = cards().map((c) => c.id).sort();
+    expect(names(`${SKILL}/references/gallery`, '.webp')).toEqual(ids);
+    expect(names('docs/assets/creative-direction', '.svg')).toEqual(ids);
+    for (const id of ids) {
+      const picture = fs.readFileSync(path.join(ROOT, SKILL, 'references/gallery', `${id}.webp`));
+      expect(picture.toString('latin1', 8, 12), id).toBe('WEBP');
+      expect(picture.length, id).toBeLessThan(60 * 1024);
+      expect(read(`docs/assets/creative-direction/${id}.svg`), id).not.toMatch(/<script|<foreignObject|<image|\son\w+\s*=|href\s*=\s*["'](?!#)/i);
+    }
+  });
+  it('the page is built from the index and shows every picture', () => {
+    const check = spawnSync(process.execPath, [path.join(ROOT, 'scripts/build-direction-gallery.mjs'), '--check'], { encoding: 'utf8' });
+    expect(check.status, check.stderr).toBe(0);
+    const page = read(`${SKILL}/references/gallery.md`);
+    for (const c of cards()) expect(page.split(`src="gallery/${c.id}.webp"`), c.id).toHaveLength(3);
   });
 });
 
-describe('the dealer', () => {
-  it('deals three cards of different families and records the deal', () => {
-    const r = at('deal', 'poster', 'picture');
+describe('the script that offers styles', () => {
+  it('offers three suited styles of different families, each with its picture, and names the gallery', () => {
+    const r = offer('poster');
     expect(r.status, r.stderr).toBe(0);
-    const [e] = ledger();
-    expect(e).toMatchObject({ piece: 'poster', medium: 'picture' });
-    expect(new Set(e.deals[0].cards.map(family)).size).toBe(3);
-    for (const id of e.deals[0].cards) expect(r.stdout).toContain(id);
+    const [three] = ledger()[0].offers.map((o) => o.cards);
+    expect(new Set(three.map(family)).size).toBe(3);
+    for (const id of three) {
+      expect(suited()).toContain(id);
+      expect(r.stdout).toContain(path.join('gallery', `${id}.webp`));
+    }
+    expect(r.stdout).toContain('gallery.md');
+    expect(ledger()[0].pick).toBeUndefined();
   });
-  it('gives the same deal again instead of a new one, and deals anew once, with a reason', () => {
-    at('deal', 'poster', 'picture', '--seed', '1');
-    at('deal', 'poster', 'picture', '--seed', '2');
-    expect(ledger()[0].deals).toHaveLength(1);
-    expect(at('deal', 'poster', 'picture', '--redeal', 'all three need a photograph').status).toBe(0);
-    const { deals } = ledger()[0];
-    expect(deals).toHaveLength(2);
-    expect(deals[1].cards.some((c) => deals[0].cards.includes(c))).toBe(false);
-    expect(at('deal', 'poster', 'picture', '--redeal', 'again').status).toBe(2);
+  it('repeats the same offer, and offers three others once, with a reason', () => {
+    const wide = cards().filter((c) => ['scale', 'type', 'print', 'order'].includes(c.family)).map((c) => c.id).slice(0, 12).join(',');
+    const go = (...a: string[]) => at('offer', 'poster', '--suits', wide, ...a);
+    go('--seed', '1');
+    go('--seed', '2');
+    expect(ledger()[0].offers).toHaveLength(1);
+    expect(go('--again', 'all too loud').status).toBe(0);
+    const { offers } = ledger()[0];
+    expect(offers[1].cards.some((c) => offers[0].cards.includes(c))).toBe(false);
+    const third = go('--again', 'again');
+    expect(third.status).toBe(2);
+    expect(third.stderr).toContain('gallery');
   });
   it('is repeatable with a seed and varies without one', () => {
-    const ids = (piece: string, ...a: string[]): string => { at('deal', piece, 'picture', ...a); return ledger().find((e) => e.piece === piece)!.deals[0].cards.join(); };
+    const ids = (piece: string, ...a: string[]): string => { offer(piece, ...a); return ledger().find((e) => e.piece === piece)!.offers[0].cards.join(); };
     expect(ids('a', '--seed', '7')).toBe(ids('b', '--seed', '7'));
     expect(new Set(Array.from({ length: 8 }, (_, i) => ids(`p${i}`))).size).toBeGreaterThan(1);
   });
-  it('leaves out a card that another piece of the project picked', () => {
-    at('deal', 'one', 'sound', '--seed', '3');
-    const used = ledger()[0].deals[0].cards[0];
-    expect(at('pick', 'one', 'sound', '--card', used, ...why).status).toBe(0);
-    for (let i = 0; i < 12; i += 1) at('deal', `n${i}`, 'sound', '--seed', String(i));
-    for (const e of ledger().slice(1)) expect(e.deals[0].cards).not.toContain(used);
+  it('leaves out a style that another piece has, while others are left', () => {
+    const used = suited()[0];
+    expect(at('pick', 'one', '--card', used, ...meaning).status).toBe(0);
+    for (let i = 0; i < 12; i += 1) offer(`n${i}`, '--seed', String(i));
+    for (const e of ledger().slice(1)) expect(e.offers[0].cards).not.toContain(used);
   });
-  it('leaves out what --avoid names', () => {
-    const not = cards().filter((c) => c.mediums.includes('3d')).slice(0, 3).map((c) => c.id);
-    at('deal', 'x', '3d', '--avoid', not.join(','));
-    for (const id of not) expect(ledger()[0].deals[0].cards).not.toContain(id);
-    expect(at('deal', 'y', '3d', '--avoid', 'no-such-card').status).toBe(2);
-  });
-  it('takes a pick only from the deal, with the expected design and a reason, unless the user chose it', () => {
-    at('deal', 'poster', 'picture', '--seed', '1');
-    const dealt = ledger()[0].deals[0].cards;
-    const other = cards().find((c) => c.mediums.includes('picture') && !dealt.includes(c.id))!.id;
-    expect(at('pick', 'poster', 'picture', '--card', other, ...why).status).toBe(2);
-    expect(at('pick', 'poster', 'picture', '--card', dealt[1]).status).toBe(2);
-    const ok = at('pick', 'poster', 'picture', '--card', dealt[1], ...why);
-    expect(ok.status, ok.stderr).toBe(0);
-    expect(ok.stdout).toContain('Direction:');
-    expect(ledger()[0].pick).toMatchObject({ card: dealt[1], by: 'lead', expected: why[1], reason: why[3] });
-    expect(ok.stdout).toContain('stay readable');
-    expect(ok.stdout).toContain('the picture idea remains the main picture');
-    const again = at('pick', 'poster', 'picture', '--card', dealt[0], '--by', 'creative', ...why);
-    expect(again.status).toBe(2);
-    expect(again.stderr).toContain(dealt[1]);
-    expect(at('deal', 'poster', 'picture', '--redeal', 'another').stdout).toContain(dealt[1]);
-    expect(ledger()[0].deals).toHaveLength(1);
-    expect(at('pick', 'poster', 'picture', '--card', other, '--by', 'user', ...why).status).toBe(0);
-    // A lead in the second comparison did not find this route: the refusal and the Skill both name it.
-    expect(at('pick', 'no-deal', 'picture', '--card', other, ...why).stderr).toContain('--by user');
-    expect(at('pick', 'no-deal', 'picture', '--card', other, '--by', 'user', ...why).stdout).toContain('Direction:');
-    expect(fs.readFileSync('registry/skills/creative-direction/SKILL.md', 'utf8')).toContain('pick --card <id> --by user');
-    expect(ledger()[0].pick).toMatchObject({ card: other, by: 'user' });
-  });
-  it('records a look that the user named without a deal', () => {
-    const r = at('fixed', 'poster', 'picture', '--look', 'like our 2025 winter poster');
+  it('records the choice of the user, also one that was not offered, as one line without the rest of the card', () => {
+    offer('poster', '--seed', '1');
+    const other = cards().find((c) => !ledger()[0].offers[0].cards.includes(c.id))!;
+    const r = at('pick', 'poster', '--card', other.id, '--meaning', 'One link fills the sheet');
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain('Direction: fixed by the user');
-    const look = { by: 'user', look: 'like our 2025 winter poster' };
-    expect(ledger()[0].pick).toEqual(look);
-    expect(at('deal', 'poster', 'picture').stdout).toContain(look.look);
-    expect(at('pick', 'poster', 'picture', '--card', cards()[0].id, ...why).status).toBe(2);
-    expect(ledger()[0].pick).toEqual(look);
+    expect(ledger()[0].pick).toEqual({ card: other.id, meaning: 'One link fills the sheet.' });
+    const line = r.stdout.split('\n').find((l) => l.startsWith('Direction: '))!;
+    expect(line).toContain(`"${other.name}", chosen by the user. For this piece: One link fills the sheet.`);
+    expect(line).toContain('approved words, colours, fonts, picture idea and rights stay');
+    expect(r.stdout).not.toContain(other.compose);
+    expect(offer('poster').stdout).toContain(line);
+    expect(at('pick', 'poster', '--look', 'like our winter poster', ...meaning).stdout).toContain('"like our winter poster", chosen by the user');
+    expect(ledger()[0].pick).toEqual({ look: 'like our winter poster', meaning: meaning[1] });
   });
-  it('shows a card and lists a medium without writing anything', () => {
-    const id = cards()[0].id;
-    expect(run('show', '--card', id).stdout).toContain(cards()[0].idea);
-    expect(run('list', '--medium', 'sound').status).toBe(0);
+  it('shows and lists without writing anything', () => {
+    const [c] = cards();
+    expect(run('show', '--card', c.id).stdout).toContain(c.idea);
+    expect(run('list').stdout.trim().split('\n')).toHaveLength(30);
     expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
   });
   it.each([
     ['no command', []],
-    ['a relative project', ['deal', '--project', '.', '--piece', 'a', '--medium', 'picture']],
-    ['a path as piece', ['deal', '--project', '@', '--piece', '../a', '--medium', 'picture']],
-    ['an unknown medium', ['deal', '--project', '@', '--piece', 'a', '--medium', 'smell']],
-    ['an unknown option', ['deal', '--project', '@', '--piece', 'a', '--medium', 'picture', '--force', 'x']],
-    ['an option without a value', ['deal', '--project', '@', '--piece', 'a', '--medium']],
-    ['an option as a value', ['fixed', '--project', '@', '--piece', 'a', '--medium', 'picture', '--look', '--medium']],
-  ])('refuses %s with exit 2 and writes nothing', (_n, args) => {
-    const r = run(...(args as string[]).map((a) => (a === '@' ? project : a)));
+    ['a relative project', ['offer', '--project', '.', '--piece', 'a', '--suits', '@suited']],
+    ['a path as piece', ['offer', '--project', '@', '--piece', '../a', '--suits', '@suited']],
+    ['too few styles', ['offer', '--project', '@', '--piece', 'a', '--suits', 'two-inks,paper-layers']],
+    ['an unknown style', ['offer', '--project', '@', '--piece', 'a', '--suits', 'no-such-style']],
+    ['a choice by nobody', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks', '--by', 'lead']],
+    ['a style and a look together', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks', '--look', 'x', '--meaning', 'y']],
+    ['a choice without its meaning', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks']],
+    ['an option as a value', ['pick', '--project', '@', '--piece', 'a', '--look', '--meaning']],
+  ])('refuses %s with exit 2 and writes no ledger', (_n, args) => {
+    const r = run(...(args as string[]).map((a) => (a === '@' ? project : a === '@suited' ? suited().join(',') : a)));
     expect(r.status).toBe(2);
     expect(r.stderr).not.toMatch(/\n\s+at /);
     expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
   });
-  it('deals cards that were not used before it repeats one', () => {
-    const of = cards().filter((c) => c.mediums.includes('sound'));
-    const fresh = of.filter((c) => c.family === 'voice');
-    const pieces = of.filter((c) => c.family !== 'voice').map((c, i) => ({ piece: `p${i}`, medium: 'sound', deals: [], pick: { card: c.id, by: 'user', expected: 'x', reason: 'y' } }));
-    fs.mkdirSync(path.join(project, 'media/direction'), { recursive: true });
-    fs.writeFileSync(path.join(project, 'media/direction/ledger.json'), JSON.stringify({ schema: 'creative-direction-ledger/1', pieces }));
-    expect(at('deal', 'next', 'sound').status).toBe(0);
-    const hand = ledger().at(-1)!.deals[0].cards;
-    expect(hand.some((id) => fresh.some((c) => c.id === id))).toBe(true);
-    expect(new Set(hand.map(family)).size).toBe(3);
-  });
   it('loses nothing when several commands write at the same moment', async () => {
     const start = (i: number): Promise<number | null> => new Promise((done) => {
-      spawn(process.execPath, [SCRIPT, 'deal', '--project', project, '--piece', `p${i}`, '--medium', 'picture']).on('close', done);
+      spawn(process.execPath, [SCRIPT, 'offer', '--project', project, '--piece', `p${i}`, '--suits', suited().join(',')]).on('close', done);
     });
     expect(await Promise.all(Array.from({ length: 8 }, (_, i) => start(i)))).toEqual(Array(8).fill(0));
     expect(ledger().map((e) => e.piece).sort()).toEqual(Array.from({ length: 8 }, (_, i) => `p${i}`));
@@ -159,74 +141,66 @@ describe('the dealer', () => {
   });
   it.each([
     ['broken JSON', '{oops'],
-    ['an empty pick', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', medium: 'picture', deals: [], pick: {} }] })],
-    ['an unknown card', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', medium: 'picture', deals: [{ cards: ['x', 'y', 'z'] }] }] })],
+    ['an empty pick', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', offers: [], pick: {} }] })],
+    ['an unknown style', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', offers: [{ cards: ['x', 'y', 'z'] }] }] })],
   ])('keeps a ledger with %s and says so', (_n, content) => {
     const file = path.join(project, 'media/direction/ledger.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content);
-    expect(at('deal', 'b', 'picture').status).toBe(2);
+    expect(offer('b').status).toBe(2);
     expect(fs.readFileSync(file, 'utf8')).toBe(content);
   });
   it('does not write through a linked folder', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'outside-'));
     try {
       fs.symlinkSync(outside, path.join(project, 'media'), 'junction');
-      expect(at('deal', 'a', 'picture').status).toBe(2);
+      expect(offer('a').status).toBe(2);
       expect(fs.readdirSync(outside)).toEqual([]);
     } finally { fs.rmSync(outside, { recursive: true, force: true }); }
   });
 });
 
-describe('the direction reaches the creatives through the brief', () => {
+describe('the choice reaches the creatives through the brief', () => {
   const native = (): string => read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
   const canonical = (): string => read('registry/agents/orchestrator-digital-agency.md');
-  it('the Claude lead has a Direction line in the template and fills it before it spawns a creative', () => {
+  it('the Claude lead asks before it spawns a creative, and the template has the line', () => {
     const t = native();
     const template = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
-    expect(template).toMatch(/\nDirection: </);
-    expect(template).toMatch(/\*\*Choose the direction before you brief a creative\.\*\*[^\n]*`creative-direction`/);
-    expect(template).toMatch(/one direction for all creatives on the same piece/i);
+    expect(template).toMatch(/\nDirection: <only when the user chose or named a style[^\n]*Otherwise leave this line out>/);
+    expect(template).toMatch(/\*\*Let the user choose the style from pictures\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
   });
-  it('both leads keep approved content fixed, let the user choose, and compare the first proof with the expected design', () => {
+  it('both leads never choose for the user, work as before without a choice, and keep approved content', () => {
     for (const t of [native(), canonical()]) {
-      expect(t).toMatch(/never changes? the approved words, colours, fonts, picture idea or rights/);
-      expect(t).toMatch(/put the three dealt directions to the user/);
-      expect(t).toMatch(/first proof[^\n]{0,200}expected design/);
+      expect(t).toContain('Never choose a style for the user.');
+      expect(t).toMatch(/said to ask nothing, cannot be asked or wants no style, leave the line out and brief as usual/);
+      expect(t).toMatch(/never changes the approved words, colours, fonts, picture idea or rights; when the choice and the brief disagree, ask which one wins/);
+      expect(t).toMatch(/is a reason to send the piece back once, not a line for the report/);
     }
   });
-  it.each(['marketing-creative-designer', 'motion-designer', 'sound-designer', '3d-designer'])('%s builds on the direction, and deals its own when the brief has none', (role) => {
+  it('the lead orders an expected asset instead of suggesting it (seen live, 2026-12-15)', () => {
+    expect(native()).toMatch(/\*\*An asset on this line is ordered, not suggested\*\*[^\n]*In relay mode order it from its owner first/);
+    expect(canonical()).toMatch(/as an order and never as a suggestion; when the maker cannot reach the owner directly, order the asset first/);
+  });
+  it.each(['marketing-creative-designer', 'motion-designer', 'sound-designer', '3d-designer'])('%s builds on the line, and works from the brief without it', (role) => {
     const n = role === 'marketing-creative-designer' ? 'creative-designer' : role;
     for (const f of [`registry/agents/subagent-${role}.md`, `registry/hosts/claude/agents/agency-${n}.md`]) {
-      expect(read(f), f).toMatch(/\*\*Direction first\.\*\*[^\n]*`Direction` line[^\n]*`creative-direction`/);
+      expect(read(f), f).toMatch(/\*\*Direction first\.\*\*[^\n]*a style that the user chose[^\n]*Without that line design from the brief as usual/);
+      expect(read(f), f).not.toContain('`creative-direction`');
     }
   });
-  it('a creative meets the direction before any instruction to compose, and never deals twice', () => {
+  it('a creative reads its inputs first, then the line, then the steps', () => {
     const t = read('registry/agents/subagent-marketing-creative-designer.md');
-    expect(t.indexOf('**Direction first.**')).toBeLessThan(t.indexOf('### Phase 1'));
     expect(t.indexOf('**Direction first.**')).toBeGreaterThan(0);
+    expect(t.indexOf('**Direction first.**')).toBeLessThan(t.indexOf('### Phase 1'));
     for (const n of ['creative', 'motion', 'sound']) {
       const r = read(`registry/hosts/claude/agents/agency-${n}-designer.md`);
       const how = r.slice(r.indexOf('\n## How to work\n'));
       expect(how.indexOf('**Direction first.**'), n).toBeGreaterThan(how.indexOf('**Inputs first.**'));
       expect(how.indexOf('**Direction first.**'), n).toBeLessThan(how.indexOf('\n1. '));
-      expect(r, n).toMatch(/no such line and `media\/direction\/ledger\.json` records none/);
-    }
-    expect(read('registry/skills/marketing-creative-design/SKILL.md')).toMatch(/`Direction` or the recorded pick \(neither: run `creative-direction`\)/);
-  });
-  it('the lead orders an expected asset, passes the card on whole, and does not accept a weakness it can name (seen live, 2026-12-15)', () => {
-    expect(native()).toMatch(/\*\*An asset on this line is ordered, not suggested\*\*[^\n]*In relay mode order it from its owner first/);
-    expect(canonical()).toMatch(/as an order and never as a suggestion; when the maker cannot reach the owner directly, order the asset first/);
-    for (const t of [native(), canonical()]) {
-      expect(t).toMatch(/whole and word for word/);
-      expect(t).toMatch(/is a reason to send the piece back once, not a line for the report/);
     }
   });
-  it('a look that the user fixed is not sent back for being the expected design', () => {
-    for (const t of [native(), canonical()]) expect(t).toMatch(/A look that the user fixed is checked against the user's words instead/);
-  });
-  it('ships in every Bundle that holds a creative of the agency', () => {
+  it('ships with the lead that uses it', () => {
     const { bundles } = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills: string[] }> };
-    for (const name of ['digital-agency', 'agency-3d-production', 'full']) expect(bundles[name].skills, name).toContain('creative-direction');
+    for (const name of ['digital-agency', 'full']) expect(bundles[name].skills, name).toContain('creative-direction');
   });
 });

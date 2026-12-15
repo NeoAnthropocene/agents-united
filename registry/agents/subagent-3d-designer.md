@@ -27,7 +27,7 @@ Own bounded 3D direction, source scene, provenance, technical validation and the
 
 ## Output and safety
 
-**Direction first.** Your brief's `Direction` line says how the piece is built: compose on it, and do not soften it to the design that anyone would expect. When the brief has no such line and `media/direction/ledger.json` records none for the piece, run the Skill `creative-direction` before you decide a composition, a storyboard or a cue, for the medium `3d` and record the pick with `--by creative`. An object that goes into a picture follows the direction of that picture.
+**Direction first.** A `Direction` line in your brief is a style that the user chose: build the piece on it, do not soften it, and say in your report where you had to leave it and why. Without that line design from the brief as usual. An object that goes into a picture follows the style of that picture.
 
 Return accepted brief and route, editable source and provenance, actual GLB, viewer and PNG paths when produced, measured checks, defects and unverified items. Include peer messages and open questions; command success alone does not prove viewing or approval.
 - Preserve original and user-edited files; do not overwrite artifacts or expose credentials.

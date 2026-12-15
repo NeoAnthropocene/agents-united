@@ -2,20 +2,22 @@
 
 **Brief.** A0 poster. Approved headline: "We fix what others throw away". Approved colours: black, white, orange. Picture idea: a worn bicycle chain. Drawn with code, no photographs.
 
-**The expected design.** The chain in a circle in the middle, the headline above it, an orange button below. Ruled out.
+**What suits.** From `list`: `taken-apart`, `specimen-sheet`, `the-long-line`, `so-close`, `two-inks`, `carved-block`, `one-angle`. Left out: `wall-of-type` and `letters-made-of-it`, because the headline has six words.
 
-**The deal** (`--medium picture`):
+**The offer.** The script takes three. The lead shows the pictures and asks:
 
-| Card | What it would mean here |
+| Style | What it would mean here |
 | --- | --- |
-| `specimen-sheet` | Forty worn chain links in rows, each with the date of its repair. One link is new |
-| `wall-of-type` | The headline fills the sheet, and the chain runs through the letters and holds them |
-| `only-the-trace` | No chain. An oily imprint of it on a white cloth |
+| Specimen sheet (recommended) | Forty worn chain links in rows, one of them new, so that people can count what was thrown away |
+| The long line | The chain runs across the sheet, and the headline runs along it |
+| So close it is a place | One link fills the sheet like a landscape of rust and steel |
 
-**The pick.** `specimen-sheet`, because "what others throw away" becomes something you can count. `only-the-trace` was tempting, but the approved picture idea asks for the chain itself.
+"You can also take any other style from the gallery, or none."
 
-**The text for the brief.** The script prints the card. The lead adds: "Here: about forty links, every one worn in another way, the sheet runs off the right edge. The new link is the only orange. The dates are small and invented dates are not allowed, so use numbers from 1 to 40."
+**The choice.** The user takes the long line.
 
-**The first proof.** All links were identical. The card says under "It goes wrong as": identical copies. The maker changed bend, rust and width for each link and drew it again.
+**The record.** `pick --card the-long-line --meaning "The chain crosses the sheet from corner to corner, and the six words sit on it link by link."`
 
-**The report.** "Differs from the expected design: no single object, no centre, no button. With a competitor's name it would still work as a layout, but not with another trade."
+**The line for the brief**, as printed: `Direction: "The long line", chosen by the user. For this piece: The chain crosses the sheet from corner to corner, and the six words sit on it link by link. It is decided: build the piece on it and do not soften it. The approved words, colours, fonts, picture idea and rights stay as they are.`
+
+**The first proof.** The headline stood straight under the chain. Beside the example picture that is another style, so it went back once: "Put the words on the path of the chain."
