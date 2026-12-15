@@ -3,7 +3,7 @@ name: threejs-scene-production
 description: Own local Three.js viewer and still work after scope acceptance.
 metadata:
   author: agents-united
-  version: 1.0.0
+  version: 1.1.0
   license: MIT
 ---
 
@@ -26,7 +26,7 @@ Output: scoped deliverables, actual evidence and unresolved items.
 4. Return outputs and actual checks, or precise blockers and unverified items.
 
 ## Code & Config Exemplars
-Run `node <skill-root>/scripts/setup-three.mjs --help` and `node <skill-root>/scripts/render-three.mjs --help` for the supported project-local invocation. Setup accepts an absolute project and npm CLI path. Render records actual source, parameters, runtime and frame hashes in a receipt. For an accepted Motion handoff run `node <skill-root>/scripts/shot-handoff.mjs --help`, then capture and validate against the canonical timeline and the actual receipt. A receipt is not visual or sound acceptance.
+Run `node <skill-root>/scripts/setup-three.mjs --help` and `node <skill-root>/scripts/render-three.mjs --help` for the supported project-local invocation. Setup accepts an absolute project and npm CLI path. Render records actual source, parameters, runtime and frame hashes in a receipt. For an accepted Motion handoff run `node <skill-root>/scripts/shot-handoff.mjs --help`, then capture and validate against the canonical timeline and the actual receipt. A receipt is not visual or sound acceptance. Use `--background transparent` when a peer places the render on their own picture or film; the default white output is for a still that stands alone. Do not write your own renderer for it: the same helper and receipt cover both modes.
 
 ## Edge Cases & Error Recovery
 Missing runtime, unsupported assets, unsafe paths, rights restrictions and existing outputs stop the dependent step. Preserve user edits.
