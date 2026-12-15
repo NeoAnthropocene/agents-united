@@ -2213,7 +2213,6 @@
       ],
       "skills": [
         "3d-design-direction",
-        "creative-direction",
         "threejs-scene-production",
         "3d-asset-review",
         "workflow-agency-3d-production",
@@ -2223,7 +2222,8 @@
         "git-guardrails",
         "external-skill-catalog",
         "system-specs",
-        "creative-tech-triage"
+        "creative-tech-triage",
+        "creative-direction"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"
