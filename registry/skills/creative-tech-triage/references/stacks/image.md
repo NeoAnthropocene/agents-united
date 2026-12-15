@@ -255,9 +255,11 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 - **Illustration style Skills (vector, no AI model)** (`image.c.illustration-styles`): image; catalog entries `mengto/illustration-flat`, `mengto/illustration-outlined-cartoon`, `mengto/illustration-bold-pop`, `mengto/illustration-line-interior`, `mengto/illustration-flat-with-black`, `mengto/illustration-framed-panel`, `mengto/illustration-grainy-gouache`, `mengto/illustration-ink-sketch`, `mengto/illustration-vintage-emblem`, `mengto/illustration-halftone-line`, `mengto/illustration-one-line`, `mengto/illustration-isometric-mono`, `mengto/illustration-teal-spot`, `mengto/illustration-two-colour-brush` in external-skill-catalog entries/image.json, which holds their licence lines and cautions.
 
+- **Shader source Skills (materials, landscapes and patterns computed by code, no AI model)** (`image.c.shader-art`): image; catalog entries `glsl-studies/study`, `shader-skills/shader-art-coding` in external-skill-catalog entries/image.json, which holds their licence lines and cautions.
+
 ## Option D: bundled helpers
 
-- **Art drawn in code (SVG and CSS)** (`image.d.coded-art`): image; helpers .
+- **Art drawn in code (SVG, HTML and shaders)** (`image.d.coded-art`): image; helpers coded-art-production/scripts/render-coded-art.mjs.
 
 ## Image helpers
 

@@ -408,7 +408,8 @@ test('option C points at video entries of the catalog, shows their licence as th
     assert.ok(entry && entry.visible === true && entry.option === 'C', id);
     assert.ok(sources[entry.source].commit, id);
   }
-  assert.equal(c.catalog.length, ce.catalog.entries.length);
+  assert.equal(c.catalog.filter(x => x.entry === ce.id).length, ce.catalog.entries.length);
+  assert.equal(c.catalog.filter(x => x.entry === 'video.c.shader-art').length, 2);
   assert.match(c.description, /licence: .*Apache-2\.0/);
   assert.match(c.description, /Quality: composed motion \(HTML, titles and motion graphics\), not photoreal footage/);
   assert.match(ce.label, /not photoreal/);
@@ -416,7 +417,7 @@ test('option C points at video entries of the catalog, shows their licence as th
 
 test('a C pointer to another domain is not resolved', async t => {
   const other = readJson(VIDEO);
-  other.entries.find(e => e.option === 'C').catalog.domain = 'image';
+  for (const e of other.entries.filter(x => x.option === 'C')) e.catalog.domain = 'image';
   const { result } = await run(t, 'nvidia-8', T2V, [], writeJson(useDir(t), 'other.json', other));
   assert.deepEqual(result.options.map(o => o.letter), ['A', 'B', 'D']);
 });

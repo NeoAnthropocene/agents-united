@@ -279,6 +279,33 @@
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
       "cadence": "monthly"
+    },
+    "shader-skills": {
+      "repo": "gokayfem/shader-skills",
+      "commit": "6b5b79a60355a65126fede68501b22306bfc43be",
+      "readOn": "2026-12-15",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "glsl-studies": {
+      "repo": "gokayfem/glsl-studies",
+      "commit": "fbd8580b87b6b29578f3a4a0f9249128a7de64c9",
+      "readOn": "2026-12-15",
+      "licence": "MIT",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "img2threejs-exporter": {
+      "repo": "img2threejs/img2threejs",
+      "commit": "abff7fda3fc6bfcf51a3195d917932521b8cd099",
+      "readOn": "2026-12-15",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
     }
   }
 }

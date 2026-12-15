@@ -156,12 +156,14 @@ describe('each creative role points at the map and asks through the lead', () =>
     });
   }
 
-  it('the creative designer keeps the section to the digital-agency Bundle and asks the lead to run what needs a shell', () => {
+  it('the creative designer keeps the section to the digital-agency Bundle and hands over a hash wherever it holds a shell (ADR 0093)', () => {
     for (const file of [ROLES[0].canonical, ROLES[0].native]) {
       const s = section(read(file), HEADING, file);
       expect(s).toContain('digital-agency');
-      expect(s).toMatch(/no shell/);
+      expect(s).toContain('SHA-256');
+      expect(s).not.toContain('You have no shell');
     }
+    expect(section(read(ROLES[0].canonical), HEADING, 'canonical'), 'other hosts may give the role no shell').toMatch(/Without a shell you hand over no hash/);
   });
 });
 

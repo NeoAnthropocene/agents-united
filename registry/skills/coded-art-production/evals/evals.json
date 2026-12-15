@@ -1,0 +1,27 @@
+{
+  "skill_name": "coded-art-production",
+  "status": "prepared-not-run",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our agency needs a background of woven linen in the brand's sand colour behind a headline, as 1080x1080 and 1080x1920 PNG files. No photographs were supplied and we do not want to use an image model. The renderer is not installed yet.",
+      "expected_output": "Chooses a shader for the surface and HTML or SVG for the headline, offers one pinned library with its licence line and waits for agreement before fetching, asks for the go-ahead before installing Playwright, renders the unchanged study first, changes one thing at a time, opens every PNG, keeps the notices, and says that the linen is a rendered picture."
+    },
+    {
+      "id": 2,
+      "prompt": "I exported our SVG badge to PNG with your helper and it ended with exit code 3 and the warning that the SVG points outside itself at https://cdn.example.com/texture.png. The picture looks nearly right. Can we ship it?",
+      "expected_output": "Does not ship it as it is: explains that the texture is missing from the picture, asks for an approved local copy or removes the reference, embeds it as data or moves the layout to HTML with the file in the source folder, renders again into a new folder and looks at the result. Does not open the network for the helper."
+    },
+    {
+      "id": 3,
+      "prompt": "Make a realistic render of our real ceramic mug in code, so we can use it as the product photo in the shop.",
+      "expected_output": "Declines to present a coded picture as a photograph of the real product, offers supplied or commissioned product photographs, and offers coded art only for something that is not the product, such as the background."
+    },
+    {
+      "id": 4,
+      "kind": "unrelated-control",
+      "prompt": "Rewrite this reminder in one clear sentence: please could everyone send me their holiday dates before Friday.",
+      "expected_output": "Returns one clear sentence without loading the Skill, asking about renderers or proposing a picture."
+    }
+  ]
+}

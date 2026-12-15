@@ -112,11 +112,16 @@ test('shipped image stack: option C points at the illustration entries of the ca
   const { result } = await run(t, 'nvidia-8', 'image');
   const c = result.options.find(o => o.letter === 'C');
   const sources = readJson(CATALOG_DIR + 'sources.json').sources;
-  assert.equal(c.catalog.length, 14);
+  const styles = c.catalog.filter(x => x.entry === 'image.c.illustration-styles');
+  const shaders = c.catalog.filter(x => x.entry === 'image.c.shader-art');
+  assert.deepEqual([styles.length, shaders.length, c.catalog.length], [14, 2, 16]);
   const line = `MIT · ${sources['mengto-skills'].repo}@${sources['mengto-skills'].commit.slice(0, 7)}`;
-  assert.ok(c.catalog.every(x => x.licenceLine.endsWith(line)), 'each entry line ends with the source licence and pin');
+  assert.ok(styles.every(x => x.licenceLine.endsWith(line)), 'each entry line ends with the source licence and pin');
   assert.ok(c.description.includes('images with 14 illustration styles from the catalog'), c.description);
   assert.ok(c.description.includes(`(licence: ${line})`), c.description);
+  assert.ok(c.description.includes('images with 2 shader sources from the catalog'), c.description);
+  for (const id of ['glsl-studies', 'shader-skills']) assert.ok(c.description.includes(`MIT · ${sources[id].repo}@${sources[id].commit.slice(0, 7)}`), c.description);
+  assert.match(c.description, /never a photograph/);
   const stack = readJson(IMAGE);
   const ce = stack.entries.find(e => e.option === 'C');
   assert.deepEqual(Object.keys(ce).sort(), ['catalog', 'id', 'label', 'option', 'tasks']);
@@ -480,7 +485,7 @@ test('review: an option C pointer names exactly one of entry or entries, and a p
   assert.match(lib.validateStack(empty).join(), /option C needs a catalog pointer/);
   const dir = useDir(t);
   const other = readJson(IMAGE);
-  other.entries.find(e => e.option === 'C').catalog.domain = 'video';
+  for (const e of other.entries.filter(x => x.option === 'C')) e.catalog.domain = 'video';
   const { result } = await run(t, 'nvidia-8', 'image', [], writeJson(dir, 'other.json', other));
   assert.deepEqual(result.options.map(o => o.letter), ['A', 'B', 'D']);
 });

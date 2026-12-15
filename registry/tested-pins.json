@@ -534,6 +534,10 @@
           "match": "playwright:'1.62.1'"
         },
         {
+          "path": "registry/skills/coded-art-production/scripts/render-coded-art.mjs",
+          "match": "PLAYWRIGHT_VERSION = '1.62.1'"
+        },
+        {
           "path": "registry/skills/native-motion-production/references/runtime.md",
           "match": "Playwright **1.62.1**"
         },
@@ -1949,7 +1953,7 @@
       },
       "nextReview": "2026-12-30",
       "status": "candidate",
-      "notes": "Reference-image coding route. Review changes to entry points, imports, built-in profiles and optional downloads on a bump."
+      "notes": "Reference-image coding route. Review changes to entry points, imports, built-in profiles and optional downloads on a bump. Held at v2.0.1 against routine bumps: after upstream commit 66ef4af02f9648f4a6f05b03da769e571ce36857 (2026-11-22) the Skill defaults to a model made by a paid generator (Tripo) plus a Blender step, and code-built Three.js became an opt-in procedural profile, so a bump needs a maintainer decision. The exporter missing at this pin comes from the img2threejs-exporter row."
     },
     {
       "id": "polyhaven-public-api",
@@ -2120,6 +2124,108 @@
       "nextReview": "2026-12-29",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 SND-2); option C sound source, used as a pinned copy inside the project, never as a plugin. Repository first commit 2026-11-22 (7 days old at pinning); the pinned v0.3.0 release is one day old and the project is fast-moving, so a bump reads the CHANGELOG."
+    },
+    {
+      "id": "shader-skills",
+      "kind": "git-commit",
+      "name": "gokayfem/shader-skills",
+      "source": "https://github.com/gokayfem/shader-skills",
+      "pin": {
+        "commit": "6b5b79a60355a65126fede68501b22306bfc43be",
+        "publishedAt": "2026-12-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "6b5b79a60355a65126fede68501b22306bfc43be"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-15",
+        "by": "Plan 053 code-path catalog worker; local clone read at the pinned commit, not the GitHub API",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Local clone read 2026-12-15: root LICENSE is MIT; CREDITS.md says no third-party shader source is copied; skills/shader-art-coding holds SKILL.md, glsl/, references/, templates/, viewer/ and scripts/; the scripts use only the Python standard library and make no network call (glsl_tools.py runs glslangValidator only when it is installed); the viewer files load no network file; worlds/ has its own notices and is not fetched. glsl_tools.py search, examples, bundle and check --standalone and build_viewer.py --shader ran on a copy of only the fetched files."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-14",
+      "status": "candidate",
+      "notes": "Source of external-skill-catalog (Plan 053 code path); option C, used as a pinned copy inside the project. Its SKILL.md sends readers to glsl-studies on a moving branch, so the entries say to use the pinned glsl-studies entry. A bump re-reads the scripts for network calls and the viewer for external loads, and keeps worlds/ out of the fetch."
+    },
+    {
+      "id": "glsl-studies",
+      "kind": "git-commit",
+      "name": "gokayfem/glsl-studies",
+      "source": "https://github.com/gokayfem/glsl-studies",
+      "pin": {
+        "commit": "fbd8580b87b6b29578f3a4a0f9249128a7de64c9",
+        "publishedAt": "2026-12-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "fbd8580b87b6b29578f3a4a0f9249128a7de64c9"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-15",
+        "by": "Plan 053 code-path catalog worker; local clone read at the pinned commit, not the GitHub API",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Local clone read 2026-12-15: root LICENSE is MIT; THIRD_PARTY_NOTICES.md lists borrowed helpers under MIT, CC0 and public domain terms; the repository is about 380 MB and has no SKILL.md; every collection folder holds README.md and lib/, and sculpt, materials, volumes and interfaces also hold animated/ with the complete playable file of the same basename; the lib/ files of the other collections start with #version 300 es and are complete."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-14",
+      "status": "candidate",
+      "notes": "Source of external-skill-catalog (Plan 053 code path); a library of single-file WebGL2 studies, not a Skill. Each use fetches one study file, THIRD_PARTY_NOTICES.md and the collection README.md, never the repository. A bump re-reads the notices for new helper licences."
+    },
+    {
+      "id": "img2threejs-exporter",
+      "kind": "git-commit",
+      "name": "img2threejs/img2threejs",
+      "source": "https://github.com/img2threejs/img2threejs",
+      "pin": {
+        "commit": "abff7fda3fc6bfcf51a3195d917932521b8cd099",
+        "publishedAt": "2026-12-10"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "abff7fda3fc6bfcf51a3195d917932521b8cd099"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-15",
+        "by": "Plan 053 code-path catalog worker; local clone read at the pinned commit, not the GitHub API",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Local clone read 2026-12-15: the commit (2026-12-10, in tag v2.4) adds runtime/scripts/export_mesh_geometry.mjs, export_mesh_buffers.mjs (each four lines) and mesh_export.mjs (198 lines). They import only Node built-ins and Playwright, open only the --url given and write one JSON file. The geometry output ({meshes: [{id, name, vertices, positions, indices, normals, colors}], skipped, source}) is the shape self_intersection.py, pairwise_penetration.py and vertex_region_gate.py read at the img2threejs pin. Not run: no Playwright was installed."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-14",
+      "status": "candidate",
+      "notes": "Companion of the img2threejs row (Plan 053 code path): two files of a later commit of the same repository, fetched only to supply the exporter the v2.0.1 runbook calls. It is not a bump of the img2threejs pin, which is held at v2.0.1. A bump re-reads mesh_export.mjs for network use and for a change of the JSON shape."
     },
     {
       "id": "audio-cpp-0-9-6",

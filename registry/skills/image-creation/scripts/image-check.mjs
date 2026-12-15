@@ -2,7 +2,7 @@
 // Usage: node image-check.mjs <folder> [--max-attempts N] [--stamp] [--json]
 // Exit code: 0 when nothing is wrong, 1 when something is, 2 for a usage error.
 // It reads file headers only (never a pixel), walks the folder, and writes nothing unless --stamp is given: then it adds a `measured` block
-// (width, height, bytes, SHA-256) to each provenance file that has none, because the role that wrote the file holds no shell and cannot measure.
+// (width, height, bytes, SHA-256) to each provenance file that has none, because the role that wrote the file may hold no shell and cannot measure.
 // It does not judge the picture. Whether the paws are right, the copy zone is empty or the light fits the brief is for eyes (`Read` the file).
 import crypto from 'node:crypto';
 import fs from 'node:fs';

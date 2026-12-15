@@ -283,7 +283,7 @@ describe('entries/image.json: the image entries of the catalog', () => {
   it('carries the schema id and the image domain', () => {
     expect(file.schema).toBe('external-skill-entries/1');
     expect(file.domain).toBe('image');
-    expect(file.entries).toHaveLength(16);
+    expect(file.entries).toHaveLength(18);
   });
 
   it('holds the fourteen MengTo illustration styles as visible option C entries of source mengto-skills', () => {
@@ -337,8 +337,9 @@ describe('entries/image.json: the image entries of the catalog', () => {
     expect(rules?.scripts.readBeforeRun).toEqual([]);
   });
 
-  it('uses only the two new sources and no entry for the video Skills of black-forest-labs/skills', () => {
-    for (const entry of file.entries) expect(['mengto-skills', 'bfl-skills']).toContain(entry.source);
+  it('uses only its known sources and no entry for the video Skills of black-forest-labs/skills', () => {
+    // The two code-path libraries (shader-skills, glsl-studies) are checked in external-skill-catalog-code-path.test.ts.
+    for (const entry of file.entries) expect(['mengto-skills', 'bfl-skills', 'shader-skills', 'glsl-studies']).toContain(entry.source);
     expect(file.entries.some(entry => entry.id.includes('flux-3'))).toBe(false);
     expect(byId.has('mengto/generate-reference-inspired-brand-worlds')).toBe(false);
   });

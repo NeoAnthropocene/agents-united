@@ -1,0 +1,43 @@
+# Plan 054: The creative designer's code path
+
+Status: **In progress.** Written 2026-12-15 at the maintainer's word: improve the creative designer's generation with code, check three named libraries and integrate them as outside libraries, and document the live run of the designer's shell in detail.
+
+Decisions: [ADR 0094](../docs/adr/0094-the-creative-designer-renders-and-looks-at-coded-art.md).
+Base: origin/dev `b442b05e` (#396).
+
+## What existed
+
+| Output | By code, before this plan | Gap |
+| --- | --- | --- |
+| Picture | 14 vector illustration styles (option C); "Art drawn in code" without a helper (option D) | No way to turn SVG or HTML into a PNG and look at it. No shaders anywhere |
+| Film | `native-motion-production`, `remotion-production`, and HyperFrames with eight more catalog entries (option C) | No computed backgrounds |
+| 3D | `threejs-scene-production`, `img2threejs` (option C) | The exporter that the img2threejs runbook calls is missing at our pin |
+| Web code | The frontend role's own Skills | None for this plan |
+
+So Remotion, HyperFrames and Three.js were connected already, to the motion and the 3D designer. The creative designer was the one without a working code route.
+
+## Steps
+
+| Step | What | Accepted when | State |
+| --- | --- | --- | --- |
+| CODE-1 | Vet `img2threejs`, `shader-skills` and `glsl-studies`: licence, notices, what runs, what changed upstream | Each has a written result with its commit | Done 2026-12-15 |
+| CODE-2 | Catalog entries for the two shader libraries (image, video, 3D), a hold on the img2threejs pin, and its exporter as a companion entry | Catalog tests pass; the fetch lists resolve at the pins | Done 2026-12-15 |
+| CODE-3 | `coded-art-production`: the routes, the renderer, the shader host, the film starter | Tests pass; piloted on real sources; every PNG looked at | Done 2026-12-15 |
+| CODE-4 | Triage options, the designer's role, the peer map, the Bundles, the counts | Guard tests pass | Done 2026-12-15 |
+| CODE-5 | The live run guide for the designer's shell, with a scenario for a coded picture | The guide names every prompt and the answer to give | Done 2026-12-15 |
+| CODE-6 | The live run itself | The maintainer sits it and the results are recorded | Open: needs the maintainer |
+| CODE-7 | Try the Remotion and HyperFrames hand-overs, and an MP4 with a shader background | A rendered film that was watched | Open |
+
+## Not planned
+
+- Shaders with several passes or texture inputs. The renderer refuses them.
+- Copying either shader library into `registry/skills/`.
+- A newer img2threejs. Its default is now a paid generator.
+
+## Log
+
+- **2026-12-15. Pilot of the renderer** (by the team lead session, on one Windows computer with an NVIDIA RTX 5070 Ti and Chrome, Playwright 1.62.1). Six shaders, three from each library, at 1080x1080: each under 0.4 seconds, each looked at. With the browser's software renderer, two of them again: 0.2 and 17 seconds. SVG at two sizes and HTML at two times were right. A broken shader, a shader with a texture input, a path outside the project, an existing output, an outside link in an SVG and a network request from a page were each refused or reported.
+- **2026-12-15. One source, two uses.** The knitted cloth as a film of 30 frames at 1080x1080, captured by `native-motion-production`: frame 0 equals the still of the same graphics path in every value that was compared, and the last frame differs. No MP4 was encoded.
+- **2026-12-15. Independent review by another host** (Codex, GPT-6.3 Astra, read-only, static). Ten findings, all accepted. The serious ones: a link could lead a page to a hidden file, an output folder could be created behind a link that leaves the project, and a page could keep the renderer waiting forever. After the fixes a hostile page was run against a local canary server: fetch, image, WebSocket, worker, prefetch and beacon reached it zero times, the hidden file stayed closed, WebRTC was absent, the linked output folder stayed empty, and two endless pages were ended.
+- **2026-12-15. Seven more collections, and a Windows trap.** Ice, terrain and sculpted landscape did not finish compiling on the browser's default Direct3D path; OpenGL compiled them in under two seconds. OpenGL then lost its context after the first picture until page compositing was taken off the graphics card. After that, 12 of 13 sources rendered at two sizes and two times without a warning, and all were looked at. The thirteenth (an interface study) needs a second pass and is refused, as intended.
+- **2026-12-15. A fault that the first version missed.** In the worked example the wide banner lost the top of its headline and the renderer ended with code 0, because a browser does not count what lies above a page as overflow. The renderer now looks for cut text, and reports that banner with code 3. A panel in the strip that story apps cover was found only by looking.

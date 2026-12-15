@@ -87,7 +87,7 @@ describe('entries/video.json', () => {
     expect(videoFile, 'entries/video.json is missing').toBeDefined();
     expect(videoFile?.schema).toBe('external-skill-entries/1');
     expect(videoFile?.domain).toBe('video');
-    expect(entries.length).toBe(41);
+    expect(entries.length).toBe(43);
   });
 
   it('marks every entry video, for the digital-agency Bundle, with in-house neighbours only', () => {

@@ -1359,6 +1359,7 @@
         "audiovisual-review",
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
+        "coded-art-production",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1608,6 +1609,7 @@
         "audiovisual-review",
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
+        "coded-art-production",
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
