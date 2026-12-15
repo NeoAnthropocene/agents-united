@@ -266,7 +266,7 @@ Evidence: Anonymous owner listing. File sizes and SHA-256 come from lfs.size and
 
 - **Composed video Skills (HTML, titles and motion graphics, not photoreal footage)** (`video.c.composed-motion`): text-to-video, image-to-video; catalog entries `hyperframes/hyperframes`, `hyperframes/slideshow`, `reelforge/reelforge`, `hyperframes-student-kit/make-a-video`, `mengto/html-explainer-video`, `mengto/html-reel`, `saas-motion-kit/saas-motion-video`, `product-launch-motion/product-launch-motion`, `blockout/blockout` in external-skill-catalog entries/video.json, which holds their licence lines and cautions.
 
-- **Shader art Skills (materials, landscapes and patterns computed by code, no AI model)** (`video.c.shader-art`): text-to-video; catalog entries `glsl-studies/study-video`, `shader-skills/shader-art-coding-video` in external-skill-catalog entries/video.json, which holds their licence lines and cautions.
+- **Shader source Skills (materials, landscapes and patterns computed by code, no AI model)** (`video.c.shader-art`): text-to-video; catalog entries `glsl-studies/study-video`, `shader-skills/shader-art-coding-video` in external-skill-catalog entries/video.json, which holds their licence lines and cautions.
 
 ## Option D: bundled helpers
 

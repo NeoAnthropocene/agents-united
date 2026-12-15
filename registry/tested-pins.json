@@ -534,6 +534,10 @@
           "match": "playwright:'1.62.1'"
         },
         {
+          "path": "registry/skills/coded-art-production/scripts/render-coded-art.mjs",
+          "match": "PLAYWRIGHT_VERSION = '1.62.1'"
+        },
+        {
           "path": "registry/skills/native-motion-production/references/runtime.md",
           "match": "Playwright **1.62.1**"
         },

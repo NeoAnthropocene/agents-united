@@ -2154,11 +2154,11 @@
     {
       "id": "video.c.shader-art",
       "option": "C",
-      "label": "Shader art Skills (materials, landscapes and patterns computed by code, no AI model)",
+      "label": "Shader source Skills (materials, landscapes and patterns computed by code, no AI model)",
       "tasks": [
         "text-to-video"
       ],
-      "qualityNote": "computed moving backgrounds and abstract scenes, drawn inside a native motion film; not photoreal footage, and not a story with people or products.",
+      "qualityNote": "a shader draws moving backgrounds and abstract scenes inside a native motion film: not photoreal footage, and not a story with people or products.",
       "catalog": {
         "domain": "video",
         "entries": [

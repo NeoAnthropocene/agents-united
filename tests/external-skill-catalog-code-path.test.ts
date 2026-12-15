@@ -110,7 +110,8 @@ describe('shader-art-coding, offered for images, video and 3D', () => {
     expect([...entry.fetch].sort()).toEqual([...SHADER_FETCH].sort());
     expect([...entry.skip].sort()).toEqual([...SHADER_SKIP].sort());
     expect(entry.neighbours.length).toBeGreaterThan(0);
-    expect(entry.neighbours).not.toContain('coded-art-production');
+    // The 3D Bundle does not ship the renderer, so its entry names its own neighbours.
+    expect(entry.neighbours.includes('coded-art-production')).toBe(file !== '3d');
   });
 
   it.each(SHADER_IDS)('says what it is not for and where its examples come from (%s)', (file, id) => {

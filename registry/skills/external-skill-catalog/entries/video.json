@@ -1289,6 +1289,7 @@
         ]
       },
       "neighbours": [
+        "coded-art-production",
         "native-motion-production",
         "remotion-production",
         "motion-design-direction"
@@ -1327,12 +1328,13 @@
       "needs": [
         "Fetch one study file. For sculpt, materials, volumes and interfaces take <collection>/animated/<study>.glsl, the complete playable file: the lib/ module of those collections needs 00_common.glsl and the upstream assembler. For every other collection take <collection>/lib/<study>.glsl, which is complete. Use the collection's README.md to choose the study name.",
         "Collection folders at the pin: animal, astronomy, ceramics, collective, construction, coupled, deformation, electronics, everyday, fibres, fluids, foams, food, fungi_marine, fur, granular, growth, ice, interfaces, leaves, liquids, locomotion, materials, mechanical, memory, metals, microscopic, minerals, optics, plants, print, resonance, sculpt, skin, terrain, textiles, thermal, urban, vfx_animated, vfx_palette, vfx_realistic, vfx_stylized, volumes, wear.",
-        "A project-local WebGL2 page that supplies the uniforms the file header lists, usually uResolution and uTime. Each file is one #version 300 es fragment with no texture or download."
+        "A WebGL2 page that supplies the uniforms the file header lists, usually uResolution and uTime: examples/shader-film.html of coded-art-production draws the file inside a native film. Each file is one #version 300 es fragment with no texture or download."
       ],
       "scripts": {
         "readBeforeRun": []
       },
       "neighbours": [
+        "coded-art-production",
         "native-motion-production",
         "remotion-production",
         "motion-design-direction"

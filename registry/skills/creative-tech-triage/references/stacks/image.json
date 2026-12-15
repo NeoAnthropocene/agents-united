@@ -1733,11 +1733,11 @@
     {
       "id": "image.c.shader-art",
       "option": "C",
-      "label": "Shader art Skills (materials, landscapes and patterns computed by code, no AI model)",
+      "label": "Shader source Skills (materials, landscapes and patterns computed by code, no AI model)",
       "tasks": [
         "image"
       ],
-      "qualityNote": "computed surfaces, scenery and patterns; a rendered picture, never a photograph of a real product, place or person.",
+      "qualityNote": "a shader draws computed surfaces, scenery and patterns: a rendered picture, never a photograph of a real product, place or person.",
       "catalog": {
         "domain": "image",
         "entries": [
