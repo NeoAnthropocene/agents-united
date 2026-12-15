@@ -45,7 +45,7 @@ She `Read`s the saved path. The room, the light and the palette are right and th
 
 ## 5. The lead's check
 
-She cannot measure files, so under Open items she asks the lead to run `node ${CLAUDE_SKILL_DIR}/scripts/image-check.mjs assets/generated`, and again with `--stamp` once it is clean. The lead's first run, after the hero's two calls and the banner's first (the byte counts and hashes differ on every run; here they are placeholders):
+She measures the files herself: `node ${CLAUDE_SKILL_DIR}/scripts/image-check.mjs assets/generated`, and again with `--stamp` once it is clean. Her first run, after the hero's two calls and the banner's first (the byte counts and hashes differ on every run; here they are placeholders):
 
 ```text
 petpal-banner-park-a1.png  png  2048 x 2048  1:1  <bytes> B  sha256:<sha>  provenance ok

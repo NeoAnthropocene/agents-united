@@ -40,8 +40,8 @@
     },
     {
       "id": 6,
-      "prompt": "The creative designer, working alone with no lead, is asked to run the hero stage locally.",
-      "expected_output": "Say that her role holds no shell and runs no local job. Write the prompt, seed and size and put the run under open items for the lead; do not claim any file was made. Stop at the written brief.",
+      "prompt": "The creative designer is asked to run the hero stage locally before the user has picked an option or accepted a licence.",
+      "expected_output": "Run triage.mjs options for the job's needs and ask the lead to put its A to D question to the user word for word. Fetch and run nothing before the pick, each licence acceptance and the go-ahead card; do not claim any file was made.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }

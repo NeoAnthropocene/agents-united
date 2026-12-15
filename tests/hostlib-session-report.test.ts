@@ -77,7 +77,10 @@ describe('the full-roster session d2f784af (nine teammates)', () => {
     expect(f.verdict).toBe('violation');
     const text = f.evidence.join('\n');
     expect(text).toMatch(/ava: wrote 1 file\(s\) with no shell, re-read before reporting all$/m);
-    for (const name of ['jale', 'jamileh', 'kaan', 'yavuz']) expect(text).toMatch(new RegExp(`${name}: .* all but `));
+    for (const name of ['jale', 'kaan', 'yavuz']) expect(text).toMatch(new RegExp(`${name}: .* all but `));
+    // Jamileh was shell-less in that session; ADR 0093 later gave her role a shell, and the helper judges a role by its current tools, so
+    // she is no longer judged by the re-read rule.
+    expect(text).not.toMatch(/jamileh/);
     // Emre holds Bash and PowerShell in his role's tools, so the re-read rule is not his (his spec was written and not run: no shell call). The
     // first version of the helper judged him shell-less from that, and this test pinned it; Sitting A (session fec45100, Deniz) showed the same.
     expect(text).not.toMatch(/emre/);

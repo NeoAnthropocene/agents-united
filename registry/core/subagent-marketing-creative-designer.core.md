@@ -59,6 +59,7 @@ capabilities:
   - search
   - web
   - edit
+  - shell
   - messaging
   - handback
   - skill

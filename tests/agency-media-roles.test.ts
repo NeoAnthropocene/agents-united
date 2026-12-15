@@ -50,7 +50,7 @@ describe('digital agency media production roles', () => {
       expect(text, role).toMatch(/required or optional media/);
       expect(text, role).toMatch(/Questions for the user go to (Chris|the lead)/);
     }
-    expect(inspectNativeAgent(native('agency-creative-designer')).tools).not.toContain('Bash');
+    expect(inspectNativeAgent(native('agency-creative-designer')).tools).toContain('Bash');
   });
 
   it('Chris makes routes and approval explicit before production', () => {

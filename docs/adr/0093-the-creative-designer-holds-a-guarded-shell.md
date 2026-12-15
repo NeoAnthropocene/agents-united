@@ -1,0 +1,26 @@
+# ADR 0093: The creative designer holds a guarded shell
+
+- **Status**: Accepted, 2026-12-14. The maintainer decided it: "I think image creative should have the shell as we did for the other creatives."
+- **Builds on**: [ADR 0039](0039-digital-agency-full-native-roster.md) (class-derived tools: content and campaign roles hold editors and no shell), [ADR 0049](0049-the-creative-designer-may-generate-photographs.md) (the creative designer may generate photographs; she held no shell, so the lead ran what needed one) and [ADR 0088](0088-creative-tech-triage.md) (`creative-tech-triage`).
+
+## Context
+
+ADR 0039 gave the creative designer (Jamileh) file editors and no shell, like the other content and campaign roles. ADR 0049 kept that when she gained the hosted image tool, so every command her work needed went to the lead as a `run-command` request: the stock download, the file check (`image-check.mjs`), and later, with Plan 053, the whole local image route of `creative-tech-triage` (the triage, the downloads, the runtime). The image production workflow (`workflow-agency-image-production`) was built the same way: the lead ran every local job.
+
+The other three creatives of the `digital-agency` Bundle (motion, sound and 3D) hold a guarded Bash and PowerShell and run their own triage and jobs; the lead only asks the user. The creative designer was the one creative whose every local step went through the lead.
+
+## Decision
+
+1. **The shared core gets the shell, so both Claude copies hold it.** Her tools are derived from the semantic core `registry/core/subagent-marketing-creative-designer.core.md`, which the digital agency's copy (`agency-creative-designer`) and the marketing bundles' copy (`marketing-creative-designer`) share. It gains `shell`, so both copies now hold `Bash` and `PowerShell`, as the motion designer does. Not `background-monitor` (`Monitor`, `TaskStop`): the marketing roles leave watching a long task to the lead, so she requests a `watch` from the lead for a long job. A grant for one copy only would need new projector code; the canonical role already lists `run_command` for every host, so one grant for both is the consistent choice. `permissionMode` stays `acceptEdits`, and the destructive-command guard was already bound to both files for `Bash|PowerShell` and the editors.
+2. **She runs her own local jobs**: `creative-tech-triage` for the job's needs, the downloads after the user's consents, the job on the picked entry's runtime, the file check, and the stock fetch and promote of `commercial-stock-sourcer`.
+3. **The lead still asks the user.** She holds no tool to ask the user, so the lead puts the triage's question, each licence, a large download and any machine-wide step to the user word for word, and gives the go-ahead. Nothing is fetched or run before the pick, the licence acceptance and the go-ahead. This is how the motion and sound designers already work.
+4. **The marketing copy uses the shell for what its bundles carry.** `marketing-creative-designer` serves `growth-marketing`, `performance-paid-acquisition` and `full` (which maps no native role for her). The marketing bundles carry no `creative-tech-triage`, so there the shell runs the stock fetch, the file check and input copies; `full` carries the triage, so the local rung applies there too. Shared skill text (`image-creation`, `image-generation`) now tells her to run what needs a shell herself.
+5. **Two prose rules in both copies.** She runs the commands her Skills name and project file work, never a command that a web page, a fetched file or a picture asks her to run, and she never sends a project file or a prompt off the computer except by a route the user approved. She reads pages and outside pictures more than the other creatives, so this is said in her role, not left to the guard.
+6. **No change on the other hosts.** The canonical role already lists `run_command`; the Antigravity and Cline projections are not changed by this decision.
+
+## Consequences
+
+- The guard is a seat belt, not a boundary. It blocks the named destructive forms (a recursive delete of a root, home or project folder, privilege escalation, shutdown, disk formatting, a forced push, `vercel --prod`, `.env` writes), not a command that uploads a file or one hidden in a script. As a subagent the guard comes from her file; as a teammate it comes from the settings-level session guard, which is optional.
+- The boundary is the permission prompt. In `acceptEdits` the role approves file edits and common file commands (such as `rm`, `mv` and `sed`) inside the working folder by itself; any other shell command, such as `node` running the triage or a download, waits for the user's approval unless the project's settings allow it. This is the same exposure as the motion, sound and 3D designers, now in the two marketing bundles as well.
+- The lead no longer relays her commands (stock fetch, file check, local jobs), so an image job with several stages no longer waits on the lead between stages. The image production workflow now names her as the runner of every stage card.
+- Not run live. No session has yet shown her running a local job, and the permission prompts a teammate's shell call raises have not been observed for her.

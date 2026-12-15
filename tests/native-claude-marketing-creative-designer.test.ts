@@ -18,6 +18,8 @@ describeMarketingRole({
   servers: ['figma', 'stitch', 'image-gen'],
   image: true,
   artifact: true,
+  // ADR 0093: the shared core grants the shell, so this copy holds one too.
+  shell: true,
   peers: ['marketing-conversion-specialist', 'marketing-campaign-specialist', 'marketing-content-strategist', 'marketing-growth-strategist', 'paid-acquisition-specialist'],
   returns: 'the specification',
 });
@@ -71,7 +73,7 @@ describe('native marketing-creative-designer: the image tool, in the words of th
     const description = /^description: (.*)$/m.exec(text())![1]!;
     expect(description.length).toBeLessThanOrEqual(300);
     expect(description).toMatch(/generated photos only via the optional image server/i);
-    expect(String(/^description: (.*)$/m.exec(nativeText('agency-creative-designer'))![1])).toMatch(/generated photos only via the optional image server/i);
+    expect(String(/^description: (.*)$/m.exec(nativeText('agency-creative-designer'))![1])).toMatch(/guarded shell; photos via the optional image server or local models/i);
     expect(description).not.toMatch(/No image tool is bound/);
   });
 
@@ -104,9 +106,9 @@ describe('native marketing-creative-designer: design, not copy or code', () => {
     expect(section('Boundaries of this host')).toContain('Design tokens go back to `orchestrator-marketing` as a fixed input before the production build starts, for whoever builds the page (the user\'s implementation team); copy belongs to `marketing-conversion-specialist`. Never produce either one\'s deliverable, and never build the production UI.');
   });
 
-  it('sources licensed stock through the skill and asks the lead to run the fetch, because it holds no shell', () => {
+  it('sources licensed stock through the skill and runs the fetch itself with its guarded shell (ADR 0093)', () => {
     expect(step(3)).toContain('the skill `commercial-stock-sourcer`');
-    expect(step(3)).toMatch(/you hold editors and no shell, so put its candidate fetch command as a `run-command` entry under `Requests for the lead`/);
+    expect(step(3)).toMatch(/run its candidate fetch yourself, inspect each downloaded candidate with `Read`/);
   });
 });
 

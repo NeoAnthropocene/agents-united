@@ -163,7 +163,7 @@ describe('the runbook teaches a route that is honest, cheap and recorded', () =>
     expect(r).toMatch(/provenance/);
     expect(r).toMatch(/estimated cost/);
     expect(r).toMatch(/Open items/);
-    expect(body()).toMatch(/holds no shell|hold no shell/);
+    expect(body()).toContain('You hold a guarded shell: run what needs one yourself.');
   });
 
   it('lists the failures with their reasons: a faked photo, a generated endorser, the real product, text in the picture, an unbounded loop, a reused name', () => {
@@ -363,7 +363,7 @@ describe('the local generation rung', () => {
     expect(l).toMatch(/`image`/);
     expect(l).toMatch(/licence/i);
     expect(l).toMatch(/go-ahead/i);
-    expect(l).toMatch(/holds no shell|lead/i);
+    expect(l).toMatch(/guarded shell[^\n]*lead asks the user/i);
     expect(l).toContain(TOOL);
     expect(l).toMatch(/Choosing between rungs 3 and 4/i);
     expect(l).toMatch(/Hosted/i);
@@ -371,10 +371,10 @@ describe('the local generation rung', () => {
     expect(l).toMatch(/Neither/i);
   });
 
-  it('documents the no-shell split, $0 cost, unverified figures, cap and provenance in references/local-rung.md', () => {
+  it('documents who runs the job and who asks, $0 cost, unverified figures, cap and provenance in references/local-rung.md', () => {
     const lr = read('references/local-rung.md');
-    expect(lr).toMatch(/holds no shell/i);
-    expect(lr).toMatch(/Open items/);
+    expect(lr).toMatch(/holds a guarded shell/i);
+    expect(lr).toMatch(/word for word/);
     expect(lr).toMatch(/prompt.*seed.*size|seed/i);
     expect(lr).toContain('`creative-tech-triage`');
     expect(lr).toMatch(/option A/i);

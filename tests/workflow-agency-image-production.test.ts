@@ -361,10 +361,10 @@ describe('tier 3: the runbook, the gates and the rules that must hold in the tex
     expect(skillText()).toMatch(/Nothing installs or downloads before the (triage )?pick/);
   });
 
-  it('keeps the shell with the lead: the creative designer runs no local job', () => {
+  it('gives the local jobs to the creative designer and the questions to the lead (ADR 0093)', () => {
     const text = skillText() + stagesText();
-    expect(text).toMatch(/creative designer[^\n]*(no shell|holds no shell|runs no local)/i);
-    expect(text).toMatch(/lead runs/i);
+    expect(text).toMatch(/creative designer\)[^\n]*runs every local job with her guarded shell/i);
+    expect(text).toMatch(/Chris \(the lead\) asks the user every question word for word/);
   });
 
   it('shows one triage options call for every need of the job, the fetch line with --sheet and --runtime, the helpers line and the file check', () => {
