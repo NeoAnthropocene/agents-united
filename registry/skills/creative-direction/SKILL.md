@@ -55,7 +55,6 @@ Use just one `pick` command. On other hosts replace `${CLAUDE_SKILL_DIR}` with t
 ## References
 - [Styles](references/gallery.md) for a user who asks for one.
 - [Looks](references/looks.md) only for a user's wish. Most need a picture model. Say so in one sentence.
-- [3D looks](references/spaces.md) for the 3D designer through `Making`.
-- [Movements](references/movements.md) for the motion designer through `Making`.
+- [3D looks](references/spaces.md) and [movements](references/movements.md) only for a user's wish, and for people who browse.
 
 Data for `list` and `show --card <id>` in [directions.json](references/directions.json) and [shelves.json](references/shelves.json).

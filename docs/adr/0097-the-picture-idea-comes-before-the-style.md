@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Accepted, 2026-12-17. The maintainer decided that the question belongs to every visible piece. The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below. The fifth comparison gave it a hint, not a clear gain.
+- **Status**: Accepted, 2026-12-17. The maintainer decided that the question belongs to every visible piece. The `Making` line was taken out again on the same day, after the list test below. The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below. The fifth comparison gave it a hint, not a clear gain.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -22,7 +22,7 @@ That the missing picture caused the weaker posters is our explanation. Three job
 ## Decision
 
 1. **The idea comes first.** The lead writes three different picture ideas, each on what people see, before it opens the list of styles. Each idea then gets the one style that serves it, or none (replaced by the picture alone below).
-2. **One choice.** The user chooses an idea, changes one, or leaves it to the lead. The lead offers no looks, 3D looks or movements. Their pages stay for people who browse, and a user who names one gets it in their own words (for 3D and movement, replaced by `Making` below).
+2. **One choice.** The user chooses an idea, changes one, or leaves it to the lead. The lead offers no looks, 3D looks or movements. Their pages stay for people who browse, and a user who names one gets it in their own words (for 3D and movement, replaced for a time by `Making` below).
 3. **The brief always carries the picture.** A `Picture` line stands in every brief of a piece that someone will see, also when nobody was asked. A `Direction` line stands under it only when there is a style or a wish. Where the two disagree, the picture wins.
 4. **The script prints only what belongs in the brief.** It checks that there are three different ideas, that their styles come from different families, and that no look is taken for a style. The family check is replaced by the ban on styles in offers below. It no longer draws styles by chance.
 5. **The pages of ADR 0096 are not evidence.** They may come back into the lead's work only when a comparison shows that they help.
@@ -96,6 +96,22 @@ Another AI session ran it: five new briefs that the writer of this text had not 
 - Not tested: whether the posters get better when a user chooses the picture. In every comparison of this form the lead decided.
 
 The session that ran the test advised to offer the step on request only. The maintainer knew that and the result, and chose the question for every visible piece. The complaint that started this work was generic pictures, and the new version was less generic in all five.
+
+### The list test: the makers' own lists go out of the briefs (2026-12-17)
+
+Two films and two 3D objects, each made twice from the merged version: with the `Making` line and without it. The picture idea was fixed and the same in both. The maintainer judged first and without labels, then Codex and Antigravity from frames and pictures. The rule was set before the first job: one win or none for `Making` takes the line out.
+
+| Piece | Entry that the maker took | Maintainer sends | Reason | Codex and Antigravity send |
+| --- | --- | --- | --- | --- |
+| Clock film | `held-still` | without | the drawing | without |
+| Tomato film | `time-passes` | without | the movement | without |
+| Toy boat, 3D | `soft-balloon` | without | the composition | with |
+| Teapot, 3D | none, "no entry fits" | no difference | | without |
+
+- The teapot says nothing about the lists, because no entry was used. In the three others `Making` won none, and the maintainer found the chosen one less generic each time.
+- A likely reason: both movements say that the camera stands still. The tomato film without the list starts close at the seed and pulls back, and that movement is why it was chosen. A ready recipe took the place of the maker's own answer to the picture. This is a reading by the AI session.
+- So no printed line sends a maker to a list. The pages stay for people who browse and for a user who names an entry. The pointer to the film libraries stays, as the line `Film`.
+- Limits: three pairs that count, one model at low effort. On 3D there is only one such pair, and the two AI judges saw it the other way.
 
 ## Consequences
 
