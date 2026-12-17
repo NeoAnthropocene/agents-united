@@ -5,7 +5,13 @@ Choose how your picture is built. Your own subject, words and colours stay.
 
 Every example shows the same watering can, the same two words and nearly the same colours. Only the style changes.
 
-**How to choose**
+**Three shelves, one after the other**
+
+1. **How it is built:** this page. Choose one.
+2. **What it is made of:** [Looks](looks.md), such as watercolour, clay or neon. Add one, or none.
+3. **How it moves:** [Movements](movements.md). Only for films. Add one.
+
+**How to choose on this page**
 
 1. Were three styles suggested to you? Look at those first.
 2. Or start from [what you want to say](#what-do-you-want-to-say), or from [the pictures](#all-styles).

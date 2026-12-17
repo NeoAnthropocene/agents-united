@@ -1,0 +1,554 @@
+{
+  "schema": "creative-direction-shelves/1",
+  "looks": [
+    {
+      "id": "watercolour",
+      "name": "Watercolour",
+      "family": "painted",
+      "route": "model",
+      "idea": "Thin colour that runs, dries with hard edges and lets the paper shine.",
+      "suits": "food, travel, gardens, gentle stories",
+      "not": "hard facts, small text, a loud offer",
+      "make": "Two colours at most, and leave at least a third of the paper white. Set the words separately, never inside the picture model.",
+      "trap": "Even yellow noise in a neat outline. Real watercolour loses its edge in places.",
+      "film": "Let the colour spread into the paper as the scene appears.",
+      "shows": "a yellow and blue can in running watercolour on white paper"
+    },
+    {
+      "id": "storybook-gouache",
+      "name": "Storybook paint",
+      "family": "painted",
+      "route": "model",
+      "idea": "Flat, matte paint and simple shapes, like a picture book.",
+      "suits": "children, family, a calm evening, a brand with a character",
+      "not": "technical detail, luxury, news",
+      "make": "Three big shapes and one small detail. No outlines, no shine. Keep the same two or three paint colours in every picture.",
+      "trap": "Sweet and busy: too many leaves, stars and smiles.",
+      "film": "Move paper-flat layers slowly; hold each scene for 3 seconds or more.",
+      "shows": "a flat yellow can in a blue evening garden with a round moon"
+    },
+    {
+      "id": "thick-oil-paint",
+      "name": "Thick oil paint",
+      "family": "painted",
+      "route": "model",
+      "idea": "Ridges of paint that you want to touch.",
+      "suits": "art, food with weight, wine, a bold cover",
+      "not": "small sizes, clean data, instructions",
+      "make": "Light the paint from one side so that the ridges cast shadows. Put the words on a calm area.",
+      "trap": "A photo filter: strokes that do not follow the form.",
+      "film": "A slow move of the light across the paint says more than a moving subject.",
+      "shows": "a yellow can in thick strokes on a dark blue ground"
+    },
+    {
+      "id": "ink-and-brush",
+      "name": "Ink and brush",
+      "family": "painted",
+      "route": "model",
+      "idea": "Very few black strokes and a lot of empty paper.",
+      "suits": "calm, craft, respect, a single thought",
+      "not": "a full message, many products, bright offers",
+      "make": "Black and grey only, with one small colour at most. Keep more than half of the paper empty.",
+      "trap": "A grey drawing with every detail. If you can count the rivets, there are too many strokes.",
+      "film": "Show each stroke as it is made, then hold the finished picture in silence.",
+      "shows": "a can in wet grey and black ink on cream paper"
+    },
+    {
+      "id": "coloured-pencil",
+      "name": "Coloured pencil",
+      "family": "painted",
+      "route": "model",
+      "idea": "Visible strokes, soft layers, an honest hand.",
+      "suits": "education, nature, recipes, a personal letter",
+      "not": "speed, technology, a view from far away",
+      "make": "Let the direction of the strokes follow the form. Leave some edges open.",
+      "trap": "Perfect shading without a single stray line.",
+      "film": "Redraw the same picture three times and change between them slowly.",
+      "shows": "a yellow and blue can in hatched pencil with a blue shadow"
+    },
+    {
+      "id": "soft-airbrush",
+      "name": "Airbrush and chrome",
+      "family": "painted",
+      "route": "model",
+      "idea": "Smooth spray, shine and a big sun: a record cover from 1985.",
+      "suits": "music, games, nightlife, a playful look back",
+      "not": "trust, health, quiet subjects",
+      "make": "One light source behind the subject. Sharp masked edges against very soft spray.",
+      "trap": "Purple light and palm trees: the version that everybody makes.",
+      "film": "Let one star of light travel over the chrome.",
+      "shows": "a shiny yellow can in front of a glowing sun over a blue grid"
+    },
+    {
+      "id": "one-line",
+      "name": "One line",
+      "family": "painted",
+      "route": "code",
+      "idea": "One line that never leaves the paper.",
+      "suits": "a simple idea, a logo, a path, a quiet brand",
+      "not": "texture, many things, precise technology",
+      "make": "Draw one real path with one width. Let it enter and leave at the edge of the picture.",
+      "trap": "Several lines that only look like one.",
+      "film": "The line draws the story and never jumps.",
+      "shows": "a can drawn with one dark line that enters left and leaves right"
+    },
+    {
+      "id": "old-engraving",
+      "name": "Old engraving",
+      "family": "printed",
+      "route": "model",
+      "idea": "Fine cut lines, like a plate in an old book.",
+      "suits": "heritage, tools, medicine, serious humour",
+      "not": "children, speed, small screens",
+      "make": "Only lines, no grey areas. Use it large: below 400 pixels the lines turn to grey.",
+      "trap": "A grey photograph with a line filter.",
+      "film": "Cut the picture out and move it stiffly, like paper on sticks.",
+      "shows": "a metal can in fine dark lines with a hatched shadow"
+    },
+    {
+      "id": "printed-dots",
+      "name": "Printed dots",
+      "family": "printed",
+      "route": "code",
+      "idea": "The picture falls apart into dots when you come close.",
+      "suits": "news, protest, music, a big poster",
+      "not": "fine detail, faces at a small size",
+      "make": "Two colours, one angle of the dots. Choose the size of the dots for the final size of the piece.",
+      "trap": "Dots as a thin decoration over a finished picture.",
+      "film": "Let the dots grow until one dot fills the picture.",
+      "shows": "a can made of dark blue dots on a field of small yellow dots"
+    },
+    {
+      "id": "sun-print",
+      "name": "Sun print",
+      "family": "printed",
+      "route": "model",
+      "idea": "White shadows on deep blue paper.",
+      "suits": "nature, memory, science, summer",
+      "not": "red brands, warm food, many colours",
+      "make": "Only blue and white. Lay real or drawn plants beside the subject.",
+      "trap": "A blue filter over a normal photograph.",
+      "film": "The white shape appears slowly, as if the sun were doing it.",
+      "shows": "a glowing white can on deep blue with two ferns"
+    },
+    {
+      "id": "clay-model",
+      "name": "Clay",
+      "family": "handmade",
+      "route": "model",
+      "idea": "Soft, bent and full of fingerprints.",
+      "suits": "humour, food, children, a friendly explanation",
+      "not": "precision, luxury, speed",
+      "make": "Show fingerprints and one small mistake. Light it like a small table in a studio.",
+      "trap": "Smooth plastic with rounded corners.",
+      "film": "Move it in steps, 12 pictures per second, and never perfectly.",
+      "shows": "a yellow clay can with a blue handle and a small clay flower"
+    },
+    {
+      "id": "knitted-wool",
+      "name": "Knitted wool",
+      "family": "handmade",
+      "route": "model",
+      "idea": "Everything is made of wool, also the things that should not be.",
+      "suits": "winter, gifts, care, a soft joke",
+      "not": "hygiene, high technology, hot weather",
+      "make": "Make the whole world from the same wool, not only the subject. Let a few threads stick out.",
+      "trap": "One woollen thing in a normal room.",
+      "film": "Pull one thread, and the picture comes undone.",
+      "shows": "a knitted yellow can with a blue knitted handle"
+    },
+    {
+      "id": "embroidery",
+      "name": "Embroidery",
+      "family": "handmade",
+      "route": "model",
+      "idea": "Thread on cloth: slow work that you can see.",
+      "suits": "craft, family, fashion, a sentence worth keeping",
+      "not": "long text, low prices, speed",
+      "make": "Turn the direction of the stitches with the form. Show the cloth around it.",
+      "trap": "Yellow texture inside a sharp outline without any thread ends.",
+      "film": "Show the needle only once; after that the stitches come alone.",
+      "shows": "a can in thick yellow and blue stitches on white cloth"
+    },
+    {
+      "id": "stained-glass",
+      "name": "Stained glass",
+      "family": "handmade",
+      "route": "model",
+      "idea": "Pieces of colour with light behind them.",
+      "suits": "celebration, buildings, hope, a strong symbol",
+      "not": "small sizes, many details, cool reports",
+      "make": "Every piece needs a lead line around it. Use few and large pieces.",
+      "trap": "A normal picture with black lines on top.",
+      "film": "Let the light move behind the glass, not the glass.",
+      "shows": "a yellow and blue glass can between dark lead lines"
+    },
+    {
+      "id": "painted-tile",
+      "name": "Painted tiles",
+      "family": "handmade",
+      "route": "model",
+      "idea": "A picture across several tiles, with a small gap between them.",
+      "suits": "kitchens, the sea, places with history, food",
+      "not": "moving subjects, dark moods, technology",
+      "make": "Cut the subject through the tiles, so that the lines do not quite meet.",
+      "trap": "One picture with a white cross over it.",
+      "film": "Turn the tiles over one by one to change the picture.",
+      "shows": "a yellow and blue can painted over four white tiles"
+    },
+    {
+      "id": "plain-product-photo",
+      "name": "Plain product photo",
+      "family": "photo",
+      "route": "photo",
+      "idea": "One thing, one light, one shadow.",
+      "suits": "a shop, a launch, trust, a real product",
+      "not": "an idea without an object, jokes, history",
+      "make": "Use a real photograph for a real product: a picture model invents details. One big light from the side.",
+      "trap": "Floating in white, with a shadow that fits nothing.",
+      "film": "Turn the light, not the product.",
+      "shows": "a smooth yellow can on a warm cream ground with one soft shadow"
+    },
+    {
+      "id": "grainy-film-photo",
+      "name": "Grainy film photo",
+      "family": "photo",
+      "route": "photo",
+      "idea": "A moment that somebody caught, not a set.",
+      "suits": "people, travel, honesty, memories",
+      "not": "product detail, exact colours, instructions",
+      "make": "Get low and shoot into the light. Let something in front be out of focus.",
+      "trap": "A clean picture with added grain.",
+      "film": "Hand-held, short shots, natural sound first.",
+      "shows": "a yellow can in wet grass with the low sun behind it"
+    },
+    {
+      "id": "toy-world",
+      "name": "Toy world",
+      "family": "space",
+      "route": "3d",
+      "idea": "A tiny world on a plate, seen from above.",
+      "suits": "a place, a system, a game, a city service",
+      "not": "strong feelings, one single message, luxury",
+      "make": "One plate, one size rule, one soft light. Put one thing in it that is far too big.",
+      "trap": "Rounded plastic things without a story.",
+      "film": "Keep the camera still and let small things move in their own loops.",
+      "shows": "a giant yellow can with a small ladder and a pond on a round plate"
+    },
+    {
+      "id": "coloured-glass",
+      "name": "Coloured glass",
+      "family": "space",
+      "route": "3d",
+      "idea": "Solid glass that throws its colour on the table.",
+      "suits": "drinks, perfume, light, something precious",
+      "not": "flat print in one colour, rough subjects",
+      "make": "The light must come from behind. Let the colour on the table be as important as the object.",
+      "trap": "Grey plastic with a white edge.",
+      "film": "Move the light in an arc and let the colour on the table travel.",
+      "shows": "a round amber glass can with a blue glass handle"
+    },
+    {
+      "id": "neon-tubes",
+      "name": "Neon tubes",
+      "family": "space",
+      "route": "code",
+      "idea": "Bent light on a dark wall.",
+      "suits": "night, music, food late, one short word",
+      "not": "daylight, trust, long text",
+      "make": "Draw real tubes: one width, open ends, a wall that catches the light. Two colours at most.",
+      "trap": "Every line glows, in pink and purple.",
+      "film": "Switch the tubes on one by one; one of them flickers once.",
+      "shows": "a can in yellow and blue light tubes on a dark brick wall"
+    },
+    {
+      "id": "blueprint",
+      "name": "Blueprint",
+      "family": "machine",
+      "route": "code",
+      "idea": "White lines on blue: a plan before the thing exists.",
+      "suits": "how something is built, a promise of care, engineering",
+      "not": "feelings, food, children",
+      "make": "Use true measures and one detail in a circle. Leave out every line that explains nothing.",
+      "trap": "Invented numbers as decoration.",
+      "film": "Draw the measures first, then the object between them.",
+      "shows": "a can in white lines on blue squared paper with two measures"
+    },
+    {
+      "id": "pixel-picture",
+      "name": "Pixel picture",
+      "family": "machine",
+      "route": "code",
+      "idea": "Few big squares, and you still know what it is.",
+      "suits": "games, the early computer, a small icon, a joke",
+      "not": "elegance, fine type, real products",
+      "make": "One size of square everywhere, also for the words. At most six colours, no soft edges.",
+      "trap": "A shrunk photo with squares of several sizes.",
+      "film": "Move in whole squares, 8 to 12 steps per second.",
+      "shows": "a yellow can in 36 by 36 large squares"
+    },
+    {
+      "id": "plotter-lines",
+      "name": "Plotter lines",
+      "family": "machine",
+      "route": "code",
+      "idea": "Many quiet lines that shake where the subject is.",
+      "suits": "sound, data, research, music covers",
+      "not": "bright offers, small sizes, children",
+      "make": "Same line, same distance: only the size of the wave changes. No outline.",
+      "trap": "Lines over a picture that is still visible below.",
+      "film": "Let the waves follow the sound.",
+      "shows": "a can that appears in rows of wavy dark lines"
+    }
+  ],
+  "movements": [
+    {
+      "id": "pop-and-settle",
+      "name": "Pop and settle",
+      "family": "thing",
+      "idea": "It jumps in, goes a little too far and comes to rest.",
+      "suits": "a friendly start, a button, a game",
+      "not": "mourning, luxury, long reading",
+      "make": "In: 300 to 500 ms, 10 to 15% too big, then back. Stretch it as it rises.",
+      "trap": "Everything pops. Give it to one thing per scene.",
+      "sound": "One short sound at the landing, not at the start.",
+      "shows": "the can grows from nothing, swings over its size and settles"
+    },
+    {
+      "id": "slow-drift",
+      "name": "Slow drift",
+      "family": "thing",
+      "idea": "Almost still, like breathing.",
+      "suits": "calm, quality, a background behind words",
+      "not": "urgent news, a list of facts",
+      "make": "One full swing in 3 to 6 seconds, less than 3% of the height. The shadow answers.",
+      "trap": "Everything floats at the same speed.",
+      "sound": "A long tone or the sound of a room.",
+      "shows": "the can floats up and down a little above its shadow"
+    },
+    {
+      "id": "wind-up-and-follow",
+      "name": "Wind up and follow",
+      "family": "thing",
+      "idea": "It leans back first, acts, and then swings out.",
+      "suits": "a character, weight, showing an action",
+      "not": "data, small icons, sober subjects",
+      "make": "Lean back about 200 ms, act fast, let it swing out for 400 ms. Loose parts arrive later.",
+      "trap": "Start and stop without weight.",
+      "sound": "Silence in the lean, sound in the action.",
+      "shows": "the can leans back, tips over, pours, and a flower grows"
+    },
+    {
+      "id": "made-by-hand",
+      "name": "Made by hand",
+      "family": "thing",
+      "idea": "Nothing moves, but every line trembles.",
+      "suits": "drawings, humour, children, honesty",
+      "not": "precision, long films, fine text",
+      "make": "Three or four versions of the same drawing, 8 to 12 changes per second. Keep the words still.",
+      "trap": "Trembling as a cover for a weak drawing.",
+      "sound": "Paper, pencil, a small room.",
+      "shows": "the outline of the can trembles a little all the time"
+    },
+    {
+      "id": "draws-itself",
+      "name": "Draws itself",
+      "family": "change",
+      "idea": "A line runs, and the thing appears behind it.",
+      "suits": "explaining, a path, a signature",
+      "not": "speed, photographs, a long list",
+      "make": "Draw in the order a hand would. 1 to 2 seconds, then a rest of at least one second.",
+      "trap": "All lines at the same time.",
+      "sound": "A pencil, or one note that rises with the line.",
+      "shows": "a line draws spout, body and handle one after the other"
+    },
+    {
+      "id": "piece-by-piece",
+      "name": "Piece by piece",
+      "family": "change",
+      "idea": "The parts come from all sides and make one thing.",
+      "suits": "how it is made, teamwork, what is included",
+      "not": "one feeling, a subject without parts",
+      "make": "One part after the other, 100 to 200 ms apart. The most important part comes last.",
+      "trap": "Parts that fly in without a meaning for the direction.",
+      "sound": "One click per part; the last one is the deepest.",
+      "shows": "body, spout, rose and handle fly in and form a can"
+    },
+    {
+      "id": "one-becomes-another",
+      "name": "One becomes another",
+      "family": "change",
+      "idea": "The thing turns into what it is for.",
+      "suits": "cause and effect, before and after, a clever link",
+      "not": "two things without a link, exact products",
+      "make": "400 to 900 ms. Keep the weight in the same place, so that the eye does not lose it.",
+      "trap": "A soft change of two pictures instead of a change of shape.",
+      "sound": "One sound that slides from the first to the second.",
+      "shows": "the yellow can melts into a blue drop and back"
+    },
+    {
+      "id": "cut-on-the-beat",
+      "name": "Cut on the beat",
+      "family": "cut",
+      "idea": "No movement at all: only hard cuts, in time.",
+      "suits": "music, sport, fashion, energy",
+      "not": "instructions, calm, people who are sensitive to flashes",
+      "make": "One picture per beat, each with another size and colour. Never more than 3 cuts per second.",
+      "trap": "Cuts that miss the beat by a little.",
+      "sound": "The music comes first; cut the pictures to it.",
+      "shows": "six hard cuts: whole can, close, tiny, spout, nine cans, a drop"
+    },
+    {
+      "id": "fills-the-frame",
+      "name": "Fills the frame",
+      "family": "cut",
+      "idea": "Something from the scene covers the picture and opens the next one.",
+      "suits": "a change of place, water, smoke, a crowd",
+      "not": "a quick list, facts side by side",
+      "make": "Cover in 400 to 600 ms, hold full for a moment, then open. Use something that belongs to the story.",
+      "trap": "A wipe in the brand colour.",
+      "sound": "One big wave that swells and stops.",
+      "shows": "blue water rises over the can, and behind it stands a flower"
+    },
+    {
+      "id": "near-and-far",
+      "name": "Near and far",
+      "family": "camera",
+      "idea": "Near things pass fast, far things hardly move.",
+      "suits": "a place, a journey, depth in flat pictures",
+      "not": "text to read, a single object",
+      "make": "Three to five layers. The front moves about ten times as far as the back.",
+      "trap": "All layers move by nearly the same amount.",
+      "sound": "The near sounds are loud and pass; the far ones stay.",
+      "shows": "grass in front moves fast, hills behind it slowly"
+    },
+    {
+      "id": "slow-push-in",
+      "name": "Slow push in",
+      "family": "camera",
+      "idea": "The camera goes closer until a small thing is the important one.",
+      "suits": "a discovery, tension, the last shot",
+      "not": "a full overview, quick news",
+      "make": "4 to 8 seconds in a real film, slow at both ends. Decide first where it ends.",
+      "trap": "Going closer to the middle of nothing.",
+      "sound": "Take sounds away as the camera comes near.",
+      "shows": "the picture moves past the can to a tiny white flower"
+    },
+    {
+      "id": "camera-follows",
+      "name": "The camera follows",
+      "family": "camera",
+      "idea": "The subject stays in place, and the world runs past.",
+      "suits": "a journey, a delivery, a day, progress",
+      "not": "a finished result, calm",
+      "make": "Keep the subject within a fifth of the width. Let the back pass at two speeds.",
+      "trap": "The world passes, but the subject does not react.",
+      "sound": "A steady rhythm: steps, wheels, a train.",
+      "shows": "the can drives on two wheels, trees and road run past"
+    }
+  ],
+  "lookNeeds": [
+    [
+      "Feel warm and made by a person",
+      [
+        "storybook-gouache",
+        "coloured-pencil",
+        "clay-model",
+        "knitted-wool",
+        "embroidery"
+      ]
+    ],
+    [
+      "Feel precious or calm",
+      [
+        "ink-and-brush",
+        "coloured-glass",
+        "stained-glass",
+        "sun-print"
+      ]
+    ],
+    [
+      "Show the real thing",
+      [
+        "plain-product-photo",
+        "grainy-film-photo"
+      ]
+    ],
+    [
+      "Explain or build trust in technology",
+      [
+        "blueprint",
+        "one-line",
+        "old-engraving"
+      ]
+    ],
+    [
+      "Be loud, young or musical",
+      [
+        "printed-dots",
+        "neon-tubes",
+        "soft-airbrush",
+        "plotter-lines",
+        "pixel-picture"
+      ]
+    ],
+    [
+      "Tell of a place, food or nature",
+      [
+        "watercolour",
+        "painted-tile",
+        "toy-world",
+        "thick-oil-paint",
+        "sun-print"
+      ]
+    ]
+  ],
+  "movementNeeds": [
+    [
+      "Be friendly",
+      [
+        "pop-and-settle",
+        "made-by-hand",
+        "wind-up-and-follow"
+      ]
+    ],
+    [
+      "Be calm or precious",
+      [
+        "slow-drift",
+        "slow-push-in"
+      ]
+    ],
+    [
+      "Explain",
+      [
+        "draws-itself",
+        "piece-by-piece",
+        "one-becomes-another"
+      ]
+    ],
+    [
+      "Give energy",
+      [
+        "cut-on-the-beat",
+        "pop-and-settle"
+      ]
+    ],
+    [
+      "Travel or change the place",
+      [
+        "camera-follows",
+        "near-and-far",
+        "fills-the-frame"
+      ]
+    ],
+    [
+      "Build up to one moment",
+      [
+        "slow-push-in",
+        "wind-up-and-follow",
+        "fills-the-frame"
+      ]
+    ]
+  ]
+}
