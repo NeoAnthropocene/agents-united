@@ -2572,6 +2572,47 @@
       "status": "candidate"
     },
     {
+      "id": "hf-sound-ace-music-v1-flash-checkpoint",
+      "kind": "hf-file",
+      "name": "Comfy-Org/ACE-Music-V1-Flash",
+      "source": "https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash/blob/2af5ac7828712fb1cffb6aece3b57726e5cb9e3d/checkpoints/ace_music_v1_flash_int8_convrot.safetensors",
+      "pin": {
+        "revision": "2af5ac7828712fb1cffb6aece3b57726e5cb9e3d",
+        "path": "checkpoints/ace_music_v1_flash_int8_convrot.safetensors",
+        "bytes": 6916029163,
+        "sha256": "488199ccb20e60b094a89b4f0a1e3a1d490a474e82eafe81ccb7c8baaa7fa71f",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.ace-music-v1-flash.comfy"
+        }
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "ACE Music v1 Flash Community License Agreement (ACE-Music/ACE-Music-V1-Flash). https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "2af5ac7828712fb1cffb6aece3b57726e5cb9e3d"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-17",
+        "by": "Team ENCORE (Plan 053)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Team SCOUT confirmed 6916029163 bytes and SHA-256 488199ccb20e60b094a89b4f0a1e3a1d490a474e82eafe81ccb7c8baaa7fa71f against the pinned Hub listing when it downloaded the file for the first pilot (2026-12-12 and 2026-12-13).",
+          "Team ENCORE read the Hub tree at the pinned revision on 2026-12-17: size and SHA-256 agree. It checked its local copy by file name and size only.",
+          "Slot checkpoint of package ace_music_v1_flash_int8_convrot in sound.a.ace-music-v1-flash.comfy."
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-16",
+      "status": "candidate"
+    },
+    {
       "id": "hf-sound-stable-audio-3-medium-checkpoint",
       "kind": "hf-file",
       "name": "Comfy-Org/stable-audio-3",
