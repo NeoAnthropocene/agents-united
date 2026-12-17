@@ -17,4 +17,4 @@ The package's own Skill (`node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md`, or 
 - Keep `data-testid` attributes.
 - Check contrast in a real browser, not by reading code.
 - Report each command run with its exit code; a command that was not run is not reported as passed.
-- While the pin is a `candidate`, say so, and use it only for the UI-2 real-install eval or on the user's explicit acceptance.
+- If a pin is a `candidate` again, say so, and use it only on the user's explicit acceptance.

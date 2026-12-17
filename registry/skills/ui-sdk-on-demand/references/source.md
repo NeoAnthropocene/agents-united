@@ -19,8 +19,12 @@ ADR 0069 decision 2: Claude's sandboxed HTML preview allows scripts from jsdeliv
 
 ## Release
 
-The pins are `candidate` rows in `registry/tested-pins.json`. Release is step UI-2 of Plan 053 (decision D35): not before 2026-12-13, after the real-install eval passes and the pin is 14 days old. Until then no Bundle lists the Skill and the catalog entry is hidden.
+Released on 2026-12-17 as step UI-2 of Plan 053 (decision D35). The `ui-sdk` row and the five test-set rows of `registry/tested-pins.json` are `current`, with the evidence of a real-install eval in a scratch React 19 and Vite app outside the repository, judged by two independent reviewers. The maintainer chose the release with the known limits written down ([fit-and-conflicts.md](fit-and-conflicts.md#known-limits)). `frontend-engineering` and `full` list the Skill, and the two Consultation Maps point to it. The catalog entry stays hidden because it is opened only through this Skill. A later pin can be a `candidate` again; then the agent says so.
 
 ## Evidence read on 2026-11-29
 
 All six packages are at `0.1.0-beta.20` for both `latest` and `beta` on npm, with provenance attestations, no runtime dependencies and no install hooks. See the `ui-sdk` row of `registry/tested-pins.json` for the integrity hashes.
+
+## Evidence read on 2026-12-17
+
+The newest UI SDK release on npm is `0.1.0-beta.25`, published on 2026-12-10. It is 7 days old, under the 14-day minimum age, and it was not tested, so the pin stays at `0.1.0-beta.20`.

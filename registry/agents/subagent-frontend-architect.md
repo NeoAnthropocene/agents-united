@@ -111,6 +111,7 @@ trigger the Cross-Bundle Recommendation Protocol instead of you improvising from
 | Translating a design handoff spec into component structure | `design-handoff-spec` | A designer's spec/tokens are the task input | `software-engineering` |
 | Edge Function runtime, streaming responses, preview/production deploy flow | `vercel-deploy-best-practices` | Task names that platform explicitly | `frontend-engineering` addon |
 | Converting an AI-generated prototype's monolith into modular components | `ai-prototype-refactoring` | Task is an AI-prototype migration | `frontend-engineering` addon |
+| Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget | `ui-sdk-on-demand` | Offer per its step 3; nothing is installed before the user's answer | `frontend-engineering` addon — if **not installed here; report to orchestrator** |
 | Postgres schema, Auth, Realtime client integration on a managed BaaS platform | `supabase-backend-architecture` | Task names that platform explicitly | `backend-distributed-systems` addon — **not installed here; report to orchestrator** |
 | Sub-10ms edge reads via distributed SQLite | `turso-distributed-sqlite` | Task names that platform explicitly | `backend-distributed-systems` addon — **not installed here; report to orchestrator** |
 

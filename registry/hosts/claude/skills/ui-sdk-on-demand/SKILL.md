@@ -10,7 +10,7 @@ metadata:
 # UI SDK on Demand
 
 ## Overview & Purpose
-Decide whether UI SDK (`@ui-sdk/*`, Vercel Labs, Apache-2.0, beta) fits, ask the user, install exact pins, then hand over to the package Skill under our rules. Never a required prerequisite. The pin is a `candidate`, not yet released: use only for the UI-2 eval or if the user accepts it (release no earlier than 2026-12-13).
+Decide whether UI SDK (`@ui-sdk/*`, Vercel Labs, Apache-2.0, beta) fits, ask the user, install exact pins, then hand over to the package Skill under our rules. Never a required prerequisite. If a pin in `registry/tested-pins.json` is a `candidate` again, say so and use it only if the user accepts it.
 
 ## Execution Triggers
 Needs one of the 55 components or a custom interactive widget. Floors, layer list and when C fits: [references/fit-and-conflicts.md](references/fit-and-conflicts.md).
@@ -22,7 +22,7 @@ Input: job, project, workspace, package manager, framework/version, installed `@
 1. **Detect the layer.** If another headless layer is used (Radix, shadcn/ui, React Aria, Base UI, Ark, Headless UI, Bits UI, Kobalte, MUI, Chakra), keep it and say why. In a monorepo, work in the touched workspace.
 2. **Check the version.** Compare installed `@ui-sdk/*` with the pin. On mismatch, use the installed version for this job and offer moving to the pin separately. Yarn PnP has no `node_modules`: use the catalog copy (step 6).
 3. **Decide whether to offer.** Offer unprompted only with no headless layer, floor met (or plain HTML) and a fitting job; else only when named. Never for React Native, React 18 or older, or static pages. If another layer exists and the user insists, warn once about two focus/ARIA systems and wait for yes.
-4. **Ask. Nothing is installed before the user's answer.**
+4. **Ask. Nothing is installed before the user's answer.** Say the known limits first ([references/fit-and-conflicts.md](references/fit-and-conflicts.md#known-limits)).
    - **A, install**: name packages and size ([references/fit-and-conflicts.md](references/fit-and-conflicts.md)). Add: "UI SDK is a beta under Vercel's beta terms (link in [references/source.md](references/source.md)); its APIs may change between releases."
    - **B, no-build page**: in a project, copy `browser/` from the pinned `@ui-sdk/web` tarball to `public/vendor/ui-sdk@0.1.0-beta.20/` with its LICENSE; check its version on each use ([references/no-build.md](references/no-build.md)). In a Claude Artifact, use the variant below.
    - **C, no new dependency**: build by hand with `frontend-component-design`.
@@ -47,7 +47,7 @@ Anti-patterns, with reasons:
 
 ## Edge Cases & Error Recovery
 - Install fails or the policy blocks it: stop, show the command and exit code, ask. Never change the policy.
-- The pin is not yet released: use it only for the UI-2 eval or on the user's explicit acceptance, and say so.
+- The user asks for the newest version: install the pin, then name any newer beta (`npm view`) and say why the pin stays: it is the tested version, and a newer one needs the 14-day age and its own test.
 - A `public/vendor/ui-sdk@<version>/` folder differs from the pin: use it for this job and offer moving to the pin as a separate step; stop only when a copied file fails its integrity check.
 
 ## Verification Checklist

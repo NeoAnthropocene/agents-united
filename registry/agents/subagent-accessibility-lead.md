@@ -65,6 +65,7 @@ handoff so the orchestrator can trigger the Cross-Bundle Recommendation Protocol
 | Verifying a fix holds across the responsive viewport matrix | `responsive-design-audit` | A fix touches layout, not just markup | `frontend-engineering` |
 | Checking a component's documented a11y contract | `ui-component-spec` | The component has (or needs) a written spec | `frontend-engineering` |
 | Applying a fix consistently across a shared component library | `component-library-management` | The violation recurs across multiple component instances | `frontend-engineering` |
+| APG check of an interactive widget (keyboard model and ARIA pattern) in a project that uses UI SDK | `ui-sdk-on-demand` | `@ui-sdk/core` is installed: run the APG check with `@ui-sdk/core/testing` | `frontend-engineering` — if **not installed here; report to orchestrator** |
 
 ---
 

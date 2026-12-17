@@ -14,4 +14,4 @@ Use only when the project has no test stack: ask the user before installing this
 
 Example for a React project with npm: `npm install --save-dev --save-exact vitest@5.1.2 jsdom@31.0.1 @testing-library/react@16.3.3 @testing-library/dom@10.4.2 @testing-library/user-event@14.6.13` (omit `@testing-library/react` for non-React projects). Use `-D -E` with pnpm, Yarn or Bun. Run the tests serially and report the command and its exit code. If the project's release-age policy blocks a pin, stop and ask.
 
-Each pin is a `candidate` in `registry/tested-pins.json` until the weekly check moves it; read that list for the current value.
+These pins are `current` in `registry/tested-pins.json`, and only the React route was run with them. The weekly check can move a pin: read that list for the current value, and if one is a `candidate` again, say so.

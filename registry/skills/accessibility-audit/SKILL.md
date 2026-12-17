@@ -10,13 +10,13 @@ disable-slash-command: true
 
 # Accessibility Audit
 
-Accessibility defects stop real people from using the page. Automated tools find a useful share quickly and cannot find the rest, so the audit has three parts: an automated pass for what machines catch, a manual pass for what only a person at a keyboard catches, and an honest statement of what was not checked.
+Accessibility defects stop real people from using the page. Automated tools find a useful share quickly and cannot find the rest, so the audit has three parts: an automated pass, a manual pass for what only a person at a keyboard catches, and an honest statement of what was not checked.
 
 ## Overview & Purpose
 The QA lead's audit. It verifies and reports: Deniz owns markup, Jamileh colours and Kaan words, and each finding is routed to them through the lead.
 
 ## Execution Triggers
-Load it for any UI surface entering QA, after a design or component change, before a launch, and when a user reports a barrier. Load it too when asked for a compliance statement ("is compliant", "is accessible"), but only to decline it: an audit finds problems, it never proves their absence, so give the audit with its limits and hand the question to Defne. For one violation's root cause use `a11y-debugging`.
+Load it for any UI surface entering QA, after a design or component change, before a launch, and when a user reports a barrier. Load it too when asked for a compliance statement ("is compliant", "is accessible"), but only to decline it: an audit finds problems, it never proves their absence, so give the audit with its limits and hand the question to Defne. For unclear fixes or root causes use `a11y-debugging`.
 
 ## Input/Output Requirements
 Inputs: the route or flow and how to run it; the conformance target (the agency's gate is WCAG 2.1 level AA, the 2.2 additions advisory unless the client requires them); the key journeys; whether authenticated states are needed (credentials come from the lead; never invent or request real secrets).
@@ -26,10 +26,10 @@ Output: the gate status; a findings table (id, WCAG criterion, severity, locatio
 ## Step-by-Step Runbook
 1. **Run axe on every distinct page state** (`@axe-core/playwright`, the WCAG A and AA tags for 2.0 and 2.1) and save the full results; note each violation's impact: critical, serious, moderate, minor.
 2. **Apply the gate rule**: any critical or serious violation makes the gate **red**; moderate and minor are logged and scheduled, not blocking. An axe "needs review" result is not a pass: check it by hand.
-3. **Do the keyboard pass without a mouse**: every control reachable, focus always visible, no trap, Escape closes dialogs and returns focus, nothing opens on hover only. The full checklist, with names, structure, colour, motion and zoom, is [references/manual-pass.md](references/manual-pass.md).
+3. **Do the keyboard pass without a mouse**: every control reachable, focus always visible, no trap, Escape closes dialogs and returns focus, nothing opens on hover only. The full checklist (names, structure, colour, motion, zoom) is [references/manual-pass.md](references/manual-pass.md). If the project's headless layer ships an APG test helper, run it too. It does not replace axe or the manual pass.
 4. **Measure every colour pair** that meets: text needs 4.5 to 1, large text and interface boundaries 3 to 1. With a shell run `node ${CLAUDE_SKILL_DIR}/scripts/contrast.mjs '#6B7280' '#F3F4F6'` (exit code 1 on a fail); without one use the formula and tables of `design-system-tokens`.
 5. **Say what you could not check.** Automated tools catch a minority to a little over a third of WCAG issues (a commonly quoted range, not measured here). Axe cannot judge whether alt text is meaningful, whether the reading order makes sense, or how a screen reader announces a custom widget. If none was run, say so; never report one as passed.
-6. **Route and report.** Markup, roles and focus to Deniz; contrast and non-colour cues to Jamileh; link text, error wording and alt text to Kaan; anything implying a legal obligation to Defne. Use `a11y-debugging` when a fix is not obvious.
+6. **Route and report.** Markup, roles and focus to Deniz; contrast and non-colour cues to Jamileh; link text, error wording and alt text to Kaan; anything implying a legal obligation to Defne.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for an axe test in Playwright and a findings table for a signup page in three states.
