@@ -96,6 +96,15 @@ describe('film-libraries page (tier 1: what it holds)', () => {
     expect(block![1]!.trimEnd().split('\n').length).toBeLessThanOrEqual(12);
   });
 
+  it('starts the example with one comment line on the page set-up', () => {
+    const first = read(PAGE).match(/```js\n([^\n]*)\n/)![1]!;
+    expect(first).toMatch(/^\/\/ /);
+    expect(first).toMatch(/<svg>/);
+    expect(first).toMatch(/matter, rough, film-drivers/);
+    expect(first).toMatch(/window\.motion/);
+    expect(first).toMatch(/paused timeline/);
+  });
+
   it('names the driver and its three functions', () => {
     const text = read(PAGE);
     expect(text).toContain('assets/film-drivers.js');

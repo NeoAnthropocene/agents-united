@@ -17,6 +17,7 @@ No library for text by letters or words, a line that draws itself, staggers and 
 
 ## One example
 ```js
+// Needs an <svg> with width and height; scripts in order: matter, rough, film-drivers, this block; native route: after window.motion exists; HyperFrames: the usual paused timeline stays registered.
 const stage = document.querySelector('svg'), rc = FilmDrivers.seededRough(rough.svg(stage));
 const sim = FilmDrivers.bakeBodies({ Matter, seconds: 4,
   build: (M, engine) => { const b = M.Bodies.circle(200, 0, 30); M.Composite.add(engine.world, [b, M.Bodies.rectangle(200, 300, 400, 20, { isStatic: true })]); return [b]; } });

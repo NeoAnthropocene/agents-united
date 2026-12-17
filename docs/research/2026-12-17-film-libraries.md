@@ -45,6 +45,8 @@ Setup (measured by the proof worker, not recorded in the result files): Windows 
 | morph-flubber | 0 different pixels | 0 different pixels |
 | film (all together) | 0 different pixels | 0 different pixels |
 
+The example on the Skill page was run word for word in both routes: 12 of 12 frames equal forward against shuffled, `check` 0 errors, and the ball lands at about 1 s and stays (`results/page-example.json`).
+
 HyperFrames gave the same frames when it was asked in one run and when it was asked one snapshot per time (fall, 24 of 24 equal).
 
 **Measured: full renders of `film`, 300 frames.**
@@ -106,6 +108,15 @@ Source reading: the page https://gsap.com/standard-license, read on 2026-12-17. 
 - Measured: stills from `snapshot` can differ slightly from rendered frames: 6 of 24, 584 pixels in all, at most 162 pixels in one frame.
 - Measured: the two renderers do not match each other pixel for pixel. Native render against HyperFrames render on `film`: 83 of 300 PNG frames equal, 0 of 300 decoded video frames equal. Do not mix them inside one film.
 
+## The live job
+
+- 2026-12-17: one headless run of the native Claude role `agency-motion-designer` (Sonnet, medium effort) from this branch, in a scratch project, native route, no downloads. Task: 5 seconds, 1280x720, 30 fps, 15 oranges and lemons drop into a crate, then a hand-drawn sign. The brief named the page ("for a shot where things fall or collide, where the picture looks drawn by hand, or where one shape becomes another ...") but none of the seed rules. An earlier start the same day did nothing: the command line sign-in had expired.
+- Seen by the team lead in the records and in the source: the role loaded the Skill and read the page and the driver before its first scene file; used `bakeBodies`, `seededRough` and `wobbleSeed`; a seed in all three rough.js calls; no `dots`; the repaint lines at the end of seek; driver file unchanged; both licence files copied.
+- The role's own proof: 150 frames in order, reversed and shuffled, fresh browser each: 0 frames differ (122 distinct pictures). The team lead read the proof file and did not run it again.
+- Measured by the team lead with ffprobe: H.264, 1280x720, yuv420p, 30 fps, 150 frames, 5.0 s.
+- Look (opinion of the team lead, from the still at 4.5 s and the contact sheet): clean crate, believable pile, readable sign. Neither the lead nor the role watched playback.
+- Limits: one run, one role, native route only. HyperFrames was not used by a live role. No shape morph in it. Some shell commands were refused by the narrow permission list and the role worked within it.
+
 ## Not verified
 
 - Linux and macOS.
@@ -113,7 +124,8 @@ Source reading: the page https://gsap.com/standard-license, read on 2026-12-17. 
 - Another Chrome.
 - Other processor types.
 - Other HyperFrames versions.
-- A live agent job: <!-- LIVE JOB: team lead fills in -->
+- A live job in HyperFrames.
+- A live job with a shape morph.
 - Judgement by a person.
 
 ## Where the evidence is
