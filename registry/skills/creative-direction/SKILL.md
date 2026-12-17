@@ -25,7 +25,7 @@ Output: the user's choice in `media/direction/ledger.json`, and one `Direction:`
 2. **Mark what suits.** Run `list` and take six to ten styles whose `Suits` fits this brief and whose `Less fit for` does not. Leave out what the approved content rules out: a real-looking object does not go with cut paper, and a serious subject does not go with a joke.
 3. **Run `offer`** with these names. It takes three from different families and prints each with its picture and the path of the gallery.
 4. **Ask once.** Show the three pictures when the host can show a picture or send a file; otherwise give their paths. Give one plain sentence for each on what it would mean for this subject, say which one you recommend and why, and name two more answers: any other style from the gallery, and no style. When the user wants three others, run `offer` again with `--again`, once.
-   In the same message, ask for the look: take two that suit the brief from `list --shelf looks`, show their pictures, and put "no look" first when the approved content already says how the piece is made. For a film, offer two movements from `list --shelf movements` the same way. Do not offer a look for a style of the family `print`: it is one already.
+   In the same message, ask for the look: take two that suit the brief from `list --shelf looks`, or from `list --shelf spaces` when the thing should stand in real space (glass, metal, a small world), show their pictures, and put "no look" first when the approved content already says how the piece is made. For a film, offer two movements from `list --shelf movements` the same way. Do not offer a look for a style of the family `print`: it is one already.
 5. **Record the choice** with `pick`: `--card` for a style of the gallery, also one that was not offered, or `--look` for the user's own words. Add `--material` with the chosen look and `--movement` with the chosen movement, when there is one. `--meaning` is one sentence that says what the style means for this subject. When the user wanted no style, run `none`, so that nobody asks again.
 6. **Put the printed line into every brief** for this piece, so that the poster, its film and its 3D object share one style. Do not add the rest of the card: in our comparison the best poster had the name and one sentence only.
 7. **Look at the first proof.** Would the user recognise the chosen style beside its example picture? If not, send it back once and say what is missing. What is still weak after that goes into your report.
@@ -64,6 +64,6 @@ Anti-patterns, each with its reason:
 
 ## References
 - [The gallery](references/gallery.md): all 30 styles with an example picture each. Every text and picture in it was made for this Skill.
-- [The looks](references/looks.md) and [the movements](references/movements.md): what a piece is made of, and how a film moves.
-- The same as data: [styles](references/directions.json), [looks and movements](references/shelves.json).
+- [The looks](references/looks.md), [the 3D looks](references/spaces.md) and [the movements](references/movements.md): what a piece is made of, and how a film moves.
+- The same as data: [styles](references/directions.json), [looks, 3D looks and movements](references/shelves.json).
 - [Worked example](examples/worked-example.md).

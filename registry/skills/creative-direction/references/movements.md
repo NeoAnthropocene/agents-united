@@ -1,5 +1,5 @@
 <!-- Written by scripts/build-style-shelves.mjs. Change shelves.json and run it again. -->
-# Movements: 12 ways a film can move
+# Movements: 20 ways a film can move
 
 Only for films and moving pictures. Choose how the picture is built first, in the [style gallery](gallery.md).
 
@@ -10,10 +10,11 @@ The examples move by themselves, about 2.4 seconds each.
 ## What should the movement do?
 
 - **Be friendly:** [Pop and settle](#pop-and-settle) · [Made by hand](#made-by-hand) · [Wind up and follow](#wind-up-and-follow)
-- **Be calm or precious:** [Slow drift](#slow-drift) · [Slow push in](#slow-push-in)
-- **Explain:** [Draws itself](#draws-itself) · [Piece by piece](#piece-by-piece) · [One becomes another](#one-becomes-another)
-- **Give energy:** [Cut on the beat](#cut-on-the-beat) · [Pop and settle](#pop-and-settle)
-- **Travel or change the place:** [The camera follows](#the-camera-follows) · [Near and far](#near-and-far) · [Fills the frame](#fills-the-frame)
+- **Be calm or precious:** [Slow drift](#slow-drift) · [Slow push in](#slow-push-in) · [Only one thing moves](#only-one-thing-moves)
+- **Explain:** [Draws itself](#draws-itself) · [Piece by piece](#piece-by-piece) · [One becomes another](#one-becomes-another) · [One sets off the next](#one-sets-off-the-next) · [Side by side](#side-by-side) · [Words in time](#words-in-time)
+- **Make a number or time visible:** [Count up](#count-up) · [Time passes](#time-passes)
+- **Give energy:** [Cut on the beat](#cut-on-the-beat) · [Whip to the next](#whip-to-the-next) · [One sets off the next](#one-sets-off-the-next)
+- **Travel or change the place:** [The camera follows](#the-camera-follows) · [Near and far](#near-and-far) · [Fills the frame](#fills-the-frame) · [Whip to the next](#whip-to-the-next) · [Through the opening](#through-the-opening)
 - **Build up to one moment:** [Slow push in](#slow-push-in) · [Wind up and follow](#wind-up-and-follow) · [Fills the frame](#fills-the-frame)
 
 ## How a thing moves
@@ -106,6 +107,50 @@ Nothing moves, but every line trembles.
 
 </details>
 
+### One sets off the next
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/domino-still.webp">
+<img src="gallery/movements/domino.webp" width="300" alt="One sets off the next: blocks fall one after the other and tip a can">
+</picture>
+
+A small push, and it goes on by itself.
+
+- **Good for:** cause and effect, a process, a machine, humour.
+- **Not for:** separate facts, calm, a single product.
+- **Sound:** Each touch has its sound, a little higher every time.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Each thing starts just before the last one ends, 80 to 120 ms apart. The end must be worth it.
+- **It goes wrong as:** Things that fall without touching each other.
+- **Name:** `domino`
+
+</details>
+
+### Only one thing moves
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/held-still-still.webp">
+<img src="gallery/movements/held-still.webp" width="300" alt="Only one thing moves: a drop forms and falls from a still can">
+</picture>
+
+Everything is still, so you see the one drop.
+
+- **Good for:** quality, tension, a loop for a website or a screen.
+- **Not for:** action, many messages, a short offer.
+- **Sound:** Near silence and one exact sound.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Lock the picture completely. One small movement, in an empty part of the picture, with a pause before it comes back.
+- **It goes wrong as:** Small movements everywhere, also in the light.
+- **Name:** `held-still`
+
+</details>
+
 [Back to the list](#what-should-the-movement-do)
 
 ## How a thing appears or changes
@@ -176,6 +221,72 @@ The thing turns into what it is for.
 
 </details>
 
+### Words in time
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/words-in-time-still.webp">
+<img src="gallery/movements/words-in-time.webp" width="300" alt="Words in time: the words Good plants need time arrive one by one">
+</picture>
+
+The words arrive when they are spoken or played.
+
+- **Good for:** a claim, a song, a film that people watch without sound.
+- **Not for:** a lot of text, a picture that should speak alone.
+- **Sound:** The voice or the beat leads; the words never come before it.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** One word or one short group per beat. Sizes differ strongly; every word stays at least 300 ms, the last line at least two seconds.
+- **It goes wrong as:** Every word jumps in another way.
+- **Name:** `words-in-time`
+
+</details>
+
+### Time passes
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/time-passes-still.webp">
+<img src="gallery/movements/time-passes.webp" width="300" alt="Time passes: the sun crosses the sky while a flower grows">
+</picture>
+
+A whole day, or a whole season, in a few seconds.
+
+- **Good for:** growth, patience, before and after, a place.
+- **Not for:** speed, a single action, humour by surprise.
+- **Sound:** The sounds of the day pass quickly: birds, street, crickets.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** The camera stands still. Light, shadow and one thing that grows tell the time; keep all three in step.
+- **It goes wrong as:** Only the sky changes, and the rest stands frozen.
+- **Name:** `time-passes`
+
+</details>
+
+### Count up
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/count-up-still.webp">
+<img src="gallery/movements/count-up.webp" width="300" alt="Count up: drops fill rows while a number runs to 48">
+</picture>
+
+A number gets real, because you see every single piece.
+
+- **Good for:** one strong figure, a goal, a yearly report.
+- **Not for:** several figures, a claim without a source.
+- **Sound:** Small clicks that get slower, and one full tone at the end.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Start fast and slow down before the end. The last piece is different in colour. Hold the final number for two seconds.
+- **It goes wrong as:** A number that runs without anything behind it.
+- **Name:** `count-up`
+
+</details>
+
 [Back to the list](#what-should-the-movement-do)
 
 ## How one picture follows another
@@ -221,6 +332,50 @@ Something from the scene covers the picture and opens the next one.
 - **Made like this:** Cover in 400 to 600 ms, hold full for a moment, then open. Use something that belongs to the story.
 - **It goes wrong as:** A wipe in the brand colour.
 - **Name:** `fills-the-frame`
+
+</details>
+
+### Whip to the next
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/whip-to-next-still.webp">
+<img src="gallery/movements/whip-to-next.webp" width="300" alt="Whip to the next: a fast turn from a can to a flower">
+</picture>
+
+The camera turns so fast that the world is a smear, and then you are elsewhere.
+
+- **Good for:** two places, energy, a quick story, travel.
+- **Not for:** calm, text, more than two or three times in a film.
+- **Sound:** One short rush of air, cut off at the landing.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Leave in 150 to 250 ms with blur in the direction of the move, and land in the same direction. Both scenes move the same way.
+- **It goes wrong as:** A blur effect between two pictures that do not fit together.
+- **Name:** `whip-to-next`
+
+</details>
+
+### Side by side
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/side-by-side-still.webp">
+<img src="gallery/movements/side-by-side.webp" width="300" alt="Side by side: three fields show a can, falling drops and a flower">
+</picture>
+
+Several pictures at once, and all of them belong together.
+
+- **Good for:** parallel actions, comparison, sport, a recipe.
+- **Not for:** one feeling, a phone screen with many details.
+- **Sound:** One sound leads; the other fields stay quiet.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Two to four fields with clear gaps. They arrive one after another, and only one of them moves strongly at a time.
+- **It goes wrong as:** Four films that fight for the eye.
+- **Name:** `side-by-side`
 
 </details>
 
@@ -291,6 +446,28 @@ The subject stays in place, and the world runs past.
 - **Made like this:** Keep the subject within a fifth of the width. Let the back pass at two speeds.
 - **It goes wrong as:** The world passes, but the subject does not react.
 - **Name:** `camera-follows`
+
+</details>
+
+### Through the opening
+
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="gallery/movements/through-the-opening-still.webp">
+<img src="gallery/movements/through-the-opening.webp" width="300" alt="Through the opening: a move through the handle of a can to a flower behind it">
+</picture>
+
+You go through a small opening into another world.
+
+- **Good for:** a discovery, what is inside, a change of scale.
+- **Not for:** facts, several products, people who get dizzy easily.
+- **Sound:** The sound of the new place comes first through the opening.
+
+<details>
+<summary>For the designer</summary>
+
+- **Made like this:** Show the goal in the opening from the first second. Start slow, get faster, and arrive at rest.
+- **It goes wrong as:** Flying through for its own sake, again and again.
+- **Name:** `through-the-opening`
 
 </details>
 

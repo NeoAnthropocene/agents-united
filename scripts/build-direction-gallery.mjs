@@ -45,7 +45,7 @@ Every example shows the same watering can, the same two words and nearly the sam
 **Three shelves, one after the other**
 
 1. **How it is built:** this page. Choose one.
-2. **What it is made of:** [Looks](looks.md), such as watercolour, clay or neon. Add one, or none.
+2. **What it is made of:** [Looks](looks.md), such as watercolour, clay or neon, or [3D looks](spaces.md), such as glass or metal. Add one, or none.
 3. **How it moves:** [Movements](movements.md). Only for films. Add one.
 
 **How to choose on this page**

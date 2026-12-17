@@ -144,6 +144,10 @@ describe('the script that offers styles', () => {
     expect(run('offer', '--project', project, '--piece', 'tea-film', '--suits', cards().slice(0, 8).map((c) => c.id).join(',')).stdout).toContain('made of "Watercolour"');
     expect(run('list', '--shelf', 'looks').stdout.trim().split('\n').length).toBeGreaterThan(20);
     expect(run('list', '--shelf', 'cupboard').status).toBe(2);
+    const glass = run('pick', '--project', project, '--piece', 'perfume', '--card', 'the-long-line', '--meaning', 'One line of light.', '--material', 'solid-glass').stdout;
+    expect(glass).toContain('made of "Solid glass"');
+    expect(glass).toContain(path.join('gallery', 'spaces', 'solid-glass.webp'));
+    expect(run('list', '--shelf', 'spaces').stdout).toContain('solid-glass  [matter]');
     expect(run('show', '--card', 'neon-tubes').stdout).toContain(path.join('gallery', 'looks', 'neon-tubes.webp'));
   });
   it('remembers that the user wanted no style', () => {

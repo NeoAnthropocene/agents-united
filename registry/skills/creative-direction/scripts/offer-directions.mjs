@@ -15,11 +15,11 @@ const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/1';
 const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
 const USAGE = `Usage (absolute project folder):
-  list  [--shelf builds | looks | movements]
+  list  [--shelf builds | looks | spaces | movements]
   show  --card <id>
   offer --project <folder> --piece <name> --suits <id,id,...> [--again "<why none of the three fits>"] [--seed <number>]
   pick  --project <folder> --piece <name> --card <id> | --look "<the style in the user's words>" --meaning "<one sentence: what it means for this subject>"
-        [--material <id of a look>] [--movement <id of a movement, only for a film>]
+        [--material <id of a look or of a 3D look (spaces)>] [--movement <id of a movement, only for a film>]
   none  --project <folder> --piece <name>
 "pick" records a choice that the user made, "none" that the user wanted no style. When nobody was asked, run neither.`;
 
@@ -64,11 +64,14 @@ function findCard(cards, id) {
 }
 
 const loadShelves = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'shelves.json'), 'utf8'));
-const SHELVES = { builds: loadCards, looks: () => loadShelves().looks, movements: () => loadShelves().movements };
+const SHELVES = { builds: loadCards, looks: () => loadShelves().looks, spaces: () => loadShelves().spaces, movements: () => loadShelves().movements };
 
 function findOn(shelf, id) {
   return SHELVES[shelf]().find((card) => card.id === id) ?? refuse(`Nothing in ${shelf} is called "${id}". "list --shelf ${shelf}" names them.`);
 }
+
+/** A piece is made of one thing: a flat look or a 3D look. Says on which shelf it stands. */
+const materialShelf = (id) => (SHELVES.spaces().some((card) => card.id === id) ? 'spaces' : 'looks');
 
 const ROUTES = { code: 'code', model: 'a picture model, with the words set separately', '3d': 'a 3D scene, or a picture model for one still', photo: 'a real photo' };
 
@@ -83,7 +86,7 @@ const describeExtra = (shelf, card) => [
 ].join('\n');
 
 function show({ card: id }) {
-  for (const shelf of ['looks', 'movements']) {
+  for (const shelf of ['looks', 'spaces', 'movements']) {
     const card = SHELVES[shelf]().find((item) => item.id === id);
     if (card) return describeExtra(shelf, card);
   }
@@ -91,7 +94,7 @@ function show({ card: id }) {
 }
 
 function list({ shelf = 'builds' }) {
-  if (!Object.hasOwn(SHELVES, shelf)) refuse('--shelf is builds, looks or movements.');
+  if (!Object.hasOwn(SHELVES, shelf)) refuse('--shelf is builds, looks, spaces or movements.');
   return SHELVES[shelf]().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n');
 }
 
@@ -128,7 +131,7 @@ function isEntry(entry, cards) {
   if (entry.pick === undefined) return true;
   const { card, look, meaning, none, material, movement } = entry.pick ?? {};
   const onShelf = (shelf, id) => id === undefined || SHELVES[shelf]().some((item) => item.id === id);
-  if (!onShelf('looks', material) || !onShelf('movements', movement)) return false;
+  if (!(onShelf('looks', material) || onShelf('spaces', material)) || !onShelf('movements', movement)) return false;
   if (none !== undefined) return none === true && card === undefined && look === undefined;
   return isText(meaning) && (look === undefined ? known(card) : isText(look) && card === undefined);
 }
@@ -206,7 +209,7 @@ function draw(cards, hand, roll) {
 
 const describePick = (cards, pick) => pick.none
   ? 'The user wanted no style for this piece. Do not ask again and leave the Direction line out.'
-  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}"${pick.material ? `, made of "${findOn('looks', pick.material).name}"` : ''}${pick.movement ? `, moving as "${findOn('movements', pick.movement).name}"` : ''}, chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
+  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}"${pick.material ? `, made of "${findOn(materialShelf(pick.material), pick.material).name}"` : ''}${pick.movement ? `, moving as "${findOn('movements', pick.movement).name}"` : ''}, chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
 
 function offer(options) {
   const cards = loadCards();
@@ -235,13 +238,13 @@ function pick(options) {
   const cards = loadCards();
   if ((options.card === undefined) === (options.look === undefined)) refuse('Give --card or --look, one of the two.');
   const chosen = options.card === undefined ? { look: text(options, 'look') } : { card: findCard(cards, options.card).id };
-  if (options.material !== undefined) chosen.material = findOn('looks', options.material).id;
+  if (options.material !== undefined) chosen.material = findOn(materialShelf(options.material), options.material).id;
   if (options.movement !== undefined) chosen.movement = findOn('movements', options.movement).id;
   chosen.meaning = text(options, 'meaning').replace(/([^.!?])$/, '$1.');
   return onPiece(options, cards, ({ entry, save }) => {
     entry.pick = chosen;
     save();
-    const extras = [['looks', chosen.material], ['movements', chosen.movement]].filter(([, id]) => id).map(([shelf, id]) => describeExtra(shelf, findOn(shelf, id)));
+    const extras = [[materialShelf(chosen.material), chosen.material], ['movements', chosen.movement]].filter(([, id]) => id).map(([shelf, id]) => describeExtra(shelf, findOn(shelf, id)));
     return [`Recorded. ${describePick(cards, chosen)}`, ...(extras.length > 0 ? ['For you, not for the brief:', ...extras] : [])].join('\n\n');
   });
 }

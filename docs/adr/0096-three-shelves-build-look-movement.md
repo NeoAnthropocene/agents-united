@@ -15,15 +15,16 @@ What we found, from two read-only studies by Antigravity and our own look at the
 
 ## Decision
 
-1. There is one gallery with three shelves, and the user chooses in this order: **build** (one, as today), **look** (one or none, for pictures and films), **movement** (one, only for films).
-2. Each look names its best production route: code, picture model, 3D scene or real photo.
+1. There is one gallery with three shelves, and the user chooses in this order: **build** (one, as today), **look** (one or none, for pictures and films), **movement** (one, only for films). The looks stand on two pages: flat ones (`looks.md`) and things in real space (`spaces.md`). The maintainer asked for separate lists for movement and 3D.
+2. Each look names its best production route: code, picture model or real photo; a 3D look is a 3D scene.
 3. A movement is shown by a moving example, with a still picture for people who switch movement off, and it has a line for sound.
-4. Everything is our own: own words, own drawings, and examples from a picture model on our own computer. Nothing is copied from the libraries. `openmontage` is AGPL, and the texts of `lemo-opuscar` are CC BY-NC.
-5. Not wired yet: the script `offer-directions.mjs`, the `Direction` line of the brief and the agents know only the first shelf. That comes after the poster test.
+4. Everything is our own: own words, own drawings, and examples from picture models on our own computer (Ideogram 4.6 and Z-Image Turbo). A style belongs to nobody, so any style may go into the gallery; the words and pictures of others are not copied. `openmontage` is AGPL, and the texts of `lemo-opuscar` are CC BY-NC.
+5. The script `offer-directions.mjs` records a look (`--material`, flat or 3D) and a movement (`--movement`), and both stand in the `Direction` line of the brief. The Claude digital-agency lead offers two looks or none in the same question, and two movements for a film. The script still offers only the first shelf by itself.
 
 ## Consequences
 
-- 30 builds, 23 looks and 12 movements give many combinations without hundreds of pictures. More choice can also make choosing harder, so the look may stay empty and the script will keep offering three.
+- 30 builds, 66 flat looks, 14 3D looks and 20 movements give many combinations without hundreds of pictures. More choice can also make choosing harder, so the look may stay empty and the lead offers only two.
 - Five entries of the first shelf (the family "Printed and handmade") are looks in truth. They stay until the poster test is over, because it uses them.
-- The pictures add about 1.3 MB to the package.
+- The pictures add about 4.8 MB to the package.
 - Not shown yet: that a look from this shelf makes a piece better.
+- The looks from named traditions were made with a picture model and judged by us. A person from the tradition should look at them; the page says that script never comes from a picture model.
