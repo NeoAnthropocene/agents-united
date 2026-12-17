@@ -136,6 +136,52 @@ export function pictureWarnings({ distinct, black, white, transparent }) {
   return out;
 }
 
+/** Estimate the ground from pixels between and around the letters. A minority of ink or stray marks should not move it. */
+function contrast(colour, samples) {
+  if (!colour || samples.length < 8) return;
+  const ground = [0, 1, 2].map(i => samples.map(rgb => rgb[i]).sort((a, b) => a - b)[Math.floor(samples.length / 2)]);
+  const close = samples.filter(rgb => ground.every((value, i) => Math.abs(value - rgb[i]) <= 20));
+  if (close.length < samples.length * 0.65) return;
+
+  const luminance = rgb => {
+    const [r, g, b] = rgb.map(value => value / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ink = ground.map((value, i) => value + (colour[i] - value) * colour[3]);
+  const a = luminance(ink);
+  const b = luminance(ground);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+export function wordWarnings(file, short, lines) {
+  const warnings = [];
+  const count = { size: 0, contrast: 0, edge: 0 };
+  const px = value => `${Number(value.toFixed(2))} px`;
+  for (const runs of lines) {
+    const text = runs.map(run => run.text).join('').trim().replace(/\s+/g, ' ');
+    const size = Math.min(...runs.map(run => run.size));
+    const edge = Math.min(...runs.map(run => run.edge));
+    const cut = runs.some(run => run.cut);
+    const warn = (kind, message) => {
+      if (count[kind]++ < 5) warnings.push(`${file}: the text "${Array.from(text).slice(0, 60).join('')}" ${message}.`);
+    };
+    if (size < short / 24) warn('size', `has a font size of ${px(size)}, below the minimum of ${px(short / 24)}`);
+    for (const run of runs) {
+      const limit = run.size >= short / 12 ? 3 : 4.5;
+      const ratio = contrast(run.colour, run.samples);
+      if (ratio < limit) {
+        warn('contrast', `has a contrast of ${ratio.toFixed(2)}:1, below the minimum of ${limit}:1`);
+        break;
+      }
+    }
+    if (edge < short / 27) {
+      const distance = edge < 0 ? `${px(-edge)} beyond the edge` : `${px(edge)} from the edge`;
+      warn('edge', `is ${cut ? 'partly or fully outside the picture, ' : ''}${distance}, and needs ${px(short / 27)} of clearance`);
+    }
+  }
+  return warnings;
+}
+
 async function loadPlaywright(project) {
   for (const folder of ['media/coded-art', 'media/native']) {
     try {
@@ -260,26 +306,186 @@ async function settlePage(page, seconds) {
   }, seconds);
 }
 
-async function layoutWarnings(page, file) {
-  const { spill, cut } = await page.evaluate(() => {
-    const cut = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode() && cut.length < 5) {
-      const node = walker.currentNode;
-      const text = node.data.trim().replace(/\s+/g, ' ');
-      if (!text || !node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      if ([...range.getClientRects()].some(r => r.width && r.height && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1))) cut.push(text.slice(0, 60));
+/** Measure a standalone SVG as a document only after the image is saved. No source script or outside resource may run here. */
+async function measureSvg(browser, text, output, png) {
+  const { width, height } = output;
+  const context = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: false, offline: true, serviceWorkers: 'block' });
+  try {
+    const url = `${ORIGIN}/measure.svg`;
+    await context.route('**/*', route => route.request().url() === url ? route.fulfill({
+      contentType: 'image/svg+xml', body: text,
+      headers: { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline' data:; font-src data:; img-src data:" },
+    }) : route.abort());
+    const page = await context.newPage();
+    await page.goto(url, { timeout: WAIT_MS });
+    return await page.evaluate(measureWords, png.toString('base64'));
+  } finally {
+    await context.close();
+  }
+}
+
+/** Runs in Chromium. Use ranges for line boxes and the saved pixels for the ground, including artwork behind the words. */
+async function measureWords(base64) {
+  const root = document.documentElement;
+  const standalone = root instanceof SVGSVGElement;
+  let dx = 0;
+  let dy = 0;
+  if (standalone) {
+    // Match object-fit:contain, including the empty strip on each side of a different-shaped picture.
+    const box = root.viewBox.baseVal;
+    const fixed = root.width.baseVal.unitType !== 2 && root.height.baseVal.unitType !== 2;
+    const width = fixed ? root.width.baseVal.value : box.width;
+    const height = fixed ? root.height.baseVal.value : box.height;
+    if (width && height) {
+      const scale = Math.min(innerWidth / width, innerHeight / height);
+      dx = (innerWidth - width * scale) / 2;
+      dy = (innerHeight - height * scale) / 2;
+      if (!box.width) root.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      root.style.setProperty('width', `${width * scale}px`, 'important');
+      root.style.setProperty('height', `${height * scale}px`, 'important');
     }
-    const page = document.documentElement;
-    return { cut, spill: { x: page.scrollWidth - innerWidth, y: page.scrollHeight - innerHeight } };
-  });
-  return [
-    ...(spill.x > 1 || spill.y > 1 ? [`${file}: the page is ${Math.max(0, spill.x)} px wider and ${Math.max(0, spill.y)} px taller than the picture, and that part is cut`] : []),
-    // A browser does not count what lies above or left of the page as overflow, so cut copy is looked for word by word.
-    ...cut.map(words => `${file}: the text "${words}" is partly or fully outside the picture`),
-  ];
+    root.getBoundingClientRect();
+    await document.fonts.ready;
+  }
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), c => c.charCodeAt(0))], { type: 'image/png' }));
+  const brush = new OffscreenCanvas(25, 13).getContext('2d', { willReadFrequently: true });
+  brush.imageSmoothingEnabled = false;
+  function ground(x, y, width, height) {
+    const pad = height * 0.1;
+    brush.clearRect(0, 0, 25, 13);
+    brush.drawImage(bitmap, x - pad, y - pad, width + 2 * pad, height + 2 * pad, 0, 0, 25, 13);
+    const { data } = brush.getImageData(0, 0, 25, 13);
+    const samples = [];
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] === 255) samples.push([data[i], data[i + 1], data[i + 2]]);
+    }
+    return samples.length > 25 * 13 / 2 ? samples : [];
+  }
+
+  /** The empty part of the line box above and below the letters, in picture pixels: a box can reach the edge while its letters do not. */
+  function air(text, { font, upright, scale }) {
+    if (!upright) return { top: 0, bottom: 0 };
+    brush.font = font;
+    const m = brush.measureText(text);
+    return {
+      top: Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * scale,
+      bottom: Math.max(0, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) * scale,
+    };
+  }
+
+  function lettering(element) {
+    const found = colouring(element);
+    if (!found) return;
+    const style = getComputedStyle(element);
+    const { matrix, scale, ...ink } = found;
+    const upright = Math.abs(matrix.b) < 1e-3 && Math.abs(matrix.c) < 1e-3 && matrix.a > 0 && matrix.d > 0;
+    return { ...ink, face: { font: `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, upright, scale } };
+  }
+
+  function colouring(element) {
+    const style = getComputedStyle(element);
+    if (style.visibility !== 'visible') return;
+    const svg = element instanceof SVGElement && element.closest('text');
+    let opacity = 1;
+    let matrix = new DOMMatrix();
+    for (let parent = element; parent; parent = parent.parentElement) {
+      const css = getComputedStyle(parent);
+      if (css.display === 'none' || css.contentVisibility === 'hidden') return;
+      opacity *= Number(css.opacity);
+      if (svg) continue;
+      if (css.transform !== 'none') matrix.preMultiplySelf(new DOMMatrix(css.transform));
+      if (css.scale !== 'none') {
+        const [x, y = x] = css.scale.split(' ').map(Number);
+        matrix.preMultiplySelf(new DOMMatrix().scale(x, y));
+      }
+    }
+    if (!opacity) return;
+    // The length of the transformed font's vertical axis survives rotations, unlike the height of a bounding rectangle.
+    if (svg) matrix = svg.getScreenCTM();
+    const scale = Math.hypot(matrix.c, matrix.d) * (svg ? 1 : element.currentCSSZoom || 1);
+    const size = parseFloat(style.fontSize) * scale;
+    if (!size) return;
+    const paint = svg ? style.fill : style.webkitTextFillColor || style.color;
+    const stroke = svg && style.stroke !== 'none' && parseFloat(style.strokeWidth) && Number(style.strokeOpacity);
+    if (paint === 'none' || (svg && !Number(style.fillOpacity))) return stroke ? { size, matrix, scale } : undefined;
+    if (paint.startsWith('url(')) return { size, matrix, scale };
+    brush.clearRect(0, 0, 1, 1);
+    brush.fillStyle = paint;
+    brush.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = brush.getImageData(0, 0, 1, 1).data;
+    const alpha = opacity * (svg ? Number(style.fillOpacity) : 1) * a / 255;
+    if (!alpha) return stroke ? { size, matrix, scale } : undefined;
+    return { size, matrix, scale, colour: [r, g, b, alpha] };
+  }
+
+  const lines = [];
+  let previous;
+  let space = false;
+  const walker = document.createTreeWalker(document.body || root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const element = node.parentElement;
+    if (element.closest('defs,script,style,title,desc,[aria-hidden="true"]')) continue;
+    if (!node.data.trim()) {
+      space = true;
+      continue;
+    }
+    if (element instanceof SVGElement && !element.closest('text')) continue;
+    const found = lettering(element);
+    if (!found) continue;
+    let block = element.closest('text') || element;
+    while (block.parentElement && !(block instanceof SVGElement) && getComputedStyle(block).display === 'inline') block = block.parentElement;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    // Find the last character on each wrapped line without measuring every character of a long paragraph.
+    for (let start = 0; start < node.length;) {
+      range.setStart(node, start);
+      range.setEnd(node, node.length);
+      let end = node.length;
+      if (range.getClientRects().length > 1) {
+        let low = start + 1;
+        while (low < end) {
+          const mid = Math.ceil((low + end) / 2);
+          range.setEnd(node, mid);
+          if (range.getClientRects().length > 1) end = mid - 1;
+          else low = mid;
+        }
+        range.setEnd(node, end);
+      }
+      const text = node.data.slice(start, end);
+      start = end;
+      // Chromium's range ignores the squeeze of textLength; the box of the element has it.
+      const rect = (element.closest('[textLength]') || range).getBoundingClientRect();
+      if (!text.trim() || !rect.width || !rect.height) continue;
+      const x = rect.left + dx;
+      const y = rect.top + dy;
+      const { face, ...ink } = found;
+      const gap = air(text, face);
+      const edge = Math.min(x, y + gap.top, innerWidth - x - rect.width, innerHeight - y - rect.height + gap.bottom);
+      // Adjacent spans can change the font or colour halfway through one line.
+      const last = previous?.rect;
+      const sameLine = previous?.block === block &&
+        Math.min(last.bottom, rect.bottom) - Math.max(last.top, rect.top) > Math.min(last.height, rect.height) / 2;
+      if (!sameLine) lines.push([]);
+      const samples = ink.colour ? ground(x, y, rect.width, rect.height) : [];
+      lines.at(-1).push({ text: space ? ' ' + text : text, ...ink, edge, cut: !standalone && edge < -1, samples });
+      previous = { block, rect };
+      space = false;
+    }
+  }
+  bitmap.close();
+  return lines;
+}
+
+async function checkWords(page, output, png, svg) {
+  try {
+    const lines = svg === undefined
+      ? await page.evaluate(measureWords, png.toString('base64'))
+      : await measureSvg(page.context().browser(), svg, output, png);
+    return wordWarnings(output.file, Math.min(output.width, output.height), lines);
+  } catch {
+    return [`${output.file}: the words were not checked.`];
+  }
 }
 
 async function pictureStats(page, png) {
@@ -311,7 +517,8 @@ const drawers = {
     }, { ...output, tile: TILE });
     return { png: Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'), warnings: [] };
   },
-  async svg({ page, output: { width, height }, text, transparent }) {
+  async svg({ page, output, text, transparent }) {
+    const { width, height } = output;
     await page.evaluate(async svg => {
       const image = new Image();
       image.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -321,15 +528,20 @@ const drawers = {
     }, text);
     const ratio = svgRatio(text);
     const other = ratio && Math.abs(ratio / (width / height) - 1) > 0.01;
-    return {
-      png: await page.screenshot({ omitBackground: transparent, timeout: WAIT_MS }),
-      warnings: other ? [`${width}x${height} is not the shape of the SVG (its viewBox is ${ratio.toFixed(3)}:1): the rest of the canvas is empty`] : [],
-    };
+    const png = await page.screenshot({ omitBackground: transparent, timeout: WAIT_MS });
+    const warnings = other ? [`${width}x${height} is not the shape of the SVG (its viewBox is ${ratio.toFixed(3)}:1): the rest of the canvas is empty`] : [];
+    warnings.push(...await checkWords(page, output, png, text));
+    return { png, warnings };
   },
   async html({ page, output, transparent }) {
     await settlePage(page, output.time);
-    const warnings = await layoutWarnings(page, output.file);
-    return { png: await page.screenshot({ omitBackground: transparent, timeout: WAIT_MS }), warnings };
+    const { x, y } = await page.evaluate(() => ({
+      x: document.documentElement.scrollWidth - innerWidth, y: document.documentElement.scrollHeight - innerHeight,
+    }));
+    const png = await page.screenshot({ omitBackground: transparent, timeout: WAIT_MS });
+    const warnings = x > 1 || y > 1 ? [`${output.file}: the page is ${Math.max(0, x)} px wider and ${Math.max(0, y)} px taller than the picture, and that part is cut`] : [];
+    warnings.push(...await checkWords(page, output, png));
+    return { png, warnings };
   },
 };
 

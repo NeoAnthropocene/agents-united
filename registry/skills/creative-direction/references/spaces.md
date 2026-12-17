@@ -1,9 +1,7 @@
 <!-- Written by scripts/build-style-shelves.mjs. Change shelves.json and run it again. -->
 # 3D looks: 14 ways to show a thing in space
 
-For posters, pictures, films and web pages. A 3D look takes the place of a flat one from the [looks](looks.md): choose one of the two, or none.
-
-Decide first what people see.
+The 3D designer picks one look before building, if it serves the picture. Use it in place of a flat [look](looks.md).
 
 The examples turn by themselves, in 3 seconds.
 

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,9 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BundlesManifest } from '../src/core/types.js';
 
 /**
- * Plan 054, ADR 0094: the creative designer's code path. The Skill `coded-art-production` draws SVG, HTML and one-pass fragment shaders to PNG. These tests
- * need no browser: they cover the argument contract, the checks that run before a browser starts, the shader host's source handling and the wiring.
- * The render itself was piloted by hand (the Plan 054 log), because the CI machine has no Playwright of the user's project.
+ * Plan 054, ADR 0094: the creative designer's code path. The Skill `coded-art-production` draws SVG, HTML and one-pass fragment shaders to PNG. The CLI and
+ * picture checks run without a browser. For the render tests use local Playwright or set CODED_ART_PLAYWRIGHT to its package folder.
  */
 
 const ROOT = 'registry/skills/coded-art-production';
@@ -18,7 +18,9 @@ const SCRIPT = path.resolve(ROOT, 'scripts/render-coded-art.mjs');
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
 
 interface Picture { distinct: number; black: number; white: number; transparent: number }
+interface TextRun { text: string; size: number; edge: number; colour: number[]; samples: number[][] }
 interface Renderer {
+  wordWarnings(file: string, short: number, lines: TextRun[][]): string[];
   PLAYWRIGHT_VERSION: string;
   parseSizes(text: string): Array<{ width: number; height: number }>;
   parseTimes(text: string): number[];
@@ -178,6 +180,125 @@ describe('tier 2: the picture and SVG checks', () => {
     expect(lib.pictureWarnings({ distinct: 9, black: 0.99, white: 0, transparent: 0 })[0]).toContain('black');
     expect(lib.pictureWarnings({ distinct: 1, black: 0, white: 0, transparent: 0.4 }), 'a one-colour shape on a clear ground').toEqual([]);
     expect(lib.pictureWarnings({ distinct: 900, black: 0.4, white: 0.1, transparent: 0.2 })).toEqual([]);
+  });
+});
+
+describe('tier 2: the words in picture pixels', () => {
+  const white = [255, 255, 255];
+  const grey = [128, 128, 128];
+  const line: TextRun = { text: 'Subtitle', size: 45, edge: 40, colour: [...grey, 1], samples: Array(32).fill(white) };
+  const check = (...lines: TextRun[]): string[] => lib.wordWarnings('poster-1080x1440.png', 1080, lines.map(run => [run]));
+
+  it('uses the short side, includes the limits and relaxes contrast only at twice the minimum size', () => {
+    expect(check(line)).toEqual([expect.stringMatching(/1080x1440.*Subtitle.*contrast.*3\.95.*4\.5/)]);
+    expect(check({ ...line, size: 90 })).toEqual([]);
+    expect(check({ ...line, size: 90, colour: [200, 200, 200, 1] })[0]).toMatch(/contrast.*1\.67.*3:1/);
+    expect(check({ ...line, colour: [0, 0, 0, 0.3] })[0]).toContain('contrast');
+  });
+
+  it('tolerates a few ink pixels and leaves an uneven or transparent ground alone', () => {
+    const dark = [0, 0, 0];
+    expect(check({ ...line, samples: [...line.samples, dark, dark] })).toHaveLength(1);
+    expect(check({ ...line, samples: [...line.samples, ...Array(32).fill(dark)] })).toEqual([]);
+    expect(check({ ...line, samples: [] })).toEqual([]);
+  });
+
+  it('reports the whole line just once when adjacent spans have different sizes', () => {
+    const words = [{ ...line, text: 'Some ', size: 38 }, { ...line, text: 'words', size: 30 }];
+    expect(lib.wordWarnings('poster-1080x1080.png', 1080, [words])).toEqual([
+      expect.stringMatching(/"Some words".*font.*30 px/), expect.stringMatching(/"Some words".*contrast/),
+    ]);
+  });
+
+  it('caps each kind at five and quotes only the first 60 characters', () => {
+    const text = 'a'.repeat(60);
+    const warnings = check(...Array(7).fill({ ...line, text: text + 'overflow', size: 38, edge: 2 }));
+    expect(warnings).toHaveLength(15);
+    for (const kind of ['font', 'contrast', 'edge']) expect(warnings.filter(w => w.includes(kind))).toHaveLength(5);
+    for (const warning of warnings) expect(warning).toContain(`"${text}"`);
+  });
+});
+
+function localBrowser(): { folder: string; executable: string } | undefined {
+  const require = createRequire(import.meta.url);
+  const name = process.env.CODED_ART_PLAYWRIGHT || 'playwright';
+  try {
+    const paths = ['media/coded-art', 'media/native'].map(dir => path.resolve(dir));
+    const folder = path.dirname(require.resolve(`${name}/package.json`, { paths }));
+    const { chromium } = require(folder) as { chromium: { executablePath(): string } };
+    const executable = process.env.CODED_ART_BROWSER || chromium.executablePath();
+    if (fs.existsSync(executable)) return { folder, executable };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND' || process.env.CODED_ART_PLAYWRIGHT) throw error;
+  }
+}
+
+const browser = localBrowser();
+describe.skipIf(!browser)('tier 4: words in a rendered poster (needs Playwright and Chromium)', () => {
+  beforeEach(() => {
+    const modules = path.join(project, 'media/coded-art/node_modules');
+    fs.mkdirSync(modules, { recursive: true });
+    fs.symlinkSync(browser!.folder, path.join(modules, 'playwright'), 'junction');
+  });
+  const poster = (name: string, source: string, code: number): string[] => {
+    put(name, source);
+    const dir = path.parse(name).name;
+    const run = cli('render', '--project', project, '--source', name, '--sizes', '1080x1080', '--out-dir', dir, '--browser', browser!.executable);
+    expect(run.code, run.err || run.out).toBe(code);
+    const receipt = JSON.parse(read(path.join(project, dir, `${dir}.receipt.json`))) as { warnings: string[] };
+    expect(receipt.warnings).toEqual(JSON.parse(run.out).warnings);
+    return receipt.warnings;
+  };
+  const svg = (words: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 540">
+    <rect width="540" height="540" fill="#eee"/>${words}</svg>`;
+  const html = (words: string): string => `<!doctype html><style>body{margin:0;background:#eee}div{position:absolute;left:100px;font:60px Arial}</style>${words}`;
+  const check = (warnings: string[]): void => {
+    expect(warnings).toHaveLength(3);
+    expect(warnings).toContainEqual(expect.stringMatching(/1080x1080.*"Small".*font.*38 px.*45 px/));
+    expect(warnings).toContainEqual(expect.stringMatching(/1080x1080.*"Pale".*contrast.*4\.5:1/));
+    expect(warnings).toContainEqual(expect.stringMatching(/1080x1080.*"Edge".*10 px.*edge.*40 px/));
+  };
+
+  it('checks SVG tspans, viewBox scaling and group transforms without running scripts or changing the image', () => {
+    const source = svg(`<g transform="scale(.5)"><text id="copy" x="100" y="200" font-size="38">Small</text></g>
+      <text x="50" y="180" font-size="30">Headline<tspan x="50" dy="60" fill="#bbb">Pale</tspan></text>
+      <text x="5" y="350" font-size="30">Ed<tspan>ge</tspan></text>
+      <script>document.getElementById("copy").textContent = "Script ran"</script>`);
+    check(poster('art.svg', source, 3));
+    poster('image.html', html(`<img style="display:block;width:100vw;height:100vh;object-fit:contain" src="data:image/svg+xml;base64,${Buffer.from(source).toString('base64')}">`), 0);
+    const png = (dir: string): Buffer => fs.readFileSync(path.join(project, dir, `${dir}-1080x1080.png`));
+    expect(png('art').equals(png('image'))).toBe(true);
+  });
+
+  it('checks HTML after CSS scaling and samples the ground directly behind the words', () => {
+    check(poster('art.html', html(`<div style="top:100px;transform:scale(.5);font-size:76px">Sm<span>all</span></div>
+      <div style="top:300px;background:#222;color:#555;padding:30px">Pale</div>
+      <div style="top:500px;left:10px">Edge</div>`), 3));
+  });
+
+  it('keeps just the cut warning for the affected HTML line', () => {
+    const warnings = poster('cut.html', html('<div style="top:-30px;line-height:90px;white-space:pre">Cut\nSafe</div>'), 3);
+    expect(warnings).toEqual([expect.stringMatching(/"Cut".*partly or fully outside the picture/)]);
+  });
+
+  it('leaves legible posters, decoration, definitions and invisible words alone', () => {
+    expect(poster('good.svg', svg(`<text x="80" y="160" font-size="24">Readable</text>
+      <defs><text>Unused</text></defs><g aria-hidden="true"><text y="20">Art</text></g>
+      <text fill-opacity="0" y="40">Clear</text><text visibility="hidden">Hidden</text>`), 0)).toEqual([]);
+    expect(poster('fine.html', html(`<div style="top:200px">Readable</div><small aria-hidden="true">Art</small>
+      <span style="opacity:0">Clear</span><span hidden>Hidden</span>`), 0)).toEqual([]);
+  });
+
+  // Seen on finished posters, 2026-12-17: the line box reached the edge while the letters did not, and Chromium's range ignored textLength.
+  it('measures the letters, not the empty part of the line box, also when textLength squeezes them', () => {
+    expect(poster('letters.svg', svg(`<text x="270" y="52" font-size="40" text-anchor="middle">noon</text>
+      <text x="270" y="250" font-size="66" text-anchor="middle" textLength="460" lengthAdjust="spacingAndGlyphs">Say that again, all of it?</text>`), 0)).toEqual([]);
+  });
+
+  it('still delivers the picture if text measurement fails', () => {
+    expect(poster('fault.html', html(`<div style="top:200px">Readable</div>
+      <script>document.createRange = () => { throw Error('unavailable') }</script>`), 3))
+      .toEqual([expect.stringMatching(/1080x1080.*words were not checked/)]);
   });
 });
 

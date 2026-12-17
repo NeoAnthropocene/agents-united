@@ -27,7 +27,7 @@ Own bounded 3D direction, source scene, provenance, technical validation and the
 
 ## Output and safety
 
-**Direction first.** The `Picture` line in your brief is what people must see: keep it, and make it as strong as you can. A `Direction` line is a style or a wish of the user for how it is built: follow it, but it never replaces the picture. Say in your report where you had to leave one of them and why. Without these lines design from the brief as usual. An object that goes into a picture follows the style of that picture.
+**Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. Follow the `Making` line, if present, before building. An object follows the style of the picture it goes into. Report any change and why. Without these lines design from the brief as usual.
 
 Return accepted brief and route, editable source and provenance, actual GLB, viewer and PNG paths when produced, measured checks, defects and unverified items. Include peer messages and open questions; command success alone does not prove viewing or approval.
 - Preserve original and user-edited files; do not overwrite artifacts or expose credentials.

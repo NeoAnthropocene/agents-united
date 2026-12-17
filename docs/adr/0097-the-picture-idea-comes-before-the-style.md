@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. It waits for the maintainer's decision.
+- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below, still untested.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -21,10 +21,10 @@ That the missing picture caused the weaker posters is our explanation. Three job
 
 ## Decision
 
-1. **The idea comes first.** The lead writes three different picture ideas, each on what people see, before it opens the list of styles. Each idea then gets the one style that serves it, or none.
-2. **One choice.** The user chooses an idea, changes one, or leaves it to the lead. The lead offers no looks, 3D looks or movements. Their pages stay for people who browse, and a user who names one gets it in their own words.
+1. **The idea comes first.** The lead writes three different picture ideas, each on what people see, before it opens the list of styles. Each idea then gets the one style that serves it, or none (replaced by the picture alone below).
+2. **One choice.** The user chooses an idea, changes one, or leaves it to the lead. The lead offers no looks, 3D looks or movements. Their pages stay for people who browse, and a user who names one gets it in their own words (for 3D and movement, replaced by `Making` below).
 3. **The brief always carries the picture.** A `Picture` line stands in every brief of a piece that someone will see, also when nobody was asked. A `Direction` line stands under it only when there is a style or a wish. Where the two disagree, the picture wins.
-4. **The script prints only what belongs in the brief.** It checks that there are three different ideas, that their styles come from different families, and that no look is taken for a style. It no longer draws styles by chance.
+4. **The script prints only what belongs in the brief.** It checks that there are three different ideas, that their styles come from different families, and that no look is taken for a style. The family check is replaced by the ban on styles in offers below. It no longer draws styles by chance.
 5. **The pages of ADR 0096 are not evidence.** They may come back into the lead's work only when a comparison shows that they help.
 
 ## After the fourth comparison (2026-12-17)
@@ -38,7 +38,7 @@ Five new briefs, `dev` against points 1 to 5, the lead deciding in both. The mai
 So:
 
 6. **Simple pictures win over rich ones.** An idea has one main subject, can be made well with the means of the job, and keeps a number countable. A style has to make the idea simpler or clearer; `none` is as good.
-7. **The headline is half of the poster.** A printed `Layout` line asks for two quick layouts, compared 270 px wide, before any detail, and for clear space and an even margin around the smaller lines. In a first trial of this line the headlines grew and the smaller lines were squeezed in. The lead looks at the small copy first, and a layout fault comes before a detail.
+7. **The headline is half of the poster.** A printed `Layout` line (replaced by `Words` below) asks for two quick layouts, compared 270 px wide, before any detail, and for clear space and an even margin around the smaller lines. In a first trial of this line the headlines grew and the smaller lines were squeezed in. The lead looks at the small copy first, and a layout fault comes before a detail.
 8. **The record and the brief say who chose**, the user or the lead.
 
 ### The trials of points 6 to 8 (2026-12-17)
@@ -54,6 +54,16 @@ The five old briefs again, against the `dev` posters of the fourth comparison, w
 - The maintainer then looked at the second trial, knowing which it was, and liked its story telling and originality best of all, apart from type and layout. So the second text is the one that is kept. Its fifth job, the bakery, was not judged: it was still building a 3D loaf after more than fifteen minutes.
 - These counts are weak evidence. The briefs were the ones that the text was improved on, there was one poster for each, and Codex changed its "would send" in two of five pairs of the first trial when the sides were changed.
 - In every recorded job that used the step, the lead read the list of styles and nobody opened an example picture or a gallery page. All four posters of the second trial were made with no style. The creatives are never led to the looks, 3D looks or movements. So these results say nothing yet about what the gallery can do; whether it helps or only confuses is under review.
+
+## The repair after an advisor's review (2026-12-17)
+
+In 17 recorded offers, no agent opened an example picture. One style appeared in 12 offers, another in 9. All four posters the maintainer liked best had no style.
+
+- Both leads ask one question with three pictures and a recommendation. When the user leaves it to the lead or nobody can be asked, the lead records its best idea with `--by lead`.
+- Every brief gets `Picture`. Only a style or wish the user named adds `Direction`. The picture wins. The lead sends the first proof back once for the most serious fault.
+- Only the maker setting the words gets `Words` and checks the small copy. Through `Making`, the motion and 3D designers choose a movement or 3D look that fits, open its picture before building and report their choice. The motion designer includes the sound.
+
+This form has not been tested yet.
 
 ## Consequences
 

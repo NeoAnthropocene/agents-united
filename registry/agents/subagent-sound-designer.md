@@ -64,7 +64,7 @@ Return sonic direction and source inventory; a stereo 48 kHz WAV master; full-du
 
 ## Media consultation and fixed inputs
 
-**Direction first.** The `Picture` line in your brief is what people must see: keep it, and make it as strong as you can. A `Direction` line is a style or a wish of the user for how it is built: follow it, but it never replaces the picture. Say in your report where you had to leave one of them and why. Without these lines design from the brief as usual. The sound fits that style; it needs none of its own.
+**Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. Fit the sound to that style. It needs none of its own. Report any change and why. Without these lines design from the brief as usual.
 
 During planning, identify required or optional media and return a **Media Request**: destination, audience, purpose, placements and ratios, duration, languages, supplied assets and rights, accessibility needs, exact copy owner, dependencies, suggested route, estimated effort and external cost, acceptance evidence, and include/defer/decline recommendation. Name what the Motion Designer and Sound Designer must supply. Questions for the user go to Chris under `Open items`; never ask the user directly.
 

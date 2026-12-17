@@ -56,7 +56,7 @@ export function buildLooks({ looks, lookNeeds }) {
 
 A look is the material: paint, thread, glass, light, dots. It works for pictures and for films.
 
-Decide first what people see. This page is for browsing: the agents do not offer a look by themselves, because a second choice made the work weaker in our test. When you want one, name it in your own words. Things in real space, such as glass or metal, have [their own page](spaces.md).
+If you wish for a look, name it to the lead in your own words. Most looks need a picture model. See also [3D looks](spaces.md).
 
 ## What should it feel like?
 
@@ -91,9 +91,7 @@ export function buildSpaces({ spaces, spaceNeeds }) {
   return `${NOTE}
 # 3D looks: ${spaces.length} ways to show a thing in space
 
-For posters, pictures, films and web pages. A 3D look takes the place of a flat one from the [looks](looks.md): choose one of the two, or none.
-
-Decide first what people see.
+The 3D designer picks one look before building, if it serves the picture. Use it in place of a flat [look](looks.md).
 
 The examples turn by themselves, in 3 seconds.
 
@@ -118,9 +116,7 @@ export function buildMovements({ movements, movementNeeds }) {
   return `${NOTE}
 # Movements: ${movements.length} ways a film can move
 
-Only for films and moving pictures. Decide first what people see.
-
-This page is for browsing: when you want one of these, name it in your own words. One movement leads the film. The others stay small, or the film has no character.
+The motion designer picks one movement before building the timeline, if it serves the picture. Let it lead the film.
 
 The examples move by themselves, about 2.4 seconds each.
 

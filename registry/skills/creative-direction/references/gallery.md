@@ -11,10 +11,9 @@ To browse for a material or a movement: [looks](looks.md), such as watercolour, 
 
 **How to choose on this page**
 
-1. Were three styles suggested to you? Look at those first.
-2. Or start from [what you want to say](#what-do-you-want-to-say), or from [the pictures](#all-styles).
-3. Read "Not for" before you decide.
-4. Answer with the name of one style. "No style" is also a good answer.
+1. Want to choose a style? Start from [what you want to say](#what-do-you-want-to-say) or [the pictures](#all-styles).
+2. Read "Not for" before you decide.
+3. Name the style to the lead with or after your picture idea. "No style" is a good answer.
 
 ## What do you want to say?
 
