@@ -33,7 +33,7 @@ Output: the choice in `media/direction/ledger.json`, and the lines for the brief
 5. **Ask one question.** Show the example pictures when the host can; otherwise give their paths. For each idea, the sentence and the name of its style. Say which one you recommend and why, and that the user may change one, take another style from the gallery, or leave it to you. Do not offer looks, 3D looks or movements: they are pages to browse, and a second choice made our work worse.
 6. **Record the answer** with `pick --choice`. What the user adds in their own words (a material, a reference, "like our winter banner") goes into `--wish`; when it changes what people see, write the new sentence with `--picture` and repeat step 2. A user who named the picture or the style before you asked needs no offer: `pick` with `--picture`. When the user leaves it to you, add `--by lead`.
 7. **Put the printed lines into every brief of the piece, word for word**, the 3D designer's and the film's included. Nothing else from this Skill goes into a brief.
-8. **Look at the first proof, the 270 px copy first.** Ask in this order: is the headline read at once, and is it as strong as the picture? Is there one main subject, and does a stranger get the message? Is every colour approved, in small details too? Send it back once with the most serious fault; a layout fault comes before a detail. What is still weak goes into your report.
+8. **Look at the first proof, the 270 px copy first.** Ask in this order: is the headline read at once, and do the smaller lines have clear space and the same margin on every side? Is there one main subject, made with care, and does a stranger get the message? Is every colour approved, in small details too? Send it back once with the most serious fault; a layout fault comes before a detail. What is still weak goes into your report.
 
 When nobody can be asked, do steps 1 and 2 and record your best idea with `pick --picture "<it>" --by lead`.
 
@@ -50,6 +50,7 @@ On other hosts replace `${CLAUDE_SKILL_DIR}` with the installed Skill root. `sho
 Anti-patterns, each with its reason:
 - **Starting from the list of styles.** Then the style takes the place of the idea, and the designer has to guess what to draw.
 - **Three versions of one idea.** The user then chooses a colour, not a picture.
+- **The same trick each time.** One word of the headline in another colour, everything centred: four of five trial posters had it. Let the idea decide the layout.
 - **A style as an answer.** "Cross-section" is not a picture; "a cut through garden soil with the saved seeds below" is.
 - **Copying the example picture.** It shows the style, not the layout. The watering can, its words and its colours stay in the gallery.
 

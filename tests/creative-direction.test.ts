@@ -129,7 +129,7 @@ describe('the script that checks the offer and records the choice', () => {
     expect(lines.trim().split('\n').map((l) => l.split(':')[0])).toEqual(['Picture', 'Layout', 'Direction']);
     expect(lines).toContain('Picture: A lamp burns in window 2. The user chose this idea: keep what it shows');
     // Seen in the fourth comparison, 2026-12-17: the pictures were richer and the headlines weaker than without the step.
-    expect(lines).toMatch(/\nLayout: [^\n]*one main subject[^\n]*headline[^\n]*two quick layouts[^\n]*270 px[^\n]*only the approved colours, in small details too/i);
+    expect(lines).toMatch(/\nLayout: [^\n]*one main subject[^\n]*headline[^\n]*clear space[^\n]*margin on all four sides[^\n]*two quick layouts[^\n]*270 px[^\n]*only the approved colours, in small details too/i);
     expect(lines).toContain(`Direction: build it as "${card.name}". The picture comes first`);
     expect(lines).toContain('approved words, colours, fonts, picture idea and rights stay');
     for (const part of [card.compose, card.trap, 'not for the brief']) expect(r.stdout).not.toContain(part);

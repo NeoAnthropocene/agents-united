@@ -29,8 +29,8 @@
 **The lines for every brief**, as printed:
 
 ```text
-Picture: A worn chain hangs from the top edge down the whole sheet; one new orange link closes the gap. The user chose this idea: keep what it shows, and find the best composition for it.
-Layout: for a piece with words. One main subject, and the headline as strong as it; the two form one composition. First make two quick layouts with the real words and plain shapes, look at both 270 px wide, and build the one that reads faster; details come after that. Break the headline by its sense, and accent one word or thing at most. Use only the approved colours, in small details too. Hand over a 270 px copy with the final.
+Picture: A worn chain hangs from the top edge down the whole sheet; one new orange link closes the gap. The user chose this idea: keep what it shows, and put the care into its one subject (its form, light and material), so that it is simple but never clip art.
+Layout: for a piece with words. The one main subject and the headline are read first, together; the smaller lines come next, each with clear space around it. Keep the same generous margin on all four sides, and squeeze nothing in at the bottom. First make two quick layouts that really differ, one of them not centred, with the real words and plain shapes; look at both 270 px wide and build the calmer one; details come after that. When it is done, take away what is not needed. Use only the approved colours, in small details too. Hand over a 270 px copy with the final.
 Direction: build it as "The long line". The picture comes first: where the two disagree, keep the picture and say so. The approved words, colours, fonts, picture idea and rights stay as they are.
 ```
 

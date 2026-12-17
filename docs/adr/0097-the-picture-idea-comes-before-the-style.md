@@ -38,7 +38,7 @@ Five new briefs, `dev` against points 1 to 5, the lead deciding in both. The mai
 So:
 
 6. **Simple pictures win over rich ones.** An idea has one main subject, can be made well with the means of the job, and keeps a number countable. A style has to make the idea simpler or clearer; `none` is as good.
-7. **The headline is half of the poster.** A printed `Layout` line asks for two quick layouts, compared 270 px wide, before any detail. The lead looks at the small copy first, and a layout fault comes before a detail.
+7. **The headline is half of the poster.** A printed `Layout` line asks for two quick layouts, compared 270 px wide, before any detail, and for clear space and an even margin around the smaller lines. In a first trial of this line the headlines grew and the smaller lines were squeezed in. The lead looks at the small copy first, and a layout fault comes before a detail.
 8. **The record and the brief say who chose**, the user or the lead.
 
 ### The trials of points 6 to 8 (2026-12-17)
@@ -47,12 +47,13 @@ The five old briefs again, against the `dev` posters of the fourth comparison, w
 
 | | Would send | Less generic | Better made | Better typography and layout |
 | --- | --- | --- | --- | --- |
-| First trial, this text, five briefs | 9 of 15 | 12 of 15 | 9 of 15 | 5 of 15 |
-| Second trial, with more words on margins and craft, four briefs | 3 of 12 | 8 of 12 | 7 of 12 | 4 of 12 |
+| First trial, five briefs | 9 of 15 | 12 of 15 | 9 of 15 | 5 of 15 |
+| Second trial, this text (more words on margins and craft), four briefs | 3 of 12 | 8 of 12 | 7 of 12 | 4 of 12 |
 
 - The step makes posters less generic, and it costs typography and layout. More instructions did not repair that. The judges most often named a second line that was too small, or squeezed in.
-- The second text was not kept. Its fifth job, the bakery, was not judged: it was still building a 3D loaf after more than fifteen minutes.
+- The maintainer then looked at the second trial, knowing which it was, and liked its story telling and originality best of all, apart from type and layout. So the second text is the one that is kept. Its fifth job, the bakery, was not judged: it was still building a 3D loaf after more than fifteen minutes.
 - These counts are weak evidence. The briefs were the ones that the text was improved on, there was one poster for each, and Codex changed its "would send" in two of five pairs of the first trial when the sides were changed.
+- In every recorded job that used the step, the lead read the list of styles and nobody opened an example picture or a gallery page. All four posters of the second trial were made with no style. The creatives are never led to the looks, 3D looks or movements. So these results say nothing yet about what the gallery can do; whether it helps or only confuses is under review.
 
 ## Consequences
 
