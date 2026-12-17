@@ -20,25 +20,33 @@
     if (!isNumber(stepMs) || stepMs < 1 || stepMs > MAX_STEP_MS) {
       throw new Error(`stepMs must be a finite number between 1 and ${MAX_STEP_MS}: the engine warns above that.`);
     }
-    // Matter draws ids and random numbers from shared counters, so reset them to get the same bodies every run.
-    Matter.Common._seed = 0;
-    Matter.Common._nextId = 0;
-    const engine = Matter.Engine.create();
-    const bodies = build(Matter, engine);
-    if (bodies && typeof bodies.then === 'function') throw new Error('build must not return a promise: bodies must be made in one fixed order.');
-    if (!Array.isArray(bodies) || bodies.length === 0) throw new Error('build must return a non-empty array of bodies to film.');
-
     const steps = Math.ceil(seconds * 1000 / stepMs);
-    const columns = bodies.map(() => ({ x: new Float64Array(steps + 1), y: new Float64Array(steps + 1), angle: new Float64Array(steps + 1) }));
-    const keep = n => bodies.forEach((b, i) => {
-      columns[i].x[n] = b.position.x;
-      columns[i].y[n] = b.position.y;
-      columns[i].angle[n] = b.angle;
-    });
-    keep(0);
-    for (let n = 1; n <= steps; n += 1) {
-      Matter.Engine.update(engine, stepMs); // the same step every time, or the result drifts
-      keep(n);
+    let columns;
+    // Reset Matter's shared counters for a repeatable bake, then restore them for the rest of the page.
+    const { Common } = Matter;
+    const { _seed, _nextId } = Common;
+    try {
+      Common._seed = 0;
+      Common._nextId = 0;
+      const engine = Matter.Engine.create();
+      const bodies = build(Matter, engine);
+      if (bodies && typeof bodies.then === 'function') throw new Error('build must not return a promise: bodies must be made in one fixed order.');
+      if (!Array.isArray(bodies) || bodies.length === 0) throw new Error('build must return a non-empty array of bodies to film.');
+
+      columns = bodies.map(() => ({ x: new Float64Array(steps + 1), y: new Float64Array(steps + 1), angle: new Float64Array(steps + 1) }));
+      const keep = n => bodies.forEach((b, i) => {
+        columns[i].x[n] = b.position.x;
+        columns[i].y[n] = b.position.y;
+        columns[i].angle[n] = b.angle;
+      });
+      keep(0);
+      for (let n = 1; n <= steps; n += 1) {
+        Matter.Engine.update(engine, stepMs); // the same step every time, or the result drifts
+        keep(n);
+      }
+    } finally {
+      Common._seed = _seed;
+      Common._nextId = _nextId;
     }
 
     /** Pure look-up. Interpolation only fills between two baked steps, so a bounce on a baked step stays exact. */
@@ -54,7 +62,17 @@
     return { steps, stepMs, at };
   }
 
-  const ROUGH_METHODS = ['line', 'rectangle', 'ellipse', 'circle', 'linearPath', 'polygon', 'arc', 'curve', 'path'];
+  const ROUGH_PARAMETERS = {
+    line: 'x1, y1, x2, y2, options',
+    rectangle: 'x, y, w, h, options',
+    ellipse: 'x, y, w, h, options',
+    circle: 'x, y, diameter, options',
+    linearPath: 'points, options',
+    polygon: 'points, options',
+    arc: 'x, y, w, h, start, stop, closed, options',
+    curve: 'points, options',
+    path: 'd, options',
+  };
 
   /** A rough.js instance whose every call must carry a fixed seed, so the same call draws the same lines. */
   function seededRough(rc) {
@@ -70,10 +88,13 @@
     };
     checkDefaults();
 
-    const checked = args => {
+    const checked = (name, parameters, count, args) => {
       checkDefaults();
       const last = args[args.length - 1];
-      if (!isPlain(last)) throw new Error('The last argument must be an options object with a seed.');
+      const form = 'Use ' + name + '(' + parameters + ').';
+      if (!isPlain(last)) throw new Error('The last argument must be an options object with a seed. ' + form);
+      if (args.length !== count) throw new Error(form);
+      if (name === 'arc' && typeof args[6] !== 'boolean') throw new Error(form + ' closed must be a boolean.');
       if (last.seed === undefined) throw new Error('The options seed is missing: without it rough.js uses Math.random and frames differ.');
       if (last.seed === 0) throw new Error('The options seed 0 means rough.js uses Math.random, so frames differ: use 1 to ' + MAX_SEED + '.');
       if (!Number.isInteger(last.seed) || last.seed < 1 || last.seed > MAX_SEED) throw new Error('The options seed must be a whole number from 1 to ' + MAX_SEED + '.');
@@ -82,8 +103,9 @@
       return [...args.slice(0, -1), Object.assign({}, last)]; // a copy: rough.js may add fields to what it gets
     };
     const wrapped = {};
-    for (const name of ROUGH_METHODS) {
-      if (typeof rc[name] === 'function') wrapped[name] = (...args) => rc[name](...checked(args));
+    for (const [name, parameters] of Object.entries(ROUGH_PARAMETERS)) {
+      const count = parameters.split(', ').length;
+      if (typeof rc[name] === 'function') wrapped[name] = (...args) => rc[name](...checked(name, parameters, count, args));
     }
     return Object.freeze(wrapped);
   }

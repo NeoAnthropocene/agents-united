@@ -96,12 +96,32 @@ test('the engine is stepped exactly `steps` times with one step size, and never 
   assert.equal(log.length, 50);
 });
 
-test('seed and id counter are reset before build and before the first update', () => {
+test('seed and id counter reset for each bake and are restored on success', () => {
   const M = fakeMatter();
-  D.bakeBodies({ Matter: M, build, seconds: 0.1, stepMs: 10 });
-  assert.deepEqual(M.seen, [{ seed: 0, nextId: 0 }]);
+  const options = { Matter: M, build, seconds: 0.1, stepMs: 10 };
+  const first = D.bakeBodies(options);
+  assert.deepEqual(M.Common, { _seed: 123, _nextId: 99 });
+  const second = D.bakeBodies(options);
+  assert.deepEqual(M.Common, { _seed: 123, _nextId: 99 });
+  assert.deepEqual(M.seen, [{ seed: 0, nextId: 0 }, { seed: 0, nextId: 0 }]);
   assert.equal(M.log[0].seed, 0);
+  for (let n = 0; n <= first.steps; n += 1) {
+    assert.deepEqual(first.at(n / 100), second.at(n / 100));
+  }
 });
+
+for (const phase of ['create', 'build', 'update']) {
+  test(`seed and id counter are restored when ${phase} throws`, () => {
+    const M = fakeMatter();
+    const error = new Error(`${phase} failed`);
+    const fail = () => { throw error; };
+    const options = { Matter: M, build, seconds: 0.1, stepMs: 10 };
+    if (phase === 'build') options.build = fail;
+    else M.Engine[phase] = fail;
+    assert.throws(() => D.bakeBodies(options), error);
+    assert.deepEqual(M.Common, { _seed: 123, _nextId: 99 });
+  });
+}
 
 test('interpolation fills only between two neighbouring steps: a bounce at a step stays exact', () => {
   const k = 50;
@@ -139,35 +159,75 @@ test('bakeBodies refuses bad input and says why', () => {
   assert.throws(() => D.bakeBodies({ ...ok, build: () => Promise.resolve([{}]) }), /build must not return a promise/);
 });
 
-// A fake rough instance: records the arguments each drawing method receives.
+// Match roughjs 4.6.6's parameter positions so a misplaced seed is visible.
 function fakeRough(defaults = { seed: 0, fillStyle: 'hachure' }) {
   const calls = [];
-  const rc = { getDefaultOptions: () => defaults, calls };
-  for (const name of ['line', 'rectangle', 'ellipse', 'circle', 'linearPath', 'polygon', 'arc', 'curve', 'path']) {
-    rc[name] = (...args) => { calls.push({ name, args }); return { drawn: name }; };
-  }
-  return rc;
+  const record = (name, args, options) => {
+    calls.push({ name, args, options });
+    return { drawn: name };
+  };
+  return {
+    getDefaultOptions: () => defaults,
+    calls,
+    line(x1, y1, x2, y2, options) { return record('line', [x1, y1, x2, y2], options); },
+    rectangle(x, y, w, h, options) { return record('rectangle', [x, y, w, h], options); },
+    ellipse(x, y, w, h, options) { return record('ellipse', [x, y, w, h], options); },
+    circle(x, y, diameter, options) { return record('circle', [x, y, diameter], options); },
+    linearPath(points, options) { return record('linearPath', [points], options); },
+    polygon(points, options) { return record('polygon', [points], options); },
+    arc(x, y, w, h, start, stop, closed, options) { return record('arc', [x, y, w, h, start, stop, closed], options); },
+    curve(points, options) { return record('curve', [points], options); },
+    path(d, options) { return record('path', [d], options); },
+  };
 }
 
-test('seededRough passes every method through with the same argument order', () => {
+const points = [[0, 0], [1, 1]];
+const roughCalls = [
+  ['line', [1, 2, 3, 4], 'x1, y1, x2, y2'],
+  ['rectangle', [1, 2, 3, 4], 'x, y, w, h'],
+  ['ellipse', [1, 2, 3, 4], 'x, y, w, h'],
+  ['circle', [1, 2, 3], 'x, y, diameter'],
+  ['linearPath', [points], 'points'],
+  ['polygon', [points], 'points'],
+  ['arc', [1, 2, 3, 4, 0, 1, true], 'x, y, w, h, start, stop, closed'],
+  ['curve', [points], 'points'],
+  ['path', ['M0 0 L1 1'], 'd'],
+];
+
+for (const [name, args, parameters] of roughCalls) {
+  test(`seededRough ${name} delivers the seed in options`, () => {
+    const rc = fakeRough();
+    const draw = D.seededRough(rc)[name];
+    const options = { seed: 42, roughness: 2 };
+    assert.deepEqual(draw(...args, options), { drawn: name });
+    assert.deepEqual(rc.calls[0].args, args);
+    assert.deepEqual({ ...rc.calls[0].options }, options);
+  });
+
+  test(`seededRough ${name} refuses too few or too many arguments`, () => {
+    const rc = fakeRough();
+    const draw = D.seededRough(rc)[name];
+    const options = { seed: 42 };
+    const form = { message: new RegExp(`${name}\\(${parameters}, options\\)`) };
+    assert.throws(() => draw(...args.slice(0, -1), options), form);
+    assert.throws(() => draw(...args, undefined, options), form);
+    assert.throws(() => draw(...args, options, undefined), form);
+    assert.equal(rc.calls.length, 0);
+  });
+}
+
+test('seededRough arc requires a boolean closed argument', () => {
   const rc = fakeRough();
   const r = D.seededRough(rc);
-  const o = { seed: 42, roughness: 2 };
-  assert.deepEqual({ ...r.line(1, 2, 3, 4, o) }, { drawn: 'line' });
-  r.rectangle(1, 2, 3, 4, o);
-  r.ellipse(1, 2, 3, 4, o);
-  r.circle(1, 2, 3, o);
-  r.linearPath([[0, 0], [1, 1]], o);
-  r.polygon([[0, 0], [1, 1]], o);
-  r.arc(1, 2, 3, 4, 0, 1, true, o);
-  r.arc(1, 2, 3, 4, 0, 1, o); // optional arguments left out: options still last
-  r.curve([[0, 0], [1, 1]], o);
-  r.path('M0 0 L1 1', o);
-  assert.deepEqual(rc.calls.map(c => c.name),
-    ['line', 'rectangle', 'ellipse', 'circle', 'linearPath', 'polygon', 'arc', 'arc', 'curve', 'path']);
-  assert.deepEqual(rc.calls[0].args.slice(0, 4), [1, 2, 3, 4]);
-  assert.deepEqual(rc.calls[6].args.slice(0, 7), [1, 2, 3, 4, 0, 1, true]);
-  assert.ok(rc.calls.every(c => c.args.at(-1).seed === 42 && c.args.at(-1).roughness === 2));
+  for (const closed of [undefined, null, 0, 'true', {}]) {
+    assert.throws(() => r.arc(1, 2, 3, 4, 0, 1, closed, { seed: 42 }), {
+      message: /arc\(x, y, w, h, start, stop, closed, options\).*closed must be a boolean/,
+    });
+  }
+  assert.equal(rc.calls.length, 0);
+  r.arc(1, 2, 3, 4, 0, 1, false, { seed: 42 });
+  assert.equal(rc.calls[0].args[6], false);
+  assert.equal(rc.calls[0].options.seed, 42);
 });
 
 test('seededRough hands rough.js a copy and leaves the caller options alone', () => {
@@ -175,8 +235,8 @@ test('seededRough hands rough.js a copy and leaves the caller options alone', ()
   const r = D.seededRough(rc);
   const o = Object.freeze({ seed: 7, stroke: 'red' });
   r.line(0, 0, 1, 1, o);
-  assert.notEqual(rc.calls[0].args.at(-1), o);
-  assert.deepEqual({ ...rc.calls[0].args.at(-1) }, { seed: 7, stroke: 'red' });
+  assert.notEqual(rc.calls[0].options, o);
+  assert.deepEqual({ ...rc.calls[0].options }, { seed: 7, stroke: 'red' });
   const open = { seed: 7 };
   r.line(0, 0, 1, 1, open);
   assert.deepEqual(Object.keys(open), ['seed']);

@@ -55,7 +55,7 @@ describe('film-libraries page (tier 1: what it holds)', () => {
     expect(text).toContain('gsap@3.15.0');
     expect(text).toMatch(/one shape becomes another[^\n]*GSAP 3\.15\.0 with MorphSVGPlugin/);
     expect(text).not.toContain('TO BE DECIDED');
-    expect(text).toContain('immediateRender: true');
+    expect(text).toMatch(/immediateRender: true[^\n]*render the timeline to its end and back to 0 at setup/);
     expect(text).not.toContain('SHAPEINDEX-PENDING');
     expect(text).toContain('Leave `shapeIndex` at its default. Look at the middle frames');
     expect(text).toContain('one morph tween per target');
@@ -90,10 +90,11 @@ describe('film-libraries page (tier 1: what it holds)', () => {
     expect(skill).not.toContain('Hard shots:');
   });
 
-  it('keeps the example to 12 lines', () => {
+  it('keeps the example to 16 lines', () => {
     const block = read(PAGE).match(/```js\n([\s\S]*?)```/);
     expect(block).not.toBeNull();
-    expect(block![1]!.trimEnd().split('\n').length).toBeLessThanOrEqual(12);
+    expect(block![1]!.trimEnd().split('\n').length).toBeLessThanOrEqual(16);
+    expect(block![1]).not.toContain('offsetHeight');
   });
 
   it('starts the example with one comment line on the page set-up', () => {
@@ -101,7 +102,7 @@ describe('film-libraries page (tier 1: what it holds)', () => {
     expect(first).toMatch(/^\/\/ /);
     expect(first).toMatch(/<svg>/);
     expect(first).toMatch(/matter, rough, film-drivers/);
-    expect(first).toMatch(/window\.motion/);
+    expect(first).toMatch(/after window\.motion\.seek is set, or set it here/);
     expect(first).toMatch(/paused timeline/);
   });
 
@@ -112,8 +113,11 @@ describe('film-libraries page (tier 1: what it holds)', () => {
     for (const name of ['FilmDrivers.bakeBodies', 'FilmDrivers.seededRough', 'FilmDrivers.wobbleSeed']) expect(text).toContain(name);
     expect(text).toContain('renderAt');
     expect(text).toContain("window.addEventListener('hf-seek', e => renderAt(e.detail.time))");
-    expect(text).toContain('window.motion.seek = async t =>');
-    expect(text).toContain("stage.style.display = 'none'; void stage.offsetHeight; stage.style.display = '';");
+    expect(text).toMatch(/stage\.appendChild\(document\.createElementNS\(stage\.namespaceURI, 'g'\)\)/);
+    expect(text).toContain('layer.replaceChildren(rc.circle(');
+    expect(text).toMatch(/const seek = window\.motion\?\.seek\?\.bind\(window\.motion\);[\s\S]*window\.motion\.seek = async t => \{\s*await seek\?\.\(t\);\s*renderAt\(t\);/);
+    expect(text).toMatch(/const display = stage\.style\.display;\s*stage\.style\.display = 'none'; void stage\.getBoundingClientRect\(\); stage\.style\.display = display;/);
+    expect(text.split('## Checks')[1]).toContain('getBoundingClientRect()');
     expect(text).toContain('const stage = document.querySelector(');
   });
 

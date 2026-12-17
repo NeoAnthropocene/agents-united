@@ -45,7 +45,7 @@ Setup (measured by the proof worker, not recorded in the result files): Windows 
 | morph-flubber | 0 different pixels | 0 different pixels |
 | film (all together) | 0 different pixels | 0 different pixels |
 
-The example on the Skill page was run word for word in both routes: 12 of 12 frames equal forward against shuffled, `check` 0 errors, and the ball lands at about 1 s and stays (`results/page-example.json`).
+The example on the Skill page was run word for word in both routes: 12 of 12 frames equal forward against shuffled, `check` 0 errors, and the ball lands at about 1 s and stays (`results/page-example.json`). This scene has one moving shape and could not show the repaint fault. After the review fixes the new example ran again, 24 frames: 24 of 24 equal in both routes, `check` 0 errors. With the fixed driver, `fall`, `sketch` and `film` also ran again: 24 of 24 equal in both renderers.
 
 HyperFrames gave the same frames when it was asked in one run and when it was asked one snapshot per time (fall, 24 of 24 equal).
 
@@ -66,9 +66,21 @@ So the rule "a seed in every call, never `dots`" is needed, and the test can see
 ## What went wrong at first, and the fix
 
 **(a) Native route, many SVG parts moving by `transform`. Measured.**
-- Forward against forward: equal. Forward against shuffled: 24 of 24 frames different on `fall`, 11,278 pixels in all, largest channel difference 45.
-- A probe showed the same effect: seek 0, seek 2.4 s, seek 0 again gave 645 different pixels in the last picture.
-- Cause by reading the results: Chrome repaints only the changed part of the SVG, so edge pixels depend on the previous frame. The fix is a full repaint forced at the end of each seek (toggle `display` of the stage once). With it, `fall` shows 0 different pixels.
+
+Chrome repaints only the changed part of the SVG, so edge pixels can depend on the order of the seeks. The first measurement toggled `display` on the wrapping HTML `<div>` and read its `offsetHeight`. The first version of the Skill page showed the same line on the `<svg>` itself. A pull request review found the error. That form was unmeasured at first and does nothing because `typeof svg.offsetHeight` is `undefined`.
+
+On 2026-12-17, `svg-repaint.mjs` measured `fall` in the native route on the same machine with software rendering. It compared 24 frames forward against shuffled, with a new browser for each run. The probe compared the first and last pictures from `seek(0)`, `seek(2.4)`, `seek(0)` (seconds). See `results/svg-repaint.json` in the proof folder.
+
+| Display toggle and layout read | Frames different (of 24) | Pixels different | Probe pixels different |
+| --- | ---: | ---: | ---: |
+| None | 24 | 11,278 | 645 |
+| Wrapping `<div>`, read `div.offsetHeight` | 0 | 0 | 0 |
+| `<svg>`, read `svg.offsetHeight` | 24 | 11,278 | 645 |
+| `<svg>`, call `svg.getBoundingClientRect()` | 0 | 0 | 0 |
+| `<svg>`, no read | 24 | 11,278 | 645 |
+
+With no toggle, the largest channel difference was 45. Forward against forward gave 0 different pixels in all five cases. The Skill page now calls `getBoundingClientRect()` while the SVG is hidden.
+
 - The same test on `film` without the fix showed 21 of 24 frames different (4,060 pixels in all). That scene also moves many parts.
 - Not seen in `sketch`, `morph-gsap` or the plain starter page (120 frames), so this is not a general limit.
 - HyperFrames showed none of it (0 of 24 on `fall` without the fix in the native page).
@@ -108,10 +120,15 @@ Source reading: the page https://gsap.com/standard-license, read on 2026-12-17. 
 - Measured: stills from `snapshot` can differ slightly from rendered frames: 6 of 24, 584 pixels in all, at most 162 pixels in one frame.
 - Measured: the two renderers do not match each other pixel for pixel. Native render against HyperFrames render on `film`: 83 of 300 PNG frames equal, 0 of 300 decoded video frames equal. Do not mix them inside one film.
 
+## Driver facts
+
+- `arc` needs all seven values before the options. Review found that the first driver accepted calls without `closed` and lost the seed. The driver now refuses those calls.
+- `bakeBodies` now restores Matter's shared seed and ID counter.
+
 ## The live job
 
 - 2026-12-17: one headless run of the native Claude role `agency-motion-designer` (Sonnet, medium effort) from this branch, in a scratch project, native route, no downloads. Task: 5 seconds, 1280x720, 30 fps, 15 oranges and lemons drop into a crate, then a hand-drawn sign. The brief named the page ("for a shot where things fall or collide, where the picture looks drawn by hand, or where one shape becomes another ...") but none of the seed rules. An earlier start the same day did nothing: the command line sign-in had expired.
-- Seen by the team lead in the records and in the source: the role loaded the Skill and read the page and the driver before its first scene file; used `bakeBodies`, `seededRough` and `wobbleSeed`; a seed in all three rough.js calls; no `dots`; the repaint lines at the end of seek; driver file unchanged; both licence files copied.
+- Seen by the team lead in the records and in the source: the role loaded the Skill and read the page and the driver before its first scene file; used `bakeBodies`, `seededRough` and `wobbleSeed`; a seed in all three rough.js calls; no `dots`; driver file unchanged; both licence files copied. At the end of each seek, the role hid the `<svg>` and read `document.body.offsetHeight`. The body is an HTML element, so the read forces layout. The role did not copy the faulty line on the page.
 - The role's own proof: 150 frames in order, reversed and shuffled, fresh browser each: 0 frames differ (122 distinct pictures). The team lead read the proof file and did not run it again.
 - Measured by the team lead with ffprobe: H.264, 1280x720, yuv420p, 30 fps, 150 frames, 5.0 s.
 - Look (opinion of the team lead, from the still at 4.5 s and the contact sheet): clean crate, believable pile, readable sign. Neither the lead nor the role watched playback.
