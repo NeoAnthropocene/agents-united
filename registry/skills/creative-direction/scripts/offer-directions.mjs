@@ -11,6 +11,7 @@ const MAX_LEDGER = 1024 * 1024;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/3';
+const FILM_LIBRARIES = 'MUST READ for a coded film: for a shot where things fall or collide, where the picture looks drawn by hand, or where one shape becomes another, load the Skill `external-skill-catalog` and read its `references/film-libraries.md` before you write the scene.';
 const WORDS = 'Words: finish the picture first. Before that, make two quick layouts that really differ, one of them not centred, with the real words and plain shapes, and look at both 270 px wide. Set all lines as one block on one axis; the picture decides where the block stands, not the habit of top left. Keep the second line near the headline, with the same generous margin on every side. No line smaller than about 1/20 of the short side, none in a pale tint. Only the approved colours, in small details too. Render, clear every warning about the words, and hand over a 270 px copy with the final.';
 const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
 const USAGE = `Usage (absolute project folder):
@@ -198,7 +199,7 @@ function onPiece(options, cards, change) {
 
 function making(shelf) {
   const motion = shelf === 'movements';
-  return `Making: before you build${motion ? ' the timeline' : ''}, run: node "${SCRIPT}" list --shelf ${shelf}. Take the one entry that serves the Picture, run the same script with: show --card <id>, and open its picture. Follow "Made like this", avoid "It goes wrong as", and name the entry${motion ? ' and its Sound line' : ''} in your report. If none fits, say so and go on.`;
+  return `Making: before you build${motion ? ' the timeline' : ''}, run: node "${SCRIPT}" list --shelf ${shelf}. Take the one entry that serves the Picture, run the same script with: show --card <id>, and open its picture. Follow "Made like this", avoid "It goes wrong as", and name the entry${motion ? ' and its Sound line' : ''} in your report. If none fits, say so and go on.${motion ? ` ${FILM_LIBRARIES}` : ''}`;
 }
 
 function describePick(cards, { picture, card, wish, by }) {

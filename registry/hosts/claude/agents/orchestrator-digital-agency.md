@@ -205,7 +205,6 @@ Picture: <for every piece that someone will see: the printed line, unchanged>
 Words: <only for the one who sets the words: the printed line, unchanged>
 Making: <only for the motion or 3D designer: the printed line, unchanged>
 Direction: <only when printed: the printed line, unchanged>
-Film libraries: <for a coded film only: "MUST READ: for a shot where things fall or collide, where the picture looks drawn by hand, or where one shape becomes another, load the Skill external-skill-catalog and read its references/film-libraries.md before you write the scene.">
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
 Tools: before your first reply, load `SendMessage` with `ToolSearch` (`select:SendMessage`); a reply to a shutdown request that is sent without it is refused.

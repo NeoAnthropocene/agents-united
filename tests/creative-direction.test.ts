@@ -129,6 +129,9 @@ describe('the script that checks the offer and records the choice', () => {
     expect(motion).toContain('and its Sound line');
     expect(space).toContain(`Only for a 3D designer:\nMaking: before you build, run: ${command} spaces.`);
     expect(space).not.toContain('Sound');
+    // The line carries the pointer because an agent file may not name the dormant catalog.
+    expect(motion).toMatch(/MUST READ for a coded film: .*fall or collide.*`external-skill-catalog`.*`references\/film-libraries\.md`/);
+    expect(space).not.toContain('external-skill-catalog');
     for (const line of [motion, space]) expect(line).toMatch(/show --card <id>.*open its picture.*Made like this.*It goes wrong as.*report.*If none fits/);
     expect(offer('poster').stdout).toContain(r.stdout.slice(r.stdout.indexOf('For every brief')));
   });
@@ -271,7 +274,7 @@ describe('the picture and the style reach the creatives through the brief', () =
     const t = native();
     const template = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
     expect(template).not.toContain('Layout:');
-    expect(template).toMatch(/\nPicture: <for every piece that someone will see: the printed line, unchanged>\nWords: <only for the one who sets the words: the printed line, unchanged>\nMaking: <only for the motion or 3D designer: the printed line, unchanged>\nDirection: <only when printed: the printed line, unchanged>\nFilm libraries: <for a coded film only: "MUST READ: .*external-skill-catalog.*references\/film-libraries\.md before you write the scene\.">/);
+    expect(template).toMatch(/\nPicture: <for every piece that someone will see: the printed line, unchanged>\nWords: <only for the one who sets the words: the printed line, unchanged>\nMaking: <only for the motion or 3D designer: the printed line, unchanged>\nDirection: <only when printed: the printed line, unchanged>/);
     expect(template).toMatch(/\*\*Let the user choose the picture\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
   });
   it('both leads start from the idea, ask one question, and always brief the picture', () => {
