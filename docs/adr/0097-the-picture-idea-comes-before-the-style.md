@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below, still untested.
+- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below. The fifth comparison gave it a hint, not a clear gain. This text makes the question a part of every visible piece; it counts when the maintainer merges it.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -67,21 +67,39 @@ In 17 recorded offers, no agent opened an example picture. One style appeared in
 
 ### The trials of this form (2026-12-17)
 
-The five old briefs again, against the same `dev` posters, without labels. Codex and Antigravity judged, each twice with the sides changed. The maintainer has not judged these yet.
+The five old briefs again, against the same `dev` posters, without labels. Codex and Antigravity judged, each twice with the sides changed. The maintainer did not judge these.
 
 | New poster preferred | Would send | Less generic | Better made | Typography and layout |
 | --- | --- | --- | --- | --- |
 | Third trial, five briefs | 11 of 20 | 16 of 20 | 12 of 20 | 9 of 20 |
 | Fourth trial, the kept text, five briefs | 16 of 20 | 18 of 20 | 17 of 20 | 8 of 20 |
 
-- In one film job and one 3D job, every maker listed its own shelf, opened one entry and looked at its picture before building. Nobody has watched the film in motion for this record.
+- In one film job and one 3D job, every maker listed its own shelf, opened one entry and looked at its picture before building. The maintainer watched the film: usable, with one fault, no driver in the bus.
 - In the third trial all five headlines stood at the top left, and two of seven records said that the user chose what the lead chose. So `Words` now lets the picture place the block, and `pick` refuses to record without `--by user` or `--by lead`. All five records of the fourth trial were right.
 - Typography and layout stay level with `dev` at best.
 - The evidence is still weak: the same five briefs that the text was improved on, one poster for each, and two AI judges that do not agree with each other (Codex would send 6 of 10, Antigravity 10 of 10).
+
+### The fifth comparison (2026-12-17)
+
+Another AI session ran it: five new briefs that the writer of this text had not seen, `dev` (`d3a3af98`) against `ff0e4904`, one poster each, the lead decides. The maintainer judged first and without labels, Codex after. The rule was set before: "would send" in four of five is a clear gain, three is a hint.
+
+| New poster preferred | Would send | Less generic | Typography and layout |
+| --- | --- | --- | --- |
+| Maintainer | 3 of 5 | 5 of 5 | not asked |
+| Codex, the same in both rounds | 4 of 5 | 4 of 5 | 1 of 5 |
+
+- So it is a hint, not a clear gain. Three of five can be chance.
+- The maintainer named the picture idea as the main reason in all five, for and against.
+- In both posters that lost, the picture does not show what the words are about: no smoke alarm above "Test your smoke alarm every month", and a sleeping dog under "He already knows his name". This is the reading of the AI session that wrote this text, not a reason that the maintainer gave.
+- The five jobs took about 21 minutes against 9 for `dev`.
+- All lines reached the right makers word for word, every record said that the lead chose, and no final poster had a word warning left.
+- Not tested: whether the posters get better when a user chooses the picture. In every comparison of this form the lead decided.
+
+The session that ran the test advises to offer the step on request only.
 
 ## Consequences
 
 - Less to read for the lead: one list of about 6,000 characters.
 - The quality now depends on the lead's three ideas. Two written tests help (a stranger gets it in three seconds; the team can make it), but no program can check them.
 - The `dev` leads already offered picture ideas by themselves in that comparison. So the new step may turn out to be no better than `dev`. Then the gallery should leave the lead's work altogether and stay a page for people.
-- The next comparison is `dev` against this version only, with new briefs, judged by the maintainer first and without labels, and it also asks which poster is less generic.
+- Five more pairs of the same kind would not settle the question. The next useful evidence is real work, where a user chooses the picture.
