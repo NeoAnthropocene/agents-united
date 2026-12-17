@@ -130,6 +130,22 @@ describe('the script that offers styles', () => {
     expect(at('pick', 'poster', '--look', 'like our winter poster', ...meaning).stdout).toContain('"like our winter poster", chosen by the user');
     expect(ledger()[0].pick).toEqual({ look: 'like our winter poster', meaning: meaning[1] });
   });
+  it('adds a look and a movement to the line, and tells only the lead how they are made', () => {
+    const args = ['pick', '--project', project, '--piece', 'tea-film', '--card', 'the-long-line', '--meaning', 'One line of tea runs through the day.'];
+    expect(run(...args, '--material', 'nothing-like-it').status).toBe(2);
+    expect(run(...args, '--movement', 'watercolour').status).toBe(2);
+    const { status, stdout } = run(...args, '--material', 'watercolour', '--movement', 'draws-itself');
+    expect(status).toBe(0);
+    const [line, rest] = stdout.split('For you, not for the brief:');
+    expect(line).toContain('Direction: "The long line", made of "Watercolour", moving as "Draws itself", chosen by the user.');
+    expect(line).not.toContain('It goes wrong as');
+    expect(rest).toContain('Best made with: a picture model');
+    expect(rest).toContain('Sound:');
+    expect(run('offer', '--project', project, '--piece', 'tea-film', '--suits', cards().slice(0, 8).map((c) => c.id).join(',')).stdout).toContain('made of "Watercolour"');
+    expect(run('list', '--shelf', 'looks').stdout.trim().split('\n').length).toBeGreaterThan(20);
+    expect(run('list', '--shelf', 'cupboard').status).toBe(2);
+    expect(run('show', '--card', 'neon-tubes').stdout).toContain(path.join('gallery', 'looks', 'neon-tubes.webp'));
+  });
   it('remembers that the user wanted no style', () => {
     offer('poster', '--seed', '1');
     expect(at('none', 'poster').status).toBe(0);

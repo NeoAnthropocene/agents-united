@@ -15,10 +15,11 @@ const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/1';
 const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
 const USAGE = `Usage (absolute project folder):
-  list
+  list  [--shelf builds | looks | movements]
   show  --card <id>
   offer --project <folder> --piece <name> --suits <id,id,...> [--again "<why none of the three fits>"] [--seed <number>]
   pick  --project <folder> --piece <name> --card <id> | --look "<the style in the user's words>" --meaning "<one sentence: what it means for this subject>"
+        [--material <id of a look>] [--movement <id of a movement, only for a film>]
   none  --project <folder> --piece <name>
 "pick" records a choice that the user made, "none" that the user wanted no style. When nobody was asked, run neither.`;
 
@@ -26,10 +27,10 @@ class Refusal extends Error {}
 const refuse = (message) => { throw new Refusal(message); };
 
 const OPTIONS = {
-  list: [],
+  list: ['shelf'],
   show: ['card'],
   offer: ['project', 'piece', 'suits', 'again', 'seed'],
-  pick: ['project', 'piece', 'card', 'look', 'meaning'],
+  pick: ['project', 'piece', 'card', 'look', 'meaning', 'material', 'movement'],
   none: ['project', 'piece'],
 };
 
@@ -60,6 +61,38 @@ const loadCards = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'direct
 
 function findCard(cards, id) {
   return cards.find((card) => card.id === id) ?? refuse(`No style is called "${id}". "list" names them.`);
+}
+
+const loadShelves = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'shelves.json'), 'utf8'));
+const SHELVES = { builds: loadCards, looks: () => loadShelves().looks, movements: () => loadShelves().movements };
+
+function findOn(shelf, id) {
+  return SHELVES[shelf]().find((card) => card.id === id) ?? refuse(`Nothing in ${shelf} is called "${id}". "list --shelf ${shelf}" names them.`);
+}
+
+const ROUTES = { code: 'code', model: 'a picture model, with the words set separately', '3d': 'a 3D scene, or a picture model for one still', photo: 'a real photo' };
+
+const describeExtra = (shelf, card) => [
+  `${card.name}  (${card.id}, ${shelf})`,
+  `  Idea: ${card.idea}`,
+  `  Made like this: ${card.make}`,
+  `  Suits: ${card.suits}. Less fit for: ${card.not}.`,
+  `  It goes wrong as: ${card.trap}`,
+  card.route ? `  Best made with: ${ROUTES[card.route]}` : `  Sound: ${card.sound}`,
+  `  Picture: ${path.join(REFERENCES, 'gallery', shelf, `${card.id}.webp`)}`,
+].join('\n');
+
+function show({ card: id }) {
+  for (const shelf of ['looks', 'movements']) {
+    const card = SHELVES[shelf]().find((item) => item.id === id);
+    if (card) return describeExtra(shelf, card);
+  }
+  return describeCard(findCard(loadCards(), id));
+}
+
+function list({ shelf = 'builds' }) {
+  if (!Object.hasOwn(SHELVES, shelf)) refuse('--shelf is builds, looks or movements.');
+  return SHELVES[shelf]().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n');
 }
 
 const describeCard = (card) => [
@@ -93,7 +126,9 @@ function isEntry(entry, cards) {
   const known = (id) => cards.some((card) => card.id === id);
   if (!entry.offers.every((item) => Array.isArray(item?.cards) && item.cards.length === HAND && item.cards.every(known))) return false;
   if (entry.pick === undefined) return true;
-  const { card, look, meaning, none } = entry.pick ?? {};
+  const { card, look, meaning, none, material, movement } = entry.pick ?? {};
+  const onShelf = (shelf, id) => id === undefined || SHELVES[shelf]().some((item) => item.id === id);
+  if (!onShelf('looks', material) || !onShelf('movements', movement)) return false;
   if (none !== undefined) return none === true && card === undefined && look === undefined;
   return isText(meaning) && (look === undefined ? known(card) : isText(look) && card === undefined);
 }
@@ -171,7 +206,7 @@ function draw(cards, hand, roll) {
 
 const describePick = (cards, pick) => pick.none
   ? 'The user wanted no style for this piece. Do not ask again and leave the Direction line out.'
-  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}", chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
+  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}"${pick.material ? `, made of "${findOn('looks', pick.material).name}"` : ''}${pick.movement ? `, moving as "${findOn('movements', pick.movement).name}"` : ''}, chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
 
 function offer(options) {
   const cards = loadCards();
@@ -200,11 +235,14 @@ function pick(options) {
   const cards = loadCards();
   if ((options.card === undefined) === (options.look === undefined)) refuse('Give --card or --look, one of the two.');
   const chosen = options.card === undefined ? { look: text(options, 'look') } : { card: findCard(cards, options.card).id };
+  if (options.material !== undefined) chosen.material = findOn('looks', options.material).id;
+  if (options.movement !== undefined) chosen.movement = findOn('movements', options.movement).id;
   chosen.meaning = text(options, 'meaning').replace(/([^.!?])$/, '$1.');
   return onPiece(options, cards, ({ entry, save }) => {
     entry.pick = chosen;
     save();
-    return `Recorded. ${describePick(cards, chosen)}`;
+    const extras = [['looks', chosen.material], ['movements', chosen.movement]].filter(([, id]) => id).map(([shelf, id]) => describeExtra(shelf, findOn(shelf, id)));
+    return [`Recorded. ${describePick(cards, chosen)}`, ...(extras.length > 0 ? ['For you, not for the brief:', ...extras] : [])].join('\n\n');
   });
 }
 
@@ -220,8 +258,8 @@ const COMMANDS = {
   offer,
   pick,
   none,
-  show: (options) => describeCard(findCard(loadCards(), options.card)),
-  list: () => loadCards().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n'),
+  show,
+  list,
 };
 
 try {
