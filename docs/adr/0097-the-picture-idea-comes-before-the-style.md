@@ -63,7 +63,21 @@ In 17 recorded offers, no agent opened an example picture. One style appeared in
 - Every brief gets `Picture`. Only a style or wish the user named adds `Direction`. The picture wins. The lead sends the first proof back once for the most serious fault.
 - Only the maker setting the words gets `Words` and checks the small copy. Through `Making`, the motion and 3D designers choose a movement or 3D look that fits, open its picture before building and report their choice. The motion designer includes the sound.
 
-This form has not been tested yet.
+- The renderer of `coded-art-production` measures the words: size, contrast and distance from the edge. On 14 finished posters of the earlier trials it warned about three, each for a line that a person can see is too small or squeezed in.
+
+### The trials of this form (2026-12-17)
+
+The five old briefs again, against the same `dev` posters, without labels. Codex and Antigravity judged, each twice with the sides changed. The maintainer has not judged these yet.
+
+| New poster preferred | Would send | Less generic | Better made | Typography and layout |
+| --- | --- | --- | --- | --- |
+| Third trial, five briefs | 11 of 20 | 16 of 20 | 12 of 20 | 9 of 20 |
+| Fourth trial, the kept text, five briefs | 16 of 20 | 18 of 20 | 17 of 20 | 8 of 20 |
+
+- In one film job and one 3D job, every maker listed its own shelf, opened one entry and looked at its picture before building. Nobody has watched the film in motion for this record.
+- In the third trial all five headlines stood at the top left, and two of seven records said that the user chose what the lead chose. So `Words` now lets the picture place the block, and `pick` refuses to record without `--by user` or `--by lead`. All five records of the fourth trial were right.
+- Typography and layout stay level with `dev` at best.
+- The evidence is still weak: the same five briefs that the text was improved on, one poster for each, and two AI judges that do not agree with each other (Codex would send 6 of 10, Antigravity 10 of 10).
 
 ## Consequences
 
