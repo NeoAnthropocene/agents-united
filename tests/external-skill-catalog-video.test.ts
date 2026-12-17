@@ -40,7 +40,7 @@ const sources = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, 'sources.json'),
   sources: Record<string, { repo: string; commit: string; licence: string; licenceFile: string | null; licenceClass: string; cadence: string; readOn: string }>;
 };
 const testedPins = JSON.parse(fs.readFileSync(path.join(ROOT, 'registry', 'tested-pins.json'), 'utf8')) as {
-  entries: { id: string; kind: string; name: string; status: string; source: string; pin: Record<string, string>; policy: Record<string, unknown>; nextReview: string; usedBy: { path: string; match: string }[]; licence: { spdx: string } }[];
+  entries: { id: string; kind: string; name: string; status: string; source: string; pin: Record<string, string>; policy: Record<string, unknown>; nextReview: string; checked: { on: string }; usedBy: { path: string; match: string }[]; licence: { spdx: string } }[];
 };
 
 const HYPERFRAMES_IDS = [
@@ -260,20 +260,24 @@ describe('the HyperFrames card', () => {
       }
     }
     expect(card).not.toMatch(/(?:^|[\s`'"(])(?:-g|--global)(?=$|[\s`'").,;:])/);
-    expect(card).toMatch(/\bcandidate\b/i);
-    expect(card).toMatch(/14-day minimum age/i);
+    expect(card).toMatch(/14-day minimum age passed on 2026-12-13/i);
     expect(card).toMatch(/user's yes/i);
+    expect(card).toMatch(/\bcurrent\b/);
+    expect(card).toContain('2026-12-17');
+    expect(card).toMatch(/Windows only/);
+    expect(card).not.toMatch(/\bcandidate\b/i);
   });
 
-  it('records the npm pin as a candidate row used by the card', () => {
+  it('records the npm pin as a current row used by the card', () => {
     // The id `hyperframes` belongs to the git-commit row of the source, and ids are unique.
     const row = testedPins.entries.find(entry => entry.kind === 'npm' && entry.name === 'hyperframes');
     expect(row, 'no hyperframes npm row').toBeDefined();
     expect(row?.id).toBe('hyperframes-npm');
-    expect(row?.status).toBe('candidate');
+    expect(row?.status).toBe('current');
+    expect(row?.checked.on).toBe('2026-12-17');
     expect(row?.pin).toEqual({ version: '0.9.106', publishedAt: '2026-11-29' });
     expect(row?.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-    expect(row?.nextReview).toBe('2026-12-06');
+    expect(row?.nextReview).toBe('2026-12-24');
     expect(row?.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/references/hyperframes.md', match: 'hyperframes@0.9.106' }]);
   });
 });
