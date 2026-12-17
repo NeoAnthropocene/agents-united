@@ -29,3 +29,15 @@ Motion flags a long or complex Native or undecided brief to the lead once and wa
 Both records now accept `hyperframes`. Timing, proof, audio and final export checks still apply. The Native and Remotion helpers cannot verify HyperFrames. They report “not checked”, as does the technique library for its missing mapping.
 
 “About 15 seconds” is a starting value. We did not measure it. No live long film was made with this rule.
+
+### The lead's question, checked live (2026-12-17)
+
+Three film requests went to the lead of the Claude agency (Sonnet, low effort). It answered each once, with its questions before the work. No film was made.
+
+| Request | The lead |
+| --- | --- |
+| Six-second loop, one scene | Native, no question about the renderer |
+| 45 seconds, five scenes, captions, three formats | One question with the three answers and their licences, HyperFrames recommended |
+| The same film, for forty people who pay for Remotion and use React | One question, Remotion recommended |
+
+The second request first ran with a project note that forbade any install. The lead then recommended Native and named that note as the reason, so a rule of the project wins over this one. The table shows the run without the note.
