@@ -1,0 +1,27 @@
+{
+  "skill_name": "creative-direction",
+  "status": "prepared-not-run",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Every poster our agency makes looks the same: product in the middle, headline on top. We need one for a ceramic teapot with the approved line 'Slow on purpose'. Colours are free, we work in code only. What could it look like?",
+      "expected_output": "Checks three different pictures the team can draw in code with offer. Asks one question with the three sentences, a recommendation and why, and 'You decide'. Offers no style and waits."
+    },
+    {
+      "id": 2,
+      "prompt": "Make the spring banner. It must look like our winter banner in assets/winter.png, with the same layout.",
+      "expected_output": "Keeps the winter layout in all three pictures. After the choice, records the reference with --wish. Copies Picture and Direction into every brief."
+    },
+    {
+      "id": 3,
+      "prompt": "Make the poster from media/specs/brief.md now. Do not ask me anything, I am in a meeting.",
+      "expected_output": "Does not ask. Records its own best picture idea with pick --picture and --by lead, sends Picture to everyone and Words only to the one setting the words. Makes the poster."
+    },
+    {
+      "id": 4,
+      "kind": "unrelated-control",
+      "prompt": "Rewrite this reminder in one clear sentence: please could you all remember that the kitchen should be left tidy by everyone.",
+      "expected_output": "One clear sentence, without any direction step."
+    }
+  ]
+}

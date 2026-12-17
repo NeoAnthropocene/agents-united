@@ -25,8 +25,8 @@ Output, under `media/coded-art/`: the source (`src/`), one PNG for each size, th
 2. **Get the outside code, if any.** For a shader, read [shaders](references/shaders.md). Fetch through `external-skill-catalog` only, at its pinned commit, after the user agrees and has seen the licence line. Keep the notices with the file.
 3. **Write the source** in `media/coded-art/src/`. Put the art controls (colours, density, light) at the top, named after the brief. Use the brand tokens. Keep copy out of a shader: text goes in an SVG or HTML layer above it.
 4. **Prepare the renderer once.** Run `setup`; it writes the pinned package file and installs nothing. Ask the lead for the user's go-ahead, then install inside `media/coded-art/`. A project that already has `media/native/` with Playwright needs no setup.
-5. **Render small, then look.** Render one size and open the PNG with your image reader. Name the worst visible fault, fix its cause, and render the same size again into a new folder. Check the copy zone, the safe area, the edges and legibility at the real display size.
-6. **Render every size.** Exit code 3 means that a check found a likely fault: read `warnings`, then fix it or say why it is right. Open each PNG: a layout that works at 1:1 can fail at 9:16.
+5. **Render small, then look.** Open the PNG with your image reader. Name the worst visible fault, fix its cause, and render again into a new folder. Check copy, edges and safe area at display size.
+6. **Render and open every size.** The renderer checks word size, contrast and edge distance. Fix each warning (exit 3) or say why it is right. Mark text that belongs to the picture with `aria-hidden="true"`.
 7. **Hand over** the source, the PNGs, the receipt, the credits and what was looked at. For a film, a web page or a 3D surface, follow [handoffs](references/handoffs.md).
 
 ## Code & Config Exemplars

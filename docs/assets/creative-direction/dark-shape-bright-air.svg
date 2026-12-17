@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><defs><radialGradient id="g" cx=".76" cy=".34" r=".95"><stop offset="0" stop-color="#FFF6DD"/><stop offset=".3" stop-color="#F9CB78"/><stop offset=".75" stop-color="#F2A93B"/><stop offset="1" stop-color="#C9761F"/></radialGradient></defs><rect width="1080" height="1080" fill="url(#g)"/><g transform="translate(-120 -40) scale(2.36)"><path d="M300 200 C300 40 560 40 548 230 C542 330 510 380 466 402" fill="none" stroke="#0E2236" stroke-width="30" stroke-linecap="round"/>
+<path d="M214 380 L96 168 L62 190 L206 452 Z M96 168 L112 104 L-2 166 L62 190 Z" fill="#0E2236" stroke="#0E2236" stroke-width="6" stroke-linejoin="round"/>
+<path d="M232 196 H452 L478 452 Q480 476 456 476 H222 Q198 476 200 452 Z" fill="#0E2236"/><rect x="220" y="182" width="244" height="24" rx="9" fill="#0E2236"/>
+</g>
+<text x="186" y="150" font-family="Arial Black" font-size="132" fill="#0E2236" letter-spacing="-7">Water</text><text x="186" y="272" font-family="Arial Black" font-size="132" fill="#0E2236" letter-spacing="-7">well</text></svg>

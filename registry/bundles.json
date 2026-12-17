@@ -1362,6 +1362,7 @@
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
         "coded-art-production",
+        "creative-direction",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1612,6 +1613,7 @@
         "workflow-agency-motion-production",
         "workflow-agency-image-production",
         "coded-art-production",
+        "creative-direction",
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
