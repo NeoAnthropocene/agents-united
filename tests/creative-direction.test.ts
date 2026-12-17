@@ -119,15 +119,17 @@ describe('the script that checks the offer and records the choice', () => {
     at('pick', 'one', '--choice', '1');
     expect(offer('two').stdout).toContain('The piece "one" has this style');
   });
-  it('turns the choice into the two lines of the brief, and prints nothing that does not belong there', () => {
+  it('turns the choice into the lines of the brief, and prints nothing that does not belong there', () => {
     offer('poster');
     const r = at('pick', 'poster', '--choice', '2');
     expect(r.status, r.stderr).toBe(0);
     const card = cards().find((c) => c.id === styles()[1])!;
     expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 2.', card: card.id });
     const [, lines] = r.stdout.split('\n\n');
-    expect(lines.trim().split('\n').map((l) => l.split(':')[0])).toEqual(['Picture', 'Direction']);
+    expect(lines.trim().split('\n').map((l) => l.split(':')[0])).toEqual(['Picture', 'Layout', 'Direction']);
     expect(lines).toContain('Picture: A lamp burns in window 2. The user chose this idea: keep what it shows');
+    // Seen in the fourth comparison, 2026-12-17: the pictures were richer and the headlines weaker than without the step.
+    expect(lines).toMatch(/\nLayout: [^\n]*one main subject[^\n]*headline[^\n]*two quick layouts[^\n]*270 px[^\n]*only the approved colours, in small details too/i);
     expect(lines).toContain(`Direction: build it as "${card.name}". The picture comes first`);
     expect(lines).toContain('approved words, colours, fonts, picture idea and rights stay');
     for (const part of [card.compose, card.trap, 'not for the brief']) expect(r.stdout).not.toContain(part);
@@ -146,13 +148,21 @@ describe('the script that checks the offer and records the choice', () => {
     expect(plain).toContain('Picture: ');
     expect(plain).not.toContain('Direction:');
   });
-  it('when the user leaves it to the lead, the brief still says what the picture shows', () => {
+  it('never says that the user chose what the lead chose', () => {
+    // Seen in five of five jobs, 2026-12-17: "You decide" became "The user chose this idea".
     offer('poster');
-    const r = at('none', 'poster');
-    expect(r.status).toBe(0);
-    expect(ledger()[0].pick).toEqual({ none: true });
-    expect(r.stdout).toMatch(/your own best idea on the Picture line/);
-    expect(offer('poster').stdout).not.toContain('Direction: build');
+    const r = at('pick', 'poster', '--choice', '1', '--by', 'lead');
+    expect(r.status, r.stderr).toBe(0);
+    expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 1.', card: styles()[0], by: 'lead' });
+    expect(r.stdout).toContain('Picture: A lamp burns in window 1. The lead chose this idea:');
+    expect(r.stdout).not.toContain('The user chose');
+    const again = offer('poster').stdout;
+    expect(again).toContain('This piece has its picture already.');
+    expect(again).not.toMatch(/The user (chose|has answered)/);
+    expect(at('pick', 'asked-nobody', '--picture', 'A lamp on a roof', '--by', 'lead').stdout).toContain('Layout: ');
+    at('pick', 'poster', '--choice', '2');
+    expect(ledger()[0].pick).not.toHaveProperty('by');
+    expect(run('none', '--project', project, '--piece', 'poster').status).toBe(2);
   });
   it('keeps the list short: one line for a style, and nothing of the looks and movements', () => {
     const { stdout } = run('list');
@@ -196,7 +206,7 @@ describe('the script that checks the offer and records the choice', () => {
     ['the same idea twice', ['offer', '--project', '@', '--piece', 'a', '--idea', 'none | one', '--idea', 'none | One', '--idea', 'none | two']],
     ['two styles of one family', ['offer', '--project', '@', '--piece', 'a', '--idea', 'two-inks | one', '--idea', 'carved-block | two', '--idea', 'none | three']],
     ['an unknown style', ['offer', '--project', '@', '--piece', 'a', '--idea', 'no-such | one', '--idea', 'none | two', '--idea', 'none | three']],
-    ['a choice by nobody', ['pick', '--project', '@', '--piece', 'a', '--picture', 'x', '--by', 'lead']],
+    ['a choice by somebody else', ['pick', '--project', '@', '--piece', 'a', '--picture', 'x', '--by', 'client']],
     ['a choice out of an offer that was never made', ['pick', '--project', '@', '--piece', 'a', '--choice', '1']],
     ['a style without a picture', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks']],
     ['an option as a value', ['pick', '--project', '@', '--piece', 'a', '--picture', '--wish']],
@@ -239,10 +249,10 @@ describe('the script that checks the offer and records the choice', () => {
 describe('the picture and the style reach the creatives through the brief', () => {
   const native = (): string => read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
   const canonical = (): string => read('registry/agents/orchestrator-digital-agency.md');
-  it('the Claude lead asks before it spawns a creative, and the template has both lines, the picture first', () => {
+  it('the Claude lead asks before it spawns a creative, and the template has the lines, the picture first', () => {
     const t = native();
     const template = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
-    expect(template).toMatch(/\nPicture: <for every piece that someone will see[^\n]*what people see[^\n]*>\nDirection: <only when[^\n]*Otherwise leave this line out>/);
+    expect(template).toMatch(/\nPicture: <for every piece that someone will see[^\n]*what people see[^\n]*>\nLayout: <[^\n]*words[^\n]*>\nDirection: <only when[^\n]*Otherwise leave this line out>/);
     expect(template).toMatch(/\*\*Let the user choose the picture\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
   });
   it('both leads start from the idea, ask one question, and always brief the picture', () => {
@@ -251,11 +261,14 @@ describe('the picture and the style reach the creatives through the brief', () =
       expect(t).toMatch(/three different picture ideas[^\n]{0,200}what people see/);
       expect(t).toMatch(/The picture goes into every brief of the piece, also when nobody was asked/);
       expect(t).toContain('Offer no looks, 3D looks or movements');
-      expect(t).toMatch(/both printed lines word for word into the brief of every creative on the piece, the 3D designer included, and add nothing else from the Skill/);
+      expect(t).toMatch(/the printed lines word for word into the brief of every creative on the piece, the 3D designer included, and add nothing else from the Skill/);
       // Seen live, 2026-12-15: a lead that was allowed to ask skipped the question "since you asked for low effort".
       expect(t).toMatch(/a low effort, an accepted plan[^\n]{0,60}is no reason to skip it; only the user's word not to ask is/);
       expect(t).toMatch(/approved words, colours, fonts, picture idea and rights always win/);
-      expect(t).toMatch(/send the piece back once before you report; report what is still weak after that/);
+      // Seen in the fourth comparison: every lead sent a detail back (a sign, a hand, a heap), and none the headline or the layout.
+      expect(t).toMatch(/look at the 270 px copy first[^\n]*headline[^\n]*one main subject[^\n]*approved colour[^\n]*a layout fault comes before a detail/);
+      expect(t).toMatch(/send the piece back once, with the most serious fault, before you report; report what is still weak after that/);
+      expect(t).toMatch(/`--by lead`/);
       expect(t).not.toMatch(/offers? two looks|two movements/);
     }
   });
@@ -280,6 +293,13 @@ describe('the picture and the style reach the creatives through the brief', () =
       expect(how.indexOf('**Direction first.**'), n).toBeGreaterThan(how.indexOf('**Inputs first.**'));
       expect(how.indexOf('**Direction first.**'), n).toBeLessThan(how.indexOf('\n1. '));
     }
+  });
+  it('the Skill prefers a simple picture, and a style that takes things away', () => {
+    const t = read('registry/skills/creative-direction/SKILL.md');
+    expect(t).toMatch(/One main subject/);
+    expect(t).toMatch(/hands, faces, crowds and heaps/);
+    expect(t).toMatch(/A style that only adds things to the picture/);
+    expect(t).toMatch(/A number in the words/);
   });
   it('ships with the lead that uses it', () => {
     const { bundles } = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills: string[] }> };

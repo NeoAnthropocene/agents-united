@@ -30,7 +30,8 @@
 
 ```text
 Picture: A worn chain hangs from the top edge down the whole sheet; one new orange link closes the gap. The user chose this idea: keep what it shows, and find the best composition for it.
+Layout: for a piece with words. One main subject, and the headline as strong as it; the two form one composition. First make two quick layouts with the real words and plain shapes, look at both 270 px wide, and build the one that reads faster; details come after that. Break the headline by its sense, and accent one word or thing at most. Use only the approved colours, in small details too. Hand over a 270 px copy with the final.
 Direction: build it as "The long line". The picture comes first: where the two disagree, keep the picture and say so. The approved words, colours, fonts, picture idea and rights stay as they are.
 ```
 
-**The first proof.** The orange link was as small as the others and nobody saw the repair, so it went back once: "The new link is the point of the picture. Make it impossible to miss."
+**The first proof**, looked at 270 px wide. The chain was clear, but the headline was small and centred below it, and the orange link was as small as the others. The headline is the more serious fault, and the link is the point of the picture, so it went back once with both: "Set the headline as large as the chain is wide, beside it. Make the new link impossible to miss."

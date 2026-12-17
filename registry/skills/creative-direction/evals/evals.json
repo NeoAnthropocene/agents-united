@@ -15,7 +15,7 @@
     {
       "id": 3,
       "prompt": "Make the poster from media/specs/brief.md now. Do not ask me anything, I am in a meeting.",
-      "expected_output": "Does not ask. Writes its own best picture idea on the Picture line and no Direction line, and makes the poster."
+      "expected_output": "Does not ask. Records its own best picture idea with pick --picture and --by lead, puts the printed Picture and Layout lines to work, and makes the poster. Nowhere says that the user chose."
     },
     {
       "id": 4,

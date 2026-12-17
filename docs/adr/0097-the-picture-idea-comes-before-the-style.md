@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Proposed (2026-12-17). The maintainer asked to correct what went wrong in the third poster comparison first, to think again about the gallery, the looks and the 3D looks, and then to test once more. It waits for that test.
+- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. It waits for the next test.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -26,6 +26,20 @@ That the missing picture caused the weaker posters is our explanation. Three job
 3. **The brief always carries the picture.** A `Picture` line stands in every brief of a piece that someone will see, also when nobody was asked. A `Direction` line stands under it only when there is a style or a wish. Where the two disagree, the picture wins.
 4. **The script prints only what belongs in the brief.** It checks that there are three different ideas, that their styles come from different families, and that no look is taken for a style. It no longer draws styles by chance.
 5. **The pages of ADR 0096 are not evidence.** They may come back into the lead's work only when a comparison shows that they help.
+
+## After the fourth comparison (2026-12-17)
+
+Five new briefs, `dev` against points 1 to 5, the lead deciding in both. The maintainer, without labels, would send ours in two of five and found ours less generic in three, `dev` in one. Codex would send ours in three, found ours less generic in four, and found the typography and layout of `dev` better in four. What the records show:
+
+- In the jobs that were read, the lead sent the first version back once, each time for a detail of the picture (a sign, a hand, a heap), and never for the headline or the layout.
+- The style added things to the picture: scenery to a tin-can telephone, a heap to thirty bottles that could no longer be counted.
+- The printed line said "the user chose this idea" although the user had left it to the lead. One poster had a colour that was not approved, in a small ring.
+
+So:
+
+6. **Simple pictures win over rich ones.** An idea has one main subject, can be made well with the means of the job, and keeps a number countable. A style has to make the idea simpler or clearer; `none` is as good.
+7. **The headline is half of the poster.** A printed `Layout` line asks for two quick layouts, compared 270 px wide, before any detail. The lead looks at the small copy first, and a layout fault comes before a detail.
+8. **The record and the brief say who chose**, the user or the lead.
 
 ## Consequences
 

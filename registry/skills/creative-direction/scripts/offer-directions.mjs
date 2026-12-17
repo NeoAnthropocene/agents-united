@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks three picture ideas for a piece, each with the style that serves it, and records which one the user chose (ADR 0095, ADR 0097).
+// Checks three picture ideas for a piece, each with the style that serves it, and records which one was chosen, and by whom (ADR 0095, ADR 0097).
 // It never invents an idea and never chooses. The project's memory is media/direction/ledger.json. No network, no dependency, no other file is written.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,15 +11,15 @@ const MAX_LEDGER = 1024 * 1024;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STALE_MS = 60_000;
 const SCHEMA = 'creative-direction-ledger/2';
+const LAYOUT = 'Layout: for a piece with words. One main subject, and the headline as strong as it; the two form one composition. First make two quick layouts with the real words and plain shapes, look at both 270 px wide, and build the one that reads faster; details come after that. Break the headline by its sense, and accent one word or thing at most. Use only the approved colours, in small details too. Hand over a 270 px copy with the final.';
 const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
 const USAGE = `Usage (absolute project folder):
   list
   show  --card <id>
   offer --project <folder> --piece <name> --idea "<style id or none> | <what people see>" (three times, your recommendation first) [--again "<why none of the three fits>"]
   pick  --project <folder> --piece <name> --choice <1, 2 or 3> | --picture "<what people see>"
-        [--card <another style id, or none>] [--wish "<a style, look or reference in the user's own words>"]
-  none  --project <folder> --piece <name>
-"pick" records a choice that the user made; --picture next to --choice replaces that idea's sentence. "none" records that the user left it to you.`;
+        [--card <another style id, or none>] [--wish "<a style, look or reference in the user's own words>"] [--by lead]
+"pick" records the choice; --picture next to --choice replaces that idea's sentence. Add --by lead when the choice is yours: the user left it to you, or nobody could be asked.`;
 
 class Refusal extends Error {}
 const refuse = (message) => { throw new Refusal(message); };
@@ -28,8 +28,7 @@ const OPTIONS = {
   list: [],
   show: ['card'],
   offer: ['project', 'piece', 'idea', 'again'],
-  pick: ['project', 'piece', 'choice', 'picture', 'card', 'wish'],
-  none: ['project', 'piece'],
+  pick: ['project', 'piece', 'choice', 'picture', 'card', 'wish', 'by'],
 };
 /** The only option that may stand more than once; it is read as a list. */
 const REPEATED = 'idea';
@@ -135,8 +134,7 @@ function isEntry(entry, cards) {
   const isIdea = (idea) => isText(idea?.picture) && known(idea.card);
   if (!entry.offers.every((item) => Array.isArray(item?.ideas) && item.ideas.length === OFFERED && item.ideas.every(isIdea))) return false;
   if (entry.pick === undefined) return true;
-  if (entry.pick?.none !== undefined) return entry.pick.none === true && Object.keys(entry.pick).length === 1;
-  return isIdea(entry.pick) && (entry.pick.wish === undefined || isText(entry.pick.wish));
+  return isIdea(entry.pick) && (entry.pick.wish === undefined || isText(entry.pick.wish)) && [undefined, 'lead'].includes(entry.pick.by);
 }
 
 function readLedger(file, cards) {
@@ -190,12 +188,12 @@ function onPiece(options, cards, change) {
 }
 
 /** The lines for the brief, and nothing else: in a live job, notes that were printed beside them ended up in the designer's brief. */
-function describePick(cards, { none: left, picture, card, wish }) {
-  if (left) return 'The user left it to you. Write your own best idea on the Picture line of every brief, one or two sentences on what people see, and leave the Direction line out. Do not ask again.';
+function describePick(cards, { picture, card, wish, by }) {
   const how = [card && `build it as "${findCard(cards, card).name}"`, wish && `in the user's words: "${wish}"`].filter(Boolean).join('; ');
   return [
     'Put this into every brief of the piece, word for word:\n',
-    `Picture: ${picture} The user chose this idea: keep what it shows, and find the best composition for it.`,
+    `Picture: ${picture} The ${by ?? 'user'} chose this idea: keep what it shows, and find the best composition for it.`,
+    LAYOUT,
     ...(how ? [`Direction: ${how}. The picture comes first: where the two disagree, keep the picture and say so. ${KEEP}`] : []),
   ].join('\n');
 }
@@ -234,7 +232,7 @@ function offer(options) {
       }),
       `All styles with pictures: ${GALLERY}`,
     ].join('\n\n');
-    if (entry.pick) return `The user has answered already. ${describePick(cards, entry.pick)}`;
+    if (entry.pick) return `This piece has its picture already. ${describePick(cards, entry.pick)}`;
     if (entry.offers.length > 0 && !reason) return print(entry.offers.at(-1).ideas, 'These three were offered before:');
     if (entry.offers.length > 1) refuse('This piece had two offers. Ask the user to say in their own words what they want to see.');
     entry.offers.push({ ideas, ...(reason && { reason }) });
@@ -245,7 +243,8 @@ function offer(options) {
 
 function pick(options) {
   const cards = loadCards();
-  if (options.choice === undefined && options.picture === undefined) refuse('Give --choice with the number of the idea, or --picture with what the user wants to see.');
+  if (options.choice === undefined && options.picture === undefined) refuse('Give --choice with the number of the idea, or --picture with what people see.');
+  if (options.by !== undefined && options.by !== 'lead') refuse('--by takes only the word lead. Leave it out when the user chose.');
   const given = {
     ...(options.picture !== undefined && { picture: sentence(options.picture, 'picture') }),
     ...(options.card !== undefined && { card: options.card === 'none' ? undefined : findCard(cards, options.card).id }),
@@ -255,24 +254,15 @@ function pick(options) {
     const offered = options.choice === undefined ? {} : /^[123]$/.test(options.choice) && entry.offers.at(-1)?.ideas[options.choice - 1];
     if (!offered) refuse('--choice is 1, 2 or 3, out of the last offer for this piece.');
     const { picture, card, wish } = { ...offered, ...given };
-    entry.pick = { picture, ...(card && { card }), ...(wish && { wish }) };
+    entry.pick = { picture, ...(card && { card }), ...(wish && { wish }), ...(options.by && { by: options.by }) };
     save();
     return `Recorded. ${describePick(cards, entry.pick)}`;
-  });
-}
-
-function none(options) {
-  return onPiece(options, loadCards(), ({ entry, save }) => {
-    entry.pick = { none: true };
-    save();
-    return `Recorded. ${describePick([], entry.pick)}`;
   });
 }
 
 const COMMANDS = {
   offer,
   pick,
-  none,
   show,
   list,
 };
