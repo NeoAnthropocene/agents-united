@@ -14,7 +14,7 @@ Choose how the picture is built first, in the [style gallery](gallery.md). Then 
 - **Be loud, young or musical:** [Printed dots](#printed-dots) · [Neon tubes](#neon-tubes) · [Airbrush and chrome](#airbrush-and-chrome) · [Plotter lines](#plotter-lines) · [Pixel picture](#pixel-picture) · [Black or paper](#black-or-paper) · [Typed characters](#typed-characters) · [Hard flash](#hard-flash)
 - **Speak from a living tradition:** [Ottoman tile](#ottoman-tile) · [Ebru](#ebru) · [Ottoman miniature](#ottoman-miniature) · [Tazhib](#tazhib) · [Qajar painting](#qajar-painting) · [Ghahveh-Khaneh](#ghahveh-khaneh) · [Flower and bird](#flower-and-bird) · [Madhubani](#madhubani) · [Batik](#batik) · [Papel picado](#papel-picado) · [Kintsugi](#kintsugi) · [Mirror mosaic](#mirror-mosaic) · [Khatam](#khatam)
 - **Look like an old master:** [Early Florence](#early-florence) · [Early Venice](#early-venice) · [Padua and Ferrara](#padua-and-ferrara) · [International Gothic](#international-gothic) · [German late Gothic](#german-late-gothic) · [Flemish and French book painting](#flemish-and-french-book-painting) · [Old woodcut](#old-woodcut) · [Old wall painting](#old-wall-painting)
-- **Make people smile:** [Cartoon from 1930](#cartoon-from-1930) · [Cartoon from 1955](#cartoon-from-1955) · [Comic page](#comic-page) · [Knitted wool](#knitted-wool) · [Clay](#clay)
+- **Make people smile:** [Cartoon from 1930](#cartoon-from-1930) · [Cartoon from 1955](#cartoon-from-1955) · [Comic panel](#comic-panel) · [Knitted wool](#knitted-wool) · [Clay](#clay)
 - **Tell of night, drama or a secret:** [Charcoal](#charcoal) · [Night street](#night-street) · [Shadow theatre](#shadow-theatre) · [Double exposure](#double-exposure) · [Black and white photo](#black-and-white-photo)
 - **Tell of a place, food or nature:** [Watercolour](#watercolour) · [Painted tiles](#painted-tiles) · [Thick oil paint](#thick-oil-paint) · [Sun print](#sun-print) · [Travel poster](#travel-poster) · [Woodblock print](#woodblock-print) · [Old wall painting](#old-wall-painting) · [Mosaic](#mosaic) · [Blue china](#blue-china)
 
@@ -41,12 +41,12 @@ Tap a picture to read about it.
 <a href="#travel-poster"><img src="gallery/looks/travel-poster.webp" width="150" alt="Travel poster: a can like a mountain over a small village by the sea"></a>
 <a href="#art-deco"><img src="gallery/looks/art-deco.webp" width="150" alt="Art deco: a large yellow can before golden rays in a stepped frame"></a>
 <a href="#marbled-paper"><img src="gallery/looks/marbled-paper.webp" width="150" alt="Marbled paper: a plain cream can with blue and yellow ink flowing around it"></a>
-<a href="#comic-page"><img src="gallery/looks/comic-page.webp" width="150" alt="Comic page: a yellow can with black lines, printed dots and a splash"></a>
+<a href="#comic-panel"><img src="gallery/looks/comic-page.webp" width="150" alt="Comic panel: a yellow can with black lines, printed dots and a splash"></a>
 <a href="#cartoon-from-1930"><img src="gallery/looks/old-cartoon.webp" width="150" alt="Cartoon from 1930: a smiling can with gloves that dances and waters a plant"></a>
 <a href="#cartoon-from-1955"><img src="gallery/looks/cut-out-cartoon.webp" width="150" alt="Cartoon from 1955: a slim can and a thin cat in loose ink and flat colours"></a>
 <a href="#clay"><img src="gallery/looks/clay-model.webp" width="150" alt="Clay: a yellow clay can with a blue handle and fingerprints on a plain background"></a>
 <a href="#knitted-wool"><img src="gallery/looks/knitted-wool.webp" width="150" alt="Knitted wool: a knitted can on a knitted lawn beside a ball of yarn"></a>
-<a href="#embroidery"><img src="gallery/looks/embroidery.webp" width="150" alt="Embroidery: a can in golden and blue stitches on plain white cloth"></a>
+<a href="#embroidery"><img src="gallery/looks/embroidery.webp" width="150" alt="Embroidery: a can in fine yellow and blue silk stitches on white linen"></a>
 <a href="#stained-glass"><img src="gallery/looks/stained-glass.webp" width="150" alt="Stained glass: a glass can in a window with blue and yellow rays"></a>
 <a href="#painted-tiles"><img src="gallery/looks/painted-tile.webp" width="150" alt="Painted tiles: a yellow and blue can over nine old tiles"></a>
 <a href="#pop-up-book"><img src="gallery/looks/paper-pop-up.webp" width="150" alt="Pop-up book: a yellow paper can stands up from an open white book"></a>
@@ -59,10 +59,10 @@ Tap a picture to read about it.
 <a href="#ottoman-miniature"><img src="gallery/looks/ottoman-miniature.webp" width="150" alt="Ottoman miniature: a giant can with tulip ornament in a garden, with tiny men in turbans beside it"></a>
 <a href="#tazhib"><img src="gallery/looks/tazhib.webp" width="150" alt="Tazhib: a can filled with blue and gold spirals, with fine rays around it"></a>
 <a href="#qajar-painting"><img src="gallery/looks/qajar-portrait.webp" width="150" alt="Qajar painting: a golden can with rows of jewels on a carpet beside a red curtain"></a>
-<a href="#ghahveh-khaneh"><img src="gallery/looks/ghahveh-khaneh.webp" width="150" alt="Ghahveh-Khaneh: a giant golden can with roses above a battle of small warriors and a horned demon"></a>
+<a href="#ghahveh-khaneh"><img src="gallery/looks/ghahveh-khaneh.webp" width="150" alt="Ghahveh-Khaneh: a giant golden can with roses; at its foot a king and a hero feast on a red carpet"></a>
 <a href="#flower-and-bird"><img src="gallery/looks/flower-and-bird.webp" width="150" alt="Flower and bird: a golden can painted with roses, with a small bird on its handle"></a>
 <a href="#madhubani"><img src="gallery/looks/madhubani.webp" width="150" alt="Madhubani: a can in double black lines with fish, parrots and lotus flowers"></a>
-<a href="#batik"><img src="gallery/looks/batik.webp" width="150" alt="Batik: a can with bands of fine patterns among cream tendrils on deep blue cloth"></a>
+<a href="#batik"><img src="gallery/looks/batik.webp" width="150" alt="Batik: a cream can with fine bands before brown leaves on deep blue cloth"></a>
 <a href="#papel-picado"><img src="gallery/looks/papel-picado.webp" width="150" alt="Papel picado: a large can cut out of one yellow paper sheet, with blue sky behind the holes"></a>
 <a href="#kintsugi"><img src="gallery/looks/kintsugi.webp" width="150" alt="Kintsugi: a dark blue can with golden seams on linen"></a>
 <a href="#mirror-mosaic"><img src="gallery/looks/mirror-mosaic.webp" width="150" alt="Mirror mosaic: a large can of gold and blue mirror pieces on a wall of silver ones"></a>
@@ -463,9 +463,9 @@ Ink that swims on water, caught on paper.
 
 ## Comic and cartoon
 
-### Comic page
+### Comic panel
 
-<img src="gallery/looks/comic-page.webp" width="300" alt="Comic page: a yellow can with black lines, printed dots and a splash">
+<img src="gallery/looks/comic-page.webp" width="300" alt="Comic panel: a yellow can with black lines, printed dots and a splash">
 
 Big black lines, printed dots and loud panels.
 
@@ -478,7 +478,7 @@ Big black lines, printed dots and loud panels.
 <summary>For the designer</summary>
 
 - **Made like this:** One thing per panel, and one panel without the subject. Black areas carry the page.
-- **It goes wrong as:** One picture with a speech balloon.
+- **It goes wrong as:** A speech balloon on an ordinary drawing.
 - **Name:** `comic-page`
 
 </details>
@@ -569,7 +569,7 @@ Everything is made of wool, also the things that should not be.
 
 ### Embroidery
 
-<img src="gallery/looks/embroidery.webp" width="300" alt="Embroidery: a can in golden and blue stitches on plain white cloth">
+<img src="gallery/looks/embroidery.webp" width="300" alt="Embroidery: a can in fine yellow and blue silk stitches on white linen">
 
 Thread on cloth: slow work that you can see.
 
@@ -835,7 +835,7 @@ Iran around 1820: frontal, jewelled and very sure of itself.
 
 ### Ghahveh-Khaneh
 
-<img src="gallery/looks/ghahveh-khaneh.webp" width="300" alt="Ghahveh-Khaneh: a giant golden can with roses above a battle of small warriors and a horned demon">
+<img src="gallery/looks/ghahveh-khaneh.webp" width="300" alt="Ghahveh-Khaneh: a giant golden can with roses; at its foot a king and a hero feast on a red carpet">
 
 Coffeehouse painting from Iran, made for storytellers: the whole epic in one picture.
 
@@ -848,7 +848,7 @@ Coffeehouse painting from Iran, made for storytellers: the whole epic in one pic
 <summary>For the designer</summary>
 
 - **Made like this:** Paint from the story, not from nature: the hero is the largest, the good ones look at us, and several moments stand side by side. Strong warm colours on canvas.
-- **It goes wrong as:** A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a rider on a white horse, water and tents already mean Karbala.
+- **It goes wrong as:** A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a battle with banners beside water, a rider on a white horse or tents already mean Karbala.
 - **Name:** `ghahveh-khaneh`
 
 </details>
@@ -895,7 +895,7 @@ Painting from Mithila in India that leaves no gap empty.
 
 ### Batik
 
-<img src="gallery/looks/batik.webp" width="300" alt="Batik: a can with bands of fine patterns among cream tendrils on deep blue cloth">
+<img src="gallery/looks/batik.webp" width="300" alt="Batik: a cream can with fine bands before brown leaves on deep blue cloth">
 
 Drawn with hot wax on cloth, as in Java.
 

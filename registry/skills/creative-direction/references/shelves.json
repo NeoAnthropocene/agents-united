@@ -393,7 +393,7 @@
       "make": "Turn the direction of the stitches with the form. Show enough of the cloth around it.",
       "trap": "Yellow texture inside a sharp outline without any thread ends.",
       "film": "Show the needle only once; after that the stitches come alone.",
-      "shows": "a can in golden and blue stitches on plain white cloth"
+      "shows": "a can in fine yellow and blue silk stitches on white linen"
     },
     {
       "id": "stained-glass",
@@ -605,14 +605,14 @@
     },
     {
       "id": "comic-page",
-      "name": "Comic page",
+      "name": "Comic panel",
       "family": "comic",
       "route": "model",
       "idea": "Big black lines, printed dots and loud panels.",
       "suits": "a small story, action, young readers, instructions with humour",
       "not": "mourning, luxury, one single message",
       "make": "One thing per panel, and one panel without the subject. Black areas carry the page.",
-      "trap": "One picture with a speech balloon.",
+      "trap": "A speech balloon on an ordinary drawing.",
       "film": "Move from panel to panel; inside a panel only one thing moves.",
       "shows": "a yellow can with black lines, printed dots and a splash"
     },
@@ -898,9 +898,9 @@
       "suits": "a story with a hero, theatre, sport, a campaign with heart",
       "not": "calm, minimal brands, single facts",
       "make": "Paint from the story, not from nature: the hero is the largest, the good ones look at us, and several moments stand side by side. Strong warm colours on canvas.",
-      "trap": "A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a rider on a white horse, water and tents already mean Karbala.",
+      "trap": "A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a battle with banners beside water, a rider on a white horse or tents already mean Karbala.",
       "film": "A voice tells, and the camera goes from scene to scene in the same picture.",
-      "shows": "a giant golden can with roses above a battle of small warriors and a horned demon"
+      "shows": "a giant golden can with roses; at its foot a king and a hero feast on a red carpet"
     },
     {
       "id": "flower-and-bird",
@@ -939,7 +939,7 @@
       "make": "Wax keeps the line free of dye: light lines, rows of tiny dots, indigo and brown. Fine work shows no cracks in the wax. Some patterns belong to the court, such as the two large wings; choose others.",
       "trap": "A brown pattern with a crackle filter.",
       "film": "Let the cloth go into the dye and come out darker, twice.",
-      "shows": "a can with bands of fine patterns among cream tendrils on deep blue cloth"
+      "shows": "a cream can with fine bands before brown leaves on deep blue cloth"
     },
     {
       "id": "papel-picado",
