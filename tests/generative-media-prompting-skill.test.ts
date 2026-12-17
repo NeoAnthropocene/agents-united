@@ -66,7 +66,7 @@ const CARDS: Record<string, string> = {
 const COMFY_ONLY_CARDS = new Map([
   ['ideogram-46', 'ComfyUI >=0.48.0'], ['flux3-klein', 'ComfyUI >=0.48.0'],
   ['minimax-music-3', 'ComfyUI >=0.48.2'], ['yue2-3b', 'ComfyUI >=0.48.2'], ['stable-audio-3-medium', 'ComfyUI >=0.48.2'],
-  ['ace-music-v1-flash', 'ComfyUI: the first release that includes #18379 (none yet; piloted on master commit 35415aed1)'],
+  ['ace-music-v1-flash', 'ComfyUI >=0.49.0 (lane requirement, ComfyUI-only, no stable-diffusion.cpp entry)'],
 ]);
 
 function section(text: string, heading: string): string {
@@ -263,6 +263,14 @@ describe('sound card licences and lyrics', () => {
     expect(card).toMatch(/main purpose.*generating music.*for others.*separate written licence.*regardless of revenue.*§4\.3/i);
     expect(card).toMatch(/outside your company.*display \[ACE Music\]\(https:\/\/acemusic\.ai\).*§3/i);
     checkLyrics(card);
+  });
+
+  it('ties ACE to its stack entry and to ACE-Step 1.5 Turbo, and drops the unreleased-ComfyUI wording', () => {
+    const card = read(path.join(REFS, 'models', 'ace-music-v1-flash.md'));
+    expect(card).toMatch(/^Stack entry: `sound\.a\.ace-music-v1-flash\.comfy`/m);
+    expect(card).not.toMatch(/none yet|no stack entry yet|#18379 \(none/i);
+    expect(card).toMatch(/Pilot \(2026-12-12, /);
+    expect(card).toMatch(/ACE-Step 1\.5 Turbo/);
   });
 
   it('limits YuE2 and its cover helper to personal use and checks the recording and lyrics', () => {

@@ -1,6 +1,8 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-15 Plan 054, CODE-9 and CODE-11:** the user chooses one of three picture ideas, each with a style (`creative-direction`, [gallery](../registry/skills/creative-direction/references/gallery.md), [ADR 0095](../docs/adr/0095-the-user-chooses-the-style-from-pictures.md)); three comparisons on posters so far, and no gain shown yet ([ADR 0097](../docs/adr/0097-the-picture-idea-comes-before-the-style.md)).
+**2026-12-17 Plan 053 sound lane, ACE Music V1 Flash added:** [the SND addendum](053-snd-comfyui-sound-lane.md) now has an entry and prompt card for ACE Music V1 Flash (ComfyUI 0.49.0 or newer). It is an extra choice, never the default; its v0.49.0 pilot ran on 2026-12-17 (two songs on a 16 GB card, one with a Spanish chorus), and the maintainer passed the listen on both songs on 2026-12-17.
+
+**2026-12-15 Plan 054, CODE-9 and CODE-11:** the user chooses one of three picture ideas, each with a style (`creative-direction`, [gallery](../registry/skills/creative-direction/references/gallery.md), [ADR 0095](../docs/adr/0095-the-user-chooses-the-style-from-pictures.md)); four comparisons on posters so far, and no gain shown yet; how the gallery reaches the creatives is under review ([ADR 0097](../docs/adr/0097-the-picture-idea-comes-before-the-style.md)).
 
 **2026-12-15 Plan 054 started:** [The creative designer's code path](054-creative-designer-code-path.md): a renderer for SVG, HTML and shaders, two shader libraries in the outside Skill catalog, and a guide for the live run of the designer's shell.
 
