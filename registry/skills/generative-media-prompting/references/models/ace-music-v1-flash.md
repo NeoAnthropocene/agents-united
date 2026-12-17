@@ -1,8 +1,8 @@
 # ACE Music V1 Flash
 
 Modes: [song](../modes/song.md), [instrumental](../modes/instrumental.md)
-Runtime: ComfyUI: the first release that includes #18379 (none yet; piloted on master commit 35415aed1). ComfyUI-only, no stable-diffusion.cpp entry. Both #18379 and #18386 reached master on 2026-12-11. [S5] [S6] Template revision `9c8a4c6118b70478780197f17be9685503c6d5c5`. [S4]
-Stack entry: no stack entry yet
+Runtime: ComfyUI >=0.49.0 (lane requirement, ComfyUI-only, no stable-diffusion.cpp entry). Template revision `9c8a4c6118b70478780197f17be9685503c6d5c5`. [S4]
+Stack entry: `sound.a.ace-music-v1-flash.comfy` holds the template and checkpoint. Of the two ACE models the triage recommends ACE-Step 1.5 Turbo (audio.cpp, MIT, no revenue limit). This model is an extra choice, never the default: it is offered when ComfyUI 0.49.0 or newer is found and the checkpoint fits. With ComfyUI found, English songs default to MiniMax Music 3, and a language MiniMax does not list defaults to Turbo.
 Prompt family: a natural-language caption and separate lyrics, with a YAML plan and an ABC score
 
 Under the ACE Music v1 Flash Community License Agreement, commercial use is allowed (§4.1). [S2]
@@ -33,7 +33,9 @@ The template's pop-rock example builds from a music box to a full band. For a si
 ## Failures and fixes
 
 - **Tempo or singing language drifts.** Supply a YAML plan with the exact BPM or language in `AceMusicFlashGenerateABC`. Keep its plan and ABC score connected to `TextEncodeAceMusicFlash` and leave the encoder's `plan_mode` on `use supplied plan`. Choosing `generate` there discards the incoming plan. [S4]
-- **The song ends early.** Check the outer duration cap and listen through the last section. The encoder's `seconds` output sets the actual length in `EmptyAceMusicFlashLatentAudio`. Raising the cap alone cannot guarantee a longer take. [S4]
+- **The song ends early or is cut in the middle.** **Maximum duration** decides the length. Every run so far ended within 5 seconds of it: the 60 s runs of the first pilot (2026-12-12, master 35415aed1) came to 59.2 to 59.7 s, and the four runs of 2026-12-17 (ComfyUI v0.49.0) to 90.0 s of 90, 145.5 of 150, 149.3 of 150 and 179.4 of 180. The runs suggest the song fills the cap and is not shortened to fit its lyrics. Lyrics that need more time are cut: a 42-line song was cut in its bridge at 150 s, and a 28-line song ended before its bridge at 90 s. The songs took about 5 s (29 lines before the cut), 6.4 s (28 lines in 179.4 s) and 8.6 s (17 lines in 145.5 s) per sung line, at 84 to 108 BPM. Count the lines, allow about 6 s each plus room for an intro and an ending, then set **Maximum duration** to that total, or cut lyrics. No run tested a much larger cap. The encoder's `seconds` output sets the actual length in `EmptyAceMusicFlashLatentAudio`. The timings are a listener's, see the pilot lines. [S4]
+- **The song clips.** On v0.49.0 the decoded peaks of two songs reached +0.50 and +0.22 dBFS (levels -14.6 and -15.1 dBFS RMS), with short runs of samples at full scale. Check the peak and lower the level before mastering.
+- **An outro line is sung more than once.** In one song a one-line outro was sung three times. Keep the outro to one short line, say in **Caption** that the song ends after it, and listen to the end.
 - **The user wants a cover.** This graph takes no reference recording. Choose a workflow that supports [music-cover](../modes/music-cover.md). [S4]
 
 ## Numbers
@@ -57,3 +59,4 @@ The template's pop-rock example builds from a music box to a full band. For a si
 - [S6] https://github.com/Comfy-Org/ComfyUI/commit/35415aed11de69d5aee991790e29648e3dabfacd (pilot build, #18386), read 2026-12-12
 - Left out: hardware estimates for the maker's own application, https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/README.md, read 2026-12-12
 - Pilot (2026-12-12, Team SCOUT, one 16 GB NVIDIA card, ComfyUI master 35415aed1): two 60-second songs with original lyrics, cold and warm, in about 26 and 22 seconds; peak GPU memory about 9.8 GB. An instrumental with empty **Lyrics** still ran 59.2 seconds at a normal level (unlike MiniMax Music 3, whose length follows its lyrics). Listen check: every output passed the maintainer's listen (2026-12-12).
+- Pilot (2026-12-17, Team ENCORE, one 16 GB NVIDIA card, released ComfyUI 0.49.0, template settings, original lyrics, MP3 48 kHz stereo): an English song of 179.4 s took 56.1 s (peak 10,718 MiB) and an English song with a Spanish chorus of 145.5 s took 49.3 s (peak 10,842 MiB). Peaks are whole-card and include other programs, and the models were cached, so there is no cold figure. Levels were -14.6 and -15.1 dBFS RMS, with short clipping. One blind listener on another host (Antigravity) wrote down nearly every line of both songs, the Spanish chorus lines included, and heard no glitches; it was one listener, and the second song's outro line came three times. Take 1 (a 149.3 s song cut in its bridge and a 90.0 s song that ended before its bridge) is in the plan Log. The maintainer's listen is pending.

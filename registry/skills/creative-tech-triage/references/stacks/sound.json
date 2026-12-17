@@ -286,6 +286,130 @@
       }
     },
     {
+      "id": "sound.a.ace-music-v1-flash.comfy",
+      "option": "A",
+      "label": "ACE Music V1 Flash in ComfyUI",
+      "tasks": [
+        "music",
+        "music-vocals"
+      ],
+      "languages": [
+        "en",
+        "zh",
+        "ja",
+        "ko",
+        "es",
+        "pt",
+        "fr",
+        "de",
+        "ru",
+        "it",
+        "th",
+        "vi",
+        "id",
+        "sv",
+        "pl",
+        "ms",
+        "uk",
+        "ro",
+        "tl",
+        "hu",
+        "tr",
+        "da",
+        "cs",
+        "hi",
+        "nl",
+        "sr",
+        "af",
+        "bg",
+        "no",
+        "el"
+      ],
+      "languageNote": "This is the maker's list of 30 singing languages. Piloted here: English, and Spanish in one song (a blind transcription by another host matched the lyrics). The other 28 are the maker's claim.",
+      "runtime": "comfyui",
+      "route": "ace-music-v1-flash-comfy",
+      "alternative": "Use ACE Music V1 Flash in ComfyUI",
+      "installWhen": "never",
+      "fit": "comfy-stage",
+      "maker": "ACE-Music/ACE-Music-V1-Flash",
+      "makerGated": false,
+      "needsSignIn": false,
+      "status": "candidate",
+      "bestAt": "Fast songs with vocals; the maker claims 30 singing languages",
+      "promptGuide": "generative-media-prompting/references/models/ace-music-v1-flash.md",
+      "minComfyui": ">=0.49.0",
+      "minComfyuiReason": "The ACE Music nodes (pull requests 18379 and 18386) first shipped in ComfyUI 0.49.0",
+      "workflow": {
+        "repo": "Comfy-Org/workflow_templates",
+        "revision": "9c8a4c6118b70478780197f17be9685503c6d5c5",
+        "templates": [
+          "templates/audio_ace_music_flash.json"
+        ],
+        "customNodes": [],
+        "sha256": {
+          "templates/audio_ace_music_flash.json": "ea7f3cf3e9ed19f9e3676805262d5edd6a0d5eb57a3ad961933f8536c979480a"
+        },
+        "licence": "MIT",
+        "source": "https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/audio_ace_music_flash.json",
+        "readOn": "2026-12-17",
+        "configuration": "Load the checkpoint. Enter Caption and Lyrics separately and set Maximum duration in seconds. The template uses ab3 sampling with simple scheduling, 15 steps and CFG 1."
+      },
+      "packages": [
+        {
+          "id": "ace_music_v1_flash_int8_convrot",
+          "precision": "int8_convrot",
+          "files": [
+            {
+              "repo": "Comfy-Org/ACE-Music-V1-Flash",
+              "revision": "2af5ac7828712fb1cffb6aece3b57726e5cb9e3d",
+              "path": "checkpoints/ace_music_v1_flash_int8_convrot.safetensors",
+              "bytes": 6916029163,
+              "sha256": "488199ccb20e60b094a89b4f0a1e3a1d490a474e82eafe81ccb7c8baaa7fa71f",
+              "gated": false,
+              "slot": "checkpoint",
+              "precision": "int8_convrot"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "ACE Music v1 Flash Community License Agreement",
+        "spdx": null,
+        "url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE",
+        "commercial": "conditional",
+        "revenueLimitUsd": 500000,
+        "credit": "ACE Music",
+        "condition": "Commercial use is allowed. When the annual gross revenue of you and your affiliates from all sources over the preceding twelve months first exceeds US$500,000, tell the maker in writing within 30 days; uses already running may continue for 90 days from that date, and after that you need a separate written licence. If you host the model for another business or give it a copy, that business's revenue counts too. A product or service shown to others must display \"ACE Music\" linked to https://acemusic.ai; single audio files need no link. A service whose main purpose is generating music for others needs a separate written licence whatever the revenue. Handing on the model or a product that contains it needs a copy of the licence and the maker's NOTICE text (section 3). A hosted service must bind its users to the terms and keep a way to report infringing or abusive outputs (section 5). Outputs may not train other AI models.",
+        "needsAcceptance": true,
+        "forbids": "the uses listed in Exhibit A, a service mainly for generating music for others without a separate written licence, using outputs to train other AI models, showing a product or service to others without the \"ACE Music\" link, and continued commercial use above US$500,000 a year of revenue from all sources (you and your affiliates) more than 90 days after crossing it without a separate written licence",
+        "note": "Unlike the MiniMax limit, the US$500,000 counts revenue from all sources. A service for generating music for others needs a separate licence at any revenue. Outputs may not train other AI models.",
+        "readOn": "2026-12-17"
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "59.5 s and 59.7 s songs in 26.1 s cold and 22.1 s warm (ComfyUI master 35415aed1); on ComfyUI 0.49.0 a 179.4 s song in 56.1 s and a 145.5 s song in 49.3 s, with the models already cached, so no cold figure",
+        "evidence": "pilot"
+      },
+      "pilots": [
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-12",
+          "evidence": "Team SCOUT, Windows 11 and ComfyUI master 35415aed1 on a 16 GB NVIDIA card, English only. Two 60-second songs peaked at 9,774 and 9,422 MiB, cold and warm. Peak memory includes other processes on the card. The maintainer passed the listen on 2026-12-12."
+        },
+        {
+          "machineClass": "nvidia-16gb",
+          "on": "2026-12-17",
+          "evidence": "Team ENCORE, Windows 11 and released ComfyUI 0.49.0 on a 16 GB NVIDIA card, template settings, original lyrics. An English song (cap 180 s) ran 179.4 s long in 56.1 s and peaked at 10,718 MiB. An English song with a Spanish chorus (cap 150 s) ran 145.5 s long in 49.3 s and peaked at 10,842 MiB. Peak memory is whole-card and includes other programs; the models were cached before the first run, so there is no cold figure. Both songs clip briefly (decoded peaks +0.50 and +0.22 dBFS). One blind listener on another host (Antigravity, untagged files, no lyrics) wrote down nearly every line of both songs, the Spanish chorus lines included, and heard no glitches. The maintainer's listen is pending."
+        }
+      ],
+      "evidence": {
+        "status": "Team SCOUT confirmed the size and SHA-256 against the pinned Comfy-Org listing when it downloaded the file for the first pilot (2026-12-12 and 2026-12-13). Team ENCORE read the Hub tree at the pinned revision on 2026-12-17 and the size and SHA-256 agreed; it checked its local copy by file name and size only. The checkpoint is not gated. The maker licence has no SPDX id; the Team ENCORE lead read it first-hand at the pinned revision on 2026-12-17",
+        "source": "https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash/tree/2af5ac7828712fb1cffb6aece3b57726e5cb9e3d",
+        "readOn": "2026-12-17"
+      },
+      "notes": "Of the two ACE models the triage recommends ACE-Step 1.5 Turbo (audio.cpp, MIT, no revenue limit). ACE Music V1 Flash is an extra choice, never the default: it is offered when ComfyUI 0.49.0 or newer is found and the checkpoint fits. With ComfyUI found, English songs default to MiniMax Music 3, and a language MiniMax does not list defaults to Turbo."
+    },
+    {
       "id": "sound.a.yue2-3b.comfy",
       "option": "A",
       "label": "YuE2 3B in ComfyUI (personal use only)",
@@ -1403,6 +1527,7 @@
     "The GGUF packages are single files: audio.cpp embeds the config, tokenizer and voice sidecars in the GGUF (docs/gguf.md), so no sidecar file is pinned.",
     "Windows CUDA: the README says the cudart archive must be extracted next to the binaries; the Windows build guide says the package already carries the CUDA DLLs. The companion archive is pinned so that either reading works; which one is true is unverified.",
     "The Stable Audio 3 licence text (Stability AI Community License, Last Updated July 5, 2024) was read at the pinned Small and Medium revisions on 2026-12-13, after the maintainer accepted the gated terms; the three files are identical.",
-    "The ComfyUI pilots cover a 16 GB NVIDIA card on Windows. The audio.cpp routes remain unverified on every machine class (O9)."
+    "The ComfyUI pilots cover a 16 GB NVIDIA card on Windows. The audio.cpp routes remain unverified on every machine class (O9).",
+    "ACE Music V1 Flash needs ComfyUI 0.49.0 or newer (pull requests 18379 and 18386 are both in that release). It is a recorded alternative, never the default. Its licence counts revenue from all sources, unlike the MiniMax limit, and a service that generates music for others needs a separate licence at any revenue. ACE-Step 1.5 Turbo on audio.cpp is MIT with no revenue limit."
   ]
 }
