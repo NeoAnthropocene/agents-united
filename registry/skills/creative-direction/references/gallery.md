@@ -52,7 +52,7 @@ Tap a picture to read about it.
 <a href="#cross-section"><img src="gallery/cross-section.webp" width="150" alt="Cross-section: a cut through the ground with a can of water in it"></a>
 <a href="#just-before-it-happens"><img src="gallery/just-before.webp" width="150" alt="Just before it happens: a can tipping off a shelf above a flower pot"></a>
 <a href="#only-the-trace"><img src="gallery/only-the-trace.webp" width="150" alt="Only the trace: only the shadow of a can on a tiled wall"></a>
-<a href="#four-beats"><img src="gallery/four-beats.webp" width="150" alt="Four beats: three small scenes and a wide one with only a giant stem"></a>
+<a href="#four-beats"><img src="gallery/four-beats.webp" width="150" alt="Four beats: three small scenes and a wide one where only the stem still fits"></a>
 <a href="#find-it-in-the-crowd"><img src="gallery/find-it.webp" width="150" alt="Find it in the crowd: a crowd of small figures around one yellow can"></a>
 <a href="#hard-grid-wrong-module"><img src="gallery/off-grid-module.webp" width="150" alt="Hard grid, wrong module: a strict grid with one big tilted yellow square"></a>
 <a href="#everything-on-one-angle"><img src="gallery/one-angle.webp" width="150" alt="Everything on one angle: a can sliding down a steep line, with words on the same slope"></a>
@@ -61,7 +61,7 @@ Tap a picture to read about it.
 <a href="#through-the-hole"><img src="gallery/through-the-hole.webp" width="150" alt="Through the hole: a can in a garden, seen through a keyhole"></a>
 <a href="#one-low-light"><img src="gallery/one-low-light.webp" width="150" alt="One low light: a can in the dark, lit from one side"></a>
 <a href="#so-close-it-is-a-place"><img src="gallery/so-close.webp" width="150" alt="So close it is a place: the holes of a can seen so close that they look like a hill with water drops"></a>
-<a href="#dark-shape-bright-air"><img src="gallery/dark-shape-bright-air.webp" width="150" alt="Dark shape, bright air: a huge dark can against bright yellow light"></a>
+<a href="#dark-shape-bright-air"><img src="gallery/dark-shape-bright-air.webp" width="150" alt="Dark shape, bright air: a huge dark can against bright yellow light, with the words beside its handle"></a>
 </p>
 
 ## Big and small
@@ -468,7 +468,7 @@ The subject is not there. We see only its shadow, its print or the hole it left.
 
 ### Four beats
 
-<img src="gallery/four-beats.webp" width="300" alt="Four beats: three small scenes and a wide one with only a giant stem">
+<img src="gallery/four-beats.webp" width="300" alt="Four beats: three small scenes and a wide one where only the stem still fits">
 
 A short strip in four steps: start, wait, surprise, silence.
 
@@ -647,7 +647,7 @@ So near that the surface becomes a landscape.
 
 ### Dark shape, bright air
 
-<img src="gallery/dark-shape-bright-air.webp" width="300" alt="Dark shape, bright air: a huge dark can against bright yellow light">
+<img src="gallery/dark-shape-bright-air.webp" width="300" alt="Dark shape, bright air: a huge dark can against bright yellow light, with the words beside its handle">
 
 The light comes from behind. A dark outline says it all.
 
