@@ -63,7 +63,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 
 ### Phase 2: Input Contract Validation & Strategy Selection
 1. Validate input parameters against technical feasibility and design system guidelines.
-2. Select implementation pattern matching component architecture (e.g. Radix UI primitives, Tailwind styling, Framer Motion transitions).
+2. Select implementation pattern matching component architecture (the project's headless layer, if any; e.g. Tailwind styling, Framer Motion transitions).
 3. Establish verification rules and accessibility / conversion thresholds.
 4. Formulate atomic step-by-step execution sequence.
 5. Create temporary working directory if needed.

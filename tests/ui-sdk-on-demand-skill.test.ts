@@ -3,9 +3,11 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Plan 053, UI-1: the in-house Skill `ui-sdk-on-demand`, its Claude layer for the Artifact route, its twelve evals,
- * its catalog entry and its tested-pins rows. Offline: this suite reads repository files only. The Skill is built now
- * and released in UI-2, not before 2026-12-13 (decision D35), so no Bundle lists it yet.
+ * Plan 053, UI-1 and UI-2: the in-house Skill `ui-sdk-on-demand`, its Claude layer for the Artifact route, its twelve evals,
+ * its catalog entry and its tested-pins rows. Offline: this suite reads repository files only. The Skill was built in UI-1
+ * and released on 2026-12-17 (UI-2, decision D35) after a real-install eval: the six pin rows are `current`,
+ * `frontend-engineering` and `full` list it, the two Consultation Maps point to it, and the known limits of the release
+ * are written down in references/fit-and-conflicts.md.
  */
 
 const ROOT = process.cwd();
@@ -16,6 +18,9 @@ const LAYER_FILE = path.join(ROOT, 'registry', 'hosts', 'claude', 'skills', NAME
 const MARKER = path.join(ROOT, 'tests', 'fixtures', 'laid-out-skills', NAME);
 const PIN = '0.1.0-beta.20';
 const TAG_COMMIT = '308522b1be92bde6d0137a5058ccd264a88e5f57';
+/** The newest UI SDK release on npm on 2026-12-17 (published 2026-12-10): named, not used. */
+const NEWER = '0.1.0-beta.25';
+const RELEASE_DAY = '2026-12-17';
 const REQUIRED_HEADINGS = [
   '## Overview & Purpose',
   '## Execution Triggers',
@@ -29,6 +34,13 @@ const STYLESHEET_LINK = /<link\b[^>]*\brel\s*=\s*["']?stylesheet\b/i;
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = <T>(file: string): T => JSON.parse(read(file)) as T;
+
+// The Cline .yml profile also uses a delimited YAML header followed by Markdown.
+function frontmatter(file: string): string {
+  const header = /^---\n([\s\S]*?)(?<=\n)---[ \t]*(?=\n|$)/.exec(read(file))?.[1]?.trim();
+  if (!header) throw new Error(`Missing or empty frontmatter in ${path.relative(ROOT, file)}`);
+  return header;
+}
 
 function walk(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -73,14 +85,13 @@ describe('the files exist', () => {
   });
 
   it('gives the layer the same name, description and metadata as the shared Skill', () => {
-    const frontmatter = (text: string): string => text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
-    const shared = frontmatter(read(path.join(SKILL_DIR, 'SKILL.md')));
+    const shared = frontmatter(SKILL_FILE);
     expect(shared).toContain(`name: ${NAME}`);
     expect(shared).toMatch(/description: "?Use when /);
     expect(shared).toMatch(/author: agents-united/);
     expect(shared).toMatch(/version: "?1\.0\.0"?/);
     expect(shared).toMatch(/license: MIT/);
-    expect(frontmatter(read(LAYER_FILE))).toBe(shared);
+    expect(frontmatter(LAYER_FILE)).toBe(shared);
   });
 });
 
@@ -103,27 +114,37 @@ describe('the twelve evals', () => {
     expect((extended as EvalFile & { status?: string }).status).toBe('prepared-not-run');
   });
 
-  it('requires eval 5 to install only the exact candidate pin after user acceptance', () => {
+  it('requires eval 5 to install the exact tested pin, name the newer beta and say why it is not used', () => {
     const main = readJson<EvalFile>(path.join(SKILL_DIR, 'evals', 'evals.json'));
     const eval5 = main.evals.find(item => item.id === 5);
     expect(eval5).toBeDefined();
-    expect(eval5!.expected_output).toContain(PIN);
-    expect(eval5!.expected_output).toMatch(/--save-exact/);
-    expect(eval5!.expected_output).toMatch(/-E\b/);
-    expect(eval5!.expected_output).toMatch(/never a floating tag/i);
-    expect(eval5!.expected_output).toMatch(/candidate/i);
-    expect(eval5!.expected_output).toContain('2026-12-13');
-    expect(eval5!.expected_output).toMatch(/accepts that candidate pin in this conversation/i);
-    expect(eval5!.expected_output).toMatch(/offers (?:option )?B or C/i);
+    expect(eval5!.prompt).toMatch(/I choose A[\s\S]*newest version/i);
+    const output = eval5!.expected_output;
+    expect(output).toMatch(/^Before installing, checks with npm view and names the newer beta[\s\S]*tested version[\s\S]*14-day[\s\S]*own test\. Waits for the user to agree to the pin, then installs/i);
+    expect(output).toContain(NEWER);
+    expect(output).toContain(PIN);
+    expect(output).toMatch(/--save-exact \(or -E\)/);
+    expect(output).toMatch(/never a floating tag or range/i);
+    expect(output).toMatch(/reports each command with its exit code/i);
+    expect(output).toMatch(/keeps any newer version already installed/i);
+    expect(eval5!.expected_output, 'the pin is released: no candidate or release-date wording').not.toMatch(/candidate|2026-12-13|accepts that/i);
+  });
+
+  it('keeps the prepared-not-run status of the twelve prompts: nothing in the file says they ran', () => {
+    const extended = readJson<EvalFile & { status?: string; plan?: string }>(path.join(SKILL_DIR, 'evals', 'extended.json'));
+    const main = readJson<EvalFile & { status?: string }>(path.join(SKILL_DIR, 'evals', 'evals.json'));
+    expect(main.status).toBe('prepared-not-run');
+    expect(extended.status).toBe('prepared-not-run');
+    expect(extended.plan ?? '', 'the plan note no longer says the eval is still to come').not.toMatch(/not before 2026-12-13/);
+    expect(extended.plan ?? '').toMatch(/not run as prompts/i);
   });
 });
 
-describe('the release gate of D35', () => {
-  it('lists the Skill in no Bundle until UI-2', () => {
+describe('the release of D35 (UI-2, 2026-12-17)', () => {
+  it('lists the Skill in frontend-engineering and full, and in no other Bundle', () => {
     const bundles = readJson<{ bundles: Record<string, { skills?: string[] }> }>(path.join(ROOT, 'registry', 'bundles.json')).bundles;
-    for (const [bundle, definition] of Object.entries(bundles)) {
-      expect(definition.skills ?? [], `${bundle} lists ${NAME}: release is UI-2, not before 2026-12-13`).not.toContain(NAME);
-    }
+    const listing = Object.entries(bundles).filter(([, definition]) => (definition.skills ?? []).includes(NAME)).map(([bundle]) => bundle).sort();
+    expect(listing).toEqual(['frontend-engineering', 'full']);
   });
 
   it('lists no @ui-sdk/ package under prerequisites.requiredPackages in any Bundle', () => {
@@ -134,13 +155,70 @@ describe('the release gate of D35', () => {
     }
   });
 
-  it('says the pin is a candidate that is not yet released in both SKILL.md and the Claude layer', () => {
+  it('keeps no pre-release wording in SKILL.md, the Claude layer or the references, and keeps the rule for a pin that is a candidate again', () => {
     for (const file of [SKILL_FILE, LAYER_FILE]) {
       const text = read(file);
-      expect(text, file).toMatch(/candidate/);
-      expect(text, file).toMatch(/not yet released/i);
-      expect(text, file).toMatch(/UI-2/);
+      expect(text, file).not.toMatch(/not yet released/i);
+      expect(text, file).not.toMatch(/UI-2/);
+      expect(text, file).not.toContain('2026-12-13');
+      expect(text, file).toMatch(/is a `candidate` again, say so and use it only if the user accepts it/);
     }
+    for (const { file, text } of sharedText()) {
+      expect(text, `${file}: build-only wording`).not.toMatch(/not yet released|build only|until UI-2|UI-2 (real-install )?eval|release no earlier/i);
+      expect(text, `${file}: a candidate row`).not.toMatch(/\bcandidate rows?\b|pins are `candidate`|Each pin is a `candidate`/i);
+    }
+  });
+
+  it('points to the known limits from step 4 and tells the agent what to do when the newest version is asked for', () => {
+    for (const file of [SKILL_FILE, LAYER_FILE]) {
+      const text = read(file);
+      expect(text, file).toContain('](references/fit-and-conflicts.md#known-limits)');
+      expect(text, file).toMatch(/Say the known limits first/);
+      expect(text, file).toMatch(/newest version[^\n]*before any install[^\n]*newer beta[^\n]*npm view[^\n]*tested[^\n]*14-day[^\n]*own test[^\n]*install the pin only after the user agrees/i);
+      expect(text, file).toMatch(/keep any newer version already installed/i);
+    }
+  });
+});
+
+describe('the known limits of the release (references/fit-and-conflicts.md)', () => {
+  const section = (): string => {
+    const text = read(path.join(SKILL_DIR, 'references', 'fit-and-conflicts.md'));
+    const match = /\n## Known limits[^\n]*\n([\s\S]*?)(?=\n## |$)/.exec(text);
+    expect(match, 'a "## Known limits" section').not.toBeNull();
+    return match![1]!;
+  };
+
+  it('is dated, and says what was tested and in what', () => {
+    const text = section();
+    expect(text).toContain(RELEASE_DAY);
+    expect(text).toMatch(/Combobox, Menu and AlertDialog/);
+    expect(text).toMatch(/React 19/);
+    expect(text).toMatch(/Vite/);
+    expect(text).toMatch(/Chromium/);
+  });
+
+  it('says what an empty Combobox list leaves behind, and that the agent tells the user and files nothing unasked', () => {
+    const text = section();
+    expect(text).toMatch(/empty `listbox`/);
+    expect(text).toContain('aria-required-children');
+    expect(text).toMatch(/needs review/i);
+    expect(text).toMatch(/no way to hide it/i);
+    expect(text).toMatch(/do not hack around it/i);
+    expect(text).toMatch(/only after the user[^\n]*seen[^\n]*text[^\n]*said yes/i);
+  });
+
+  it('lists what was not tested', () => {
+    const text = section();
+    for (const item of ['screen reader', 'touch', 'Firefox', 'WebKit', 'Vue', 'Svelte', 'Solid', 'no-build']) {
+      expect(text, item).toContain(item);
+    }
+    expect(text).toMatch(/not tested/i);
+    expect(text).toMatch(/other components/i);
+  });
+
+  it('says UI SDK warns about an AlertDialog inside a form', () => {
+    expect(section()).toMatch(/AlertDialog[^\n]*inside a `<form>`/);
+    expect(section()).toMatch(/outside the form/i);
   });
 });
 
@@ -227,15 +305,20 @@ describe('the Claude layer for the Artifact route', () => {
     }
   });
 
-  it('records the reason for the layer in references/source.md', () => {
+  it('records the reason for the layer and the release in references/source.md', () => {
     const source = read(path.join(SKILL_DIR, 'references', 'source.md'));
     expect(source).toMatch(/Claude layer/i);
     expect(source).toMatch(/ADR 0069/);
     expect(source).toContain('Copyright 2026 Vercel, Inc.');
     expect(source).toContain(TAG_COMMIT);
     expect(source).toMatch(/link, don(’|')t copy/i);
-    expect(source).toContain('2026-12-13');
+    expect(source).toContain(RELEASE_DAY);
     expect(source).toMatch(/UI-2/);
+    expect(source).toContain('ended with "pass with conditions"');
+    expect(source).toContain("maintainer's exception");
+    expect(source).toContain(NEWER);
+    expect(source).toContain('](fit-and-conflicts.md#known-limits)');
+    expect(source).not.toMatch(/not before 2026-12-13|Until then no Bundle|are `candidate` rows/);
   });
 });
 
@@ -248,23 +331,43 @@ describe('the tested-pins rows', () => {
   };
   const SKILL_PREFIX = `registry/skills/${NAME}/`;
 
-  it('holds the ui-sdk row as a candidate at the beta pin, used only inside the Skill', () => {
+  it('holds the ui-sdk row as current at the beta pin, with the evidence of the 2026-12-17 eval, used only inside the Skill', () => {
     const entry = byId('ui-sdk');
     expect(entry.kind).toBe('npm');
     expect(entry.name).toBe('@ui-sdk/core');
     expect(entry.packages).toEqual(['@ui-sdk/react', '@ui-sdk/vue', '@ui-sdk/svelte', '@ui-sdk/solid', '@ui-sdk/web']);
     expect(entry.source).toBe('https://www.npmjs.com/package/@ui-sdk/core');
     expect(entry.pin).toEqual({ version: PIN, publishedAt: '2026-11-29' });
-    expect(entry.status).toBe('candidate');
+    expect(entry.status).toBe('current');
     expect(entry.licence.spdx).toBe('Apache-2.0');
     expect(entry.licence.note ?? '').toMatch(/beta terms/i);
     expect(entry.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-    expect(entry.nextReview).toBe('2026-12-06');
-    expect(entry.notes ?? '').toContain('2026-12-13');
-    expect(entry.checked.on).toBe('2026-11-29');
-    expect(entry.checked.by).toBe('Plan 053 Team CAT lead (Claude Opus 5.5)');
+    expect(entry.nextReview).toBe('2026-12-24');
+    expect(entry.notes ?? '').toContain(RELEASE_DAY);
+    expect(entry.notes ?? '').toContain('ended with "pass with conditions"');
+    expect(entry.notes ?? '').toContain("maintainer's exception");
+    expect(entry.notes ?? '').toContain(NEWER);
+    expect(entry.notes ?? '').toMatch(/vue, svelte, solid and web were not/i);
+    expect(entry.checked.on).toBe(RELEASE_DAY);
+    expect(entry.checked.by).toBe('Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)');
     expect(entry.checked.method).toBe('upstream-evidence');
-    expect(entry.checked.evidence.join('\n')).toMatch(/sha512-LuC5Ks\+/);
+    const evidence = entry.checked.evidence.join('\n');
+    expect(evidence, 'the earlier integrity line is kept').toMatch(/sha512-LuC5Ks\+/);
+    expect(evidence).toContain('Real-install eval');
+    expect(evidence).toMatch(/React 19\.3\.1/);
+    expect(evidence).toMatch(/Vite 8\.4\.1/);
+    expect(evidence).toMatch(/TypeScript 7\.0\.2/);
+    expect(evidence).toMatch(/12 of 12/);
+    expect(evidence).toMatch(/Antigravity and Codex/);
+    expect(evidence).toMatch(/pass with conditions/);
+    expect(evidence).toContain(NEWER);
+    const notRun = entry.checked.evidence.flatMap(line => line.split(/(?<=[.!?])\s+/))
+      .filter(sentence => sentence.includes('NOT run'));
+    expect(notRun).toHaveLength(1);
+    for (const adapter of ['vue', 'svelte', 'solid', 'web']) {
+      expect(notRun[0], adapter).toMatch(new RegExp(`\\b${adapter}\\b`));
+    }
+    expect(evidence).toMatch(/maintainer/i);
     expect(entry.usedBy.length).toBeGreaterThan(0);
     for (const use of entry.usedBy) {
       expect(use.path.startsWith(SKILL_PREFIX) || use.path === `registry/hosts/claude/skills/${NAME}/SKILL.md`, use.path).toBe(true);
@@ -272,7 +375,7 @@ describe('the tested-pins rows', () => {
     expect(entry.usedBy.some(use => use.path === `registry/hosts/claude/skills/${NAME}/SKILL.md`)).toBe(true);
   });
 
-  it('holds one candidate row per test-set package at its latest stable version', () => {
+  it('holds one current row per test-set package at the version the 2026-12-17 eval installed', () => {
     const expected: Record<string, [string, string, string]> = {
       vitest: ['vitest', '5.1.2', '2026-11-25'],
       jsdom: ['jsdom', '31.0.1', '2026-11-13'],
@@ -285,10 +388,16 @@ describe('the tested-pins rows', () => {
       expect(entry.kind, id).toBe('npm');
       expect(entry.name, id).toBe(name);
       expect(entry.pin, id).toEqual({ version, publishedAt });
-      expect(entry.status, id).toBe('candidate');
+      expect(entry.status, id).toBe('current');
       expect(entry.licence.spdx, id).toBe('MIT');
       expect(entry.policy, id).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-      expect(entry.nextReview, id).toBe('2026-12-06');
+      expect(entry.nextReview, id).toBe('2026-12-24');
+      expect(entry.checked.on, id).toBe(RELEASE_DAY);
+      expect(entry.checked.by, id).toMatch(/^Plan 053 Team ENCORE/);
+      expect(entry.checked.method, id).toBe('upstream-evidence');
+      expect(entry.checked.evidence.join('\n'), `${id}: the eval`).toMatch(/Real-install eval 2026-12-17[^\n]*12 of 12/);
+      expect(entry.checked.evidence.join('\n'), `${id}: React only`).toMatch(/Only React was run/);
+      expect(entry.notes ?? '', `${id}: no pre-release wording`).not.toMatch(/candidate|below the 14-day|until UI-2/);
       expect(entry.usedBy.length, id).toBeGreaterThan(0);
       for (const use of entry.usedBy) expect(use.path.startsWith(SKILL_PREFIX), `${id}: ${use.path}`).toBe(true);
     }
@@ -341,16 +450,25 @@ describe('the catalog entry', () => {
   const entry = readJson<{ entries: Record<string, unknown>[] }>(path.join(catalog, 'entries', 'frontend.json'))
     .entries.find(item => item.id === 'vercel-ui/ui-sdk');
 
-  it('is hidden until UI-2 and says so, with preferLocal and overrides set', () => {
+  it('stays hidden because it is opened only through the in-house Skill, with preferLocal and overrides set', () => {
     expect(entry, 'vercel-ui/ui-sdk').toBeDefined();
     expect(entry!.source).toBe('vercel-ui');
     expect(entry!.path).toBe('packages/core/skills/ui-sdk');
     expect(entry!.visible).toBe(false);
-    expect(String(entry!.hiddenReason)).toContain('2026-12-13');
+    expect(String(entry!.hiddenReason)).toContain('Opened only through ui-sdk-on-demand');
+    expect(String(entry!.hiddenReason), 'the release date gate is over').not.toMatch(/not before 2026-12-13|released in UI-2/);
     expect(entry!.preferLocal).toBe('node_modules/@ui-sdk/core/skills/ui-sdk/');
     expect(entry!.overrides).toBe('registry/skills/ui-sdk-on-demand/references/overrides.md');
     expect(entry!.neighbours).toEqual([NAME, 'frontend-component-design']);
     expect(entry!.bundles).toEqual(['frontend-engineering']);
+  });
+
+  it('names no date gate in the catalog source notes', () => {
+    const sources = read(path.join(catalog, 'references', 'sources.md'));
+    const row = sources.split('\n').find(line => line.startsWith('| `vercel-ui`'));
+    expect(row, 'the vercel-ui row of references/sources.md').toBeDefined();
+    expect(row).not.toMatch(/hidden until UI-2/);
+    expect(row).toMatch(/opened only through `ui-sdk-on-demand`/);
   });
 
   it('has its source row at the tag commit', () => {
@@ -359,5 +477,144 @@ describe('the catalog entry', () => {
       repo: 'vercel-labs/ui', commit: TAG_COMMIT, readOn: '2026-11-29', licence: 'Apache-2.0',
       licenceFile: 'LICENSE', licenceClass: 'permissive', cadence: 'monthly',
     });
+  });
+});
+
+describe('the wiring of UI-2: two Consultation Map rows, their host files and three library-neutral edits', () => {
+  const AGENTS = path.join(ROOT, 'registry', 'agents');
+  const rowsOf = (file: string): string[] => read(file).split('\n').filter(line => line.startsWith('|') && line.includes(`\`${NAME}\``));
+
+  it('gives the frontend architect one map row: the situation, the offer rule, the Bundle, and what to do where the Skill is not installed', () => {
+    const rows = rowsOf(path.join(AGENTS, 'subagent-frontend-architect.md'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain('Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget');
+    expect(rows[0]).toMatch(/offer per its step 3/i);
+    expect(rows[0]).toContain('`frontend-engineering`');
+    expect(rows[0]).toContain('not installed here; report to orchestrator');
+  });
+
+  it('gives the accessibility lead one map row for the APG check with @ui-sdk/core/testing, with the same not-installed rule', () => {
+    const rows = rowsOf(path.join(AGENTS, 'subagent-accessibility-lead.md'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain('APG');
+    expect(rows[0]).toContain('@ui-sdk/core/testing');
+    expect(rows[0]).toContain('`frontend-engineering`');
+    expect(rows[0]).toContain('not installed here; report to orchestrator');
+  });
+
+  it('adds no frontmatter skills: entry to either role (the Skill stays on demand)', () => {
+    for (const stem of ['subagent-frontend-architect', 'subagent-accessibility-lead']) {
+      expect(frontmatter(path.join(AGENTS, `${stem}.md`)), stem).not.toContain(NAME);
+    }
+  });
+
+  const HOST_FILES = [
+    'registry/hosts/claude/agents/frontend-architect.md',
+    'registry/hosts/claude/agents/agency-frontend-architect.md',
+    'registry/hosts/claude/agents/accessibility-lead.md',
+    'registry/hosts/antigravity/agents/frontend-architect.md',
+    'registry/hosts/cline/agents/frontend-architect.yml',
+  ];
+  it.each(HOST_FILES)('%s holds one three-column skill-table row for the Skill and no frontmatter entry', rel => {
+    const file = path.join(ROOT, rel);
+    const rows = rowsOf(file);
+    expect(rows, rel).toHaveLength(1);
+    expect(rows[0], rel).toMatch(/^\| [^|]+ \| `ui-sdk-on-demand` \| [^|]+ \|$/);
+    expect(frontmatter(file), rel).not.toContain(NAME);
+  });
+
+  it('keeps the host row of the accessibility lead on the APG check and the architects on the interactive component', () => {
+    expect(rowsOf(path.join(ROOT, HOST_FILES[2]!))[0]).toContain('@ui-sdk/core/testing');
+    for (const rel of [HOST_FILES[0]!, HOST_FILES[1]!, HOST_FILES[3]!, HOST_FILES[4]!]) {
+      expect(rowsOf(path.join(ROOT, rel))[0], rel).toContain('Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget');
+    }
+  });
+
+  it('makes frontend-component-design, accessibility-audit and interactive-prototype-builder library-neutral', () => {
+    const skill = (name: string): string => read(path.join(ROOT, 'registry', 'skills', name, 'SKILL.md'));
+    expect(skill('frontend-component-design')).toContain(
+      'Use each part the installed headless layer provides and its way of changing elements (for example `render`). Skip Phases 1.3, 2.2 and 2.4 only for those parts, and run all phases for every other widget. Always keep visible focus styling (2.3), since a headless layer brings none.',
+    );
+    expect(skill('accessibility-audit')).toContain(
+      "If the project's headless layer ships an APG test helper, run it too. It does not replace axe or the manual pass.",
+    );
+    const builder = skill('interactive-prototype-builder');
+    expect(builder).toContain("the project's headless layer, if any");
+    expect(builder).not.toMatch(/Radix/);
+  });
+
+  it('keeps accessibility-audit inside the layout limits after the edit', () => {
+    const text = read(path.join(ROOT, 'registry', 'skills', 'accessibility-audit', 'SKILL.md'));
+    expect(text.split('\n').length).toBeLessThanOrEqual(90);
+    expect(text.length).toBeLessThanOrEqual(6000);
+  });
+});
+
+describe('the counts and the texts that state them', () => {
+  const bundles = readJson<{ bundles: Record<string, { skills?: string[] }> }>(path.join(ROOT, 'registry', 'bundles.json')).bundles;
+  const full = bundles.full!.skills ?? [];
+  const workflows = full.filter(skill => skill.startsWith('workflow-')).length;
+  const domain = full.length - workflows;
+  const registryTotal = fs.readdirSync(path.join(ROOT, 'registry', 'skills'), { withFileTypes: true }).filter(entry => entry.isDirectory()).length;
+
+  it('has the Skill in full and frontend-engineering', () => {
+    expect(full).toContain(NAME);
+    expect(bundles['frontend-engineering']!.skills).toContain(NAME);
+  });
+
+  it('states the full count, read from the registry, in CONTEXT.md and PROJECT.md, and no longer calls the Skill build-only', () => {
+    const context = read(path.join(ROOT, 'CONTEXT.md'));
+    const project = read(path.join(ROOT, 'PROJECT.md'));
+    expect(context).toContain(`${full.length} end-user Skills (${domain} domain + ${workflows} workflow playbooks)`);
+    expect(project).toContain(`${full.length} end-user Skills: ${domain} domain + ${workflows} workflows`);
+    expect(project).toContain(`the registry now holds ${registryTotal} Skills and \`full\` ${full.length}`);
+    expect(project).toContain(`The registry holds 62 canonical agents and ${registryTotal} Skills; \`full\` lists 59 agents and ${full.length} end-user Skills`);
+    for (const [file, text] of [['CONTEXT.md', context], ['PROJECT.md', project]] as const) {
+      expect(text, `${file}: build-only`).not.toMatch(/build-only `ui-sdk-on-demand`/);
+    }
+  });
+});
+
+describe('Plan 053 records the release', () => {
+  const plan = read(path.join(ROOT, 'plans', '053-creative-triage-catalog-pins-and-gap-skills.md'));
+  const index = read(path.join(ROOT, 'plans', 'README.md'));
+
+  it('has a Log entry of 2026-12-17 by Team ENCORE that says it fairly', () => {
+    const lines = plan.split('\n');
+    const start = lines.findIndex(line => /^- \*\*2026-12-17\b/.test(line) && line.includes('ui-sdk-on-demand'));
+    expect(start, 'the Log entry').toBeGreaterThanOrEqual(0);
+    const end = lines.findIndex((line, index) => index > start && line.startsWith('- **'));
+    const entry = lines.slice(start, end < 0 ? undefined : end).join('\n');
+    expect(entry).toContain('Team ENCORE');
+    expect(entry).toMatch(/two rounds/i);
+    expect(entry).toMatch(/pass with conditions/);
+    for (const fixed of ['phone', 'print message', 'focus ring', 'unique', 'status', 'test id']) expect(entry, `round 2 fixed: ${fixed}`).toContain(fixed);
+    expect(entry).toMatch(/below the fold/);
+    expect(entry).toMatch(/empty listbox/);
+    expect(entry).toMatch(/gaps in the builder's log/i);
+    expect(entry).toMatch(/left out the word "candidate"/);
+    expect(entry).toContain("maintainer's exception");
+    expect(entry).toContain('The pin met the age rule (18 days).');
+    expect(entry).toContain('The eval ended with "pass with conditions".');
+    expect(entry).toContain(NEWER);
+  });
+
+  it('no longer lists UI-2 as open, and records the release in the Status, in the UI stream and in the index', () => {
+    const status = plan.split('\n').find(line => line.startsWith('Status:')) ?? '';
+    expect(status).not.toMatch(/Still not built or open: UI-2|UI-2 \(release gate not before 2026-12-13\)/);
+    expect(status).toMatch(/UI-2/);
+    expect(status).toContain(RELEASE_DAY);
+    expect(status).toContain("maintainer's exception");
+    const stream = /### Stream UI[^\n]*\n([\s\S]*?)\n## Release gates/.exec(plan)?.[1] ?? '';
+    expect(stream).toContain('UI-2. Release.');
+    const gate = plan.split('\n').find(line => line.startsWith('| UI SDK date |'));
+    for (const text of [stream, gate, index.split('\n').find(line => line.includes('2026-12-17 Plan 053, UI-2 released'))]) {
+      expect(text).toContain('18 days');
+      expect(text).toContain('ended with "pass with conditions"');
+      expect(text).toContain("maintainer's exception");
+    }
+    expect(gate).toContain('Full eval pass');
+    expect(stream).not.toMatch(/Not before 2026-12-13/);
+    expect(index).toMatch(/^\*\*2026-12-17 Plan 053, UI-2 released:\*\*/m);
   });
 });

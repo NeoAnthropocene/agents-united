@@ -6,6 +6,8 @@
 
 **2026-12-15 Plan 054 started:** [The creative designer's code path](054-creative-designer-code-path.md): a renderer for SVG, HTML and shaders, two shader libraries in the outside Skill catalog, and a guide for the live run of the designer's shell.
 
+**2026-12-17 Plan 053, UI-2 released:** [Creative tech triage, the external Skill catalog, tested pins and the first gap Skills](053-creative-triage-catalog-pins-and-gap-skills.md): `ui-sdk-on-demand` shipped under the maintainer's exception with the limits written down (an empty listbox after a Combobox filter that matches nothing; only React was run). The pin met the age rule (18 days). The real-install eval in a scratch React 19 and Vite app ended with "pass with conditions" from both independent reviewers in both rounds. The pins are `current`, `frontend-engineering` and `full` list the Skill, and two Consultation Maps point to it. The Log has the entry.
+
 **2026-12-12 Plan 053, sound in ComfyUI planned:** [the SND addendum](053-snd-comfyui-sound-lane.md) plans a ComfyUI lane for music and sound (MiniMax Music 3, ACE Music V1 Flash, Stable Audio 3 Medium, YuE2 3B) in six slices, for the main orchestration session to run later. Nothing is built.
 
 **2026-12-06 Plan 053 in progress:** [Creative tech triage, the external Skill catalog, tested pins and the first gap Skills](053-creative-triage-catalog-pins-and-gap-skills.md): pull requests #308 to #330 are merged into `dev` (`0246f272` on 2026-12-05). The plan's Status paragraph and "Start here (next session)" section now record the current state, including what is built, what is held and what remains open. The pilot on a real 8 GB card and the 3D pilots are still owed, and a fit, size or speed figure stays a heuristic until a pilot has measured it.

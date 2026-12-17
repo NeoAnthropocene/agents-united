@@ -160,13 +160,15 @@ describe('native accessibility-lead: the MCP servers and skills of its canonical
     expect([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => match[1]).sort()).toEqual(['chrome-devtools-mcp', 'context7']);
   });
 
-  it('names the same four skills as the canonical agent, the contract and its skill table', async () => {
+  it('lists the four canonical Skills and exactly one on-demand Skill in the host table', async () => {
     const listed = /^skills:\n((?:  - .+\n)+)/m.exec(canonical())![1]!.split('\n').filter(Boolean).map(line => line.replace(/^  - /, '')).sort();
     expect(listed).toHaveLength(4);
     const contract = JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-accessibility-lead.contract.json'), 'utf8')) as { skills: string[] };
     expect([...contract.skills].sort()).toEqual(listed);
     const table = [...text().matchAll(/^\|[^|\n]*\|\s*`([a-z0-9-]+)`\s*\|/gm)].map(match => match[1]).sort();
-    expect(table).toEqual(listed);
+    // Plan 053, D35: no frontmatter entry for the on-demand Skill.
+    expect(table).toEqual([...listed, 'ui-sdk-on-demand'].sort());
+    expect(listed).not.toContain('ui-sdk-on-demand');
   });
 });
 
