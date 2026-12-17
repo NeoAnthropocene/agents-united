@@ -183,7 +183,7 @@ test('saved project loudness controls both measurement passes, mastering and acc
 });
 
 test('a stricter codec-headroom peak honors the saved ceiling without rewriting approved inputs', async t => {
-  for (const renderer of ['native', 'remotion']) {
+  for (const renderer of ['native', 'remotion', 'hyperframes']) {
     const preferences = defaultPreferences(renderer, 'local', false, 0);
     const root = await fixture(t, preferences), process = fakeFFmpeg({ finalPeak: -1.6 });
     const settings = { ...mix(), truePeakDbtp: -1.5 };

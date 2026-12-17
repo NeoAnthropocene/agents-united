@@ -1,6 +1,6 @@
 # Read-only environment diagnostic
 
-Run with Node 24 or later from an installed Skill root:
+Run with Node 24 or later from an installed Skill root. A saved HyperFrames choice returns “not checked” before any probe or release lookup.
 
 ```sh
 node scripts/diagnose.mjs --project /absolute/existing/project

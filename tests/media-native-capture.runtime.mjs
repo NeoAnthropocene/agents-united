@@ -93,8 +93,7 @@ function renderHarness(harness) {
   // Execute render's unchanged body with IO-only fakes. Real captureFrames and all page
   // callback bodies still run; no browser, process, HTTP server or filesystem is started.
   const context = vm.createContext({
-    path, URL, readTimeline: async () => structuredClone(timeline), planRender: native.planRender,
-    readRenderPreferences: async () => null,
+    path, URL, inspectProject: async () => ({ timeline: structuredClone(timeline), plan: native.planRender(timeline), preferences: null }),
     captureFrames: native.captureFrames, encodeArgs: native.encodeArgs, randomUUID: () => 'fixture',
     run: (_executable, args) => calls.push({ args: Array.from(args), shots: harness.events.filter(e => e.type === 'shot').length }),
     createRequire: () => () => ({ chromium: { async launch() { return browser; } } }),

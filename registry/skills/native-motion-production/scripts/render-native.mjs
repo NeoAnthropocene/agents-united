@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { validateTimeline, timelineFingerprint, validateAudioManifest, validatePreferences, readInput } from '../../audiovisual-review/scripts/review.mjs';
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const help = 'Usage: node render-native.mjs scaffold|plan|render --project <absolute-project> [--audio-manifest <project-relative.json>] [--ffmpeg <executable>] [--browser <executable>]\nNode >=24. scaffold never overwrites; render uses project-local Playwright and FFmpeg. Render honors media/project.json when present; absent preferences use the timeline and shared default audio preset without creating a file. No package installation or network generation occurs.';
+const help = 'Usage: node render-native.mjs scaffold|plan|render --project <absolute-project> [--audio-manifest <project-relative.json>] [--ffmpeg <executable>] [--browser <executable>]\nNode >=24. scaffold never overwrites; render uses project-local Playwright and FFmpeg. All commands honor media/project.json when present; absent preferences use the timeline and shared default audio preset without creating a file. No package installation or network generation occurs.';
 
 function requireValidContract(errors) {
   if (!errors.length) return;
@@ -69,19 +69,33 @@ export async function readRenderPreferences(project, timeline) {
   if (!errors.length) errors.push(...validatePreferences(preferences)); // Includes validatePreset.
   if (!errors.length) {
     if (preferences.renderer !== 'native') errors.push({ code: 'preferences.rendererMismatch', path: 'preferences.renderer',
-      message: 'The project selects Remotion. Confirm and record a native choice before using this renderer.' });
-    for (const key of ['fps', 'width', 'height']) {
-      if (preferences.output[key] !== timeline[key]) errors.push({ code: 'preferences.timelineMismatch', path: `preferences.output.${key}`,
-        message: `Project output ${key} differs from the approved timeline; reconcile the recorded choices before rendering.` });
-    }
+      message: preferences.renderer === 'hyperframes' ? 'HyperFrames project not checked by the Native helper.'
+        : 'The project selects Remotion. Confirm and record a native choice before using this renderer.' });
   }
   requireValidContract(errors);
+  if (timeline) checkOutput(preferences, timeline);
   return preferences;
 }
 
+function checkOutput(preferences, timeline) {
+  const errors = [];
+  for (const key of ['fps', 'width', 'height']) {
+    if (preferences.output[key] !== timeline[key]) errors.push({ code: 'preferences.timelineMismatch', path: `preferences.output.${key}`,
+      message: `Project output ${key} differs from the approved timeline; reconcile the recorded choices before rendering.` });
+  }
+  requireValidContract(errors);
+}
+
+export async function inspectProject(project) {
+  const preferences = await readRenderPreferences(project);
+  const timeline = await readTimeline(project);
+  const plan = planRender(timeline);
+  if (preferences) checkOutput(preferences, timeline);
+  return { preferences, timeline, plan };
+}
+
 export async function scaffold(project) {
-  const timeline=await readTimeline(project);
-  planRender(timeline);
+  const { timeline } = await inspectProject(project);
   const target=path.join(project,'media/native');
   await fs.mkdir(target); // An existing source directory is never replaced.
   await fs.copyFile(path.join(skillRoot,'assets/index.html'),path.join(target,'index.html'));
@@ -189,9 +203,7 @@ function run(executable,args,cwd) {
 }
 
 export async function render(project,options={}) {
-  const timeline=await readTimeline(project);
-  const plan=planRender(timeline);
-  const preferences=await readRenderPreferences(project,timeline);
+  const { preferences, timeline, plan } = await inspectProject(project);
   let audio;
   if (options.audioManifest) {
     const manifest=JSON.parse(await fs.readFile(await containedFile(project,options.audioManifest),'utf8'));
@@ -245,7 +257,7 @@ async function main(args) {
   for(let i=0;i<rest.length;i+=2){if(!['--project','--audio-manifest','--ffmpeg','--browser'].includes(rest[i])||!rest[i+1])throw new Error(help);options[rest[i].slice(2)]=rest[i+1];}
   if(!options.project || !path.isAbsolute(options.project))throw new Error('--project must be an absolute project folder');
   if(command==='scaffold') console.log(JSON.stringify({directory:await scaffold(options.project)}));
-  else if(command==='plan') console.log(JSON.stringify(planRender(await readTimeline(options.project)),null,2));
+  else if(command==='plan') console.log(JSON.stringify((await inspectProject(options.project)).plan,null,2));
   else if(command==='render')console.log(JSON.stringify(await render(options.project,{audioManifest:options['audio-manifest'],ffmpeg:options.ffmpeg,browser:options.browser}),null,2));
   else throw new Error(help);
 }

@@ -17,17 +17,19 @@ HyperFrames is HeyGen's open renderer: a video is HTML and GSAP, played by headl
 
 ## The npm pin is current
 
-`hyperframes@0.9.106` was published on 2026-11-29. The 14-day minimum age passed on 2026-12-13, and the tested-pins row is `current` after a test on 2026-12-17, on Windows only. Offer the install only with the user's yes. `remotion-production` and `native-motion-production` stay the routes that need no new package.
+`hyperframes@0.9.106` was published on 2026-11-29. The 14-day minimum age passed on 2026-12-13, and the tested-pins row is `current` after a test on 2026-12-17, on Windows only. Offer the install only with the user's yes. The in-house Skills `remotion-production` and `native-motion-production` need no HyperFrames package.
 
 ## HyperFrames or Remotion
 
+Keep the user's choice. For longer or complex films, explain why and ask once before timing. Recommend by licence. If nobody can be asked, keep Native and report what the other routes would add. Install nothing before the user's yes.
+
 | Pick | When |
 | --- | --- |
-| HyperFrames | The team wants an Apache-2.0 renderer and not Remotion's company licence review. The video is composed motion: titles, captions, data scenes, product films, slideshows. |
-| Remotion (`remotion-production`) | The project already runs Remotion and its licence review is done. |
-| `native-motion-production` (option D) | One short clip where Playwright and FFmpeg are enough and no extra runtime is wanted. |
+| Native (`native-motion-production`, option D) | Simple and short, one or two scenes up to about 15 seconds with few moving parts. Playwright and FFmpeg suffice. No question or extra runtime. Longer films need more handwork and have fewer ready parts. |
+| HyperFrames | Recommend for longer or complex motion when the licence preference is unknown or the team wants Apache-2.0 without Remotion's company licence review. Free for every company. Use for cuts, synced captions or voice, many moving parts, formats or versions, titles, data scenes, product films and slideshows. |
+| Remotion (`remotion-production`) | Recommend if the project uses Remotion, the user holds its licence or the user is clearly eligible and prefers React. Check the licence before setup. Individuals, non-profits and companies with up to three employees can use it free. Larger companies need a paid licence. |
 
-Neither route makes photoreal or live-action shots: those need option A on a capable machine, or option B.
+None of these routes makes photoreal or live-action shots: those need option A on a capable machine, or option B.
 
 To move a Remotion project over, use `hyperframes/remotion-to-hyperframes`. Seven of the ten motion sources of the research render through HyperFrames, so one pinned runtime serves them.
 

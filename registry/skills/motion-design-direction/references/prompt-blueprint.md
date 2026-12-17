@@ -72,7 +72,7 @@ primary action -> secondary reaction, light/material, text, inherited transition
 Land actions on the approved beat grid, match discrete timeline cues within 1 frame, and preserve exact copy and reading holds.
 </structure>
 <build>
-Use the selected Native or Remotion protocol. Derive every pose from frame/time;
+Use the selected Native, HyperFrames or Remotion protocol. Derive every pose from frame/time;
 use seeded randomness only. Implement surface detail, explicit material passes and contact/depth shadows,
 not default vector primitives. Keep type outside camera occlusion and asset bounds.
 </build>

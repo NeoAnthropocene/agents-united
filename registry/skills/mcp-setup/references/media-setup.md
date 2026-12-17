@@ -1,6 +1,6 @@
 # Opt-in media setup and bounded API jobs
 
-Read [provider/auth cards](media-providers.md) first. Sources retrieved 2026-10-24; live auth, tools, billing and outputs are **unverified**. Chris records the explicit provider/model/modality/route, reference and voice permissions, project USD ceiling and per-job approval in complete `media/project.json` preferences. Generated footage is independently optional for either native or Remotion rendering; local audio may accompany external video. Preferences do not authorize a paid call.
+Read [provider/auth cards](media-providers.md) first. Sources retrieved 2026-10-24; live auth, tools, billing and outputs are **unverified**. Chris records the explicit provider/model/modality/route, reference and voice permissions, project USD ceiling and per-job approval in complete `media/project.json` preferences. Generated footage is independently optional for Native, HyperFrames or Remotion; local audio may accompany external video. Preferences do not authorize a paid call.
 
 ## Hosted HTTP MCP
 

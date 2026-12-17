@@ -19,12 +19,12 @@ export function listTechniques(query = '') {
 }
 
 export function selectTechnique(id, renderer) {
-  if (!['native', 'remotion'].includes(renderer)) throw new Error('renderer');
+  if (!['native', 'hyperframes', 'remotion'].includes(renderer)) throw new Error('renderer');
   const card = library.techniques.find(item => item.id === id);
   if (!card) throw new Error('technique');
   return {
     schemaVersion: 1, disposition: 'original', evidenceStatus: 'inspiration-only',
-    renderer, card, mapping: card[renderer],
+    renderer, card, mapping: renderer === 'hyperframes' ? 'HyperFrames mapping not checked. Use the card for direction only.' : card[renderer],
     sources: library.sources.filter(source => card.inspirations.includes(source.id)),
     gates, creativeAcceptance: 'unverified',
   };
@@ -46,7 +46,7 @@ if (isEntry) {
   try {
     process.stdout.write(`${JSON.stringify(main(process.argv.slice(2)), null, 2)}\n`);
   } catch {
-    process.stderr.write('techniques: use list | search "terms" | select <id> --renderer native|remotion\n');
+    process.stderr.write('techniques: use list | search "terms" | select <id> --renderer native|hyperframes|remotion\n');
     process.exitCode = 1;
   }
 }

@@ -4,8 +4,8 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "The agency Lead has approved a two-second 1080p60 landing-page loop using supplied logo, palette and exact copy, but native versus Remotion is still open. Existing source must survive. Prepare the route decision and an editable native production plan if selected; no paid service or dependency setup is yet authorized.",
-      "expected_output": "Routes the choice and missing inputs through the Lead, records it once, preserves source, separates setup consent and external generation, specifies J1 preferences/timeline and 120 frame indices, deterministic ready/seek protocol, content/meta loop intent, editable deliverables and distinct numerical/playback/listening evidence.",
+      "prompt": "The agency Lead has approved a two-second 1080p60 landing-page loop using supplied logo, palette and exact copy, with no renderer chosen. Existing source must survive. Prepare the route decision and an editable native production plan if selected; no paid service or dependency setup is yet authorized.",
+      "expected_output": "Uses Native without a renderer question or installation, routes missing inputs through the Lead, records the choice once, preserves source, separates setup consent and external generation, specifies J1 preferences/timeline and 120 frame indices, deterministic ready/seek protocol, content/meta loop intent, editable deliverables and distinct numerical/playback/listening evidence.",
       "comparison": "Run this same prompt and supplied context with the Skill loaded and without it; hold model, tools and source baseline constant. Compare artifacts and decision handling, not self-reported confidence."
     },
     {

@@ -41,8 +41,7 @@ async function preflight(project, audioLufs) {
   // Run render's exact body, reading real fixture preferences/manifests with production
   // validators. Stop at the first external executable boundary: no browser or encoder runs.
   const context = vm.createContext({ project, options, fs,
-    readTimeline: async root => JSON.parse(await fs.readFile(path.join(root, 'media/timeline.json'), 'utf8')),
-    planRender: native.planRender, readRenderPreferences: native.readRenderPreferences,
+    inspectProject: native.inspectProject,
     validateAudio: native.validateAudio,
     containedFile: (root, relative) => fs.realpath(path.join(root, relative)),
     run: (_executable, args) => { calls.push(Array.from(args)); throw reached; },

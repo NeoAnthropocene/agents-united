@@ -1,6 +1,6 @@
 # Choose a production route through Chris
 
-Read existing `media/project.json` first. Its `audioRoute` is local, api or hybrid; selected providers/models, output preset and spend remain unchanged unless Chris records an explicit approved change. Keep the selected visual renderer independent: Native and Remotion accept the same film Sound handoff. Standalone audio selects renderer null; schema-required video preferences remain unused defaults and require no renderer installation or video output.
+Read existing `media/project.json` first. Its `audioRoute` is local, api or hybrid; selected providers/models, output preset and spend remain unchanged unless Chris records an explicit approved change. Keep the selected visual renderer independent: Native, HyperFrames and Remotion require the same film Sound handoff. Standalone audio selects renderer null; schema-required video preferences remain unused defaults and require no renderer installation or video output.
 
 | Route | Suitable when | Inputs to resolve | Honest limit |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Selected Remotion: setup, Skill loading and Element direction
 
-Read before the first Remotion production assignment or an approved runtime upgrade. Chris owns the route and setup scope; Motion owns implementation. Reuse the user's recorded authorization: choosing Remotion for production includes the ordinary project-local runtime and required Skill setup unless the brief restricts installation. Do not ask the user to repeat that choice. Unknown licence eligibility, a machine-wide change, paid service, asset upload or new network exposure still needs its own missing fact or authorization. A Native brief installs no Remotion dependencies automatically; an explicit research/install request is a separate task and does not change the renderer.
+Read before the first Remotion production assignment or an approved runtime upgrade. Chris owns the route and setup scope; Motion owns implementation. Reuse the user's recorded authorization: choosing Remotion for production includes the ordinary project-local runtime and required Skill setup unless the brief restricts installation. Do not ask the user to repeat that choice. Unknown licence eligibility, a machine-wide change, paid service, asset upload or new network exposure still needs its own missing fact or authorization. A Native or HyperFrames brief installs no Remotion dependencies automatically; an explicit research/install request is a separate task and does not change the renderer.
 
 ## One setup owner, with evidence
 

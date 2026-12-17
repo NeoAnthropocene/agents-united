@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveFfmpeg, verifyFfmpeg } from '../../audiovisual-review/scripts/ffmpeg.mjs';
 import { compareReleaseVersions, fetchLatestVersions } from './check-release.mjs';
-import { REMOTION_VERSION } from './project.mjs';
+import { REMOTION_VERSION, readProjectPreferences } from './project.mjs';
 
 function absolute(value, name) {
   if (typeof value !== 'string' || !path.isAbsolute(value)) throw new Error(`${name} must be an absolute path`);
@@ -25,6 +25,16 @@ function validate(options) {
 /** One read-only report. Dependencies can be substituted for deterministic local tests. */
 export async function diagnose(options, dependencies = {}) {
   const input = validate(options);
+  const root = fs.realpathSync(input.project);
+  if (fs.lstatSync(path.join(root, 'media/project.json'), { throwIfNoEntry: false })) {
+    try { await readProjectPreferences(root); }
+    catch (error) {
+      const finding = error.errors?.[0];
+      if (!finding) throw error;
+      return { schemaVersion: 1, recordedAt: new Date().toISOString(), project: input.project, productionReady: false,
+        checks: { renderer: { status: 'unverified', message: finding.message } } };
+    }
+  }
   const resolve = dependencies.resolveFfmpeg ?? resolveFfmpeg;
   const verify = dependencies.verifyFfmpeg ?? verifyFfmpeg;
   let systemProbe = dependencies.probe;

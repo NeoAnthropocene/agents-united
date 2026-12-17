@@ -42,8 +42,15 @@ function requireValid(errors) {
   throw error;
 }
 
+function checkRenderer(preferences) {
+  if (preferences?.renderer === 'hyperframes') {
+    requireValid([issue('preferences.renderer', 'preferences.renderer', 'HyperFrames project not checked by the Remotion helper.')]);
+  }
+}
+
 /** A scoped evaluation or owner declaration is never automated proof of entitlement. */
 export function preflight(preferences, license, { purpose = 'evaluation' } = {}) {
+  checkRenderer(preferences);
   const fields = ['schemaVersion', 'remotionVersion', 'status', 'purpose', 'reviewedOn', 'reviewedBy',
     'reviewerRole', 'entity', 'basis', 'evidence', 'commercialUse', 'licenseUrl', 'evaluationScope'];
   const object = license && typeof license === 'object' && !Array.isArray(license);
@@ -112,6 +119,12 @@ async function audioProvenance(root, manifest, manifestPath) {
     masterSha256: await fileHash(await localFile(root, manifest.master, 'audio.master')) };
 }
 
+export async function readProjectPreferences(root) {
+  const preferences = await input(root, 'media/project.json', 'preferences');
+  checkRenderer(preferences);
+  return preferences;
+}
+
 /** Dependency-free planning: no installation, browser, renderer, provider or env reads. */
 export async function inspectProject(directory, { purpose = 'evaluation', audioManifest } = {}) {
   const errors = [];
@@ -125,7 +138,7 @@ export async function inspectProject(directory, { purpose = 'evaluation', audioM
     if (error.errors) throw error;
     requireValid([issue('project.directory', 'media', 'Select an existing project media directory.')]);
   }
-  const preferences = await input(root, 'media/project.json', 'preferences');
+  const preferences = await readProjectPreferences(root);
   const license = await input(root, 'media/remotion-license.json', 'license');
   const permission = preflight(preferences, license, { purpose });
   const timeline = await input(root, 'media/timeline.json', 'timeline');

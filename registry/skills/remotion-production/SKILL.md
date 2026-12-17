@@ -41,7 +41,7 @@ Add `--audio-manifest "audio/manifest.json"` when cues/audio exist. [The worked 
 
 ## Edge Cases & Error Recovery
 Stale snapshots, missing audio, changed pins or actual composition metadata mismatches stop export. Obtain a new handoff and refresh explicitly; keep failed outputs and choose a fresh output directory. Preserve source when setup or licensing facts are missing.
-Anti-patterns: wall clocks, random/incremental animation, ungated fonts/images, changing copy to fit without approval, relabeling stale manifests, weakening metadata checks, installing both renderers automatically, or treating evaluation acceptance as production permission.
+Anti-patterns: wall clocks, random/incremental animation, ungated fonts/images, changing copy to fit without approval, relabeling stale manifests, weakening metadata checks, installing a second renderer automatically, or treating evaluation acceptance as production permission.
 Without a shell use the frame formulas and relay execution to production. Export, added async media/fonts and unperformed review levels remain unverified.
 
 ## Verification Checklist
