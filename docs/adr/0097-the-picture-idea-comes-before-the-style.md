@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. It waits for the next test.
+- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. It waits for the maintainer's decision.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -40,6 +40,19 @@ So:
 6. **Simple pictures win over rich ones.** An idea has one main subject, can be made well with the means of the job, and keeps a number countable. A style has to make the idea simpler or clearer; `none` is as good.
 7. **The headline is half of the poster.** A printed `Layout` line asks for two quick layouts, compared 270 px wide, before any detail. The lead looks at the small copy first, and a layout fault comes before a detail.
 8. **The record and the brief say who chose**, the user or the lead.
+
+### The trials of points 6 to 8 (2026-12-17)
+
+The five old briefs again, against the `dev` posters of the fourth comparison, without labels. The judges were Codex, twice with the sides changed, and Antigravity, once. The maintainer did not judge these. The count is how often a judge took the new poster.
+
+| | Would send | Less generic | Better made | Better typography and layout |
+| --- | --- | --- | --- | --- |
+| First trial, this text, five briefs | 9 of 15 | 12 of 15 | 9 of 15 | 5 of 15 |
+| Second trial, with more words on margins and craft, four briefs | 3 of 12 | 8 of 12 | 7 of 12 | 4 of 12 |
+
+- The step makes posters less generic, and it costs typography and layout. More instructions did not repair that. The judges most often named a second line that was too small, or squeezed in.
+- The second text was not kept. Its fifth job, the bakery, was not judged: it was still building a 3D loaf after more than fifteen minutes.
+- These counts are weak evidence. The briefs were the ones that the text was improved on, there was one poster for each, and Codex changed its "would send" in two of five pairs of the first trial when the sides were changed.
 
 ## Consequences
 
