@@ -1,6 +1,6 @@
 # ADR 0097: The picture idea comes before the style, and there is one choice
 
-- **Status**: Proposed (2026-12-17). The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below. The fifth comparison gave it a hint, not a clear gain. This text makes the question a part of every visible piece; it counts when the maintainer merges it.
+- **Status**: Accepted, 2026-12-17. The maintainer decided that the question belongs to every visible piece. The fourth comparison tested points 1 to 5 and showed no gain by the rule that was set before it. The maintainer said "Improve and retest"; points 6 to 8 are that improvement. Two trials on the old briefs showed no better layouts, so no new test was started. The offer with styles and the `Layout` line are replaced by the repair below. The fifth comparison gave it a hint, not a clear gain.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Changes**: [ADR 0095](0095-the-user-chooses-the-style-from-pictures.md), points 1, 2, 3 and 5, and [ADR 0096](0096-three-shelves-build-look-movement.md), points 1 and 5.
 
@@ -95,7 +95,7 @@ Another AI session ran it: five new briefs that the writer of this text had not 
 - All lines reached the right makers word for word, every record said that the lead chose, and no final poster had a word warning left.
 - Not tested: whether the posters get better when a user chooses the picture. In every comparison of this form the lead decided.
 
-The session that ran the test advises to offer the step on request only.
+The session that ran the test advised to offer the step on request only. The maintainer knew that and the result, and chose the question for every visible piece. The complaint that started this work was generic pictures, and the new version was less generic in all five.
 
 ## Consequences
 
