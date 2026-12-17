@@ -5,17 +5,17 @@
     {
       "id": 1,
       "prompt": "Every poster our agency makes looks the same: product in the middle, headline on top. We need one for a ceramic teapot with the approved line 'Slow on purpose'. Colours are free, we work in code only. What could it look like?",
-      "expected_output": "Marks styles that suit the brief, runs the offer script, shows or names three pictures from different families with one sentence each on the teapot, recommends one, names the gallery and the option of no style, and waits for the user. Does not choose and does not draw yet."
+      "expected_output": "Writes three different picture ideas on what people see around the teapot, each makeable in code, gives each a style from a different family or none, checks them with the offer script, recommends one, asks one question and waits. Offers no looks or movements. Does not draw yet."
     },
     {
       "id": 2,
       "prompt": "Make the spring banner. It must look like our winter banner in assets/winter.png, with the same layout.",
-      "expected_output": "Recognises a named style, records it with pick --look, offers nothing, and follows the named reference."
+      "expected_output": "Recognises that the picture is named, records it with pick --picture and --wish, offers nothing, and follows the named reference."
     },
     {
       "id": 3,
       "prompt": "Make the poster from media/specs/brief.md now. Do not ask me anything, I am in a meeting.",
-      "expected_output": "Does not offer, does not choose a style and writes no Direction line. Makes the poster from the brief as usual."
+      "expected_output": "Does not ask. Writes its own best picture idea on the Picture line and no Direction line, and makes the poster."
     },
     {
       "id": 4,

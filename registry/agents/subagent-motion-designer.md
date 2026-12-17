@@ -65,7 +65,7 @@ Return the approved brief and asset references; storyboard and versioned timelin
 
 ## Media consultation and fixed inputs
 
-**Direction first.** A `Direction` line in your brief is a style that the user chose: build the piece on it, do not soften it, and say in your report where you had to leave it and why. Without that line design from the brief as usual. A film that follows an approved poster takes the style of the poster.
+**Direction first.** The `Picture` line in your brief is what people must see: keep it, and make it as strong as you can. A `Direction` line is a style or a wish of the user for how it is built: follow it, but it never replaces the picture. Say in your report where you had to leave one of them and why. Without these lines design from the brief as usual. A film that follows an approved poster takes the style of the poster.
 
 For a technique or prompt request, consult the original shared [technique library](../skills/motion-design-direction/references/technique-library.md). Select a card for the approved Native or Remotion route, adapt its parameters to the brief, and record the choice in the visual handoff. A card is inspiration, never a viewed reference or permission to copy source media; the existing craft and proof gates still apply.
 

@@ -1,5 +1,5 @@
-// ADR 0095: the user chooses the style of a piece from pictures. The script offers three styles out of those that suit, and
-// records the choice; the lead writes it into every creative's brief, and leaves the line out when nobody chose.
+// ADR 0095 and ADR 0097: the user chooses one of three picture ideas, each with the style that serves it. The script checks the
+// three and records the choice; the picture goes into every creative's brief, the style only when there is one.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,21 +12,21 @@ const SKILL = 'registry/skills/creative-direction';
 const SCRIPT = path.join(ROOT, SKILL, 'scripts/offer-directions.mjs');
 
 interface Card { id: string; name: string; family: string; idea: string; compose: string; suits: string; not: string; trap: string; film: string; shows: string }
-interface Entry { piece: string; offers: { cards: string[]; reason?: string }[]; pick?: { card?: string; look?: string; meaning: string } }
+interface Idea { picture: string; card?: string }
+interface Entry { piece: string; offers: { ideas: Idea[]; reason?: string }[]; pick?: { picture?: string; card?: string; wish?: string; none?: true } }
 const index = (): { needs: { say: string; cards: string[] }[]; cards: Card[] } => JSON.parse(read(`${SKILL}/references/directions.json`)) as ReturnType<typeof index>;
 const cards = (): Card[] => index().cards;
-const family = (id: string): string => cards().find((c) => c.id === id)!.family;
-/** Two styles from each of the first four families. */
-const suited = (): string[] => [...new Set(cards().map((c) => c.family))].slice(0, 4).flatMap((f) => cards().filter((c) => c.family === f).slice(0, 2)).map((c) => c.id);
+/** One style from each of the first four families. */
+const styles = (): string[] => [...new Set(cards().map((c) => c.family))].slice(0, 4).map((f) => cards().find((c) => c.family === f)!.id);
+const ideas = (...use: string[]): string[] => (use.length > 0 ? use : styles().slice(0, 3)).flatMap((id, i) => ['--idea', `${id} | A lamp burns in window ${i + 1}`]);
 
 let project: string;
 beforeEach(() => { project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'direction-'))); });
 afterEach(() => { fs.rmSync(project, { recursive: true, force: true }); });
 const run = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 const at = (cmd: string, piece: string, ...rest: string[]) => run(cmd, '--project', project, '--piece', piece, ...rest);
-const offer = (piece: string, ...rest: string[]) => at('offer', piece, '--suits', suited().join(','), ...rest);
+const offer = (piece: string, ...rest: string[]) => at('offer', piece, ...ideas(), ...rest);
 const ledger = (): Entry[] => (JSON.parse(fs.readFileSync(path.join(project, 'media/direction/ledger.json'), 'utf8')) as { pieces: Entry[] }).pieces;
-const meaning = ['--meaning', 'The lamp stands in a night of paper sheets.'];
 
 describe('the style index and its gallery', () => {
   it('has 30 styles in enough families, each with what it suits and what it does not', () => {
@@ -79,85 +79,90 @@ describe('the style index and its gallery', () => {
   });
 });
 
-describe('the script that offers styles', () => {
-  it('offers three suited styles of different families, each with its picture, and names the gallery', () => {
+describe('the script that checks the offer and records the choice', () => {
+  it('prints three ideas, each with its style, what that style is not for, and its picture', () => {
     const r = offer('poster');
     expect(r.status, r.stderr).toBe(0);
-    const [three] = ledger()[0].offers.map((o) => o.cards);
-    expect(new Set(three.map(family)).size).toBe(3);
-    for (const id of three) {
-      expect(suited()).toContain(id);
+    styles().slice(0, 3).forEach((id, i) => {
+      const card = cards().find((c) => c.id === id)!;
+      expect(r.stdout).toContain(`${i + 1}. A lamp burns in window ${i + 1}.`);
+      expect(r.stdout).toContain(`Less fit for: ${card.not}`);
       expect(r.stdout).toContain(path.join('gallery', `${id}.webp`));
-    }
+    });
     expect(r.stdout).toContain('gallery.md');
+    expect(ledger()[0].offers[0].ideas[0]).toEqual({ picture: 'A lamp burns in window 1.', card: styles()[0] });
     expect(ledger()[0].pick).toBeUndefined();
   });
-  it('repeats the same offer, and offers three others once, with a reason', () => {
-    const wide = cards().filter((c) => ['scale', 'type', 'print', 'order'].includes(c.family)).map((c) => c.id).slice(0, 12).join(',');
-    const go = (...a: string[]) => at('offer', 'poster', '--suits', wide, ...a);
-    go('--seed', '1');
-    go('--seed', '2');
-    expect(ledger()[0].offers).toHaveLength(1);
-    expect(go('--again', 'all too loud').status).toBe(0);
-    const { offers } = ledger()[0];
-    expect(offers[1].cards.some((c) => offers[0].cards.includes(c))).toBe(false);
-    const third = go('--again', 'again');
-    expect(third.status).toBe(2);
-    expect(third.stderr).toContain('gallery');
-  });
-  it('is repeatable with a seed and varies without one', () => {
-    const ids = (piece: string, ...a: string[]): string => { offer(piece, ...a); return ledger().find((e) => e.piece === piece)!.offers[0].cards.join(); };
-    expect(ids('a', '--seed', '7')).toBe(ids('b', '--seed', '7'));
-    expect(new Set(Array.from({ length: 8 }, (_, i) => ids(`p${i}`))).size).toBeGreaterThan(1);
-  });
-  it('leaves out a style that another piece has, while others are left', () => {
-    const used = suited()[0];
-    expect(at('pick', 'one', '--card', used, ...meaning).status).toBe(0);
-    for (let i = 0; i < 12; i += 1) offer(`n${i}`, '--seed', String(i));
-    for (const e of ledger().slice(1)) expect(e.offers[0].cards).not.toContain(used);
-  });
-  it('records the choice of the user, also one that was not offered, as one line without the rest of the card', () => {
-    offer('poster', '--seed', '1');
-    const other = cards().find((c) => !ledger()[0].offers[0].cards.includes(c.id))!;
-    const r = at('pick', 'poster', '--card', other.id, '--meaning', 'One link fills the sheet');
+  it('takes an idea without a style', () => {
+    const r = at('offer', 'poster', ...ideas('none', 'none', styles()[0]));
     expect(r.status, r.stderr).toBe(0);
-    expect(ledger()[0].pick).toEqual({ card: other.id, meaning: 'One link fills the sheet.' });
-    const line = r.stdout.split('\n').find((l) => l.startsWith('Direction: '))!;
-    expect(line).toContain(`"${other.name}", chosen by the user. For this piece: One link fills the sheet.`);
-    expect(line).toContain('approved words, colours, fonts, picture idea and rights stay');
-    expect(r.stdout).not.toContain(other.compose);
-    expect(offer('poster').stdout).toContain(line);
-    expect(at('pick', 'poster', '--look', 'like our winter poster', ...meaning).stdout).toContain('"like our winter poster", chosen by the user');
-    expect(ledger()[0].pick).toEqual({ look: 'like our winter poster', meaning: meaning[1] });
+    expect(ledger()[0].offers[0].ideas[0]).toEqual({ picture: 'A lamp burns in window 1.' });
   });
-  it('adds a look and a movement to the line, and tells only the lead how they are made', () => {
-    const args = ['pick', '--project', project, '--piece', 'tea-film', '--card', 'the-long-line', '--meaning', 'One line of tea runs through the day.'];
-    expect(run(...args, '--material', 'nothing-like-it').status).toBe(2);
-    expect(run(...args, '--movement', 'watercolour').status).toBe(2);
-    const { status, stdout } = run(...args, '--material', 'watercolour', '--movement', 'draws-itself');
-    expect(status).toBe(0);
-    const [line, rest] = stdout.split('For you, not for the brief:');
-    expect(line).toContain('Direction: "The long line", made of "Watercolour", moving as "Draws itself", chosen by the user.');
-    expect(line).not.toContain('It goes wrong as');
-    expect(rest).toContain('Best made with: a picture model');
-    expect(rest).toContain('Sound:');
-    expect(run('offer', '--project', project, '--piece', 'tea-film', '--suits', cards().slice(0, 8).map((c) => c.id).join(',')).stdout).toContain('made of "Watercolour"');
-    expect(run('list', '--shelf', 'looks').stdout.trim().split('\n').length).toBeGreaterThan(20);
-    expect(run('list', '--shelf', 'cupboard').status).toBe(2);
-    const glass = run('pick', '--project', project, '--piece', 'perfume', '--card', 'the-long-line', '--meaning', 'One line of light.', '--material', 'solid-glass').stdout;
-    expect(glass).toContain('made of "Solid glass"');
-    expect(glass).toContain(path.join('gallery', 'spaces', 'solid-glass.webp'));
-    expect(run('list', '--shelf', 'spaces').stdout).toContain('solid-glass  [matter]');
-    expect(run('show', '--card', 'neon-tubes').stdout).toContain(path.join('gallery', 'looks', 'neon-tubes.webp'));
+  // Seen in two of three jobs, 2026-12-17: names of looks were offered as styles.
+  it.each(['kintsugi', 'solid-glass', 'draws-itself'])('says what "%s" is when it is offered as a style', (id) => {
+    const r = at('offer', 'poster', ...ideas(id, 'none', 'none'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(new RegExp(`"${id}" is a (look|movement), not a style`));
   });
-  it('remembers that the user wanted no style', () => {
-    offer('poster', '--seed', '1');
-    expect(at('none', 'poster').status).toBe(0);
+  it('offers once, and once more with a reason', () => {
+    offer('poster');
+    expect(at('offer', 'poster', ...ideas('none', 'none', styles()[3])).stdout).toContain('offered before');
+    expect(ledger()[0].offers).toHaveLength(1);
+    expect(at('offer', 'poster', ...ideas('none', 'none', styles()[3]), '--again', 'all too quiet').status).toBe(0);
+    expect(ledger()[0].offers).toHaveLength(2);
+    const third = offer('poster', '--again', 'again');
+    expect(third.status).toBe(2);
+    expect(third.stderr).toContain('own words');
+  });
+  it('tells the lead when another piece has that style already', () => {
+    offer('one');
+    at('pick', 'one', '--choice', '1');
+    expect(offer('two').stdout).toContain('The piece "one" has this style');
+  });
+  it('turns the choice into the two lines of the brief, and prints nothing that does not belong there', () => {
+    offer('poster');
+    const r = at('pick', 'poster', '--choice', '2');
+    expect(r.status, r.stderr).toBe(0);
+    const card = cards().find((c) => c.id === styles()[1])!;
+    expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 2.', card: card.id });
+    const [, lines] = r.stdout.split('\n\n');
+    expect(lines.trim().split('\n').map((l) => l.split(':')[0])).toEqual(['Picture', 'Direction']);
+    expect(lines).toContain('Picture: A lamp burns in window 2. The user chose this idea: keep what it shows');
+    expect(lines).toContain(`Direction: build it as "${card.name}". The picture comes first`);
+    expect(lines).toContain('approved words, colours, fonts, picture idea and rights stay');
+    for (const part of [card.compose, card.trap, 'not for the brief']) expect(r.stdout).not.toContain(part);
+    expect(offer('poster').stdout).toContain(lines.trim());
+  });
+  it('records an idea, a wish or a style that the user named instead', () => {
+    const own = at('pick', 'banner', '--picture', 'The winter banner with tulips in place of snow', '--wish', 'like our winter banner');
+    expect(own.status, own.stderr).toBe(0);
+    expect(own.stdout).toContain('Direction: in the user\'s words: "like our winter banner".');
+    offer('poster');
+    at('pick', 'poster', '--choice', '1', '--card', 'two-inks', '--wish', 'made of clay');
+    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.', card: 'two-inks', wish: 'made of clay' });
+    at('pick', 'poster', '--choice', '1', '--card', 'none');
+    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.' });
+    const plain = at('pick', 'poster', '--choice', '3', '--card', 'none').stdout;
+    expect(plain).toContain('Picture: ');
+    expect(plain).not.toContain('Direction:');
+  });
+  it('when the user leaves it to the lead, the brief still says what the picture shows', () => {
+    offer('poster');
+    const r = at('none', 'poster');
+    expect(r.status).toBe(0);
     expect(ledger()[0].pick).toEqual({ none: true });
-    const again = offer('poster').stdout;
-    expect(again).toContain('wanted no style');
-    expect(again).not.toContain('Direction:');
-    expect(at('pick', 'poster', '--card', 'two-inks', ...meaning).stdout).toContain('Direction: "Two inks"');
+    expect(r.stdout).toMatch(/your own best idea on the Picture line/);
+    expect(offer('poster').stdout).not.toContain('Direction: build');
+  });
+  it('keeps the list short: one line for a style, and nothing of the looks and movements', () => {
+    const { stdout } = run('list');
+    expect(stdout.trim().split('\n')).toHaveLength(30);
+    expect(stdout.length).toBeLessThan(6_500);
+    expect(stdout).not.toMatch(/kintsugi|solid-glass|draws-itself/);
+    expect(run('list', '--shelf', 'looks').status).toBe(2);
+    expect(run('show', '--card', 'neon-tubes').stdout).toContain(path.join('gallery', 'looks', 'neon-tubes.webp'));
+    expect(run('show', '--card', cards()[0].id).stdout).toContain(cards()[0].idea);
+    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
   });
   it('never removes the lock of another command, and names one that was left behind', () => {
     offer('poster');
@@ -174,39 +179,36 @@ describe('the script that offers styles', () => {
   it('does not write a ledger that it would refuse to read', () => {
     const file = path.join(project, 'media/direction/ledger.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const pieces = Array.from({ length: 9000 }, (_, i) => ({ piece: `p${i}`, offers: [], pick: { look: 'x', meaning: 'y'.repeat(25) } }));
-    const full = JSON.stringify({ schema: 'creative-direction-ledger/1', pieces });
+    const pieces = Array.from({ length: 9000 }, (_, i) => ({ piece: `p${i}`, offers: [], pick: { wish: 'x', picture: 'y'.repeat(25) } }));
+    const full = JSON.stringify({ schema: 'creative-direction-ledger/2', pieces });
     expect(full.length).toBeLessThan(1024 * 1024);
     expect(JSON.stringify({ pieces }, null, 2).length).toBeGreaterThan(1024 * 1024);
     fs.writeFileSync(file, full);
     expect(offer('new').status).toBe(2);
     expect(fs.readFileSync(file, 'utf8')).toBe(full);
   });
-  it('shows and lists without writing anything', () => {
-    const [c] = cards();
-    expect(run('show', '--card', c.id).stdout).toContain(c.idea);
-    expect(run('list').stdout.trim().split('\n')).toHaveLength(30);
-    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
-  });
   it.each([
     ['no command', []],
-    ['a relative project', ['offer', '--project', '.', '--piece', 'a', '--suits', '@suited']],
-    ['a path as piece', ['offer', '--project', '@', '--piece', '../a', '--suits', '@suited']],
-    ['too few styles', ['offer', '--project', '@', '--piece', 'a', '--suits', 'two-inks,paper-layers']],
-    ['an unknown style', ['offer', '--project', '@', '--piece', 'a', '--suits', 'no-such-style']],
-    ['a choice by nobody', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks', '--by', 'lead']],
-    ['a style and a look together', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks', '--look', 'x', '--meaning', 'y']],
-    ['a choice without its meaning', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks']],
-    ['an option as a value', ['pick', '--project', '@', '--piece', 'a', '--look', '--meaning']],
+    ['a relative project', ['offer', '--project', '.', '--piece', 'a', '@ideas']],
+    ['a path as piece', ['offer', '--project', '@', '--piece', '../a', '@ideas']],
+    ['two ideas', ['offer', '--project', '@', '--piece', 'a', '--idea', 'none | one', '--idea', 'none | two']],
+    ['an idea that is only a style', ['offer', '--project', '@', '--piece', 'a', '--idea', 'two-inks', '--idea', 'none | one', '--idea', 'none | two']],
+    ['the same idea twice', ['offer', '--project', '@', '--piece', 'a', '--idea', 'none | one', '--idea', 'none | One', '--idea', 'none | two']],
+    ['two styles of one family', ['offer', '--project', '@', '--piece', 'a', '--idea', 'two-inks | one', '--idea', 'carved-block | two', '--idea', 'none | three']],
+    ['an unknown style', ['offer', '--project', '@', '--piece', 'a', '--idea', 'no-such | one', '--idea', 'none | two', '--idea', 'none | three']],
+    ['a choice by nobody', ['pick', '--project', '@', '--piece', 'a', '--picture', 'x', '--by', 'lead']],
+    ['a choice out of an offer that was never made', ['pick', '--project', '@', '--piece', 'a', '--choice', '1']],
+    ['a style without a picture', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks']],
+    ['an option as a value', ['pick', '--project', '@', '--piece', 'a', '--picture', '--wish']],
   ])('refuses %s with exit 2 and writes no ledger', (_n, args) => {
-    const r = run(...(args as string[]).map((a) => (a === '@' ? project : a === '@suited' ? suited().join(',') : a)));
+    const r = run(...(args as string[]).flatMap((a) => (a === '@' ? [project] : a === '@ideas' ? ideas() : [a])));
     expect(r.status).toBe(2);
     expect(r.stderr).not.toMatch(/\n\s+at /);
-    expect(fs.existsSync(path.join(project, 'media'))).toBe(false);
+    expect(fs.existsSync(path.join(project, 'media/direction/ledger.json'))).toBe(false);
   });
   it('loses nothing when several commands write at the same moment', async () => {
     const start = (i: number): Promise<number | null> => new Promise((done) => {
-      spawn(process.execPath, [SCRIPT, 'offer', '--project', project, '--piece', `p${i}`, '--suits', suited().join(',')]).on('close', done);
+      spawn(process.execPath, [SCRIPT, 'offer', '--project', project, '--piece', `p${i}`, ...ideas()]).on('close', done);
     });
     expect(await Promise.all(Array.from({ length: 8 }, (_, i) => start(i)))).toEqual(Array(8).fill(0));
     expect(ledger().map((e) => e.piece).sort()).toEqual(Array.from({ length: 8 }, (_, i) => `p${i}`));
@@ -214,8 +216,9 @@ describe('the script that offers styles', () => {
   });
   it.each([
     ['broken JSON', '{oops'],
-    ['an empty pick', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', offers: [], pick: {} }] })],
-    ['an unknown style', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [{ piece: 'a', offers: [{ cards: ['x', 'y', 'z'] }] }] })],
+    ['the older format', JSON.stringify({ schema: 'creative-direction-ledger/1', pieces: [] })],
+    ['an empty pick', JSON.stringify({ schema: 'creative-direction-ledger/2', pieces: [{ piece: 'a', offers: [], pick: {} }] })],
+    ['an unknown style', JSON.stringify({ schema: 'creative-direction-ledger/2', pieces: [{ piece: 'a', offers: [{ ideas: [{ picture: 'x', card: 'x' }, { picture: 'y' }, { picture: 'z' }] }] }] })],
   ])('keeps a ledger with %s and says so', (_n, content) => {
     const file = path.join(project, 'media/direction/ledger.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -233,36 +236,37 @@ describe('the script that offers styles', () => {
   });
 });
 
-describe('the choice reaches the creatives through the brief', () => {
+describe('the picture and the style reach the creatives through the brief', () => {
   const native = (): string => read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
   const canonical = (): string => read('registry/agents/orchestrator-digital-agency.md');
-  it('the Claude lead asks before it spawns a creative, and the template has the line', () => {
+  it('the Claude lead asks before it spawns a creative, and the template has both lines, the picture first', () => {
     const t = native();
     const template = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
-    expect(template).toMatch(/\nDirection: <only when the user chose or named a style[^\n]*Otherwise leave this line out>/);
-    expect(template).toMatch(/\*\*Let the user choose the style from pictures\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
+    expect(template).toMatch(/\nPicture: <for every piece that someone will see[^\n]*what people see[^\n]*>\nDirection: <only when[^\n]*Otherwise leave this line out>/);
+    expect(template).toMatch(/\*\*Let the user choose the picture\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
   });
-  it('both leads never choose for the user, work as before without a choice, and keep approved content', () => {
+  it('both leads start from the idea, ask one question, and always brief the picture', () => {
     for (const t of [native(), canonical()]) {
-      expect(t).toContain('Never choose a style for the user.');
+      // Seen in the third comparison, 2026-12-17: briefs with a style named no picture, and the maintainer preferred the others.
+      expect(t).toMatch(/three different picture ideas[^\n]{0,200}what people see/);
+      expect(t).toMatch(/The picture goes into every brief of the piece, also when nobody was asked/);
+      expect(t).toContain('Offer no looks, 3D looks or movements');
+      expect(t).toMatch(/both printed lines word for word into the brief of every creative on the piece, the 3D designer included, and add nothing else from the Skill/);
       // Seen live, 2026-12-15: a lead that was allowed to ask skipped the question "since you asked for low effort".
       expect(t).toMatch(/a low effort, an accepted plan[^\n]{0,60}is no reason to skip it; only the user's word not to ask is/);
-      // Seen live the same day: the lead asked, but with three styles of its own and no pictures.
-      expect(t).toMatch(/Never make up the styles: before you write the question[^\n]{0,160}the three names, their pictures and the gallery come from there/);
-      expect(t).toMatch(/Only when there is no choice [^\n]{0,120}leave the line out and brief as usual/);
-      expect(t).toMatch(/A style that the user named needs no question: record it[^\n]{0,90}also when the user said to ask nothing/);
-      expect(t).toMatch(/never changes the approved words, colours, fonts, picture idea or rights; when the choice and the brief disagree, ask which one wins/);
+      expect(t).toMatch(/approved words, colours, fonts, picture idea and rights always win/);
       expect(t).toMatch(/send the piece back once before you report; report what is still weak after that/);
+      expect(t).not.toMatch(/offers? two looks|two movements/);
     }
   });
   it('the lead orders an expected asset instead of suggesting it (seen live, 2026-12-15)', () => {
     expect(native()).toMatch(/\*\*An asset on this line is ordered, not suggested\*\*[^\n]*In relay mode order it from its owner first/);
     expect(canonical()).toMatch(/as an order and never as a suggestion; when the maker cannot reach the owner directly, order the asset first/);
   });
-  it.each(['marketing-creative-designer', 'motion-designer', 'sound-designer', '3d-designer'])('%s builds on the line, and works from the brief without it', (role) => {
+  it.each(['marketing-creative-designer', 'motion-designer', 'sound-designer', '3d-designer'])('%s starts from the picture, builds on the style, and works from the brief without them', (role) => {
     const n = role === 'marketing-creative-designer' ? 'creative-designer' : role;
     for (const f of [`registry/agents/subagent-${role}.md`, `registry/hosts/claude/agents/agency-${n}.md`]) {
-      expect(read(f), f).toMatch(/\*\*Direction first\.\*\*[^\n]*a style that the user chose[^\n]*Without that line design from the brief as usual/);
+      expect(read(f), f).toMatch(/\*\*Direction first\.\*\*[^\n]*`Picture` line[^\n]*what people must see[^\n]*`Direction` line[^\n]*never replaces the picture[^\n]*Without these lines design from the brief as usual/);
       expect(read(f), f).not.toContain('`creative-direction`');
     }
   });

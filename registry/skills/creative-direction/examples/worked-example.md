@@ -1,23 +1,36 @@
 # Worked example: a poster for a bicycle repair shop
 
-**Brief.** A0 poster. Approved headline: "We fix what others throw away". Approved colours: black, white, orange. Picture idea: a worn bicycle chain. Drawn with code, no photographs.
+**Brief.** A0 poster. Approved headline: "We fix what others throw away". Approved colours: black, white, orange. Picture idea: open. Drawn with code, no photographs.
 
-**What suits.** From `list`: `taken-apart`, `specimen-sheet`, `the-long-line`, `so-close`, `two-inks`, `carved-block`, `one-angle`. Left out: `wall-of-type` and `letters-made-of-it`, because the headline has six words.
+**Three ideas first, without the list.** What do people see?
 
-**The offer.** The script takes three. The lead shows the pictures and asks:
+1. A worn chain crosses the sheet from corner to corner; one new orange link closes the gap.
+2. A bicycle lies in a rubbish bin, and its front wheel still turns.
+3. Forty bent spokes in rows like in a museum, and one of them is straight again.
 
-| Style | What it would mean here |
+**The test.** A fourth idea, "a shiny new bicycle", fell out: it says "buy", not "repair". All three can be drawn with code.
+
+**A style for each.** From `list`: the first gets `the-long-line`, the third `specimen-sheet`. Nothing in the list makes the second stronger, so it gets `none`.
+
+**The offer**, as the user sees it:
+
+| Idea | Style |
 | --- | --- |
-| Specimen sheet (recommended) | Forty worn chain links in rows, one of them new, so that people can count what was thrown away |
-| The long line | The chain runs across the sheet, and the headline runs along it |
-| So close it is a place | One link fills the sheet like a landscape of rust and steel |
+| A worn chain crosses the sheet; one new orange link closes the gap (recommended: it shows the repair itself) | The long line |
+| A bicycle lies in a rubbish bin, and its front wheel still turns | none |
+| Forty bent spokes in rows, and one of them is straight again | Specimen sheet |
 
-"You can also take any other style from the gallery, or none."
+"You can change one, take another style from the gallery, or leave it to me."
 
-**The choice.** The user takes the long line.
+**The answer.** "The chain, but let it hang from the top." That changes what people see, so the lead writes it anew:
 
-**The record.** `pick --card the-long-line --meaning "The chain crosses the sheet from corner to corner, and the six words sit on it link by link."`
+`pick --choice 1 --picture "A worn chain hangs from the top edge down the whole sheet; one new orange link closes the gap"`
 
-**The line for the brief**, as printed: `Direction: "The long line", chosen by the user. For this piece: The chain crosses the sheet from corner to corner, and the six words sit on it link by link. It is decided: build the piece on it and do not soften it. The approved words, colours, fonts, picture idea and rights stay as they are.`
+**The lines for every brief**, as printed:
 
-**The first proof.** The headline stood straight under the chain. Beside the example picture that is another style, so it went back once: "Put the words on the path of the chain."
+```text
+Picture: A worn chain hangs from the top edge down the whole sheet; one new orange link closes the gap. The user chose this idea: keep what it shows, and find the best composition for it.
+Direction: build it as "The long line". The picture comes first: where the two disagree, keep the picture and say so. The approved words, colours, fonts, picture idea and rights stay as they are.
+```
+
+**The first proof.** The orange link was as small as the others and nobody saw the repair, so it went back once: "The new link is the point of the picture. Make it impossible to miss."

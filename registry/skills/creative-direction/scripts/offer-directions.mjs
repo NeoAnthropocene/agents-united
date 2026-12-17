@@ -1,38 +1,38 @@
 #!/usr/bin/env node
-// Offers the user three styles out of those that suit a piece, and records what the user chose (ADR 0095). It never chooses.
-// The project's memory is media/direction/ledger.json. No network, no dependency, no other file is written.
-import crypto from 'node:crypto';
+// Checks three picture ideas for a piece, each with the style that serves it, and records which one the user chose (ADR 0095, ADR 0097).
+// It never invents an idea and never chooses. The project's memory is media/direction/ledger.json. No network, no dependency, no other file is written.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HAND = 3;
-const SUITED = { min: 5, max: 12 };
+const OFFERED = 3;
 const MAX_TEXT = 400;
 const MAX_LEDGER = 1024 * 1024;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STALE_MS = 60_000;
-const SCHEMA = 'creative-direction-ledger/1';
+const SCHEMA = 'creative-direction-ledger/2';
 const KEEP = 'The approved words, colours, fonts, picture idea and rights stay as they are.';
 const USAGE = `Usage (absolute project folder):
-  list  [--shelf builds | looks | spaces | movements]
+  list
   show  --card <id>
-  offer --project <folder> --piece <name> --suits <id,id,...> [--again "<why none of the three fits>"] [--seed <number>]
-  pick  --project <folder> --piece <name> --card <id> | --look "<the style in the user's words>" --meaning "<one sentence: what it means for this subject>"
-        [--material <id of a look or of a 3D look (spaces)>] [--movement <id of a movement, only for a film>]
+  offer --project <folder> --piece <name> --idea "<style id or none> | <what people see>" (three times, your recommendation first) [--again "<why none of the three fits>"]
+  pick  --project <folder> --piece <name> --choice <1, 2 or 3> | --picture "<what people see>"
+        [--card <another style id, or none>] [--wish "<a style, look or reference in the user's own words>"]
   none  --project <folder> --piece <name>
-"pick" records a choice that the user made, "none" that the user wanted no style. When nobody was asked, run neither.`;
+"pick" records a choice that the user made; --picture next to --choice replaces that idea's sentence. "none" records that the user left it to you.`;
 
 class Refusal extends Error {}
 const refuse = (message) => { throw new Refusal(message); };
 
 const OPTIONS = {
-  list: ['shelf'],
+  list: [],
   show: ['card'],
-  offer: ['project', 'piece', 'suits', 'again', 'seed'],
-  pick: ['project', 'piece', 'card', 'look', 'meaning', 'material', 'movement'],
+  offer: ['project', 'piece', 'idea', 'again'],
+  pick: ['project', 'piece', 'choice', 'picture', 'card', 'wish'],
   none: ['project', 'piece'],
 };
+/** The only option that may stand more than once; it is read as a list. */
+const REPEATED = 'idea';
 
 function parse(argv) {
   const [command, ...rest] = argv;
@@ -41,62 +41,67 @@ function parse(argv) {
   for (let i = 0; i < rest.length; i += 2) {
     const name = rest[i].replace(/^--/, '');
     if (!rest[i].startsWith('--') || !OPTIONS[command].includes(name)) refuse(`Unknown option for ${command}: ${rest[i]}\n${USAGE}`);
-    if (Object.hasOwn(options, name)) refuse(`--${name} is given twice.`);
+    if (Object.hasOwn(options, name) && name !== REPEATED) refuse(`--${name} is given twice.`);
     if (rest[i + 1] === undefined || rest[i + 1].startsWith('--')) refuse(`--${name} needs a value.`);
-    options[name] = rest[i + 1];
+    if (name === REPEATED) (options[name] ??= []).push(rest[i + 1]);
+    else options[name] = rest[i + 1];
   }
   return { command, options };
 }
 
-function text(options, name) {
-  const value = (options[name] ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').trim();
-  if (!value) refuse(`--${name} needs a short text.`);
-  if (value.length > MAX_TEXT) refuse(`--${name} is longer than ${MAX_TEXT} characters.`);
-  return value;
+function clean(value, name) {
+  const short = (value ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').trim();
+  if (!short) refuse(`--${name} needs a short text.`);
+  if (short.length > MAX_TEXT) refuse(`--${name} is longer than ${MAX_TEXT} characters.`);
+  return short;
 }
+const sentence = (value, name) => clean(value, name).replace(/([^.!?])$/, '$1.');
 
 const REFERENCES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'references');
 const GALLERY = path.join(REFERENCES, 'gallery.md');
 const loadCards = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'directions.json'), 'utf8')).cards;
 
-function findCard(cards, id) {
-  return cards.find((card) => card.id === id) ?? refuse(`No style is called "${id}". "list" names them.`);
-}
-
 const loadShelves = () => JSON.parse(fs.readFileSync(path.join(REFERENCES, 'shelves.json'), 'utf8'));
-const SHELVES = { builds: loadCards, looks: () => loadShelves().looks, spaces: () => loadShelves().spaces, movements: () => loadShelves().movements };
+const OTHER_PAGES = { looks: 'look', spaces: 'look', movements: 'movement' };
 
-function findOn(shelf, id) {
-  return SHELVES[shelf]().find((card) => card.id === id) ?? refuse(`Nothing in ${shelf} is called "${id}". "list --shelf ${shelf}" names them.`);
+/** A look or a movement with this id, for a user who named one from the other pages. */
+function findExtra(id) {
+  const shelves = loadShelves();
+  for (const [shelf, kind] of Object.entries(OTHER_PAGES)) {
+    const card = shelves[shelf].find((item) => item.id === id);
+    if (card) return { shelf, kind, card };
+  }
+  return undefined;
 }
 
-/** A piece is made of one thing: a flat look or a 3D look. Says on which shelf it stands. */
-const materialShelf = (id) => (SHELVES.spaces().some((card) => card.id === id) ? 'spaces' : 'looks');
+function findCard(cards, id) {
+  const card = cards.find((item) => item.id === id);
+  if (card) return card;
+  const extra = findExtra(id);
+  if (extra) refuse(`"${id}" is a ${extra.kind}, not a style. Take a style from "list" or write none. A ${extra.kind} that the user named goes into --wish.`);
+  return refuse(`No style is called "${id}". "list" names them.`);
+}
 
 const ROUTES = { code: 'code', model: 'a picture model, with the words set separately', '3d': 'a 3D scene, or a picture model for one still', photo: 'a real photo' };
 
-const describeExtra = (shelf, card) => [
-  `${card.name}  (${card.id}, ${shelf})`,
-  `  Idea: ${card.idea}`,
-  `  Made like this: ${card.make}`,
-  `  Suits: ${card.suits}. Less fit for: ${card.not}.`,
-  `  It goes wrong as: ${card.trap}`,
-  card.route ? `  Best made with: ${ROUTES[card.route]}` : `  Sound: ${card.sound}`,
-  `  Picture: ${path.join(REFERENCES, 'gallery', shelf, `${card.id}.webp`)}`,
-].join('\n');
-
 function show({ card: id }) {
-  for (const shelf of ['looks', 'spaces', 'movements']) {
-    const card = SHELVES[shelf]().find((item) => item.id === id);
-    if (card) return describeExtra(shelf, card);
-  }
-  return describeCard(findCard(loadCards(), id));
+  const extra = findExtra(id);
+  if (!extra) return describeCard(findCard(loadCards(), id));
+  const { shelf, kind, card } = extra;
+  return [
+    `${card.name}  (${card.id}, a ${kind})`,
+    `  Idea: ${card.idea}`,
+    `  Made like this: ${card.make}`,
+    `  Suits: ${card.suits}. Less fit for: ${card.not}.`,
+    `  It goes wrong as: ${card.trap}`,
+    card.route ? `  Best made with: ${ROUTES[card.route]}` : `  Sound: ${card.sound}`,
+    `  Picture: ${path.join(REFERENCES, 'gallery', shelf, `${card.id}.webp`)}`,
+  ].join('\n');
 }
 
-function list({ shelf = 'builds' }) {
-  if (!Object.hasOwn(SHELVES, shelf)) refuse('--shelf is builds, looks, spaces or movements.');
-  return SHELVES[shelf]().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n');
-}
+const list = () => loadCards().map((card) => `${card.id}  [${card.family}]  ${card.idea} Suits: ${card.suits}. Less fit for: ${card.not}.`).join('\n');
+
+const picturePath = (card) => path.join(REFERENCES, 'gallery', `${card.id}.webp`);
 
 const describeCard = (card) => [
   `${card.name}  (${card.id}, family: ${card.family})`,
@@ -104,7 +109,7 @@ const describeCard = (card) => [
   `  Built like this: ${card.compose}`,
   `  Suits: ${card.suits}. Less fit for: ${card.not}.`,
   `  It goes wrong as: ${card.trap}`,
-  `  Picture: ${path.join(REFERENCES, 'gallery', `${card.id}.webp`)}`,
+  `  Picture: ${picturePath(card)}`,
 ].join('\n');
 
 /** The ledger path, after a check that no part of it below the project is a link. */
@@ -126,14 +131,12 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
 function isEntry(entry, cards) {
   if (!isText(entry?.piece) || !Array.isArray(entry.offers) || entry.offers.length > 2) return false;
-  const known = (id) => cards.some((card) => card.id === id);
-  if (!entry.offers.every((item) => Array.isArray(item?.cards) && item.cards.length === HAND && item.cards.every(known))) return false;
+  const known = (id) => id === undefined || cards.some((card) => card.id === id);
+  const isIdea = (idea) => isText(idea?.picture) && known(idea.card);
+  if (!entry.offers.every((item) => Array.isArray(item?.ideas) && item.ideas.length === OFFERED && item.ideas.every(isIdea))) return false;
   if (entry.pick === undefined) return true;
-  const { card, look, meaning, none, material, movement } = entry.pick ?? {};
-  const onShelf = (shelf, id) => id === undefined || SHELVES[shelf]().some((item) => item.id === id);
-  if (!(onShelf('looks', material) || onShelf('spaces', material)) || !onShelf('movements', movement)) return false;
-  if (none !== undefined) return none === true && card === undefined && look === undefined;
-  return isText(meaning) && (look === undefined ? known(card) : isText(look) && card === undefined);
+  if (entry.pick?.none !== undefined) return entry.pick.none === true && Object.keys(entry.pick).length === 1;
+  return isIdea(entry.pick) && (entry.pick.wish === undefined || isText(entry.pick.wish));
 }
 
 function readLedger(file, cards) {
@@ -186,66 +189,75 @@ function onPiece(options, cards, change) {
   });
 }
 
-/** A whole number below `limit`: from the system, or from a seed when a test needs the same offer again. */
-function dice(seed) {
-  if (seed === undefined) return (limit) => crypto.randomInt(limit);
-  if (!/^\d{1,9}$/.test(seed)) refuse('--seed is a whole number.');
-  let turn = 0;
-  return (limit) => crypto.createHash('sha256').update(`${seed}:${turn++}`).digest().readUInt32BE(0) % limit;
+/** The lines for the brief, and nothing else: in a live job, notes that were printed beside them ended up in the designer's brief. */
+function describePick(cards, { none: left, picture, card, wish }) {
+  if (left) return 'The user left it to you. Write your own best idea on the Picture line of every brief, one or two sentences on what people see, and leave the Direction line out. Do not ask again.';
+  const how = [card && `build it as "${findCard(cards, card).name}"`, wish && `in the user's words: "${wish}"`].filter(Boolean).join('; ');
+  return [
+    'Put this into every brief of the piece, word for word:\n',
+    `Picture: ${picture} The user chose this idea: keep what it shows, and find the best composition for it.`,
+    ...(how ? [`Direction: ${how}. The picture comes first: where the two disagree, keep the picture and say so. ${KEEP}`] : []),
+  ].join('\n');
 }
 
-/** Up to three cards from `cards`, each from a family that is not in `hand` yet. */
-function draw(cards, hand, roll) {
-  const taken = new Set(hand.map((card) => card.family));
-  const families = [...new Set(cards.map((card) => card.family))].filter((family) => !taken.has(family));
-  const drawn = [...hand];
-  while (drawn.length < HAND && families.length > 0) {
-    const [family] = families.splice(roll(families.length), 1);
-    const members = cards.filter((card) => card.family === family);
-    drawn.push(members[roll(members.length)]);
-  }
-  return drawn;
+function readIdeas(given, cards) {
+  if (given?.length !== OFFERED) refuse('Give --idea three times: "<style id or none> | <what people see>".');
+  const ideas = given.map((value) => {
+    const bar = value.indexOf('|');
+    if (bar < 0) refuse(`This idea has no "|" between the style and what people see: ${value.slice(0, 80)}`);
+    const id = value.slice(0, bar).trim();
+    return { picture: sentence(value.slice(bar + 1), 'idea'), ...(id !== 'none' && { card: findCard(cards, id).id }) };
+  });
+  if (new Set(ideas.map((idea) => idea.picture.toLowerCase())).size < OFFERED) refuse('Two of the ideas are the same. The user needs three different pictures.');
+  const families = ideas.filter((idea) => idea.card).map((idea) => findCard(cards, idea.card).family);
+  if (new Set(families).size < families.length) refuse('Two of the styles are from one family, so the pictures would look alike. Take styles of different families.');
+  return ideas;
 }
-
-const describePick = (cards, pick) => pick.none
-  ? 'The user wanted no style for this piece. Do not ask again and leave the Direction line out.'
-  : `For the brief:\n\nDirection: "${pick.look ?? findCard(cards, pick.card).name}"${pick.material ? `, made of "${findOn(materialShelf(pick.material), pick.material).name}"` : ''}${pick.movement ? `, moving as "${findOn('movements', pick.movement).name}"` : ''}, chosen by the user. For this piece: ${pick.meaning} It is decided: build the piece on it and do not soften it. ${KEEP}`;
 
 function offer(options) {
   const cards = loadCards();
-  const ids = [...new Set((options.suits ?? '').split(',').map((id) => id.trim()).filter(Boolean))];
-  const suited = ids.map((id) => findCard(cards, id));
-  if (suited.length < SUITED.min || suited.length > SUITED.max) refuse(`--suits names ${SUITED.min} to ${SUITED.max} styles that suit the brief. "list" names them all.`);
-  const roll = dice(options.seed);
-  const reason = options.again === undefined ? undefined : text(options, 'again');
-  const print = (hand, heading) => `${heading}\n\n${hand.map((id) => describeCard(findCard(cards, id))).join('\n\n')}\n\nAll styles with pictures: ${GALLERY}`;
+  const ideas = readIdeas(options.idea, cards);
+  const reason = options.again === undefined ? undefined : clean(options.again, 'again');
   return onPiece(options, cards, ({ entry, ledger, save }) => {
+    const print = (offered, heading) => [
+      heading,
+      ...offered.map(({ picture, card: id }, index) => {
+        if (!id) return `${index + 1}. ${picture}\n   No style from the gallery.`;
+        const card = findCard(cards, id);
+        const twin = ledger.pieces.find((item) => item !== entry && item.pick?.card === id);
+        return [
+          `${index + 1}. ${picture}`,
+          `   Style: ${card.name}. ${card.idea} Less fit for: ${card.not}.`,
+          ...(twin ? [`   The piece "${twin.piece}" has this style. Keep it only when the two belong together.`] : []),
+          `   Example: ${picturePath(card)}`,
+        ].join('\n');
+      }),
+      `All styles with pictures: ${GALLERY}`,
+    ].join('\n\n');
     if (entry.pick) return `The user has answered already. ${describePick(cards, entry.pick)}`;
-    if (entry.offers.length > 0 && !reason) return print(entry.offers.at(-1).cards, 'These three were offered before:');
-    if (entry.offers.length > 1) refuse('This piece had two offers. Show the user the whole gallery instead.');
-    const seen = new Set(entry.offers.flatMap((item) => item.cards));
-    const usedElsewhere = new Set(ledger.pieces.map((item) => item.pick?.card));
-    const open = suited.filter((card) => !seen.has(card.id));
-    const hand = draw(open, draw(open.filter((card) => !usedElsewhere.has(card.id)), [], roll), roll).map((card) => card.id);
-    if (hand.length < HAND) refuse('The suited styles must come from at least three families that were not offered yet. Name more.');
-    entry.offers.push({ cards: hand, ...(reason && { reason }) });
+    if (entry.offers.length > 0 && !reason) return print(entry.offers.at(-1).ideas, 'These three were offered before:');
+    if (entry.offers.length > 1) refuse('This piece had two offers. Ask the user to say in their own words what they want to see.');
+    entry.offers.push({ ideas, ...(reason && { reason }) });
     save();
-    return print(hand, 'Put these three to the user, with their pictures. The user chooses, or wants none:');
+    return print(ideas, 'Put these three to the user, with the example pictures. The user chooses one, changes one, or leaves it to you:');
   });
 }
 
 function pick(options) {
   const cards = loadCards();
-  if ((options.card === undefined) === (options.look === undefined)) refuse('Give --card or --look, one of the two.');
-  const chosen = options.card === undefined ? { look: text(options, 'look') } : { card: findCard(cards, options.card).id };
-  if (options.material !== undefined) chosen.material = findOn(materialShelf(options.material), options.material).id;
-  if (options.movement !== undefined) chosen.movement = findOn('movements', options.movement).id;
-  chosen.meaning = text(options, 'meaning').replace(/([^.!?])$/, '$1.');
+  if (options.choice === undefined && options.picture === undefined) refuse('Give --choice with the number of the idea, or --picture with what the user wants to see.');
+  const given = {
+    ...(options.picture !== undefined && { picture: sentence(options.picture, 'picture') }),
+    ...(options.card !== undefined && { card: options.card === 'none' ? undefined : findCard(cards, options.card).id }),
+    ...(options.wish !== undefined && { wish: clean(options.wish, 'wish') }),
+  };
   return onPiece(options, cards, ({ entry, save }) => {
-    entry.pick = chosen;
+    const offered = options.choice === undefined ? {} : /^[123]$/.test(options.choice) && entry.offers.at(-1)?.ideas[options.choice - 1];
+    if (!offered) refuse('--choice is 1, 2 or 3, out of the last offer for this piece.');
+    const { picture, card, wish } = { ...offered, ...given };
+    entry.pick = { picture, ...(card && { card }), ...(wish && { wish }) };
     save();
-    const extras = [[materialShelf(chosen.material), chosen.material], ['movements', chosen.movement]].filter(([, id]) => id).map(([shelf, id]) => describeExtra(shelf, findOn(shelf, id)));
-    return [`Recorded. ${describePick(cards, chosen)}`, ...(extras.length > 0 ? ['For you, not for the brief:', ...extras] : [])].join('\n\n');
+    return `Recorded. ${describePick(cards, entry.pick)}`;
   });
 }
 

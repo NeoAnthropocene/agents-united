@@ -5,11 +5,9 @@ Choose how your picture is built. Your own subject, words and colours stay.
 
 Every example shows the same watering can, the same two words and nearly the same colours. Only the style changes.
 
-**Three shelves, one after the other**
+**What people see comes first.** Decide that before you choose a style: the style only says how the picture is built.
 
-1. **How it is built:** this page. Choose one.
-2. **What it is made of:** [Looks](looks.md), such as watercolour, clay or neon, or [3D looks](spaces.md), such as glass or metal. Add one, or none.
-3. **How it moves:** [Movements](movements.md). Only for films. Add one.
+To browse for a material or a movement: [looks](looks.md), such as watercolour, clay or neon, [3D looks](spaces.md), such as glass or metal, and [movements](movements.md) for films. You never need one of them. When you want one, say so in your own words.
 
 **How to choose on this page**
 

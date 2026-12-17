@@ -1,9 +1,9 @@
 <!-- Written by scripts/build-style-shelves.mjs. Change shelves.json and run it again. -->
 # Movements: 20 ways a film can move
 
-Only for films and moving pictures. Choose how the picture is built first, in the [style gallery](gallery.md).
+Only for films and moving pictures. Decide first what people see.
 
-One movement leads the film. The others stay small, or the film has no character.
+This page is for browsing: when you want one of these, name it in your own words. One movement leads the film. The others stay small, or the film has no character.
 
 The examples move by themselves, about 2.4 seconds each.
 

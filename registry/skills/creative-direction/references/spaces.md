@@ -3,7 +3,7 @@
 
 For posters, pictures, films and web pages. A 3D look takes the place of a flat one from the [looks](looks.md): choose one of the two, or none.
 
-Choose how the picture is built first, in the [style gallery](gallery.md).
+Decide first what people see.
 
 The examples turn by themselves, in 3 seconds.
 

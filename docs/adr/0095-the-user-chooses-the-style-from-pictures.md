@@ -1,6 +1,6 @@
 # ADR 0095: The user chooses the style of a piece from pictures
 
-- **Status**: Accepted, 2026-12-15. The maintainer asked why the creatives' work looks generic, judged two poster comparisons, and then told the AI session to rebuild the step in this form.
+- **Status**: Accepted, 2026-12-15. The maintainer asked why the creatives' work looks generic, judged two poster comparisons, and then told the AI session to rebuild the step in this form. Points 1, 2, 3 and 5 are changed by [ADR 0097](0097-the-picture-idea-comes-before-the-style.md): the user now chooses a picture idea, and the style serves it.
 - **Written by**: an AI session (the team lead of Plan 054).
 - **Builds on**: [ADR 0092](0092-creative-peers-share-one-capability-map.md) (the brief is the place that creatives reliably read) and the [research note](../research/2026-12-creative-libraries.md).
 

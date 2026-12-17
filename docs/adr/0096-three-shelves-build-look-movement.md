@@ -1,6 +1,6 @@
 # ADR 0096: Three shelves: how a piece is built, what it is made of, how it moves
 
-- **Status**: Proposed (2026-12-17). It extends ADR 0095 and waits for the maintainer's word and for the poster test of ADR 0095.
+- **Status**: Proposed (2026-12-17). It extends ADR 0095. The poster test came back: looks did not help, so points 1 and 5 are replaced by [ADR 0097](0097-the-picture-idea-comes-before-the-style.md). The pages stay for browsing.
 
 ## Context
 

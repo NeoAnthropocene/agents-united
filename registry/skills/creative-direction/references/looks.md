@@ -3,7 +3,7 @@
 
 A look is the material: paint, thread, glass, light, dots. It works for pictures and for films.
 
-Choose how the picture is built first, in the [style gallery](gallery.md). Then add one look, or none. Things in real space, such as glass or metal, have [their own page](spaces.md).
+Decide first what people see. This page is for browsing: the agents do not offer a look by themselves, because a second choice made the work weaker in our test. When you want one, name it in your own words. Things in real space, such as glass or metal, have [their own page](spaces.md).
 
 ## What should it feel like?
 
