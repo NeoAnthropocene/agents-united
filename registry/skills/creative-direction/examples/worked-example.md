@@ -13,7 +13,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" offer --project "<absolu
 **The answer.** "The chain, but let it hang from the top." The lead tests the change and records it for the same project and piece.
 
 ```text
-node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolute project folder>" --piece bike-poster --choice 1 --picture "A worn chain hangs from the top edge and one new orange link closes the gap"
+node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolute project folder>" --piece bike-poster --choice 1 --picture "A worn chain hangs from the top edge and one new orange link closes the gap" --by user
 ```
 
 **Every brief** gets this line.
@@ -25,7 +25,7 @@ Picture: A worn chain hangs from the top edge and one new orange link closes the
 **Only the designer setting the words** also gets this line.
 
 ```text
-Words: finish the picture first. Before that, make two quick layouts that really differ, one of them not centred, with the real words and plain shapes, and look at both 270 px wide. Set all lines as one block on one axis, the second line near the headline, with the same generous margin on every side. No line smaller than about 1/20 of the short side, none in a pale tint. Only the approved colours, in small details too. Render, clear every warning about the words, and hand over a 270 px copy with the final.
+Words: finish the picture first. Before that, make two quick layouts that really differ, one of them not centred, with the real words and plain shapes, and look at both 270 px wide. Set all lines as one block on one axis; the picture decides where the block stands, not the habit of top left. Keep the second line near the headline, with the same generous margin on every side. No line smaller than about 1/20 of the short side, none in a pale tint. Only the approved colours, in small details too. Render, clear every warning about the words, and hand over a 270 px copy with the final.
 ```
 
 **First proof.** The new link was hard to spot. The lead sent it back once. "Make the orange link large enough to see the repair at a glance."

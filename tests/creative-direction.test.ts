@@ -97,7 +97,7 @@ describe('the script that checks the offer and records the choice', () => {
     expect(r.stderr).toMatch(/a style is no longer part of an idea/i);
   });
   it.each(['kintsugi', 'solid-glass', 'draws-itself'])('says what "%s" is when picked as a style', (id) => {
-    const r = at('pick', 'poster', '--picture', 'A lamp', '--card', id);
+    const r = at('pick', 'poster', '--picture', 'A lamp', '--card', id, '--by', 'user');
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(new RegExp(`"${id}" is a (look|movement), not a style`));
   });
@@ -113,13 +113,13 @@ describe('the script that checks the offer and records the choice', () => {
     const third = offer('poster', '--again', 'again');
     expect(third.status).toBe(2);
     expect(third.stderr).toContain('own words');
-    expect(at('pick', 'poster', '--choice', '1').stdout).toContain('Picture: one.');
+    expect(at('pick', 'poster', '--choice', '1', '--by', 'user').stdout).toContain('Picture: one.');
   });
   it('routes the picture, words and two ways of making the piece, also on a repeat', () => {
     offer('poster');
-    const r = at('pick', 'poster', '--choice', '2');
+    const r = at('pick', 'poster', '--choice', '2', '--by', 'user');
     expect(r.status, r.stderr).toBe(0);
-    expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 2.' });
+    expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 2.', by: 'user' });
     const [all, words, motion, space] = r.stdout.trim().split('\n\n');
     expect(all).toMatch(/For every brief of the piece:\nPicture: A lamp burns in window 2\. The user chose this idea: keep what it shows\. Draw its one subject with care/);
     expect(r.stdout).not.toMatch(/Layout:|Direction:|not for the brief/);
@@ -134,27 +134,27 @@ describe('the script that checks the offer and records the choice', () => {
   });
   it('passes the user’s style with its instructions and trap to everyone', () => {
     const card = cards()[0];
-    const r = at('pick', 'poster', '--picture', 'A lamp', '--card', card.id);
+    const r = at('pick', 'poster', '--picture', 'A lamp', '--card', card.id, '--by', 'user');
     expect(r.stdout.split('\n\n')[0]).toContain(`\nDirection: build it as "${card.name}": ${card.compose} It goes wrong as: ${card.trap} The picture comes first`);
     expect(r.stdout).toContain('approved words, colours, fonts, picture idea and rights stay');
   });
   it('records an idea, a wish or a style that the user named instead', () => {
-    const own = at('pick', 'banner', '--picture', 'The winter banner with tulips in place of snow', '--wish', 'like our winter banner');
+    const own = at('pick', 'banner', '--picture', 'The winter banner with tulips in place of snow', '--wish', 'like our winter banner', '--by', 'user');
     expect(own.status, own.stderr).toBe(0);
     expect(own.stdout).toContain('Direction: in the user\'s words: "like our winter banner".');
     offer('poster');
-    const both = at('pick', 'poster', '--choice', '1', '--card', 'two-inks', '--wish', 'made of clay');
+    const both = at('pick', 'poster', '--choice', '1', '--card', 'two-inks', '--wish', 'made of clay', '--by', 'user');
     expect(both.stdout).toMatch(/Direction: build it as .*It goes wrong as: .*in the user's words: "made of clay"/);
-    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.', card: 'two-inks', wish: 'made of clay' });
+    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.', card: 'two-inks', wish: 'made of clay', by: 'user' });
     expect(offer('poster').stdout).toContain(both.stdout);
-    at('pick', 'poster', '--choice', '1', '--card', 'none');
-    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.' });
-    const plain = at('pick', 'poster', '--choice', '3', '--picture', 'A lamp by the door', '--card', 'none').stdout;
+    at('pick', 'poster', '--choice', '1', '--card', 'none', '--by', 'user');
+    expect(ledger()[1].pick).toEqual({ picture: 'A lamp burns in window 1.', by: 'user' });
+    const plain = at('pick', 'poster', '--choice', '3', '--picture', 'A lamp by the door', '--card', 'none', '--by', 'user').stdout;
     expect(plain).toContain('Picture: A lamp by the door.');
     expect(plain).not.toContain('Direction:');
   });
   it('never says that the user chose what the lead chose', () => {
-    // Seen in five of five jobs, 2026-12-17: "You decide" became "The user chose this idea".
+    // Seen in five of five jobs, 2026-12-17: "You decide" became "The user chose this idea". With an optional --by it came back in two of seven.
     offer('poster');
     const r = at('pick', 'poster', '--choice', '1', '--by', 'lead');
     expect(r.status, r.stderr).toBe(0);
@@ -165,8 +165,8 @@ describe('the script that checks the offer and records the choice', () => {
     expect(again).toContain('This piece has its picture already.');
     expect(again).not.toMatch(/The user (chose|has answered)/);
     expect(at('pick', 'asked-nobody', '--picture', 'A lamp on a roof', '--by', 'lead').stdout).toContain('Words: ');
-    at('pick', 'poster', '--choice', '2');
-    expect(ledger()[0].pick).not.toHaveProperty('by');
+    at('pick', 'poster', '--choice', '2', '--by', 'user');
+    expect(ledger()[0].pick).toHaveProperty('by', 'user');
     expect(run('none', '--project', project, '--piece', 'poster').status).toBe(2);
   });
   it('keeps the list short: one line for a style, and nothing of the looks and movements', () => {
@@ -218,6 +218,7 @@ describe('the script that checks the offer and records the choice', () => {
     ['an empty idea', ['offer', '--project', '@', '--piece', 'a', ...ideas('one', '  ', 'two')]],
     ['the same idea twice', ['offer', '--project', '@', '--piece', 'a', ...ideas('one', 'One.', 'two')]],
     ['an unknown style', ['pick', '--project', '@', '--piece', 'a', '--picture', 'one', '--card', 'no-such']],
+    ['a choice that does not say who made it', ['pick', '--project', '@', '--piece', 'a', '--picture', 'x']],
     ['a choice by somebody else', ['pick', '--project', '@', '--piece', 'a', '--picture', 'x', '--by', 'client']],
     ['a choice out of an offer that was never made', ['pick', '--project', '@', '--piece', 'a', '--choice', '1']],
     ['a style without a picture', ['pick', '--project', '@', '--piece', 'a', '--card', 'two-inks']],

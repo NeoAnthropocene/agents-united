@@ -28,7 +28,7 @@ Start from the brief, the audience and what the job can use. Keep the approved w
    - It is not the first joke or symbol that everyone thinks of.
 3. **Run `offer`** with the three sentences, your recommendation first. If nobody can be asked, go straight from step 2 to step 5.
 4. **Ask one question.** Give the three sentences, which you recommend and why, and "You decide". The user may change one. Offer no style. If the user wants one, give the path of `references/gallery.md` and let them name it.
-5. **Record** with `pick --choice`. For a changed or given picture, test it as in step 2 and use `--picture`. Add `--card` only for a style the user named and `--wish` for their own words. When the user leaves it to you or nobody can be asked, record your best idea with `--by lead`. Without an offer, use `--picture`.
+5. **Record** with `pick --choice` and say who chose: `--by user` when the user picked or changed an idea. "You decide" is not a choice. For a changed or given picture, test it as in step 2 and use `--picture`. Add `--card` only for a style the user named and `--wish` for their own words. When the user leaves it to you or nobody can be asked, record your best idea with `--by lead`. Without an offer, use `--picture`.
 6. **Put each printed line word for word into the briefs it names**, and nothing else from this Skill. Every brief gets the picture. The maker checks the words at small size.
 7. **Look at the first proof.** Does it show the picture? Does a stranger get the message? Is the one subject made with care? Is every colour approved? Send it back once with the most serious fault. Report what is still weak.
 
@@ -37,7 +37,7 @@ Two ideas alike? Run `list`, ask what the subject would be under two of its line
 ## Code & Config Exemplars
 ```text
 node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" offer --project "<absolute project folder>" --piece library-poster --idea "One lamp burns in a window on a dark street" --idea "A reader wakes to the sunrise over an open book" --idea "The moon is a reading lamp over a roof of open books"
-node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolute project folder>" --piece library-poster --choice 1
+node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolute project folder>" --piece library-poster --choice 1 --by user
 node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolute project folder>" --piece library-poster --picture "One lamp burns in a window on a dark street" --by lead
 ```
 Use just one `pick` command. On other hosts replace `${CLAUDE_SKILL_DIR}` with the installed Skill root. See the [worked example](examples/worked-example.md).
