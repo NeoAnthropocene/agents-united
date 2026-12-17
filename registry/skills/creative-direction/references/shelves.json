@@ -276,7 +276,7 @@
       "make": "Black and grey only, with one small colour at most. Keep more than half of the paper empty.",
       "trap": "A grey drawing with every detail. If you can count the rivets, there are too many strokes.",
       "film": "Show each stroke as it is made, then hold the finished picture in silence.",
-      "shows": "a can in a few black strokes with one grey wash"
+      "shows": "a can in a few black strokes and one grey wash on empty paper"
     },
     {
       "id": "coloured-pencil",
@@ -367,7 +367,7 @@
       "make": "Show fingerprints and one small mistake. Light it like a small table in a studio.",
       "trap": "Smooth plastic with rounded corners.",
       "film": "Move it in steps, 12 pictures per second, and never perfectly.",
-      "shows": "a yellow clay can leaning over a clay flower bed"
+      "shows": "a yellow clay can with a blue handle and fingerprints on a plain background"
     },
     {
       "id": "knitted-wool",
@@ -390,10 +390,10 @@
       "idea": "Thread on cloth: slow work that you can see.",
       "suits": "craft, family, fashion, a sentence worth keeping",
       "not": "long text, low prices, speed",
-      "make": "Turn the direction of the stitches with the form. Show the cloth around it.",
+      "make": "Turn the direction of the stitches with the form. Show enough of the cloth around it.",
       "trap": "Yellow texture inside a sharp outline without any thread ends.",
       "film": "Show the needle only once; after that the stitches come alone.",
-      "shows": "a stitched can in a wooden hoop, with the needle still in the cloth"
+      "shows": "a can in golden and blue stitches on plain white cloth"
     },
     {
       "id": "stained-glass",
@@ -523,7 +523,7 @@
       "make": "Three chalk colours. Leave traces of something wiped away. Set the words in real chalk letters or in plain type, not in a chalk font.",
       "trap": "Perfect white lines on an even black.",
       "film": "Draw, explain, wipe and go on with the same board.",
-      "shows": "a chalk can that waters three small plants"
+      "shows": "a large can in yellow, white and blue chalk"
     },
     {
       "id": "marker-sketch",
@@ -562,7 +562,7 @@
       "make": "One line plate and few flat colours, with one soft run of colour in the sky. Use it for its craft, not as a sign for Japan.",
       "trap": "Waves, cherry blossoms and a red sun for any subject.",
       "film": "Print the colours one after the other until the picture is complete.",
-      "shows": "a flat yellow can beside a curling blue wave"
+      "shows": "a yellow can with a wave pattern on a shore under a deep blue sky"
     },
     {
       "id": "travel-poster",
@@ -608,13 +608,13 @@
       "name": "Comic page",
       "family": "comic",
       "route": "model",
-      "idea": "Big black lines, dots and four panels.",
+      "idea": "Big black lines, printed dots and loud panels.",
       "suits": "a small story, action, young readers, instructions with humour",
       "not": "mourning, luxury, one single message",
       "make": "One thing per panel, and one panel without the subject. Black areas carry the page.",
       "trap": "One picture with a speech balloon.",
       "film": "Move from panel to panel; inside a panel only one thing moves.",
-      "shows": "four panels: a can, a hand, a splash and a flower"
+      "shows": "a yellow can with black lines, printed dots and a splash"
     },
     {
       "id": "old-cartoon",
@@ -692,7 +692,7 @@
       "make": "Blue only, from pale to dark, and one small accent. The border is as important as the middle.",
       "trap": "A blue picture on a white circle.",
       "film": "Let the tiny people on the plate go about their day.",
-      "shows": "a white plate with a blue can, a tree and a small house"
+      "shows": "a white plate with a large blue can and small flowers"
     },
     {
       "id": "shadow-theatre",
@@ -705,7 +705,7 @@
       "make": "Only the outline tells the story: choose the side view. Small holes let light into the figure.",
       "trap": "A black icon on orange.",
       "film": "Move the figure on its sticks, and let it grow soft when it leaves the cloth.",
-      "shows": "a black can before warm lit cloth"
+      "shows": "a large black can with pierced patterns before warm lit cloth"
     },
     {
       "id": "hard-flash-photo",
@@ -744,7 +744,7 @@
       "make": "One lamp on the subject; the rest comes from the street. Keep the far lights out of focus.",
       "trap": "Blue and orange on everything.",
       "film": "Rain, one passing car, and the light that moves with it.",
-      "shows": "a yellow can under a street lamp on a wet street"
+      "shows": "a yellow can with rain drops on a wet street at night"
     },
     {
       "id": "old-colour-photo",
@@ -757,7 +757,7 @@
       "make": "Long exposure, soft leaves, colours like pastel. Nothing in the picture may be modern.",
       "trap": "A yellow filter over a phone picture.",
       "film": "Hold still like people had to then, for six seconds.",
-      "shows": "a yellow can beside a wicker chair in a soft garden"
+      "shows": "a pale yellow can on a garden table before roses and a hedge"
     },
     {
       "id": "double-exposure",
@@ -835,20 +835,20 @@
       "make": "Only cobalt, turquoise, green and a thick raised tomato red on bright white, each flat inside a thin dark line. Tulip, carnation, hyacinth and the long curved saz leaf grow from one root.",
       "trap": "Blue ornaments that repeat like wallpaper. A real panel grows like a garden.",
       "film": "Let the stems grow from the root until the panel is full.",
-      "shows": "a can in blue, turquoise and red on white tiles, with tulips and carnations growing from it"
+      "shows": "a blue can with white tulips on white tiles, with carnations beside it"
     },
     {
       "id": "ebru",
       "name": "Ebru",
       "family": "tradition",
-      "route": "model",
+      "route": "code",
       "idea": "Turkish paper marbling: colour floats on water, and one sheet catches it once.",
       "suits": "music, letters, calm, books, something that exists only once",
       "not": "exact forms, data, long text",
       "make": "First a ground of sprinkled drops, then a few flowers drawn out of the floating colour with a needle. The tulip is the classic one.",
       "trap": "A swirl filter in rainbow colours.",
       "film": "Film it from above: the drops spread, the needle pulls, the paper is lifted.",
-      "shows": "two red tulips and an orange one over a small yellow can, all of floating colour"
+      "shows": "a yellow can of floating colour with two red tulips among blue and cream drops"
     },
     {
       "id": "ottoman-miniature",
@@ -861,7 +861,7 @@
       "make": "No shadow and no vanishing point. What is further away stands higher. People in rows, each with a clear task; flat bright colours and a gold sky.",
       "trap": "A modern scene with turbans and a gold frame.",
       "film": "Move small figures like paper puppets, and wander over the page as a reader would.",
-      "shows": "men with white turbans and a gardener in a garden with cypresses under a gold sky"
+      "shows": "a giant can with tulip ornament in a garden, with tiny men in turbans beside it"
     },
     {
       "id": "tazhib",
@@ -871,36 +871,36 @@
       "idea": "The art of illumination in Iran, Turkey and their neighbours: gold and deep blue, drawn with endless patience.",
       "suits": "invitations, poetry, books, a frame around something precious",
       "not": "humour, speed, a busy message",
-      "make": "Build it from circles: one spiral, mirrored, with small flowers on the turns. Gold next to lapis blue, and a wide empty margin. It frames a text. Figures and objects do not belong in it, and some of its forms come from the Quran: ask before you use it for an advertisement.",
+      "make": "Build it from circles: one spiral, mirrored, with small flowers on the turns. Gold next to lapis blue, and a wide empty margin. It frames a text. Real tazhib shows no objects; our example fills a can with it only so that you can compare. Some of its forms come from the Quran: ask before you use it for an advertisement.",
       "trap": "Ready-made ornaments in the corners. In real tazhib every line starts from another one.",
       "film": "Draw the spirals out from the centre and let the gold catch the light.",
-      "shows": "an empty gold field in a border of deep blue with golden spirals and small flowers"
+      "shows": "a can filled with blue and gold spirals, with fine rays around it"
     },
     {
       "id": "qajar-portrait",
-      "name": "Qajar portrait",
+      "name": "Qajar painting",
       "family": "tradition",
       "route": "model",
-      "idea": "Iran around 1820: large, frontal, jewelled and very sure of itself.",
+      "idea": "Iran around 1820: frontal, jewelled and very sure of itself.",
       "suits": "fashion, jewellery, theatre, a proud product with a wink",
       "not": "modesty, quick facts, real persons without their consent",
-      "make": "One figure fills the height, calm and from the front. Flat ideal face, joined eyebrows, small waist, and all the richness in the cloth. Dark red and gold.",
+      "make": "One figure or one thing fills the height, calm and from the front. Flat ideal face, joined eyebrows, small waist, and all the richness in the cloth. Dark red and gold.",
       "trap": "A face of today with a crown. The calm look and the pattern of the robe make the style, not the hat.",
       "film": "Hold completely still; only the eyes or the jewels move.",
-      "shows": "a prince with a long beard and a tall black hat holds a golden can"
+      "shows": "a golden can with rows of jewels on a carpet beside a red curtain"
     },
     {
-      "id": "coffeehouse-painting",
-      "name": "Coffeehouse painting",
+      "id": "ghahveh-khaneh",
+      "name": "Ghahveh-Khaneh",
       "family": "tradition",
       "route": "model",
-      "idea": "Iranian folk painting for storytellers: the whole epic in one picture.",
+      "idea": "Coffeehouse painting from Iran, made for storytellers: the whole epic in one picture.",
       "suits": "a story with a hero, theatre, sport, a campaign with heart",
       "not": "calm, minimal brands, single facts",
       "make": "Paint from the story, not from nature: the hero is the largest, the good ones look at us, and several moments stand side by side. Strong warm colours on canvas.",
       "trap": "A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a rider on a white horse, water and tents already mean Karbala.",
       "film": "A voice tells, and the camera goes from scene to scene in the same picture.",
-      "shows": "a hero in a tiger skin wrestles with a white demon, and a small yellow can lies on the rocks"
+      "shows": "a giant golden can with roses above a battle of small warriors and a horned demon"
     },
     {
       "id": "flower-and-bird",
@@ -913,7 +913,7 @@
       "make": "One bird and one large rose that belong together; buds and small leaves around them. Very fine shading with tiny strokes, on a warm lacquer ground.",
       "trap": "Any bird on any branch. The look between the two is the picture.",
       "film": "A petal opens, the bird turns its head; nothing else.",
-      "shows": "a nightingale on the handle of a yellow can looks at a pink rose"
+      "shows": "a golden can painted with roses, with a small bird on its handle"
     },
     {
       "id": "madhubani",
@@ -939,7 +939,7 @@
       "make": "Wax keeps the line free of dye: light lines, rows of tiny dots, indigo and brown. Fine work shows no cracks in the wax. Some patterns belong to the court, such as the two large wings; choose others.",
       "trap": "A brown pattern with a crackle filter.",
       "film": "Let the cloth go into the dye and come out darker, twice.",
-      "shows": "a can among flowers, birds and butterflies on cloth"
+      "shows": "a can with bands of fine patterns among cream tendrils on deep blue cloth"
     },
     {
       "id": "papel-picado",
@@ -952,7 +952,7 @@
       "make": "One sheet, one colour, and every part joined to the next, or it falls out. Hang several sheets and let the sky shine through.",
       "trap": "Colourful flags with skulls for any subject.",
       "film": "The wind is the film.",
-      "shows": "a yellow paper sheet with a cut-out can hangs between pink and blue ones"
+      "shows": "a large can cut out of one yellow paper sheet, with blue sky behind the holes"
     },
     {
       "id": "kintsugi",
@@ -978,7 +978,7 @@
       "make": "Small cut mirrors in strict stars and polygons, set in plaster. Each piece stands at a slightly other angle, so the picture in it is broken. Add very little colour. Use it as in a palace; a niche or a dome can look like a shrine.",
       "trap": "A disco ball, or one large mirror with lines on it.",
       "film": "Walk past it: every step changes all the sparkles.",
-      "shows": "a can of gold and blue mirror pieces in a wall of small mirrors"
+      "shows": "a large can of gold and blue mirror pieces on a wall of silver ones"
     },
     {
       "id": "khatam",
@@ -991,7 +991,7 @@
       "make": "Thin three-sided rods are glued to a bundle and cut into slices, so stars stand beside stars, most of them six-pointed. Wood, bone and brass, with a little green or red.",
       "trap": "Any Oriental pattern in brown. It must look cut and laid, not printed.",
       "film": "Go so close that one star fills the picture, then back until the box appears.",
-      "shows": "rows of tiny stars in wood, bone and brass"
+      "shows": "a wooden can covered all over with tiny inlaid stars"
     },
     {
       "id": "early-florence",
@@ -1004,7 +1004,7 @@
       "make": "Begin with the drawing and one vanishing point. Figures stand like statues, the outline stays visible, and the light is pale and even.",
       "trap": "A photo with a brown varnish.",
       "film": "The camera moves straight towards the vanishing point, and nothing else.",
-      "shows": "a gardener with a yellow can in an open hall with a chequered floor"
+      "shows": "a red can on a plinth in an open hall with a chequered floor"
     },
     {
       "id": "early-venice",
@@ -1043,7 +1043,7 @@
       "make": "Long curved figures on a punched gold ground; costly cloth, and many small animals and flowers that are observed exactly. Space hardly matters.",
       "trap": "A princess with a castle and sparkles.",
       "film": "Let the gold flicker as if a candle passed.",
-      "shows": "a slender lady in blue with a yellow can before a gold ground"
+      "shows": "a deep blue can with golden vines on a meadow before a gold ground"
     },
     {
       "id": "german-gothic",
@@ -1056,20 +1056,20 @@
       "make": "Deep lines in the faces, large speaking hands, and cloth that breaks into sharp angles. Strong red and green against dark.",
       "trap": "An old man with a brown filter.",
       "film": "Stay on hands and face; small movements are enough.",
-      "shows": "an old gardener in a red cloak with sharp folds holds a can"
+      "shows": "a dented brass can on a red cloth with sharp folds before a gold sky"
     },
     {
       "id": "book-illumination",
       "name": "Flemish and French book painting",
       "family": "europe",
       "route": "model",
-      "idea": "A tiny bright world on parchment, with flowers that seem to lie on the page.",
+      "idea": "A bright picture on gold, with flowers that seem to lie on the page.",
       "suits": "the seasons, a calendar, invitations, gardens, gentle humour",
       "not": "posters seen from far away, technology, low prices",
-      "make": "A small picture with a deep blue sky, and around it a golden border with single flowers and insects that throw a shadow. One small joke at the edge.",
+      "make": "A picture with a strip of deep blue sky, and around it a golden border with single flowers and insects that throw a shadow. One small joke at the edge.",
       "trap": "Gold spirals around a modern picture.",
       "film": "Only the butterfly in the border moves.",
-      "shows": "a garden picture in a golden border with flowers and insects that throw shadows"
+      "shows": "a yellow can on gold in a border of flowers, strawberries and insects"
     },
     {
       "id": "old-woodcut",
@@ -1082,7 +1082,7 @@
       "make": "Few line widths, simple rows of strokes for the shadow, small breaks from the worn block. A few flat colours by hand, which run a little beside the line.",
       "trap": "A grey picture with a woodcut filter: the lines must turn with the form.",
       "film": "Print it: the block comes down, and the picture stays.",
-      "shows": "a gardener with pointed shoes waters a large thistle"
+      "shows": "a can between two thistles with a toad in front, in rough black lines"
     }
   ],
   "movements": [
@@ -1395,7 +1395,7 @@
         "ottoman-miniature",
         "tazhib",
         "qajar-portrait",
-        "coffeehouse-painting",
+        "ghahveh-khaneh",
         "flower-and-bird",
         "madhubani",
         "batik",

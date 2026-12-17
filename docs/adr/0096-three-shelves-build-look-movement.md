@@ -18,6 +18,7 @@ What we found, from two read-only studies by Antigravity and our own look at the
 1. There is one gallery with three shelves, and the user chooses in this order: **build** (one, as today), **look** (one or none, for pictures and films), **movement** (one, only for films). The looks stand on two pages: flat ones (`looks.md`) and things in real space (`spaces.md`). The maintainer asked for separate lists for movement and 3D.
 2. Each look names its best production route: code, picture model or real photo; a 3D look is a 3D scene.
 3. A movement is shown by a moving example, with a still picture for people who switch movement off, and it has a line for sound.
+   In every look the same watering can is the main subject: whole, large and not covered. Other things may only support the style. So the styles can be compared with each other.
 4. Everything is our own: own words, own drawings, and examples from picture models on our own computer (Ideogram 4.6 and Z-Image Turbo). A style belongs to nobody, so any style may go into the gallery; the words and pictures of others are not copied. `openmontage` is AGPL, and the texts of `lemo-opuscar` are CC BY-NC.
 5. The script `offer-directions.mjs` records a look (`--material`, flat or 3D) and a movement (`--movement`), and both stand in the `Direction` line of the brief. The Claude digital-agency lead offers two looks or none in the same question, and two movements for a film. The script still offers only the first shelf by itself.
 
