@@ -115,24 +115,19 @@ describe('the script that checks the offer and records the choice', () => {
     expect(third.stderr).toContain('own words');
     expect(at('pick', 'poster', '--choice', '1', '--by', 'user').stdout).toContain('Picture: one.');
   });
-  it('routes the picture, words and two ways of making the piece, also on a repeat', () => {
+  it('routes the picture, words and the pointer for a coded film, also on a repeat', () => {
     offer('poster');
     const r = at('pick', 'poster', '--choice', '2', '--by', 'user');
     expect(r.status, r.stderr).toBe(0);
     expect(ledger()[0].pick).toEqual({ picture: 'A lamp burns in window 2.', by: 'user' });
-    const [all, words, motion, space] = r.stdout.trim().split('\n\n');
+    const [all, words, motion, ...rest] = r.stdout.trim().split('\n\n');
     expect(all).toMatch(/For every brief of the piece:\nPicture: A lamp burns in window 2\. The user chose this idea: keep what it shows\. Draw its one subject with care/);
     expect(r.stdout).not.toMatch(/Layout:|Direction:|not for the brief/);
     expect(words).toMatch(/^Only for the one who sets the words, when the piece has words:\nWords: .*two quick layouts.*not centred.*270 px.*one axis.*margin.*1\/20.*approved colours, in small details too.*warning.*270 px/);
-    const command = `node "${SCRIPT.replaceAll('\\', '/')}" list --shelf`;
-    expect(motion).toContain(`Only for a motion designer:\nMaking: before you build the timeline, run: ${command} movements.`);
-    expect(motion).toContain('and its Sound line');
-    expect(space).toContain(`Only for a 3D designer:\nMaking: before you build, run: ${command} spaces.`);
-    expect(space).not.toContain('Sound');
-    // The line carries the pointer because an agent file may not name the dormant catalog.
-    expect(motion).toMatch(/MUST READ for a coded film: .*fall or collide.*`external-skill-catalog`.*`references\/film-libraries\.md`/);
-    expect(space).not.toContain('external-skill-catalog');
-    for (const line of [motion, space]) expect(line).toMatch(/show --card <id>.*open its picture.*Made like this.*It goes wrong as.*report.*If none fits/);
+    expect(motion).toMatch(/^Only for a motion designer, when the film is coded:\nFilm: MUST READ .*fall or collide.*`external-skill-catalog`.*`references\/film-libraries\.md`/);
+    expect(rest).toEqual([]);
+    // The list test, 2026-12-17: the maker's own list lost all three pairs that counted, so no line sends a maker there.
+    expect(r.stdout).not.toMatch(/Making:|--shelf/);
     expect(offer('poster').stdout).toContain(r.stdout.slice(r.stdout.indexOf('For every brief')));
   });
   it('passes the user’s style with its instructions and trap to everyone', () => {
@@ -274,7 +269,7 @@ describe('the picture and the style reach the creatives through the brief', () =
     const t = native();
     const template = t.slice(t.indexOf('Every brief is self-contained:'), t.indexOf('**Team mode and relay mode.**'));
     expect(template).not.toContain('Layout:');
-    expect(template).toMatch(/\nPicture: <for every piece that someone will see: the printed line, unchanged>\nWords: <only for the one who sets the words: the printed line, unchanged>\nMaking: <only for the motion or 3D designer: the printed line, unchanged>\nDirection: <only when printed: the printed line, unchanged>/);
+    expect(template).toMatch(/\nPicture: <for every piece that someone will see: the printed line, unchanged>\nWords: <only for the one who sets the words: the printed line, unchanged>\nFilm: <only for the motion designer of a coded film: the printed line, unchanged>\nDirection: <only when printed: the printed line, unchanged>/);
     expect(template).toMatch(/\*\*Let the user choose the picture\.\*\*[^\n]*`creative-direction`[^\n]*`AskUserQuestion`/);
   });
   it('both leads start from the idea, ask one question, and always brief the picture', () => {
@@ -300,7 +295,7 @@ describe('the picture and the style reach the creatives through the brief', () =
     for (const f of [`registry/agents/subagent-${role}.md`, `registry/hosts/claude/agents/agency-${n}.md`]) {
       expect(read(f), f).toMatch(/\*\*Direction first\.\*\*[^\n]*`Picture` line[^\n]*what people must see[^\n]*`Direction` line[^\n]*never replaces the picture[^\n]*Without these lines design from the brief as usual/);
       if (n === 'creative-designer') expect(read(f), f).toMatch(/Direction first\.[^\n]*piece has words[^\n]*`Words`/);
-      if (n === 'motion-designer' || n === '3d-designer') expect(read(f), f).toMatch(/Direction first\.[^\n]*`Making`[^\n]*before building/);
+      expect(read(f), f).not.toMatch(/`Making`/);
       expect(read(f), f).not.toContain('`creative-direction`');
     }
   });

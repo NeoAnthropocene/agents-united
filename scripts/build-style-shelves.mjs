@@ -91,7 +91,7 @@ export function buildSpaces({ spaces, spaceNeeds }) {
   return `${NOTE}
 # 3D looks: ${spaces.length} ways to show a thing in space
 
-The 3D designer picks one look before building, if it serves the picture. Use it in place of a flat [look](looks.md).
+For people who browse, and for a user who names one. It takes the place of a flat [look](looks.md).
 
 The examples turn by themselves, in 3 seconds.
 
@@ -116,7 +116,7 @@ export function buildMovements({ movements, movementNeeds }) {
   return `${NOTE}
 # Movements: ${movements.length} ways a film can move
 
-The motion designer picks one movement before building the timeline, if it serves the picture. Let it lead the film.
+For people who browse, and for a user who names one. Then it leads the film.
 
 The examples move by themselves, about 2.4 seconds each.
 

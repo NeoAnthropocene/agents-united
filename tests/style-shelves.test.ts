@@ -17,8 +17,8 @@ describe('the looks, the 3D looks and the movements beside the style gallery (AD
   });
   it('says who chooses and when', () => {
     expect(page('looks.md').slice(0, 400)).toMatch(/wish[\s\S]*picture model/i);
-    expect(page('spaces.md').slice(0, 400)).toMatch(/3D designer[^\n]*before building/i);
-    expect(page('movements.md').slice(0, 400)).toMatch(/motion designer[^\n]*before[^\n]*timeline/i);
+    expect(page('spaces.md').slice(0, 400)).toMatch(/people who browse[^\n]*user who names one/i);
+    expect(page('movements.md').slice(0, 400)).toMatch(/people who browse[^\n]*user who names one/i);
   });
   it('uses each id once over all shelves and fills every field', () => {
     const all = [...shelves.looks, ...shelves.spaces, ...shelves.movements];

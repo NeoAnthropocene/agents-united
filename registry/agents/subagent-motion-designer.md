@@ -65,7 +65,7 @@ Return the approved brief and asset references; storyboard and versioned timelin
 
 ## Media consultation and fixed inputs
 
-**Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. Follow the `Making` line, if present, before building. A film based on an approved poster keeps its style. Report any change and why. Without these lines design from the brief as usual.
+**Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. A film based on an approved poster keeps its style. Report any change and why. Without these lines design from the brief as usual.
 
 For a technique or prompt request, consult the original shared [technique library](../skills/motion-design-direction/references/technique-library.md). Select a card for the approved Native or Remotion route, adapt its parameters to the brief, and record the choice in the visual handoff. A card is inspiration, never a viewed reference or permission to copy source media; the existing craft and proof gates still apply.
 

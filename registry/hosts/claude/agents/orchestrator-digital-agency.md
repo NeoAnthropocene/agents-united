@@ -203,7 +203,7 @@ Acceptance evidence: what proves the slice is done (for code, the failing-then-p
 Peers: the mode (team mode or relay mode) and, in team mode, each peer you may message by name with `SendMessage` and what that peer holds; do not wait for a reply, carry on from a stated assumption.
 Picture: <for every piece that someone will see: the printed line, unchanged>
 Words: <only for the one who sets the words: the printed line, unchanged>
-Making: <only for the motion or 3D designer: the printed line, unchanged>
+Film: <only for the motion designer of a coded film: the printed line, unchanged>
 Direction: <only when printed: the printed line, unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.

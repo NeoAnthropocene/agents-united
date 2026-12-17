@@ -1,7 +1,7 @@
 <!-- Written by scripts/build-style-shelves.mjs. Change shelves.json and run it again. -->
 # 3D looks: 14 ways to show a thing in space
 
-The 3D designer picks one look before building, if it serves the picture. Use it in place of a flat [look](looks.md).
+For people who browse, and for a user who names one. It takes the place of a flat [look](looks.md).
 
 The examples turn by themselves, in 3 seconds.
 

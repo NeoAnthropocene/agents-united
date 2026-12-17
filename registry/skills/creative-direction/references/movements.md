@@ -1,7 +1,7 @@
 <!-- Written by scripts/build-style-shelves.mjs. Change shelves.json and run it again. -->
 # Movements: 20 ways a film can move
 
-The motion designer picks one movement before building the timeline, if it serves the picture. Let it lead the film.
+For people who browse, and for a user who names one. Then it leads the film.
 
 The examples move by themselves, about 2.4 seconds each.
 
