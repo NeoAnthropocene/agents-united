@@ -609,6 +609,113 @@
       "status": "current"
     },
     {
+      "id": "matter-js-0-20-0",
+      "kind": "npm",
+      "name": "matter-js",
+      "source": "https://www.npmjs.com/package/matter-js",
+      "pin": {
+        "version": "0.20.0",
+        "publishedAt": "2024-06-23"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
+          "match": "matter-js 0.20.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-17",
+        "by": "Team FRAMES (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-17: 0.20.0 published 2024-06-23, licence MIT, 0 dependencies, no install script, build/matter.min.js 83,476 bytes with no Math.random in it",
+          "osv.dev returned no known advisory for matter-js 0.20.0 on 2026-12-17",
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-24",
+      "status": "current"
+    },
+    {
+      "id": "roughjs-4-6-6",
+      "kind": "npm",
+      "name": "roughjs",
+      "source": "https://www.npmjs.com/package/roughjs",
+      "pin": {
+        "version": "4.6.6",
+        "publishedAt": "2023-11-20"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
+          "match": "roughjs 4.6.6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-17",
+        "by": "Team FRAMES (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-17: 4.6.6 published 2023-11-20, licence MIT, 4 dependencies (hachure-fill, path-data-parser, points-on-curve, points-on-path) bundled in bundled/rough.js 27,762 bytes, no install script",
+          "osv.dev returned no known advisory for roughjs 4.6.6 on 2026-12-17",
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-24",
+      "status": "current"
+    },
+    {
+      "id": "gsap-3-15-0",
+      "kind": "npm",
+      "name": "gsap",
+      "source": "https://www.npmjs.com/package/gsap",
+      "pin": {
+        "version": "3.15.0",
+        "publishedAt": "2026-04-13"
+      },
+      "licence": {
+        "spdx": "LicenseRef-GSAP-Standard-No-Charge",
+        "note": "GSAP \"Standard 'No Charge' GSAP License\" (https://gsap.com/standard-license): commercial use covered, including the former members-only plugins such as MorphSVG; not for a no-code animation builder that competes with Webflow"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
+          "match": "GSAP 3.15.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-17",
+        "by": "Team FRAMES (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-17: 3.15.0 published 2026-04-13T13:15:35.800Z, licence field \"Standard 'no charge' license: https://gsap.com/standard-license\", no dependencies, no install script, latest then 3.15.1",
+          "licence page https://gsap.com/standard-license read 2026-12-17: states that commercial usage is covered and that the plugins formerly members-only, MorphSVG among them, are free to use; excludes tools that compete with Webflow's visual animation builder",
+          "osv.dev query 2026-12-17: no advisory returned for gsap 3.15.0",
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-24",
+      "status": "current"
+    },
+    {
       "id": "gltf-validator",
       "kind": "npm",
       "name": "gltf-validator",
@@ -2042,19 +2149,22 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "on": "2026-12-17",
+        "by": "Team FRAMES (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107"
+          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107",
+          "osv.dev query 2026-12-17: no advisory returned for hyperframes 0.9.106",
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production",
+          "2026-12-17, same set-up: a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
+      "nextReview": "2026-12-24",
+      "status": "current",
       "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
     },
     {
