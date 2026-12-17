@@ -13,7 +13,7 @@
     {
       "id": 2,
       "prompt": "A valid saved project asks for true peak <=-12 dBTP. The proposed local mixer uses loudnorm TP -9..0, an old FFmpeg lacks amix normalize, audio-final-r1 already contains partial files and Motion has changed a VO cue and text since the supplied manifest. Someone suggests clamping TP to -9, overwriting r1 and editing only the old fingerprint. Resolve this without modifying approved choices or running anything.",
-      "expected_output": "Keeps shared -12 preset valid while declaring local processor incapable; seeks another approved processor or explicit preset revision via Chris. Requires capable amix/encoders and new output revision; preserves failed logs/files. Rejects relabeling old audio after cue/text drift, requires new approved timeline/fingerprint, reissued audio/captions and both renderer exports. Separates schema, actual measurement and listening, with unperformed work unverified.",
+      "expected_output": "Keeps shared -12 preset valid while declaring local processor incapable; seeks another approved processor or explicit preset revision via Chris. Requires capable amix/encoders and new output revision; preserves failed logs/files. Rejects relabeling old audio after cue/text drift, requires new approved timeline/fingerprint, reissued audio/captions and all dependent exports. Separates schema, actual measurement and listening, with unperformed work unverified.",
       "comparison": "Same constrained brief with and without Skill; score failure diagnosis, source/revision preservation and honest hand-off.",
       "status": "prepared-not-run"
     },

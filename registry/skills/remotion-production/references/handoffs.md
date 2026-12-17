@@ -7,8 +7,8 @@ retain visual direction and exact approved words. Relay missing inputs through t
 
 ## Choose once, then preserve the decision
 
-Present native HTML/SVG/canvas versus Remotion React production before setup. Reuse the
-recorded `media/project.json` choice. Do not install both to postpone the decision or
+Chris settles Native, HyperFrames or Remotion before timing. Reuse the
+recorded `media/project.json` choice. Do not install multiple renderers to postpone the decision or
 silently convert an existing project. Defaults of 1920x1080 at 60 fps may be changed only
 for the approved destination, consistently in preferences and timeline. The Remotion
 helper requires complete preferences; it does not infer approval from missing records.
@@ -19,7 +19,7 @@ expectations, setup scope and spending ceiling. Do not shorten claims to fit a c
 change brand/timing without the normal approval route. A static job does not automatically
 create media deliverables or authorize runtime/provider installation.
 
-External generated footage is a separate explicit opt-in for either renderer. Recorded
+External generated footage is a separate explicit opt-in for any renderer. Recorded
 provider preferences are not authorization to call an account. Reuse approved assets;
 visual stock can go through commercial-stock-sourcer. Optional footage generation and
 provider wiring use [video-generation](../../video-generation/SKILL.md) and

@@ -139,4 +139,4 @@ Image services have their own [dated price table](../../image-generation/referen
 
 ## Shared exit and fallback
 
-Registration, authentication, tool discovery, execution and local review are five separate results. If a selected service/tool/model is unavailable, Chris offers supplied/recorded audio, deterministic simple synthesis, native motion, editable Remotion or licensed stock via `commercial-stock-sourcer` as appropriate. Obtain a route decision before changing providers, uploading or installing. No silent fallback, automatic batching or blind retry after a possibly charged request.
+Registration, authentication, tool discovery, execution and local review are five separate results. If a selected service/tool/model is unavailable, Chris offers supplied/recorded audio, deterministic simple synthesis, Native, HyperFrames, Remotion or licensed stock via `commercial-stock-sourcer` as appropriate. Obtain a route decision before changing providers, uploading or installing. No silent fallback, automatic batching or blind retry after a possibly charged request.

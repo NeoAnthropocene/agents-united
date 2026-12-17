@@ -1,7 +1,7 @@
 # Shared media handoff v1
 
 Original agents-united shared media contract. The validator is
-`../scripts/review.mjs`; it runs on Node >=24 with no third-party dependencies. Native,
+`../scripts/review.mjs`; it runs on Node >=24 with no third-party dependencies. Native, HyperFrames,
 Remotion and local/API/hybrid sound must use this contract. A schema pass is not approval,
 a successful render, a measurement, listening evidence or a rights determination.
 
@@ -100,7 +100,7 @@ are illustrative fixture data, not measured audio; no WAV is shipped with them. 
 `--project` when validating this metadata-only example. Anti-pattern: treating that pass
 as a finished master. Later production jobs must add real export/measurement evidence.
 
-Both renderers and audio finishing consume these shared validators; do not fork a weaker
+Use the shared validators for every route and audio finishing. Do not fork a weaker
 schema. Coordinated work also uses the [project contract](../../workflow-agency-motion-production/references/project-contract.md).
 Install required sibling Skill resources in their source-relative layout before execution.
 Read [acceptance](acceptance.md) for decoded-media, listening, visual and provenance review.

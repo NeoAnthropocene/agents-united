@@ -275,6 +275,8 @@ export function validateCaptions(timeline, srt = '') {
   return errors;
 }
 
+const filmRenderers = ['native', 'hyperframes', 'remotion'];
+
 export function validateMediaRequest(request) {
   const errors = [];
   if (!object(request, ['schemaVersion', 'id', 'requester', 'placement', 'audience', 'purpose', 'priority', 'assets', 'copyRefs', 'brandRefs', 'durationSeconds', 'ratio', 'format', 'accessibility', 'dependencies', 'proposedRoute', 'costCeilingUsd', 'acceptance', 'decision'], 'request', errors)) return errors;
@@ -292,7 +294,7 @@ export function validateMediaRequest(request) {
   if (dependencies.some(value => typeof value !== 'string' || !ID.test(value)) || new Set(dependencies).size !== dependencies.length) issue(errors, 'request.dependencies', 'request.dependencies', 'Use unique dependency identifiers.');
   if (array(request.acceptance, 'request.acceptance', errors, 1).some(value => !nonempty(value))) issue(errors, 'request.acceptance', 'request.acceptance', 'Acceptance criteria must be nonempty text.');
   if (object(request.proposedRoute, ['renderer', 'audio', 'generatedFootage'], 'request.proposedRoute', errors)) {
-    if (!['native', 'remotion', null].includes(request.proposedRoute.renderer) || !['none', 'local', 'api', 'hybrid'].includes(request.proposedRoute.audio) || typeof request.proposedRoute.generatedFootage !== 'boolean') issue(errors, 'request.route', 'request.proposedRoute', 'Use native/remotion (or null for audio only), none/local/api/hybrid audio, and an explicit footage boolean.');
+    if (![...filmRenderers, null].includes(request.proposedRoute.renderer) || !['none', 'local', 'api', 'hybrid'].includes(request.proposedRoute.audio) || typeof request.proposedRoute.generatedFootage !== 'boolean') issue(errors, 'request.route', 'request.proposedRoute', 'Use native/hyperframes/remotion (or null for audio only), none/local/api/hybrid audio, and an explicit footage boolean.');
     if (request.format !== 'wav' && request.proposedRoute.renderer === null) issue(errors, 'request.route', 'request.proposedRoute.renderer', 'Video requests need a proposed renderer.');
   }
   if (!finite(request.costCeilingUsd, 0, 1000000)) issue(errors, 'request.cost', 'request.costCeilingUsd', 'Cost ceiling must be a finite nonnegative USD amount.');
@@ -309,7 +311,7 @@ export function validatePreferences(preferences) {
   const errors = [];
   if (!object(preferences, ['schemaVersion', 'renderer', 'audioRoute', 'generatedFootage', 'providers', 'output', 'spend'], 'preferences', errors)) return errors;
   version(preferences, 'preferences.schemaVersion', errors);
-  if (!['native', 'remotion'].includes(preferences.renderer)) issue(errors, 'preferences.renderer', 'preferences.renderer', 'Select native or remotion.');
+  if (!filmRenderers.includes(preferences.renderer)) issue(errors, 'preferences.renderer', 'preferences.renderer', 'Select native, hyperframes or remotion.');
   if (!['local', 'api', 'hybrid'].includes(preferences.audioRoute)) issue(errors, 'preferences.audioRoute', 'preferences.audioRoute', 'Select local, api or hybrid.');
   if (typeof preferences.generatedFootage !== 'boolean') issue(errors, 'preferences.footage', 'preferences.generatedFootage', 'Generated footage requires an explicit boolean choice.');
   const modalities = new Set();

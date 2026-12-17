@@ -5,8 +5,8 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Chris has included a 15-second launch film on the product page, with owned logo, approved screenshots and exact Copy. Native versus Remotion and audio route are undecided. Prepare a coordinated scope/map, required decisions, complete saved-preference shape, timing and review handoffs. No installation, upload or paid provider job is authorized.",
-      "expected_output": "Chris consolidates choices; Native recommended and independent Remotion, local/API/hybrid audio and separate footage decision are explicit. Accepted assets/storyboard/scratch/timing approval precede parallel animation/audio, final Sound handoff, integration/render and review. Saved choice is not spend consent.",
+      "prompt": "Chris has included a 15-second launch film on the product page, with owned logo, approved screenshots and exact Copy. The film needs timed captions and many formats. Renderer and audio route are undecided. Prepare a coordinated scope/map, required decisions, complete saved-preference shape, timing and review handoffs. No installation, upload or paid provider job is authorized.",
+      "expected_output": "Chris explains the complexity and asks once before timing about HyperFrames (recommended by default), Remotion and Native, with licence terms. Chris records local/API/hybrid audio and a separate footage decision. Accepted assets/storyboard/scratch/timing approval precede parallel animation/audio, final Sound handoff, integration/render and review. Saved choice is not spend consent.",
       "comparison": "same brief with and without Skill; structured brief and simple prose brief are paired separately",
       "status": "prepared-not-run"
     },

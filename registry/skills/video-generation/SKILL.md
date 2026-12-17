@@ -8,7 +8,7 @@ metadata:
 ---
 
 ## Overview & Purpose
-Produce inspected local source clips for Motion's editable composition. Generation is an independently optional footage route for native HTML/SVG/canvas or Remotion; it does not replace storyboard, approved copy, brand assets, timeline or final rendering. This is original [MIT work](LICENSE).
+Produce inspected local source clips for Motion's editable composition. Generation is an independently optional footage route for Native, HyperFrames or Remotion; it does not replace storyboard, approved copy, brand assets, timeline or final rendering. This is original [MIT work](LICENSE).
 
 ## Execution Triggers
 Use after Chris explicitly includes external footage and selects provider/model/route and spending limits. Start from an approved shot need; an available account or a renderer choice is not generation permission. Licensed stock through commercial-stock-sourcer or existing footage may satisfy the shot without generation. Footage from open models on this computer, offered only when `creative-tech-triage` is installed, follows [local footage](references/local-footage.md): Motion runs the triage, Chris asks its options, and steps 3 and 4 below are replaced by that page.
@@ -29,7 +29,7 @@ Require the shot brief, visual references with rights/likeness permissions, exac
 For the API route on Claude, `node "${CLAUDE_SKILL_DIR}/../mcp-setup/scripts/media-api.mjs" --project <absolute-project> --mode status --job media/shot-status.json` resumes a saved task without creating. Resolve installed sibling roots explicitly on other Hosts; Node >=24 and `audiovisual-review` are required. Read [the API example](examples/approved-api-shot.md) for full preferences/create/status, or [the stock/native example](examples/stock-or-native.md) for an unavailable service.
 
 ## Edge Cases & Error Recovery
-If auth/tool/model/rights are unavailable, present supplied footage, licensed stock or native/Remotion motion through Chris; never silently route to another provider. Reconcile charged/ambiguous jobs before resubmitting. Reject identity drift, malformed text, unwanted marks, unusable duration or undocumented rights, retaining the source and findings. Anti-patterns: a URL-only handoff, presenting source fps as timeline fps, embedding generated claims as approved copy, or reporting an unseen clip as reviewed.
+If auth/tool/model/rights are unavailable, present supplied footage, licensed stock or motion with the chosen renderer through Chris; never silently route to another provider. Reconcile charged/ambiguous jobs before resubmitting. Reject identity drift, malformed text, unwanted marks, unusable duration or undocumented rights, retaining the source and findings. Anti-patterns: a URL-only handoff, presenting source fps as timeline fps, embedding generated claims as approved copy, or reporting an unseen clip as reviewed.
 
 ## Verification Checklist
 - Explicit footage opt-in, selected route/model, reference permissions and per-job acknowledgment are recorded.

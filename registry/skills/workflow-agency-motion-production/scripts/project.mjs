@@ -4,10 +4,10 @@ import { pathToFileURL } from 'node:url';
 import { contained, defaultPreferences, parseFlags, projectRoot, readInput, resultReport, validatePreferences } from '../../audiovisual-review/scripts/review.mjs';
 
 // Both Skills ship together. Never reads .env, installs, invokes a provider or replaces preferences.
-async function main(args) {
+export async function main(args) {
   const errors = [];
   const [command, ...rest] = args;
-  if (command === '--help') return resultReport([], { help: 'project.mjs init --project absolute-root --renderer native|remotion --audio local|api|hybrid --generated-footage yes|no --budget-usd amount; or init --project absolute-root --preferences file.json; or status --project absolute-root. init creates media/project.json once. Selected providers/custom output use --preferences. No setup, authentication or generation occurs.' });
+  if (command === '--help') return resultReport([], { help: 'project.mjs init --project absolute-root --renderer native|hyperframes|remotion --audio local|api|hybrid --generated-footage yes|no --budget-usd amount; or init --project absolute-root --preferences file.json; or status --project absolute-root. init creates media/project.json once. Selected providers/custom output use --preferences. No setup, authentication or generation occurs.' });
   const allowed = command === 'status' ? ['--project'] : ['--project', '--renderer', '--audio', '--generated-footage', '--budget-usd', '--preferences'];
   const options = parseFlags(rest, allowed, errors);
   if (!['init', 'status'].includes(command) || !options['--project']) errors.push({ code: 'cli.arguments', path: 'arguments', message: 'Use init or status with an absolute --project; see --help.' });

@@ -32,7 +32,7 @@ For an approved Sound mix, append `--audio-manifest "media/audio/manifest.json"`
 
 ## Preferences and standalone use
 
-For a coordinated project, record native-versus-Remotion once with the workflow's project helper. Existing `media/project.json` is authoritative. Render reuses the shared `validatePreferences` and its `validatePreset`; renderer must be native and output fps/width/height must equal the approved timeline. The selected loudness preset validates the reported master measurements. Invalid schema, malformed JSON, another renderer or a stale output specification fails before runtime work. No preferences are overwritten.
+For a coordinated project, record Native, HyperFrames or Remotion once with the workflow's project helper. Existing `media/project.json` is authoritative. Planning, scaffolding and rendering reuse the shared `validatePreferences` and its `validatePreset`; renderer must be native and output fps/width/height must equal the approved timeline. The selected loudness preset validates the reported master measurements. Invalid schema, malformed JSON, another renderer or a stale output specification fails before runtime work. No preferences are overwritten.
 
 An absent file supports standalone native use: timeline dimensions/fps remain authoritative and audio uses the shared default (-16 LUFS +/-1, true peak <= -1 dBTP, stereo 48 kHz WAV). Absence does not persist approval or invent a choice. A present but invalid/unreadable record is not equivalent to absence. The default coordinated destination is 1920x1080 at 60 fps; explicit destination overrides must be reflected in both preferences and timeline.
 

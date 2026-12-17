@@ -90,6 +90,8 @@ nonprofits, and noncommercial suitability evaluation. Other entities require a C
 License. Agency production work is not automatically free. The owner must assess the actual entity,
 engagement and intended use. Evaluation is distinct from production/commercial eligibility.
 
+The [Remotion 5.0 licence changes](https://www.remotion.dev/docs/license/5-0-changes) (read 2026-12-17) say that from 5.0 on, contractors, freelancers and founders count towards the headcount, companies with a headcount of four or more need a Company License, and projects that stay on 4.0 keep the 4.0 licence.
+
 The linked [v4 terms](https://www.remotion.pro/terms-4-0) identify themselves as replaced
 when 5.0 launches; the [v5 terms](https://www.remotion.dev/docs/terms) state their future
 effective scope. The original reviewed scaffold pinned 4.0.539; see [runtime](runtime.md)

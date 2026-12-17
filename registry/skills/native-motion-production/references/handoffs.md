@@ -4,9 +4,9 @@ The Lead owns planning and consolidates user decisions; Chris is the agency pilo
 
 ## Choose and record the renderer
 
-Native is a direct HTML/SVG/canvas composition whose pose is controlled by seek(t). Remotion is the React/timeline route for a project that deliberately chooses that toolchain. Neither choice implies external footage generation. Give the Lead the concrete tradeoff for this brief, then use the recorded decision. Do not install both toolchains just to postpone the choice.
+Native is a direct HTML/SVG/canvas composition whose pose is controlled by seek(t). Remotion is the React/timeline route for a project that deliberately chooses that toolchain. HyperFrames uses HTML and GSAP through `creative-tech-triage` option C. Footage always needs separate consent. Give the Lead the concrete tradeoff for this brief, then use the recorded decision. Do not install several toolchains just to postpone the choice.
 
-The workflow project helper records the full nonsecret `media/project.json` schema: renderer, audioRoute, generatedFootage, selected provider identifiers, output and spend preferences. It does not authorize spending. Preserve existing records and defaults; output fps/dimensions must match the approved timeline. If renderer is Remotion, route the task through the Lead instead of invoking the native renderer. Absence supports standalone helper use only; a coordinated job still needs a recorded decision.
+The workflow project helper records the full nonsecret `media/project.json` schema: renderer, audioRoute, generatedFootage, selected provider identifiers, output and spend preferences. It does not authorize spending. Preserve existing records and defaults; output fps/dimensions must match the approved timeline. If the renderer is HyperFrames or Remotion, route the task through the Lead instead of invoking the native renderer. Absence supports standalone helper use only; a coordinated job still needs a recorded decision.
 
 ## Brand, Copy and public assets
 

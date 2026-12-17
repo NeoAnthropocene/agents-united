@@ -1,6 +1,6 @@
 ---
 name: native-motion-production
-description: "Use when producing or repairing approved native HTML, SVG or canvas motion with deterministic browser capture; trigger phrases: native motion, seek-controlled animation, editable motion source. Confirm native versus Remotion before setup. Skip footage generation, audio synthesis and metadata-only quality claims."
+description: "Use when producing or repairing approved native HTML, SVG or canvas motion with deterministic browser capture; trigger phrases: native motion, seek-controlled animation, editable motion source. Confirm Native before setup. Skip footage generation, audio synthesis and metadata-only quality claims."
 metadata:
   author: agents-united
   version: "1.0.0"
@@ -13,7 +13,7 @@ metadata:
 Turn approved brand, copy and timing into editable browser motion and a measured MP4. The renderer samples integer frames, waits for readiness and validates the Sound handoff. Original source uses the [MIT licence](LICENSE).
 
 ## Execution Triggers
-Use after native production is chosen, or to diagnose its source/readiness/export. Route an open native-versus-Remotion choice through the Lead (Chris in the agency pilot), who consolidates user decisions. Relay missing-input questions to the Lead. Reuse the recorded choice; hand off a Remotion project instead of converting it silently.
+Use after native production is chosen, or to diagnose its source/readiness/export. Route an open renderer choice through the Lead (Chris in the agency pilot), who consolidates user decisions. Relay missing-input questions to the Lead. Reuse the recorded choice; hand off a HyperFrames or Remotion project instead of converting it silently.
 
 ## Input/Output Requirements
 Require the approved brief, destination, duration, loop intent, brand/assets, final copy, accessibility needs and budget. Keep timing and nonsecret choices in `media/timeline.json` and `media/project.json`; default to 1920x1080 at 60 fps unless the approved destination changes both.
@@ -39,7 +39,7 @@ For a two-second 1080p60 loop, export frames 0..119. `seek(2)` checks the loop b
 
 ## Edge Cases & Error Recovery
 Metadata mismatch, missing/rejected readiness, failed fonts/images or seeks abort capture. Repair source and rerun affected checks. A stale manifest needs a new Sound handoff, not a renamed revision or invented measurements.
-Anti-patterns: using wall-clock timers or autoplay as the timeline; fetching unapproved external fonts; accepting a private-path/junction escape; hiding clipping with a lower-resolution export; forcing a recorded Remotion choice to native; claiming that resampling, reported LUFS or silent playback establishes audio quality.
+Anti-patterns: using wall-clock timers or autoplay as the timeline; fetching unapproved external fonts; accepting a private-path/junction escape; hiding clipping with a lower-resolution export; overriding a saved choice; claiming that resampling, reported LUFS or silent playback establishes audio quality.
 For missing tools, sibling resources or host bindings, name the prerequisite and preserve source. Without a shell, use reference frame math for planning; runtime export remains unverified.
 
 ## Verification Checklist

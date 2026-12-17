@@ -88,7 +88,7 @@ test('partial installed layout reports other checks when audio-generation is abs
     fs.mkdirSync(remotion, { recursive: true });
     fs.mkdirSync(av, { recursive: true });
     fs.copyFileSync(script, path.join(remotion, 'diagnose.mjs'));
-    fs.writeFileSync(path.join(remotion, 'project.mjs'), "export const REMOTION_VERSION = '1.0.0';\n");
+    fs.writeFileSync(path.join(remotion, 'project.mjs'), "export const REMOTION_VERSION = '1.0.0'; export async function readProjectPreferences() { throw Error('unexpected preferences'); }\n");
     fs.writeFileSync(path.join(remotion, 'check-release.mjs'), 'export const compareReleaseVersions = () => ({}); export const fetchLatestVersions = async () => ({});\n');
     fs.writeFileSync(path.join(av, 'ffmpeg.mjs'), "export const resolveFfmpeg = () => ({path: null, exists: false}); export const verifyFfmpeg = () => ({});\n");
     const result = spawnSync(process.execPath, [path.join(remotion, 'diagnose.mjs'), '--project', project, '--browser', sentinel], { encoding: 'utf8' });
