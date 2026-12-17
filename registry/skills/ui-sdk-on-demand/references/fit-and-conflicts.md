@@ -28,10 +28,18 @@ Keep what the project has and say why: Radix, shadcn/ui, React Aria, Base UI, Ar
 
 ## Conflicts with our own Skills
 
-- `frontend-component-design` has agents write keyboard models, focus traps and announcements by hand and suggests polymorphic `as` props, which UI SDK forbids. With UI SDK installed, use its parts and skip those hand-written phases.
-- `interactive-prototype-builder` names Radix by name. With option B, use the pinned browser files instead.
+- `frontend-component-design`: uses the parts the installed headless layer provides. Run all phases for other widgets. Keep visible focus styling and check announcements.
+- `interactive-prototype-builder`: uses the project's headless layer, if any. For option B, use the pinned browser files.
 - `accessibility-audit` still applies: a headless layer's test helper does not replace axe or the manual pass.
 
 ## When C is better
 
 Choose C (no new dependency, `frontend-component-design`) for one simple control such as a toggle or a disclosure, for a project that must keep zero new dependencies, for a framework below its floor, or when the user declines the beta line.
+
+## Known limits
+
+Checked on 2026-12-17 with a real install of the pin in a scratch React 19 app (Vite, TypeScript, Chromium): a customer Combobox, a row Menu and a confirmation AlertDialog, reviewed by two independent reviewers. Say these before the user answers A, B or C.
+
+- **Empty list in a Combobox.** When a filter matches nothing, an empty `listbox` stays next to the "nothing found" message. axe-core marks it "needs review" (`aria-required-children`). The package docs show no way to hide it. Tell the user, and do not hack around it. File an issue upstream only after the user has seen the text and said yes ([overrides.md](overrides.md)).
+- **Not tested:** any real screen reader, touch, Firefox and WebKit; the Vue, Svelte and Solid adapters; the no-build route (option B); and the other components. Tested: Combobox, Menu and AlertDialog in React 19 with Vite.
+- **AlertDialog inside a `<form>`.** UI SDK warns about it. The eval moved the dialog outside the form; do the same.

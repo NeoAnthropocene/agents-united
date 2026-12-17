@@ -106,7 +106,7 @@
       "source": "vercel-ui",
       "path": "packages/core/skills/ui-sdk",
       "visible": false,
-      "hiddenReason": "Opened only through ui-sdk-on-demand, released in UI-2 not before 2026-12-13 (D35).",
+      "hiddenReason": "Opened only through ui-sdk-on-demand, which asks the user first. It reads the installed package's own Skill when there is one, otherwise the pinned commit.",
       "useWhen": "Interactive components (select, combobox, dialog, menu, tree, date picker, drag and drop) in React 19+, Vue 3.5+, Svelte 5.33+, Solid 2 or plain HTML, opened through the in-house Skill ui-sdk-on-demand.",
       "bundles": [
         "frontend-engineering"

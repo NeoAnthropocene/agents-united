@@ -222,13 +222,10 @@ describe('E2E Skill Progressive Frontmatter & Depth Validation (Tier 1-4)', () =
         .filter(bundle => bundle.domain?.toLowerCase() !== 'contributor' && bundle.name !== 'full')
         .flatMap(bundle => bundle.skills ?? []));
       const optional3d = new Set(['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production']);
-      // Named exceptions: built Skills that no Bundle lists yet, each with its reason.
-      const buildOnly = new Map([['ui-sdk-on-demand', 'build only until UI-2 (Plan 053 D35, not before 2026-12-13)']]);
-      for (const [skill, reason] of buildOnly) {
-        expect(skillDirs, `${skill} (${reason}) exists`).toContain(skill);
-        expect(bundles.filter(bundle => (bundle.skills ?? []).includes(skill)), `${skill} is ${reason}, so no Bundle lists it`).toEqual([]);
-      }
-      const endUserSkillDirs = skillDirs.filter(skill => (!contributorSkills.has(skill) || ordinarySkills.has(skill)) && !optional3d.has(skill) && !buildOnly.has(skill));
+      // Plan 053 UI-2 (2026-12-17): `ui-sdk-on-demand` is released, so it is an end-user Skill of `full` like any other.
+      expect(skillDirs, 'ui-sdk-on-demand exists').toContain('ui-sdk-on-demand');
+      expect(bundles.filter(bundle => (bundle.skills ?? []).includes('ui-sdk-on-demand')).map(bundle => bundle.name).sort(), 'ui-sdk-on-demand is listed by frontend-engineering and full').toEqual(['frontend-engineering', 'full']);
+      const endUserSkillDirs = skillDirs.filter(skill => (!contributorSkills.has(skill) || ordinarySkills.has(skill)) && !optional3d.has(skill));
       for (const skill of optional3d) expect(fullBundleSkills).not.toContain(skill);
 
       // Plan 033: exact end-user inventory; contributor-only directories are

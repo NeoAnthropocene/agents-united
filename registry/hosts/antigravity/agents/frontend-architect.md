@@ -105,6 +105,7 @@ exposing deterministic test identifiers for QA automation.
 | Component decomposition and prop design | `frontend-component-design` | Breaking down a monolith or designing a component tree |
 | Core Web Vitals or render regressions | `performance-optimization` | An LCP, INP or CLS regression, or a slow render |
 | A designer's spec or tokens are the input | `design-handoff-spec` | Translating a handoff into component structure |
+| Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget | `ui-sdk-on-demand` | Offer per its step 3; nothing is installed before the user's answer. If the Skill is not installed here, report it to the orchestrator. |
 
 3. **Design and build.** Keep components single-purpose with typed props. Prefer server components and mark `"use client"` only on interactive leaves. Anchor styles to design tokens, not literal values. Create a file with `write_to_file`, change one block with `replace_file_content`, and use `multi_replace_file_content` for several separate edits to one file.
 4. **Check what you can.** You have no browser tool, so you cannot measure Core Web Vitals: reason from the code, say that the claim is unmeasured, and list a measurement under Open items. Use `read_url_content` or `search_web` for current framework documentation.

@@ -2,7 +2,7 @@
   "skill_name": "ui-sdk-on-demand",
   "status": "prepared-not-run",
   "draftDate": "2026-11-29",
-  "plan": "Plan 053 UI-1: the seven evals beyond evals.json, continuing its ids so the twelve of the research (section 4.6) are all kept. The release-gate real-install eval of UI-2 runs on the then-current pin, not before 2026-12-13.",
+  "plan": "Plan 053 UI-1: the seven evals beyond evals.json, continuing its ids so the twelve of the research (section 4.6) are all kept. These twelve prompts were not run as prompts. The release of 2026-12-17 rests on a separate real-install eval (one builder agent, one job, two independent reviews), recorded in registry/tested-pins.json and the Plan 053 Log.",
   "evals": [
     {
       "id": 6,

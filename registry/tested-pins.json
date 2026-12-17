@@ -1388,23 +1388,28 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: all six packages (@ui-sdk/core, react, vue, svelte, solid, web) have latest and beta at 0.1.0-beta.20 and no newer version; beta.20 published 2026-11-29 between 12:08 and 12:10 UTC (beta.19 on 2026-11-27); licence Apache-2.0",
           "Integrity (npm dist.integrity): core sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==; react sha512-5Wko7qSDgKwbg40ynHDCt1VgYo1nZlmHOj+VSJruTOyJqRnvJ3sHUV21Bz6epsgAh0BapCGjpIoc3qdQviJ4ig==; vue sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==; svelte sha512-yTPItvmK97+7cMV6/4epsMj/xzwbNyRgf0G8C8Rm5rmTTN7IPmBSQ/uESUZUve8RQgdQjCRWaFO8lt2WGxiChg==; solid sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==; web sha512-1v5JyC6F2NIQw4epoBu9AvxcSCz1X0CEPtITKEAB8ItxO4UyEvLHmOX4LS659PfO0L1hu4JtObSjqlNNVWDiRg==",
           "npm provenance attestations present on all six packages; no runtime dependencies; lifecycle scripts only test, build and typecheck (no install hooks)",
           "GitHub read 2026-11-29: vercel-labs/ui tag @ui-sdk/web@0.1.0-beta.20 points at 308522b1be92bde6d0137a5058ccd264a88e5f57 (committed 2026-11-29T11:35:04Z); main is 12 commits ahead, none touching packages/core/skills/",
-          "Peer floors read: react and react-dom 19 or later with @types/react 19.2.10 or later; vue 3.5 or later; svelte 5.33 or later; solid-js 2 with @solidjs/web 2"
+          "Peer floors read: react and react-dom 19 or later with @types/react 19.2.10 or later; vue 3.5 or later; svelte 5.33 or later; solid-js 2 with @solidjs/web 2",
+          "npm registry read 2026-12-17: the newest UI SDK release is 0.1.0-beta.25 (published 2026-12-10), 7 days old and under the 14-day minimum age, so the pin does not move; 0.1.0-beta.20 (published 2026-11-29) is 18 days old",
+          "Real-install eval 2026-12-17 (UTC), run in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository. A builder agent used the Skill, with gaps in disclosure and reporting. It asked A, B or C before installing, then installed @ui-sdk/core and @ui-sdk/react at 0.1.0-beta.20 with --save-exact after the answer A (npm exit 0; the installed integrity equals the core and react sha512 values of this row), then the five test-set packages at their pins after a yes. It built a customer Combobox, a row Menu and a discard AlertDialog. Gates: tsc --noEmit exit 0, vite build exit 0, vitest 12 of 12 passed (round 1 had 9 tests, and its first test run failed with exit 1 on a nested form and a doubled status role)",
+          "Independent review 2026-12-17 by Antigravity and Codex, two rounds each: both ended \"pass with conditions\" in both rounds, and neither reviewer found a critical or serious problem in round 2. The lead reran round 2 at 14:07 UTC: vitest 12 of 12, tsc --noEmit and vite build exit 0",
+          "Limits of the eval: only React was run (Combobox, Menu and AlertDialog, in Chromium). The vue, svelte, solid and web packages were NOT run, nor were the no-build route, any real screen reader, touch, Firefox or WebKit. Left open after round 2: when a Combobox filter matches nothing, an empty listbox stays next to the \"nothing found\" message (axe-core \"needs review\", aria-required-children; the package docs show no way to hide it). Both no-match captures had one axe item that needs manual review (aria-required-children), with no confirmed violation. The limits are written in registry/skills/ui-sdk-on-demand/references/fit-and-conflicts.md (Known limits)",
+          "Release decision: the maintainer chose on 2026-12-17 to release the Skill with the known limits written down"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
+      "nextReview": "2026-12-24",
+      "status": "current",
       "packages": [
         "@ui-sdk/react",
         "@ui-sdk/vue",
@@ -1412,7 +1417,7 @@
         "@ui-sdk/solid",
         "@ui-sdk/web"
       ],
-      "notes": "Release gate D35: current no earlier than 2026-12-13, after the real-install eval of UI-2."
+      "notes": "Released on 2026-12-17 under the maintainer's exception (Plan 053 UI-2, decision D35), with the limits written down. The pin met the age rule (18 days). The real-install eval ended with \"pass with conditions\". Only React was run: vue, svelte, solid and web were not. The newest release is 0.1.0-beta.25 (published 2026-12-10), too young for the 14-day rule, so the pin does not move."
     },
     {
       "id": "vitest",
@@ -1433,20 +1438,21 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks"
+          "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks",
+          "Real-install eval 2026-12-17: installed at exactly 5.1.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 22 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
-      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 4 days old on 2026-11-29, below the 14-day minimum age."
+      "nextReview": "2026-12-24",
+      "status": "current",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 22 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
     {
       "id": "jsdom",
@@ -1467,20 +1473,21 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks"
+          "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks",
+          "Real-install eval 2026-12-17: installed at exactly 31.0.1 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 34 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
-      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 16 days old on 2026-11-29. It stays a candidate with the rest of the set until UI-2."
+      "nextReview": "2026-12-24",
+      "status": "current",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 34 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
     {
       "id": "testing-library-react",
@@ -1501,20 +1508,21 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks"
+          "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks",
+          "Real-install eval 2026-12-17: installed at exactly 16.3.3 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 112 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
-      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+      "nextReview": "2026-12-24",
+      "status": "current",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 112 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
     {
       "id": "testing-library-dom",
@@ -1535,20 +1543,21 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks"
+          "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks",
+          "Real-install eval 2026-12-17: installed at exactly 10.4.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 95 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
-      "notes": "Test set for projects without a test stack (UI SDK decision 9a). It stays a candidate with the rest of the set until UI-2."
+      "nextReview": "2026-12-24",
+      "status": "current",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 95 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
     {
       "id": "testing-library-user-event",
@@ -1569,20 +1578,21 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-17",
+        "by": "Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks"
+          "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks",
+          "Real-install eval 2026-12-17: installed at exactly 14.6.13 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 29 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "candidate",
-      "notes": "Test set for projects without a test stack (UI SDK decision 9a); 11 days old on 2026-11-29, below the 14-day minimum age."
+      "nextReview": "2026-12-24",
+      "status": "current",
+      "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 29 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
     {
       "id": "vercel-ui",

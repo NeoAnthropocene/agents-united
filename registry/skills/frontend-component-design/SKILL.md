@@ -47,6 +47,8 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ## Step-by-Step Execution Runbook
 
+Use each part the installed headless layer provides and its way of changing elements (for example `render`). Skip Phases 1.3, 2.2 and 2.4 only for those parts, and run all phases for every other widget. Always keep visible focus styling (2.3), since a headless layer brings none.
+
 ### Phase 1: Component API Design & Props Interface
 1. Define component prop types in TypeScript with strict discrimination unions.
 2. Establish single responsibility: separate layout containers from atomic UI primitives.

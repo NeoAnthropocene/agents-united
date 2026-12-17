@@ -98,6 +98,7 @@ exposing deterministic test identifiers for QA automation.
 | Component decomposition and prop design | `frontend-component-design` | Breaking down a monolith or designing a component tree |
 | Core Web Vitals or render regressions | `performance-optimization` | An LCP, INP or CLS regression, or a slow render |
 | A designer's spec or tokens are the input | `design-handoff-spec` | Translating a handoff into component structure |
+| Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget | `ui-sdk-on-demand` | Offer per its step 3; nothing is installed before the user's answer. If the Skill is not installed here, report it to the orchestrator. |
 
 3. **Design and build.** Keep components single-purpose with typed props. Prefer server components and mark `"use client"` only on interactive leaves. Anchor styles to design tokens, not literal values. Edit with `Edit` and add new files with `Write`.
 4. **Check in a browser.** For performance and layout claims, measure with `mcp__chrome-devtools-mcp` instead of estimating. Use `mcp__stitch` when the task starts from a generated design, and `mcp__context7` for current framework documentation.
