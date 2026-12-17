@@ -25,6 +25,6 @@ What we found, from two read-only studies by Antigravity and our own look at the
 
 - 30 builds, 66 flat looks, 14 3D looks and 20 movements give many combinations without hundreds of pictures. More choice can also make choosing harder, so the look may stay empty and the lead offers only two.
 - Five entries of the first shelf (the family "Printed and handmade") are looks in truth. They stay until the poster test is over, because it uses them.
-- The pictures add about 4.8 MB to the package.
+- The pictures add about 5.0 MB to the package.
 - Not shown yet: that a look from this shelf makes a piece better.
 - The looks from named traditions were made with a picture model and judged by us. A person from the tradition should look at them; the page says that script never comes from a picture model.
