@@ -1,8 +1,8 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-17 Plan 053, UI-2 released:** [Creative tech triage, the external Skill catalog, tested pins and the first gap Skills](053-creative-triage-catalog-pins-and-gap-skills.md): `ui-sdk-on-demand` is released after a real-install eval in a scratch React 19 and Vite app. Two independent reviewers ended twice with "pass with conditions", and the maintainer decided the release with the known limits written down (an empty listbox after a Combobox filter that matches nothing; only React was run). The pins are `current`, `frontend-engineering` and `full` list the Skill, and two Consultation Maps point to it. The Log has the entry.
-
 **2026-12-15 Plan 054 started:** [The creative designer's code path](054-creative-designer-code-path.md): a renderer for SVG, HTML and shaders, two shader libraries in the outside Skill catalog, and a guide for the live run of the designer's shell.
+
+**2026-12-17 Plan 053, UI-2 released:** [Creative tech triage, the external Skill catalog, tested pins and the first gap Skills](053-creative-triage-catalog-pins-and-gap-skills.md): `ui-sdk-on-demand` is released after a real-install eval in a scratch React 19 and Vite app. Two independent reviewers ended twice with "pass with conditions", and the maintainer decided the release with the known limits written down (an empty listbox after a Combobox filter that matches nothing; only React was run). The pins are `current`, `frontend-engineering` and `full` list the Skill, and two Consultation Maps point to it. The Log has the entry.
 
 **2026-12-12 Plan 053, sound in ComfyUI planned:** [the SND addendum](053-snd-comfyui-sound-lane.md) plans a ComfyUI lane for music and sound (MiniMax Music 3, ACE Music V1 Flash, Stable Audio 3 Medium, YuE2 3B) in six slices, for the main orchestration session to run later. Nothing is built.
 
