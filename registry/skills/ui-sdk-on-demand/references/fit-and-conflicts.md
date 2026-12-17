@@ -28,7 +28,7 @@ Keep what the project has and say why: Radix, shadcn/ui, React Aria, Base UI, Ar
 
 ## Conflicts with our own Skills
 
-- `frontend-component-design`: uses the installed headless layer's parts. Keep visible focus styling and check announcements.
+- `frontend-component-design`: uses the parts the installed headless layer provides. Run all phases for other widgets. Keep visible focus styling and check announcements.
 - `interactive-prototype-builder`: uses the project's headless layer, if any. For option B, use the pinned browser files.
 - `accessibility-audit` still applies: a headless layer's test helper does not replace axe or the manual pass.
 

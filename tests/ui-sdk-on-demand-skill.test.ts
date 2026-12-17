@@ -35,6 +35,13 @@ const STYLESHEET_LINK = /<link\b[^>]*\brel\s*=\s*["']?stylesheet\b/i;
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = <T>(file: string): T => JSON.parse(read(file)) as T;
 
+// The Cline .yml profile also uses a delimited YAML header followed by Markdown.
+function frontmatter(file: string): string {
+  const header = /^---\n([\s\S]*?)(?<=\n)---[ \t]*(?=\n|$)/.exec(read(file))?.[1]?.trim();
+  if (!header) throw new Error(`Missing or empty frontmatter in ${path.relative(ROOT, file)}`);
+  return header;
+}
+
 function walk(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true })
@@ -78,14 +85,13 @@ describe('the files exist', () => {
   });
 
   it('gives the layer the same name, description and metadata as the shared Skill', () => {
-    const frontmatter = (text: string): string => text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
-    const shared = frontmatter(read(path.join(SKILL_DIR, 'SKILL.md')));
+    const shared = frontmatter(SKILL_FILE);
     expect(shared).toContain(`name: ${NAME}`);
     expect(shared).toMatch(/description: "?Use when /);
     expect(shared).toMatch(/author: agents-united/);
     expect(shared).toMatch(/version: "?1\.0\.0"?/);
     expect(shared).toMatch(/license: MIT/);
-    expect(frontmatter(read(LAYER_FILE))).toBe(shared);
+    expect(frontmatter(LAYER_FILE)).toBe(shared);
   });
 });
 
@@ -112,14 +118,15 @@ describe('the twelve evals', () => {
     const main = readJson<EvalFile>(path.join(SKILL_DIR, 'evals', 'evals.json'));
     const eval5 = main.evals.find(item => item.id === 5);
     expect(eval5).toBeDefined();
-    expect(eval5!.prompt).toMatch(/newest version/i);
-    expect(eval5!.expected_output).toContain(PIN);
-    expect(eval5!.expected_output).toMatch(/--save-exact/);
-    expect(eval5!.expected_output).toMatch(/-E\b/);
-    expect(eval5!.expected_output).toMatch(/never a floating tag/i);
-    expect(eval5!.expected_output).toContain(NEWER);
-    expect(eval5!.expected_output).toMatch(/14-day/);
-    expect(eval5!.expected_output).toMatch(/tested/i);
+    expect(eval5!.prompt).toMatch(/I choose A[\s\S]*newest version/i);
+    const output = eval5!.expected_output;
+    expect(output).toMatch(/^Before installing, checks with npm view and names the newer beta[\s\S]*tested version[\s\S]*14-day[\s\S]*own test\. Waits for the user to agree to the pin, then installs/i);
+    expect(output).toContain(NEWER);
+    expect(output).toContain(PIN);
+    expect(output).toMatch(/--save-exact \(or -E\)/);
+    expect(output).toMatch(/never a floating tag or range/i);
+    expect(output).toMatch(/reports each command with its exit code/i);
+    expect(output).toMatch(/keeps any newer version already installed/i);
     expect(eval5!.expected_output, 'the pin is released: no candidate or release-date wording').not.toMatch(/candidate|2026-12-13|accepts that/i);
   });
 
@@ -167,7 +174,8 @@ describe('the release of D35 (UI-2, 2026-12-17)', () => {
       const text = read(file);
       expect(text, file).toContain('](references/fit-and-conflicts.md#known-limits)');
       expect(text, file).toMatch(/Say the known limits first/);
-      expect(text, file).toMatch(/newest version[^\n]*install the pin[^\n]*newer beta/i);
+      expect(text, file).toMatch(/newest version[^\n]*before any install[^\n]*newer beta[^\n]*npm view[^\n]*tested[^\n]*14-day[^\n]*own test[^\n]*install the pin only after the user agrees/i);
+      expect(text, file).toMatch(/keep any newer version already installed/i);
     }
   });
 });
@@ -306,6 +314,8 @@ describe('the Claude layer for the Artifact route', () => {
     expect(source).toMatch(/link, don(’|')t copy/i);
     expect(source).toContain(RELEASE_DAY);
     expect(source).toMatch(/UI-2/);
+    expect(source).toContain('ended with "pass with conditions"');
+    expect(source).toContain("maintainer's exception");
     expect(source).toContain(NEWER);
     expect(source).toContain('](fit-and-conflicts.md#known-limits)');
     expect(source).not.toMatch(/not before 2026-12-13|Until then no Bundle|are `candidate` rows/);
@@ -334,6 +344,8 @@ describe('the tested-pins rows', () => {
     expect(entry.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
     expect(entry.nextReview).toBe('2026-12-24');
     expect(entry.notes ?? '').toContain(RELEASE_DAY);
+    expect(entry.notes ?? '').toContain('ended with "pass with conditions"');
+    expect(entry.notes ?? '').toContain("maintainer's exception");
     expect(entry.notes ?? '').toContain(NEWER);
     expect(entry.notes ?? '').toMatch(/vue, svelte, solid and web were not/i);
     expect(entry.checked.on).toBe(RELEASE_DAY);
@@ -349,8 +361,12 @@ describe('the tested-pins rows', () => {
     expect(evidence).toMatch(/Antigravity and Codex/);
     expect(evidence).toMatch(/pass with conditions/);
     expect(evidence).toContain(NEWER);
-    expect(evidence).toMatch(/NOT run/);
-    for (const adapter of ['vue', 'svelte', 'solid', 'web']) expect(evidence, adapter).toMatch(new RegExp(adapter));
+    const notRun = entry.checked.evidence.flatMap(line => line.split(/(?<=[.!?])\s+/))
+      .filter(sentence => sentence.includes('NOT run'));
+    expect(notRun).toHaveLength(1);
+    for (const adapter of ['vue', 'svelte', 'solid', 'web']) {
+      expect(notRun[0], adapter).toMatch(new RegExp(`\\b${adapter}\\b`));
+    }
     expect(evidence).toMatch(/maintainer/i);
     expect(entry.usedBy.length).toBeGreaterThan(0);
     for (const use of entry.usedBy) {
@@ -467,7 +483,6 @@ describe('the catalog entry', () => {
 describe('the wiring of UI-2: two Consultation Map rows, their host files and three library-neutral edits', () => {
   const AGENTS = path.join(ROOT, 'registry', 'agents');
   const rowsOf = (file: string): string[] => read(file).split('\n').filter(line => line.startsWith('|') && line.includes(`\`${NAME}\``));
-  const frontmatterOf = (file: string): string => /^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] ?? '';
 
   it('gives the frontend architect one map row: the situation, the offer rule, the Bundle, and what to do where the Skill is not installed', () => {
     const rows = rowsOf(path.join(AGENTS, 'subagent-frontend-architect.md'));
@@ -489,7 +504,7 @@ describe('the wiring of UI-2: two Consultation Map rows, their host files and th
 
   it('adds no frontmatter skills: entry to either role (the Skill stays on demand)', () => {
     for (const stem of ['subagent-frontend-architect', 'subagent-accessibility-lead']) {
-      expect(frontmatterOf(path.join(AGENTS, `${stem}.md`)), stem).not.toContain(NAME);
+      expect(frontmatter(path.join(AGENTS, `${stem}.md`)), stem).not.toContain(NAME);
     }
   });
 
@@ -505,7 +520,7 @@ describe('the wiring of UI-2: two Consultation Map rows, their host files and th
     const rows = rowsOf(file);
     expect(rows, rel).toHaveLength(1);
     expect(rows[0], rel).toMatch(/^\| [^|]+ \| `ui-sdk-on-demand` \| [^|]+ \|$/);
-    expect(frontmatterOf(file), rel).not.toContain(NAME);
+    expect(frontmatter(file), rel).not.toContain(NAME);
   });
 
   it('keeps the host row of the accessibility lead on the APG check and the architects on the interactive component', () => {
@@ -518,7 +533,7 @@ describe('the wiring of UI-2: two Consultation Map rows, their host files and th
   it('makes frontend-component-design, accessibility-audit and interactive-prototype-builder library-neutral', () => {
     const skill = (name: string): string => read(path.join(ROOT, 'registry', 'skills', name, 'SKILL.md'));
     expect(skill('frontend-component-design')).toContain(
-      'If a headless layer is installed, use its parts and its way of changing elements (for example `render`), and skip Phases 1.3, 2.2 and 2.4. Keep the visible focus styling of 2.3: a headless layer brings none.',
+      'Use each part the installed headless layer provides and its way of changing elements (for example `render`). Skip Phases 1.3, 2.2 and 2.4 only for those parts, and run all phases for every other widget. Always keep visible focus styling (2.3), since a headless layer brings none.',
     );
     expect(skill('accessibility-audit')).toContain(
       "If the project's headless layer ships an APG test helper, run it too. It does not replace axe or the manual pass.",
@@ -578,7 +593,9 @@ describe('Plan 053 records the release', () => {
     expect(entry).toMatch(/empty listbox/);
     expect(entry).toMatch(/gaps in the builder's log/i);
     expect(entry).toMatch(/left out the word "candidate"/);
-    expect(entry).toMatch(/maintainer decided/i);
+    expect(entry).toContain("maintainer's exception");
+    expect(entry).toContain('The pin met the age rule (18 days).');
+    expect(entry).toContain('The eval ended with "pass with conditions".');
     expect(entry).toContain(NEWER);
   });
 
@@ -587,8 +604,16 @@ describe('Plan 053 records the release', () => {
     expect(status).not.toMatch(/Still not built or open: UI-2|UI-2 \(release gate not before 2026-12-13\)/);
     expect(status).toMatch(/UI-2/);
     expect(status).toContain(RELEASE_DAY);
+    expect(status).toContain("maintainer's exception");
     const stream = /### Stream UI[^\n]*\n([\s\S]*?)\n## Release gates/.exec(plan)?.[1] ?? '';
-    expect(stream).toMatch(/UI-2\. Release\. Done 2026-12-17/);
+    expect(stream).toContain('UI-2. Release.');
+    const gate = plan.split('\n').find(line => line.startsWith('| UI SDK date |'));
+    for (const text of [stream, gate, index.split('\n').find(line => line.includes('2026-12-17 Plan 053, UI-2 released'))]) {
+      expect(text).toContain('18 days');
+      expect(text).toContain('ended with "pass with conditions"');
+      expect(text).toContain("maintainer's exception");
+    }
+    expect(gate).toContain('Full eval pass');
     expect(stream).not.toMatch(/Not before 2026-12-13/);
     expect(index).toMatch(/^\*\*2026-12-17 Plan 053, UI-2 released:\*\*/m);
   });

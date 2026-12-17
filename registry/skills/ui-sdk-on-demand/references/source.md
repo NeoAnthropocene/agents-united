@@ -19,7 +19,7 @@ ADR 0069 decision 2: Claude's sandboxed HTML preview allows scripts from jsdeliv
 
 ## Release
 
-Released on 2026-12-17 as step UI-2 of Plan 053 (decision D35). The `ui-sdk` row and the five test-set rows of `registry/tested-pins.json` are `current`, with the evidence of a real-install eval in a scratch React 19 and Vite app outside the repository, judged by two independent reviewers. The maintainer chose the release with the known limits written down ([fit-and-conflicts.md](fit-and-conflicts.md#known-limits)). `frontend-engineering` and `full` list the Skill, and the two Consultation Maps point to it. The catalog entry stays hidden because it is opened only through this Skill. A later pin can be a `candidate` again; then the agent says so.
+Released on 2026-12-17 under the maintainer's exception (Plan 053 UI-2, decision D35). The pin met the age rule (18 days). The `ui-sdk` row and the five test-set rows of `registry/tested-pins.json` are `current`, with the evidence of a real-install eval in a scratch React 19 and Vite app outside the repository, judged by two independent reviewers. The eval ended with "pass with conditions". The [known limits](fit-and-conflicts.md#known-limits) are written down. `frontend-engineering` and `full` list the Skill, and the two Consultation Maps point to it. The catalog entry stays hidden because it is opened only through this Skill. A later pin can be a `candidate` again; then the agent says so.
 
 ## Evidence read on 2026-11-29
 

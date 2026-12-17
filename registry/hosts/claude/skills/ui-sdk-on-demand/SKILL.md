@@ -47,7 +47,7 @@ Anti-patterns, with reasons:
 
 ## Edge Cases & Error Recovery
 - Install fails or the policy blocks it: stop, show the command and exit code, ask. Never change the policy.
-- The user asks for the newest version: install the pin, then name any newer beta (`npm view`) and say why the pin stays: it is the tested version, and a newer one needs the 14-day age and its own test.
+- Asked for the newest version? Before any install, name any newer beta (`npm view`). Explain that the pin is tested and a newer one needs the 14-day age and its own test. Install the pin only after the user agrees. Keep any newer version already installed.
 - A `public/vendor/ui-sdk@<version>/` folder differs from the pin: use it for this job and offer moving to the pin as a separate step; stop only when a copied file fails its integrity check.
 
 ## Verification Checklist

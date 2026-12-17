@@ -1310,7 +1310,7 @@
         "@ui-sdk/solid",
         "@ui-sdk/web"
       ],
-      "notes": "Released 2026-12-17 (Plan 053 UI-2, decision D35): the pin was 18 days old and the real-install eval passed with conditions. Only React was run: vue, svelte, solid and web were not. The newest release is 0.1.0-beta.25 (published 2026-12-10), too young for the 14-day rule, so the pin does not move."
+      "notes": "Released on 2026-12-17 under the maintainer's exception (Plan 053 UI-2, decision D35), with the limits written down. The pin met the age rule (18 days). The real-install eval ended with \"pass with conditions\". Only React was run: vue, svelte, solid and web were not. The newest release is 0.1.0-beta.25 (published 2026-12-10), too young for the 14-day rule, so the pin does not move."
     },
     {
       "id": "vitest",
