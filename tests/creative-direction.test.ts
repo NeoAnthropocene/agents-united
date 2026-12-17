@@ -11,9 +11,10 @@ const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), 'utf
 const SKILL = 'registry/skills/creative-direction';
 const SCRIPT = path.join(ROOT, SKILL, 'scripts/offer-directions.mjs');
 
-interface Card { id: string; name: string; family: string; idea: string; compose: string; suits: string; not: string; trap: string }
+interface Card { id: string; name: string; family: string; idea: string; compose: string; suits: string; not: string; trap: string; film: string; shows: string }
 interface Entry { piece: string; offers: { cards: string[]; reason?: string }[]; pick?: { card?: string; look?: string; meaning: string } }
-const cards = (): Card[] => (JSON.parse(read(`${SKILL}/references/directions.json`)) as { cards: Card[] }).cards;
+const index = (): { needs: { say: string; cards: string[] }[]; cards: Card[] } => JSON.parse(read(`${SKILL}/references/directions.json`)) as ReturnType<typeof index>;
+const cards = (): Card[] => index().cards;
 const family = (id: string): string => cards().find((c) => c.id === id)!.family;
 /** Two styles from each of the first four families. */
 const suited = (): string[] => [...new Set(cards().map((c) => c.family))].slice(0, 4).flatMap((f) => cards().filter((c) => c.family === f).slice(0, 2)).map((c) => c.id);
@@ -35,8 +36,17 @@ describe('the style index and its gallery', () => {
     expect(new Set(all.map((c) => c.family)).size).toBeGreaterThanOrEqual(6);
     for (const c of all) {
       expect(c.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      for (const k of ['name', 'idea', 'compose', 'suits', 'not', 'trap'] as const) expect(c[k]?.length, `${c.id}.${k}`).toBeGreaterThan(5);
+      for (const k of ['name', 'idea', 'compose', 'suits', 'not', 'trap', 'film', 'shows'] as const) expect(c[k]?.length, `${c.id}.${k}`).toBeGreaterThan(5);
     }
+  });
+  it('lets the user start from what they want to say, and leads to every style', () => {
+    const ids = cards().map((c) => c.id);
+    const { needs } = index();
+    for (const need of needs) {
+      expect(need.cards.length, need.say).toBeGreaterThanOrEqual(2);
+      for (const id of need.cards) expect(ids, need.say).toContain(id);
+    }
+    expect(new Set(needs.flatMap((n) => n.cards)).size).toBe(ids.length);
   });
   it('has one small picture and one drawing for every style, and no others', () => {
     const names = (dir: string, ext: string): string[] => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort();
@@ -59,7 +69,13 @@ describe('the style index and its gallery', () => {
     expect(new Set(headings).size).toBe(headings.length);
     const links = [...page.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
     expect(links).toHaveLength(30);
-    for (const link of links) expect(headings).toContain(link);
+    const jumps = [...page.matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]);
+    expect(jumps.length).toBeGreaterThan(30);
+    for (const link of [...links, ...jumps]) expect(headings).toContain(link);
+    // GitHub shrinks the pictures of a table to 75 pixels on a phone (measured 2026-12-17); a run of pictures wraps instead.
+    expect(page).not.toMatch(/^\|/m);
+    // A jump to a heading inside a closed fold does not open it.
+    expect(page.match(/<details>[\s\S]*?<\/details>/g)!.join('')).not.toMatch(/^#/m);
   });
 });
 

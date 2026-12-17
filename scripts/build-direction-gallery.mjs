@@ -2,50 +2,75 @@
 // Writes the gallery page of the Skill creative-direction from its index, so that the two never differ (ADR 0095).
 //   node scripts/build-direction-gallery.mjs           writes the page
 //   node scripts/build-direction-gallery.mjs --check   exits 1 when the page is out of date
-// The pictures are drawn by hand: docs/assets/creative-direction/<id>.svg, shipped as references/gallery/<id>.webp.
+// The pictures are drawn by hand: docs/assets/creative-direction/<id>.svg, shipped as references/gallery/<id>.webp with the
+// name of the style under the picture. The overview is a run of linked pictures and not a table: GitHub shrinks a table on a
+// phone until its pictures are 75 pixels wide, while a run of pictures breaks into two per row there.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REFERENCES = path.join(ROOT, 'registry/skills/creative-direction/references');
-const COLUMNS = 3;
 const FAMILIES = {
-  scale: 'Scale', repetition: 'Repetition', type: 'Type', print: 'Print and paper', information: 'Information',
-  narrative: 'Story', order: 'Order', light: 'Light',
+  scale: 'Big and small', repetition: 'Many of it', type: 'Words as the picture', print: 'Printed and handmade',
+  information: 'Explained', narrative: 'A story', order: 'Order and tension', light: 'Light and surface',
 };
 
-export function buildGallery(cards) {
-  const picture = (card, width) => `<img src="gallery/${card.id}.webp" width="${width}" alt="Watering can poster in the style ${card.name}">`;
-  // The address that GitHub gives a heading; its own cleaning would change an id that we set.
-  const slug = (card) => card.name.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
-  const cell = (card) => `<a href="#${slug(card)}">${picture(card, 240)}</a><br>**${card.name}**`;
-  const row = (cells) => `| ${[...cells, ...Array(COLUMNS - cells.length).fill('')].join(' | ')} |`;
+// The address that GitHub gives a heading; its own cleaning would change an id that we set.
+const slug = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+
+export function buildGallery({ needs, cards }) {
+  const byId = (id) => {
+    const card = cards.find((c) => c.id === id);
+    if (!card) throw new Error(`No style has the id ${id}.`);
+    return card;
+  };
   const families = Object.keys(FAMILIES);
   const sorted = families.flatMap((family) => cards.filter((card) => card.family === family));
   if (sorted.length !== cards.length) throw new Error('A card has a family without a heading.');
-  const rows = [];
-  for (let i = 0; i < sorted.length; i += COLUMNS) rows.push(row(sorted.slice(i, i + COLUMNS).map(cell)));
-  const entry = (card) => `### ${card.name}\n\n${picture(card, 320)}\n\n${card.idea}\n\n- **Suits:** ${card.suits}.\n- **Less fit for:** ${card.not}.\n- **Built like this:** ${card.compose}\n- **It goes wrong as:** ${card.trap}\n- **Name for the script:** \`${card.id}\``;
+  const link = (card) => `[${card.name}](#${slug(card.name)})`;
+  const picture = (card, width) => `<img src="gallery/${card.id}.webp" width="${width}" alt="${card.name}: ${card.shows}">`;
+  const entry = (card) => [
+    `### ${card.name}`, picture(card, 300), card.idea,
+    `- **Good for:** ${card.suits}.\n- **Not for:** ${card.not}.\n- **In a film:** ${card.film}`,
+    `<details>\n<summary>For the designer</summary>\n\n- **Built like this:** ${card.compose}\n- **It goes wrong as:** ${card.trap}\n- **Name for the script:** \`${card.id}\`\n\n</details>`,
+  ].join('\n\n');
   return `<!-- Written by scripts/build-direction-gallery.mjs. Change directions.json and run it again. -->
-# Style gallery: ${cards.length} directions for pictures and films
+# Style gallery: ${cards.length} ways to build a picture or a film
 
-Every picture shows the same watering can, the same two words and the same colours, so that you compare only the style. Choose a style for how the picture is built. Your piece keeps its own subject, words and colours.
+Choose how your picture is built. Your own subject, words and colours stay.
 
-| | | |
-| :---: | :---: | :---: |
-${rows.join('\n')}
+Every example shows the same watering can, the same two words and nearly the same colours. Only the style changes.
 
-Not sure? Ask for three styles that suit your piece. You can also take no style at all.
+**How to choose**
 
-${families.map((family) => `## ${FAMILIES[family]}\n\n${sorted.filter((card) => card.family === family).map(entry).join('\n\n')}`).join('\n\n')}
+1. Were three styles suggested to you? Look at those first.
+2. Or start from [what you want to say](#what-do-you-want-to-say), or from [the pictures](#all-styles).
+3. Read "Not for" before you decide.
+4. Answer with the name of one style. "No style" is also a good answer.
+
+## What do you want to say?
+
+${needs.map((need) => `- **${need.say}:** ${need.cards.map((id) => link(byId(id))).join(' · ')}`).join('\n')}
+
+## All styles
+
+Tap a picture to read about it.
+
+<p>
+${sorted.map((card) => `<a href="#${slug(card.name)}">${picture(card, 150)}</a>`).join('\n')}
+</p>
+
+${families.map((family) => `## ${FAMILIES[family]}\n\n${sorted.filter((card) => card.family === family).map(entry).join('\n\n')}\n\n[Back to all styles](#all-styles)`).join('\n\n')}
+
+---
 
 All pictures were drawn for this gallery in code. No stock, no image model, no outside work.
 `;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const page = buildGallery(JSON.parse(fs.readFileSync(path.join(REFERENCES, 'directions.json'), 'utf8')).cards);
+  const page = buildGallery(JSON.parse(fs.readFileSync(path.join(REFERENCES, 'directions.json'), 'utf8')));
   const file = path.join(REFERENCES, 'gallery.md');
   if (!process.argv.includes('--check')) fs.writeFileSync(file, page);
   else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== page) {
