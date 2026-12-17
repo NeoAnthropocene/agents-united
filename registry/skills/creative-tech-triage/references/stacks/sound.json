@@ -399,7 +399,7 @@
         {
           "machineClass": "nvidia-16gb",
           "on": "2026-12-17",
-          "evidence": "Team ENCORE, Windows 11 and released ComfyUI 0.49.0 on a 16 GB NVIDIA card, template settings, original lyrics. An English song (cap 180 s) ran 179.4 s long in 56.1 s and peaked at 10,718 MiB. An English song with a Spanish chorus (cap 150 s) ran 145.5 s long in 49.3 s and peaked at 10,842 MiB. Peak memory is whole-card and includes other programs; the models were cached before the first run, so there is no cold figure. Both songs clip briefly (decoded peaks +0.50 and +0.22 dBFS). One blind listener on another host (Antigravity, untagged files, no lyrics) wrote down nearly every line of both songs, the Spanish chorus lines included, and heard no glitches. The maintainer's listen is pending."
+          "evidence": "Team ENCORE, Windows 11 and released ComfyUI 0.49.0 on a 16 GB NVIDIA card, template settings, original lyrics. An English song (cap 180 s) ran 179.4 s long in 56.1 s and peaked at 10,718 MiB. An English song with a Spanish chorus (cap 150 s) ran 145.5 s long in 49.3 s and peaked at 10,842 MiB. Peak memory is whole-card and includes other programs; the models were cached before the first run, so there is no cold figure. Both songs clip briefly (decoded peaks +0.50 and +0.22 dBFS). One blind listener on another host (Antigravity, untagged files, no lyrics) wrote down nearly every line of both songs, the Spanish chorus lines included, and heard no glitches. The maintainer passed the listen on both songs on 2026-12-17."
         }
       ],
       "evidence": {

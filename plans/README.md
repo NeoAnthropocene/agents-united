@@ -1,6 +1,6 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-17 Plan 053 sound lane, ACE Music V1 Flash added:** [the SND addendum](053-snd-comfyui-sound-lane.md) now has an entry and prompt card for ACE Music V1 Flash (ComfyUI 0.49.0 or newer). It is an extra choice, never the default; its v0.49.0 pilot ran on 2026-12-17 (two songs on a 16 GB card, one with a Spanish chorus), and the maintainer's listen on v0.49.0 is pending.
+**2026-12-17 Plan 053 sound lane, ACE Music V1 Flash added:** [the SND addendum](053-snd-comfyui-sound-lane.md) now has an entry and prompt card for ACE Music V1 Flash (ComfyUI 0.49.0 or newer). It is an extra choice, never the default; its v0.49.0 pilot ran on 2026-12-17 (two songs on a 16 GB card, one with a Spanish chorus), and the maintainer passed the listen on both songs on 2026-12-17.
 
 **2026-12-15 Plan 054 started:** [The creative designer's code path](054-creative-designer-code-path.md): a renderer for SVG, HTML and shaders, two shader libraries in the outside Skill catalog, and a guide for the live run of the designer's shell.
 

@@ -207,8 +207,11 @@ test('ACE Music V1 Flash is a validated ComfyUI alternative with its pinned chec
   const second = entry.pilots[1];
   assert.deepEqual([second.machineClass, second.on], ['nvidia-16gb', '2026-12-17']);
   assert.ok(second.evidence.startsWith('Team ENCORE, '));
-  for (const figure of ['0.49.0', '179.4 s', '56.1 s', '10,718 MiB', '145.5 s', '49.3 s', '10,842 MiB', 'no cold figure', 'one blind listener', "maintainer's listen is pending"]) assert.match(second.evidence, new RegExp(figure.replace(/[.]/g, '\\.'), 'i'));
-  assert.doesNotMatch(second.evidence, /passed/);
+  for (const figure of ['0.49.0', '179.4 s', '56.1 s', '10,718 MiB', '145.5 s', '49.3 s', '10,842 MiB', 'no cold figure', 'one blind listener', "maintainer passed the listen on both songs on 2026-12-17"]) assert.match(second.evidence, new RegExp(figure.replace(/[.]/g, '\\.'), 'i'));
+  assert.doesNotMatch(second.evidence, /pending/);
+  const files = ['registry/skills/generative-media-prompting/references/models/ace-music-v1-flash.md', 'plans/053-snd-comfyui-sound-lane.md', 'plans/README.md'];
+  for (const file of files) assert.doesNotMatch(fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'), /listen[^.\n]{0,40}pending/i, file);
+  assert.match(fs.readFileSync(new URL(`../../${files[0]}`, import.meta.url), 'utf8'), /maintainer passed the listen on both songs on 2026-12-17/);
   assert.match(entry.speed.gpu, /179\.4 s song in 56\.1 s and a 145\.5 s song in 49\.3 s/);
   assert.match(entry.notes, /never the default/);
   assert.match(entry.notes, /ACE-Step 1\.5 Turbo.*MIT/);
