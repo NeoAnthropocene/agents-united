@@ -54,26 +54,26 @@ Tap a picture to read about it.
 <a href="#mosaic"><img src="gallery/looks/mosaic.webp" width="150" alt="Mosaic: a yellow can made of small stones on a cream floor"></a>
 <a href="#blue-china"><img src="gallery/looks/blue-china.webp" width="150" alt="Blue china: a white plate with a blue can, a tree and a small house"></a>
 <a href="#shadow-theatre"><img src="gallery/looks/shadow-theatre.webp" width="150" alt="Shadow theatre: a black can before warm lit cloth"></a>
-<a href="#ottoman-tile"><img src="gallery/looks/ottoman-tile.webp" width="150" alt="Ottoman tile: a yellow can on white tiles, with tulips and carnations growing from it"></a>
-<a href="#ebru"><img src="gallery/looks/ebru.webp" width="150" alt="Ebru: red tulips and a yellow can of floating colour on a blue stone pattern"></a>
-<a href="#ottoman-miniature"><img src="gallery/looks/ottoman-miniature.webp" width="150" alt="Ottoman miniature: four men in long kaftans and a gardener with a yellow can before a gold sky"></a>
-<a href="#tazhib"><img src="gallery/looks/tazhib.webp" width="150" alt="Tazhib: a medallion of blue and gold fields with a small can in the middle"></a>
-<a href="#qajar-portrait"><img src="gallery/looks/qajar-portrait.webp" width="150" alt="Qajar portrait: a bearded nobleman in a jewelled robe holds a yellow can"></a>
-<a href="#coffeehouse-painting"><img src="gallery/looks/coffeehouse-painting.webp" width="150" alt="Coffeehouse painting: a large hero in armour on a white horse, with a yellow can, above a crowd"></a>
+<a href="#ottoman-tile"><img src="gallery/looks/ottoman-tile.webp" width="150" alt="Ottoman tile: a can in blue, turquoise and red on white tiles, with tulips and carnations growing from it"></a>
+<a href="#ebru"><img src="gallery/looks/ebru.webp" width="150" alt="Ebru: two red tulips and an orange one over a small yellow can, all of floating colour"></a>
+<a href="#ottoman-miniature"><img src="gallery/looks/ottoman-miniature.webp" width="150" alt="Ottoman miniature: men with white turbans and a gardener in a garden with cypresses under a gold sky"></a>
+<a href="#tazhib"><img src="gallery/looks/tazhib.webp" width="150" alt="Tazhib: an empty gold field in a border of deep blue with golden spirals and small flowers"></a>
+<a href="#qajar-portrait"><img src="gallery/looks/qajar-portrait.webp" width="150" alt="Qajar portrait: a prince with a long beard and a tall black hat holds a golden can"></a>
+<a href="#coffeehouse-painting"><img src="gallery/looks/coffeehouse-painting.webp" width="150" alt="Coffeehouse painting: a hero in a tiger skin wrestles with a white demon, and a small yellow can lies on the rocks"></a>
 <a href="#flower-and-bird"><img src="gallery/looks/flower-and-bird.webp" width="150" alt="Flower and bird: a nightingale on the handle of a yellow can looks at a pink rose"></a>
-<a href="#madhubani"><img src="gallery/looks/madhubani.webp" width="150" alt="Madhubani: a can in double black lines with fish, a sun and a peacock"></a>
-<a href="#batik"><img src="gallery/looks/batik.webp" width="150" alt="Batik: a can with two large wings in cream lines on deep blue cloth"></a>
+<a href="#madhubani"><img src="gallery/looks/madhubani.webp" width="150" alt="Madhubani: a can in double black lines with fish, parrots and lotus flowers"></a>
+<a href="#batik"><img src="gallery/looks/batik.webp" width="150" alt="Batik: a can among flowers, birds and butterflies on cloth"></a>
 <a href="#papel-picado"><img src="gallery/looks/papel-picado.webp" width="150" alt="Papel picado: a yellow paper sheet with a cut-out can hangs between pink and blue ones"></a>
 <a href="#kintsugi"><img src="gallery/looks/kintsugi.webp" width="150" alt="Kintsugi: a dark blue can with golden seams on linen"></a>
-<a href="#mirror-mosaic"><img src="gallery/looks/mirror-mosaic.webp" width="150" alt="Mirror mosaic: a yellow and blue can in a wall of small mirrors"></a>
-<a href="#khatam"><img src="gallery/looks/khatam.webp" width="150" alt="Khatam: a light wooden can in a medallion among tiny stars"></a>
+<a href="#mirror-mosaic"><img src="gallery/looks/mirror-mosaic.webp" width="150" alt="Mirror mosaic: a can of gold and blue mirror pieces in a wall of small mirrors"></a>
+<a href="#khatam"><img src="gallery/looks/khatam.webp" width="150" alt="Khatam: rows of tiny stars in wood, bone and brass"></a>
 <a href="#early-florence"><img src="gallery/looks/early-florence.webp" width="150" alt="Early Florence: a gardener with a yellow can in an open hall with a chequered floor"></a>
 <a href="#early-venice"><img src="gallery/looks/early-venice.webp" width="150" alt="Early Venice: a yellow can on a marble ledge before an evening landscape"></a>
 <a href="#padua-and-ferrara"><img src="gallery/looks/padua-ferrara.webp" width="150" alt="Padua and Ferrara: a sharp yellow can on a marble base under a garland of fruit"></a>
 <a href="#international-gothic"><img src="gallery/looks/international-gothic.webp" width="150" alt="International Gothic: a slender lady in blue with a yellow can before a gold ground"></a>
-<a href="#german-late-gothic"><img src="gallery/looks/german-gothic.webp" width="150" alt="German late Gothic: an old gardener in a heavy folded coat bends over a yellow can"></a>
-<a href="#flemish-and-french-book-painting"><img src="gallery/looks/book-illumination.webp" width="150" alt="Flemish and French book painting: a spring garden with a castle in a golden border of flowers and insects"></a>
-<a href="#old-woodcut"><img src="gallery/looks/old-woodcut.webp" width="150" alt="Old woodcut: a can among thistles and a toad in black lines with some yellow and blue"></a>
+<a href="#german-late-gothic"><img src="gallery/looks/german-gothic.webp" width="150" alt="German late Gothic: an old gardener in a red cloak with sharp folds holds a can"></a>
+<a href="#flemish-and-french-book-painting"><img src="gallery/looks/book-illumination.webp" width="150" alt="Flemish and French book painting: a garden picture in a golden border with flowers and insects that throw shadows"></a>
+<a href="#old-woodcut"><img src="gallery/looks/old-woodcut.webp" width="150" alt="Old woodcut: a gardener with pointed shoes waters a large thistle"></a>
 <a href="#plain-product-photo"><img src="gallery/looks/plain-product-photo.webp" width="150" alt="Plain product photo: a smooth yellow can on a warm cream ground with one soft shadow"></a>
 <a href="#grainy-film-photo"><img src="gallery/looks/grainy-film-photo.webp" width="150" alt="Grainy film photo: a yellow can in high wet grass against the low sun"></a>
 <a href="#hard-flash"><img src="gallery/looks/hard-flash-photo.webp" width="150" alt="Hard flash: a yellow can on a chair with a hard shadow on the wall"></a>
@@ -735,7 +735,7 @@ Each of these belongs to people who still practise it. Learn what its signs mean
 
 ### Ottoman tile
 
-<img src="gallery/looks/ottoman-tile.webp" width="300" alt="Ottoman tile: a yellow can on white tiles, with tulips and carnations growing from it">
+<img src="gallery/looks/ottoman-tile.webp" width="300" alt="Ottoman tile: a can in blue, turquoise and red on white tiles, with tulips and carnations growing from it">
 
 White tiles with tulips and carnations, as they were made in Iznik in the 16th century.
 
@@ -747,15 +747,15 @@ White tiles with tulips and carnations, as they were made in Iznik in the 16th c
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Cobalt, turquoise, green and one raised tomato red on bright white, each flat inside a thin dark line. Tulip, carnation, hyacinth and the long curved saz leaf grow from one root.
-- **It goes wrong as:** Blue ornaments that repeat like wallpaper. A real panel grows like a garden, and its red is rare.
+- **Made like this:** Only cobalt, turquoise, green and a thick raised tomato red on bright white, each flat inside a thin dark line. Tulip, carnation, hyacinth and the long curved saz leaf grow from one root.
+- **It goes wrong as:** Blue ornaments that repeat like wallpaper. A real panel grows like a garden.
 - **Name:** `ottoman-tile`
 
 </details>
 
 ### Ebru
 
-<img src="gallery/looks/ebru.webp" width="300" alt="Ebru: red tulips and a yellow can of floating colour on a blue stone pattern">
+<img src="gallery/looks/ebru.webp" width="300" alt="Ebru: two red tulips and an orange one over a small yellow can, all of floating colour">
 
 Turkish paper marbling: colour floats on water, and one sheet catches it once.
 
@@ -775,7 +775,7 @@ Turkish paper marbling: colour floats on water, and one sheet catches it once.
 
 ### Ottoman miniature
 
-<img src="gallery/looks/ottoman-miniature.webp" width="300" alt="Ottoman miniature: four men in long kaftans and a gardener with a yellow can before a gold sky">
+<img src="gallery/looks/ottoman-miniature.webp" width="300" alt="Ottoman miniature: men with white turbans and a gardener in a garden with cypresses under a gold sky">
 
 A whole event on one page, told from above and from the front at once.
 
@@ -795,9 +795,9 @@ A whole event on one page, told from above and from the front at once.
 
 ### Tazhib
 
-<img src="gallery/looks/tazhib.webp" width="300" alt="Tazhib: a medallion of blue and gold fields with a small can in the middle">
+<img src="gallery/looks/tazhib.webp" width="300" alt="Tazhib: an empty gold field in a border of deep blue with golden spirals and small flowers">
 
-Persian illumination: gold and deep blue, drawn with endless patience.
+The art of illumination in Iran, Turkey and their neighbours: gold and deep blue, drawn with endless patience.
 
 - **Good for:** invitations, poetry, books, a frame around something precious.
 - **Not for:** humour, speed, a busy message.
@@ -807,7 +807,7 @@ Persian illumination: gold and deep blue, drawn with endless patience.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Build it from circles: one spiral, mirrored, with small flowers on the turns. Gold next to lapis blue, and a wide empty margin. It serves the text in its middle.
+- **Made like this:** Build it from circles: one spiral, mirrored, with small flowers on the turns. Gold next to lapis blue, and a wide empty margin. It frames a text. Figures and objects do not belong in it, and some of its forms come from the Quran: ask before you use it for an advertisement.
 - **It goes wrong as:** Ready-made ornaments in the corners. In real tazhib every line starts from another one.
 - **Name:** `tazhib`
 
@@ -815,7 +815,7 @@ Persian illumination: gold and deep blue, drawn with endless patience.
 
 ### Qajar portrait
 
-<img src="gallery/looks/qajar-portrait.webp" width="300" alt="Qajar portrait: a bearded nobleman in a jewelled robe holds a yellow can">
+<img src="gallery/looks/qajar-portrait.webp" width="300" alt="Qajar portrait: a prince with a long beard and a tall black hat holds a golden can">
 
 Iran around 1820: large, frontal, jewelled and very sure of itself.
 
@@ -835,7 +835,7 @@ Iran around 1820: large, frontal, jewelled and very sure of itself.
 
 ### Coffeehouse painting
 
-<img src="gallery/looks/coffeehouse-painting.webp" width="300" alt="Coffeehouse painting: a large hero in armour on a white horse, with a yellow can, above a crowd">
+<img src="gallery/looks/coffeehouse-painting.webp" width="300" alt="Coffeehouse painting: a hero in a tiger skin wrestles with a white demon, and a small yellow can lies on the rocks">
 
 Iranian folk painting for storytellers: the whole epic in one picture.
 
@@ -848,7 +848,7 @@ Iranian folk painting for storytellers: the whole epic in one picture.
 <summary>For the designer</summary>
 
 - **Made like this:** Paint from the story, not from nature: the hero is the largest, the good ones look at us, and several moments stand side by side. Strong warm colours on canvas.
-- **It goes wrong as:** A neat history painting in right perspective. Do not use the holy figures of the real paintings to sell something.
+- **It goes wrong as:** A neat history painting in right perspective. Take the heroes of the Book of Kings. Never the holy stories: a rider on a white horse, water and tents already mean Karbala.
 - **Name:** `coffeehouse-painting`
 
 </details>
@@ -875,7 +875,7 @@ Gol-o-morgh from Iran: the nightingale loves the rose.
 
 ### Madhubani
 
-<img src="gallery/looks/madhubani.webp" width="300" alt="Madhubani: a can in double black lines with fish, a sun and a peacock">
+<img src="gallery/looks/madhubani.webp" width="300" alt="Madhubani: a can in double black lines with fish, parrots and lotus flowers">
 
 Painting from Mithila in India that leaves no gap empty.
 
@@ -887,7 +887,7 @@ Painting from Mithila in India that leaves no gap empty.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Side view, large eyes, double outline, and the space between the lines filled with fine strokes. Fish, sun and lotus each have a meaning; ask for it.
+- **Made like this:** Flat side view, large eyes, double outline, no shading, and the space between the lines filled with fine strokes. Fish, sun and lotus each have a meaning; ask for it.
 - **It goes wrong as:** Random Indian patterns around a modern figure.
 - **Name:** `madhubani`
 
@@ -895,7 +895,7 @@ Painting from Mithila in India that leaves no gap empty.
 
 ### Batik
 
-<img src="gallery/looks/batik.webp" width="300" alt="Batik: a can with two large wings in cream lines on deep blue cloth">
+<img src="gallery/looks/batik.webp" width="300" alt="Batik: a can among flowers, birds and butterflies on cloth">
 
 Drawn with hot wax on cloth, as in Java.
 
@@ -907,7 +907,7 @@ Drawn with hot wax on cloth, as in Java.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Wax keeps the line free of dye: light lines, rows of tiny dots, indigo and brown. Let the wax crack a little. Some old patterns belong to the court; choose others.
+- **Made like this:** Wax keeps the line free of dye: light lines, rows of tiny dots, indigo and brown. Fine work shows no cracks in the wax. Some patterns belong to the court, such as the two large wings; choose others.
 - **It goes wrong as:** A brown pattern with a crackle filter.
 - **Name:** `batik`
 
@@ -941,23 +941,23 @@ Broken, repaired with gold in Japan, and more beautiful than before.
 
 - **Good for:** repair, a new start, care, long use.
 - **Not for:** perfection, new goods, cheap offers.
-- **In a film:** Show the pieces, the hand and the seam; or let the gold flow through the cracks once.
+- **In a film:** Show the pieces, the hand and the finished seam.
 - **Best made with:** A picture model. Set the words separately.
 
 <details>
 <summary>For the designer</summary>
 
 - **Made like this:** Few breaks that a real fall would make. The gold lies a little above the glaze, uneven like a brush line.
-- **It goes wrong as:** Golden lightning over a whole object.
+- **It goes wrong as:** Golden lightning over a whole object. Gold is dusted on wet lacquer; it never flows.
 - **Name:** `kintsugi`
 
 </details>
 
 ### Mirror mosaic
 
-<img src="gallery/looks/mirror-mosaic.webp" width="300" alt="Mirror mosaic: a yellow and blue can in a wall of small mirrors">
+<img src="gallery/looks/mirror-mosaic.webp" width="300" alt="Mirror mosaic: a can of gold and blue mirror pieces in a wall of small mirrors">
 
-Ayeneh-kari from Iran: a whole room that breaks light into a thousand pieces.
+Ayeneh-kari from Iran: a whole wall that breaks light into a thousand pieces.
 
 - **Good for:** celebration, light, music, jewellery, an entrance.
 - **Not for:** quiet pages, small sizes, exact product pictures.
@@ -967,7 +967,7 @@ Ayeneh-kari from Iran: a whole room that breaks light into a thousand pieces.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Small cut mirrors in strict stars and polygons, set in plaster. Each piece stands at a slightly other angle, so the picture in it is broken. Add very little colour.
+- **Made like this:** Small cut mirrors in strict stars and polygons, set in plaster. Each piece stands at a slightly other angle, so the picture in it is broken. Add very little colour. Use it as in a palace; a niche or a dome can look like a shrine.
 - **It goes wrong as:** A disco ball, or one large mirror with lines on it.
 - **Name:** `mirror-mosaic`
 
@@ -975,7 +975,7 @@ Ayeneh-kari from Iran: a whole room that breaks light into a thousand pieces.
 
 ### Khatam
 
-<img src="gallery/looks/khatam.webp" width="300" alt="Khatam: a light wooden can in a medallion among tiny stars">
+<img src="gallery/looks/khatam.webp" width="300" alt="Khatam: rows of tiny stars in wood, bone and brass">
 
 Inlay from Iran: stars of wood, bone and brass, smaller than a fingernail.
 
@@ -987,7 +987,7 @@ Inlay from Iran: stars of wood, bone and brass, smaller than a fingernail.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Thin three-sided rods are glued to a bundle and cut into slices. So the pattern is always six-pointed stars in rows; only wood, cream and brass colours.
+- **Made like this:** Thin three-sided rods are glued to a bundle and cut into slices, so stars stand beside stars, most of them six-pointed. Wood, bone and brass, with a little green or red.
 - **It goes wrong as:** Any Oriental pattern in brown. It must look cut and laid, not printed.
 - **Name:** `khatam`
 
@@ -1079,7 +1079,7 @@ Courtly, slender and golden: Europe around 1400.
 
 ### German late Gothic
 
-<img src="gallery/looks/german-gothic.webp" width="300" alt="German late Gothic: an old gardener in a heavy folded coat bends over a yellow can">
+<img src="gallery/looks/german-gothic.webp" width="300" alt="German late Gothic: an old gardener in a red cloak with sharp folds holds a can">
 
 Faces that have lived, and folds like broken paper.
 
@@ -1099,7 +1099,7 @@ Faces that have lived, and folds like broken paper.
 
 ### Flemish and French book painting
 
-<img src="gallery/looks/book-illumination.webp" width="300" alt="Flemish and French book painting: a spring garden with a castle in a golden border of flowers and insects">
+<img src="gallery/looks/book-illumination.webp" width="300" alt="Flemish and French book painting: a garden picture in a golden border with flowers and insects that throw shadows">
 
 A tiny bright world on parchment, with flowers that seem to lie on the page.
 
@@ -1119,7 +1119,7 @@ A tiny bright world on parchment, with flowers that seem to lie on the page.
 
 ### Old woodcut
 
-<img src="gallery/looks/old-woodcut.webp" width="300" alt="Old woodcut: a can among thistles and a toad in black lines with some yellow and blue">
+<img src="gallery/looks/old-woodcut.webp" width="300" alt="Old woodcut: a gardener with pointed shoes waters a large thistle">
 
 Black lines cut in wood for the first printed books.
 
@@ -1131,7 +1131,7 @@ Black lines cut in wood for the first printed books.
 <details>
 <summary>For the designer</summary>
 
-- **Made like this:** Few line widths, simple rows of strokes for the shadow, small breaks from the worn block. At most two flat colours by hand, a little beside the line.
+- **Made like this:** Few line widths, simple rows of strokes for the shadow, small breaks from the worn block. A few flat colours by hand, which run a little beside the line.
 - **It goes wrong as:** A grey picture with a woodcut filter: the lines must turn with the form.
 - **Name:** `old-woodcut`
 
