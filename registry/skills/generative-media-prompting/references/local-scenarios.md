@@ -1,0 +1,76 @@
+# Local scenarios: from the request to the workflow and the words
+
+For pictures and film on the user's own ComfyUI with FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3 and SeedVR2. The user describes a result, not a model. Find the row, run it, look at the result, and name the workflow in your report. Exact words on a poster, a swapped product, skin and light: [the Ideogram playbook](ideogram-playbook.md) is the first stop.
+
+## Run a row
+
+The names in the second column are on the first shelf of the workflow index (`creative-tech-triage`, `references/workflows/index.md`). From the project folder, with the scripts of that Skill:
+
+```bash
+node <creative-tech-triage>/scripts/workflow-catalog.mjs find new-angle
+node <creative-tech-triage>/scripts/run-template.mjs show turn-the-object
+node <creative-tech-triage>/scripts/run-template.mjs run turn-the-object --file media/assets/teapot.png --set "459:484.on_false=<your words>" --seed 41 --out media/assets/teapot-side-a1
+```
+
+`find` says what is ready on this computer and what is missing. `show` names the field for your words, and the files and sizes. One job at a time; when ComfyUI is busy, come back later.
+
+**Licence first.** It decides between two rows that both fit; the triage asks the user.
+
+| Model | A sale or a client job |
+|---|---|
+| FLUX 3 Klein | Results yes, below US$5 million revenue a year; look at every result before it goes out |
+| Qwen-Image 2.1 | No: research and evaluation only |
+| MOSS-Image, SeedVR2, FILM | Yes (Apache 2.0) |
+| MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA |
+
+## Pictures
+
+| The user says something like | Take | Words that worked | Look for |
+|---|---|---|---|
+| "a photo of ..." | `quick-photo` | The whole scene: who or what, where, light, lens, framing. End with "No text" | Hands; letters that nobody asked for |
+| "a photo for a large print" | `large-photo`; for a sale `quick-photo`, then `image_seedvr2_keep_grain` | The same | Fine detail at 100 percent |
+| "take her out of the picture" | `photo-edit` | "Remove the woman and the wrench in her hand completely. Show the empty workshop behind her: continue the pegboard with tools, the workbench and the wall. Keep everything else exactly as it is." | What was made up behind her. Qwen left her standing in two of two tries |
+| "the same woman, on a park bench" | `photo-edit` | "The same woman with the same face, short silver hair, round glasses and mustard cardigan now sits on ..." Say "full figure" when you need it, and "no text on the book" | Her face beside the source |
+| "put our teapot in her hands", "her in his place" | `image_flux3_two_pictures` | "Replace the man in `<ref_image_0>` with the woman of `<ref_image_1>`. She sits in the same place and pose. Keep her face, ... Keep the cafe, the light and the framing of `<ref_image_0>` exactly." | Face, hands, the size of the object. A real person only with consent |
+| "we need it as a banner", "for a story" | `image_flux3_new_frame` | Wide: "Keep the woman exactly as she is and at the same scale, on the left third. Continue the workshop to the right: ..." Tall: "The carton fills only the middle half of the width and stands in the lower third" | Without a size in the words, the subject grew to fill the tall frame |
+| "from the other side" | `turn-the-object` | "Turn the camera 45 degrees to the left around the carton, so that its front and its left side are both visible. Keep the carton, the red paper and the words EMBER No. 4 exactly. Same background, same light." | The side that you asked for; made-up parts of a side that the source does not show |
+| "make a photo of my sketch" | `photo-edit` | "Turn this pencil sketch into a photograph of the finished room. Keep the position, size and outline of every object: ... No pencil lines, no text." and the materials | Each object against the sketch |
+| "the title on top, the cook on the left, ..." | `layout-boxes` | One box for each part, with its own words; the overall style in the prompt. Pixels of the canvas | Spelling, counts |
+
+The boxes of `layout-boxes` are a list, given twice (`25.editor_state` and `25.last_incoming`). `type` is `text` or `obj`:
+
+```json
+[{"x":60,"y":60,"width":904,"height":170,"metadata":{"type":"text","text":"NIGHT MARKET","desc":"Large bold condensed cream capitals, on one line.","palette":[]}},
+ {"x":80,"y":280,"width":400,"height":560,"metadata":{"type":"obj","text":"","desc":"A young cook tosses noodles in a steaming wok.","palette":[]}}]
+```
+
+## Film
+
+The words for H3, with examples: [its card](models/minimax-h3.md). Sound is made with the picture.
+
+| The user says something like | Take | Words that worked | Look for |
+|---|---|---|---|
+| "let her say this line" from a picture | `talking-clip`, with `--set 105:125.value=8` above 5 seconds; the final with `video_minimax_h3_i2v` | "The scene opens exactly on `<Picture 1>`: ... [1s-4s] She says in a warm, calm voice: \"...\" ... Camera: static. Audio: ... No music, no text." | Mouth, hands in a fast movement; the line itself is for the user to hear |
+| "a film of a cyclist at dawn", no picture | `quick-film`; the final with `video_minimax_h3_t2v` | Each shot by seconds: "[0s-2s] Wide shot: ... [2s-5s] Closer: ..." then the camera and the sound | The cut between the shots, wheels and hands |
+| "this woman with this teapot" | `person-and-product` | Say who is in `<Picture 1>` and what is in `<Picture 2>`, then the action by seconds | One cup, not two; the product's shape |
+| "turn the box", "from here to there" | `video_h3_start_and_end` | "opens exactly on `<Picture 1>` and ends exactly on `<Picture 2>`", and what happens between. Make the second picture with `turn-the-object` | Label and edges in the middle frames |
+| "the same voice in another scene" | `video_h3_same_person_and_voice` | "Her voice is the voice in `<Audio 1>`." | Whether it is her voice: the user hears it. A real voice only with consent |
+| "make the shot longer" | `video_h3_continue_with_sound` | "The same shot goes on without a cut." and only what comes next | The join, at the old end of the clip |
+| "larger, sharper" | `clip-twice-as-large` | None | Faces and grain at 100 percent; halos around edges |
+| "slow motion" | `half-speed` | None | Limbs in fast movement; the sound is too short afterwards |
+| "more fluid" | `utility_video_frame_interpolation` | None | The same |
+
+**A film of several shots.** Write one line per shot first: what happens, who is in it, the words spoken, the seconds. Describe each person in full in every line, with the same words each time. Keep a spoken line short: about two and a half words a second. Make one picture per shot, let the user choose, then make the clips from the pictures. Music and a narrator go over the finished cut, not into each clip.
+
+## What we know, and what went wrong
+
+Run on 2026-12-18 by Team RETOUCH on one 16 GB NVIDIA card with 96 GB of memory, ComfyUI 0.49.0 and int8 files, mostly one seed each. It shows that these work here, not how often they fail. Nobody has heard the voices yet.
+
+- **The fast LoRA of H3** is made for a start picture. 4 steps are good for 5 seconds from a picture. For 10 seconds, and from words alone, take 8 steps: 4 gave dark spots after second 6, and a garish drawing. With reference pictures it gave ghosts: leave it off.
+- **Time** once loaded: a picture 4 to 18 seconds, 45 at 2048 pixels; 5 seconds of H3 film about 110 seconds, 40 with the fast LoRA in 4 steps, 50 in 8; 10 seconds 240, or 115 in 8 steps; 5 seconds made twice as large 150.
+- **Turning a teapot**: FLUX 3 changed the light and left it as it stood; Qwen turned it.
+- **FLUX 3 writes**: books and signs fill with letters that mean nothing.
+- **Splitting a long clip** for SeedVR2 saves memory and leaves it a little softer, with a faint halo on some edges.
+- **Sound effects of H3 can be very quiet** (pouring tea at -46 dB, speech at -11). Raise them in the mix.
+
+Ideas and settings were read in the workflows of The_frizzy1 (MIT, https://github.com/Thefrizzy1/The_frizzy1-Workflows) and built new with ComfyUI's own nodes. Not used, because their files or third-party nodes are not here: the fast LoRAs for references, Pika H3 Flex, the 2K LoRA of H3, the fast versions of Qwen and MOSS.

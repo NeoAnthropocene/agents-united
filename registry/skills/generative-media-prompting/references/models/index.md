@@ -9,6 +9,7 @@
 - [Wan 2.2 A14B](wan22-a14b.md) covers text-to-video, image-to-video, first and last frames, and VACE editing.
 - [Wan 2.1 1.3B](wan21-1-3b.md) covers text-to-video, reference-to-video, and VACE editing.
 - [LTX-2.5](ltx25.md) covers text-to-video, image-to-video, video with audio, and multiple shots.
+- [MiniMax H3](minimax-h3.md) covers text-to-video, image-to-video, first and last frames, reference-to-video and video with audio in ComfyUI (not for use in the EU, UK, South Korea or USA).
 - [Chroma](chroma.md) covers text-to-image.
 - [ERNIE-Image](ernie-image.md) covers text-to-image.
 - [LongCat-Image](longcat-image.md) covers text-to-image.

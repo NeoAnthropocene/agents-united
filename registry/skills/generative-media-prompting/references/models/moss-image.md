@@ -65,6 +65,7 @@ The control end fraction sets when the maps stop guiding the image. End earlier 
 | Setting | Value | Source |
 |---|---|---|
 | Steps | `20` (`steps` in `moss-image-base.json`, recipe default) and `20` (`steps` in `moss-image-sft.json`, recipe default); maker default `50` and "Best results are achieved with >= 50 steps" (`num_inference_steps=50` in Diffusers examples); ComfyUI templates run `25` steps | [S2] [S3] [S4] [S5] [S6] [S7] |
+| Pilot, layout boxes | ComfyUI `0.49.0`, 16 GB card, `2026-12-18`, one seed: a poster of `1024x1024` with six boxes in `17` s at `15.2` GB; every word right and in its box, four dumplings in place of three. | [S7] [P] |
 | CFG scale | `3` (`cfg_scale` in `moss-image-base.json`, recipe default) and `3` (`cfg_scale` in `moss-image-sft.json`, recipe default); runtime doc CLI examples use `--cfg-scale 3.0`; maker default `3` (`3.0`), recommended range `3.0` to `6.0` (raise for short prompts); ComfyUI templates use CFG `2.5` | [S1] [S2] [S3] [S4] [S5] [S6] [S7] |
 | Sampler | `euler` (`sampling_method` in `moss-image-base.json`, recipe default) and `euler` (`sampling_method` in `moss-image-sft.json`, recipe default); maker recommends Flow-matching `Euler`; ComfyUI templates use `er_sde` with `simple` scheduler | [S2] [S3] [S4] [S5] [S6] [S7] |
 | Flow shift | `5.0` (`flow_shift` in `moss-image-base.json`, recipe default) and `5.0` (`flow_shift` in `moss-image-sft.json`, recipe default); runtime doc discrete scheduler defaults to flow shift `5` (`--flow-shift` overrides); maker default `5` (`5.0`); ComfyUI samples at shift `5.0` (a manually added `ModelSamplingAuraFlow` node defaults to `1.73`, set it to `5.0`) | [S1] [S2] [S3] [S4] [S5] [S6] [S7] |
@@ -93,3 +94,4 @@ The control end fraction sets when the maps stop guiding the image. End earlier 
 - [S12] https://huggingface.co/microsoft/moge-3-vitg/blob/338f3b634fe6f67af2481d74e923542ff994c57d/README.md, maker's weight licence CC BY-NC-SA 4.0, read 2026-12-11
 - Third party, one user: https://www.robertcreative.com/blog/moss-image-film-camera-prompts, read 2026-12-04; prompts not copied (the page sells a prompt pack).
 - Left out: image editing on stable-diffusion.cpp (the runtime doc lists third-party edit LoRAs), third-party plugins, a fixed size bucket list, a maker weak-style list, and ComfyUI release version numbers.
+- [P] our own runs, 2026-12-18: one 16 GB card, ComfyUI 0.49.0, one seed each; not a source on the web and not a general result

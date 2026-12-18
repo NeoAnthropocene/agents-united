@@ -58,13 +58,14 @@ const CARDS: Record<string, string> = {
   'llada-image': 'LLaDA-Image',
   'moss-image': 'MOSS Image',
   'ideogram-46': 'Ideogram 4.6 dev',
+  'minimax-h3': 'MiniMax H3',
   'minimax-music-3': 'MiniMax Music 3',
   'ace-music-v1-flash': 'ACE Music V1 Flash',
   'yue2-3b': 'YuE2 3B',
   'stable-audio-3-medium': 'Stable Audio 3 Medium',
 };
 const COMFY_ONLY_CARDS = new Map([
-  ['ideogram-46', 'ComfyUI >=0.48.0'], ['flux3-klein', 'ComfyUI >=0.48.0'],
+  ['ideogram-46', 'ComfyUI >=0.48.0'], ['flux3-klein', 'ComfyUI >=0.48.0'], ['minimax-h3', 'ComfyUI >=0.47.0'],
   ['minimax-music-3', 'ComfyUI >=0.48.2'], ['yue2-3b', 'ComfyUI >=0.48.2'], ['stable-audio-3-medium', 'ComfyUI >=0.48.2'],
   ['ace-music-v1-flash', 'ComfyUI >=0.49.0 (lane requirement, ComfyUI-only, no stable-diffusion.cpp entry)'],
 ]);

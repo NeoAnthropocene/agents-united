@@ -13,7 +13,7 @@ import { controls, dropFile, fileInputs, fitFiles, prune, readiness, sampleText,
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
 import { clipFacts, main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
 
-interface Ours { run?: string; file?: string; name?: string; set?: string[]; licence?: string; what: string; base: string | null; tried: string }
+interface Ours { run?: string; file?: string; name?: string; set?: string[]; without?: string[]; licence?: string; what: string; base: string | null; tried: string }
 interface Job { id: string; group: string; say: string; words?: string; need?: string; ours?: Ours[] }
 interface Template { name: string; title: string; job: string; models: string[]; service: boolean; customNodes?: string[] }
 interface Catalog { jobs: Job[]; templates: Template[]; pinned: Map<string, { entry: string; tried: string | null }>; source: { revision: string } }
@@ -40,7 +40,10 @@ describe('the index', () => {
   it('lists every workflow file of the folder as ours, and only files and scripts that exist', () => {
     const ours = catalog.jobs.flatMap(job => job.ours ?? []);
     const files = fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file));
-    expect(ours.flatMap(item => item.file ?? []).sort()).toEqual(files.sort());
+    expect([...new Set(ours.flatMap(item => item.file ?? []))].sort()).toEqual(files.sort());
+    // one workflow may serve two jobs, with the same settings in both
+    const settings = new Map<string, string>();
+    for (const { name, base, set, without } of ours) if (name) { const all = JSON.stringify({ base, set, without }); expect(settings.get(name) ?? all, name).toBe(all); settings.set(name, all); }
     const names = new Set(catalog.templates.map(template => template.name));
     for (const item of ours) {
       expect(item.tried, item.what).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -99,7 +102,7 @@ describe('finding a workflow', () => {
   it('shows ours before the official ones, and the jobs when nothing matches', async () => {
     const [code, text] = await said(catalogMain, ['find', 'refine-3d', '--offline']);
     expect(code).toBe(0);
-    expect(text).toContain('OURS      references/workflows/3d_direct3d_v3_refine_front_back.json');
+    expect(text).toContain('OURS      run-template.mjs run 3d_direct3d_v3_refine_front_back:');
     const [none, jobs] = await said(catalogMain, ['find', 'zzzz', '--offline']);
     expect(none).toBe(2);
     expect(jobs).toContain('enlarge-picture');
@@ -197,6 +200,10 @@ describe('a workflow file becomes a job', () => {
     expect(readiness(workflow(), NODES)).toMatchObject({ state: 'ready', paidNodes: [], otherPrecision: [{ to: 'm_int8_convrot.safetensors' }] });
     const bare = { ...NODES, UNETLoader: { input: { required: { unet_name: [['other.safetensors'], {}], weight_dtype: [['default'], {}] } } } };
     expect(readiness(workflow(), bare)).toMatchObject({ state: 'files missing', missingFiles: [{ name: 'm_bf16.safetensors', folder: 'diffusion_models', url: 'https://example.com/m' }] });
+    // with the settings of a tuned workflow: the model that they name counts, not the one of the template
+    expect(readiness(workflow(), bare, { set: ['2:9.unet_name=other.safetensors'] })).toMatchObject({ state: 'ready' });
+    expect(readiness(workflow(), bare, { set: ['2:9.unet_name=gone_int8.safetensors'] })).toMatchObject({ state: 'files missing', missingFiles: [{ name: 'gone_int8.safetensors' }] });
+    expect(readiness(workflow(), NODES, { set: ['2:5.nothing=1'] })).toMatchObject({ state: 'does not fit this ComfyUI' });
     const { Sample: _gone, ...older } = NODES;
     expect(readiness(workflow(), older)).toMatchObject({ state: 'nodes missing', missingNodes: ['Sample'] });
   });
@@ -266,6 +273,7 @@ describe('a workflow file becomes a job', () => {
     expect((controls(made) as Array<{ at: string; port: string }>).map(control => [control.at, control.port])).toEqual([['2:5.seed', 'seed']]);
     setValue(made, '2:5.text=a = b');
     setValue(made, '2:7.how.factor=3');
+    expect(setValue(made, '2:9.unet_name=m_bf16.safetensors').value).toBe('sub\\m_int8_convrot.safetensors');
     expect(made.graph['2:5']!.inputs.text).toBe('a = b');
     expect(made.graph['2:7']!.inputs['how.factor']).toBe(3);
     for (const [text, why] of [['2:7.how.factor=9', /between 1 and 4/], ['2:5.steps=x', /number/], ['2:7.filter=blur', /takes one of: area, lanczos/], ['1.image=x.png', /--file 1=/], ['nope.x=1', /has no nope\.x/], ['2:7.how=size', /ComfyUI page/]] as const) expect(() => setValue(made, text), text).toThrow(why);

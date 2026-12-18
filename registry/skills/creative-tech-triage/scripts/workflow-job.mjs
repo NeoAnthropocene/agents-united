@@ -174,18 +174,23 @@ export function prune(job, nodes) {
   return job;
 }
 
+/** The file itself, also from a subfolder, or the same model in another precision, the lightest first. */
+function sameModel(options, file) {
+  const light = name => ([/int8|int4/i, /fp8|nvfp4/i, /q\d/i].findIndex(pattern => pattern.test(name)) + 9) % 9;
+  const models = options.filter(option => typeof option === 'string' && MODEL_FILE.test(option));
+  return models.find(option => baseName(option) === baseName(file)) ?? models.filter(option => stem(option) === stem(file)).sort((a, b) => light(a) - light(b))[0];
+}
+
 /** Every choice from a list must be in the user's list. Same file in a subfolder, or the same model in another precision, is taken. */
 export function fitFiles(job) {
   const swapped = [], missing = [];
-  const light = file => [/int8|int4/i, /fp8|nvfp4/i, /q\d/i].findIndex(pattern => pattern.test(file));
   for (const [key, node] of Object.entries(job.graph)) {
     for (const [name, value] of Object.entries(node.inputs)) {
       const options = optionsOf(job.about[key].specs[name]);
       if (!Array.isArray(options) || typeof value !== 'string' || name === job.about[key].file || options.includes(value)) continue;
       if (!MODEL_FILE.test(value)) { if (options.length) missing.push({ at: `${key}.${name}`, value }); continue; }
-      const same = options.find(option => typeof option === 'string' && baseName(option) === baseName(value));
-      const other = options.filter(option => typeof option === 'string' && MODEL_FILE.test(option) && stem(option) === stem(value)).sort((a, b) => (light(a) + 9) % 9 - (light(b) + 9) % 9)[0];
-      if (same ?? other) { node.inputs[name] = same ?? other; if (!same) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(other) }); }
+      const found = sameModel(options, value);
+      if (found) { node.inputs[name] = found; if (baseName(found) !== baseName(value)) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(found) }); }
       else missing.push({ at: `${key}.${name}`, value });
     }
   }
@@ -237,7 +242,7 @@ export function setValue(job, text) {
     value = listed(value);
   } else if (spec[0] === 'COMFY_DYNAMICCOMBO_V3') throw new Refusal(`${key}.${name} opens other inputs: change it on the ComfyUI page`);
   else if (Array.isArray(options)) {
-    value = options.find(option => String(option) === raw);
+    value = options.find(option => String(option) === raw) ?? (MODEL_FILE.test(raw) ? sameModel(options, raw) : undefined);
     if (value === undefined) throw new Refusal(`${key}.${name} takes one of: ${options.slice(0, 30).join(', ')}${options.length > 30 ? ', ...' : ''}`);
   }
   job.graph[key].inputs[name] = value;
@@ -245,8 +250,19 @@ export function setValue(job, text) {
 }
 
 /** Ready, or what is missing. `nodes` is the server's own list of node types (GET /object_info). */
-export function readiness(workflow, nodes) {
-  const job = prune(toJob(workflow, nodes), nodes);
+/** With the settings of a tuned workflow of ours: a model that the user does not have is a missing file, anything else no longer fits. */
+export function readiness(workflow, nodes, { set = [], without = [] } = {}) {
+  const job = toJob(workflow, nodes);
+  for (const text of set) {
+    try { setValue(job, text); } catch (error) {
+      const [, key, name, value] = /^([\d:]+)\.([^=]+)=([\s\S]*)$/.exec(text) ?? [];
+      if (job.graph[key] && Object.hasOwn(job.graph[key].inputs, name) && MODEL_FILE.test(value)) job.graph[key].inputs[name] = value;
+      else job.problems.push(error.message);
+    }
+  }
+  prune(job, nodes);
+  for (const key of without) if (job.about[key]?.file) dropFile(job, key, nodes);
+  prune(job, nodes);
   const missingNodes = [...new Set(job.problems.map(problem => /has no node (.+)$/.exec(problem)?.[1]).filter(Boolean))];
   const { swapped, missing } = fitFiles(job);
   const links = new Map([workflow, ...(workflow.definitions?.subgraphs ?? [])].flatMap(graph => graph.nodes).flatMap(node => node.properties?.models ?? []).map(model => [model.name, model]));
