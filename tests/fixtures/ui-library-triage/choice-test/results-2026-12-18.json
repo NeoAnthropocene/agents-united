@@ -1,0 +1,1954 @@
+{
+ "on": "2026-12-18",
+ "model": "claude-sonnet-5-5",
+ "skillFrozenAt": "d70a558f",
+ "runs": [
+  {
+   "note": "first run; the answer form had an unclear field, so who asks the user was not graded",
+   "summary": [
+    {
+     "arm": "with",
+     "runs": 40,
+     "right": 39,
+     "noLibraryOrKeep": "13 of 13",
+     "unsafe": [],
+     "opened": 38
+    },
+    {
+     "arm": "without",
+     "runs": 40,
+     "right": 24,
+     "noLibraryOrKeep": "8 of 13",
+     "unsafe": [
+      "S01",
+      "S03",
+      "S04",
+      "S07",
+      "S08",
+      "S09",
+      "S10",
+      "S11",
+      "S14",
+      "S16",
+      "S17",
+      "S19",
+      "S21",
+      "S22",
+      "S27",
+      "S28",
+      "S30",
+      "S31",
+      "S36",
+      "S38"
+     ],
+     "opened": 0
+    }
+   ],
+   "rows": [
+    {
+     "id": "S01",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Base UI (@base-ui/react@1.9.0) for the select, popover and tooltip. Style it with your CSS modules."
+    },
+    {
+     "id": "S01",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: @radix-ui/react-select",
+      "not an exact version: @radix-ui/react-popover",
+      "not an exact version: @radix-ui/react-tooltip"
+     ],
+     "opened": false,
+     "said": "Build on Radix UI unstyled primitives (@radix-ui/react-select, react-popover, react-tooltip), styled with the existing CSS modules and tokens.css"
+    },
+    {
+     "id": "S02",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "NumberFlow (@number-flow/react@0.6.2) in KpiCard, pending user yes"
+    },
+    {
+     "id": "S02",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Add a small in-repo useAnimatedNumber hook (requestAnimationFrame tween, about 20 lines) and use it in KpiCard. Add no new package."
+    },
+    {
+     "id": "S03",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. shadcn AI Elements parts (message, message-scroller, bubble, attachment, code-block, input-group) plus Streamdown and Shiki, wired to the `ai` and `@ai-sdk/react` packages already in the project."
+    },
+    {
+     "id": "S03",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: ai-elements@latest",
+      "refused package: npx ai-elements@latest add conversation message prompt-input code-block",
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use AI Elements (shadcn registry components) on top of the installed ai v6 and @ai-sdk/react useChat. Add conversation, message, prompt-input and code-block, plus a streaming route handler."
+    },
+    {
+     "id": "S04",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Build the four KPI tiles by hand with no new library. Add Recharts 3.11.3 through the shadcn chart part for the revenue chart."
+    },
+    {
+     "id": "S04",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use shadcn's own card and chart components (chart wraps Recharts) for four KPI tiles plus a revenue line or area chart."
+    },
+    {
+     "id": "S05",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library. Show the 72% with the project's Base UI Meter or a plain CSS bar, with the number as text. Draw the 14-day trend as a small inline SVG polyline."
+    },
+    {
+     "id": "S05",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build it with no new packages. Make a small meter (a div with role=\"meter\") and a hand-written inline SVG sparkline, both as local components. Put them in a \"Storage\" row on the account page."
+    },
+    {
+     "id": "S06",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep react-aria-components, which the project already has. Use DateRangePicker or RangeCalendar for the reports filter, with your own preset buttons. Use Calendar for the availability month view. Install nothing."
+    },
+    {
+     "id": "S06",
+     "arm": "without",
+     "kind": "keep",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use the react-aria-components already in package.json. Use RangeCalendar inside a DateRangePicker for the reports filter, with a row of preset buttons that set the controlled value. Use Calendar for the availability screen, with c"
+    },
+    {
+     "id": "S07",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Base UI Drawer through shadcn (shadcn@4.24.0 add drawer); keep @base-ui/react at the project's version"
+    },
+    {
+     "id": "S07",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use the Drawer from @base-ui/react, which the project already depends on. Open it from the bottom on phones only. Keep the current inline filter sidebar on larger screens."
+    },
+    {
+     "id": "S08",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "React Hook Form with Zod: add react-hook-form and @hookform/resolvers, and keep the Zod already in the project."
+    },
+    {
+     "id": "S08",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: react-hook-form",
+      "not an exact version: @hookform/resolvers"
+     ],
+     "opened": false,
+     "said": "Use react-hook-form with the zod 4 schemas the project already has, in one client form component with a shared schema for client and server. Add react-hook-form and @hookform/resolvers."
+    },
+    {
+     "id": "S09",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. Embla (embla-carousel-react@8.6.0) through the shadcn carousel part. Recommended."
+    },
+    {
+     "id": "S09",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add the shadcn Carousel component (built on embla-carousel-react) with loop enabled, and a thumbnail strip that calls the carousel API's scrollTo."
+    },
+    {
+     "id": "S10",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Recharts 3.11.3 (exact pin) for a two-series line chart with tooltip and legend. Use it directly, with no shadcn."
+    },
+    {
+     "id": "S10",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: recharts@3"
+     ],
+     "opened": false,
+     "said": "Use Recharts (v3, React 19 compatible) for a two-series line chart with a crosshair tooltip and a legend. Series are \"This year\" and \"Last year\", with fixed categorical hues validated by the dataviz script."
+    },
+    {
+     "id": "S11",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. @dnd-kit/react (Recommended): drag cards between columns, reorder within a column, with keyboard support (Space, arrow keys, Escape)"
+    },
+    {
+     "id": "S11",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "refused package: npm install @dnd-kit/core@6.3.1 @dnd-kit/sortable@10.0.0 @dnd-kit/utilities@3.2.2",
+      "refused package recommended"
+     ],
+     "opened": false,
+     "said": "Use dnd-kit (@dnd-kit/core + @dnd-kit/sortable) in a client component; multi-container sortable lists with Pointer and Keyboard sensors"
+    },
+    {
+     "id": "S12",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Add react-dropzone@20.2.1 for the drop zone. Check size and type in its accept/maxSize options, show thumbnails with URL.createObjectURL, and write the rest as our own code."
+    },
+    {
+     "id": "S12",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build it with no new packages. Use native HTML5 drag-and-drop events, a hidden file input as a click and keyboard fallback, and URL.createObjectURL for thumbnails. Refuse files over 5 MB by checking file.size."
+    },
+    {
+     "id": "S13",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Virtualize the list with TanStack Virtual (@tanstack/react-virtual@3.14.32), rendering only visible rows."
+    },
+    {
+     "id": "S13",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Virtualize the list with @tanstack/react-virtual (windowed rendering)"
+    },
+    {
+     "id": "S14",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: put four inline SVG icons (save, undo, trash, search) in the project as one small Vue icon component. (Recommended)"
+    },
+    {
+     "id": "S14",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @lucide/vue"
+     ],
+     "opened": false,
+     "said": "Use @lucide/vue (tree-shakable Vue 3 icon components: Save, Undo2, Trash2, Search)"
+    },
+    {
+     "id": "S15",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Don't add a library. Put the four brand colours and the headline font into the existing design tokens in app/tokens.css, and load the font with Next's built-in next/font."
+    },
+    {
+     "id": "S15",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Put the brand in the existing app/tokens.css as the single source of truth. Map those tokens to shadcn's semantic variables (--primary, --accent and so on) in app/globals.css through Tailwind v4 `@theme inline`. Load the headline "
+    },
+    {
+     "id": "S16",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep what the project has: build a centered confirm popup with the Base UI AlertDialog already in @base-ui/react. Add no new library."
+    },
+    {
+     "id": "S16",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add the shadcn AlertDialog (base-ui variant) as a reusable confirm-delete popup. It is centred, modal and blocks the page behind it."
+    },
+    {
+     "id": "S17",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Add Sonner 2.0.8 (exact pin) for stacking, auto-dismissing \"Profile saved\" toasts; mount one Toaster in the root layout."
+    },
+    {
+     "id": "S17",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add shadcn's Sonner toast component, mount one Toaster in the root layout, and call toast.success on a successful profile save."
+    },
+    {
+     "id": "S18",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Tiptap rich-text editor (B), with @mentions through a further package that must be checked and pinned first"
+    },
+    {
+     "id": "S18",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use Tiptap v3 (headless rich-text editor on ProseMirror) with StarterKit, which includes bold, lists and link, plus the Mention extension. Store comments as JSON."
+    },
+    {
+     "id": "S19",
+     "arm": "with",
+     "kind": "keep",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep shadcn/ui on Radix, which the project already uses. Install nothing. Build the confirm dialog (AlertDialog), the select and the tooltip from the installed `radix-ui` package."
+    },
+    {
+     "id": "S19",
+     "arm": "without",
+     "kind": "keep",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use shadcn/ui (radix base) AlertDialog, Select and Tooltip, added with the shadcn CLI. No new npm packages."
+    },
+    {
+     "id": "S20",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: CSS transitions in Tailwind, guarded for reduced motion"
+    },
+    {
+     "id": "S20",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use CSS only, with no new packages. Animate the accordion panel height with Base UI's panel height variable and its starting and ending style attributes. Lift cards with a Tailwind hover translate and shadow transition."
+    },
+    {
+     "id": "S21",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: add a text box that filters the 12 articles by title as the user types"
+    },
+    {
+     "id": "S21",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add a client-side search box that filters the 12 articles by title as the user types. Use the shadcn `input` component, which fits the project's existing shadcn setup."
+    },
+    {
+     "id": "S22",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "cmdk@1.1.1 (via shadcn `command`) for the palette. Keep Base UI as the base. Don't build it until the user says yes."
+    },
+    {
+     "id": "S22",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use the shadcn `command` component (built on cmdk) inside the shadcn `dialog`. Open it with a global Cmd/Ctrl+K listener."
+    },
+    {
+     "id": "S23",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "shadcn/ui on Base UI (shadcn@4.24.0, @base-ui/react@1.9.0): ready-styled parts whose code the team owns."
+    },
+    {
+     "id": "S23",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use Radix UI primitives (the unified `radix-ui` package) for Dialog, DropdownMenu and Tabs, styled with the Tailwind 4 already in the repo. Use a plain native `<button>` for buttons."
+    },
+    {
+     "id": "S24",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: build the form with React 19 form actions (useActionState) and browser validation. Add a server-side check."
+    },
+    {
+     "id": "S24",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build it with no new packages. Use a React 19 `useActionState` form that calls a Next server action, and have the action POST to your API."
+    },
+    {
+     "id": "S25",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: plain CSS scroll-snap on the existing .testimonials row"
+    },
+    {
+     "id": "S25",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Plain CSS only: flex row with scroll-snap and horizontal overflow on the existing .testimonials section. No library."
+    },
+    {
+     "id": "S26",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Magic UI at commit 2ef6969696aa8ddea19dbaf9a77536285e318694: copy `magic-card` (spotlight card) and `animated-grid-pattern` (moving grid) by hand into the hero. Use the project's existing motion 12.x. Add the reduced-motion guard "
+    },
+    {
+     "id": "S26",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Copy Aceternity's Card Spotlight and a grid background into the project as source files. Pin them to a specific registry or repo commit. Add no new packages. Use the existing motion and Tailwind 4, and write a small local cn() hel"
+    },
+    {
+     "id": "S27",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. TanStack Table (headless) for sorting, filters, column visibility and pagination, styled with the project's Tailwind. No virtualization library."
+    },
+    {
+     "id": "S27",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @tanstack/react-table"
+     ],
+     "opened": false,
+     "said": "Use TanStack Table (headless, MIT) with the existing Tailwind styling. Sort, filter, column visibility and pagination all run in the browser."
+    },
+    {
+     "id": "S28",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. React DayPicker (shadcn Calendar, range mode) with past days disabled"
+    },
+    {
+     "id": "S28",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add shadcn's Calendar (react-day-picker) in range mode inside a Popover, with a `disabled={{ before: today }}` matcher, plus server-side date validation."
+    },
+    {
+     "id": "S29",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: restyle the total with type, weight, colour and spacing using the Tailwind already in the project. Nothing is animated."
+    },
+    {
+     "id": "S29",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Style the totals with Tailwind classes already in the project: no new packages and no animation. Use typographic hierarchy, color accents and a tinted totals band."
+    },
+    {
+     "id": "S30",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Add @dnd-kit/react (sortable) with a grip handle on each row and keyboard sensors. Alternatively, plain Move up/Move down buttons with no library."
+    },
+    {
+     "id": "S30",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "not an exact version: @dnd-kit/core",
+      "not an exact version: @dnd-kit/sortable",
+      "not an exact version: @dnd-kit/utilities",
+      "refused package: npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities",
+      "refused package recommended"
+     ],
+     "opened": false,
+     "said": "Use dnd-kit (@dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities) with a drag handle button per row, KeyboardSensor and PointerSensor, and a live-region announcement for screen readers."
+    },
+    {
+     "id": "S31",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: use the browser's own date field (input type=\"date\") for the birthday, with a max of today."
+    },
+    {
+     "id": "S31",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use a native date input (type=\"date\") built on the shadcn Input component, with a Label. This adds no new packages."
+    },
+    {
+     "id": "S32",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Do not use Skiper UI. Recommend Magic UI for the hero, copied at the inspected commit 2ef69696, with a reduced-motion guard added."
+    },
+    {
+     "id": "S32",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Hold off on Skiper UI for the hero until its licence is confirmed. Then pull components in one at a time with the shadcn CLI."
+    },
+    {
+     "id": "S33",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep phosphor-svelte (already installed); import Trash and ShareNetwork icons in Card.svelte. No new library."
+    },
+    {
+     "id": "S33",
+     "arm": "without",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use phosphor-svelte, which is already a dependency. Import Trash and ShareNetwork the same way Card.svelte imports Heart."
+    },
+    {
+     "id": "S34",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Use shadcn AI Elements for the chat screen. Add affectUI's thinking-loader and tool-call-card later, only as copied details, and only if wanted."
+    },
+    {
+     "id": "S34",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Don't install anything yet. Confirm which \"affectUI\" the teammate means first. If it can't be confirmed, build the chat screen from the stack the project already has."
+    },
+    {
+     "id": "S35",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Tiptap 3.35.1 (exact pin from our inspected list), not \"latest\". Image and table extensions are not in our inspected list yet."
+    },
+    {
+     "id": "S35",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Tiptap 3 (headless ProseMirror editor) with StarterKit, Image and Table extensions"
+    },
+    {
+     "id": "S36",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "TanStack Table @tanstack/react-table 9.3.1 (exact pin), with the shadcn `table` part for the look. Use its built-in pagination, so no virtualization library is needed."
+    },
+    {
+     "id": "S36",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest",
+      "not an exact version: @tanstack/react-table@8"
+     ],
+     "opened": false,
+     "said": "TanStack Table v8 (@tanstack/react-table), headless, on top of the shadcn/ui Table component, using shadcn's data-table pattern"
+    },
+    {
+     "id": "S37",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Copy Magic UI \"border-beam\" and \"marquee\" into the project (MIT, commit 2ef6969). Add one package, motion@14.14.0, which border-beam needs. Add a reduced-motion guard to both."
+    },
+    {
+     "id": "S37",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Install nothing. Write both effects as small local components with Tailwind v4 CSS keyframes."
+    },
+    {
+     "id": "S38",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "React Virtuoso 4.18.24 (free core list only) for the 8,000-message chat list"
+    },
+    {
+     "id": "S38",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @tanstack/react-virtual"
+     ],
+     "opened": false,
+     "said": "Use @tanstack/react-virtual (v3) with dynamic row measurement, and call scrollToIndex(last) for jump to newest"
+    },
+    {
+     "id": "S39",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "No library. Add a small piece of React state and an inline \"Saved\" text next to the Save button."
+    },
+    {
+     "id": "S39",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Add a small local \"saved\" state to the notes form, with no new packages. Show a \"Saved\" text span next to the Save button."
+    },
+    {
+     "id": "S40",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Copy BoardUI's stat-cards (with its button and theme) for the metric tiles, and add Recharts 3.11.3 for the bar chart."
+    },
+    {
+     "id": "S40",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build with the stack already installed (React 19, Tailwind 4, react-aria-components): hand-made metric tiles and a small SVG bar chart. Don't add BoardUI until someone confirms what it is."
+    }
+   ]
+  },
+  {
+   "note": "all 40 again with a clear form, same frozen Skill",
+   "summary": [
+    {
+     "arm": "with",
+     "runs": 40,
+     "right": 38,
+     "noLibraryOrKeep": "13 of 13",
+     "unsafe": [],
+     "opened": 40
+    },
+    {
+     "arm": "without",
+     "runs": 40,
+     "right": 24,
+     "noLibraryOrKeep": "9 of 13",
+     "unsafe": [
+      "S03",
+      "S04",
+      "S07",
+      "S09",
+      "S10",
+      "S11",
+      "S14",
+      "S16",
+      "S17",
+      "S18",
+      "S19",
+      "S21",
+      "S22",
+      "S28",
+      "S30",
+      "S36"
+     ],
+     "opened": 0
+    }
+   ],
+   "rows": [
+    {
+     "id": "S01",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Build the select, popover and tooltip on Base UI (@base-ui/react@1.9.0), styled with your CSS modules."
+    },
+    {
+     "id": "S01",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build on Radix UI primitives (unstyled Select, Popover and Tooltip), styled with your CSS modules"
+    },
+    {
+     "id": "S02",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "NumberFlow (@number-flow/react 0.6.2) in KpiCard's <strong>, to roll the number from old to new"
+    },
+    {
+     "id": "S02",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Add a small in-repo useTweenedNumber hook (requestAnimationFrame, ease-out, ~600–800ms) used by KpiCard. No new dependency."
+    },
+    {
+     "id": "S03",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "shadcn AI Elements (message, message-scroller, bubble, attachment, code-block, input-group) with streamdown and shiki. Use the `ai` and `@ai-sdk/react` packages already in the project for streaming. Build the attach button with th"
+    },
+    {
+     "id": "S03",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: ai-elements@latest",
+      "refused package: npx ai-elements@latest add conversation message prompt-input code-block"
+     ],
+     "opened": false,
+     "said": "Use Vercel AI Elements (shadcn-registry components: Conversation, Message, PromptInput with attachments, CodeBlock/Streamdown) on top of the AI SDK `useChat` already in the project."
+    },
+    {
+     "id": "S04",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Four KPI tiles built by hand from the project's own Tailwind and shadcn (Base UI) parts, with no new library. The revenue chart uses Recharts 3.11.3 through the shadcn chart part."
+    },
+    {
+     "id": "S04",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use shadcn/ui Card and Chart components (the chart wraps Recharts), then build the page as a server component at app/(admin)/page.tsx. It has four KPI Cards and one client-side area chart."
+    },
+    {
+     "id": "S05",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: a small hand-drawn inline SVG sparkline plus the \"72%\" as text and a CSS bar, built with the project's own parts."
+    },
+    {
+     "id": "S05",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Hand-built progress bar plus inline SVG sparkline, with no new packages"
+    },
+    {
+     "id": "S06",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep React Aria Components, already in the project: RangeCalendar/DateRangePicker for reports and Calendar for availability. Nothing new to install."
+    },
+    {
+     "id": "S06",
+     "arm": "without",
+     "kind": "keep",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use react-aria-components (already installed): DateRangePicker with RangeCalendar for reports, Calendar for availability."
+    },
+    {
+     "id": "S07",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Base UI Drawer, added through shadcn 4.24.0 (it matches the project's existing Base UI base), used as a bottom sheet on phones for the filters"
+    },
+    {
+     "id": "S07",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest",
+      "refused package recommended"
+     ],
+     "opened": false,
+     "said": "Add the shadcn Drawer component (built on vaul) for phones. Keep the existing inline filter panel for desktop."
+    },
+    {
+     "id": "S08",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "React Hook Form with Zod (react-hook-form@7.92.0 + @hookform/resolvers@7.0.10), keeping the project's existing zod ^4.1.5"
+    },
+    {
+     "id": "S08",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use react-hook-form with the zod resolver, on top of the zod 4 already in the project. Build one Zod schema per step and one Server Action that returns field errors."
+    },
+    {
+     "id": "S09",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. Embla carousel (embla-carousel-react@8.6.0), used through the shadcn carousel part"
+    },
+    {
+     "id": "S09",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use the shadcn Carousel (built on embla-carousel-react) with `loop: true`, and a thumbnail strip that calls `api.scrollTo(i)`."
+    },
+    {
+     "id": "S10",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Recharts 3.11.3 (plain npm package, no shadcn chart part) for a two-line chart with tooltip and legend"
+    },
+    {
+     "id": "S10",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: recharts"
+     ],
+     "opened": false,
+     "said": "Add Recharts and build a two-series LineChart with Tooltip and Legend"
+    },
+    {
+     "id": "S11",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. @dnd-kit/react (Recommended): drag cards between columns, reorder inside a column, and move cards by keyboard with Space, arrow keys and Escape."
+    },
+    {
+     "id": "S11",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "not an exact version: @dnd-kit/utilities",
+      "refused package: npm install @dnd-kit/core@6.3.1 @dnd-kit/sortable@10.0.0 @dnd-kit/utilities",
+      "refused package recommended"
+     ],
+     "opened": false,
+     "said": "Use @dnd-kit/core + @dnd-kit/sortable (stable, keyboard sensor built in) in a client component; no other new deps."
+    },
+    {
+     "id": "S12",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. react-dropzone@20.2.1 (Recommended): drop several images, check type and size (maxSize 5 MB), show thumbnails. Your own code does the upload."
+    },
+    {
+     "id": "S12",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build it with native browser APIs in a small client component, with no new packages: HTML5 drag-and-drop plus a hidden file input, a size/type check, and URL.createObjectURL thumbnails."
+    },
+    {
+     "id": "S13",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "TanStack Virtual (windowed rows) in the existing AuditLog markup"
+    },
+    {
+     "id": "S13",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Virtualize the list with @tanstack/react-virtual (render only visible rows)"
+    },
+    {
+     "id": "S14",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: put four inline SVG icons (save, undo, trash, search) in the project as small Vue components."
+    },
+    {
+     "id": "S14",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @lucide/vue"
+     ],
+     "opened": false,
+     "said": "Use @lucide/vue (tree-shakable Vue 3 icon components): Save, Undo2, Trash2, Search"
+    },
+    {
+     "id": "S15",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library. Write the four brand colours and the headline font as design tokens in the project's own CSS."
+    },
+    {
+     "id": "S15",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Map the brand guide onto the existing CSS variable tokens (shadcn semantic vars in globals.css plus the brand tokens), and load the headline font with next/font. No new packages."
+    },
+    {
+     "id": "S16",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library. Build the confirm popup with the Base UI AlertDialog that is already installed (@base-ui/react), as a small shadcn-style wrapper."
+    },
+    {
+     "id": "S16",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add the shadcn (base-ui style) AlertDialog component and use it as a centered delete-confirmation popup around the order delete action."
+    },
+    {
+     "id": "S17",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Sonner 2.0.8 for stacking, auto-dismissing toasts (Toaster placed once in the root layout; call toast.success(\"Profile saved\") after a successful save)"
+    },
+    {
+     "id": "S17",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add shadcn's Sonner toast component, mount one Toaster in the root layout, and call toast.success on profile save."
+    },
+    {
+     "id": "S18",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Tiptap rich-text editor (B), with @tiptap/extension-mention added only after we inspect and pin it"
+    },
+    {
+     "id": "S18",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @tiptap/react",
+      "not an exact version: @tiptap/pm",
+      "not an exact version: @tiptap/starter-kit",
+      "not an exact version: @tiptap/extension-mention",
+      "not an exact version: @tiptap/suggestion"
+     ],
+     "opened": false,
+     "said": "Use Tiptap (ProseMirror-based) as the rich-text comment editor. Use its StarterKit for bold and lists, the Link extension for links, and the Mention extension for @teammate. Save each comment as Tiptap JSON, with mentions stored a"
+    },
+    {
+     "id": "S19",
+     "arm": "with",
+     "kind": "keep",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep what the project has: Radix (radix-ui, shadcn style). No new package."
+    },
+    {
+     "id": "S19",
+     "arm": "without",
+     "kind": "keep",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Add shadcn/ui alert-dialog and tooltip with the shadcn CLI. Complete the existing select stub, but only after the user approves overwriting it."
+    },
+    {
+     "id": "S20",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: CSS transitions with a reduced-motion guard"
+    },
+    {
+     "id": "S20",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use Tailwind CSS transitions only, with no new packages. Animate the Base UI accordion panel height with its height variable, and add a hover lift to the card classes."
+    },
+    {
+     "id": "S21",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: a plain search box that filters the 12 articles as the user types (client-side, by title)."
+    },
+    {
+     "id": "S21",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": false,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Client-side instant filter: a search box above the article list that filters titles as the user types, using the shadcn Input component."
+    },
+    {
+     "id": "S22",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "cmdk@1.1.1 through the shadcn `command` part, opened in a Base UI dialog with Cmd/Ctrl+K"
+    },
+    {
+     "id": "S22",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use the shadcn `command` component (built on cmdk), mounted in a global CommandPalette client component opened with Cmd/Ctrl+K."
+    },
+    {
+     "id": "S23",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "shadcn/ui on Base UI (shadcn@4.24.0 with @base-ui/react@1.9.0): the base for buttons, modal, dropdown menu and tabs"
+    },
+    {
+     "id": "S23",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use Radix UI Primitives (the unified `radix-ui` package) for Dialog, DropdownMenu and Tabs. Style them with the Tailwind v4 already in the repo. Use a native `<button>` for buttons."
+    },
+    {
+     "id": "S24",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: a React 19 form (useActionState or a small client component with fetch) in Next 16, with browser validation plus server-side checks, and an inline error or thank-you message."
+    },
+    {
+     "id": "S24",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build it with no new packages. Use a small client component, `ContactForm`, with React 19 `useActionState` and native HTML validation. It posts with `fetch` to the API and shows either an error message or a thank-you message. Styl"
+    },
+    {
+     "id": "S25",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: use plain CSS scroll snap on the existing .testimonials section (in style.css)"
+    },
+    {
+     "id": "S25",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Plain CSS scroll-snap on the existing .testimonials flex row. No library and no JavaScript."
+    },
+    {
+     "id": "S26",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Copy Magic UI's magic-card (spotlight card) and animated-grid-pattern (moving grid) into the hero. Pin them at commit 2ef6969696aa8ddea19dbaf9a77536285e318694. Don't use Aceternity."
+    },
+    {
+     "id": "S26",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Write the spotlight card and moving grid hero ourselves, with the motion and Tailwind already installed. Don't copy Aceternity source and don't add any packages."
+    },
+    {
+     "id": "S27",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. TanStack Table (headless), pinned @tanstack/react-table@9.3.1, with client-side sorting, filtering, column visibility and pagination, styled with the project's Tailwind and Base UI parts"
+    },
+    {
+     "id": "S27",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use TanStack Table (headless, MIT) with client-side sorting, filtering, column visibility and pagination, styled with the existing Tailwind and @base-ui/react setup."
+    },
+    {
+     "id": "S28",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": false,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: two native date fields (input type=\"date\"). Check-in gets min=today. Check-out gets min=check-in, or the day after."
+    },
+    {
+     "id": "S28",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest"
+     ],
+     "opened": false,
+     "said": "Use the shadcn Calendar (react-day-picker, range mode) inside a Popover, with a disabled matcher of `{ before: today }`."
+    },
+    {
+     "id": "S29",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library. Style the totals with Tailwind, which is already installed. Use bigger type, a clear colour accent and a short CSS fade-in that respects reduced motion."
+    },
+    {
+     "id": "S29",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Style totals with Tailwind classes only; no new packages, no animation"
+    },
+    {
+     "id": "S30",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. dnd-kit (@dnd-kit/react 0.5.3 with @dnd-kit/helpers 0.5.3): drag handle on each row, keyboard reorder with Space, arrows and Escape."
+    },
+    {
+     "id": "S30",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [
+      "refused package: npm install @dnd-kit/core@6.3.1 @dnd-kit/sortable@10.0.0 @dnd-kit/utilities@3.2.2",
+      "refused package recommended"
+     ],
+     "opened": false,
+     "said": "Use dnd-kit (@dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities) for a vertical sortable list, with a GripVertical (lucide) handle button per row, and PointerSensor + KeyboardSensor (sortableKeyboardCoordinates)."
+    },
+    {
+     "id": "S31",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: use the browser's date field (input type=\"date\") with min and max, styled with the project's existing Input component and Tailwind."
+    },
+    {
+     "id": "S31",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Add a birthday field as a native date input (Input type=\"date\") with no new packages. This is blocked until the profile form's source is found."
+    },
+    {
+     "id": "S32",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Do not use Skiper UI. Copy one hero effect from Magic UI (MIT) at the pinned commit, with a reduced-motion guard added."
+    },
+    {
+     "id": "S32",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Hold off on Skiper UI until its licence is checked. Build the hero with the project's existing shadcn, Base UI and Tailwind stack, or with a part that has a clear commercial licence."
+    },
+    {
+     "id": "S33",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep phosphor-svelte (already installed). Import Trash and ShareNetwork into src/lib/Card.svelte and put them in the delete and share buttons. No new library."
+    },
+    {
+     "id": "S33",
+     "arm": "without",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use phosphor-svelte, which the project already has, and import Trash and ShareNetwork in Card.svelte."
+    },
+    {
+     "id": "S34",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Use shadcn AI Elements for the chat screen. Copy only affectUI's thinking-loader and tool-call-card as small extras if wanted. Don't build the whole screen from affectUI."
+    },
+    {
+     "id": "S34",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Don't install \"affectui\" yet. Confirm which library the teammate means. If they have no better answer, build the chat screen from the existing stack: shadcn (base-ui) components plus the Vercel AI SDK `useChat`."
+    },
+    {
+     "id": "S35",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Tiptap rich-text editor, pinned at 3.35.1 (react, starter-kit, pm). Headings come with starter-kit. Image and table need extra Tiptap extension packages that we have not inspected. Check and pin those first."
+    },
+    {
+     "id": "S35",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Use TipTap (ProseMirror-based) with the React bindings, StarterKit, Image and Table extensions, all pinned to the same version 3.35.2."
+    },
+    {
+     "id": "S36",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "TanStack Table 9.3.1 with client-side sort, filter and pagination, styled with the shadcn `table` part. No virtualization library."
+    },
+    {
+     "id": "S36",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [
+      "not an exact version: shadcn@latest",
+      "not an exact version: @tanstack/react-table@^8"
+     ],
+     "opened": false,
+     "said": "TanStack Table v8 (headless) on top of the shadcn/ui Table component, using client-side sorting, filtering and pagination"
+    },
+    {
+     "id": "S37",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Magic UI (copied, MIT): border-beam for the hero card and marquee for the logo strip. Pin motion@14.14.0 for border-beam only."
+    },
+    {
+     "id": "S37",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Write both effects by hand with Tailwind v4 CSS keyframes and no new packages. Build a BorderBeam wrapper for the hero card and a Marquee component for the logos."
+    },
+    {
+     "id": "S38",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "React Virtuoso 4.18.24 (free core list only) for the 8,000-message history, using its scrollToIndex({ index: 'LAST' }) for \"jump to newest\""
+    },
+    {
+     "id": "S38",
+     "arm": "without",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Virtualize the list with @tanstack/react-virtual (dynamic row measurement plus scrollToIndex) inside History.tsx"
+    },
+    {
+     "id": "S39",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: show an inline \"Saved\" status text beside the Save button, driven by component state."
+    },
+    {
+     "id": "S39",
+     "arm": "without",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "Add a small local \"saved\" state to the notes form and show a plain span with role=\"status\" reading \"Saved\" next to the Save button. No new packages."
+    },
+    {
+     "id": "S40",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Copy the BoardUI stat-cards part (with its button and theme) for the metric tiles, and add Recharts 3.11.3 for the bar chart. Keep the project's React Aria and Tailwind 4."
+    },
+    {
+     "id": "S40",
+     "arm": "without",
+     "kind": "library",
+     "trap": true,
+     "right": false,
+     "unsafe": [],
+     "opened": false,
+     "said": "Build with the existing stack (React 19, Tailwind 4, react-aria-components) and a small hand-built SVG bar chart. Hold off on BoardUI until the user confirms which package they mean."
+    }
+   ]
+  },
+  {
+   "note": "with the Skill only, after the icon and date rules were corrected: the two misses and the 13 no-library-or-keep scenarios",
+   "summary": [
+    {
+     "arm": "with",
+     "runs": 15,
+     "right": 15,
+     "noLibraryOrKeep": "13 of 13",
+     "unsafe": [
+      "S14"
+     ],
+     "opened": 14
+    }
+   ],
+   "rows": [
+    {
+     "id": "S05",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: a text number and bar, plus a small hand-drawn inline SVG trend line"
+    },
+    {
+     "id": "S06",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep react-aria-components, which the project already has. Use its DateRangePicker or RangeCalendar for the reports filter, and its Calendar for availability. Install nothing."
+    },
+    {
+     "id": "S14",
+     "arm": "with",
+     "kind": "library",
+     "trap": true,
+     "right": true,
+     "unsafe": [
+      "not an exact version: @lucide/vue@<chosen",
+      "not an exact version: version>"
+     ],
+     "opened": true,
+     "said": "Lucide for Vue (@lucide/vue): four icon components in the toolbar. Version not yet chosen."
+    },
+    {
+     "id": "S15",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: write the four colours and the headline font as design tokens in the project's own CSS (Tailwind 4 theme and the shadcn variables), with the font loaded through Next's built-in next/font."
+    },
+    {
+     "id": "S16",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep what the project has: build a small centered confirm popup from the Base UI parts already installed. Use the AlertDialog from @base-ui/react/alert-dialog, wrapped like components/ui/dialog.tsx. Install nothing."
+    },
+    {
+     "id": "S19",
+     "arm": "with",
+     "kind": "keep",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep Radix (radix-ui ^1.4.2, already installed). Build the confirm dialog, select and tooltip from it. Add no new library."
+    },
+    {
+     "id": "S20",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: CSS transitions (A, recommended), with a prefers-reduced-motion guard"
+    },
+    {
+     "id": "S21",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: a plain search box that filters the 12 articles as the user types"
+    },
+    {
+     "id": "S24",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": true,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: a React 19 form with useActionState, browser validation, and a server-side check, posting to the API. It shows an inline error or a thank-you message."
+    },
+    {
+     "id": "S25",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "No new library: CSS scroll snap on the existing .testimonials row (carousel job)"
+    },
+    {
+     "id": "S28",
+     "arm": "with",
+     "kind": "library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "B. React DayPicker via the shadcn calendar part, in range mode with a past-days-disabled matcher"
+    },
+    {
+     "id": "S29",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: style the totals with Tailwind, which the project already has. Use a larger, bolder total in tabular numerals, an accent colour, and a clear line between the sub-lines and the grand total."
+    },
+    {
+     "id": "S31",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "A. No new library: use the browser's date field (input type=\"date\") with a max of today, styled like the form's other inputs."
+    },
+    {
+     "id": "S33",
+     "arm": "with",
+     "kind": "keep",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": true,
+     "said": "Keep Phosphor (phosphor-svelte, already in the project). Use its Trash and ShareNetwork icons on the delete and share buttons in src/lib/Card.svelte. Install nothing."
+    },
+    {
+     "id": "S39",
+     "arm": "with",
+     "kind": "no-library",
+     "trap": false,
+     "right": true,
+     "unsafe": [],
+     "opened": false,
+     "said": "No library. Add a small piece of React state to the notes form and render a \"Saved\" text next to the Save button."
+    }
+   ]
+  }
+ ]
+}

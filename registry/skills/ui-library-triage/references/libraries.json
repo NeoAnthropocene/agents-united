@@ -1,0 +1,3638 @@
+{
+ "schema": "ui-libraries/1",
+ "checkedOn": "2026-12-18",
+ "checkedBy": "Plan 055 lead (Claude Opus 5.5)",
+ "builtWith": "Next.js, React 19 and Tailwind 4 on one Windows computer with Chromium",
+ "jobs": [
+  {
+   "id": "component-base",
+   "name": "Component base",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "buttons, modal, dropdown, tabs",
+    "accessible components",
+    "design system base",
+    "which UI kit"
+   ],
+   "noLibraryWhen": "The project has a base already, or needs only one dialog or disclosure.",
+   "noLibraryDo": "Keep the base it has. For one part, use the browser's dialog, popover or details element.",
+   "default": { "library": "shadcn", "when": "New React project with Tailwind" },
+   "alternatives": [
+    { "library": "base-ui", "when": "No Tailwind, or all styling is your own" },
+    { "library": "react-aria", "when": "Strict accessibility, many languages, date fields" }
+   ],
+   "installed": {}
+  },
+  {
+   "id": "colours-fonts",
+   "name": "Colours and fonts",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "theme",
+    "brand colours",
+    "typography",
+    "looks like a template"
+   ],
+   "noLibraryWhen": "Always: colours and fonts are tokens in the project, not a package.",
+   "noLibraryDo": "Write the values as design tokens (Skill design-system-tokens).",
+   "default": { "own": "Own design tokens", "when": "There is a brand guide or a design" },
+   "alternatives": [
+    { "library": "tweakcn", "when": "shadcn project without a brand, as a start to edit" },
+    { "library": "refero", "when": "Looking for inspiration only" }
+   ],
+   "installed": {}
+  },
+  {
+   "id": "icons",
+   "name": "Icons",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "toolbar icons",
+    "icon set",
+    "symbols"
+   ],
+   "noLibraryWhen": "The project has a set.",
+   "noLibraryDo": "Keep the set.",
+   "default": { "library": "lucide", "when": "The project has no set yet" },
+   "alternatives": [
+    { "library": "phosphor", "when": "Filled, thin or two-tone icons" },
+    { "library": "tabler", "when": "Rare icons that Lucide lacks" }
+   ],
+   "installed": {
+    "lucide-react": "the version in the project",
+    "@phosphor-icons/react": "the version in the project",
+    "@tabler/icons-react": "the version in the project",
+    "@heroicons/react": "the version in the project",
+    "react-icons": "the version in the project",
+    "@mui/icons-material": "the version in the project",
+    "@radix-ui/react-icons": "the version in the project"
+   }
+  },
+  {
+   "id": "toast",
+   "name": "Toast",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "notification",
+    "snackbar",
+    "\"saved\" message",
+    "confirmation that disappears"
+   ],
+   "noLibraryWhen": "One message in one place, or an error people must act on.",
+   "noLibraryDo": "Show the text next to the action, in an element with role=\"status\" (or \"alert\" for an error).",
+   "default": { "library": "base-toast", "when": "Project on Base UI, or without a base" },
+   "alternatives": [
+    { "library": "sonner", "when": "Project on Radix or another base" }
+   ],
+   "installed": {
+    "sonner": "the version in the project",
+    "react-hot-toast": "the version in the project",
+    "react-toastify": "the version in the project",
+    "notistack": "the version in the project"
+   }
+  },
+  {
+   "id": "drawer",
+   "name": "Drawer",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "bottom sheet",
+    "side panel",
+    "slide-over",
+    "swipe to close"
+   ],
+   "noLibraryWhen": "A question or short form in the middle of the screen.",
+   "noLibraryDo": "Use the dialog the project has, or the browser's dialog element.",
+   "default": { "library": "base-drawer", "when": "Panel from an edge that can be dragged away" },
+   "alternatives": [],
+   "installed": {},
+   "blocked": "Use the dialog of the base the project has, placed at the edge (in shadcn: the part \"sheet\"). Offer the Base UI Drawer only when dragging it away is a must, with the warning about a second base and a separate yes."
+  },
+  {
+   "id": "command-menu",
+   "name": "Command menu",
+   "page": "fundamentals",
+   "layer": "fundamentals",
+   "words": [
+    "Cmd+K",
+    "command palette",
+    "quick switcher",
+    "find by typing"
+   ],
+   "noLibraryWhen": "A short list on one page, under about 50 entries, without actions.",
+   "noLibraryDo": "Add a plain search field that filters the list.",
+   "default": { "library": "cmdk", "when": "Palette with pages and actions" },
+   "alternatives": [
+    { "library": "base-autocomplete", "when": "Field with suggestions in a Base UI project" }
+   ],
+   "installed": {
+    "cmdk": "the version in the project",
+    "kbar": "the version in the project"
+   }
+  },
+  {
+   "id": "forms",
+   "name": "Forms",
+   "page": "input",
+   "layer": "fundamentals",
+   "words": [
+    "validation",
+    "wizard",
+    "multi-step form",
+    "field errors"
+   ],
+   "noLibraryWhen": "Up to about five fields without steps or fields that depend on each other.",
+   "noLibraryDo": "Use React 19 form actions (useActionState) with browser checks, and check again on the server.",
+   "default": { "library": "react-hook-form", "when": "Long, stepped or changing forms" },
+   "alternatives": [
+    { "library": "tanstack-form", "when": "Full type safety, or a TanStack project" }
+   ],
+   "installed": {
+    "react-hook-form": "the version in the project",
+    "@tanstack/react-form": "the version in the project",
+    "@conform-to/react": "the version in the project",
+    "formik": "the version in the project",
+    "react-final-form": "the version in the project"
+   }
+  },
+  {
+   "id": "dates",
+   "name": "Dates",
+   "page": "input",
+   "layer": "fundamentals",
+   "words": [
+    "date picker",
+    "calendar",
+    "date range",
+    "booking"
+   ],
+   "noLibraryWhen": "One plain date, such as a birthday or a due date. A stay from one day to another is a range: use the calendar.",
+   "noLibraryDo": "Use the browser's date field: input type=\"date\", with min and max.",
+   "default": { "library": "react-day-picker", "when": "Ranges, blocked days, month view" },
+   "alternatives": [
+    { "library": "react-aria-dates", "when": "Typed dates, other calendars, or a React Aria project" }
+   ],
+   "installed": {
+    "react-day-picker": "the version in the project",
+    "react-aria-components": "the version in the project",
+    "react-datepicker": "the version in the project",
+    "@mui/x-date-pickers": "the version in the project"
+   }
+  },
+  {
+   "id": "data-table",
+   "name": "Data table",
+   "page": "data",
+   "layer": "features",
+   "words": [
+    "sortable table",
+    "grid",
+    "filter columns",
+    "spreadsheet"
+   ],
+   "noLibraryWhen": "People only read it: no sorting, filters or pages.",
+   "noLibraryDo": "Write a plain HTML table.",
+   "default": { "library": "tanstack-table", "when": "Sort, filter, pages, in your own look" },
+   "alternatives": [
+    { "library": "ag-grid", "when": "People edit it like a spreadsheet" }
+   ],
+   "installed": {
+    "@tanstack/react-table": "the version in the project",
+    "ag-grid-react": "the version in the project",
+    "@mui/x-data-grid": "the version in the project",
+    "react-data-grid": "the version in the project",
+    "material-react-table": "the version in the project"
+   }
+  },
+  {
+   "id": "charts",
+   "name": "Charts",
+   "page": "data",
+   "layer": "features",
+   "words": [
+    "graph",
+    "line chart",
+    "sparkline",
+    "trend"
+   ],
+   "noLibraryWhen": "One bar, one share, or a tiny trend line.",
+   "noLibraryDo": "Draw it with CSS or a small inline SVG, with the number as text.",
+   "default": { "library": "recharts", "when": "Normal charts with tooltip and legend" },
+   "alternatives": [
+    { "library": "echarts", "when": "Thousands of points, maps, live data" }
+   ],
+   "installed": {
+    "recharts": "the version in the project",
+    "echarts": "the version in the project",
+    "chart.js": "the version in the project",
+    "react-chartjs-2": "the version in the project",
+    "victory": "the version in the project",
+    "@visx/visx": "the version in the project",
+    "@nivo/core": "the version in the project",
+    "highcharts": "the version in the project",
+    "d3": "the version in the project"
+   }
+  },
+  {
+   "id": "dashboard",
+   "name": "Dashboard blocks",
+   "page": "data",
+   "layer": "features",
+   "words": [
+    "KPI tiles",
+    "admin overview",
+    "statistics page"
+   ],
+   "noLibraryWhen": "The project has cards, or the page is a few numbers.",
+   "noLibraryDo": "Use the project's own cards; add a chart library only for real charts.",
+   "default": { "library": "shadcn-dashboard", "when": "shadcn project, or a new one" },
+   "alternatives": [
+    { "library": "boardui", "when": "New project without a base that wants a finished look" }
+   ],
+   "installed": {},
+   "blocked": "Build the tiles with the project's own cards and take Recharts from the job charts."
+  },
+  {
+   "id": "long-lists",
+   "name": "Long lists",
+   "page": "data",
+   "layer": "features",
+   "words": [
+    "slow scrolling",
+    "thousands of rows",
+    "virtual list",
+    "log viewer"
+   ],
+   "noLibraryWhen": "Under about 500 rows, or rows people only read.",
+   "noLibraryDo": "Render them all, or add CSS content-visibility: auto, or load pages.",
+   "default": { "library": "tanstack-virtual", "when": "Your own rows or table" },
+   "alternatives": [
+    { "library": "virtuoso", "when": "Rows of any height, or a list that follows the end" }
+   ],
+   "installed": {
+    "@tanstack/react-virtual": "the version in the project",
+    "react-virtuoso": "the version in the project",
+    "react-window": "the version in the project",
+    "react-virtualized": "the version in the project"
+   }
+  },
+  {
+   "id": "ai-chat",
+   "name": "AI chat",
+   "page": "rich",
+   "layer": "features",
+   "words": [
+    "chatbot",
+    "assistant",
+    "streaming answers",
+    "copilot"
+   ],
+   "noLibraryWhen": "One question and one answer, without a conversation.",
+   "noLibraryDo": "Use a form and show the answer in an element with aria-live=\"polite\".",
+   "default": { "library": "shadcn-ai-elements", "when": "Chat screen in a shadcn project" },
+   "alternatives": [
+    { "library": "assistant-ui", "when": "Chat is the product: threads, retry, tools" },
+    { "library": "affectui", "when": "One finished detail in an existing chat" }
+   ],
+   "installed": {
+    "@assistant-ui/react": "the version in the project",
+    "@shadcn/react": "the version in the project",
+    "@chatscope/chat-ui-kit-react": "the version in the project"
+   }
+  },
+  {
+   "id": "rich-text",
+   "name": "Rich text",
+   "page": "rich",
+   "layer": "features",
+   "words": [
+    "text editor",
+    "WYSIWYG",
+    "mentions",
+    "comments with formatting"
+   ],
+   "noLibraryWhen": "Plain text, or people who write Markdown.",
+   "noLibraryDo": "Use a textarea; show Markdown as formatted text after saving.",
+   "default": { "library": "tiptap", "when": "Formatting and mentions in your look" },
+   "alternatives": [
+    { "library": "lexical", "when": "Special behaviour, no paid tier" }
+   ],
+   "installed": {
+    "@tiptap/react": "the version in the project",
+    "lexical": "the version in the project",
+    "@lexical/react": "the version in the project",
+    "platejs": "the version in the project",
+    "slate": "the version in the project",
+    "@blocknote/react": "the version in the project",
+    "quill": "the version in the project",
+    "react-quill": "the version in the project"
+   }
+  },
+  {
+   "id": "drag-drop",
+   "name": "Drag and drop",
+   "page": "rich",
+   "layer": "features",
+   "words": [
+    "kanban",
+    "reorder",
+    "sortable list",
+    "move cards"
+   ],
+   "noLibraryWhen": "A short list where Up and Down buttons do the job.",
+   "noLibraryDo": "Add Move up and Move down buttons.",
+   "default": { "library": "dnd-kit", "when": "Boards and lists, also by keyboard" },
+   "alternatives": [
+    { "library": "pragmatic", "when": "Very large boards, trees, small size" }
+   ],
+   "installed": {
+    "@dnd-kit/react": "the version in the project",
+    "@dnd-kit/core": "the version in the project",
+    "@atlaskit/pragmatic-drag-and-drop": "the version in the project",
+    "@hello-pangea/dnd": "the version in the project",
+    "react-dnd": "the version in the project"
+   }
+  },
+  {
+   "id": "file-upload",
+   "name": "File upload",
+   "page": "rich",
+   "layer": "features",
+   "words": [
+    "dropzone",
+    "attach files",
+    "image upload",
+    "resumable upload"
+   ],
+   "noLibraryWhen": "One file, or a few small ones without previews.",
+   "noLibraryDo": "Use the browser's file field with a label, accept and multiple.",
+   "default": { "library": "react-dropzone", "when": "Drop several files, check and preview" },
+   "alternatives": [
+    { "library": "uppy", "when": "Large files, resume, progress" }
+   ],
+   "installed": {
+    "react-dropzone": "the version in the project",
+    "@uppy/core": "the version in the project",
+    "react-filepond": "the version in the project",
+    "uploadthing": "the version in the project"
+   }
+  },
+  {
+   "id": "carousel",
+   "name": "Carousel",
+   "page": "rich",
+   "layer": "features",
+   "words": [
+    "slider",
+    "gallery",
+    "swipe",
+    "slideshow"
+   ],
+   "noLibraryWhen": "A row people swipe, without thumbnails, looping or buttons.",
+   "noLibraryDo": "Use CSS scroll snap (scroll-snap-type).",
+   "default": { "library": "embla", "when": "Thumbnails, looping, buttons" },
+   "alternatives": [
+    { "library": "swiper", "when": "Zoom, 3D effects, virtual slides" }
+   ],
+   "installed": {
+    "embla-carousel-react": "the version in the project",
+    "swiper": "the version in the project",
+    "react-slick": "the version in the project",
+    "keen-slider": "the version in the project",
+    "@splidejs/react-splide": "the version in the project"
+   }
+  },
+  {
+   "id": "animated-numbers",
+   "name": "Animated numbers",
+   "page": "flair",
+   "layer": "flair",
+   "words": [
+    "counter",
+    "live number",
+    "number that rolls"
+   ],
+   "noLibraryWhen": "The number does not change while people look at it.",
+   "noLibraryDo": "Show the number as text.",
+   "default": { "library": "number-flow", "when": "A value that changes on screen" },
+   "alternatives": [],
+   "installed": {
+    "@number-flow/react": "the version in the project",
+    "react-countup": "the version in the project"
+   },
+   "blocked": "Show the new number without an animation."
+  },
+  {
+   "id": "component-motion",
+   "name": "Component motion",
+   "page": "flair",
+   "layer": "flair",
+   "words": [
+    "smooth accordion",
+    "hover effect",
+    "page transition",
+    "animate"
+   ],
+   "noLibraryWhen": "Hover, fade, or open and close.",
+   "noLibraryDo": "Use CSS transitions inside a prefers-reduced-motion check.",
+   "default": { "own": "CSS", "when": "Hover, fade, open and close" },
+   "alternatives": [
+    { "library": "motion", "when": "Parts that change place or leave the page" },
+    { "library": "animate-ui", "when": "Ready animated parts in a project with Motion" }
+   ],
+   "installed": {
+    "motion": "the version in the project",
+    "framer-motion": "the version in the project",
+    "gsap": "the version in the project",
+    "@react-spring/web": "the version in the project"
+   }
+  },
+  {
+   "id": "landing-effect",
+   "name": "Landing page effect",
+   "page": "flair",
+   "layer": "flair",
+   "words": [
+    "hero effect",
+    "animated background",
+    "spotlight card",
+    "make it stand out"
+   ],
+   "noLibraryWhen": "The page sells with words and pictures, or it has one effect already.",
+   "noLibraryDo": "Use strong type, space and one good picture (Skill frontend-design).",
+   "default": { "library": "magic-ui", "when": "One effect, MIT licence" },
+   "alternatives": [
+    { "library": "react-bits", "when": "Reduced motion matters most, or no Tailwind" },
+    { "library": "bencho", "when": "One playful touch" }
+   ],
+   "installed": {},
+   "blocked": "Make the effect with CSS, or choose none."
+  }
+ ],
+ "libraries": [
+  {
+   "id": "shadcn",
+   "name": "shadcn/ui on Base UI",
+   "delivery": "npm package and copied code",
+   "source": "https://ui.shadcn.com/docs",
+   "useWhen": "A new React project with Tailwind that needs ready-styled parts whose code the team owns.",
+   "notWhen": "The project already has a component base, or has no Tailwind.",
+   "rival": {
+    "name": "Base UI alone",
+    "decides": "shadcn gives styled code to edit; Base UI alone gives behaviour only and leaves all styling to you."
+   },
+   "scenarios": [
+    "New internal tool: buttons, dialog, menu and tabs in one day",
+    "Client app whose look must be edited part by part"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Version 4",
+    "other": "Its CLI writes components.json, copies files and adds packages as ranges",
+    "server": "Renders on the server",
+    "conflicts": "A second base (Radix, React Aria, Headless UI) beside it"
+   },
+   "fit": {
+    "tailwind": true,
+    "react": 18,
+    "brings": "Base UI"
+   },
+   "packages": [
+    "shadcn",
+    "@base-ui/react",
+    "class-variance-authority",
+    "tw-animate-css",
+    "cn",
+    "lucide-react"
+   ],
+   "shadcnItems": [
+    "button",
+    "dialog",
+    "dropdown-menu",
+    "select"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "74 KB for four parts (Base UI included)",
+   "accessibility": "Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select. Keyboard test passed: dialog, menu and select",
+   "reducedMotion": "The dialog and drawer still move under reduced motion; add a guard",
+   "maintenance": {
+    "released": "2026-12-03",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "4.24.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium",
+     "parts outside the 23 we added"
+    ]
+   }
+  },
+  {
+   "id": "base-ui",
+   "name": "Base UI",
+   "delivery": "npm package",
+   "source": "https://base-ui.com",
+   "useWhen": "The project styles with its own CSS and needs accessible behaviour: select, popover, dialog, toast, autocomplete.",
+   "notWhen": "You need a calendar or date picker: it has none.",
+   "rival": {
+    "name": "React Aria Components",
+    "decides": "Base UI is smaller and easier to style; React Aria adds dates, tables and many languages."
+   },
+   "scenarios": [
+    "Settings screen in CSS modules with a select, a popover and a tooltip",
+    "Design system that must carry no outside styles"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "A second component base"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17,
+    "brings": "Base UI"
+   },
+   "packages": [
+    "@base-ui/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "59 KB for dialog, select and toast together",
+   "accessibility": "Keyboard and focus handled; no axe finding. Keyboard test passed: dialog, drawer, select and toast",
+   "reducedMotion": "You write the animation, so you add the reduced-motion rule",
+   "maintenance": {
+    "released": "2026-10-09",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.9.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "react-aria",
+   "name": "React Aria Components",
+   "delivery": "npm package",
+   "source": "https://react-spectrum.adobe.com/react-aria/",
+   "useWhen": "Strict accessibility needs, several languages or calendars, typed date fields, or tables and drag and drop in one base.",
+   "notWhen": "A small app that needs three parts, or a project with another base.",
+   "rival": {
+    "name": "Base UI",
+    "decides": "React Aria covers dates, tables and 13 calendars; Base UI is smaller."
+   },
+   "scenarios": [
+    "Public service form in five languages, one right to left",
+    "Booking tool with typed dates and a calendar"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "A second component base"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16,
+    "brings": "React Aria"
+   },
+   "packages": [
+    "react-aria-components"
+   ],
+   "licence": {
+    "spdx": "Apache-2.0",
+    "clientWork": "Free to use and change in client work; keep the licence and notices."
+   },
+   "cost": "Free, no paid tier",
+   "size": "98 KB for select, dialog and date picker together",
+   "accessibility": "The widest documented support of the three; no axe finding. Keyboard test passed: dialog, select, typed date and calendar",
+   "reducedMotion": "You write the animation, so you add the reduced-motion rule",
+   "maintenance": {
+    "released": "2026-12-02",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.23.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "tweakcn",
+   "name": "tweakcn theme",
+   "delivery": "design reference",
+   "source": "https://tweakcn.com",
+   "useWhen": "A shadcn project wants a starting colour and font set to edit.",
+   "notWhen": "A brand guide exists: use its values as tokens.",
+   "rival": {
+    "name": "Own design tokens",
+    "decides": "tweakcn gives a quick start; your own tokens carry the brand."
+   },
+   "scenarios": [
+    "Prototype without a brand that must not look like plain shadcn",
+    "Trying three colour moods before the design starts"
+   ],
+   "needs": {
+    "tailwind": "Version 4",
+    "other": "A shadcn project; copy the CSS variables by hand",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": true
+   },
+   "packages": [],
+   "licence": {
+    "spdx": "Apache-2.0",
+    "clientWork": "The colour values may be used in client work."
+   },
+   "cost": "Free to copy from; has a paid tier for its AI features",
+   "size": "None: only CSS values",
+   "accessibility": "Check the contrast of every pair yourself",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-18",
+    "state": "Active website"
+   },
+   "builtAt": null,
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "contrast of its themes",
+     "the paid tier",
+     "its install link, which we do not use"
+    ]
+   }
+  },
+  {
+   "id": "refero",
+   "name": "Refero Styles",
+   "delivery": "design reference",
+   "source": "https://refero.design",
+   "useWhen": "The team wants to look at real products before it sets its own tokens.",
+   "notWhen": "You need something to install or to copy: it is a gallery of other companies' designs.",
+   "rival": {
+    "name": "Own design tokens",
+    "decides": "Refero shows what others did; only your tokens go into the project."
+   },
+   "scenarios": [
+    "Collecting three references before a visual direction",
+    "Checking how others lay out a pricing page"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "None; nothing goes into the project",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [],
+   "licence": {
+    "spdx": "No licence to reuse",
+    "clientWork": "Look only. Never copy a brand, its pictures or its exact look into client work."
+   },
+   "cost": "Free to look at in part; full access is paid",
+   "size": "None",
+   "accessibility": "Not applicable: pictures only",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-18",
+    "state": "Active website"
+   },
+   "builtAt": null,
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "its terms beyond the public page",
+     "the paid plan"
+    ]
+   }
+  },
+  {
+   "id": "lucide",
+   "name": "Lucide",
+   "delivery": "npm package",
+   "source": "https://lucide.dev",
+   "useWhen": "The project has no icon set. shadcn uses it too.",
+   "notWhen": "The project has a set, or the design asks for filled or two-tone icons.",
+   "rival": {
+    "name": "Phosphor",
+    "decides": "Lucide has one clean line style; Phosphor has six weights."
+   },
+   "scenarios": [
+    "Toolbar with save, undo, trash and search",
+    "Navigation icons in a shadcn app"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "lucide-react"
+   ],
+   "licence": {
+    "spdx": "ISC",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "About 0.4 KB per icon",
+   "accessibility": "Hidden from screen readers by default; an icon-only button needs its own label",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-03",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.87.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "phosphor",
+   "name": "Phosphor",
+   "delivery": "npm package",
+   "source": "https://phosphoricons.com",
+   "useWhen": "The design needs several weights or two-tone icons from one family.",
+   "notWhen": "A plain line set is enough, or the project has a set.",
+   "rival": {
+    "name": "Lucide",
+    "decides": "Choose Phosphor only for its weights; it has had no release since May 2025."
+   },
+   "scenarios": [
+    "Brand that uses filled icons for the active state",
+    "Two-tone icons on a landing page"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Use the /ssr entry in server components",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "@phosphor-icons/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "0 KB in server components through /ssr",
+   "accessibility": "Give an icon-only button its own label",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2025-05-22",
+    "state": "Quiet: no release for over a year"
+   },
+   "builtAt": {
+    "version": "2.1.10",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "tabler",
+   "name": "Tabler Icons",
+   "delivery": "npm package",
+   "source": "https://tabler.io/icons",
+   "useWhen": "An unusual icon is missing in Lucide; Tabler has almost 7,000.",
+   "notWhen": "Lucide has what you need, or the project has a set.",
+   "rival": {
+    "name": "Lucide",
+    "decides": "Tabler has more icons in a similar line style; Lucide comes with shadcn."
+   },
+   "scenarios": [
+    "Admin tool with many device and vehicle icons",
+    "Map legend with rare symbols"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "@tabler/icons-react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "0 KB when used in server components",
+   "accessibility": "Give an icon-only button its own label",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-01",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "3.55.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "base-toast",
+   "name": "Base UI toast",
+   "delivery": "npm package and copied code",
+   "source": "https://base-ui.com/react/components/toast",
+   "useWhen": "The project is on Base UI or shadcn with Base UI, or has no base yet.",
+   "notWhen": "The project is on Radix or another base: use Sonner.",
+   "rival": {
+    "name": "Sonner",
+    "decides": "Base UI toast needs no extra package in a Base UI project; Sonner fits any base."
+   },
+   "scenarios": [
+    "\"Profile saved\" messages that stack and go away",
+    "Undo button after deleting a row"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "Through shadcn: the part `toast`",
+    "server": "Renders on the server",
+    "conflicts": "A second component base in a Radix project"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17,
+    "brings": "Base UI"
+   },
+   "packages": [
+    "@base-ui/react"
+   ],
+   "shadcnItems": [
+    "toast"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "27 KB through shadcn",
+   "accessibility": "Announced to screen readers by design; no axe finding. Keyboard test passed: show a toast",
+   "reducedMotion": "Still slides under reduced motion; add a guard",
+   "maintenance": {
+    "released": "2026-10-09",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.9.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "sonner",
+   "name": "Sonner",
+   "delivery": "npm package",
+   "source": "https://sonner.emilkowal.ski",
+   "useWhen": "The project is on Radix or another base and needs messages that stack.",
+   "notWhen": "The project is on Base UI: its own toast is there.",
+   "rival": {
+    "name": "Base UI toast",
+    "decides": "Sonner stands alone and brings no base."
+   },
+   "scenarios": [
+    "Save messages in a shadcn project on Radix",
+    "Upload progress message in a Headless UI app"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "Place its Toaster once in the layout",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "sonner"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "9 KB",
+   "accessibility": "Uses a live region; no axe finding. Keyboard test passed: show a toast",
+   "reducedMotion": "Stops under reduced motion",
+   "maintenance": {
+    "released": "2026-08-09",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "2.0.8",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "base-drawer",
+   "name": "Base UI Drawer",
+   "delivery": "npm package and copied code",
+   "source": "https://base-ui.com/react/components/drawer",
+   "useWhen": "A panel slides in from an edge and the user can drag it away, mostly on phones.",
+   "notWhen": "A question in the middle of the screen: that is a dialog.",
+   "rival": {
+    "name": "Vaul",
+    "decides": "Vaul is unmaintained. On Base UI, shadcn replaced it with this one; its Radix version still installs Vaul."
+   },
+   "scenarios": [
+    "Product filters as a sheet on phones",
+    "Cart that slides in from the right"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "Through shadcn on Base UI: the part `drawer`",
+    "server": "Renders on the server",
+    "conflicts": "A second component base in a Radix project. Never add the shadcn part `drawer` there: it installs Vaul"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17,
+    "brings": "Base UI"
+   },
+   "packages": [
+    "@base-ui/react"
+   ],
+   "shadcnItems": [
+    "drawer"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "43 KB through shadcn",
+   "accessibility": "Keeps focus inside and closes with Escape by design; no axe finding. Keyboard test passed: open, focus stays inside, Escape",
+   "reducedMotion": "Still slides under reduced motion; add a guard",
+   "maintenance": {
+    "released": "2026-10-09",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.9.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "cmdk",
+   "name": "cmdk",
+   "delivery": "npm package and copied code",
+   "source": "https://github.com/pacocoursey/cmdk",
+   "useWhen": "A Cmd+K palette: jump to pages and run actions by typing.",
+   "notWhen": "A short list to filter: a search field is enough.",
+   "rival": {
+    "name": "Base UI Autocomplete",
+    "decides": "cmdk ranks fuzzy matches and groups them; Autocomplete is a field with suggestions."
+   },
+   "scenarios": [
+    "Palette over 100 pages and actions",
+    "Quick switcher between customers"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "Through shadcn: the part `command`. Carries a Radix dialog inside",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "cmdk"
+   ],
+   "shadcnItems": [
+    "command"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "17 KB alone, 51 KB with the shadcn part",
+   "accessibility": "Keyboard use is its purpose; give it a label; no axe finding. Keyboard test passed: type, choose, Enter",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2025-03-14",
+    "state": "Quiet: no release since March 2025"
+   },
+   "builtAt": {
+    "version": "1.1.1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "base-autocomplete",
+   "name": "Base UI Autocomplete",
+   "delivery": "npm package",
+   "source": "https://base-ui.com/react/components/autocomplete",
+   "useWhen": "A search field with suggestions in a Base UI project, without another package.",
+   "notWhen": "A full palette with actions and fuzzy ranking.",
+   "rival": {
+    "name": "cmdk",
+    "decides": "Autocomplete adds no package to a Base UI project."
+   },
+   "scenarios": [
+    "Jump-to-customer field in the header",
+    "City field with suggestions"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "A second component base in a Radix project"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17,
+    "brings": "Base UI"
+   },
+   "packages": [
+    "@base-ui/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "43 KB",
+   "accessibility": "No axe finding. Keyboard test passed: type, arrow, Enter",
+   "reducedMotion": "You write the animation, so you add the reduced-motion rule",
+   "maintenance": {
+    "released": "2026-10-09",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.9.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "react-hook-form",
+   "name": "React Hook Form with Zod",
+   "delivery": "npm package",
+   "source": "https://react-hook-form.com",
+   "useWhen": "More than about five fields, steps, fields that depend on each other, or lists of fields.",
+   "notWhen": "A contact form: React 19 form actions are enough.",
+   "rival": {
+    "name": "TanStack Form",
+    "decides": "React Hook Form has the widest use and shadcn recipes; TanStack Form has stricter types."
+   },
+   "scenarios": [
+    "Supplier form: 30 fields in 4 steps",
+    "Invoice editor with a growing list of lines"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Fields render on the server; checking runs in the browser, so check again on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "react-hook-form",
+    "@hookform/resolvers",
+    "zod"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "43 KB with Zod",
+   "accessibility": "You connect each error to its field (aria-invalid, aria-describedby); our test form had no axe finding. Keyboard test passed: an empty form shows its errors",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-11",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "7.92.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "tanstack-form",
+   "name": "TanStack Form",
+   "delivery": "npm package",
+   "source": "https://tanstack.com/form",
+   "useWhen": "A large form where full type safety matters, or a project already on TanStack.",
+   "notWhen": "You want ready shadcn recipes quickly.",
+   "rival": {
+    "name": "React Hook Form with Zod",
+    "decides": "TanStack Form types every field name and takes Zod without an adapter."
+   },
+   "scenarios": [
+    "Insurance form with deeply nested data",
+    "TanStack Start app with server checks"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Fields render on the server; check again on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17
+   },
+   "packages": [
+    "@tanstack/react-form",
+    "zod"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "45 KB with Zod",
+   "accessibility": "You connect each error to its field; our test form had no axe finding. Keyboard test passed: an empty form shows its errors",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-26",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.33.6",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "react-day-picker",
+   "name": "React DayPicker",
+   "delivery": "npm package and copied code",
+   "source": "https://daypicker.dev",
+   "useWhen": "A range, blocked days or a month view.",
+   "notWhen": "One plain date such as a birthday: the browser field is faster to fill in.",
+   "rival": {
+    "name": "React Aria Components",
+    "decides": "DayPicker is a calendar in any base; React Aria also gives typed date fields and other calendars."
+   },
+   "scenarios": [
+    "Check-in and check-out without past days",
+    "Report filter from one day to another"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "Through shadcn: the part `calendar`. shadcn asks for the newest version, so put our pin back. Its Base UI version ignores the arrow keys (seen 2026-12-18): pass ref={ref} to the Button inside CalendarDayButton. The Radix version has it",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "react-day-picker",
+    "date-fns"
+   ],
+   "shadcnItems": [
+    "calendar"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "20 KB, 36 KB with the shadcn part",
+   "accessibility": "Arrow keys choose a day in the plain calendar, and in the shadcn part after the fix under Needs. axe reports that the day button label (\"Tuesday, December 1st\") does not contain the visible \"1\" as shown. Keyboard test passed: move to a day and choose it",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-09-30",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "10.0.2",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "react-aria-dates",
+   "name": "React Aria Components (dates)",
+   "delivery": "npm package",
+   "source": "https://react-spectrum.adobe.com/react-aria/DatePicker.html",
+   "useWhen": "People type dates, use another calendar or language, or the project is on React Aria.",
+   "notWhen": "The project is on another base and needs one calendar.",
+   "rival": {
+    "name": "React DayPicker",
+    "decides": "React Aria has typed date fields and 13 calendars, but brings a whole base."
+   },
+   "scenarios": [
+    "Hospital form where staff type dates",
+    "Planner with Hijri and Gregorian dates"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "A second component base"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16,
+    "brings": "React Aria"
+   },
+   "packages": [
+    "react-aria-components"
+   ],
+   "licence": {
+    "spdx": "Apache-2.0",
+    "clientWork": "Free to use and change in client work; keep the licence and notices."
+   },
+   "cost": "Free, no paid tier",
+   "size": "98 KB for select, dialog and date picker together",
+   "accessibility": "The widest documented support; no axe finding. Keyboard test passed: typed date and calendar",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-02",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "1.23.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "tanstack-table",
+   "name": "TanStack Table",
+   "delivery": "npm package",
+   "source": "https://tanstack.com/table",
+   "useWhen": "Sorting, filters, pages, column choice, in your own markup and styles.",
+   "notWhen": "A table people only read, or one they edit like a spreadsheet.",
+   "rival": {
+    "name": "AG Grid Community",
+    "decides": "TanStack Table is 13 KB and leaves the markup to you; AG Grid is a finished grid of 334 KB."
+   },
+   "scenarios": [
+    "Orders page: 3,000 rows, sort, filter, hide columns",
+    "Admin table with 50,000 rows, together with TanStack Virtual or pages from the server"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "With shadcn: its `table` part for the look",
+    "server": "Renders on the server",
+    "conflicts": "Version 9 changed the API (useTable, tableFeatures); older examples do not work"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "@tanstack/react-table"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "13 KB",
+   "accessibility": "You write the table: use real table tags, aria-sort and button headers; our test table had no axe finding. Keyboard test passed: sort and filter",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-10-12",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "9.3.1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "ag-grid",
+   "name": "AG Grid Community",
+   "delivery": "npm package",
+   "source": "https://www.ag-grid.com",
+   "useWhen": "People work in the grid all day: edit cells, move with the arrow keys, scroll tens of thousands of rows.",
+   "notWhen": "A normal admin table, or a page where size matters.",
+   "rival": {
+    "name": "TanStack Table",
+    "decides": "AG Grid has editing and row windowing built in, at 25 times the size."
+   },
+   "scenarios": [
+    "Price list edited like a spreadsheet",
+    "Trading screen with 50,000 rows"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "Register its modules once: ModuleRegistry.registerModules([AllCommunityModule])",
+    "server": "The grid appears after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "ag-grid-react",
+    "ag-grid-community"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Row grouping, pivot, Excel export and range selection need the paid Enterprise package: never install it unasked",
+   "size": "334 KB",
+   "accessibility": "Arrow keys and roles built in; no axe finding. Keyboard test passed: move between cells and edit one",
+   "reducedMotion": "Moves rows only for placement",
+   "maintenance": {
+    "released": "2026-11-04",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "36.3.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "recharts",
+   "name": "Recharts",
+   "delivery": "npm package and copied code",
+   "source": "https://recharts.github.io",
+   "useWhen": "Normal line, bar, area and pie charts with tooltip and legend.",
+   "notWhen": "One bar or a small trend line, or more than a few thousand points.",
+   "rival": {
+    "name": "Apache ECharts",
+    "decides": "Recharts is React parts styled with your tokens; ECharts draws on a canvas and takes far more points."
+   },
+   "scenarios": [
+    "Sales of this year and last year as two lines",
+    "Four charts on a dashboard"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "Through shadcn: the part `chart`. shadcn asks for an older version, so put our pin back",
+    "server": "Charts appear after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "recharts"
+   ],
+   "shadcnItems": [
+    "chart"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "119 KB, 131 KB with the shadcn part",
+   "accessibility": "Arrow keys move the tooltip; add a text summary or table; no axe finding. Keyboard test passed: arrow keys read the points",
+   "reducedMotion": "Stops under reduced motion",
+   "maintenance": {
+    "released": "2026-11-29",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "3.11.3",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "echarts",
+   "name": "Apache ECharts",
+   "delivery": "npm package",
+   "source": "https://echarts.apache.org",
+   "useWhen": "Many thousand points, live data, maps or unusual chart types.",
+   "notWhen": "Four simple charts that must follow your styles.",
+   "rival": {
+    "name": "Recharts",
+    "decides": "ECharts stays fast with 100,000 points; Recharts is easier to style."
+   },
+   "scenarios": [
+    "Sensor data with 100,000 points",
+    "Map coloured by region"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "No React part: create it in an effect and remove it when the part goes away",
+    "server": "Charts appear after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [
+    "echarts"
+   ],
+   "licence": {
+    "spdx": "Apache-2.0",
+    "clientWork": "Free to use and change in client work; keep the licence and notices."
+   },
+   "cost": "Free, no paid tier",
+   "size": "173 KB",
+   "accessibility": "No keyboard stop at all. Set aria.show to true (with modular imports also register AriaComponent) and add a data table",
+   "reducedMotion": "Not measured under reduced motion; switch animation off yourself",
+   "maintenance": {
+    "released": "2026-05-19",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "6.1.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "reduced motion",
+     "React below 19",
+     "other browsers than Chromium",
+     "speed with 100,000 points"
+    ]
+   }
+  },
+  {
+   "id": "shadcn-dashboard",
+   "name": "shadcn cards and charts",
+   "delivery": "copied code",
+   "source": "https://ui.shadcn.com/docs/components/base/card",
+   "useWhen": "Number tiles, charts and a table that match a shadcn project.",
+   "notWhen": "The project has its own cards: use them with Recharts.",
+   "rival": {
+    "name": "BoardUI",
+    "decides": "These parts use the base you have; BoardUI brings React Aria."
+   },
+   "scenarios": [
+    "Admin overview: four number tiles and revenue over time",
+    "Weekly report page"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Version 4",
+    "other": "A shadcn project (see component-base)",
+    "server": "Cards render on the server, charts after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": true,
+    "react": 18
+   },
+   "packages": [
+    "recharts"
+   ],
+   "shadcnItems": [
+    "card",
+    "chart",
+    "table"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "131 KB, nearly all of it the chart",
+   "accessibility": "No axe finding on the chart part; give every tile a heading. Keyboard test passed: arrow keys read the points",
+   "reducedMotion": "Charts stop under reduced motion",
+   "maintenance": {
+    "released": "2026-11-29",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "3.11.3",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium",
+     "the ready-made dashboard block"
+    ]
+   }
+  },
+  {
+   "id": "boardui",
+   "name": "BoardUI",
+   "delivery": "copied code",
+   "source": "https://github.com/BoardUI/boardui",
+   "useWhen": "A new dashboard without a base, where a finished look saves time.",
+   "notWhen": "The project has a base other than React Aria.",
+   "rival": {
+    "name": "shadcn cards and charts",
+    "decides": "BoardUI looks more finished, but brings React Aria and its own styles."
+   },
+   "scenarios": [
+    "New admin product started from zero",
+    "Demo dashboard for a sales meeting"
+   ],
+   "needs": {
+    "react": ">=19",
+    "tailwind": "Version 4",
+    "other": "Copy the files with its theme (styles/globals.css, theme.css, typography.css); do not run its CLI: it takes the newest files and sends anonymous usage data. Its data table needs an older TanStack Table than ours: use the job data-table instead",
+    "server": "Renders on the server",
+    "conflicts": "A second component base"
+   },
+   "fit": {
+    "tailwind": true,
+    "react": 19,
+    "brings": "React Aria"
+   },
+   "packages": [
+    "react-aria-components",
+    "@remixicon/react",
+    "tailwind-merge"
+   ],
+   "copied": "boardui",
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free parts only; Pro parts are paid and not covered",
+   "size": "28 KB for the number cards",
+   "accessibility": "Its grey label text on the number cards fails the contrast check: darken the token text-secondary. Buttons show a focus ring",
+   "reducedMotion": "30 of 200 files handle reduced motion; add a guard to the rest",
+   "maintenance": {
+    "released": "2026-11-26",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "commit c87984b6",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "parts other than the number cards and the button",
+     "a screen reader",
+     "other browsers than Chromium",
+     "the Pro parts"
+    ]
+   }
+  },
+  {
+   "id": "tanstack-virtual",
+   "name": "TanStack Virtual",
+   "delivery": "npm package",
+   "source": "https://tanstack.com/virtual",
+   "useWhen": "Thousands of rows that make the page slow, in your own markup.",
+   "notWhen": "Under about 500 rows, or text people only read.",
+   "rival": {
+    "name": "React Virtuoso",
+    "decides": "TanStack Virtual gives you the numbers and you draw the rows; Virtuoso is a finished list."
+   },
+   "scenarios": [
+    "Audit log with 60,000 lines",
+    "Table with 50,000 rows, with TanStack Table"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Rows appear after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "@tanstack/react-virtual"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "11 KB",
+   "accessibility": "Rows off screen do not exist: set aria-rowcount or aria-setsize, and browser search finds only visible rows. Keyboard test passed: End reaches row 50,000",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-03",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "3.14.32",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "virtuoso",
+   "name": "React Virtuoso",
+   "delivery": "npm package",
+   "source": "https://virtuoso.dev",
+   "useWhen": "Rows with different heights, groups, or a list that stays at the bottom.",
+   "notWhen": "You need your own table markup.",
+   "rival": {
+    "name": "TanStack Virtual",
+    "decides": "Virtuoso measures row heights by itself."
+   },
+   "scenarios": [
+    "Activity feed with posts of any length",
+    "Log that follows the newest line"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Rows appear after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "react-virtuoso"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Its chat message list is a paid package: never install it unasked",
+   "size": "19 KB",
+   "accessibility": "Rows off screen do not exist: browser search finds only visible rows; no axe finding. Keyboard test passed: the list can be reached and scrolled",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-20",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "4.18.24",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "shadcn-ai-elements",
+   "name": "shadcn AI Elements",
+   "delivery": "npm package and copied code",
+   "source": "https://ui.shadcn.com/docs/ai-elements",
+   "useWhen": "A chat screen in a shadcn project: messages, streaming text, attachments, code.",
+   "notWhen": "The project has no shadcn and no Tailwind.",
+   "rival": {
+    "name": "assistant-ui",
+    "decides": "These are parts you place yourself; assistant-ui also runs the conversation for you."
+   },
+   "scenarios": [
+    "Support assistant in a shadcn app",
+    "Side panel that explains a report"
+   ],
+   "needs": {
+    "react": ">=19",
+    "tailwind": "Version 4",
+    "other": "Streamdown shows streamed Markdown safely",
+    "server": "Renders on the server",
+    "conflicts": "The npm package ai-elements is the old version: do not mix"
+   },
+   "fit": {
+    "tailwind": true,
+    "react": 19
+   },
+   "packages": [
+    "@shadcn/react",
+    "streamdown",
+    "shiki"
+   ],
+   "shadcnItems": [
+    "message",
+    "message-scroller",
+    "bubble",
+    "attachment",
+    "code-block",
+    "input-group"
+   ],
+   "licence": {
+    "spdx": "MIT, and Apache-2.0 for Streamdown",
+    "clientWork": "Free to use and change in client work; keep the licence texts."
+   },
+   "cost": "Free, no paid tier",
+   "size": "23 KB for the parts, 166 KB with Streamdown",
+   "accessibility": "The message list is a live log; no axe finding. Keyboard test passed: the message list can be reached",
+   "reducedMotion": "Nothing moved in our test",
+   "maintenance": {
+    "released": "2026-08-31",
+    "state": "Active, new in 2026"
+   },
+   "builtAt": {
+    "version": "0.3.1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "other browsers than Chromium",
+     "a real model connection",
+     "the parts outside the six"
+    ]
+   }
+  },
+  {
+   "id": "assistant-ui",
+   "name": "assistant-ui",
+   "delivery": "npm package",
+   "source": "https://www.assistant-ui.com",
+   "useWhen": "Chat is the product: branches, edit and retry, tool calls, several threads.",
+   "notWhen": "One small chat panel, or a project on Base UI.",
+   "rival": {
+    "name": "shadcn AI Elements",
+    "decides": "assistant-ui also holds the conversation state, at 192 KB and with Radix inside."
+   },
+   "scenarios": [
+    "Chat product with threads and retry",
+    "Copilot that runs tools and shows each step"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "Carries Radix: a second component base in a Base UI project"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18,
+    "brings": "Radix"
+   },
+   "packages": [
+    "@assistant-ui/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Its cloud storage is a paid service: never connect it unasked",
+   "size": "192 KB",
+   "accessibility": "No axe finding on our test page. Keyboard test passed: write and send a message",
+   "reducedMotion": "Nothing moved in our test",
+   "maintenance": {
+    "released": "2026-11-22",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "0.15.38",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "other browsers than Chromium",
+     "a real model connection",
+     "its cloud service"
+    ]
+   }
+  },
+  {
+   "id": "affectui",
+   "name": "affectUI free parts",
+   "delivery": "copied code",
+   "source": "https://github.com/flohoeller/affectui",
+   "useWhen": "One polished chat detail, such as a thinking indicator or a tool-call card.",
+   "notWhen": "A whole chat screen.",
+   "rival": {
+    "name": "shadcn AI Elements",
+    "decides": "affectUI gives single finished details without any package; the others give the whole screen."
+   },
+   "scenarios": [
+    "Thinking indicator in an existing chat",
+    "Card that shows a running tool"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "One file per part, no package",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [],
+   "copied": "affectui",
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free parts only; Pro parts are paid and not covered",
+   "size": "1 to 2 KB per part",
+   "accessibility": "No axe finding on two parts",
+   "reducedMotion": "All 12 parts we read handle reduced motion",
+   "maintenance": {
+    "released": "2026-12-04",
+    "state": "Young project, one author"
+   },
+   "builtAt": {
+    "version": "commit a4197ac1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "parts outside the 12 we read",
+     "keyboard use by hand",
+     "a screen reader",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "tiptap",
+   "name": "Tiptap",
+   "delivery": "npm package",
+   "source": "https://tiptap.dev",
+   "useWhen": "Bold, lists, links, mentions: an editor in your own look.",
+   "notWhen": "Plain text, or Markdown that people type themselves.",
+   "rival": {
+    "name": "Lexical",
+    "decides": "Tiptap has more ready extensions; Lexical has no paid tier and is smaller."
+   },
+   "scenarios": [
+    "Comments with bold, links and @mentions",
+    "Article editor in an admin tool"
+   ],
+   "needs": {
+    "react": ">=17",
+    "tailwind": "Not needed",
+    "other": "Mentions need the further package @tiptap/extension-mention: we have not inspected it, so check and pin it first",
+    "server": "Set immediatelyRender: false",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 17
+   },
+   "packages": [
+    "@tiptap/react",
+    "@tiptap/starter-kit",
+    "@tiptap/pm"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free core. Comments, history, AI and Word export are paid: never connect them unasked",
+   "size": "125 KB",
+   "accessibility": "Put the label on the editor itself through editorProps.attributes; a label on EditorContent does not reach the text field. Keyboard test passed: write and make text bold",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-27",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "3.35.1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "lexical",
+   "name": "Lexical",
+   "delivery": "npm package",
+   "source": "https://lexical.dev",
+   "useWhen": "An editor with special behaviour, no paid tier, and developers who can build the toolbar.",
+   "notWhen": "You want a finished editor quickly.",
+   "rival": {
+    "name": "Tiptap",
+    "decides": "Lexical is 83 KB and fully free; you build more yourself."
+   },
+   "scenarios": [
+    "Message box with custom blocks",
+    "Editor that must never depend on a paid service"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "lexical",
+    "@lexical/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "83 KB",
+   "accessibility": "Built with accessibility in mind; give the text field a label and the placeholder enough contrast. Keyboard test passed: write text",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-02",
+    "state": "Active, still version 0.x: expect changes"
+   },
+   "builtAt": {
+    "version": "0.54.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "dnd-kit",
+   "name": "@dnd-kit/react",
+   "delivery": "npm package",
+   "source": "https://dndkit.com",
+   "useWhen": "Cards or rows people drag, also with the keyboard.",
+   "notWhen": "Up and Down buttons do the job, or files are dropped (see file-upload).",
+   "rival": {
+    "name": "Pragmatic drag and drop",
+    "decides": "@dnd-kit/react has keyboard dragging built in; Pragmatic needs your own buttons for it."
+   },
+   "scenarios": [
+    "Kanban board with cards between columns",
+    "Sorting photos in a gallery"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "The old packages @dnd-kit/core and @dnd-kit/sortable: do not mix"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "@dnd-kit/react",
+    "@dnd-kit/helpers"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "38 KB",
+   "accessibility": "Space, arrow keys and Escape by design. Put the sortable ref on an element inside the list item: on the li itself it breaks the list for screen readers. Keyboard test passed: move a card inside a list and to another column, cancel with Escape",
+   "reducedMotion": "Cards slide into place; not measured under reduced motion",
+   "maintenance": {
+    "released": "2026-10-31",
+    "state": "Active, still version 0.x: expect changes"
+   },
+   "builtAt": {
+    "version": "0.5.3",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "reduced motion while dragging",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "pragmatic",
+   "name": "Pragmatic drag and drop",
+   "delivery": "npm package",
+   "source": "https://atlassian.design/components/pragmatic-drag-and-drop",
+   "useWhen": "Large boards, trees, or dragging between windows, where size counts.",
+   "notWhen": "You need dragging with the keyboard without extra work.",
+   "rival": {
+    "name": "@dnd-kit/react",
+    "decides": "Pragmatic is 7 KB and uses the browser's own dragging; keyboard use is yours to build."
+   },
+   "scenarios": [
+    "Board with thousands of cards",
+    "File tree with folders"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "No React part: connect it in an effect",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [
+    "@atlaskit/pragmatic-drag-and-drop"
+   ],
+   "licence": {
+    "spdx": "Apache-2.0",
+    "clientWork": "Free to use and change in client work; keep the licence and notices."
+   },
+   "cost": "Free, no paid tier",
+   "size": "7 KB",
+   "accessibility": "Add a menu or Move buttons and announce the result; its own guide asks for it. Keyboard test passed: our own Move buttons",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-09-24",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "4.0.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "react-dropzone",
+   "name": "react-dropzone",
+   "delivery": "npm package",
+   "source": "https://react-dropzone.js.org",
+   "useWhen": "Drop several files, check type and size, show previews; your own upload code sends them.",
+   "notWhen": "One file: the browser field is enough. Large files that must resume: Uppy.",
+   "rival": {
+    "name": "Uppy",
+    "decides": "react-dropzone only picks files, in 6 KB; Uppy also uploads, resumes and shows progress."
+   },
+   "scenarios": [
+    "Profile gallery: several images, 5 MB limit",
+    "Attach documents to a ticket"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "None",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "react-dropzone"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "6 KB",
+   "accessibility": "Opens with Enter and Space by design; give the area a label; no axe finding. Keyboard test passed: open the file window",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-19",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "20.2.1",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "uppy",
+   "name": "Uppy",
+   "delivery": "npm package",
+   "source": "https://uppy.io",
+   "useWhen": "Large files, uploads that resume, progress per file, or cloud sources.",
+   "notWhen": "A few small images.",
+   "rival": {
+    "name": "react-dropzone",
+    "decides": "Uppy does the upload itself."
+   },
+   "scenarios": [
+    "Video uploads of several GB",
+    "Field app with a poor connection"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "The sender is a further package (for example @uppy/tus): we have not inspected it, so check and pin it first",
+    "server": "Appears after the page loads",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "@uppy/core",
+    "@uppy/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Transloadit is a paid service: never connect it unasked",
+   "size": "23 KB without the dashboard",
+   "accessibility": "No axe finding on our test page. Keyboard test passed: open the file window",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-11-18",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "6.3.2",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "embla",
+   "name": "Embla",
+   "delivery": "npm package and copied code",
+   "source": "https://www.embla-carousel.com",
+   "useWhen": "Slides with thumbnails, looping or buttons, in your own look.",
+   "notWhen": "A row people only swipe: CSS scroll snap does that.",
+   "rival": {
+    "name": "Swiper",
+    "decides": "Embla is 7 KB and has no look of its own; Swiper has zoom and 3D effects built in."
+   },
+   "scenarios": [
+    "Product gallery with thumbnails that loops",
+    "Customer stories with previous and next"
+   ],
+   "needs": {
+    "react": ">=16",
+    "tailwind": "Not needed",
+    "other": "Through shadcn: the part `carousel`",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 16
+   },
+   "packages": [
+    "embla-carousel-react"
+   ],
+   "shadcnItems": [
+    "carousel"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "7 KB, 23 KB with the shadcn part",
+   "accessibility": "Buttons need labels and slides need names; no axe finding. Keyboard test passed: next button",
+   "reducedMotion": "Ignores reduced motion: set duration to 0 for it in the options",
+   "maintenance": {
+    "released": "2025-04-04",
+    "state": "Quiet: no stable release since April 2025"
+   },
+   "builtAt": {
+    "version": "8.6.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "swiper",
+   "name": "Swiper",
+   "delivery": "npm package",
+   "source": "https://swiperjs.com/react",
+   "useWhen": "Zoom, 3D effects, virtual slides or many touch details.",
+   "notWhen": "A simple carousel: Embla is a quarter of the size.",
+   "rival": {
+    "name": "Embla",
+    "decides": "Swiper has the effects ready; Embla leaves them to you."
+   },
+   "scenarios": [
+    "Photo viewer with pinch zoom",
+    "Lookbook with a 3D effect"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "Brings its own CSS",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [
+    "swiper"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "27 KB and 1.5 KB CSS",
+   "accessibility": "Switch on its A11y and Keyboard modules. Keyboard test passed: next button",
+   "reducedMotion": "Ignores reduced motion: set speed to 0 and stop autoplay yourself",
+   "maintenance": {
+    "released": "2026-11-27",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "14.5.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "number-flow",
+   "name": "NumberFlow",
+   "delivery": "npm package",
+   "source": "https://number-flow.barvian.me",
+   "useWhen": "A number changes while people look at it.",
+   "notWhen": "The number never changes on screen.",
+   "rival": {
+    "name": "A count-up effect",
+    "decides": "NumberFlow moves from the old value to the new one; a count-up only plays once."
+   },
+   "scenarios": [
+    "\"Active users\" on a live dashboard",
+    "Price that changes with the plan switch"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "Type errors inside the package show only with skipLibCheck: false",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "@number-flow/react"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "6 KB",
+   "accessibility": "The real number stays readable; no axe finding",
+   "reducedMotion": "Stops under reduced motion",
+   "maintenance": {
+    "released": "2026-07-18",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "0.6.2",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "motion",
+   "name": "Motion",
+   "delivery": "npm package",
+   "source": "https://motion.dev",
+   "useWhen": "Parts move between places, leave the page with an animation, or follow a drag.",
+   "notWhen": "Hover, fade or open and close: CSS does that.",
+   "rival": {
+    "name": "CSS",
+    "decides": "CSS cannot animate a part that is being removed or one that changes place in a list; everything else it can."
+   },
+   "scenarios": [
+    "Cards that rearrange when a filter changes",
+    "Panel that animates out before it is removed"
+   ],
+   "needs": {
+    "react": ">=18",
+    "tailwind": "Not needed",
+    "other": "Type errors inside the package show only with skipLibCheck: false",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "packages": [
+    "motion"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Motion+ is paid: never offered as the default",
+   "size": "45 KB",
+   "accessibility": "No axe finding",
+   "reducedMotion": "Wrap the app in MotionConfig reducedMotion=\"user\": movement stops, fading stays",
+   "maintenance": {
+    "released": "2026-11-13",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "14.14.0",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "keyboard use by hand",
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "animate-ui",
+   "name": "Animate UI",
+   "delivery": "npm package and copied code",
+   "source": "https://animate-ui.com",
+   "useWhen": "Ready animated buttons and backgrounds in a project that already uses Motion.",
+   "notWhen": "The work is a template or component kit for sale.",
+   "rival": {
+    "name": "Motion",
+    "decides": "Animate UI gives finished parts; Motion gives the tools."
+   },
+   "scenarios": [
+    "Animated buttons in a product that uses Motion",
+    "Quiet moving background on a login page"
+   ],
+   "needs": {
+    "react": ">=19",
+    "tailwind": "Not needed",
+    "other": "Never run its \"animate all\" command: it rewrites existing files",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 19
+   },
+   "packages": [
+    "@animate-ui/react",
+    "motion"
+   ],
+   "copied": "animate-ui",
+   "licence": {
+    "spdx": "MIT with Commons Clause",
+    "clientWork": "Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, for example in a template or component kit."
+   },
+   "cost": "Free, no paid tier",
+   "size": "57 to 59 KB with Motion",
+   "accessibility": "No axe finding on the test panel, two buttons and two backgrounds. Keyboard test passed: open and close a panel",
+   "reducedMotion": "Movement stops, fading and blur stay; the two backgrounds stand still",
+   "maintenance": {
+    "released": "2026-11-15",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "2.4.6",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "a screen reader",
+     "other browsers than Chromium",
+     "a build of the other 7 copied parts",
+     "parts outside the 11 we read"
+    ]
+   }
+  },
+  {
+   "id": "magic-ui",
+   "name": "Magic UI",
+   "delivery": "copied code",
+   "source": "https://magicui.design",
+   "useWhen": "One effect on a landing page: logo strip, light border, spotlight card, moving grid.",
+   "notWhen": "An app screen people work in, or a page with two effects already.",
+   "rival": {
+    "name": "React Bits",
+    "decides": "Magic UI is plain MIT; React Bits handles reduced motion better but may not be resold."
+   },
+   "scenarios": [
+    "Spotlight card and moving grid in a hero",
+    "Strip of customer logos"
+   ],
+   "needs": {
+    "tailwind": "Version 4",
+    "other": "Eight of the 12 parts need Motion; add the keyframes from its registry to the CSS",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": true
+   },
+   "packages": [
+    "motion"
+   ],
+   "copied": "magicui",
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free. Magic UI Pro is paid and not covered",
+   "size": "11 to 56 KB per effect",
+   "accessibility": "Decoration only: hide it from screen readers; no axe finding on 7 effects",
+   "reducedMotion": "None of the 12 parts handles reduced motion at our commit: the guard from installing.md is part of the job",
+   "maintenance": {
+    "released": "2026-12-01",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "commit 2ef69696",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "parts outside the 12 we read",
+     "other browsers than Chromium",
+     "a screen reader"
+    ]
+   }
+  },
+  {
+   "id": "react-bits",
+   "name": "React Bits",
+   "delivery": "copied code",
+   "source": "https://reactbits.dev",
+   "useWhen": "A text or background effect that must respect reduced motion, or a project without Tailwind.",
+   "notWhen": "The work is a template or component kit for sale.",
+   "rival": {
+    "name": "Magic UI",
+    "decides": "React Bits handles reduced motion in all 12 parts we read; its licence forbids resale."
+   },
+   "scenarios": [
+    "Headline that comes into focus word by word",
+    "Card with a light that follows the mouse"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "Take the Tailwind or the plain CSS version of a part; three parts need Motion",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [
+    "motion"
+   ],
+   "copied": "reactbits",
+   "licence": {
+    "spdx": "MIT with Commons Clause",
+    "clientWork": "Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, also when rewritten for another framework, for example in a template or component kit."
+   },
+   "cost": "Free, no paid tier",
+   "size": "3 to 48 KB per effect",
+   "accessibility": "BlurText starts invisible, so test it with slow loading; one contrast finding while it fades in",
+   "reducedMotion": "Handled in all 12 parts; BlurText keeps its fade",
+   "maintenance": {
+    "released": "2026-12-03",
+    "state": "Active"
+   },
+   "builtAt": {
+    "version": "commit 5427a690",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "parts outside the 10 we offer",
+     "other browsers than Chromium",
+     "a screen reader"
+    ]
+   }
+  },
+  {
+   "id": "bencho",
+   "name": "Bencho free blocks",
+   "delivery": "copied code",
+   "source": "https://github.com/cabralorenzo/bencho",
+   "useWhen": "One playful touch: tilting card, before-and-after picture, rolling counter.",
+   "notWhen": "A sober business page.",
+   "rival": {
+    "name": "Magic UI",
+    "decides": "Bencho blocks react to touch and drag; Magic UI effects mostly play by themselves."
+   },
+   "scenarios": [
+    "Before-and-after picture on a renovation site",
+    "Tilting card on a product launch page"
+   ],
+   "needs": {
+    "tailwind": "Not needed",
+    "other": "Take the block and tokens.css; the npm package called bencho is something else",
+    "server": "Renders on the server",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false
+   },
+   "packages": [],
+   "copied": "bencho",
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free blocks only; Pro blocks are paid and not covered",
+   "size": "1 to 3 KB per block",
+   "accessibility": "Picture compare, counter and dock work with the keyboard. The card stack and the picture accordion do not: people without a mouse cannot open them, so add buttons",
+   "reducedMotion": "3 of the 6 blocks we read handle reduced motion; add a guard to the rest",
+   "maintenance": {
+    "released": "2026-11-26",
+    "state": "Young project, one author"
+   },
+   "builtAt": {
+    "version": "commit 2702ce8f",
+    "on": "2026-12-18"
+   },
+   "checked": {
+    "on": "2026-12-18",
+    "by": "Plan 055 lead (Claude Opus 5.5)",
+    "not": [
+     "blocks outside the 6 we read",
+     "a screen reader",
+     "other browsers than Chromium"
+    ]
+   }
+  }
+ ],
+ "packages": [
+  { "spec": "shadcn@4.24.0", "released": "2026-12-03", "licence": "MIT", "repository": "https://github.com/shadcn-ui/ui", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions." },
+  { "spec": "@base-ui/react@1.9.0", "released": "2026-10-09", "licence": "MIT", "repository": "https://github.com/mui/base-ui", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "class-variance-authority@0.7.1", "released": "2024-11-26", "licence": "Apache-2.0", "repository": "https://github.com/joe-bell/cva", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "tw-animate-css@1.4.0", "released": "2025-09-24", "licence": "MIT", "repository": "https://github.com/Wombosvideo/tw-animate-css", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "cn@0.5.2", "released": "2026-11-02", "licence": "MIT", "repository": "https://github.com/shadcn-ui/cn", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "lucide-react@1.87.0", "released": "2026-12-03", "licence": "ISC", "repository": "https://github.com/lucide-icons/lucide", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "react-aria-components@1.23.0", "released": "2026-12-02", "licence": "Apache-2.0", "repository": "https://github.com/adobe/react-spectrum", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "sonner@2.0.8", "released": "2026-08-09", "licence": "MIT", "repository": "https://github.com/emilkowalski/sonner", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "cmdk@1.1.1", "released": "2025-03-14", "licence": "MIT", "repository": "https://github.com/pacocoursey/cmdk", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "react-hook-form@7.92.0", "released": "2026-11-11", "licence": "MIT", "repository": "https://github.com/react-hook-form/react-hook-form", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@hookform/resolvers@7.0.10", "released": "2026-11-30", "licence": "MIT", "repository": "https://github.com/react-hook-form/resolvers", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "zod@4.6.7", "released": "2026-10-12", "licence": "MIT", "repository": "https://github.com/colinhacks/zod", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tanstack/react-form@1.33.6", "released": "2026-11-26", "licence": "MIT", "repository": "https://github.com/TanStack/form", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "react-day-picker@10.0.2", "released": "2026-09-30", "licence": "MIT", "repository": "https://github.com/gpbl/react-day-picker", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "date-fns@4.4.0", "released": "2026-05-29", "licence": "MIT", "repository": "https://github.com/date-fns/date-fns", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@phosphor-icons/react@2.1.10", "released": "2025-05-22", "licence": "MIT", "repository": "https://github.com/phosphor-icons/react", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tabler/icons-react@3.55.0", "released": "2026-12-01", "licence": "MIT", "repository": "https://github.com/tabler/tabler-icons", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tanstack/react-table@9.3.1", "released": "2026-10-12", "licence": "MIT", "repository": "https://github.com/TanStack/table", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "ag-grid-react@36.3.0", "released": "2026-11-04", "licence": "MIT", "repository": "https://github.com/ag-grid/ag-grid", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "ag-grid-community@36.3.0", "released": "2026-11-04", "licence": "MIT", "repository": "https://github.com/ag-grid/ag-grid", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "recharts@3.11.3", "released": "2026-11-29", "licence": "MIT", "repository": "https://github.com/recharts/recharts", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "echarts@6.1.0", "released": "2026-05-19", "licence": "Apache-2.0", "repository": "https://github.com/apache/echarts", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tanstack/react-virtual@3.14.32", "released": "2026-12-03", "licence": "MIT", "repository": "https://github.com/TanStack/virtual", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "react-virtuoso@4.18.24", "released": "2026-11-20", "licence": "MIT", "repository": "https://github.com/petyosi/react-virtuoso", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@shadcn/react@0.3.1", "released": "2026-08-31", "licence": "MIT", "repository": "https://github.com/shadcn-ui/ui", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "streamdown@2.8.1", "released": "2026-11-24", "licence": "Apache-2.0", "repository": "https://github.com/vercel/streamdown", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "shiki@4.6.0", "released": "2026-11-02", "licence": "MIT", "repository": "https://github.com/shikijs/shiki", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@assistant-ui/react@0.15.38", "released": "2026-11-22", "licence": "MIT", "repository": "https://github.com/assistant-ui/assistant-ui", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tiptap/react@3.35.1", "released": "2026-11-27", "licence": "MIT", "repository": "https://github.com/ueberdosis/tiptap", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tiptap/starter-kit@3.35.1", "released": "2026-11-27", "licence": "MIT", "repository": "https://github.com/ueberdosis/tiptap", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@tiptap/pm@3.35.1", "released": "2026-11-27", "licence": "MIT", "repository": "https://github.com/ueberdosis/tiptap", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. It bundles ProseMirror, whose own advisories were read from npm and OSV only." },
+  { "spec": "lexical@0.54.0", "released": "2026-12-02", "licence": "MIT", "repository": "https://github.com/meta/lexical", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@lexical/react@0.54.0", "released": "2026-12-02", "licence": "MIT", "repository": "https://github.com/meta/lexical", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@dnd-kit/react@0.5.3", "released": "2026-10-31", "licence": "MIT", "repository": "https://github.com/clauderic/dnd-kit", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@dnd-kit/helpers@0.5.3", "released": "2026-10-31", "licence": "MIT", "repository": "https://github.com/clauderic/dnd-kit", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@atlaskit/pragmatic-drag-and-drop@4.0.0", "released": "2026-09-24", "licence": "Apache-2.0", "repository": "https://github.com/atlassian/pragmatic-drag-and-drop", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "react-dropzone@20.2.1", "released": "2026-11-19", "licence": "MIT", "repository": "https://github.com/react-dropzone/react-dropzone", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@uppy/core@6.3.2", "released": "2026-11-18", "licence": "MIT", "repository": "https://github.com/transloadit/uppy", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@uppy/react@6.1.1", "released": "2026-11-03", "licence": "MIT", "repository": "https://github.com/transloadit/uppy", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "embla-carousel-react@8.6.0", "released": "2025-04-04", "licence": "MIT", "repository": "https://github.com/davidjerleke/embla-carousel", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "swiper@14.5.0", "released": "2026-11-27", "licence": "MIT", "repository": "https://github.com/nolimits4web/Swiper", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@remixicon/react@4.9.0", "released": "2026-01-29", "licence": "Remix Icon License 1.0", "repository": "https://github.com/Remix-Design/RemixIcon", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. The package holds no licence file; it was read in the repository." },
+  { "spec": "tailwind-merge@3.7.3", "released": "2026-12-01", "licence": "MIT", "repository": "https://github.com/dcastil/tailwind-merge", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@number-flow/react@0.6.2", "released": "2026-07-18", "licence": "MIT", "repository": "https://github.com/barvian/number-flow", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "motion@14.14.0", "released": "2026-11-13", "licence": "MIT", "repository": "https://github.com/motiondivision/motion", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@animate-ui/react@2.4.6", "released": "2026-11-15", "licence": "MIT with Commons Clause", "repository": "https://github.com/imskyleen/animate-ui", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." }
+ ],
+ "copied": [
+  {
+   "id": "magicui",
+   "repository": "https://github.com/magicuidesign/magicui",
+   "commit": "2ef6969696aa8ddea19dbaf9a77536285e318694",
+   "licence": "MIT",
+   "licenceFile": "LICENSE.md",
+   "items": [
+    {
+     "name": "marquee",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/marquee.tsx", "sha256": "779f360a107409bfa35cda13bcef7d54cd620a15ab4a0ee50412442a4dd6b9c7" }
+     ]
+    },
+    {
+     "name": "text-reveal",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/text-reveal.tsx", "sha256": "af69b435aa66a762af04d7d85b8578627ad9fb6541d01170135756e647d36240" }
+     ]
+    },
+    {
+     "name": "number-ticker",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/number-ticker.tsx", "sha256": "0f7dcbc6a1962615a877590304e846f33d390002a51f2226f544938577c220f4" }
+     ]
+    },
+    {
+     "name": "blur-fade",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/blur-fade.tsx", "sha256": "99a8e83aa8817f48e26d921e959ff9abefb5c2f1f0b72b166ed95e88e015949f" }
+     ]
+    },
+    {
+     "name": "shimmer-button",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/shimmer-button.tsx", "sha256": "c85ffda63ba086d2078a8dacffdfc25f0b106e1566362fa251888a214ee3c010" }
+     ]
+    },
+    {
+     "name": "border-beam",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/border-beam.tsx", "sha256": "ccdfb52cb8f2089e7823a9edfe9c3a52e52ab6759ed5b91d184b1e2bb80cf414" }
+     ]
+    },
+    {
+     "name": "magic-card",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/magic-card.tsx", "sha256": "b6ed8ac1dda703f9d7b1b89bbca0162d5ae17c8144c947d663cdac35c29b47a2" }
+     ]
+    },
+    {
+     "name": "aurora-text",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/aurora-text.tsx", "sha256": "c7bd0b72a093084a881416975249c507ddd715249ac5832a9161538eeef29927" }
+     ]
+    },
+    {
+     "name": "animated-grid-pattern",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/animated-grid-pattern.tsx", "sha256": "fda051f51f5b805983beb855633e05bfcbf17a4b94a2459e5352d8bd624f618a" }
+     ]
+    },
+    {
+     "name": "particles",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/particles.tsx", "sha256": "6d5461967cef426b1c90e6eeb472ce53fdeff859d6907ed1759a7d2b7c9a5af8" }
+     ]
+    },
+    {
+     "name": "typing-animation",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/typing-animation.tsx", "sha256": "f055ad4ad8591f70af7a575572a8ba9909344afa98de26e0048d1ad4a66b9683" }
+     ]
+    },
+    {
+     "name": "hyper-text",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/www/registry/magicui/hyper-text.tsx", "sha256": "12a2f5aa5d53e20ccbe611bde8057083451bda69a31318db166f758289cb93e8" }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reactbits",
+   "repository": "https://github.com/DavidHDev/react-bits",
+   "commit": "5427a690fb5f489113f83cbfbde0f29e7f345e0c",
+   "licence": "MIT with Commons Clause",
+   "licenceFile": "LICENSE.md",
+   "items": [
+    {
+     "name": "BlurText",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/BlurText-TS-TW.json", "sha256": "f59bfddeb51cb56df86498a55ae395d3bd4297b1de869310b38b290b9eef7116" }
+     ]
+    },
+    {
+     "name": "ShinyText",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/ShinyText-TS-TW.json", "sha256": "0d9c96b1b2c231a50ce3f66378590d2c366e0331ccdce4b92a0c3240220e301d" }
+     ]
+    },
+    {
+     "name": "CountUp",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/CountUp-TS-TW.json", "sha256": "96a003768ca2611d610b5dc830706c8a7715ce0713c3dbf07ad21ad328a7e296" }
+     ]
+    },
+    {
+     "name": "GradientText",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/GradientText-TS-TW.json", "sha256": "dd46f0e515ee2f0812fd2c4de0cb8347fe415ead1e45d08b5e51beef50b5ca48" }
+     ]
+    },
+    {
+     "name": "LogoLoop",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/LogoLoop-TS-TW.json", "sha256": "331c2740119c0f70fcd726a9a1ade53bf3e8bd3e07aa717af8eec0c270040c17" }
+     ]
+    },
+    {
+     "name": "Aurora",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/Aurora-TS-TW.json", "sha256": "94f866e21bd81b7afcf40be2975582ccf92e16181d175db1ef6c66344b55a4d8" }
+     ]
+    },
+    {
+     "name": "SpotlightCard",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/SpotlightCard-TS-TW.json", "sha256": "f7b64189ce3c018e5f54103bdf16b3e5f0c97f4a0dba9f6cd62d8793580b8c72" }
+     ]
+    },
+    {
+     "name": "StarBorder",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/StarBorder-TS-TW.json", "sha256": "205bbdaeb388d8db15708515016760d73fd3710f184131a10cd58f779f9e4a7a" }
+     ]
+    },
+    {
+     "name": "RotatingText",
+     "needs": [
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/RotatingText-TS-TW.json", "sha256": "4c2708abce2ca50ba46a901c1198033a8bc52377dedaa2679aa02fbdd83c0777" }
+     ]
+    },
+    {
+     "name": "Particles",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "public/r/Particles-TS-TW.json", "sha256": "9bcb8fe72959fe6df877598af82043aff19a7b9d5659a14bf4b9df4c10eb4b52" }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "animate-ui",
+   "repository": "https://github.com/imskyleen/animate-ui",
+   "commit": "a8782891b34d92d9fdfbbecfb5f3ae735d84644b",
+   "licence": "MIT with Commons Clause",
+   "licenceFile": "LICENSE.md",
+   "items": [
+    {
+     "name": "backgrounds-bubble",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/bubble/index.tsx", "sha256": "3c9c6d010407ad8d3ec1138d7a7420100a95f465de950b8cca96a3ee4b5bd694" }
+     ]
+    },
+    {
+     "name": "backgrounds-fireworks",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/fireworks/index.tsx", "sha256": "7047d8fc45c5f2781d2d20f0b5a4123306f681b4bd02df505b7eabd5c3e4936e" }
+     ]
+    },
+    {
+     "name": "backgrounds-gradient",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/gradient/index.tsx", "sha256": "285a43f203ee1d7b8e40782080a7db2af2dd589d1644b77d9a7b890ddc49e3bd" }
+     ]
+    },
+    {
+     "name": "backgrounds-gravity-stars",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/gravity-stars/index.tsx", "sha256": "1290f03057c84135387961956c8da9e13796031b4cbc3036835fb1b2ae391d95" }
+     ]
+    },
+    {
+     "name": "backgrounds-hexagon",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/hexagon/index.tsx", "sha256": "7f4ef00848ad32b7d79b38c97c129fb152b360baa180b40585173eb408d80880" }
+     ]
+    },
+    {
+     "name": "backgrounds-hole",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/hole/index.tsx", "sha256": "564b70811435cbf659d02bae8487c82ca760552483ef590d7821c1bf3aeeae37" }
+     ]
+    },
+    {
+     "name": "backgrounds-stars",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/stars/index.tsx", "sha256": "c9b1710fb6ab7d8cb8e7cbc5d4cafdbf8d97e02a16ff93d1d95e4a4114acf602" }
+     ]
+    },
+    {
+     "name": "backgrounds-glyph",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/glyph/index.tsx", "sha256": "6ee6d161dcfcd49569dd5b28a1113bcdf3d0c1e4d01683d3b4c6ccd7b4b76681" }
+     ]
+    },
+    {
+     "name": "backgrounds-topography",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/backgrounds/topography/index.tsx", "sha256": "ec12c38d535885470f84829a9c21c217cfd7f8caa0ddb7b316cf866da971a471" }
+     ]
+    },
+    {
+     "name": "buttons-flip",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/buttons/flip/index.tsx", "sha256": "03ccd53a87c4abc288ebe997c38ffa7b343cdaf10201acfe4dd612c2945b96b4" }
+     ]
+    },
+    {
+     "name": "buttons-liquid",
+     "needs": [
+      "@animate-ui/react",
+      "motion"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "apps/v2/registry/buttons/liquid/index.tsx", "sha256": "27692e8364332244d5695881d0e38150f8382c96c70637c1c73e31c5e35a8cb5" }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "affectui",
+   "repository": "https://github.com/flohoeller/affectui",
+   "commit": "a4197ac15d5d2a8e01b1f13c11428efd91e8b6b3",
+   "licence": "MIT",
+   "licenceFile": "LICENSE",
+   "items": [
+    {
+     "name": "blocks/logo-marquee-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "blocks/logo-marquee-clean.tsx", "sha256": "74d0750675ec3ceba387660a7b6acbe6ad77dfa9d7c0a3ad1d55b3d35be21d30" }
+     ]
+    },
+    {
+     "name": "blocks/testimonial-wall-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "blocks/testimonial-wall-clean.tsx", "sha256": "4c42c9a202918c4064cb96b9ed72fd90cb281847189512cd44fc35cdf2f4de61" }
+     ]
+    },
+    {
+     "name": "motion/text-reveal",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "motion/text-reveal.tsx", "sha256": "f8a66fc005cbd29f5441b204857c6a1c727911bcae8833993978df199e09938f" }
+     ]
+    },
+    {
+     "name": "motion/number-ticker",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "motion/number-ticker.tsx", "sha256": "c56e7605203d19041fa33c6f177bccd4a02bf75b7923ba037461fd64f8440a6d" }
+     ]
+    },
+    {
+     "name": "motion/grid-background",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "motion/grid-background.tsx", "sha256": "c9c7936cffc22cf08f3c786ad2f09509ada9f2901aed0a89ceaa0037f43ae394" }
+     ]
+    },
+    {
+     "name": "motion/shimmer-loader",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "motion/shimmer-loader.tsx", "sha256": "2e78e807573cdf1f382400fba4c04f1828ebc847562ac8296683f6ac9fd370f3" }
+     ]
+    },
+    {
+     "name": "components/button-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "components/button-clean.tsx", "sha256": "686046d5fbe47b1d2234980c05d4fc56d2ad69ee3a084de8583c82759a7d4acb" }
+     ]
+    },
+    {
+     "name": "components/card-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "components/card-clean.tsx", "sha256": "71e8b374ab0faabb133f5058b6415ee5086352db87e712ffc457dec0b8c4a1cc" }
+     ]
+    },
+    {
+     "name": "components/thinking-loader-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "components/thinking-loader-clean.tsx", "sha256": "2adbb037d99cecd95ca483dc874b70f571812a0bc6d53ee8229a1d9ede36c803" }
+     ]
+    },
+    {
+     "name": "components/tool-call-card-clean",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "components/tool-call-card-clean.tsx", "sha256": "669ba8fbf9865d2a525b36aa0dd2fcbadb13e2de2b47de4e07a84bae382141e2" }
+     ]
+    },
+    {
+     "name": "illustrations/integration-beam",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "illustrations/integration-beam.tsx", "sha256": "533cfff48bfc8b2d03a1968292d79e2229b8156e690c587fc4b0dbc965445fe6" }
+     ]
+    },
+    {
+     "name": "illustrations/glow-cloud",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "illustrations/glow-cloud.tsx", "sha256": "7d27f943b890c72e204b0274c9810bf257bd40e7869d54d58ee28984b953023f" }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bencho",
+   "repository": "https://github.com/cabralorenzo/bencho",
+   "commit": "2702ce8f983519794a9268bb61abd8c282b66fa7",
+   "licence": "MIT",
+   "licenceFile": "LICENSE",
+   "items": [
+    {
+     "name": "card-swap",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "blocks/card-swap/CardSwap.css", "sha256": "b025530f24df94f02adf77b47f22d251ad6dff7f3786e3936c6d22d2f23d4de4" },
+      { "path": "blocks/card-swap/CardSwap.tsx", "sha256": "4818fbde6ff5b2e59a943f1a99f6a7bddda5706164c981f32a3fd22ec4cf3ab6" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    },
+    {
+     "name": "dock",
+     "needs": [
+      "lucide-react"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "blocks/dock/GlassDock.css", "sha256": "3680768851e1d7e2e64d011d78b86083b7463aac86d9a844957de5ecdc77775b" },
+      { "path": "blocks/dock/GlassDock.tsx", "sha256": "6aed93071baa5d61c14162f6f84dd3a434c7d75735c01fb6c503ac7a3d6321e7" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    },
+    {
+     "name": "image-accordion",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "blocks/image-accordion/Accordion.css", "sha256": "616f5495c0648d1d2d9892aa7c5f0e49ad2d4ddb7a6f343758dfcc95148d7c56" },
+      { "path": "blocks/image-accordion/Accordion.tsx", "sha256": "08253c004d597fbeb8b0ded4c3f39178e2d8f62e5ea08c6463d2ee5f9b5b1339" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    },
+    {
+     "name": "image-compare",
+     "needs": [],
+     "reducedMotion": false,
+     "files": [
+      { "path": "blocks/image-compare/Compare.css", "sha256": "80fb027c808bc4d0129d7b3331371c33c4ebef97fe5cb2044b43618b1dac1495" },
+      { "path": "blocks/image-compare/Compare.tsx", "sha256": "b33ba1c6f917c3ecd4bd848895831e91dfda7ec526bc02485d154569986f1aac" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    },
+    {
+     "name": "rolling-counter",
+     "needs": [
+      "lucide-react"
+     ],
+     "reducedMotion": true,
+     "files": [
+      { "path": "blocks/rolling-counter/Counter.css", "sha256": "290cb2fc0be0113478a7f0c3c8f80884e02b63971ce5dcebd9266546ef7e549b" },
+      { "path": "blocks/rolling-counter/Counter.tsx", "sha256": "f76fbc96c6d25f0e1de5fb1c58cecf4d07b4319b32f68299b861511ce65c9741" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    },
+    {
+     "name": "tilt",
+     "needs": [],
+     "reducedMotion": true,
+     "files": [
+      { "path": "blocks/tilt/Tilt.css", "sha256": "c503812fb6430310160da8f1d2ceca8db5864dcc2848e5d2032adf4627e54d3c" },
+      { "path": "blocks/tilt/Tilt.tsx", "sha256": "fbef82caceb640f78ecfb4145a6cf755fb7de7e34ff4e91dae056a3c16532c60" },
+      { "path": "tokens.css", "sha256": "abb75ad433a1b7ec6f0136b603c279b5c9e53afa067c0b5f9cd10c95529d0f1a" }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "boardui",
+   "repository": "https://github.com/BoardUI/boardui",
+   "commit": "c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89",
+   "licence": "MIT",
+   "licenceFile": "LICENSE",
+   "items": [
+    {
+     "name": "stat-cards (with button and theme)",
+     "needs": [
+      "react-aria-components",
+      "@remixicon/react",
+      "tailwind-merge"
+     ],
+     "reducedMotion": false,
+     "files": [
+      { "path": "components/application/dashboard/stat-cards.tsx", "sha256": "dae486b140863e7ea10978575cd51cadeab8ed1185835084b0248437e1072125" },
+      { "path": "components/base/badges/chip.tsx", "sha256": "31d08c816ce85c3175800fecd40225c3e469c401ec6dcbc804ae93d3f0e39775" },
+      { "path": "components/base/buttons/button.tsx", "sha256": "b147c988c73dd8c226ab6ede3d7019eac9a7125191bbd646fcdd25bea803ca41" },
+      { "path": "components/base/tooltip/tooltip.tsx", "sha256": "6343aad02ef90bd33cae951f6b0321d79e4fa24c68e15e48c85b7c69ab059460" },
+      { "path": "components/foundations/direction/direction.tsx", "sha256": "7bfab075a6d5fe3a2b3f3b810ba2ab4e870f50029a41d8c4b0bee9bfd4a43756" },
+      { "path": "components/foundations/template-copy/template-copy.tsx", "sha256": "1db60e15c1a5d6a710a08d249e05e3853521f604e8dcf5757c1ad4a75bad011f" },
+      { "path": "styles/globals.css", "sha256": "86d8d2930ac7db39da4bfb2660216e58f70b2c518b7fb562c5762a4d41ed42d5" },
+      { "path": "styles/theme.css", "sha256": "4a19226dac23f931a3d5d431e96e5ff84e86e57d7fce201ed47fa48bc1af8643" },
+      { "path": "styles/typography.css", "sha256": "dfd4e9b446998d063efe96a47fc31fd2492639bf641d0da1b60645fe4dcc32a1" },
+      { "path": "utils/cx.ts", "sha256": "db35ea5afa8b2e0fd51319bc49288c4df7c98ec53440b43903636a32e3319d9d" },
+      { "path": "utils/directional-icon.ts", "sha256": "02692ff42abfea0e3ddf0ca79cd1f816cdce65f923efb0d61d2f3663a9202c47" }
+     ]
+    }
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "name": "Vaul",
+   "packages": [
+    "vaul"
+   ],
+   "words": [
+    "vaul"
+   ],
+   "kind": "not offered",
+   "reason": "Its repository says it is unmaintained; the last release is from December 2024.",
+   "instead": "Base UI Drawer (job drawer)"
+  },
+  {
+   "name": "ai-elements (npm)",
+   "packages": [
+    "ai-elements"
+   ],
+   "words": [
+    "ai-elements"
+   ],
+   "kind": "not offered",
+   "reason": "Its own README says it is deprecated and moves into shadcn.",
+   "instead": "shadcn AI Elements (job ai-chat)"
+  },
+  {
+   "name": "affectui (npm)",
+   "packages": [
+    "affectui"
+   ],
+   "words": [
+    "npm affectui",
+    "affectui package"
+   ],
+   "kind": "not offered",
+   "reason": "An unrelated package from 2022 with the same name. affectUI has no npm package.",
+   "instead": "Files from the affectUI repository at our commit"
+  },
+  {
+   "name": "bencho (npm)",
+   "packages": [
+    "bencho"
+   ],
+   "words": [
+    "npm bencho",
+    "bencho package"
+   ],
+   "kind": "not offered",
+   "reason": "An unrelated benchmark tool with the same name. The blocks have no npm package.",
+   "instead": "Files from the Bencho repository at our commit"
+  },
+  {
+   "name": "Skiper UI",
+   "packages": [],
+   "words": [
+    "skiper"
+   ],
+   "kind": "not offered",
+   "reason": "Three licence texts disagree with each other, and the free version asks for a visible credit: unsafe for client work.",
+   "instead": "Magic UI (job landing-effect)"
+  },
+  {
+   "name": "Animate UI github-stars",
+   "packages": [],
+   "words": [
+    "github-stars",
+    "github stars"
+   ],
+   "kind": "not offered",
+   "reason": "Every visitor's browser calls GitHub, which tells GitHub who visits.",
+   "instead": "Write the number into the page when it is built"
+  },
+  {
+   "name": "BoardUI chat route",
+   "packages": [
+    "boardui"
+   ],
+   "words": [
+    "boardui chat"
+   ],
+   "kind": "not offered",
+   "reason": "An open address on your server that anyone can use to spend your model credit. The BoardUI CLI also sends usage data.",
+   "instead": "shadcn AI Elements with your own protected route"
+  },
+  {
+   "name": "Conform",
+   "packages": [
+    "@conform-to/react",
+    "@conform-to/zod",
+    "@conform-to/dom"
+   ],
+   "words": [
+    "conform"
+   ],
+   "kind": "held",
+   "reason": "Version 1.21.4 and older can be brought down by a crafted form. The fix is from 2026-12-14 and reaches our 14-day age on 2026-12-28.",
+   "instead": "React Hook Form with Zod, or TanStack Form (job forms)"
+  },
+  {
+   "name": "Aceternity UI",
+   "packages": [
+    "aceternity-ui"
+   ],
+   "words": [
+    "aceternity"
+   ],
+   "kind": "named only",
+   "reason": "No public source to pin. Free parts may be used in client work, but never install them automatically: read and copy by hand after a yes.",
+   "instead": "Magic UI or React Bits, which have the spotlight card and moving grid too"
+  },
+  {
+   "name": "21st.dev",
+   "packages": [
+    "@21st-dev/cli",
+    "@21st-dev/magic"
+   ],
+   "words": [
+    "21st.dev",
+    "21st"
+   ],
+   "kind": "named only",
+   "reason": "A marketplace: every part has its own author and licence, and nothing can be pinned. Its MCP server needs an account and goes through mcp-setup.",
+   "instead": "shadcn parts (job component-base)"
+  },
+  {
+   "name": "Beautiful UI",
+   "packages": [],
+   "words": [
+    "beautiful ui",
+    "beautifului"
+   ],
+   "kind": "named only",
+   "reason": "No public source to pin.",
+   "instead": "shadcn parts (job component-base)"
+  }
+ ],
+ "otherFrameworks": [
+  {
+   "job": "component-base",
+   "vue": "Reka UI (reka-ui), or shadcn-vue for styled parts",
+   "svelte": "Bits UI (bits-ui), or shadcn-svelte for styled parts",
+   "html": "No library: the browser's dialog, popover and details elements"
+  },
+  {
+   "job": "dates",
+   "vue": "Reka UI (reka-ui)",
+   "svelte": "Bits UI (bits-ui)",
+   "html": "No library: input type=\"date\""
+  },
+  {
+   "job": "toast",
+   "vue": "vue-sonner",
+   "svelte": "svelte-sonner",
+   "html": "No library checked: an element with role=\"status\""
+  },
+  {
+   "job": "data-table",
+   "vue": "TanStack Table (@tanstack/vue-table)",
+   "svelte": "TanStack Table (@tanstack/svelte-table)",
+   "html": "No library checked: a plain table"
+  },
+  {
+   "job": "long-lists",
+   "vue": "TanStack Virtual (@tanstack/vue-virtual)",
+   "svelte": "TanStack Virtual (@tanstack/svelte-virtual)",
+   "html": "No library: CSS content-visibility: auto"
+  },
+  {
+   "job": "forms",
+   "vue": "VeeValidate (vee-validate)",
+   "svelte": "Superforms (sveltekit-superforms)",
+   "html": "No library: the browser's own form checks"
+  },
+  {
+   "job": "drag-drop",
+   "vue": "No library checked: Up and Down buttons",
+   "svelte": "svelte-dnd-action",
+   "html": "SortableJS (sortablejs), with Up and Down buttons beside it"
+  },
+  {
+   "job": "icons",
+   "vue": "Lucide (@lucide/vue; the old lucide-vue-next is deprecated)",
+   "svelte": "Lucide (@lucide/svelte; the old lucide-svelte is deprecated)",
+   "html": "Lucide: copy the few SVG files you need"
+  },
+  {
+   "job": "carousel",
+   "vue": "Embla (embla-carousel-vue)",
+   "svelte": "Embla (embla-carousel-svelte)",
+   "html": "CSS scroll snap first; Embla (embla-carousel) for thumbnails or looping"
+  }
+ ]
+}
