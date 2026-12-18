@@ -127,7 +127,7 @@ Order: UI-A and UI-B at the same time, then UI-C, UI-D, UI-E, then UI-F and UI-G
 Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 days old (nothing was installed):
 
 - No install script, deprecated package or source outside the npm registry in any of the 33 library trees.
-- **Conform 1.21.3 is held.** Three high advisories (server CPU and memory exhaustion from crafted forms) are fixed only in 1.21.5, released 2026-12-14. It can be offered from 2026-12-28. Until then TanStack Form is the only alternative for forms.
+- **Conform 1.21.3 is held.** Three high advisories (server CPU and memory exhaustion from crafted forms) are fixed only in 1.21.5, released 2026-12-14. It can be checked again from 2026-12-29: [ADR 0104](../docs/adr/0104-conform-is-held-until-its-security-fix-is-14-days-old.md) has the steps. Until then TanStack Form is the only alternative for forms.
 - **shadcn CLI: offered.** Its helper packages with advisories (`undici`, `minimatch`, `systeminformation`) are ranges, and a normal install on 2026-12-18 already resolves to the fixed versions. An install held back to older releases would get the affected ones.
 - **BoardUI: files at a commit, not its CLI.** The affected `hono` packages come in through its MCP server, which uses standard input and output only, and a normal install resolves to the fixed versions. The CLI also depends on PostHog usage tracking, so the Skill copies the files and does not run it.
 - **Copied code: no malicious code found.** A worker read 12 items each of Magic UI, React Bits, Animate UI and affectUI, 20 shadcn parts and the 200 free BoardUI files, at fixed commits. The lead repeated the scan and compared sample hashes with the sources. No eval, remote script, cookie access or tracking call.
@@ -194,6 +194,31 @@ Run on 2026-12-18: the `software-engineering` Bundle from this branch in a small
 - In all three runs the specialist returned the card with exact versions, installed nothing and left the question to the lead.
 - In all three it moved the recommendation from TanStack Table to our own code, because one table with one filter is small, and said so. The choice test gave TanStack Table for a larger table. We left that room as it is.
 - Not tested live: the design and digital agency leads, Cline, Antigravity, and an install after a real yes.
+
+### After the merge, 2026-12-18
+
+Three Bundles, one run each, headless. The lead's brief named the Skill and the role opened it in all three.
+
+| Bundle and job | The role's recommendation |
+| --- | --- |
+| `digital-agency`: a moving strip of partner logos | No library: plain CSS with a pause button |
+| `product-design`: a filter sheet people can drag away | The Base UI Drawer the project can already use |
+| `software-engineering`: check-in and check-out in one calendar, then the install after a yes | React DayPicker through shadcn, at our pins |
+
+The calendar job ran three times in full:
+
+| The Skill | Exact versions put back | Arrow keys work | Hash record |
+| --- | --- | --- | --- |
+| as merged | Yes | Yes | No: the role never saw the step |
+| steps after the install on the card | Yes | **No** | Yes |
+| steps and the calendar repair on the card | Yes | Yes | No: the lead had not allowed the file, and the role said so |
+
+- No role opened `references/installing.md` before an install. What decides the result must stand on the card that `options` prints.
+- The card said "after the fix under Needs" without printing Needs. Now it does, and the repair is a step of its own.
+- shadcn knows the calendar bug: issues 9401 and 13233, with the same one-line fix in open pull requests 13238 and 13247 (read 2026-12-18). When it is merged, check the part again and drop our `repair`.
+- The install page asked for `DO_NOT_TRACK=1` before shadcn. We found no usage tracking in the pinned shadcn package, so the line is gone.
+- Each full run needed one more message: the role used a folder outside the project or a command that the test had not allowed.
+- Still not tested live: the design systems architect, Cline, Antigravity, and copied code from a commit.
 
 ## Who does what
 

@@ -1344,6 +1344,10 @@
     "tailwind": false,
     "react": 16
    },
+   "repair": {
+    "base": "Base UI",
+    "do": "In the added calendar.tsx, pass ref={ref} to the Button inside CalendarDayButton. Without it the arrow keys do nothing in the Base UI version (seen 2026-12-18). Then check it: move with the arrow keys and choose a day with Enter."
+   },
    "packages": [
     "react-day-picker",
     "date-fns"

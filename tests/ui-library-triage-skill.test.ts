@@ -51,7 +51,7 @@ interface Project {
   bases: string[]; shadcn: { base: string } | null; installed: Record<string, string>; notes: string[];
 }
 interface Card {
-  job: string; library: string; recommended: boolean; status: string; warnings: string[]; commands: string[]; versions: string[];
+  job: string; library: string; recommended: boolean; status: string; warnings: string[]; commands: string[]; afterInstall: string[]; needs: Library['needs']; versions: string[];
 }
 interface Options { job: string; noLibrary: { when: string; do: string }; recommended: string; cards: Card[]; refused: Refused[]; notes: string[] }
 interface Script {
@@ -378,6 +378,44 @@ describe('options', () => {
     expect(commands[0]).toMatch(/shadcn@\d+\.\d+\.\d+ add chart --dry-run$/);
     expect(commands[1]).toMatch(/shadcn@\d+\.\d+\.\d+ add chart$/);
     expect(commands.at(-1)).toMatch(/^npm install --save-exact .*recharts@\d+\.\d+\.\d+/);
+  });
+
+  it('lists what follows the install on the card itself, because a role does not open the install page', () => {
+    const steps = (job: string, library: string): string => choose(base, job).cards.find(card => card.library === library)!.afterInstall.join('\n');
+    const calendar = steps('dates', 'react-day-picker');
+    expect(calendar).toMatch(/package\.json/);
+    expect(calendar).toMatch(/verify-copy/);
+    expect(calendar).toMatch(/\.agents-united\/ui-libraries\/copied\.json/);
+    expect(calendar).toMatch(/type check and the build/);
+    expect(calendar).toMatch(/instructions file/);
+    const plain = steps('long-lists', 'tanstack-virtual');
+    expect(plain).toMatch(/instructions file/);
+    expect(plain).not.toMatch(/verify-copy|copied\.json/);
+    for (const card of data.jobs.flatMap(job => choose(base, job.id).cards)) {
+      const source = data.copied.find(item => item.id === data.libraries.find(library => library.id === card.library)!.copied);
+      if (source) expect(card.afterInstall.join('\n'), card.library).toMatch(/inspected[\s\S]*LICENSE\.[\s\S]*reduced-motion/);
+    }
+  });
+
+  it('prints the repair a shadcn part needs, on the base that needs it only, before the hash is taken', () => {
+    const steps = (files: Record<string, unknown>): string[] => choose(files, 'dates').cards.find(card => card.library === 'react-day-picker')!.afterInstall;
+    const onBase = steps(base);
+    const repair = onBase.findIndex(step => step.includes('ref={ref}'));
+    expect(repair).toBeGreaterThan(-1);
+    expect(onBase[repair]).toMatch(/arrow keys/);
+    expect(onBase.findIndex(step => step.includes('copied.json'))).toBeGreaterThan(repair);
+    expect(steps(radix).join(' ')).not.toContain('ref={ref}');
+  });
+
+  it('shows what each library needs on its card, so no card points to a text it does not hold', () => {
+    for (const card of data.jobs.flatMap(job => choose(base, job.id).cards)) {
+      expect(card.needs, card.library).toEqual(data.libraries.find(library => library.id === card.library)!.needs);
+    }
+  });
+
+  it('asks for no step after an install that does not happen', () => {
+    const files = { 'package.json': pkg({ ...REACT, '@tanstack/react-virtual': '^3.13.0' }), 'package-lock.json': '{}' };
+    expect(choose(files, 'long-lists').cards.find(card => card.library === 'tanstack-virtual')!.afterInstall).toEqual([]);
   });
 
   it('never prints a floating version, for any job, project or package manager', () => {

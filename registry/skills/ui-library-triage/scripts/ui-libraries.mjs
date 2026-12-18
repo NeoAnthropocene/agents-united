@@ -138,6 +138,18 @@ function commandsFor(library, project, pins) {
   return { commands, viaShadcn, otherBase };
 }
 
+/** What the installing role does after the commands. It stands on the card: in a live test no role opened the install page. */
+function stepsAfter(commands, viaShadcn, source, repair) {
+  if (commands.length === 0 && !source) return [];
+  const steps = [];
+  if (viaShadcn) steps.push('Compare package.json with its state before (git diff, or a copy kept inside the project). Put every version that was there back, set the new packages to the versions on this card, and install once more.');
+  if (source) steps.push(`Run verify-copy on each file before you change it: it must say "inspected". Put the licence beside the files as LICENSE.${source.id}, and add the reduced-motion guard.`);
+  if (repair) steps.push(repair);
+  if (viaShadcn || source) steps.push(`Read the added files. After your last change to them, run verify-copy again and write each hash into ${RECORD_FILE.replaceAll(path.sep, '/')}: { "schema": "ui-library-copies/1", "files": { "<path>": "<sha256>" } }`);
+  steps.push('Run the type check and the build, and report every command with its exit code.', 'If the yes covered it, add one line to the project\'s instructions file: UI library: <job> uses <name> (chosen <date>, reason: <reason>).');
+  return steps;
+}
+
 function cardFor(data, option, project) {
   const library = data.libraries.find(item => item.id === option.library);
   const pins = new Map(data.packages.map(item => [nameOf(item.spec), item.spec]));
@@ -161,9 +173,10 @@ function cardFor(data, option, project) {
     warnings.push('These are shadcn parts: set up the job component-base first.');
   }
   const source = data.copied.find(item => item.id === library.copied);
+  const repair = viaShadcn && library.repair?.base === (project.shadcn?.base ?? 'Base UI') ? library.repair.do : undefined;
   return {
     job: option.when, library: library.id, name: library.name, recommended: false, status: blockers.length > 0 ? 'does not fit as it is' : 'fits',
-    why: library.useWhen, not: library.notWhen, warnings: [...blockers, ...warnings], commands,
+    why: library.useWhen, not: library.notWhen, warnings: [...blockers, ...warnings], commands, needs: library.needs, afterInstall: stepsAfter(commands, viaShadcn, source, repair),
     versions: library.packages.map(name => pins.get(name)),
     ...(source ? { copyFrom: { repository: source.repository, commit: source.commit, licence: source.licence, licenceFile: source.licenceFile, parts: source.items.map(item => `${item.name}${item.needs.length > 0 ? ` (needs ${item.needs.join(', ')})` : ''}`) } } : {}),
     licence: library.licence, cost: library.cost, size: library.size, accessibility: library.accessibility, reducedMotion: library.reducedMotion, notChecked: library.checked.not,
