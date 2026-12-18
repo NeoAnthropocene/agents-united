@@ -15367,6 +15367,2050 @@
       },
       "nextReview": "2027-01-13",
       "status": "candidate"
+    },
+    {
+      "id": "ui-lib-shadcn",
+      "kind": "npm",
+      "name": "shadcn",
+      "source": "https://www.npmjs.com/package/shadcn",
+      "pin": {
+        "version": "4.24.0",
+        "publishedAt": "2026-12-03"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "shadcn@4.24.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "shadcn@4.24.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "shadcn@4.24.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "shadcn@4.24.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "shadcn@4.24.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.24.0 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/ui",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-base-ui-react",
+      "kind": "npm",
+      "name": "@base-ui/react",
+      "source": "https://www.npmjs.com/package/@base-ui/react",
+      "pin": {
+        "version": "1.9.0",
+        "publishedAt": "2026-10-09"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@base-ui/react@1.9.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "@base-ui/react@1.9.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.9.0 published 2026-10-09, licence file in the package read, provenance attestation present, repository https://github.com/mui/base-ui",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-class-variance-authority",
+      "kind": "npm",
+      "name": "class-variance-authority",
+      "source": "https://www.npmjs.com/package/class-variance-authority",
+      "pin": {
+        "version": "0.7.1",
+        "publishedAt": "2024-11-26"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "class-variance-authority@0.7.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "class-variance-authority@0.7.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.7.1 published 2024-11-26, licence file in the package read, no provenance attestation, repository https://github.com/joe-bell/cva",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tw-animate-css",
+      "kind": "npm",
+      "name": "tw-animate-css",
+      "source": "https://www.npmjs.com/package/tw-animate-css",
+      "pin": {
+        "version": "1.4.0",
+        "publishedAt": "2025-09-24"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "tw-animate-css@1.4.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "tw-animate-css@1.4.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.4.0 published 2025-09-24, licence file in the package read, provenance attestation present, repository https://github.com/Wombosvideo/tw-animate-css",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-cn",
+      "kind": "npm",
+      "name": "cn",
+      "source": "https://www.npmjs.com/package/cn",
+      "pin": {
+        "version": "0.5.2",
+        "publishedAt": "2026-11-02"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "cn@0.5.2"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "cn@0.5.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.5.2 published 2026-11-02, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/cn",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-lucide-react",
+      "kind": "npm",
+      "name": "lucide-react",
+      "source": "https://www.npmjs.com/package/lucide-react",
+      "pin": {
+        "version": "1.87.0",
+        "publishedAt": "2026-12-03"
+      },
+      "licence": {
+        "spdx": "ISC"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "lucide-react@1.87.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "lucide-react@1.87.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.87.0 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/lucide-icons/lucide",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-react-aria-components",
+      "kind": "npm",
+      "name": "react-aria-components",
+      "source": "https://www.npmjs.com/package/react-aria-components",
+      "pin": {
+        "version": "1.23.0",
+        "publishedAt": "2026-12-02"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "react-aria-components@1.23.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "react-aria-components@1.23.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "react-aria-components@1.23.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "react-aria-components@1.23.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.23.0 published 2026-12-02, licence file in the package read, no provenance attestation, repository https://github.com/adobe/react-spectrum",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-sonner",
+      "kind": "npm",
+      "name": "sonner",
+      "source": "https://www.npmjs.com/package/sonner",
+      "pin": {
+        "version": "2.0.8",
+        "publishedAt": "2026-08-09"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "sonner@2.0.8"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "sonner@2.0.8"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 2.0.8 published 2026-08-09, licence file in the package read, no provenance attestation, repository https://github.com/emilkowalski/sonner",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-cmdk",
+      "kind": "npm",
+      "name": "cmdk",
+      "source": "https://www.npmjs.com/package/cmdk",
+      "pin": {
+        "version": "1.1.1",
+        "publishedAt": "2025-03-14"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "cmdk@1.1.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "cmdk@1.1.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.1.1 published 2025-03-14, licence file in the package read, no provenance attestation, repository https://github.com/pacocoursey/cmdk",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-react-hook-form",
+      "kind": "npm",
+      "name": "react-hook-form",
+      "source": "https://www.npmjs.com/package/react-hook-form",
+      "pin": {
+        "version": "7.92.0",
+        "publishedAt": "2026-11-11"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "react-hook-form@7.92.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "react-hook-form@7.92.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 7.92.0 published 2026-11-11, licence file in the package read, no provenance attestation, repository https://github.com/react-hook-form/react-hook-form",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-hookform-resolvers",
+      "kind": "npm",
+      "name": "@hookform/resolvers",
+      "source": "https://www.npmjs.com/package/@hookform/resolvers",
+      "pin": {
+        "version": "7.0.10",
+        "publishedAt": "2026-11-30"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@hookform/resolvers@7.0.10"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "@hookform/resolvers@7.0.10"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 7.0.10 published 2026-11-30, licence file in the package read, no provenance attestation, repository https://github.com/react-hook-form/resolvers",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-zod",
+      "kind": "npm",
+      "name": "zod",
+      "source": "https://www.npmjs.com/package/zod",
+      "pin": {
+        "version": "4.6.7",
+        "publishedAt": "2026-10-12"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "zod@4.6.7"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "zod@4.6.7"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.6.7 published 2026-10-12, licence file in the package read, provenance attestation present, repository https://github.com/colinhacks/zod",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tanstack-react-form",
+      "kind": "npm",
+      "name": "@tanstack/react-form",
+      "source": "https://www.npmjs.com/package/@tanstack/react-form",
+      "pin": {
+        "version": "1.33.6",
+        "publishedAt": "2026-11-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tanstack/react-form@1.33.6"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "@tanstack/react-form@1.33.6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 1.33.6 published 2026-11-26, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/form",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-react-day-picker",
+      "kind": "npm",
+      "name": "react-day-picker",
+      "source": "https://www.npmjs.com/package/react-day-picker",
+      "pin": {
+        "version": "10.0.2",
+        "publishedAt": "2026-09-30"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "react-day-picker@10.0.2"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "react-day-picker@10.0.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 10.0.2 published 2026-09-30, licence file in the package read, provenance attestation present, repository https://github.com/gpbl/react-day-picker",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-date-fns",
+      "kind": "npm",
+      "name": "date-fns",
+      "source": "https://www.npmjs.com/package/date-fns",
+      "pin": {
+        "version": "4.4.0",
+        "publishedAt": "2026-05-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "date-fns@4.4.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/input.md",
+          "match": "date-fns@4.4.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.4.0 published 2026-05-29, licence file in the package read, no provenance attestation, repository https://github.com/date-fns/date-fns",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-phosphor-icons-react",
+      "kind": "npm",
+      "name": "@phosphor-icons/react",
+      "source": "https://www.npmjs.com/package/@phosphor-icons/react",
+      "pin": {
+        "version": "2.1.10",
+        "publishedAt": "2025-05-22"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@phosphor-icons/react@2.1.10"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "@phosphor-icons/react@2.1.10"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 2.1.10 published 2025-05-22, licence file in the package read, no provenance attestation, repository https://github.com/phosphor-icons/react",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tabler-icons-react",
+      "kind": "npm",
+      "name": "@tabler/icons-react",
+      "source": "https://www.npmjs.com/package/@tabler/icons-react",
+      "pin": {
+        "version": "3.55.0",
+        "publishedAt": "2026-12-01"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tabler/icons-react@3.55.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
+          "match": "@tabler/icons-react@3.55.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.55.0 published 2026-12-01, licence file in the package read, provenance attestation present, repository https://github.com/tabler/tabler-icons",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tanstack-react-table",
+      "kind": "npm",
+      "name": "@tanstack/react-table",
+      "source": "https://www.npmjs.com/package/@tanstack/react-table",
+      "pin": {
+        "version": "9.3.1",
+        "publishedAt": "2026-10-12"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tanstack/react-table@9.3.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "@tanstack/react-table@9.3.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 9.3.1 published 2026-10-12, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/table",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-ag-grid-react",
+      "kind": "npm",
+      "name": "ag-grid-react",
+      "source": "https://www.npmjs.com/package/ag-grid-react",
+      "pin": {
+        "version": "36.3.0",
+        "publishedAt": "2026-11-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "ag-grid-react@36.3.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "ag-grid-react@36.3.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 36.3.0 published 2026-11-04, licence file in the package read, provenance attestation present, repository https://github.com/ag-grid/ag-grid",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-ag-grid-community",
+      "kind": "npm",
+      "name": "ag-grid-community",
+      "source": "https://www.npmjs.com/package/ag-grid-community",
+      "pin": {
+        "version": "36.3.0",
+        "publishedAt": "2026-11-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "ag-grid-community@36.3.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "ag-grid-community@36.3.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 36.3.0 published 2026-11-04, licence file in the package read, provenance attestation present, repository https://github.com/ag-grid/ag-grid",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-recharts",
+      "kind": "npm",
+      "name": "recharts",
+      "source": "https://www.npmjs.com/package/recharts",
+      "pin": {
+        "version": "3.11.3",
+        "publishedAt": "2026-11-29"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "recharts@3.11.3"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "recharts@3.11.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.11.3 published 2026-11-29, licence file in the package read, provenance attestation present, repository https://github.com/recharts/recharts",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-echarts",
+      "kind": "npm",
+      "name": "echarts",
+      "source": "https://www.npmjs.com/package/echarts",
+      "pin": {
+        "version": "6.1.0",
+        "publishedAt": "2026-05-19"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "echarts@6.1.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "echarts@6.1.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 6.1.0 published 2026-05-19, licence file in the package read, no provenance attestation, repository https://github.com/apache/echarts",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tanstack-react-virtual",
+      "kind": "npm",
+      "name": "@tanstack/react-virtual",
+      "source": "https://www.npmjs.com/package/@tanstack/react-virtual",
+      "pin": {
+        "version": "3.14.32",
+        "publishedAt": "2026-12-03"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tanstack/react-virtual@3.14.32"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "@tanstack/react-virtual@3.14.32"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.14.32 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/virtual",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-react-virtuoso",
+      "kind": "npm",
+      "name": "react-virtuoso",
+      "source": "https://www.npmjs.com/package/react-virtuoso",
+      "pin": {
+        "version": "4.18.24",
+        "publishedAt": "2026-11-20"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "react-virtuoso@4.18.24"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "react-virtuoso@4.18.24"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.18.24 published 2026-11-20, licence file in the package read, provenance attestation present, repository https://github.com/petyosi/react-virtuoso",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-shadcn-react",
+      "kind": "npm",
+      "name": "@shadcn/react",
+      "source": "https://www.npmjs.com/package/@shadcn/react",
+      "pin": {
+        "version": "0.3.1",
+        "publishedAt": "2026-08-31"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@shadcn/react@0.3.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@shadcn/react@0.3.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.3.1 published 2026-08-31, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/ui",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-streamdown",
+      "kind": "npm",
+      "name": "streamdown",
+      "source": "https://www.npmjs.com/package/streamdown",
+      "pin": {
+        "version": "2.8.1",
+        "publishedAt": "2026-11-24"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "streamdown@2.8.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "streamdown@2.8.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 2.8.1 published 2026-11-24, licence file in the package read, provenance attestation present, repository https://github.com/vercel/streamdown",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-shiki",
+      "kind": "npm",
+      "name": "shiki",
+      "source": "https://www.npmjs.com/package/shiki",
+      "pin": {
+        "version": "4.6.0",
+        "publishedAt": "2026-11-02"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "shiki@4.6.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "shiki@4.6.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.6.0 published 2026-11-02, licence file in the package read, provenance attestation present, repository https://github.com/shikijs/shiki",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-assistant-ui-react",
+      "kind": "npm",
+      "name": "@assistant-ui/react",
+      "source": "https://www.npmjs.com/package/@assistant-ui/react",
+      "pin": {
+        "version": "0.15.38",
+        "publishedAt": "2026-11-22"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@assistant-ui/react@0.15.38"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@assistant-ui/react@0.15.38"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.15.38 published 2026-11-22, licence file in the package read, provenance attestation present, repository https://github.com/assistant-ui/assistant-ui",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tiptap-react",
+      "kind": "npm",
+      "name": "@tiptap/react",
+      "source": "https://www.npmjs.com/package/@tiptap/react",
+      "pin": {
+        "version": "3.35.1",
+        "publishedAt": "2026-11-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tiptap/react@3.35.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@tiptap/react@3.35.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tiptap-starter-kit",
+      "kind": "npm",
+      "name": "@tiptap/starter-kit",
+      "source": "https://www.npmjs.com/package/@tiptap/starter-kit",
+      "pin": {
+        "version": "3.35.1",
+        "publishedAt": "2026-11-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tiptap/starter-kit@3.35.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@tiptap/starter-kit@3.35.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tiptap-pm",
+      "kind": "npm",
+      "name": "@tiptap/pm",
+      "source": "https://www.npmjs.com/package/@tiptap/pm",
+      "pin": {
+        "version": "3.35.1",
+        "publishedAt": "2026-11-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@tiptap/pm@3.35.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@tiptap/pm@3.35.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. It bundles ProseMirror, whose own advisories were read from npm and OSV only. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-lexical",
+      "kind": "npm",
+      "name": "lexical",
+      "source": "https://www.npmjs.com/package/lexical",
+      "pin": {
+        "version": "0.54.0",
+        "publishedAt": "2026-12-02"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "lexical@0.54.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "lexical@0.54.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.54.0 published 2026-12-02, licence file in the package read, provenance attestation present, repository https://github.com/meta/lexical",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-lexical-react",
+      "kind": "npm",
+      "name": "@lexical/react",
+      "source": "https://www.npmjs.com/package/@lexical/react",
+      "pin": {
+        "version": "0.54.0",
+        "publishedAt": "2026-12-02"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@lexical/react@0.54.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@lexical/react@0.54.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.54.0 published 2026-12-02, licence file in the package read, provenance attestation present, repository https://github.com/meta/lexical",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-dnd-kit-react",
+      "kind": "npm",
+      "name": "@dnd-kit/react",
+      "source": "https://www.npmjs.com/package/@dnd-kit/react",
+      "pin": {
+        "version": "0.5.3",
+        "publishedAt": "2026-10-31"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@dnd-kit/react@0.5.3"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@dnd-kit/react@0.5.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.5.3 published 2026-10-31, licence file in the package read, provenance attestation present, repository https://github.com/clauderic/dnd-kit",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-dnd-kit-helpers",
+      "kind": "npm",
+      "name": "@dnd-kit/helpers",
+      "source": "https://www.npmjs.com/package/@dnd-kit/helpers",
+      "pin": {
+        "version": "0.5.3",
+        "publishedAt": "2026-10-31"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@dnd-kit/helpers@0.5.3"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@dnd-kit/helpers@0.5.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.5.3 published 2026-10-31, licence file in the package read, provenance attestation present, repository https://github.com/clauderic/dnd-kit",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-atlaskit-pragmatic-drag-and-drop",
+      "kind": "npm",
+      "name": "@atlaskit/pragmatic-drag-and-drop",
+      "source": "https://www.npmjs.com/package/@atlaskit/pragmatic-drag-and-drop",
+      "pin": {
+        "version": "4.0.0",
+        "publishedAt": "2026-09-24"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@atlaskit/pragmatic-drag-and-drop@4.0.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@atlaskit/pragmatic-drag-and-drop@4.0.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.0.0 published 2026-09-24, licence file in the package read, no provenance attestation, repository https://github.com/atlassian/pragmatic-drag-and-drop",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-react-dropzone",
+      "kind": "npm",
+      "name": "react-dropzone",
+      "source": "https://www.npmjs.com/package/react-dropzone",
+      "pin": {
+        "version": "20.2.1",
+        "publishedAt": "2026-11-19"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "react-dropzone@20.2.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "react-dropzone@20.2.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 20.2.1 published 2026-11-19, licence file in the package read, provenance attestation present, repository https://github.com/react-dropzone/react-dropzone",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-uppy-core",
+      "kind": "npm",
+      "name": "@uppy/core",
+      "source": "https://www.npmjs.com/package/@uppy/core",
+      "pin": {
+        "version": "6.3.2",
+        "publishedAt": "2026-11-18"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@uppy/core@6.3.2"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@uppy/core@6.3.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 6.3.2 published 2026-11-18, licence file in the package read, no provenance attestation, repository https://github.com/transloadit/uppy",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-uppy-react",
+      "kind": "npm",
+      "name": "@uppy/react",
+      "source": "https://www.npmjs.com/package/@uppy/react",
+      "pin": {
+        "version": "6.1.1",
+        "publishedAt": "2026-11-03"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@uppy/react@6.1.1"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "@uppy/react@6.1.1"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 6.1.1 published 2026-11-03, licence file in the package read, no provenance attestation, repository https://github.com/transloadit/uppy",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-embla-carousel-react",
+      "kind": "npm",
+      "name": "embla-carousel-react",
+      "source": "https://www.npmjs.com/package/embla-carousel-react",
+      "pin": {
+        "version": "8.6.0",
+        "publishedAt": "2025-04-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "embla-carousel-react@8.6.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "embla-carousel-react@8.6.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 8.6.0 published 2025-04-04, licence file in the package read, no provenance attestation, repository https://github.com/davidjerleke/embla-carousel",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-swiper",
+      "kind": "npm",
+      "name": "swiper",
+      "source": "https://www.npmjs.com/package/swiper",
+      "pin": {
+        "version": "14.5.0",
+        "publishedAt": "2026-11-27"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "swiper@14.5.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "swiper@14.5.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 14.5.0 published 2026-11-27, licence file in the package read, no provenance attestation, repository https://github.com/nolimits4web/Swiper",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-remixicon-react",
+      "kind": "npm",
+      "name": "@remixicon/react",
+      "source": "https://www.npmjs.com/package/@remixicon/react",
+      "pin": {
+        "version": "4.9.0",
+        "publishedAt": "2026-01-29"
+      },
+      "licence": {
+        "spdx": "Remix Icon License 1.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@remixicon/react@4.9.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "@remixicon/react@4.9.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.9.0 published 2026-01-29, licence file in the package read, no provenance attestation, repository https://github.com/Remix-Design/RemixIcon",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. The package holds no licence file; it was read in the repository. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-tailwind-merge",
+      "kind": "npm",
+      "name": "tailwind-merge",
+      "source": "https://www.npmjs.com/package/tailwind-merge",
+      "pin": {
+        "version": "3.7.3",
+        "publishedAt": "2026-12-01"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "tailwind-merge@3.7.3"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "tailwind-merge@3.7.3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 3.7.3 published 2026-12-01, licence file in the package read, provenance attestation present, repository https://github.com/dcastil/tailwind-merge",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-number-flow-react",
+      "kind": "npm",
+      "name": "@number-flow/react",
+      "source": "https://www.npmjs.com/package/@number-flow/react",
+      "pin": {
+        "version": "0.6.2",
+        "publishedAt": "2026-07-18"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@number-flow/react@0.6.2"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "@number-flow/react@0.6.2"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 0.6.2 published 2026-07-18, licence file in the package read, no provenance attestation, repository https://github.com/barvian/number-flow",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-motion",
+      "kind": "npm",
+      "name": "motion",
+      "source": "https://www.npmjs.com/package/motion",
+      "pin": {
+        "version": "14.14.0",
+        "publishedAt": "2026-11-13"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "motion@14.14.0"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "motion@14.14.0"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 14.14.0 published 2026-11-13, licence file in the package read, no provenance attestation, repository https://github.com/motiondivision/motion",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-animate-ui-react",
+      "kind": "npm",
+      "name": "@animate-ui/react",
+      "source": "https://www.npmjs.com/package/@animate-ui/react",
+      "pin": {
+        "version": "2.4.6",
+        "publishedAt": "2026-11-15"
+      },
+      "licence": {
+        "spdx": "MIT with Commons Clause"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "@animate-ui/react@2.4.6"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "@animate-ui/react@2.4.6"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 2.4.6 published 2026-11-15, licence file in the package read, no provenance attestation, repository https://github.com/imskyleen/animate-ui",
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "minAgeDays": 14
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-magicui",
+      "kind": "git-commit",
+      "name": "magicuidesign/magicui",
+      "source": "https://github.com/magicuidesign/magicui",
+      "pin": {
+        "commit": "2ef6969696aa8ddea19dbaf9a77536285e318694",
+        "publishedAt": "2026-12-01"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "2ef6969696aa8ddea19dbaf9a77536285e318694"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "2ef6969696aa8ddea19dbaf9a77536285e318694"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 12 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE.md read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-reactbits",
+      "kind": "git-commit",
+      "name": "DavidHDev/react-bits",
+      "source": "https://github.com/DavidHDev/react-bits",
+      "pin": {
+        "commit": "5427a690fb5f489113f83cbfbde0f29e7f345e0c",
+        "publishedAt": "2026-12-03"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "MIT with the Commons Clause: use inside an app is allowed, selling the parts themselves is not."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "5427a690fb5f489113f83cbfbde0f29e7f345e0c"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "5427a690fb5f489113f83cbfbde0f29e7f345e0c"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 10 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE.md read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-animate-ui",
+      "kind": "git-commit",
+      "name": "imskyleen/animate-ui",
+      "source": "https://github.com/imskyleen/animate-ui",
+      "pin": {
+        "commit": "a8782891b34d92d9fdfbbecfb5f3ae735d84644b",
+        "publishedAt": "2026-11-30"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "MIT with the Commons Clause: use inside an app is allowed, selling the parts themselves is not."
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "a8782891b34d92d9fdfbbecfb5f3ae735d84644b"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "a8782891b34d92d9fdfbbecfb5f3ae735d84644b"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 11 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE.md read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-affectui",
+      "kind": "git-commit",
+      "name": "flohoeller/affectui",
+      "source": "https://github.com/flohoeller/affectui",
+      "pin": {
+        "commit": "a4197ac15d5d2a8e01b1f13c11428efd91e8b6b3",
+        "publishedAt": "2026-12-04"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "a4197ac15d5d2a8e01b1f13c11428efd91e8b6b3"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/rich.md",
+          "match": "a4197ac15d5d2a8e01b1f13c11428efd91e8b6b3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 12 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-bencho",
+      "kind": "git-commit",
+      "name": "cabralorenzo/bencho",
+      "source": "https://github.com/cabralorenzo/bencho",
+      "pin": {
+        "commit": "2702ce8f983519794a9268bb61abd8c282b66fa7",
+        "publishedAt": "2026-11-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "2702ce8f983519794a9268bb61abd8c282b66fa7"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/flair.md",
+          "match": "2702ce8f983519794a9268bb61abd8c282b66fa7"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 6 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
+    },
+    {
+      "id": "ui-lib-source-boardui",
+      "kind": "git-commit",
+      "name": "BoardUI/boardui",
+      "source": "https://github.com/BoardUI/boardui",
+      "pin": {
+        "commit": "c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89",
+        "publishedAt": "2026-11-26"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/ui-library-triage/references/libraries.json",
+          "match": "c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89"
+        },
+        {
+          "path": "registry/skills/ui-library-triage/references/pages/data.md",
+          "match": "c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Files of 1 parts read at this commit or compared by SHA-256 with the files read; hashes in libraries.json; LICENSE read"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-17",
+      "status": "current",
+      "notes": "Copied on demand at this commit, never from the live site. A new commit means reading the files and their hashes again. Plan 055."
     }
   ],
   "exemptions": [
