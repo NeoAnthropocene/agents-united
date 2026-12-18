@@ -6,7 +6,7 @@ An opt-in card of the `mcp-setup` skill (Plan 053 IMG-5, D20, D25, D28, extended
 
 Only when the System Specs sheet has `comfyui.status` `found` (any `via`: `folder`, `desktop app` or `comfy-cli`). When the sheet says `not found` or `not determined`, the card is not offered. The card itself probes nothing: it reads the sheet and never searches the machine.
 
-It is offered at two moments: when the user asks to connect ComfyUI, and once the user picks a ComfyUI route in `creative-tech-triage` (a pick whose entry has `runtime: "comfyui"`). Then the lead says in one line what the server adds (the agent can search templates, check a workflow against the running server, run it and fetch the outputs) and asks once. A no changes nothing: the runbook steps of the route still work by hand.
+It is offered at two moments: when the user asks to connect ComfyUI, and once the user picks a ComfyUI route in `creative-tech-triage` (a pick whose entry has `runtime: "comfyui"`). Then the lead says in one line what the server adds (the agent can search templates, check a workflow against the running server, run it and fetch the outputs) and asks once. A no changes nothing: `run-template.mjs` of `creative-tech-triage` finds, runs and fetches a workflow without this server, and the runbook steps of the route still work by hand.
 
 ## What it is
 
