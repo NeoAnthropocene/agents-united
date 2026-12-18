@@ -522,7 +522,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "74 KB for four parts (Base UI included)",
-   "accessibility": "Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select",
+   "accessibility": "Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select. Keyboard test passed: dialog, menu and select",
    "reducedMotion": "The dialog and drawer still move under reduced motion; add a guard",
    "maintenance": {
     "released": "2026-12-03",
@@ -536,7 +536,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium",
@@ -580,7 +579,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "59 KB for dialog, select and toast together",
-   "accessibility": "Keyboard and focus handled; no axe finding",
+   "accessibility": "Keyboard and focus handled; no axe finding. Keyboard test passed: dialog, drawer, select and toast",
    "reducedMotion": "You write the animation, so you add the reduced-motion rule",
    "maintenance": {
     "released": "2026-10-09",
@@ -594,7 +593,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -637,7 +635,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "98 KB for select, dialog and date picker together",
-   "accessibility": "The widest documented support of the three; no axe finding",
+   "accessibility": "The widest documented support of the three; no axe finding. Keyboard test passed: dialog, select, typed date and calendar",
    "reducedMotion": "You write the animation, so you add the reduced-motion rule",
    "maintenance": {
     "released": "2026-12-02",
@@ -651,7 +649,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -960,7 +957,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "27 KB through shadcn",
-   "accessibility": "Announced to screen readers by design; no axe finding",
+   "accessibility": "Announced to screen readers by design; no axe finding. Keyboard test passed: show a toast",
    "reducedMotion": "Still slides under reduced motion; add a guard",
    "maintenance": {
     "released": "2026-10-09",
@@ -974,7 +971,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1016,7 +1012,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "9 KB",
-   "accessibility": "Uses a live region; no axe finding",
+   "accessibility": "Uses a live region; no axe finding. Keyboard test passed: show a toast",
    "reducedMotion": "Stops under reduced motion",
    "maintenance": {
     "released": "2026-08-09",
@@ -1030,7 +1026,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1076,7 +1071,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "43 KB through shadcn",
-   "accessibility": "Keeps focus inside and closes with Escape by design; no axe finding",
+   "accessibility": "Keeps focus inside and closes with Escape by design; no axe finding. Keyboard test passed: open, focus stays inside, Escape",
    "reducedMotion": "Still slides under reduced motion; add a guard",
    "maintenance": {
     "released": "2026-10-09",
@@ -1090,7 +1085,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1135,7 +1129,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "17 KB alone, 51 KB with the shadcn part",
-   "accessibility": "Keyboard use is its purpose; give it a label; no axe finding",
+   "accessibility": "Keyboard use is its purpose; give it a label; no axe finding. Keyboard test passed: type, choose, Enter",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2025-03-14",
@@ -1149,7 +1143,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1191,21 +1184,24 @@
     "clientWork": "Free to use and change in client work; keep the licence text."
    },
    "cost": "Free, no paid tier",
-   "size": "Part of Base UI; not measured alone",
-   "accessibility": "Keyboard and focus handled by design",
+   "size": "43 KB",
+   "accessibility": "No axe finding. Keyboard test passed: type, arrow, Enter",
    "reducedMotion": "You write the animation, so you add the reduced-motion rule",
    "maintenance": {
     "released": "2026-10-09",
     "state": "Active"
    },
-   "builtAt": null,
+   "builtAt": {
+    "version": "1.9.0",
+    "on": "2026-12-18"
+   },
    "checked": {
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "a build of this one part",
-     "keyboard use by hand",
-     "a screen reader"
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium"
     ]
    }
   },
@@ -1246,7 +1242,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "43 KB with Zod",
-   "accessibility": "You connect each error to its field (aria-invalid, aria-describedby); our test form had no axe finding",
+   "accessibility": "You connect each error to its field (aria-invalid, aria-describedby); our test form had no axe finding. Keyboard test passed: an empty form shows its errors",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-11",
@@ -1260,7 +1256,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1303,7 +1298,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "45 KB with Zod",
-   "accessibility": "You connect each error to its field; our test form had no axe finding",
+   "accessibility": "You connect each error to its field; our test form had no axe finding. Keyboard test passed: an empty form shows its errors",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-26",
@@ -1317,7 +1312,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1342,7 +1336,7 @@
    "needs": {
     "react": ">=16",
     "tailwind": "Not needed",
-    "other": "Through shadcn: the part `calendar`. shadcn asks for the newest version, so put our pin back",
+    "other": "Through shadcn: the part `calendar`. shadcn asks for the newest version, so put our pin back. Its Base UI version ignores the arrow keys (seen 2026-12-18): pass ref={ref} to the Button inside CalendarDayButton. The Radix version has it",
     "server": "Renders on the server",
     "conflicts": "None found"
    },
@@ -1363,7 +1357,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "20 KB, 36 KB with the shadcn part",
-   "accessibility": "Arrow keys work by design. axe reports that the day button label (\"Tuesday, December 1st\") does not contain the visible \"1\" as shown",
+   "accessibility": "Arrow keys choose a day in the plain calendar, and in the shadcn part after the fix under Needs. axe reports that the day button label (\"Tuesday, December 1st\") does not contain the visible \"1\" as shown. Keyboard test passed: move to a day and choose it",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-09-30",
@@ -1377,7 +1371,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1420,7 +1413,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "98 KB for select, dialog and date picker together",
-   "accessibility": "The widest documented support; no axe finding",
+   "accessibility": "The widest documented support; no axe finding. Keyboard test passed: typed date and calendar",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-12-02",
@@ -1434,7 +1427,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1476,7 +1468,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "13 KB",
-   "accessibility": "You write the table: use real table tags, aria-sort and button headers; our test table had no axe finding",
+   "accessibility": "You write the table: use real table tags, aria-sort and button headers; our test table had no axe finding. Keyboard test passed: sort and filter",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-10-12",
@@ -1490,7 +1482,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1533,7 +1524,7 @@
    },
    "cost": "Free. Row grouping, pivot, Excel export and range selection need the paid Enterprise package: never install it unasked",
    "size": "334 KB",
-   "accessibility": "Arrow keys and roles built in; no axe finding",
+   "accessibility": "Arrow keys and roles built in; no axe finding. Keyboard test passed: move between cells and edit one",
    "reducedMotion": "Moves rows only for placement",
    "maintenance": {
     "released": "2026-11-04",
@@ -1547,7 +1538,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1592,7 +1582,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "119 KB, 131 KB with the shadcn part",
-   "accessibility": "Arrow keys move the tooltip; add a text summary or table; no axe finding",
+   "accessibility": "Arrow keys move the tooltip; add a text summary or table; no axe finding. Keyboard test passed: arrow keys read the points",
    "reducedMotion": "Stops under reduced motion",
    "maintenance": {
     "released": "2026-11-29",
@@ -1606,7 +1596,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1709,7 +1698,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "131 KB, nearly all of it the chart",
-   "accessibility": "No axe finding on the chart part; give every tile a heading",
+   "accessibility": "No axe finding on the chart part; give every tile a heading. Keyboard test passed: arrow keys read the points",
    "reducedMotion": "Charts stop under reduced motion",
    "maintenance": {
     "released": "2026-11-29",
@@ -1723,7 +1712,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium",
@@ -1769,21 +1757,24 @@
     "clientWork": "Free to use and change in client work; keep the licence text."
    },
    "cost": "Free parts only; Pro parts are paid and not covered",
-   "size": "Not measured",
-   "accessibility": "Behaviour comes from React Aria; not tested by us",
+   "size": "28 KB for the number cards",
+   "accessibility": "Its grey label text on the number cards fails the contrast check: darken the token text-secondary. Buttons show a focus ring",
    "reducedMotion": "30 of 200 files handle reduced motion; add a guard to the rest",
    "maintenance": {
     "released": "2026-11-26",
     "state": "Active"
    },
-   "builtAt": null,
+   "builtAt": {
+    "version": "commit c87984b6",
+    "on": "2026-12-18"
+   },
    "checked": {
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "a build",
-     "keyboard use by hand",
+     "parts other than the number cards and the button",
      "a screen reader",
+     "other browsers than Chromium",
      "the Pro parts"
     ]
    }
@@ -1823,7 +1814,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "11 KB",
-   "accessibility": "Rows off screen do not exist: set aria-rowcount or aria-setsize, and browser search finds only visible rows",
+   "accessibility": "Rows off screen do not exist: set aria-rowcount or aria-setsize, and browser search finds only visible rows. Keyboard test passed: End reaches row 50,000",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-12-03",
@@ -1837,7 +1828,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1879,7 +1869,7 @@
    },
    "cost": "Free. Its chat message list is a paid package: never install it unasked",
    "size": "19 KB",
-   "accessibility": "Rows off screen do not exist: browser search finds only visible rows; no axe finding",
+   "accessibility": "Rows off screen do not exist: browser search finds only visible rows; no axe finding. Keyboard test passed: the list can be reached and scrolled",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-20",
@@ -1893,7 +1883,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -1945,7 +1934,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "23 KB for the parts, 166 KB with Streamdown",
-   "accessibility": "The message list is a live log; no axe finding",
+   "accessibility": "The message list is a live log; no axe finding. Keyboard test passed: the message list can be reached",
    "reducedMotion": "Nothing moved in our test",
    "maintenance": {
     "released": "2026-08-31",
@@ -1959,7 +1948,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "other browsers than Chromium",
      "a real model connection",
@@ -2003,7 +1991,7 @@
    },
    "cost": "Free. Its cloud storage is a paid service: never connect it unasked",
    "size": "192 KB",
-   "accessibility": "No axe finding on our test page",
+   "accessibility": "No axe finding on our test page. Keyboard test passed: write and send a message",
    "reducedMotion": "Nothing moved in our test",
    "maintenance": {
     "released": "2026-11-22",
@@ -2017,7 +2005,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "other browsers than Chromium",
      "a real model connection",
@@ -2064,7 +2051,7 @@
     "state": "Young project, one author"
    },
    "builtAt": {
-    "version": "commit 8c4be48e, newer than the pin, with the same files",
+    "version": "commit a4197ac1",
     "on": "2026-12-18"
    },
    "checked": {
@@ -2115,7 +2102,7 @@
    },
    "cost": "Free core. Comments, history, AI and Word export are paid: never connect them unasked",
    "size": "125 KB",
-   "accessibility": "Put the label on the editor itself through editorProps.attributes; a label on EditorContent does not reach the text field",
+   "accessibility": "Put the label on the editor itself through editorProps.attributes; a label on EditorContent does not reach the text field. Keyboard test passed: write and make text bold",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-27",
@@ -2129,7 +2116,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2172,7 +2158,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "83 KB",
-   "accessibility": "Built with accessibility in mind; give the text field a label and the placeholder enough contrast",
+   "accessibility": "Built with accessibility in mind; give the text field a label and the placeholder enough contrast. Keyboard test passed: write text",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-12-02",
@@ -2186,7 +2172,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2228,8 +2213,8 @@
     "clientWork": "Free to use and change in client work; keep the licence text."
    },
    "cost": "Free, no paid tier",
-   "size": "37 KB",
-   "accessibility": "Space, arrow keys and Escape by design. Put the sortable ref on an element inside the list item: on the li itself it breaks the list for screen readers",
+   "size": "38 KB",
+   "accessibility": "Space, arrow keys and Escape by design. Put the sortable ref on an element inside the list item: on the li itself it breaks the list for screen readers. Keyboard test passed: move a card inside a list and to another column, cancel with Escape",
    "reducedMotion": "Cards slide into place; not measured under reduced motion",
    "maintenance": {
     "released": "2026-10-31",
@@ -2243,12 +2228,10 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "reduced motion while dragging",
      "React below 19",
-     "other browsers than Chromium",
-     "a build of @dnd-kit/helpers"
+     "other browsers than Chromium"
     ]
    }
   },
@@ -2285,7 +2268,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "7 KB",
-   "accessibility": "Add a menu or Move buttons and announce the result; its own guide asks for it",
+   "accessibility": "Add a menu or Move buttons and announce the result; its own guide asks for it. Keyboard test passed: our own Move buttons",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-09-24",
@@ -2299,7 +2282,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2341,7 +2323,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "6 KB",
-   "accessibility": "Opens with Enter and Space by design; give the area a label; no axe finding",
+   "accessibility": "Opens with Enter and Space by design; give the area a label; no axe finding. Keyboard test passed: open the file window",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-19",
@@ -2355,7 +2337,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2398,7 +2379,7 @@
    },
    "cost": "Free. Transloadit is a paid service: never connect it unasked",
    "size": "23 KB without the dashboard",
-   "accessibility": "No axe finding on our test page",
+   "accessibility": "No axe finding on our test page. Keyboard test passed: open the file window",
    "reducedMotion": "Nothing moves by itself",
    "maintenance": {
     "released": "2026-11-18",
@@ -2412,7 +2393,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2457,7 +2437,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "7 KB, 23 KB with the shadcn part",
-   "accessibility": "Buttons need labels and slides need names; no axe finding",
+   "accessibility": "Buttons need labels and slides need names; no axe finding. Keyboard test passed: next button",
    "reducedMotion": "Ignores reduced motion: set duration to 0 for it in the options",
    "maintenance": {
     "released": "2025-04-04",
@@ -2471,7 +2451,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2511,7 +2490,7 @@
    },
    "cost": "Free, no paid tier",
    "size": "27 KB and 1.5 KB CSS",
-   "accessibility": "Switch on its A11y and Keyboard modules",
+   "accessibility": "Switch on its A11y and Keyboard modules. Keyboard test passed: next button",
    "reducedMotion": "Ignores reduced motion: set speed to 0 and stop autoplay yourself",
    "maintenance": {
     "released": "2026-11-27",
@@ -2525,7 +2504,6 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
@@ -2680,9 +2658,9 @@
     "clientWork": "Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, for example in a template or component kit."
    },
    "cost": "Free, no paid tier",
-   "size": "59 KB with Motion",
-   "accessibility": "Our test panel had no axe finding",
-   "reducedMotion": "Movement stops, fading and blur stay",
+   "size": "57 to 59 KB with Motion",
+   "accessibility": "No axe finding on the test panel, two buttons and two backgrounds. Keyboard test passed: open and close a panel",
+   "reducedMotion": "Movement stops, fading and blur stay; the two backgrounds stand still",
    "maintenance": {
     "released": "2026-11-15",
     "state": "Active"
@@ -2695,9 +2673,9 @@
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "keyboard use by hand",
      "a screen reader",
-     "a build of the copied parts",
+     "other browsers than Chromium",
+     "a build of the other 7 copied parts",
      "parts outside the 11 we read"
     ]
    }
@@ -2743,7 +2721,7 @@
     "state": "Active"
    },
    "builtAt": {
-    "version": "commit 6874efdc, newer than the pin",
+    "version": "commit 2ef69696",
     "on": "2026-12-18"
    },
    "checked": {
@@ -2786,7 +2764,7 @@
    "copied": "reactbits",
    "licence": {
     "spdx": "MIT with Commons Clause",
-    "clientWork": "Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, for example in a template or component kit."
+    "clientWork": "Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, also when rewritten for another framework, for example in a template or component kit."
    },
    "cost": "Free, no paid tier",
    "size": "3 to 48 KB per effect",
@@ -2797,7 +2775,7 @@
     "state": "Active"
    },
    "builtAt": {
-    "version": "commit b00cef80, newer than the pin",
+    "version": "commit 5427a690",
     "on": "2026-12-18"
    },
    "checked": {
@@ -2841,22 +2819,24 @@
     "clientWork": "Free to use and change in client work; keep the licence text."
    },
    "cost": "Free blocks only; Pro blocks are paid and not covered",
-   "size": "Not measured",
-   "accessibility": "The picture compare and the counter work with the keyboard in the code; not tested",
+   "size": "1 to 3 KB per block",
+   "accessibility": "Picture compare, counter and dock work with the keyboard. The card stack and the picture accordion do not: people without a mouse cannot open them, so add buttons",
    "reducedMotion": "3 of the 6 blocks we read handle reduced motion; add a guard to the rest",
    "maintenance": {
     "released": "2026-11-26",
     "state": "Young project, one author"
    },
-   "builtAt": null,
+   "builtAt": {
+    "version": "commit 2702ce8f",
+    "on": "2026-12-18"
+   },
    "checked": {
     "on": "2026-12-18",
     "by": "Plan 055 lead (Claude Opus 5.5)",
     "not": [
-     "a build",
      "blocks outside the 6 we read",
-     "keyboard use by hand",
-     "a screen reader"
+     "a screen reader",
+     "other browsers than Chromium"
     ]
    }
   }

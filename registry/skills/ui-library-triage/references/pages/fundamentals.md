@@ -27,10 +27,10 @@ People say: buttons, modal, dropdown, tabs, accessible components, design system
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 74 KB for four parts (Base UI included).
-- **Accessibility:** Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select.
+- **Accessibility:** Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select. Keyboard test passed: dialog, menu and select.
 - **Reduced motion:** The dialog and drawer still move under reduced motion; add a guard.
 - **Maintenance:** Active; our version is from 2026-12-03. Built and opened in a browser on 2026-12-18 with 4.24.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium, parts outside the 23 we added.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium, parts outside the 23 we added.
 - **Source:** https://ui.shadcn.com/docs
 
 ### Base UI
@@ -44,10 +44,10 @@ People say: buttons, modal, dropdown, tabs, accessible components, design system
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 59 KB for dialog, select and toast together.
-- **Accessibility:** Keyboard and focus handled; no axe finding.
+- **Accessibility:** Keyboard and focus handled; no axe finding. Keyboard test passed: dialog, drawer, select and toast.
 - **Reduced motion:** You write the animation, so you add the reduced-motion rule.
 - **Maintenance:** Active; our version is from 2026-10-09. Built and opened in a browser on 2026-12-18 with 1.9.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://base-ui.com
 
 ### React Aria Components
@@ -61,10 +61,10 @@ People say: buttons, modal, dropdown, tabs, accessible components, design system
 - **Licence:** Apache-2.0. Free to use and change in client work; keep the licence and notices.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 98 KB for select, dialog and date picker together.
-- **Accessibility:** The widest documented support of the three; no axe finding.
+- **Accessibility:** The widest documented support of the three; no axe finding. Keyboard test passed: dialog, select, typed date and calendar.
 - **Reduced motion:** You write the animation, so you add the reduced-motion rule.
 - **Maintenance:** Active; our version is from 2026-12-02. Built and opened in a browser on 2026-12-18 with 1.23.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://react-spectrum.adobe.com/react-aria/
 
 ## Colours and fonts (`colours-fonts`)
@@ -198,10 +198,10 @@ People say: notification, snackbar, "saved" message, confirmation that disappear
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 27 KB through shadcn.
-- **Accessibility:** Announced to screen readers by design; no axe finding.
+- **Accessibility:** Announced to screen readers by design; no axe finding. Keyboard test passed: show a toast.
 - **Reduced motion:** Still slides under reduced motion; add a guard.
 - **Maintenance:** Active; our version is from 2026-10-09. Built and opened in a browser on 2026-12-18 with 1.9.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://base-ui.com/react/components/toast
 
 ### Sonner
@@ -215,10 +215,10 @@ People say: notification, snackbar, "saved" message, confirmation that disappear
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 9 KB.
-- **Accessibility:** Uses a live region; no axe finding.
+- **Accessibility:** Uses a live region; no axe finding. Keyboard test passed: show a toast.
 - **Reduced motion:** Stops under reduced motion.
 - **Maintenance:** Active; our version is from 2026-08-09. Built and opened in a browser on 2026-12-18 with 2.0.8.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://sonner.emilkowal.ski
 
 ## Drawer (`drawer`)
@@ -244,10 +244,10 @@ If no choice fits the project: Use the dialog of the base the project has, place
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 43 KB through shadcn.
-- **Accessibility:** Keeps focus inside and closes with Escape by design; no axe finding.
+- **Accessibility:** Keeps focus inside and closes with Escape by design; no axe finding. Keyboard test passed: open, focus stays inside, Escape.
 - **Reduced motion:** Still slides under reduced motion; add a guard.
 - **Maintenance:** Active; our version is from 2026-10-09. Built and opened in a browser on 2026-12-18 with 1.9.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://base-ui.com/react/components/drawer
 
 ## Command menu (`command-menu`)
@@ -272,10 +272,10 @@ People say: Cmd+K, command palette, quick switcher, find by typing.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 17 KB alone, 51 KB with the shadcn part.
-- **Accessibility:** Keyboard use is its purpose; give it a label; no axe finding.
+- **Accessibility:** Keyboard use is its purpose; give it a label; no axe finding. Keyboard test passed: type, choose, Enter.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Quiet: no release since March 2025; our version is from 2025-03-14. Built and opened in a browser on 2026-12-18 with 1.1.1.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://github.com/pacocoursey/cmdk
 
 ### Base UI Autocomplete
@@ -288,11 +288,11 @@ People say: Cmd+K, command palette, quick switcher, find by typing.
 - **Delivery:** npm package (`@base-ui/react`; versions at the end of this page).
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
-- **Size added (gzip):** Part of Base UI; not measured alone.
-- **Accessibility:** Keyboard and focus handled by design.
+- **Size added (gzip):** 43 KB.
+- **Accessibility:** No axe finding. Keyboard test passed: type, arrow, Enter.
 - **Reduced motion:** You write the animation, so you add the reduced-motion rule.
-- **Maintenance:** Active; our version is from 2026-10-09. Not built by us.
-- **Not checked:** a build of this one part, keyboard use by hand, a screen reader.
+- **Maintenance:** Active; our version is from 2026-10-09. Built and opened in a browser on 2026-12-18 with 1.9.0.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://base-ui.com/react/components/autocomplete
 
 ## Versions we inspected

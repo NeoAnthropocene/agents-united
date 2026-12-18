@@ -72,11 +72,11 @@ People say: smooth accordion, hover effect, page transition, animate.
 - **Delivery:** npm package and copied code (`@animate-ui/react`, `motion`; versions at the end of this page).
 - **Licence:** MIT with Commons Clause. Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, for example in a template or component kit.
 - **Cost:** Free, no paid tier.
-- **Size added (gzip):** 59 KB with Motion.
-- **Accessibility:** Our test panel had no axe finding.
-- **Reduced motion:** Movement stops, fading and blur stay.
+- **Size added (gzip):** 57 to 59 KB with Motion.
+- **Accessibility:** No axe finding on the test panel, two buttons and two backgrounds. Keyboard test passed: open and close a panel.
+- **Reduced motion:** Movement stops, fading and blur stay; the two backgrounds stand still.
 - **Maintenance:** Active; our version is from 2026-11-15. Built and opened in a browser on 2026-12-18 with 2.4.6.
-- **Not checked:** keyboard use by hand, a screen reader, a build of the copied parts, parts outside the 11 we read.
+- **Not checked:** a screen reader, other browsers than Chromium, a build of the other 7 copied parts, parts outside the 11 we read.
 - **Source:** https://animate-ui.com
 - **Copy from:** https://github.com/imskyleen/animate-ui at commit `a8782891b34d92d9fdfbbecfb5f3ae735d84644b`, licence file LICENSE.md.
 - **Parts we read:** backgrounds-bubble (needs @animate-ui/react, motion), backgrounds-fireworks (needs @animate-ui/react, motion), backgrounds-gradient (needs @animate-ui/react, motion), backgrounds-gravity-stars (needs @animate-ui/react, motion), backgrounds-hexagon, backgrounds-hole (needs @animate-ui/react, motion), backgrounds-stars (needs @animate-ui/react, motion), backgrounds-glyph (needs @animate-ui/react, motion), backgrounds-topography (needs @animate-ui/react, motion), buttons-flip (needs @animate-ui/react, motion), buttons-liquid (needs @animate-ui/react, motion). Read any other part before you offer it.
@@ -109,7 +109,7 @@ If no choice fits the project: Make the effect with CSS, or choose none.
 - **Size added (gzip):** 11 to 56 KB per effect.
 - **Accessibility:** Decoration only: hide it from screen readers; no axe finding on 7 effects.
 - **Reduced motion:** None of the 12 parts handles reduced motion at our commit: the guard from installing.md is part of the job.
-- **Maintenance:** Active; our version is from 2026-12-01. Built and opened in a browser on 2026-12-18 with commit 6874efdc, newer than the pin.
+- **Maintenance:** Active; our version is from 2026-12-01. Built and opened in a browser on 2026-12-18 with commit 2ef69696.
 - **Not checked:** parts outside the 12 we read, other browsers than Chromium, a screen reader.
 - **Source:** https://magicui.design
 - **Copy from:** https://github.com/magicuidesign/magicui at commit `2ef6969696aa8ddea19dbaf9a77536285e318694`, licence file LICENSE.md.
@@ -124,12 +124,12 @@ If no choice fits the project: Make the effect with CSS, or choose none.
 - **Examples:** Headline that comes into focus word by word; Card with a light that follows the mouse.
 - **Needs:** React (no range stated; tested with 19). Tailwind: Not needed. Other: Take the Tailwind or the plain CSS version of a part; three parts need Motion. Server: Renders on the server. Conflicts: None found.
 - **Delivery:** copied code (`motion`; versions at the end of this page).
-- **Licence:** MIT with Commons Clause. Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, for example in a template or component kit.
+- **Licence:** MIT with Commons Clause. Allowed inside a client's site or app. Not allowed: to sell or hand on the parts themselves, also when rewritten for another framework, for example in a template or component kit.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 3 to 48 KB per effect.
 - **Accessibility:** BlurText starts invisible, so test it with slow loading; one contrast finding while it fades in.
 - **Reduced motion:** Handled in all 12 parts; BlurText keeps its fade.
-- **Maintenance:** Active; our version is from 2026-12-03. Built and opened in a browser on 2026-12-18 with commit b00cef80, newer than the pin.
+- **Maintenance:** Active; our version is from 2026-12-03. Built and opened in a browser on 2026-12-18 with commit 5427a690.
 - **Not checked:** parts outside the 10 we offer, other browsers than Chromium, a screen reader.
 - **Source:** https://reactbits.dev
 - **Copy from:** https://github.com/DavidHDev/react-bits at commit `5427a690fb5f489113f83cbfbde0f29e7f345e0c`, licence file LICENSE.md.
@@ -146,11 +146,11 @@ If no choice fits the project: Make the effect with CSS, or choose none.
 - **Delivery:** copied code.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free blocks only; Pro blocks are paid and not covered.
-- **Size added (gzip):** Not measured.
-- **Accessibility:** The picture compare and the counter work with the keyboard in the code; not tested.
+- **Size added (gzip):** 1 to 3 KB per block.
+- **Accessibility:** Picture compare, counter and dock work with the keyboard. The card stack and the picture accordion do not: people without a mouse cannot open them, so add buttons.
 - **Reduced motion:** 3 of the 6 blocks we read handle reduced motion; add a guard to the rest.
-- **Maintenance:** Young project, one author; our version is from 2026-11-26. Not built by us.
-- **Not checked:** a build, blocks outside the 6 we read, keyboard use by hand, a screen reader.
+- **Maintenance:** Young project, one author; our version is from 2026-11-26. Built and opened in a browser on 2026-12-18 with commit 2702ce8f.
+- **Not checked:** blocks outside the 6 we read, a screen reader, other browsers than Chromium.
 - **Source:** https://github.com/cabralorenzo/bencho
 - **Copy from:** https://github.com/cabralorenzo/bencho at commit `2702ce8f983519794a9268bb61abd8c282b66fa7`, licence file LICENSE.
 - **Parts we read:** card-swap, dock (needs lucide-react), image-accordion, image-compare, rolling-counter (needs lucide-react), tilt. Read any other part before you offer it.

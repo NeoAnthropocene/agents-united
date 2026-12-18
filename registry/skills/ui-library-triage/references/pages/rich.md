@@ -27,10 +27,10 @@ People say: chatbot, assistant, streaming answers, copilot.
 - **Licence:** MIT, and Apache-2.0 for Streamdown. Free to use and change in client work; keep the licence texts.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 23 KB for the parts, 166 KB with Streamdown.
-- **Accessibility:** The message list is a live log; no axe finding.
+- **Accessibility:** The message list is a live log; no axe finding. Keyboard test passed: the message list can be reached.
 - **Reduced motion:** Nothing moved in our test.
 - **Maintenance:** Active, new in 2026; our version is from 2026-08-31. Built and opened in a browser on 2026-12-18 with 0.3.1.
-- **Not checked:** keyboard use by hand, a screen reader, other browsers than Chromium, a real model connection, the parts outside the six.
+- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, the parts outside the six.
 - **Source:** https://ui.shadcn.com/docs/ai-elements
 
 ### assistant-ui
@@ -44,10 +44,10 @@ People say: chatbot, assistant, streaming answers, copilot.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free. Its cloud storage is a paid service: never connect it unasked.
 - **Size added (gzip):** 192 KB.
-- **Accessibility:** No axe finding on our test page.
+- **Accessibility:** No axe finding on our test page. Keyboard test passed: write and send a message.
 - **Reduced motion:** Nothing moved in our test.
 - **Maintenance:** Active; our version is from 2026-11-22. Built and opened in a browser on 2026-12-18 with 0.15.38.
-- **Not checked:** keyboard use by hand, a screen reader, other browsers than Chromium, a real model connection, its cloud service.
+- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, its cloud service.
 - **Source:** https://www.assistant-ui.com
 
 ### affectUI free parts
@@ -63,7 +63,7 @@ People say: chatbot, assistant, streaming answers, copilot.
 - **Size added (gzip):** 1 to 2 KB per part.
 - **Accessibility:** No axe finding on two parts.
 - **Reduced motion:** All 12 parts we read handle reduced motion.
-- **Maintenance:** Young project, one author; our version is from 2026-12-04. Built and opened in a browser on 2026-12-18 with commit 8c4be48e, newer than the pin, with the same files.
+- **Maintenance:** Young project, one author; our version is from 2026-12-04. Built and opened in a browser on 2026-12-18 with commit a4197ac1.
 - **Not checked:** parts outside the 12 we read, keyboard use by hand, a screen reader, other browsers than Chromium.
 - **Source:** https://github.com/flohoeller/affectui
 - **Copy from:** https://github.com/flohoeller/affectui at commit `a4197ac15d5d2a8e01b1f13c11428efd91e8b6b3`, licence file LICENSE.
@@ -92,10 +92,10 @@ People say: text editor, WYSIWYG, mentions, comments with formatting.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free core. Comments, history, AI and Word export are paid: never connect them unasked.
 - **Size added (gzip):** 125 KB.
-- **Accessibility:** Put the label on the editor itself through editorProps.attributes; a label on EditorContent does not reach the text field.
+- **Accessibility:** Put the label on the editor itself through editorProps.attributes; a label on EditorContent does not reach the text field. Keyboard test passed: write and make text bold.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-27. Built and opened in a browser on 2026-12-18 with 3.35.1.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://tiptap.dev
 
 ### Lexical
@@ -109,10 +109,10 @@ People say: text editor, WYSIWYG, mentions, comments with formatting.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 83 KB.
-- **Accessibility:** Built with accessibility in mind; give the text field a label and the placeholder enough contrast.
+- **Accessibility:** Built with accessibility in mind; give the text field a label and the placeholder enough contrast. Keyboard test passed: write text.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active, still version 0.x: expect changes; our version is from 2026-12-02. Built and opened in a browser on 2026-12-18 with 0.54.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://lexical.dev
 
 ## Drag and drop (`drag-drop`)
@@ -136,11 +136,11 @@ People say: kanban, reorder, sortable list, move cards.
 - **Delivery:** npm package (`@dnd-kit/react`, `@dnd-kit/helpers`; versions at the end of this page).
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
-- **Size added (gzip):** 37 KB.
-- **Accessibility:** Space, arrow keys and Escape by design. Put the sortable ref on an element inside the list item: on the li itself it breaks the list for screen readers.
+- **Size added (gzip):** 38 KB.
+- **Accessibility:** Space, arrow keys and Escape by design. Put the sortable ref on an element inside the list item: on the li itself it breaks the list for screen readers. Keyboard test passed: move a card inside a list and to another column, cancel with Escape.
 - **Reduced motion:** Cards slide into place; not measured under reduced motion.
 - **Maintenance:** Active, still version 0.x: expect changes; our version is from 2026-10-31. Built and opened in a browser on 2026-12-18 with 0.5.3.
-- **Not checked:** keyboard use by hand, a screen reader, reduced motion while dragging, React below 19, other browsers than Chromium, a build of @dnd-kit/helpers.
+- **Not checked:** a screen reader, reduced motion while dragging, React below 19, other browsers than Chromium.
 - **Source:** https://dndkit.com
 
 ### Pragmatic drag and drop
@@ -154,10 +154,10 @@ People say: kanban, reorder, sortable list, move cards.
 - **Licence:** Apache-2.0. Free to use and change in client work; keep the licence and notices.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 7 KB.
-- **Accessibility:** Add a menu or Move buttons and announce the result; its own guide asks for it.
+- **Accessibility:** Add a menu or Move buttons and announce the result; its own guide asks for it. Keyboard test passed: our own Move buttons.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-09-24. Built and opened in a browser on 2026-12-18 with 4.0.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://atlassian.design/components/pragmatic-drag-and-drop
 
 ## File upload (`file-upload`)
@@ -182,10 +182,10 @@ People say: dropzone, attach files, image upload, resumable upload.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 6 KB.
-- **Accessibility:** Opens with Enter and Space by design; give the area a label; no axe finding.
+- **Accessibility:** Opens with Enter and Space by design; give the area a label; no axe finding. Keyboard test passed: open the file window.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-19. Built and opened in a browser on 2026-12-18 with 20.2.1.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://react-dropzone.js.org
 
 ### Uppy
@@ -199,10 +199,10 @@ People say: dropzone, attach files, image upload, resumable upload.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free. Transloadit is a paid service: never connect it unasked.
 - **Size added (gzip):** 23 KB without the dashboard.
-- **Accessibility:** No axe finding on our test page.
+- **Accessibility:** No axe finding on our test page. Keyboard test passed: open the file window.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-18. Built and opened in a browser on 2026-12-18 with 6.3.2.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://uppy.io
 
 ## Carousel (`carousel`)
@@ -227,10 +227,10 @@ People say: slider, gallery, swipe, slideshow.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 7 KB, 23 KB with the shadcn part.
-- **Accessibility:** Buttons need labels and slides need names; no axe finding.
+- **Accessibility:** Buttons need labels and slides need names; no axe finding. Keyboard test passed: next button.
 - **Reduced motion:** Ignores reduced motion: set duration to 0 for it in the options.
 - **Maintenance:** Quiet: no stable release since April 2025; our version is from 2025-04-04. Built and opened in a browser on 2026-12-18 with 8.6.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://www.embla-carousel.com
 
 ### Swiper
@@ -244,10 +244,10 @@ People say: slider, gallery, swipe, slideshow.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 27 KB and 1.5 KB CSS.
-- **Accessibility:** Switch on its A11y and Keyboard modules.
+- **Accessibility:** Switch on its A11y and Keyboard modules. Keyboard test passed: next button.
 - **Reduced motion:** Ignores reduced motion: set speed to 0 and stop autoplay yourself.
 - **Maintenance:** Active; our version is from 2026-11-27. Built and opened in a browser on 2026-12-18 with 14.5.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://swiperjs.com/react
 
 ## Versions we inspected

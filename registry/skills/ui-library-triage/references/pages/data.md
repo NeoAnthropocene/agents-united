@@ -26,10 +26,10 @@ People say: sortable table, grid, filter columns, spreadsheet.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 13 KB.
-- **Accessibility:** You write the table: use real table tags, aria-sort and button headers; our test table had no axe finding.
+- **Accessibility:** You write the table: use real table tags, aria-sort and button headers; our test table had no axe finding. Keyboard test passed: sort and filter.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-10-12. Built and opened in a browser on 2026-12-18 with 9.3.1.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://tanstack.com/table
 
 ### AG Grid Community
@@ -43,10 +43,10 @@ People say: sortable table, grid, filter columns, spreadsheet.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free. Row grouping, pivot, Excel export and range selection need the paid Enterprise package: never install it unasked.
 - **Size added (gzip):** 334 KB.
-- **Accessibility:** Arrow keys and roles built in; no axe finding.
+- **Accessibility:** Arrow keys and roles built in; no axe finding. Keyboard test passed: move between cells and edit one.
 - **Reduced motion:** Moves rows only for placement.
 - **Maintenance:** Active; our version is from 2026-11-04. Built and opened in a browser on 2026-12-18 with 36.3.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://www.ag-grid.com
 
 ## Charts (`charts`)
@@ -71,10 +71,10 @@ People say: graph, line chart, sparkline, trend.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 119 KB, 131 KB with the shadcn part.
-- **Accessibility:** Arrow keys move the tooltip; add a text summary or table; no axe finding.
+- **Accessibility:** Arrow keys move the tooltip; add a text summary or table; no axe finding. Keyboard test passed: arrow keys read the points.
 - **Reduced motion:** Stops under reduced motion.
 - **Maintenance:** Active; our version is from 2026-11-29. Built and opened in a browser on 2026-12-18 with 3.11.3.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://recharts.github.io
 
 ### Apache ECharts
@@ -118,10 +118,10 @@ If no choice fits the project: Build the tiles with the project's own cards and 
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 131 KB, nearly all of it the chart.
-- **Accessibility:** No axe finding on the chart part; give every tile a heading.
+- **Accessibility:** No axe finding on the chart part; give every tile a heading. Keyboard test passed: arrow keys read the points.
 - **Reduced motion:** Charts stop under reduced motion.
 - **Maintenance:** Active; our version is from 2026-11-29. Built and opened in a browser on 2026-12-18 with 3.11.3.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium, the ready-made dashboard block.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium, the ready-made dashboard block.
 - **Source:** https://ui.shadcn.com/docs/components/base/card
 
 ### BoardUI
@@ -134,11 +134,11 @@ If no choice fits the project: Build the tiles with the project's own cards and 
 - **Delivery:** copied code (`react-aria-components`, `@remixicon/react`, `tailwind-merge`; versions at the end of this page).
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free parts only; Pro parts are paid and not covered.
-- **Size added (gzip):** Not measured.
-- **Accessibility:** Behaviour comes from React Aria; not tested by us.
+- **Size added (gzip):** 28 KB for the number cards.
+- **Accessibility:** Its grey label text on the number cards fails the contrast check: darken the token text-secondary. Buttons show a focus ring.
 - **Reduced motion:** 30 of 200 files handle reduced motion; add a guard to the rest.
-- **Maintenance:** Active; our version is from 2026-11-26. Not built by us.
-- **Not checked:** a build, keyboard use by hand, a screen reader, the Pro parts.
+- **Maintenance:** Active; our version is from 2026-11-26. Built and opened in a browser on 2026-12-18 with commit c87984b6.
+- **Not checked:** parts other than the number cards and the button, a screen reader, other browsers than Chromium, the Pro parts.
 - **Source:** https://github.com/BoardUI/boardui
 - **Copy from:** https://github.com/BoardUI/boardui at commit `c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89`, licence file LICENSE.
 - **Parts we read:** stat-cards (with button and theme) (needs react-aria-components, @remixicon/react, tailwind-merge). Read any other part before you offer it.
@@ -166,10 +166,10 @@ People say: slow scrolling, thousands of rows, virtual list, log viewer.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 11 KB.
-- **Accessibility:** Rows off screen do not exist: set aria-rowcount or aria-setsize, and browser search finds only visible rows.
+- **Accessibility:** Rows off screen do not exist: set aria-rowcount or aria-setsize, and browser search finds only visible rows. Keyboard test passed: End reaches row 50,000.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-12-03. Built and opened in a browser on 2026-12-18 with 3.14.32.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://tanstack.com/virtual
 
 ### React Virtuoso
@@ -183,10 +183,10 @@ People say: slow scrolling, thousands of rows, virtual list, log viewer.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free. Its chat message list is a paid package: never install it unasked.
 - **Size added (gzip):** 19 KB.
-- **Accessibility:** Rows off screen do not exist: browser search finds only visible rows; no axe finding.
+- **Accessibility:** Rows off screen do not exist: browser search finds only visible rows; no axe finding. Keyboard test passed: the list can be reached and scrolled.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-20. Built and opened in a browser on 2026-12-18 with 4.18.24.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://virtuoso.dev
 
 ## Versions we inspected

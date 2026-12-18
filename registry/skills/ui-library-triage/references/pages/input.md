@@ -26,10 +26,10 @@ People say: validation, wizard, multi-step form, field errors.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 43 KB with Zod.
-- **Accessibility:** You connect each error to its field (aria-invalid, aria-describedby); our test form had no axe finding.
+- **Accessibility:** You connect each error to its field (aria-invalid, aria-describedby); our test form had no axe finding. Keyboard test passed: an empty form shows its errors.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-11. Built and opened in a browser on 2026-12-18 with 7.92.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://react-hook-form.com
 
 ### TanStack Form
@@ -43,10 +43,10 @@ People say: validation, wizard, multi-step form, field errors.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 45 KB with Zod.
-- **Accessibility:** You connect each error to its field; our test form had no axe finding.
+- **Accessibility:** You connect each error to its field; our test form had no axe finding. Keyboard test passed: an empty form shows its errors.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-11-26. Built and opened in a browser on 2026-12-18 with 1.33.6.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://tanstack.com/form
 
 ## Dates (`dates`)
@@ -66,15 +66,15 @@ People say: date picker, calendar, date range, booking.
 - **Not when:** One plain date such as a birthday: the browser field is faster to fill in.
 - **Nearest rival:** React Aria Components. DayPicker is a calendar in any base; React Aria also gives typed date fields and other calendars.
 - **Examples:** Check-in and check-out without past days; Report filter from one day to another.
-- **Needs:** React >=16. Tailwind: Not needed. Other: Through shadcn: the part `calendar`. shadcn asks for the newest version, so put our pin back. Server: Renders on the server. Conflicts: None found.
+- **Needs:** React >=16. Tailwind: Not needed. Other: Through shadcn: the part `calendar`. shadcn asks for the newest version, so put our pin back. Its Base UI version ignores the arrow keys (seen 2026-12-18): pass ref={ref} to the Button inside CalendarDayButton. The Radix version has it. Server: Renders on the server. Conflicts: None found.
 - **Delivery:** npm package and copied code (`react-day-picker`, `date-fns`; versions at the end of this page). shadcn parts: calendar.
 - **Licence:** MIT. Free to use and change in client work; keep the licence text.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 20 KB, 36 KB with the shadcn part.
-- **Accessibility:** Arrow keys work by design. axe reports that the day button label ("Tuesday, December 1st") does not contain the visible "1" as shown.
+- **Accessibility:** Arrow keys choose a day in the plain calendar, and in the shadcn part after the fix under Needs. axe reports that the day button label ("Tuesday, December 1st") does not contain the visible "1" as shown. Keyboard test passed: move to a day and choose it.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-09-30. Built and opened in a browser on 2026-12-18 with 10.0.2.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://daypicker.dev
 
 ### React Aria Components (dates)
@@ -88,10 +88,10 @@ People say: date picker, calendar, date range, booking.
 - **Licence:** Apache-2.0. Free to use and change in client work; keep the licence and notices.
 - **Cost:** Free, no paid tier.
 - **Size added (gzip):** 98 KB for select, dialog and date picker together.
-- **Accessibility:** The widest documented support; no axe finding.
+- **Accessibility:** The widest documented support; no axe finding. Keyboard test passed: typed date and calendar.
 - **Reduced motion:** Nothing moves by itself.
 - **Maintenance:** Active; our version is from 2026-12-02. Built and opened in a browser on 2026-12-18 with 1.23.0.
-- **Not checked:** keyboard use by hand, a screen reader, React below 19, other browsers than Chromium.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://react-spectrum.adobe.com/react-aria/DatePicker.html
 
 ## Versions we inspected
