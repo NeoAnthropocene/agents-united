@@ -1,37 +1,68 @@
-# Official Remotion Agent Skills: upstream installation
+# Official Remotion Agent Skills: read at a pin, on demand
 
-Use for Remotion-selected production or an explicit request to research/install official Skills. A research install in a Native project does not switch its renderer. Follow [setup and Elements](setup-and-elements.md) for one setup owner and actual loading evidence.
+Use for Remotion-selected production, or when the user asks to look at the official Skills. Looking at them in a Native or HyperFrames project does not switch its renderer.
 
 ## Distribution and licence boundary
 
-Agents United does **not distribute** the official Remotion Skills. The former `remotion-agent-skills` Bundle and its twelve copied folders were removed after the standalone snapshot's licence scope and redistribution permission could not be established. This resolves our packaging route by removal; it does not establish new rights or declare the upstream unlicensed. ADR 0059 retains the historical decision and its publication hold; its upstream-only amendment supersedes the vendoring decision.
+Agents United does **not distribute** the official Remotion Skills. Their repository has no licence file and states no licence (read 2026-12-18 at the pin). ADR 0059 keeps the history; ADR 0101 sets this route. Never commit or copy their text into this repository or into the project's git. The `remotion-production` Skill, its helpers and templates remain MIT. Whether the user may use the runtime is a separate question: see [preflight](preflight.md).
 
-The original `remotion-production` Skill, helpers and templates remain MIT. Runtime eligibility and upstream Skill terms are separate. Inspect the selected upstream revision and applicable licence before installing; reuse an existing acknowledgement only within its stated purpose and scope. Never infer entitlement from a successful installation, a free evaluation or our MIT licence. Do not copy official Skill contents back into this repository.
+## Read one file at the pin
 
-## Install from upstream or reuse one official plugin
+The pin is commit `5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a` of `remotion-dev/skills` (2026-12-14, written for Remotion 4.0.550).
 
-Inspect the host's actual inventory first. Reuse one compatible official plugin or existing upstream installation. Otherwise, complete authorized project-local setup using the [official documented installer](https://www.remotion.dev/docs/ai/skills):
+1. Choose the file from the table below. Take only the file the shot needs.
+2. Fetch it from `https://raw.githubusercontent.com/remotion-dev/skills/5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a/skills/<Skill>/<file>`. Never a branch, never `npx skills add`: that takes the newest files and writes into the host's Skill folder.
+3. Keep it in `.agents-united/external-skills/remotion@5aa7ec5/<Skill>/` in the project, and see that git ignores this folder.
+4. Open it with the file tool. The Skill tool does not find it. Record it as **reference use**, which is not a Skill invocation.
 
-```text
-npx skills add remotion-dev/skills -a claude-code
-```
+| The work | File |
+|---|---|
+| any composition: start here | `remotion-markup/SKILL.md` |
+| a new project (layout and text size) | `remotion-create/video-layout.md` |
+| 3D | `remotion-markup/3d.md` |
+| scene changes | `remotion-markup/transitions.md` |
+| effects over a layer, motion blur | `remotion-markup/effects.md`, `remotion-markup/motion-blur.md` |
+| marks on text | `remotion-markup/text-highlights.md` |
+| captions on screen | `remotion-captions/display-captions.md` |
+| fonts from a file | `remotion-markup/local-fonts.md` |
+| more than one scene | `remotion-markup/multi-scene-video.md` |
+| the user works in Studio | `remotion-interactivity/SKILL.md`, `remotion-studio/SKILL.md` |
 
-Run from the chosen project root. Replace the host selector and choose only required Skills using the installer's documented options. Record actual installer version, resolved source revision (or explicitly mark it unverified), installed hashes and output location. Inspect managed/user-edited directories before changing them. Never install duplicate plugin and local triggers. Required project-local setup reuses the production authorization; an explicit no-install brief remains binding. Rendering and hooks do not initiate installation.
+An official plugin that the user already has may be used instead. Then invoke its router and `remotion-markup`; the router sends a new project to the `remotion-create` reference. Load others only when needed. Do not install a plugin for a job.
 
-The project-local [Remotion CLI](https://www.remotion.dev/docs/cli/skills) also exposes `remotion skills add` and `update`; inspect its output location before invoking it from the nested renderer package. This guide documents alternatives, not a reason to run both installers. There is no `agents add remotion-agent-skills` replacement Bundle.
+## Our rules come first
 
-| Host | Project Skills | User-global Skills | Installer selector |
-|---|---|---|---|
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` | `-a claude-code` |
-| Codex | `.agents/skills/` | `~/.agents/skills/` | `-a codex` |
-| Cursor | `.agents/skills/` | `~/.cursor/skills/` | `-a cursor` |
-| Antigravity | `.agents/skills/` | `~/.gemini/antigravity/skills/` | `-a antigravity` |
-| Cline | `.agents/skills/` | `~/.agents/skills/` | `-a cline` |
-| OpenCode | `.agents/skills/` | `~/.config/opencode/skills/` | `-a opencode` |
-| GitHub Copilot | `.agents/skills/` | `~/.copilot/skills/` | `-a github-copilot` |
-| Kimi Code | `.agents/skills/` | `~/.agents/skills/` | `-a kimi-code-cli` |
+The maker's files are advice for a person at the Studio. Where they differ, this list wins.
 
-The host-path table was reviewed on 2026-10-29; recheck the selected installer's current host support before setup. Host-wide invocation is **unverified** until its actual result is inspected. [Official plugins](https://www.remotion.dev/docs/ai/plugins) are another route for the listed supported hosts. No plugin is required for Antigravity or Cline to use their native Skill paths.
+| The maker says | Here |
+|---|---|
+| `npx create-video@latest` | never: our helper makes the project with exact versions |
+| `npx remotion add` | never: `npm install --save-exact --ignore-scripts`, as in [shots](shots.md) |
+| `remotion elements use <address>` | never as it stands: read the source, then adapt it ([Elements](setup-and-elements.md)) |
+| open Studio first and after each change | only when the user chose [Studio](studio.md) |
+| media from `remotion.media` and other addresses | local files in `public/` only, with their rights recorded |
+| whisper or video matting | a model download: ask the user first |
+| maps with an API key (Mapbox, MapTiler, Google) | ask the user; a key never goes into source or chat |
+| `remotion-license`: sign-in, checkout, members | leave this Skill alone: buying is the user's own act |
+| `remotion-saas`, Lambda, uploads | outside a film job |
+| `remotion-upgrade` | only for an accepted upgrade to a version we reviewed |
+
+Our preflight, licence record, timeline, Sound handoff, proof review, helper render and final checks stay in force. Reading these files does not upgrade the project.
+
+## Where a host keeps Skills
+
+Only for finding a copy or plugin that is already there. The table was read on 2026-10-29.
+
+| Host | Project Skills | User-global Skills |
+|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| Codex | `.agents/skills/` | `~/.agents/skills/` |
+| Cursor | `.agents/skills/` | `~/.cursor/skills/` |
+| Antigravity | `.agents/skills/` | `~/.gemini/antigravity/skills/` |
+| Cline | `.agents/skills/` | `~/.agents/skills/` |
+| OpenCode | `.agents/skills/` | `~/.config/opencode/skills/` |
+| GitHub Copilot | `.agents/skills/` | `~/.copilot/skills/` |
+| Kimi Code | `.agents/skills/` | `~/.agents/skills/` |
 
 ## Existing Agents United-managed installations
 
@@ -42,10 +73,4 @@ agents remove remotion-agent-skills --dry-run
 agents remove remotion-agent-skills
 ```
 
-Run in the installed project and select the actual scope/state location. Do not use `--force` to bypass edited-file conflicts. If a conflict occurs, preserve/reconcile the edits and repeat the dry run. Check the removed paths and remaining agency roles, shared Skills and project source. Then install upstream into the now-vacant chosen host path, or reuse its existing plugin. Do not allow an upstream installer to overwrite an old managed folder while its lockfile still claims ownership. Global and other-host migrations need their matching scope/location; the local fixture proof does not establish every host.
-
-## Route and verify actual loading
-
-Invoke discovered `remotion-best-practices`, then `remotion-markup` for composition work. Follow the discovered router’s applicable new-project `remotion-create` reference direction; record reference use, not a Skill invocation, when reading that reference. Load other guidance only when needed. Add `remotion-render`, `remotion-studio`, `remotion-docs`, `remotion-license` or other Skills only when needed. Names and plugin namespaces come from actual host discovery. Record installed, discovered, invoked and used separately: shell-reading `SKILL.md` is reference use, not a successful Skill invocation. If loading fails, use host guidance and report the exact limitation.
-
-Official guidance informs authoring; our [preflight](preflight.md), purpose-specific licence record, canonical timeline/fingerprint, Sound handoff, proof review, measured helper render and encoded QC remain authoritative. Updating upstream Skills does not upgrade the project's runtime. Existing locked projects keep their reviewed exact version unless an upgrade is accepted. [Runtime setup](runtime.md) documents supported versions and the release checker. Current official installation and revised orchestration must still be verified from real maintainer-supplied Host records.
+Run in the installed project and select the actual scope/state location. Do not use `--force` to bypass edited-file conflicts. If a conflict occurs, preserve/reconcile the edits and repeat the dry run. Check the removed paths and remaining agency roles, shared Skills and project source. After that, read the Skills at the pin as above, or use the plugin that is there. Global and other-host migrations need their matching scope/location; the local fixture proof does not establish every host.

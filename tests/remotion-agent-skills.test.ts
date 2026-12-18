@@ -35,7 +35,7 @@ describe('Remotion production guidance', () => {
     for (const target of ['.claude/skills/', '.agents/skills/', '~/.claude/skills/', '~/.cursor/skills/', '~/.agents/skills/']) {
       expect(guide, target).toContain(target);
     }
-    expect(guide).toContain('npx skills add remotion-dev/skills');
+    expect(guide).toContain('https://raw.githubusercontent.com/remotion-dev/skills/');
     expect(guide).toMatch(/official plugin/i);
     expect(studio).toMatch(/agent-only/i);
     expect(studio).toMatch(/hands-on/i);
@@ -47,9 +47,9 @@ describe('Remotion production guidance', () => {
     const source = fs.readFileSync('registry/skills/remotion-production/scripts/project.mjs', 'utf8');
     const runtime = fs.readFileSync('registry/skills/remotion-production/references/runtime.md', 'utf8');
     const checker = fs.readFileSync('registry/skills/remotion-production/scripts/check-release.mjs', 'utf8');
-    expect(source).toContain("REMOTION_VERSION = '4.0.541'");
-    expect(source).toContain("['4.0.539', '4.0.540', REMOTION_VERSION]");
-    for (const version of ['4.0.539', '4.0.540', '4.0.541']) expect(runtime).toContain(version);
+    expect(source).toContain("REMOTION_VERSION = '4.0.550'");
+    expect(source).toContain("['4.0.539', '4.0.540', '4.0.541', REMOTION_VERSION]");
+    for (const version of ['4.0.539', '4.0.540', '4.0.541', '4.0.550']) expect(runtime).toContain(version);
     expect(runtime).not.toContain('4.0.538');
     expect(checker).toContain('registry.npmjs.org/remotion/latest');
     expect(checker).toMatch(/compareReleaseVersions/);

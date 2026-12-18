@@ -1,6 +1,6 @@
 # Film libraries: three helpers for hard shots
 
-Use one only for a shot that is hard to write by hand. A line or two of GSAP or your own code is the first choice.
+For HyperFrames, the native route and Remotion (code for a component: [shots](../../remotion-production/references/shots.md)). Use one only for a shot that is hard to write by hand. A line or two of GSAP or your own code is the first choice.
 
 | The shot | Use | Rule |
 | --- | --- | --- |
@@ -37,4 +37,4 @@ if (window.motion) window.motion.seek = async t => {
 - In the native route, Chrome sometimes repaints only a part when many SVG parts move by transform. Edge pixels then depend on the order of the seeks. After drawing, hide the SVG, call `getBoundingClientRect()` to force layout, then restore its earlier `display`. Reading `offsetHeight` on an `<svg>` does nothing.
 - The HyperFrames linter skips files named `*.min.js` and reports Math.random in others. `check` (run it with `CI=1`) reports rough.js under its own name and passes the identical file named `rough.min.js` (measured at 0.9.106). Name the copy `rough.min.js`: the driver guards the seed.
 - Repeat test: the same second twice with another between must give the same picture: `node_modules/.bin/hyperframes snapshot --at 4,0,4 --no-end`.
-- Proof: each helper, 24 frames, forward against shuffled order in fresh browsers: 0 different pixels in HyperFrames 0.9.106 and in the native route. Unseeded rough.js and the seeded `dots` fill differed between two page loads.
+- Proof: each helper, 24 frames, forward against shuffled order in fresh browsers: 0 different pixels in HyperFrames 0.9.106 and in the native route. In Remotion 4.0.550, 120 frames each with 1 and 4 browser tabs: also 0. Unseeded rough.js and the seeded `dots` fill differed between two page loads.

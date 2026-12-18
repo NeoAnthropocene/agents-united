@@ -322,6 +322,108 @@
       "status": "current"
     },
     {
+      "id": "remotion-4-0-550",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.550",
+        "publishedAt": "2026-12-14"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "REMOTION_VERSION = '4.0.550'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "`4.0.550` each"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`4.0.550` for new setups"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "@remotion/three@4.0.550"
+        },
+        {
+          "path": "registry/skills/remotion-production/assets/license-review.example.json",
+          "match": "\"remotionVersion\": \"4.0.550\""
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-18: 4.0.550 published 2026-12-14T13:46:17.538Z by the publisher of 4.0.541, and is latest; no install script in any of 22 packages checked, file hashes match the registry. There is no npm provenance and no commit named in the package (the same for 4.0.541), so nothing proves which source it was built from",
+          "GitHub read 2026-12-18: tag v4.0.550 is commit cb0fd4d3c3211ac016b6214925e7e93a422cde5e on main; its signature was not checked. Licence compared with 4.0.541: same terms, two links moved to remotion.dev",
+          "Dependency changes: ws 8.21.0 to 8.23.0, mediabunny 1.64.0 to 1.66.0, minimist gone from the command line. osv.dev 2026-12-18: no advisory for remotion, renderer, cli and bundler 4.0.550, ws 8.23.0 or mediabunny 1.66.0",
+          "npm audit 2026-12-18: 5 moderate findings from one cause, semver 7.5.3 (GHSA-rfgr-cjwv-66j6, slow range parsing). Only the Studio server loads it, to compare single versions; it parses no range. 4.0.541 has the same plus the ws finding GHSA-37g9-w4hg-h9qr (high)",
+          "Files read: a usage event goes out only when a licenseKey is passed, with \"free-license\" too; our helper passes none. Studio looks for updates and can start code editors; new are a whisper command (model download) and maker tools for elements. None of these runs in our render",
+          "Render test 2026-12-18 on Windows with Playwright Chromium 1248: scenes with matter-js, roughjs and MorphSVG, 120 frames each, equal in 4.0.541 and 4.0.550, with 1 and 4 browser tabs and in fresh single pictures"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "track": "latest",
+        "decided": {
+          "by": "maintainer",
+          "on": "2026-12-18",
+          "adr": "docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md"
+        }
+      },
+      "nextReview": "2026-12-25",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ],
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0101)."
+    },
+    {
+      "id": "remotion-skills",
+      "kind": "git-commit",
+      "name": "remotion-dev/skills",
+      "source": "https://github.com/remotion-dev/skills",
+      "pin": {
+        "commit": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a",
+        "publishedAt": "2026-12-14"
+      },
+      "licence": {
+        "spdx": "NOASSERTION",
+        "note": "The repository has no licence file and states no licence. We ship no copy; a single file is read at the pin when a shot needs it (ADRs 0059 and 0101)"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/references/official-agent-skills.md",
+          "match": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub read 2026-12-18: 255 files in 14 Skill folders, all marked 4.0.550; code files only for maps (Cesium, MapTiler) and one path script, none of which we run",
+          "The folders were searched for downloads, uploads, keys, sign-in, floating installs and remote media. The main markup, create and captions pages were read; the maps, SaaS and licence-purchase pages were searched, not read in full. The guide lists what our rules replace"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-18",
+      "status": "current",
+      "notes": "Opened as files on demand, never installed and never copied into this repository. Move it together with the Remotion version."
+    },
+    {
       "id": "remotion-4-0-541",
       "kind": "npm",
       "name": "remotion",
@@ -337,37 +439,39 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/scripts/project.mjs",
-          "match": "REMOTION_VERSION = '4.0.541'"
+          "match": "'4.0.541'"
         },
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
-          "match": "`4.0.541` each"
+          "match": "`4.0.541` projects"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
-          "match": "`4.0.541` for new setups"
+          "match": "`4.0.541` for existing projects"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 4.0.541 published 2026-11-05T08:00:25.694Z, licence LicenseRef-Remotion, latest then 4.0.547",
-          "repo record: current reviewed release for new setups; tagged licence compared with 4.0.540 on 2026-11-05 and identical (registry/skills/remotion-production/references/runtime.md)"
+          "repo record: tagged licence compared with 4.0.540 on 2026-11-05 and identical (registry/skills/remotion-production/references/runtime.md)",
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2026-12-25",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
-      ]
+      ],
+      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
     },
     {
       "id": "remotion-4-0-540",
@@ -388,10 +492,6 @@
           "match": "'4.0.540'"
         },
         {
-          "path": "registry/skills/remotion-production/assets/license-review.example.json",
-          "match": "\"remotionVersion\": \"4.0.540\""
-        },
-        {
           "path": "registry/skills/remotion-production/references/runtime.md",
           "match": "`4.0.540`"
         },
@@ -401,26 +501,27 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 4.0.540 published 2026-11-02T08:32:34.576Z, licence LicenseRef-Remotion, latest then 4.0.547",
-          "repo record: retained for existing projects with their lockfile; licence compared with 4.0.539 on 2026-11-04 and identical"
+          "repo record: retained for existing projects with their lockfile; licence compared with 4.0.539 on 2026-11-04 and identical",
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2026-12-25",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-541."
+      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
     },
     {
       "id": "remotion-4-0-539",
@@ -450,26 +551,27 @@
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 4.0.539 published 2026-10-26T11:11:59.958Z, licence LicenseRef-Remotion, latest then 4.0.547",
-          "repo record: the original reviewed scaffold; exact availability confirmed on the npm registry (registry/skills/remotion-production/references/preflight.md)"
+          "repo record: the original reviewed scaffold; exact availability confirmed on the npm registry (registry/skills/remotion-production/references/preflight.md)",
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2026-12-25",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-541."
+      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
     },
     {
       "id": "react-19-0-0",
@@ -624,6 +726,10 @@
         {
           "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
           "match": "matter-js 0.20.0"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "matter-js@0.20.0"
         }
       ],
       "checked": {
@@ -659,6 +765,10 @@
         {
           "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
           "match": "roughjs 4.6.6"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "roughjs@4.6.6"
         }
       ],
       "checked": {
@@ -695,6 +805,10 @@
         {
           "path": "registry/skills/external-skill-catalog/references/film-libraries.md",
           "match": "GSAP 3.15.0"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "gsap@3.15.0"
         }
       ],
       "checked": {

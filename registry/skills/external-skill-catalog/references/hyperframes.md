@@ -62,13 +62,9 @@ Look at the `hyperframes snapshot` pictures and contact sheets with the host's o
 
 ## Lessons from a 45-second film (2026-12-17)
 
-A Second Loaf test film (five scenes, captions, people drawn in code, roughjs, matter-js and MorphSVG) was made by the digital-agency Bundle in HyperFrames 0.9.106 on Windows. What it taught:
+A Second Loaf test film (five scenes, captions, people drawn in code, roughjs, matter-js and MorphSVG) was made by the digital-agency Bundle in HyperFrames 0.9.106 on Windows. The lessons for every route (frames from the time alone, joints, crowds, sound) are in the [film lessons](../../motion-design-direction/references/film-lessons.md): read them first. What belongs to HyperFrames:
 
-- **Draw each frame from `t` alone.** A cache of hatching lines made a frame depend on the frame drawn before it. Before the full render, seek a set of frames forward, backward and twice, and compare their hashes.
-- **Canvas you read back:** create its 2D context with `willReadFrequently: true`. `alpha: false` turned the frames black.
-- **A tween or a turn of zero length hung the browser** on one frame. Before the render, seek every frame with a time limit.
 - **A wipe that hides caption text** sets off text-hidden warnings in `check`. Reveal the words with a fade.
-- **People drawn in code:** build one shared body and check its joints in code on every frame: knees and elbows bend toward the way the figure faces, and feet point that way. Backward knees passed three still checks by eye and were caught by the user. A figure that turns through zero width shows as a thin sliver: cut, or turn in three-quarter view.
-- **Crowds:** check the overlap of people and props on their outlines for every frame, not by eye.
+- **A timeline turn of zero length hung the browser** on one frame. Before the render, seek every frame with a time limit.
 - **Time and size:** the 45-second, 1080p, 30 fps film rendered on the processor with one worker in about 3 minutes; the project's packages (HyperFrames and the three libraries) took about 120 MB.
-- **Sound comes from the Bundle's sound designer.** The lead asks it for music and effects; it makes them in code with its own Skills, or with the code-music Skills of option C when the user allows the download. `check` warns `film_silent` when there is no audio, and captions keep the film readable without it. Say who listened to the mix; when nobody in the team could, ask the user.
+- **Sound:** `check` warns `film_silent` when there is no audio.

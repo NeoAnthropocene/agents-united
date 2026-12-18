@@ -21,10 +21,10 @@ describe('the shared tested pins', () => {
     expect(validateList(list(), { root: ROOT })).toEqual([]);
   });
 
-  it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp and hyperframes-npm (ADR 0090, ADR 0099)', () => {
+  it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp, hyperframes-npm and the newest Remotion (ADRs 0090, 0099, 0101)', () => {
     const packages = list().entries.filter(entry => ['npm', 'pypi'].includes(entry.kind));
-    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id).sort()).toEqual(['comfy-mcp', 'hyperframes-npm']);
-    for (const entry of packages.filter(entry => !['comfy-mcp', 'hyperframes-npm'].includes(entry.id))) {
+    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id).sort()).toEqual(['comfy-mcp', 'hyperframes-npm', 'remotion-4-0-550']);
+    for (const entry of packages.filter(entry => !['comfy-mcp', 'hyperframes-npm', 'remotion-4-0-550'].includes(entry.id))) {
       expect(entry.policy.minAgeDays, entry.id).toBeGreaterThanOrEqual(14);
     }
   });
@@ -76,7 +76,8 @@ describe('the shared tested pins', () => {
   it.each([
     ['react-19-0-0', 'references/runtime.md', '| `react`, `react-dom` | `19.0.0` each |'],
     ['react-19-0-0', 'scripts/project.mjs', "react: '19.0.0', 'react-dom': '19.0.0'"],
-    ['remotion-4-0-541', 'references/preflight.md', '`4.0.541` for new setups'],
+    ['remotion-4-0-550', 'references/preflight.md', '`4.0.550` for new setups'],
+    ['remotion-4-0-541', 'references/preflight.md', '`4.0.541` for existing projects'],
     ['remotion-4-0-540', 'references/runtime.md', '`4.0.540`'],
     ['remotion-4-0-540', 'references/preflight.md', '`4.0.540`'],
     ['remotion-4-0-539', 'references/runtime.md', 'Existing `4.0.539`'],

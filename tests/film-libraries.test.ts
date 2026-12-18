@@ -223,7 +223,10 @@ describe('film-libraries pin rows (tier 3: pins match the page)', () => {
       expect(row!.checked.by).toBe('Team FRAMES (Claude Opus 5.5)');
       expect(row!.checked.method).toBe('upstream-evidence');
       expect(row!.checked.evidence.length).toBeGreaterThan(0);
-      expect(row!.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/references/film-libraries.md', match: want.match }]);
+      expect(row!.usedBy).toEqual([
+        { path: 'registry/skills/external-skill-catalog/references/film-libraries.md', match: want.match },
+        { path: 'registry/skills/remotion-production/references/shots.md', match: `${want.name}@${want.version}` },
+      ]);
       expect(read(PAGE)).toContain(want.match);
       expect(row!.checked.evidence.join('\n')).toContain('equal pixels in 24 frames, forward against shuffled order');
     });

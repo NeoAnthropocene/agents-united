@@ -6,7 +6,7 @@ Use this when authoring or debugging HTML, SVG or canvas. The scene chooses its 
 
 Choose an applicable technique from the shared [technique library](../../motion-design-direction/references/technique-library.md). Use its Native mapping as a prompt overlay, then implement every pose through `window.motion.seek`. Technique selection preserves approved copy, the canonical timeline and all reference/craft/proof gates; it supplies no reference images or playback approval.
 
-For things that fall or collide, a hand-drawn look, or one shape into another, read [film libraries](../../external-skill-catalog/references/film-libraries.md) first.
+For things that fall or collide, a hand-drawn look, or one shape into another, read [film libraries](../../external-skill-catalog/references/film-libraries.md) first. Read the [film lessons](../../motion-design-direction/references/film-lessons.md) before any scene with people, crowds or captions.
 
 The canonical `media/timeline.json` supplies schemaVersion, revision, integer fps, totalFrames, even width/height, contiguous scene intervals and aligned cues. Its fingerprint includes timing and speech text. Do not add a `loop` field to that strict schema.
 
