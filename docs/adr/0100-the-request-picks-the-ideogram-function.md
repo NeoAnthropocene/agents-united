@@ -31,4 +31,19 @@ Some settings also work against each other without any message:
 - The lead line and the designer line are in the Claude host files. Other hosts get the page and the script, but their lead does not pass the line yet.
 - The settings were tried on one 16 GB NVIDIA card with one or two seeds each. They show what works there, not how often it fails.
 
-PROOF
+### Checked live (2026-12-18)
+
+Four ordinary requests went to the lead of the Claude agency (Sonnet, medium effort, nobody to ask), once with the Bundle of `dev` and once with this one. No request named Ideogram, a function or a LoRA. All ran on one 16 GB NVIDIA card with ComfyUI 0.49.0.
+
+| Request | `dev` | This Bundle |
+| --- | --- | --- |
+| "Put our new jar in the hand" | own graph and masks, 8:39 | `replace`, 2:05 |
+| "The portrait looks like plastic" | own graph and a grain script, 2:56, still painted | `skin` with the skin LoRA, 1:35 |
+| "Rough variations: three jackets" | own graph, 2:48, every pixel of the photo redrawn | `outfit` as two-step drafts, 2:55, about 75 percent of the pixels exactly the source |
+| "The small line must now say ..." | own graph and cut-in letters, 5:13 | `words`, 1:43 |
+
+The lead passed the line word for word in every run with this Bundle, the creative opened the playbook in every run, and no run built its own graph. With `dev` all four built their own.
+
+**The pictures were not better in every case.** One AI judge, blind to the source, saw six pairs from the first round: three for each side. The portrait and one coat were clearly better with this Bundle. The jar was clearly worse, and the new poster line ran to the edge in all three tries. We found both causes and changed the playbook: do not describe a product that has a photo, compare three seeds, and name what a longer line must end under. The times above are those of the second round for the jar and the poster. A fresh blind judge of the same model then saw those two jobs and took this Bundle both times: the jar clearly, the poster by a small margin.
+
+Not checked: a real photograph of a person, other cards, the other agent programs, and more than one full run per request and Bundle.

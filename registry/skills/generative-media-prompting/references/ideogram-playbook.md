@@ -21,7 +21,7 @@ Do not take it for these:
 
 | The user says something like | Function | Prompt | Steps and LoRA | Snapback | Look for |
 |---|---|---|---|---|---|
-| "put our new jar in the hand", "swap the dress in the window" | `replace` | Plain words. With a photo of the new product, give it as `--ref` and call it image 2 | 12, none | on | Shape, label and colour against the product photo; reflections and shadows of the old object; anything that lay over it |
+| "put our new jar in the hand", "swap the dress in the window" | `replace` | Plain words. With a photo of the new product: give it as `--ref`, call it image 2, and do not describe it. Run three seeds and choose | 12, none | on | Shape, label and colour against the product photo; every letter of a small label, enlarged; reflections and shadows of the old object; anything that lay over it |
 | "try some outfits", "a few quick variations" | `outfit` | One outfit per run, garment by garment | `--draft`: 2, speed LoRA. Final: 12, none | on | Face, hands, buttons, the edge between clothes and background |
 | "change the date", "make the ground wine red" | `words` | The old line and the new line in double quotes; a longer line needs the sentence below. Colours as `#RRGGBB` | 12, none | on | Every letter; the same margins and weight as the old line; the colour with a picker: it comes near, not exact |
 | "she looks plastic", "too smooth" | `skin` | Ask for pores, fine lines and a soft matte finish. Never write smooth, flawless or softbox | 12, skin LoRA if it is there | **off** | Same face at 100 percent: eyes, nose, mouth; grain that looks crunchy |
@@ -35,7 +35,9 @@ Do not take it for these:
 
 Four parts, in this order: **the target**, named so that only one thing fits it; **the change**, as "replace X with Y" and what Y looks like; **what stays**, as a list ("Keep the hand, the fingers, the bowl and the counter exactly the same"); **"image 1"** for the picture you change and "image 2" for the next. One change per run; feed the result into the next run. Do not describe the rest of the picture.
 
-> Replace the amber glass bottle in the hand in image 1 with the sea-green jar with the copper lid from image 2. Keep the hand, the lemons, the bowl, the counter and the light of image 1 exactly the same.
+> Replace the amber glass bottle in the hand in image 1 with the jar from image 2. The jar has exactly the shape, the colours and the label of image 2. Keep the hand, the fingers, the window, the lemons, the bowl, the counter and the light of image 1 exactly the same.
+
+Your own words for a product pull it away from its photo: "wide, low, frosted sea-green" gave a cyan jar, and a correction of the colour gave a grey one. The sentence above gave the right jar in six of six runs; the letters of its tiny label were wrong in most of them.
 
 A new line that is **longer** than the old one keeps the old letter size and runs to the edge of the picture. "Slightly smaller" and "wide margins" did not help in three tries. Name the weight and the two things it must end under:
 
@@ -67,7 +69,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/run-ideogram.mjs list
 
 Codes: 0 made; 1 made, but a check says look again; 2 refused, nothing ran; 3 ComfyUI failed or is not running (the user starts it); 4 ComfyUI is busy, so come back later. Without this script (no shell): the pinned edit template by hand, with the table's values.
 
-**Check, every time.** Open the new picture and the source with `Read`, and answer the row's last column. Say what share came back unchanged (`unchangedPercent`) and what a small copy cannot show. At most two more tries per picture, each with one change: another seed, or one sentence. Then give the best one and name what is wrong with it.
+**Check, every time.** Open the new picture and the source with `Read`, and answer the row's last column. Say what share came back unchanged (`unchangedPercent`) and what a small copy cannot show. At most two more tries per picture, each with one change: another seed, or one sentence. Keep every try until the end, and compare them side by side: a correction is often worse than what it corrects. Give the best one and name what is wrong with it. Small letters that came out wrong are laid over with code, from the product's own artwork.
 
 ## What we know, and what went wrong
 
