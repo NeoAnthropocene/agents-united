@@ -1,4 +1,4 @@
-// The workflow index of the ComfyUI lane (ADR 0101): every official template has a job, ours come first, the page is made
+// The workflow index of the ComfyUI lane (ADR 0103): every official template has a job, ours come first, the page is made
 // from the data, and a template file becomes a job for ComfyUI's server without a change that nobody asked for. No network.
 import fs from 'node:fs';
 import http from 'node:http';

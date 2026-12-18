@@ -1,4 +1,4 @@
-# ADR 0101: The workflow index starts from the job, and a script runs what it names
+# ADR 0103: The workflow index starts from the job, and a script runs what it names
 
 - **Status**: Accepted, 2026-12-18.
 - **Written by**: an AI session (Team RETOUCH, for Plan 053).
