@@ -1,6 +1,6 @@
 # Film lessons for every route
 
-Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from two 45-second test films of the same story (five scenes, captions, people drawn in code): HyperFrames on 2026-12-17 and Remotion on 2026-12-18. The user found the faults in the first film, the team lead those in the second.
+Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from two 45-second test films of the same story (five scenes, captions, people drawn in code): HyperFrames on 2026-12-17 and Remotion on 2026-12-18. The user judged both: the HyperFrames film is far better, and the people and the bird of the Remotion film are not believable. Its joint, frame and pixel checks had all passed.
 
 ## Each frame stands alone
 
@@ -17,10 +17,16 @@ Read this before you write scene code in Native, HyperFrames or Remotion. The le
 - **Keep the thing that the camera follows inside the picture on every frame**, and check its box in code. In the second film the hero flew above the top edge for about one second, just when it changed shape.
 - **Keep one size for the hero**, or show the reason for a change. A loaf as big as the baker's body on the peel and as small as his hand on the shelf reads as two loaves.
 - **For each person, write from where they come and to where they go.** "From several streets" became four people in one row from the left.
+- **Compare each finished scene with its approved drawing**, side by side. A lively map was approved, and the film still showed a plain grid.
 - **Start with something to see, and end with the name large enough for a phone.**
 
 ## People and crowds
 
+- **Walking people and animals are the weak point of a film drawn in code.** If the story needs them, tell the lead before timing. A story of objects, maps, words and simple shapes is safer.
+- **Put each person beside a door in the same scene.** A person is lower than the door. In the second film some people were as large as the houses.
+- **A figure faces the way it moves.** Check the sign of its speed against the side it looks to, on every frame. A bird flew backwards.
+- **Draw one shadow for each figure**, from the one light of the scene. A fixed dark spot under the feet beside a cast shadow looks wrong. When the thing leaves, its shadow leaves too.
+- **A run has frames with both feet off the ground.** Count them before you call it a run.
 - **Build one shared body and check its joints in code on every frame.** Knees and elbows bend toward the way the figure faces, and feet point that way. Backward knees passed three checks of stills by eye. The user saw them at once.
 - **A figure that turns** through zero width shows as a thin sliver. Cut, or turn in three-quarter view.
 - **Crowds:** check the overlap of people and props on their outlines, in code and on every frame.
@@ -29,6 +35,7 @@ Read this before you write scene code in Native, HyperFrames or Remotion. The le
 ## Words and scenes
 
 - **Keep wipes off the captions.** A wipe over a caption hides words that the viewer still reads. Bring the words in with a fade.
+- **Technical checks do not say that a film is good.** Report them apart from how it looks, and let the user judge the look.
 - **Look at the film as a viewer does**, at full speed and from start to end, not only at stills. Ask somebody who did not draw it.
 
 ## Sound
