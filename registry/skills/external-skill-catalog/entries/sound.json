@@ -9,11 +9,11 @@
       "visible": true,
       "option": "C",
       "useWhen": "Composing original instrumental music locally with no generation model: editable notes, sampled instruments, stems, MIDI and game loops. Option C beside local generation.",
-      "notFor": "Singing, lyrics or speech; final mastering (audio-post-production owns the finished mix and mastering, so hand over stems).",
+      "notFor": "Singing, lyrics or speech; final mastering (audio-post-production owns the finished mix and mastering, so hand over stems). Plugins that run code (plugin enable --code), VST3 plugins and studio.py install: only on the user's yes to that one item.",
       "licence": "MIT AND GPL-3.0-or-later AND Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "file-level-copyleft",
-      "licenceNote": "MIT for the Skill except scripts/surge_host.py and scripts/surgefx_host.py, which are GPL-3.0-or-later (full text in LICENSES/GPL-3.0-or-later.txt) and run as separate processes for the optional Surge XT parts. GPL-3.0-or-later is strong copyleft; the catalog asks its yes/no question for it as file-level-copyleft because the GPL code is confined to those two separate programs. assets/sadie2-d1/ is Apache-2.0 (a modified part of the SADIE II Database, University of York); keep its LICENSE.txt and NOTICE.txt with the files. Third-party notices, including the one references/drum-statistics.json asks copies to keep, sit in THIRD_PARTY.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-02) and moves fast (v0.7 to v0.10 in 13 days, per the research); this pin is the v0.11.0 release of 2026-11-29.",
+      "licenceNote": "MIT for the Skill except scripts/surge_host.py, scripts/surgefx_host.py and scripts/vst3_host.py, which are GPL-3.0-or-later (full text in LICENSES/GPL-3.0-or-later.txt) and run as separate processes for the optional Surge XT and VST3 parts. GPL-3.0-or-later is strong copyleft; the catalog asks its yes/no question for it as file-level-copyleft because the GPL code is confined to those three separate programs. assets/sadie2-d1/ is Apache-2.0 (a modified part of the SADIE II Database, University of York); keep its LICENSE.txt and NOTICE.txt with the files. Third-party notices, including the one references/drum-statistics.json asks copies to keep, sit in THIRD_PARTY.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is young (first commit 2026-11-02) and moves fast (v0.11.0 to v0.16.1 in 17 days); this pin is the v0.16.1 release of 2026-12-16.",
       "bundles": [
         "digital-agency"
       ],
@@ -32,7 +32,7 @@
       "needs": [
         "python 3.10+ through uv with NumPy (hash-pinned requirements.txt)",
         "FluidSynth 2.x and FFmpeg 6+ (system packages on Linux and macOS: a machine-wide install that needs the user's agreement; pinned portable builds on Windows)",
-        "sound banks (about 1 GB, about 12 GB with every bank, installed by group with fetch_soundbanks.py --only only after the user agrees)"
+        "sound banks (all 31: about 3.6 GB to download and 8.2 GB installed, or 1.6 GB and 1.0 GB with --tier lite; pick by name or group with fetch_soundbanks.py --only, only after the user agrees)"
       ],
       "scripts": {
         "readBeforeRun": [
@@ -45,8 +45,12 @@
           "scripts/studio.py",
           "scripts/surge_host.py",
           "scripts/surgefx_host.py",
+          "scripts/vst3_host.py",
+          "scripts/musiclib/coderun.py",
+          "scripts/musiclib/pluginstall.py",
           "scripts/musiclib/surge.py",
-          "scripts/musiclib/surgefx.py"
+          "scripts/musiclib/surgefx.py",
+          "scripts/musiclib/trusted.py"
         ]
       },
       "neighbours": [
@@ -65,7 +69,10 @@
       "option": "C",
       "useWhen": "Game and app sound effects as editable layers, variants, loops, an audition page and engine exports, CPU only. Option C beside local generation.",
       "notFor": "Speech or music (use owoevan/music-production), a runtime audio engine, or the final mix (audio-post-production).",
-      "licenceNote": "MIT. Keep LICENSES/music-production-MIT.txt with the files. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is days old (first commit 2026-11-22) and moves fast; this pin (v0.3.0, 2026-11-29) is taken when the repository was 7 days old, younger than the month of repository age the research asked for before pinning.",
+      "licence": "MIT AND Unicode-3.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "licenceNote": "MIT, except the Unicode character data inside scripts/sfxlib/babble.py (Unicode-3.0, permissive). Keep LICENSES/music-production-MIT.txt and LICENSES/Unicode-3.0.txt with the files. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; fetch it at the same pin and keep it with the files. Caution: the repository is young (first commit 2026-11-22) and moves fast; this pin is the v0.5.1 release of 2026-12-18, taken when the repository was 26 days old, younger than the month of repository age the research asked for before pinning.",
       "bundles": [
         "digital-agency"
       ],
@@ -92,7 +99,9 @@
           "scripts/sfx.py",
           "scripts/sfxkit.py",
           "scripts/sfxlib/fsd50k.py",
-          "scripts/sfxlib/mpbridge.py"
+          "scripts/sfxlib/mpbridge.py",
+          "scripts/sfxlib/surge.py",
+          "scripts/sfxlib/surgefx.py"
         ]
       },
       "neighbours": [

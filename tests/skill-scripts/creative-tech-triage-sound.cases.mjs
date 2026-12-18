@@ -414,7 +414,7 @@ test('shipped sound stack: option C carries the licence line and the caution of 
   }
   assert.match(c.description, /MIT AND GPL-3\.0-or-later AND Apache-2\.0/);
   assert.match(c.description, /a separate yes or no is asked for its copyleft files before anything is fetched/);
-  assert.match(c.description, /days old/);
+  assert.match(c.description, /the repository is young \(first commit 2026-11-02\) and moves fast/);
   const ask = result.askUser.options.map(o => o.label);
   assert.deepEqual(ask.map(l => l[0]), ['A', 'B', 'C', 'D']);
 });
