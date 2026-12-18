@@ -192,12 +192,23 @@ describe('one page of film lessons for every route', () => {
     }
   });
 
+  it('names the faults that clean technical checks let through', () => {
+    const text = read(LESSONS);
+    for (const part of [/beside a door/i, /faces the way it moves/i, /one shadow/i, /both feet off the ground/i, /approved drawing/i, /do not say that a film is good/i]) {
+      expect(text).toMatch(part);
+    }
+  });
+
+  it('warns that walking figures drawn in code are the weak point', () => {
+    expect(read(LESSONS)).toMatch(/tell the lead before timing/i);
+  });
+
   it('holds the general lessons', () => {
     const text = read(LESSONS);
     for (const part of [/from the time alone/i, /forward, backward and twice/i, /knees and elbows/i, /on every frame/i, /crowds/i, /zero length/i, /sound designer/i, /willReadFrequently/]) {
       expect(text).toMatch(part);
     }
-    expect(text.trimEnd().split('\n').length).toBeLessThanOrEqual(40);
+    expect(text.trimEnd().split('\n').length).toBeLessThanOrEqual(50);
   });
 
   it('leaves only the HyperFrames facts in the HyperFrames card', () => {

@@ -24,6 +24,14 @@ For a longer film, several scenes or cuts, synced captions or voice, many moving
 
 Motion flags a long or complex Native or undecided brief to the lead once and waits. The lead honours an explicit choice without asking again. HyperFrames goes through the Media Request and option C of `creative-tech-triage`. Install nothing before the user's yes.
 
+### Amendment, 2026-12-19: HyperFrames first
+
+The maintainer watched the same 45-second story in both renderers and said on 2026-12-18 that the HyperFrames animation is far better. Work on the Remotion film stopped. So the lead now recommends HyperFrames, and Remotion only when the project already uses it or the user asks for it. This replaces the second point above. Remotion stays in the question, with its licence terms.
+
+This is one film in each renderer: six versions in HyperFrames and two in Remotion. Both draw their people with our own code, so the result does not prove that Remotion cannot do it.
+
+Faulty figures were the main complaint. The lead therefore says before the timing that walking people and animals drawn in code often look stiff, and offers a story without them, or footage.
+
 ## Consequences
 
 Both records now accept `hyperframes`. Timing, proof, audio and final export checks still apply. The Native and Remotion helpers cannot verify HyperFrames. They report “not checked”, as does the technique library for its missing mapping.

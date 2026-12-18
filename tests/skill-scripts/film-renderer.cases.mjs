@@ -25,8 +25,9 @@ test('both leads give the same job and licence guidance before timing', () => {
   assert.match(rule, /Remotion.*React.*free for individuals, non-profits and companies with up to three employees.*paid licence/is);
   assert.match(rule, /keep.*user already chose/i);
   assert.match(rule, /install nothing before.*yes/i);
-  assert.match(rule, /recommend HyperFrames when nothing is known/i);
-  assert.match(rule, /recommend Remotion.*project.*licence.*eligible.*prefers React/i);
+  assert.match(rule, /Recommend HyperFrames\. Recommend Remotion only when the project already uses it or the user asks for it/);
+  assert.doesNotMatch(rule, /clearly eligible/i);
+  assert.match(rule, /people or animals.*walk.*before.*timing.*stiff.*without walking figures.*footage/is);
   assert.match(rule, /nobody can be asked.*Native.*report/i);
 });
 
