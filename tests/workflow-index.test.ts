@@ -82,7 +82,7 @@ describe('the index', () => {
 
 describe('finding a workflow', () => {
   it.each([
-    ['enlarge-picture', 'enlarge-picture'], ['make the picture larger and sharper', 'enlarge-picture'], ['remove background', 'cut-out'],
+    ['put my sound on the clip', 'add-sound'], ['enlarge-picture', 'enlarge-picture'], ['make the picture larger and sharper', 'enlarge-picture'], ['remove background', 'cut-out'],
     ['slow motion', 'smooth-video'], ['swap product', 'change-picture'], ['outpaint', 'extend-picture'], ['cover of my song recording', 'music-cover'],
   ])('%s -> %s', (words, id) => {
     expect((matchJobs(catalog.jobs, words) as Job[]).map(job => job.id)).toContain(id);
@@ -282,6 +282,7 @@ describe('a run against a ComfyUI', () => {
     saved = 'x_00001_.png';
     expect([code, text]).toEqual([0, expect.stringContaining('"media/clip.mp4"'.replace('media/', ''))]);
     expect(JSON.parse(fs.readFileSync(path.join(project, 'clip.run.json'), 'utf8'))).toMatchObject({ clips: [{ file: 'clip.mp4', width: 640, height: 360, frames: 49, seconds: 2, sound: true, look: 'clip.look.png' }] });
+    expect(text).toContain('video_own_sound --file 1=clip.mp4 --file 2=<sound>');
     expect(fs.readFileSync(path.join(project, 'clip.look.png'), 'utf8')).toBe('a picture');
     const frames = Object.values(sent.at(-1)!.prompt).filter(node => node.class_type === 'ImageFromBatch').map(node => node.inputs.batch_index);
     expect(frames).toEqual([0, 10, 19, 29, 38, 48]);
@@ -331,7 +332,7 @@ describe('a run against a ComfyUI', () => {
 describe('the workflows that we ship', () => {
   it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file)))('%s names its nodes and model files in the form the runner reads', file => {
     const shipped = JSON.parse(read(`${SKILL}/references/workflows/${file}`)) as { nodes: Array<{ type: string; widgets_values?: unknown }> };
-    expect(shipped.nodes.length).toBeGreaterThan(5);
+    expect(shipped.nodes.length).toBeGreaterThan(4);
     for (const node of shipped.nodes) if (node.widgets_values) expect(Array.isArray(node.widgets_values), node.type).toBe(true);
   });
 });

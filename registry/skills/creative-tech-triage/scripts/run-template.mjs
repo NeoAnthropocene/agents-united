@@ -244,7 +244,11 @@ async function act(argv, print) {
   const version = (await callJson(server, '/system_stats')).system?.comfyui_version ?? 'unknown';
   fs.writeFileSync(record, `${JSON.stringify({ ...summary, files: written, ...(clips.length ? { clips } : {}), seconds, comfyui: version, job: job.graph }, null, 2)}\n`, { flag: 'wx' });
   print(JSON.stringify({ ...summary, files: written, ...(clips.length ? { clips } : {}), seconds, comfyui: version }, null, 2));
-  if (clips.some(clip => clip.look)) print('The .look.png shows six frames of the clip, first to last: open it. A blurred or broken frame, often the last, means another seed.');
+  if (clips.some(clip => clip.look)) print('The .look.png shows six frames of the clip, first to last: open it. A blurred or broken frame, often the last, means another seed. "sound": true says only that there is a track: it can be almost silent.');
+  if (clips.length && source.name !== 'video_own_sound') {
+    print('The movement is too small or runs past its place? Say how far it goes and where it ends, and compare three seeds. For an exact end take clip-to-a-place: it gets the last picture too.');
+    print(`Your own sound on it, with no ffmpeg: run-template.mjs run video_own_sound --file 1=${clips[0].file} --file 2=<sound> --out <file without ending>`);
+  }
   print('Now open the result and compare it with what was asked. Put the workflow name, the files and the licence in the provenance record.');
   return 0;
 }

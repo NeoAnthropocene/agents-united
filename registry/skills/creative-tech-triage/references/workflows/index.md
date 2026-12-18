@@ -55,9 +55,9 @@ node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove
 
 | The user says something like | Job | Ours | Pinned | Standard, most used first |
 |---|---|---|---|---|
-| "bring this picture to life" | **image-to-video**<br>triage: image-to-video | **clip-first-look**: two small seconds from a still, to judge the movement before the full clip | video_minimax_h3_i2v<br>video_ltx2_5_i2v<br>video_wan2_2_5B_ti2v | video_ltx2_3_i2v<br>video_wan2_2_14B_i2v<br>video_fastvideo_fasth3_i2v<br>(11 more, 48 paid) |
+| "bring this picture to life" | **image-to-video**<br>triage: image-to-video | **clip-first-look**: two small seconds from a still, to judge the movement before the full clip. Say how far the movement goes and where it ends, and compare three seeds: 'slowly lifts' alone hardly moved. For an exact end use clip-to-a-place. Its own sound track can be almost silent | video_minimax_h3_i2v<br>video_ltx2_5_i2v<br>video_wan2_2_5B_ti2v | video_ltx2_3_i2v<br>video_wan2_2_14B_i2v<br>video_fastvideo_fasth3_i2v<br>(11 more, 48 paid) |
 | "a short film of ..." | **text-to-video**<br>triage: text-to-video | - | video_minimax_h3_t2v<br>video_ltx2_5_t2v | video_pika_h3_flex_t2v<br>video_wan2_2_14B_t2v<br>video_fastvideo_fasth3_t2v<br>(11 more, 55 paid) |
-| "from this picture to that one" | **first-last-frame** | - | - | video_pika_h3_flex_fl2va<br>video_ltx2_5_flf2v<br>video_wan2_2_14B_flf2v<br>(5 more, 18 paid) |
+| "from this picture to that one" | **first-last-frame** | **clip-to-a-place**: two small seconds that start at the first picture and stop at the last one, when the movement must end at an exact place. Give width and height in the shape of your pictures | - | video_pika_h3_flex_fl2va<br>video_ltx2_5_flf2v<br>video_wan2_2_14B_flf2v<br>(5 more, 18 paid) |
 | "a film with this product and this person" | **references-to-video** | - | - | video_minimax_h3_r2v<br>video_pika_h3_flex_ref2va<br>video_fasth3_ominiref_r2v<br>(3 more, 32 paid) |
 | "follow this movement or this camera path" | **steer-video** | - | - | video_wan_vace_14B_v2v<br>video_ltx2_3_ic_lora<br>video_minimax_h3_fun_controlnet_union<br>(8 more, 1 paid) |
 | "let the character move as in this clip" | **move-like-this-video** | - | - | video_wan_animate2<br>video_wan_animate2_distilled<br>video_wan_ati<br>(1 more, 2 paid) |
@@ -65,6 +65,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove
 | "let her say this line" (a real person only with consent) | **lip-sync** | - | - | video_ltx2_3_ia2v<br>video_wan2_2_14B_s2v<br>video_ltx2_3_id_lora<br>(2 more, 16 paid) |
 | "remove the sign from the clip", "make it look like clay" | **change-video** | - | - | video_bernini_r_video_editing<br>video_wan_vace_inpainting<br>utility_void_video_inpainting<br>(4 more, 23 paid) |
 | "make the shot longer", "make it wider" | **extend-video** | - | - | video_minimax_h3_i2v_continuation<br>video_wan_vace_outpainting<br>(4 paid) |
+| "put this sound on the clip", "use our own music for the film" | **add-sound** | [video_own_sound.json](video_own_sound.json): your own sound on a clip in place of its track, without ffmpeg or a model. A longer sound is cut at the end of the clip, a shorter one ends in silence | - | - |
 | "the clip in 4K" | **enlarge-video** | - | - | utility_relayvsr_video_x4_upscale<br>utility_seedvr2_3b_int8_upscale_video<br>utility_relayvsr_video_x2_upscale<br>(1 more, 9 paid) |
 | "smoother", "slow motion" | **smooth-video** | - | - | utility_video_frame_interpolation |
 | "the person without the background" | **cut-out-video** | - | - | -<br>(6 paid) |
