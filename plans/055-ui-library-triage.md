@@ -82,12 +82,14 @@ Record: the choice goes into the project's instructions file after the user's ye
 | Network call, remote script, eval or tracking in copied code | Not offered, unless it is the item's plain purpose and the card says so |
 | No provenance, version 0.x, one maintainer, no release for a year | Offered, and the record says so |
 
+Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisories each project publishes on GitHub. The first two are not enough alone: on 2026-12-18 neither knew the Next.js advisories of 2026-12-15 or the Conform advisories of 2026-12-14.
+
 ## Steps
 
 | Step | What | Accepted when | State |
 | --- | --- | --- | --- |
-| UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | Not started |
-| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 12 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Not started |
+| UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | In progress since 2026-12-18. Dependency trees read for 33 sets, see "Security results so far"; the copied items are being read |
+| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 12 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | In progress since 2026-12-18 |
 | UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Needs free disk space |
 | UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Not started |
 | UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Not started |
@@ -108,6 +110,15 @@ Order: UI-A and UI-B at the same time, then UI-C, UI-D, UI-E, then UI-F and UI-G
 | Engineering, design and digital agency leads | One sentence in the delegation text: a brief that may need an outside UI library tells the specialist to load `ui-library-triage` |
 | Bundles | `software-engineering` (inherited by `frontend-engineering`), `product-design` (inherited by `design-systems-ops`), `digital-agency`, `full`. Add it to a child Bundle too where a test needs it |
 | Also | The audit row for `digital-agency`, the Skill counts, the link from `external-skill-catalog` |
+
+## Security results so far
+
+Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 days old (nothing was installed):
+
+- No install script, deprecated package or source outside the npm registry in any of the 33 library trees.
+- **Conform 1.21.3 is held.** Three high advisories (server CPU and memory exhaustion from crafted forms) are fixed only in 1.21.5, released 2026-12-14. It can be offered from 2026-12-28. Until then TanStack Form is the only alternative for forms.
+- The shadcn CLI (`undici`, `minimatch`, `systeminformation`) and the `boardui` package (`hono`, `@hono/node-server`) resolve to helper packages with newer fixes. Whether the affected code is reached is still to be read.
+- No open advisory for the other sets at the chosen versions. This covers published advisories only.
 
 ## Who does what
 
