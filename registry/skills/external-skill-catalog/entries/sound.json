@@ -85,7 +85,7 @@
       "needs": [
         "python 3.10+ through uv with NumPy",
         "FFmpeg (optional)",
-        "FSD50K CC0 sample selection (optional: 2.9 GB download, about 7.2 GB on disk, only after the user agrees)"
+        "FSD50K CC0 sample selection (optional: 2.9 GB download, about 7.2 GB on disk, only after the user agrees); for a few everyday sounds fetch single recordings first (audio-generation, references/recorded-effects.md)"
       ],
       "scripts": {
         "readBeforeRun": [
