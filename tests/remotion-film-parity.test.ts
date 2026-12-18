@@ -177,6 +177,21 @@ describe('one page of film lessons for every route', () => {
     ]) expectLink(file, LESSONS);
   });
 
+  it('asks for a fresh process, because one process hides a cache filled by the first frame', () => {
+    const text = read(LESSONS);
+    expect(text).toMatch(/new process/i);
+    expect(text).toMatch(/rounded/i);
+    expect(text).toMatch(/1 and with 4 browser tabs/i);
+  });
+
+  it('asks for a check that the story is in the picture', () => {
+    const text = read(LESSONS);
+    expect(text).toMatch(/## The story in the picture/);
+    for (const part of [/inside the picture on every frame/i, /one size/i, /from where/i]) {
+      expect(text).toMatch(part);
+    }
+  });
+
   it('holds the general lessons', () => {
     const text = read(LESSONS);
     for (const part of [/from the time alone/i, /forward, backward and twice/i, /knees and elbows/i, /on every frame/i, /crowds/i, /zero length/i, /sound designer/i, /willReadFrequently/]) {

@@ -3,7 +3,7 @@ name: motion-design-direction
 description: "Use when shaping an approved motion brief, storyboard or animation treatment; trigger phrases: motion direction, UI morph loop, product launch film, narrated explainer, kinetic type, logo sting. Skip static-only work, automatic media generation and claims that a recipe is an exported video."
 metadata:
   author: agents-united
-  version: "1.2.0"
+  version: "1.3.0"
   license: MIT
 ---
 
