@@ -3,7 +3,7 @@ name: motion-design-direction
 description: "Use when shaping an approved motion brief, storyboard or animation treatment; trigger phrases: motion direction, UI morph loop, product launch film, narrated explainer, kinetic type, logo sting. Skip static-only work, automatic media generation and claims that a recipe is an exported video."
 metadata:
   author: agents-united
-  version: "1.1.0"
+  version: "1.2.0"
   license: MIT
 ---
 
@@ -25,7 +25,7 @@ Return the selected treatment, filled parameters, storyboard/frame and cue table
 3. Choose one recipe group: [1-3 UI/launch](references/blueprints-01-03.md), [4-6 conversation/SaaS/mascot](references/blueprints-04-06.md), [7-8 campaign/showreel](references/blueprints-07-08.md), or [9-10 type/sting](references/blueprints-09-10.md). Read [quick facts](references/quick-facts.md), select one original [technique/prompt card](references/technique-library.md) for the approved renderer, then apply the mandatory [signature-shot blueprint](references/prompt-blueprint.md). Cards are inspiration, not viewed-reference evidence.
 4. Fill [the worked spec](assets/motion-prompt.example.json) as `media/specs/motion-prompt.json`. Run `node ${CLAUDE_SKILL_DIR}/scripts/check-prompt-spec.mjs --spec media/specs/motion-prompt.json --require-craft-gate --timeline media/timeline.json`; **no storyboard or animation code until exit 0**. The spec needs a signature shot, contiguous causal shots, one named camera move per shot, 3+ depth layers, `referenceFrames`, four `materialPasses` (`grain`, `gradientMesh`, `depthBlur`, `lightWrap`), negative space, beat grid aligned with timeline cues, and proof plan.
 5. Present the storyboard, sound intention and reading holds through Chris. Freeze one canonical timeline/revision before animation/final sound; timing or speech changes need a new fingerprint and dependent handoffs.
-6. Apply the spec through the chosen [Native](../native-motion-production/SKILL.md) or [Remotion](../remotion-production/SKILL.md) Skill, or HyperFrames through `creative-tech-triage` option C. None authorizes setup, runtime entitlement or paid generation.
+6. Read the [film lessons](references/film-lessons.md) before any scene code, in every route. Apply the spec through the chosen [Native](../native-motion-production/SKILL.md) or [Remotion](../remotion-production/SKILL.md) Skill, or HyperFrames through `creative-tech-triage` option C. None authorizes setup, runtime entitlement or paid generation.
 7. Capture and inspect the proof frames and build `media/specs/proof-comparison.json` (side-by-side reference vs candidate signature board, 5 detail crops, transition motion proofs) **before the full render**; validate with `--proof-comparison media/specs/proof-comparison.json`. Reject flat/default materials, placeholder rectangles, clipping, collisions and illegible type, then revise/reproof within budget. Integrate only Sound's matching measured master/captions and verify final-mux sync (`review.mjs mux-sync`). Keep technical, playback, listening and creative checks separate; say unverified when not performed.
 8. Return editable direction/source, exports when produced, proof images/review, validation output and open items. Installed files alone do not prove invocation or quality.
 

@@ -62,7 +62,7 @@ for a responsive page.
 
 `@remotion/web-renderer` is **not** in the scaffold's pinned dependency set. Adopting it means:
 
-1. Pin it to the same version as the other `@remotion/*` packages (`4.0.539` today). Mixed versions
+1. Pin it to the same version as the other `@remotion/*` packages (`4.0.550` for a new project). Mixed versions
    are unsupported.
 2. Extend `scripts/project.mjs` `DEPENDENCIES` and its installed-metadata check, so a pin drift still
    fails loudly.

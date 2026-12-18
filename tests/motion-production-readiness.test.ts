@@ -19,7 +19,7 @@ describe('motion production readiness policy', () => {
     it(`${file}: carries setup authorization into one owned readiness gate`, () => {
       expect(body).toMatch(/one named setup owner/i);
       expect(body).toMatch(/carry forward[^\n]*setup authorization/i);
-      expect(body).toMatch(/missing project-local runtime[^\n]*official Skills/i);
+      expect(body).toMatch(/missing project-local runtime[^\n]*official Skills as files at the pinned commit/i);
       expect(body).toContain('remotion-production/references/setup-and-elements.md');
       expect(body).toMatch(/research or install[^\n]*renderer switch/i);
     });

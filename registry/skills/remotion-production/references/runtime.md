@@ -21,13 +21,15 @@ Other hosts' execution remains unverified until separately demonstrated.
 
 Scaffold writes a private package in `media/remotion/package.json` using the exact supported
 version in the project's reviewed `media/remotion-license.json`. New projects select the
-current reviewed release `4.0.541` after a fresh registry check. Existing `4.0.539` and
-`4.0.540` projects retain their matching licence record, dependencies and lockfile; all three are supported.
+current reviewed release `4.0.550` after a fresh registry check. Existing `4.0.539`,
+`4.0.540` and `4.0.541` projects retain their matching licence record, dependencies and lockfile; all four are supported.
+The three older ones need `ws` 8.21.0, which has a high-severity advisory (GHSA-37g9-w4hg-h9qr: a hostile server can fill the
+memory). In a render `ws` talks only to the local browser. Tell the user and offer the upgrade; do not make it silently.
 The defaults for a newly reviewed project are:
 
 | Package | Version |
 | --- | --- |
-| `remotion`, `@remotion/bundler`, `@remotion/renderer`, `@remotion/cli` | `4.0.541` each |
+| `remotion`, `@remotion/bundler`, `@remotion/renderer`, `@remotion/cli` | `4.0.550` each |
 | `react`, `react-dom` | `19.0.0` each |
 
 Within the selected Remotion setup scope, install within `media/remotion/` using the chosen
@@ -84,7 +86,9 @@ are listed in [preflight](preflight.md). The tagged `4.0.540`
 [licence](https://github.com/remotion-dev/remotion/blob/v4.0.540/LICENSE.md) was compared
 with `4.0.539` on 2026-11-04 and is identical. The tagged `4.0.541`
 [licence](https://github.com/remotion-dev/remotion/blob/v4.0.541/LICENSE.md) was compared
-with `4.0.540` on 2026-11-05 and is identical. The saved 4.0.541 host record includes
+with `4.0.540` on 2026-11-05 and is identical. The tagged `4.0.550`
+[licence](https://github.com/remotion-dev/remotion/blob/v4.0.550/LICENSE.md) was compared
+with `4.0.541` on 2026-12-18: same terms, only two links moved from remotion.pro to remotion.dev. The saved 4.0.541 host record includes
 successful renders with a project-local helper patch; the current preview and installed
 helper workflow at this version remains unverified in a real render.
 These sources informed the integration; this source MIT
@@ -117,7 +121,7 @@ registry/network lookup failure. This checker only reads public package metadata
 each lookup to 10 seconds and rejects malformed or non-stable versions. A newer unreviewed
 release is a review task; do not silently claim an older release is latest. A version
 change still requires reviewing the matching `LICENSE.md`, release notes, installed browser
-and the official skills snapshot, then updating the pin, licence example, docs and tests in
-one reviewed change. Resolve latest only during selected setup/review, then retain the exact
+and the pinned commit of the official Skills, then updating the pin, licence example, docs and tests in
+one reviewed change. A new release becomes the default once the security check of ADR 0101 passes. Resolve latest only during selected setup/review, then retain the exact
 project version and lockfile. Never update an existing project automatically during scaffold,
 refresh or render. Add only dependencies required by the selected composition or Element.

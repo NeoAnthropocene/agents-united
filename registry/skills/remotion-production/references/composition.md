@@ -3,6 +3,8 @@
 Read this while authoring or replacing the starter. Preserve approved content and the
 canonical timeline; do not alter helper-owned data to make a render pass.
 
+Choose packages by shot from the [shot list](shots.md). Read the [film lessons](../../motion-design-direction/references/film-lessons.md) before the first scene: they hold for every route.
+
 ## Reusable source and props
 
 Choose an applicable technique from the shared [technique library](../../motion-design-direction/references/technique-library.md). Use its Remotion mapping as a prompt overlay and derive each pose from the composition frame. Keep the canonical timeline, approved copy, reference/craft/proof gates and `project.mjs` export authoritative; a card cannot approve a render or replace the optional official skills.

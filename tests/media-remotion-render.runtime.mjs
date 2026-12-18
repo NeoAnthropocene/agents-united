@@ -99,7 +99,7 @@ test('reviewed version or runtime declaration changes during setup reject encodi
     const f = await fixture(false); const fake = fakeRuntime();
     try {
       const loader = async (_directory, version) => {
-        assert.equal(version, '4.0.541');
+        assert.equal(version, '4.0.550');
         if (target === 'license') {
           const record = await read(f.root,'media/remotion-license.json');
           record.remotionVersion = '4.0.539';
@@ -191,15 +191,15 @@ test('runtime loader verifies exact installed versions and direct project locati
   }finally{await f.clean();}
 });
 
-test('legacy 539 and 540 runtimes load only with their matching reviewed project version', async () => {
-  for (const version of ['4.0.539', '4.0.540']) {
+test('older 539, 540 and 541 runtimes load only with their matching reviewed project version', async () => {
+  for (const version of ['4.0.539', '4.0.540', '4.0.541']) {
     const f = await fixture(false); const directory = path.join(f.root,'media/remotion');
     try {
       await put(directory,'package.json',{dependencies:remotion.dependenciesForVersion(version)});
       await fakePackages(directory, version);
       const runtime = await remotion.loadProjectRuntime(directory, version);
       assert.equal(runtime.packages.find(row => row.name === 'remotion').version, version);
-      await assert.rejects(remotion.loadProjectRuntime(directory, '4.0.541'), /pin/i);
+      await assert.rejects(remotion.loadProjectRuntime(directory, '4.0.550'), /pin/i);
     } finally { await f.clean(); }
   }
 });
