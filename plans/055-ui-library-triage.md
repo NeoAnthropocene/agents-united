@@ -77,7 +77,7 @@ Boundaries: hands over to `ui-sdk-on-demand` when the user names UI SDK, or when
 Copied code:
 - Files at a full commit where the source allows it (Magic UI, React Bits). A changed hash means stop.
 - shadcn's own items come through its CLI at the exact pin: first `--dry-run`, then read, then add. Its registry has no versions, so the Skill records a content hash. A changed hash means: show the difference and ask. The CLI's own dependencies are ranges, so its tree can change between runs; the record says so.
-- Packages that a copied item needs are installed first at our exact pin. CLIs run with `DO_NOT_TRACK=1`.
+- After every shadcn `add`, the project's `package.json` is compared with the copy from before, and our exact pins are put back. Installing them first is not enough: the CLI replaced `recharts` 3.11.3 with 3.8.0 and asks for `react-day-picker@latest`. CLIs run with `DO_NOT_TRACK=1`.
 - The licence text is stored beside the copied files.
 
 Record: the choice goes into the project's instructions file after the user's yes. Hashes of copied files go into `.agents-united/ui-libraries/copied.json`; nothing else is stored there.
@@ -101,7 +101,7 @@ Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisorie
 | --- | --- | --- | --- |
 | UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | Done 2026-12-18 for the packages and a sample of the copied items, see "Security results". Publisher and provenance go into each record in UI-E |
 | UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 13 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Open set done 2026-12-18 (`tests/fixtures/ui-library-triage/scenarios-open.json`); the sealed set has its hash there; a second reader agreed with 11 of 12 answers before looking and corrected details in 3 |
-| UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Needs free disk space |
+| UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Done 2026-12-18: 29 package pages and 22 copied parts, see "Build smoke results" |
 | UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Not started |
 | UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Not started |
 | UI-F | Full build test: keyboard, axe, reduced motion, and size added against an empty route, measured one library at a time | A result per library, with what was not tested. The routes and checks are kept under `tests/fixtures/`, outside `npm test` | Not started |
@@ -136,6 +136,19 @@ Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 da
 - **Pinning:** the shadcn CLI fetches Magic UI, React Bits and affectUI from their live sites. The Skill takes the files at the commit instead.
 - Not read: items outside the samples, and the source inside the npm packages.
 - No open advisory for the other sets at the chosen versions. This covers published advisories only.
+
+## Build smoke results
+
+Run on 2026-12-18 with Next.js 16.5.0, React 19.3.1 and Tailwind 4.3.5, on one Windows machine and one Chromium. Antigravity wrote the package pages, the lead wrote the copied-part pages and ran every check.
+
+- All 29 package pages and 22 copied parts type-check, build alone, and open without a console error or an outside request.
+- Size added to an empty page (gzip): from under 10 KB (Sonner, Embla, NumberFlow, Pragmatic, react-dropzone) to 118 KB (Recharts), 125 KB (Tiptap), 173 KB (ECharts), 192 KB (assistant-ui) and 334 KB (AG Grid).
+- Not in the server HTML: charts, the AG Grid table, virtual rows and the Uppy area. They appear after the page loads.
+- Motion that stops under "reduce motion": NumberFlow, Sonner, Recharts, React Bits shiny text, the affectUI samples. Motion that goes on: Embla, Swiper, the shadcn drawer, toast and dialog on Base UI, Magic UI blur fade and border beam. Those need a guard from us.
+- The probe cannot see motion in a canvas or in changing text, so "no motion seen" for particles, typing and counters proves nothing.
+- Usage notes found: the Tiptap label belongs on the editable element, `EditorContent` does not pass it on; a dnd-kit list item should not carry the sortable role itself; ECharts offers no keyboard stop.
+- NumberFlow, Motion and Uppy have type errors inside their packages that show only with `skipLibCheck: false`.
+- Not built: Animate UI's and BoardUI's copied parts, dashboard blocks, Conform (held).
 
 ## Who does what
 
