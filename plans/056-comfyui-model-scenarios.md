@@ -61,7 +61,9 @@ None block the work. At the end he gets a list of the missing files with what ea
   - **Licence:** H3 is not licensed in the EU, the UK, South Korea and the USA. Each H3 line says so and names the LTX 2.5 way where there is one.
   - **Live:** a picture designer and a motion designer (Sonnet, the Claude Bundle from this branch) got one ordinary request each. Both found the right workflow without a name in the request. The picture one kept away from Qwen because the shop sells the product. No role file had to change.
   - **The story creator** became a paragraph of advice on the page, not a workflow: its source joins models that are already on the shelf.
-  - **Not done:** nobody listened to a voice. The lead of the agency and the other agent programs were not run. One seed each. The "longer clip" mode of LTX was not tried. Pose, depth and edge control for H3 and Qwen, and the control LoRAs of LTX 2.5, need files that are not here.
+  - **Not done:** the lead of the agency and the other agent programs were not run. One seed each. The "longer clip" mode of LTX was not tried. Pose, depth and edge control for H3 and Qwen, and the control LoRAs of LTX 2.5, need files that are not here.
+
+- 2026-12-18, evening: the maintainer listened to five clips. The voice is the same in the first clip, the new scene and the longer clip. The clearest is the clip of the live designer (H3, 8 steps, 10 seconds); LTX 2.5 comes next, with odd hand movements. The longer clip had a fault in the voice at second 6. An Antigravity worker that can hear found nonsense words there, with 4, 8 and 20 steps. The prompt left two seconds without a part. With timed parts and "silent, her mouth closed" the worker heard only the line, in two of two new clips. The maintainer has not heard these two yet.
 
 ## Files that are not here, and what each would add
 
@@ -69,12 +71,12 @@ Not tried. What each adds is what its maker or the source says, and the times ar
 
 | File | Adds |
 |---|---|
-| H3 Turbo LoRA for references | person and product, and same voice, in about 40 seconds in place of two minutes |
-| H3 control model (pose, depth, edges) | a clip that follows the movement of another clip |
+| H3 Turbo LoRA for references, 2.0 GB | person and product, and same voice, in about 40 seconds in place of two minutes |
+| H3 control model (pose, depth, edges), 2.3 GB; the pose and person finders are here | a clip that follows the movement of another clip |
 | Pika H3 Flex (four LoRAs, two of about 2 GB, two of about 0.3 GB) | stronger movement and transitions from a picture, by its maker |
 | H3 2K LoRA | a 2K clip without the separate enlarger |
-| Qwen 2.1 Turbo model and its six-step LoRA; Qwen control model | Qwen pictures in a third of the time; pictures after a pose or depth map |
+| Qwen 2.1 Turbo model (7.3 GB) and its six-step LoRA; Qwen control model (3.8 GB) | Qwen pictures in a third of the time; pictures after a pose or depth map |
 | MOSS four-step LoRA | a poster in a few seconds |
 | LTX 2.5 control LoRAs | remove a thing from a clip, slow motion, a moving detail in a still picture, pose |
 | RelayVSR | a second enlarger for clips, for longer clips |
-| Three node packs with the pi-H3, Steppe and Ripple files | H3 in 4 steps in all modes. Third-party code, so it needs its own check |
+| Three node packs with the pi-H3 (two of 2.2 GB), Steppe (0.5 GB) and Ripple (0.3 GB) files | H3 in 4 steps in all modes. Third-party code, so it needs its own check |

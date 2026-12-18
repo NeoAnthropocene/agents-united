@@ -50,6 +50,7 @@ Strong (maker claim, paraphrased): live-action look with voice, effects and musi
 - References ignored: you used the image-to-video node. Use the reference node. [S1]
 - Ghosting and wrong colours with references at turbo: a first-and-last-frame turbo file was used. Take it off and use the full steps in Numbers. [P]
 - Dark spots late in a long clip, or a garish drawing from text alone, at `4` turbo steps: take `8`. [P]
+- Nonsense speech before or between the lines: give every second a timed part, and write "silent, her mouth closed" where nobody speaks. Listen to the clip; the picture does not show it. [P]
 - Sound effects far quieter than speech (pouring tea, engine): raise them in the mix. [P]
 - A wrong frame count is rounded up to the next valid one, so ask for a length, not a free frame number. [S1]
 - Soft frames at native size point to the size, not the step count. [S1]
@@ -109,7 +110,7 @@ Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 | Pilot, references (two pictures) | `864x480`, `124` frames, `20` steps: `112` s; same person, same teapot, right action; scheduler `beta` was no better (it added a second bowl). With the first-and-last-frame turbo LoRA at `4` steps the picture broke: ghosting, wrong colours. One seed each. | [S4] [P] |
 | Pilot, longer and from text | `10` s at `736x576`: `20` steps `238` s; the 4-step file at `8` steps `114` s, clean; at `4` steps `73` s with dark spots after second `6`. Text to video, two shots, `864x480`, `5` s: `101` s; `8` steps `51` s, clean; `4` steps `36` s, a garish drawing. One seed each. | [S4] [P] |
 | Pilot, start and end picture | `736x544`, `124` frames, `20` steps: `102` to `110` s; a carton turned `45` degrees and its label stayed sharp in every frame we looked at. | [S4] [P] |
-| Pilot, going on from a clip | the last `22` frames and their sound as the guide, `4` steps: `64` s for `5` s more; no visible cut, no click, the background sound at the same loudness. | [S4] [P] |
+| Pilot, going on from a clip | the last `22` frames and their sound as the guide, `4` steps: `64` s for `5` s more; no visible cut, no click. Without timed parts she spoke nonsense words for two seconds before her line, also with `8` and `20` steps; with `[0s-2s] ... silent, her mouth closed` not, in two tries with `8` steps. | [S4] [P] |
 | Pilot, person and voice as references | `108` s; face and clothes right, the line spoken. Nobody has compared the voice by ear yet. | [S4] [P] |
 | Licence revenue limit | commercial products above `20` million USD yearly revenue need the maker's written authorisation first | [S5] |
 | Default negative prompt | none; no negative prompt in the templates | [S2] [S4] |

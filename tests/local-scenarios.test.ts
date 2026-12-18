@@ -66,6 +66,11 @@ describe('the rules that cost something when they are missed', () => {
     for (const item of h3) expect(item.what, nameOf(item)).toContain('The H3 licence leaves out the EU, the UK, South Korea and the USA');
   });
 
+  it('gives every second a part when a clip with speech is made longer', () => {
+    const row = page.split('\n').find(line => line.startsWith('|') && line.includes('video_h3_continue_with_sound')) ?? '';
+    expect(row).toContain('silent, her mouth closed');
+  });
+
   it('never gives the fast H3 file 4 steps for text alone', () => {
     const quick = ours.find(item => item.name === 'quick-film')!;
     expect(quick.set).toContain('140:138.value=8');

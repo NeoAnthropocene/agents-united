@@ -57,7 +57,7 @@ The words for H3, with examples: [its card](models/minimax-h3.md). For LTX 2.5: 
 | "this woman with this teapot" | `person-and-product` | Say who is in `<Picture 1>` and what is in `<Picture 2>`, then the action by seconds | One cup, not two; the product's shape |
 | "turn the box", "from here to there" | `video_h3_start_and_end`, or `square-product-turn` (LTX 2.5) | "opens exactly on `<Picture 1>` and ends exactly on `<Picture 2>`", and what happens between. Make the second picture with `turn-the-object`, or for a sale with `photo-edit` | Label and edges in the middle frames |
 | "the same voice in another scene" | `video_h3_same_person_and_voice` | "Her voice is the voice in `<Audio 1>`." | Whether it is her voice: the user hears it. A real voice only with consent |
-| "make the shot longer" | `video_h3_continue_with_sound` | "The same shot goes on without a cut." and only what comes next | The join, at the old end of the clip |
+| "make the shot longer" | `video_h3_continue_with_sound` | "The same shot goes on without a cut. [0s-2s] She is silent, her mouth closed. She turns to the window. [2s-4s] She says ... [4s-6s] She smiles, silent." Give every second a part | The join, at the old end of the clip. Nonsense words before the line: listen, or ask the user to |
 | "larger, sharper" | `clip-twice-as-large` | None | Faces and grain at 100 percent; halos around edges |
 | "slow motion" | `half-speed` | None | Limbs in fast movement; the sound is too short afterwards |
 | "more fluid" | `utility_video_frame_interpolation` | None | The same |
@@ -73,6 +73,8 @@ Run on 2026-12-18 by Team RETOUCH on one 16 GB NVIDIA card with 96 GB of memory,
 - **Turning a teapot**: FLUX 3 changed the light and left it as it stood; Qwen turned it.
 - **FLUX 3 writes**: books and signs fill with letters that mean nothing.
 - **Splitting a long clip** for SeedVR2 saves memory and leaves it a little softer, with a faint halo on some edges.
+- **H3 fills a time without words with nonsense speech.** "She turns her head and says ..." gave two seconds of babble before the line, with 4, 8 and 20 steps. With timed parts and "silent, her mouth closed" it was gone in two of two tries. No picture and no loudness shows it: somebody must listen.
+- **Voice:** the user heard the same voice in the first clip, in the new scene and in the longer clip. The clearest was `talking-clip` with 8 steps and 10 seconds; LTX 2.5 was clearer than the 4-step clips, but the hand with the wrench moved oddly.
 - **Sound effects of H3 can be very quiet** (pouring tea at -46 dB, speech at -11). Raise them in the mix. LTX 2.5 is fully silent between two spoken lines: lay a quiet room sound under it.
 
 **Tried with an agent, same day:** a picture designer and a motion designer (Sonnet) got one ordinary request each and no workflow name. The first took the two FLUX rows, because the shop sells the tea, and was done in under a minute. The second took `talking-clip` with 8 steps for 10 seconds, saw that the wrench changed its shape, and said so.
