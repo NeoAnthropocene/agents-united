@@ -6,7 +6,7 @@ Start with the approved sound brief and saved project choices. `audioRoute: loca
 
 1. Inventory supplied assets first: original filename, project-relative path, SHA-256, actual format/duration, content and take identity. Ask whether the file is a reference, scratch, licensed source or approved final. Do not assume a client upload carries all intended rights.
 2. Prefer an authorized new recording when exact words, pronunciation and a specific performance matter. Specify microphone/room constraints, delivery format and time for pickups. A simple phone recording can be a scratch timing source; suitability for final release requires listening.
-3. Use an owned/licensed music or SFX library when it meets the brief. Keep source/receipt/licence evidence, permitted edit/loop/synchronization/distribution use and attribution. The visual stock sourcing Skill does not establish audio rights.
+3. Use an owned/licensed music or SFX library when it meets the brief. Keep source/receipt/licence evidence, permitted edit/loop/synchronization/distribution use and attribution. The visual stock sourcing Skill does not establish audio rights. For everyday sounds without a library, [recorded effects](recorded-effects.md) shows how to fetch single free recordings.
 4. Use deterministic simple synthesis for a tick, pulse, tone or noise sweep when that is the desired sound. It does not become a speech or soundtrack solution by labeling a file `vo` or `music`.
 5. Consider a local model or opted-in provider only for a capability the brief needs. Select by actual language, voice/style, duration/control, rights and processing constraints. Preserve the provider/model identity separately from the billing route.
 
