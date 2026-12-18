@@ -63,13 +63,14 @@ None block the work. At the end he gets a list of the missing files with what ea
   - **The story creator** became a paragraph of advice on the page, not a workflow: its source joins models that are already on the shelf.
   - **Not done:** the lead of the agency and the other agent programs were not run. One seed each. The "longer clip" mode of LTX was not tried. Pose, depth and edge control for H3 and Qwen, and the control LoRAs of LTX 2.5, need files that are not here.
 
-- 2026-12-18, evening: the maintainer listened to five clips. The voice is the same in the first clip, the new scene and the longer clip. The clearest is the clip of the live designer (H3, 8 steps, 10 seconds); LTX 2.5 comes next, with odd hand movements. The longer clip had a fault in the voice at second 6. An Antigravity worker that can hear found nonsense words there, with 4, 8 and 20 steps. The prompt left two seconds without a part. With timed parts and "silent, her mouth closed" the worker heard only the line, in two of two new clips. The maintainer has not heard these two yet.
+- 2026-12-18, evening: the maintainer listened to five clips. The voice is the same in the first clip, the new scene and the longer clip. The clearest is the clip of the live designer (H3, 8 steps, 10 seconds); LTX 2.5 comes next, with odd hand movements. The longer clip had a fault in the voice at second 6. An Antigravity worker that can hear found nonsense words there, with 4, 8 and 20 steps. The prompt left two seconds without a part. With timed parts and "silent, her mouth closed" the worker heard only the line, in two of two new clips.
 
 - 2026-12-18, 23:16 to 2026-12-19, 00:20: the maintainer chose groups 1 and 2, and seven files were downloaded (10.9 GB, each SHA-256 equal to the pin): two newer fast LoRAs, the pose model, four Pika LoRAs. ComfyUI has official templates for all of them, so little was built new.
   - **Pose:** `video_h3_move_like_this` (a person from a picture) and `moves-for-a-figure` (a figure from words) followed every move of a test clip that H3 made itself. The index had nothing of ours for that job before.
   - **Fast files:** person and product now takes 66 seconds in place of 112. One file now serves a start picture, text and the longer clip, always with 8 steps. An Antigravity worker heard no nonsense words in the five new clips with speech.
   - **Pika:** `video_h3_strong_movement`. More free movement; speech was cleaner with the fast file.
-  - **Not done:** one or two seeds each, one source clip for the moves, no depth or edge control, no designer was run live on the two new workflows, and the maintainer has not heard these voices.
+  - **Not done:** one or two seeds each, one source clip for the moves, no depth or edge control, and no designer was run live on the two new workflows.
+- 2026-12-19, 00:29: the maintainer listened to the repaired longer clip and to a 10-second clip with the newer fast file. Both voices sound right to him.
 
 ## Files that are not here, and what each would add
 
