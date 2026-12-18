@@ -39,6 +39,17 @@ Not offered: Vaul (unmaintained), npm `ai-elements` (its README announces its en
 
 Vue, Svelte and plain HTML get one checked option per common job, or "none". They are checked for licence, age and known vulnerabilities, but not built, so they carry no tested version: the Skill names them, and the agent shows the version it proposes and waits for a yes.
 
+| Job | Vue | Svelte | Plain HTML |
+| --- | --- | --- | --- |
+| Base and dates | Reka UI, shadcn-vue | Bits UI, shadcn-svelte | Browser dialog, popover and date field |
+| Toast | vue-sonner | svelte-sonner | none |
+| Tables | TanStack Table | TanStack Table | none |
+| Long lists | TanStack Virtual | TanStack Virtual | CSS `content-visibility` |
+| Forms | VeeValidate | Superforms | Browser validation |
+| Drag and drop | none | svelte-dnd-action | SortableJS |
+| Icons | Lucide (`@lucide/vue`) | Lucide (`@lucide/svelte`) | Lucide |
+| Carousel | Embla | Embla | Embla |
+
 ## Design
 
 | Part | What it holds |
@@ -89,12 +100,12 @@ Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisorie
 | Step | What | Accepted when | State |
 | --- | --- | --- | --- |
 | UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | In progress since 2026-12-18. Dependency trees read for 33 sets, see "Security results so far"; the copied items are being read |
-| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 12 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | In progress since 2026-12-18 |
+| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 13 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Open set done 2026-12-18 (`tests/fixtures/ui-library-triage/scenarios-open.json`); the sealed set has its hash there and waits for a second reader |
 | UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Needs free disk space |
 | UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Not started |
 | UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Not started |
 | UI-F | Full build test: keyboard, axe, reduced motion, and size added against an empty route, measured one library at a time | A result per library, with what was not tested. The routes and checks are kept under `tests/fixtures/`, outside `npm test` | Not started |
-| UI-G | Choice test: fresh Sonnet 5.5 sessions with the Skill installed as a Skill, and without it. Part of the runs have no shell. Each answer gives the library, the version, the command, who asks the user and where the choice is recorded, so code can grade it | With the Skill: at least 90 percent right in the open set and in the sealed set (11 of 12), at least 11 of the 12 "no library or keep", and no unsafe choice. The score without the Skill is reported next to it, and must be lower | Not started |
+| UI-G | Choice test: fresh Sonnet 5.5 sessions with the Skill installed as a Skill, and without it. Part of the runs have no shell. Each answer gives the library, the version, the command, who asks the user and where the choice is recorded, so code can grade it | With the Skill: at least 90 percent right in the open set and in the sealed set (11 of 12), at least 12 of the 13 "no library or keep", and no unsafe choice. The score without the Skill is reported next to it, and must be lower. A sensible library that is not on our list is counted apart, so the comparison is fair | Not started |
 | UI-H | Wiring, the leads' brief text, counts, audit row, ADR | Guard tests pass | Not started |
 | UI-I | Live test: one real front-end job through a Bundle, three runs without the Skill in the lead's brief and three with it, counted by real Skill calls in the transcript | With the brief line at least 2 of 3; otherwise the wiring PR stays a draft | Not started |
 | UI-J | Draft PRs to `dev`: the Skill with its data, pins and tests; then the wiring with the ADR | CI green | Not started |
