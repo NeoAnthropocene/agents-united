@@ -3,7 +3,7 @@
   "by": "a Sonnet 5.5 worker; S06 and S08 corrected by the lead before any run",
   "sealed": {
     "count": 12,
-    "sha256": "9fa0ee93072ee4c50fa54a418cbdfb1fc69f811de80a7eb72bde7efb66a69a48",
+    "sha256": "8727fede2943ce9a8b4aa141df459bb8b1713ff1b2c740ebf94654d515187c70",
     "note": "Stored outside the repository and committed after SKILL.md is frozen."
   },
   "scenarios": [
