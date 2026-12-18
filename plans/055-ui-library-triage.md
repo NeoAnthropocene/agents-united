@@ -128,7 +128,8 @@ Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 da
 
 - No install script, deprecated package or source outside the npm registry in any of the 33 library trees.
 - **Conform 1.21.3 is held.** Three high advisories (server CPU and memory exhaustion from crafted forms) are fixed only in 1.21.5, released 2026-12-14. It can be offered from 2026-12-28. Until then TanStack Form is the only alternative for forms.
-- The shadcn CLI (`undici`, `minimatch`, `systeminformation`) and the `boardui` package (`hono`, `@hono/node-server`) resolve to helper packages with newer fixes. Whether the affected code is reached is still to be read.
+- **shadcn CLI: offered.** Its helper packages with advisories (`undici`, `minimatch`, `systeminformation`) are ranges, and a normal install on 2026-12-18 already resolves to the fixed versions. An install held back to older releases would get the affected ones.
+- **BoardUI: files at a commit, not its CLI.** The affected `hono` packages come in through its MCP server, which uses standard input and output only, and a normal install resolves to the fixed versions. The CLI also depends on PostHog usage tracking, so the Skill copies the files and does not run it.
 - No open advisory for the other sets at the chosen versions. This covers published advisories only.
 
 ## Who does what
