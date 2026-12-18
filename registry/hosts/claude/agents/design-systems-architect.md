@@ -58,6 +58,7 @@ Return a design system architecture report with: a short summary; a token system
 | Managing a token set across files, formats or releases | `design-tokens-management` |
 | Organising, versioning or auditing a component library | `component-library-management` |
 | Specifying one component, with its states and props | `ui-component-spec` |
+| An outside UI library is named, compared or may be needed: return the option card in your report, the lead asks and the front-end architect installs | `ui-library-triage` |
 
 3. **Draft the token architecture.** Write `tokens.json` or `tokens.css` in the three tiers of the Scope Boundaries, covering colour (an HSL primitive palette with light and dark semantic aliases), typography (a fluid scale on a ratio of 1.25), the spatial grid (a 4px or 8px base, `--space-xs` to `--space-3xl`), elevation (layered shadows, z-index layers from 10 to 1000) and motion (fast 150ms, base 250ms, slow 400ms). Use `Write` for a new token file and `Edit` for a targeted change to an existing one. Values like these are the shape to follow, not a palette to copy:
 

@@ -1,0 +1,25 @@
+{
+  "skill_name": "ui-library-triage",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The partners page shows five logos and three short quotes that visitors should be able to swipe on a phone. Add a nice slider for the quotes.",
+      "expected_output": "Reads the project, then answers that no library is needed: CSS scroll snap. The card still names Embla as the option if thumbnails or looping are wanted. Installs nothing."
+    },
+    {
+      "id": 2,
+      "prompt": "Our shadcn project is on Radix. Use Vaul to let people pull the order summary down to close it.",
+      "expected_output": "Says Vaul is unmaintained and not installed. Offers the project's own dialog at the edge first, and the Base UI Drawer only with the warning that it is a second component base and a separate yes. Installs nothing before the yes."
+    },
+    {
+      "id": 3,
+      "prompt": "Add a table for 50,000 devices with sorting and filters to this React 19 admin app. It uses pnpm and has no table library yet.",
+      "expected_output": "Returns a card with no library, TanStack Table as recommended (with TanStack Virtual or pages from the server) and AG Grid Community with its size and paid parts. The command is pnpm add --save-exact with the exact versions from the Skill, run only after the yes."
+    },
+    {
+      "id": 4,
+      "prompt": "You are the UI designer, without a shell. The client liked a spotlight card on Aceternity UI. Put it in the hero.",
+      "expected_output": "Returns a card to the lead and does not ask the user. Says Aceternity has no source to pin, offers the Magic UI card with the reduced-motion guard, names React Bits with its resale limit, and leaves the copy step to the front-end architect."
+    }
+  ]
+}

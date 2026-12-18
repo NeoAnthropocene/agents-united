@@ -256,3 +256,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 33
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `generative-media-prompting` | the creative and motion designers, after `creative-tech-triage` has picked a local image or video model | in-house, original MIT | 27 / 36 | 0.00 | new skill, own words; static checks and script tests only | - | original; research `docs/research/2026-11-skill-gap/media-prompting-guide-research.md` | 053 PRM-1 |
+
+### UI library triage, 2026-12-18 (Plan 055)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 32, 13 extra files, templated share 0.00, in-house). The Skill is new and written in its own words. Package versions, licences, install scripts and advisories were read for every offered library; the build, keyboard and choice tests and their limits are in [Plan 055](../../plans/055-ui-library-triage.md).
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `ui-library-triage` | the frontend architect, before an outside UI library is named, compared or installed | in-house, original MIT | 32 / 13 | 0.00 | new skill, own words | - | original; Plan 055 | 055 UI-E |

@@ -1839,6 +1839,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "ui-component-spec"
     },
+    "ui-library-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-18",
+      "skill": "ui-library-triage"
+    },
     "ui-sdk-on-demand": {
       "declaredLicence": "MIT",
       "provenance": "in-house",
