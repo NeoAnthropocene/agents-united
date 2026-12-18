@@ -37,6 +37,7 @@ skills:
   - stitch-design-taste
   - ui-component-spec
   - design-system-tokens
+  - ui-library-triage
   - generative-ui
 mcpServers:
   - name: stitch

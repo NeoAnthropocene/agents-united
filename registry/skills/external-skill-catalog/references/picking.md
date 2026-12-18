@@ -91,6 +91,8 @@ Photoreal or painterly images are not this route: use `image-creation`. Generate
 
 ## `frontend-engineering`
 
+These are Skills, not libraries. To choose an outside UI library, load `ui-library-triage` when it is installed.
+
 | Job | Domain file | Entry |
 | --- | --- | --- |
 | Core Web Vitals and render-blocking resource audit. | `entries/frontend.json` | `cloudflare/web-perf` |

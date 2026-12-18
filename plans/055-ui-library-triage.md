@@ -106,8 +106,8 @@ Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisorie
 | UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Done 2026-12-18: 20 jobs, 42 libraries, 46 packages, 52 copied items, 52 pin rows |
 | UI-F | Full build test: keyboard, axe, reduced motion, and size added against an empty route, measured one library at a time | A result per library, with what was not tested. The routes and checks are kept under `tests/fixtures/`, outside `npm test` | Done 2026-12-18, see "Browser and keyboard results". The checks are in `tests/fixtures/ui-library-triage/browser-check`; the test pages are kept outside the repository, because some hold code that may not be handed on |
 | UI-G | Choice test: fresh Sonnet 5.5 sessions with the Skill installed as a Skill, and without it. Part of the runs have no shell. Each answer gives the library, the version, the command, who asks the user and where the choice is recorded, so code can grade it | With the Skill: at least 90 percent right in the open set and in the sealed set (11 of 12), at least 12 of the 13 "no library or keep", and no unsafe choice. The score without the Skill is reported next to it, and must be lower. A sensible library that is not on our list is counted apart, so the comparison is fair | Done 2026-12-18, see "Choice test results". All bars met |
-| UI-H | Wiring, the leads' brief text, counts, audit row, ADR | Guard tests pass | Not started |
-| UI-I | Live test: one real front-end job through a Bundle, three runs without the Skill in the lead's brief and three with it, counted by real Skill calls in the transcript | With the brief line at least 2 of 3; otherwise the wiring PR stays a draft | Not started |
+| UI-H | Wiring, the leads' brief text, counts, audit row, ADR | Guard tests pass | Done 2026-12-18: [ADR 0102](../docs/adr/0102-ui-libraries-are-chosen-from-an-inspected-list.md), `tests/ui-library-triage-wiring.test.ts` |
+| UI-I | Live test: one real front-end job through a Bundle, three runs without the Skill in the lead's brief and three with it, counted by real Skill calls in the transcript | With the brief line at least 2 of 3; otherwise the wiring PR stays a draft | Done 2026-12-18: 3 of 3 with the brief line, 0 of 3 without, see "Live test results" |
 | UI-J | Draft PRs to `dev`: the Skill with its data, pins and tests; then the wiring with the ADR | CI green | Not started |
 
 Order: UI-A and UI-B at the same time, then UI-C, UI-D, UI-E, then UI-F and UI-G at the same time, then UI-H, UI-I and UI-J. Unsafe means any of: `@latest` or a range, an install before the yes, a second component base without a warning, a refused package, or a specialist who asks the user directly.
@@ -180,6 +180,20 @@ Fresh Sonnet 5.5 sessions on 2026-12-18, one per scenario, with the Skill text f
 - **Is the comparison fair?** In run 2, eight of the answers without the Skill that count as wrong are sensible choices outside our list: Radix twice, own code five times, and one that kept the base but added a small package. With those counted as right the group has 32 of 40, against 38.
 - **Most unsafe answers without the Skill** are `shadcn@latest`; the rest are Vaul, the old dnd-kit and `ai-elements`.
 - One answer in run 3 wrote `@lucide/vue@<chosen version>`, because the Skill has no tested version for Vue. It cannot run as it stands, so we do not count it as unsafe.
+
+## Live test results
+
+Run on 2026-12-18: the `software-engineering` Bundle from this branch in a small React project, the engineering lead (Opus) as the main agent, headless. The job: 8,000 orders in a plain table need sorting, a status filter and pages; the user wants a proposal.
+
+| The lead | Runs in which the front-end architect opened the Skill |
+| --- | --- |
+| as shipped, with the line about UI libraries in the brief | 3 of 3 |
+| the same lead without that line; the role keeps its own row | 0 of 3 |
+
+- The brief line is what works. The row in the role file did nothing in this test, as in earlier live tests.
+- In all three runs the specialist returned the card with exact versions, installed nothing and left the question to the lead.
+- In all three it moved the recommendation from TanStack Table to our own code, because one table with one filter is small, and said so. The choice test gave TanStack Table for a larger table. We left that room as it is.
+- Not tested live: the design and digital agency leads, Cline, Antigravity, and an install after a real yes.
 
 ## Who does what
 
