@@ -21,7 +21,7 @@
 - [Ovis-Image](ovis-image.md) covers text-to-image.
 - [LLaDA-Image](llada-image.md) covers text-to-image and single-reference editing.
 - [MOSS Image](moss-image.md) covers text-to-image.
-- [Ideogram 4.6 dev](ideogram-46.md) covers text-to-image and single-reference editing (ComfyUI only).
+- [Ideogram 4.6 dev](ideogram-46.md) covers text-to-image and editing with one or more reference pictures (ComfyUI only); its playbook goes from the request to the function.
 - [MiniMax Music 3](minimax-music-3.md) covers songs with lyrics and instrumental music in ComfyUI.
 - [ACE Music V1 Flash](ace-music-v1-flash.md) covers songs with lyrics and instrumental music in ComfyUI.
 - [YuE2 3B](yue2-3b.md) covers songs with lyrics and melody-based covers in ComfyUI for personal use only.

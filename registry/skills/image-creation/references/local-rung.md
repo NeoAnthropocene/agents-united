@@ -27,6 +27,8 @@ A ComfyUI entry runs one of Comfy-Org's own templates, from `Comfy-Org/workflow_
 | Ideogram 4.6 dev (licence conditions) | `image_ideogram_4_6_text_to_image.json` | `image_ideogram_4_6_image_edit.json` |
 | FLUX 3 klein (licence conditions) | `image_flux3_klein_distilled_t2i.json` | `image_flux3_klein_distilled_image_edit.json` |
 
+**Ideogram 4.6 edits** have a script and a table from the request to the function (product, clothes, words, skin, light, style, end frame): `generative-media-prompting`, `references/ideogram-playbook.md`. The script runs the graph of the two pinned templates, so nothing is set by hand.
+
 ## Go-ahead, cap and unverified figures
 
 - **Before the first run**, present the local go-ahead (using the local variant of `image-generation`'s `assets/go-ahead-card.md`): number of images, size and ratio, model from the triage stack, that the prompt stays on this computer, the download size and setup time that `creative-tech-triage` prints, and the licence line the triage prints.

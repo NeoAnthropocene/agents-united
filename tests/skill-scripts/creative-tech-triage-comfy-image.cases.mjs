@@ -2127,7 +2127,7 @@ test('CI-I1: shipped image.a.ideogram-46.comfy pins the int8_convrot package, fo
   assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.name, 'Apache-2.0');
   assert.equal(entry.fileLicences?.['vae/flux2-vae.safetensors']?.commercial, 'yes');
   assert.equal(entry.speed.evidence, 'pilot');
-  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12'], ['nvidia-16gb', '2026-12-18']]);
   assert.deepEqual(lib.validateStack(imageStack), []);
 });
 
@@ -2364,15 +2364,18 @@ test('CI-I7: shipped Ideogram 4.6 dev staged fit on 16 GB, 12 GB and 8 GB NVIDIA
   }
 });
 
-test('CI-I8: Ideogram 4.6 dev ComfyUI records its 16 GB pilot, measured speed and downloaded pins', () => {
+test('CI-I8: Ideogram 4.6 dev ComfyUI records its 16 GB pilots, measured speed and downloaded pins', () => {
   const entry = entryOf(readJson(IMAGE), IDEO_COMFY);
-  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12']]);
+  assert.deepEqual(entry.pilots.map(p => [p.machineClass, p.on]), [['nvidia-16gb', '2026-12-12'], ['nvidia-16gb', '2026-12-18']]);
   assert.ok(entry.pilots.every(p => lib.validPilot(p, 'nvidia-16gb')));
   assert.match(entry.pilots[0].evidence, /ComfyUI 0\.48\.2/);
   assert.match(entry.pilots[0].evidence, /both templates as shipped with the magic prompt on/i);
   assert.match(entry.pilots[0].evidence, /two runs each/i);
   assert.match(entry.pilots[0].evidence, /15\.2 GiB/);
   assert.match(entry.pilots[0].evidence, /Turing cards.*below 16 GB.*magic prompt off/i);
+  assert.match(entry.pilots[1].evidence, /ComfyUI 0\.49\.0/);
+  assert.match(entry.pilots[1].evidence, /ideogram-playbook\.md/);
+  assert.match(entry.pilots[1].evidence, /not tested: Turing cards or cards below 16 GB/);
   assert.match(entry.speed.gpu, /11\.5 s per 2 MP text-to-image image/);
   assert.match(entry.speed.gpu, /6\.5 s per edit of a 1360 x 768 image/);
   assert.match(entry.speed.gpu, /37 s.*14 s.*models loading/i);
