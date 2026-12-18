@@ -65,15 +65,18 @@ None block the work. At the end he gets a list of the missing files with what ea
 
 - 2026-12-18, evening: the maintainer listened to five clips. The voice is the same in the first clip, the new scene and the longer clip. The clearest is the clip of the live designer (H3, 8 steps, 10 seconds); LTX 2.5 comes next, with odd hand movements. The longer clip had a fault in the voice at second 6. An Antigravity worker that can hear found nonsense words there, with 4, 8 and 20 steps. The prompt left two seconds without a part. With timed parts and "silent, her mouth closed" the worker heard only the line, in two of two new clips. The maintainer has not heard these two yet.
 
+- 2026-12-18, 23:16 to 2026-12-19, 00:20: the maintainer chose groups 1 and 2, and seven files were downloaded (10.9 GB, each SHA-256 equal to the pin): two newer fast LoRAs, the pose model, four Pika LoRAs. ComfyUI has official templates for all of them, so little was built new.
+  - **Pose:** `video_h3_move_like_this` (a person from a picture) and `moves-for-a-figure` (a figure from words) followed every move of a test clip that H3 made itself. The index had nothing of ours for that job before.
+  - **Fast files:** person and product now takes 66 seconds in place of 112. One file now serves a start picture, text and the longer clip, always with 8 steps. An Antigravity worker heard no nonsense words in the five new clips with speech.
+  - **Pika:** `video_h3_strong_movement`. More free movement; speech was cleaner with the fast file.
+  - **Not done:** one or two seeds each, one source clip for the moves, no depth or edge control, no designer was run live on the two new workflows, and the maintainer has not heard these voices.
+
 ## Files that are not here, and what each would add
 
 Not tried. What each adds is what its maker or the source says, and the times are our guess.
 
 | File | Adds |
 |---|---|
-| H3 Turbo LoRA for references, 2.0 GB | person and product, and same voice, in about 40 seconds in place of two minutes |
-| H3 control model (pose, depth, edges), 2.3 GB; the pose and person finders are here | a clip that follows the movement of another clip |
-| Pika H3 Flex (four LoRAs, two of about 2 GB, two of about 0.3 GB) | stronger movement and transitions from a picture, by its maker |
 | H3 2K LoRA | a 2K clip without the separate enlarger |
 | Qwen 2.1 Turbo model (7.3 GB) and its six-step LoRA; Qwen control model (3.8 GB) | Qwen pictures in a third of the time; pictures after a pose or depth map |
 | MOSS four-step LoRA | a poster in a few seconds |

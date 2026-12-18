@@ -39,7 +39,9 @@ Do not write one. The templates use a BasicGuider (no CFG), and the makers' page
 
 - Length is set in seconds; the template turns it into the next valid frame count (see Numbers). Size comes from a resolution selector in steps of the multiple in Numbers. [S4]
 - The turbo files are made for one mode each. The Comfy page says to test at a fixed seed before stacking style LoRAs. [S1]
-- Turbo rules: the first-and-last-frame file is for a start picture. With it, `4` steps are enough for `5` s; take `8` for a longer clip or for text to video. Our pilot got a broken picture with that file on references, so do not use it there. The reference mode has its own turbo file (shipped in the reference template), which our pilot did not run; the Comfy page says reference shots need more steps and, for a tight match, to keep turbo off. [S1] [S4] [P]
+- Turbo rules: an `fl2v` file is for a start picture, first and last frame, and text to video. A `ref2v` file is for references and for the pose mode. Do not swap them: an `fl2v` file on references gave a broken picture. Take the newer 8-step files in Numbers with `8` steps. The Comfy page says to keep turbo off when references need a tight match; in our pilot the person and the teapot held. [S1] [S4] [S6] [P]
+- Strong movement: the Pika H3 Flex LoRAs, one for each of the two models, six fixed steps, sampler `lcm`. Write "real-time speed, no slow motion", as the maker's own examples do. Do not stack them on a turbo file. [S7] [P]
+- Moves from a clip: the Fun ControlNet Union file reads a control video. A pose finder draws the moves as lines, so the person, place and sound of that clip are not copied. Say the same moves in words, by seconds. It also takes depth and edges, which we did not try. [S8] [P]
 
 ## Styles
 
@@ -48,7 +50,8 @@ Strong (maker claim, paraphrased): live-action look with voice, effects and musi
 ## Failures and fixes
 
 - References ignored: you used the image-to-video node. Use the reference node. [S1]
-- Ghosting and wrong colours with references at turbo: a first-and-last-frame turbo file was used. Take it off and use the full steps in Numbers. [P]
+- Ghosting and wrong colours with references at turbo: a first-and-last-frame (`fl2v`) turbo file was used. Take the `ref2v` file. [P]
+- A soft or smeared face in a wide shot: the face has too few pixels. Film closer, or make the clip larger. [P]
 - Dark spots late in a long clip, or a garish drawing from text alone, at `4` turbo steps: take `8`. [P]
 - Nonsense speech before or between the lines: give every second a timed part, and write "silent, her mouth closed" where nobody speaks. Listen to the clip; the picture does not show it. [P]
 - Sound effects far quieter than speech (pouring tea, engine): raise them in the mix. [P]
@@ -109,6 +112,10 @@ Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 | Pilot, image to video, with sound | `736x576`, `124` frames, `20` steps: `111` s; turbo 4-step LoRA `v0.1`, template's own sampler: `39` s, nearly the same clip, hand and tool slightly softer in fast movement; `euler` in place of `res_multistep` made no visible difference at `4` steps. One seed each. | [S4] [P] |
 | Pilot, references (two pictures) | `864x480`, `124` frames, `20` steps: `112` s; same person, same teapot, right action; scheduler `beta` was no better (it added a second bowl). With the first-and-last-frame turbo LoRA at `4` steps the picture broke: ghosting, wrong colours. One seed each. | [S4] [P] |
 | Pilot, longer and from text | `10` s at `736x576`: `20` steps `238` s; the 4-step file at `8` steps `114` s, clean; at `4` steps `73` s with dark spots after second `6`. Text to video, two shots, `864x480`, `5` s: `101` s; `8` steps `51` s, clean; `4` steps `36` s, a garish drawing. One seed each. | [S4] [P] |
+| Files of our pilot on 2026-12-19 | fast, start picture or text: `minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors`; fast, references and pose: `minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors` (both [S6]); Pika: `pika_h3_flex_fl2va_v1_bf16.safetensors` and `pika_h3_flex_ref2va_v1_bf16.safetensors`; pose: `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (all three in `Comfy-Org/MiniMax-H3`, about `2` GB each) | [S6] [S7] [S8] |
+| Pilot, newer fast files, `8` steps | from a picture `5` s: `60` s, `10` s: `119` s; from text `57` s; going on from a clip `87` to `92` s; two references `66` s in place of `112`, no ghosting. One or two seeds each. | [S6] [P] |
+| Pilot, Pika H3 Flex | sigmas `1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0`, `lcm`: from a picture `48` to `52` s, two references `57` s; the 4-step files `44` to `45` s. A running dog, same seed: Pika kept it in full gallop in the frame, the base (`106` s) followed the order of the actions better. | [S7] [P] |
+| Pilot, pose from a clip | `864x480`, `124` frames, `8` steps: `127` to `143` s; `1344x768`: `248` s. Strength `1`. Every move was followed in six clips from one source clip. | [S8] [P] |
 | Pilot, start and end picture | `736x544`, `124` frames, `20` steps: `102` to `110` s; a carton turned `45` degrees and its label stayed sharp in every frame we looked at. | [S4] [P] |
 | Pilot, going on from a clip | the last `22` frames and their sound as the guide, `4` steps: `64` s for `5` s more; no visible cut, no click. Without timed parts she spoke nonsense words for two seconds before her line, also with `8` and `20` steps; with `[0s-2s] ... silent, her mouth closed` not, in two tries with `8` steps. | [S4] [P] |
 | Pilot, person and voice as references | `108` s; face and clothes right, the line spoken. Nobody has compared the voice by ear yet. | [S4] [P] |
@@ -123,5 +130,7 @@ Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 - [S4] https://github.com/Comfy-Org/workflow_templates/blob/e52633be89a8079ed74e1bfe9b5226accfa2e00f/templates/video_minimax_h3_t2v.json (and `video_minimax_h3_i2v.json`, `video_minimax_h3_r2v.json`, `video_minimax_h3_i2v_continuation.json`, `video_minimax_h3_multiframe_reference.json` in the same folder), MIT, read 2026-12-18
 - [S5] https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE, MiniMax H3 Community License Agreement (sections III, IV, V; the excluded territories are in the definitions), read 2026-12-18
 - [S6] https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/README.md, turbo LoRAs, read 2026-12-18
-- [P] our own runs, 2026-12-18: one 16 GB card, ComfyUI 0.49.0, int8 files, one seed each; not a source on the web and not a general result
-- Left out: the Control-video, FastH3 and latent-upscaler routes, the labelled-section and `<d>` forms in ComfyUI (untested), the third-party notes of The_frizzy1 (the folder could not be read), the turbo repository's own prompt advice (it states none), and the maker's hosted prompt rewriter.
+- [S7] https://huggingface.co/Pika-Labs/Pika-H3-Flex/blob/ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56/README.md, and the templates `video_pika_h3_flex_fl2va.json` and `video_pika_h3_flex_ref2va.json` in the folder of [S4], read 2026-12-18
+- [S8] https://github.com/Comfy-Org/workflow_templates/blob/e52633be89a8079ed74e1bfe9b5226accfa2e00f/templates/video_minimax_h3_fun_controlnet_union.json, with its notes, read 2026-12-18
+- [P] our own runs, 2026-12-18 and 2026-12-19: one 16 GB card, ComfyUI 0.49.0, int8 files, one seed each; not a source on the web and not a general result
+- Left out: control by depth and edges, the FastH3 and latent-upscaler routes, the labelled-section and `<d>` forms in ComfyUI (untested), the third-party notes of The_frizzy1 (the folder could not be read), the turbo repository's own prompt advice (it states none), and the maker's hosted prompt rewriter.

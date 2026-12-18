@@ -370,7 +370,7 @@
   {
    "id": 9,
    "type": "LoraLoaderModelOnly",
-   "title": "Four steps in place of twenty",
+   "title": "Eight steps in place of twenty",
    "pos": [
     380,
     312
@@ -404,7 +404,7 @@
     "cnr_id": "comfy-core"
    },
    "widgets_values": [
-    "minimax_h3_fl2v_turbo_4step_v0.1.safetensors",
+    "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
     1
    ]
   },
@@ -938,7 +938,7 @@
    },
    "widgets_values": [
     "simple",
-    4,
+    8,
     1
    ]
   },

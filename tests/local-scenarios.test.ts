@@ -76,6 +76,22 @@ describe('the rules that cost something when they are missed', () => {
     expect(quick.set).toContain('140:138.value=8');
   });
 
+  it('gives each H3 model only the fast file that was made for it', () => {
+    const graphs = fs.readdirSync(path.resolve(WORKFLOWS)).filter(name => name.startsWith('video_h3_')).map(name => read(`${WORKFLOWS}/${name}`));
+    const sets = ours.filter(item => item.set).map(item => JSON.stringify(item));
+    const withReferences = [...graphs.filter(text => text.includes('minimax_h3_ref2va')), ...sets.filter(text => /h3_r2v|fun_controlnet_union|ref2va/.test(text))];
+    expect(withReferences.length).toBeGreaterThan(3);
+    for (const text of withReferences) expect(text).not.toMatch(/fl2v_turbo|flex_fl2va/);
+    for (const text of graphs.filter(entry => entry.includes('minimax_h3_fl2va'))) expect(text).not.toMatch(/ref2v_turbo|flex_ref2va/);
+    expect(ours.find(item => item.name === 'person-and-product')!.set).toContain('145.lora_name=minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors');
+  });
+
+  it('asks for permission before it copies the moves of a real person', () => {
+    const row = page.split('\n').find(line => line.startsWith('|') && line.includes('video_h3_move_like_this')) ?? '';
+    expect(row).toMatch(/only with consent/);
+    expect(read(`${WORKFLOWS}/video_h3_move_like_this.json`)).toContain('only with permission');
+  });
+
   it('is found from the Skill and from the index', () => {
     expect(read(`${GMP}/SKILL.md`)).toContain('](references/local-scenarios.md)');
     expect(read(`${WORKFLOWS}/index.md`)).toContain('the page local-scenarios.md of the Skill generative-media-prompting');
