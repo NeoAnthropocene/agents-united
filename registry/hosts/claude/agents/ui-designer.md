@@ -58,6 +58,7 @@ Return a UI design report with: a short summary; the design tokens and styleshee
 | A generated design that needs taste and polish | `stitch-design-taste` |
 | A shared component whose states and props need a spec | `ui-component-spec` |
 | Design tokens, themes or dark mode | `design-system-tokens` |
+| An outside UI library is named, compared or may be needed: return the option card in your report, the lead asks and the front-end architect installs | `ui-library-triage` |
 | A rich interactive HTML preview, written as a file (you hold no tool that shows it inline) | `generative-ui` |
 
 3. **Build the system in this order.** Colour, type, tokens, motion, layout. Use `Write` for a new token file or CSS module and `Edit` for a targeted change to a stylesheet. Values like these are the shape to follow, not a palette to copy:

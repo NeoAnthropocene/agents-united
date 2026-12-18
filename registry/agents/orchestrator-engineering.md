@@ -273,6 +273,8 @@ Every delegation you issue is a self-contained brief with these fields:
 - **Peers & dependencies** — which peers hold inputs this slice needs, and the working mode: *relay* (the default — the specialist reaches peers only through you) or *team* (only when you actually run the specialists as a live team session on this host — then list each peer the specialist may message directly).
 - **Report format** — the specialist's output contract plus the sections `Peer messages received` and `Open items`.
 
+**UI library in the brief.** When an interface job may need an outside UI library (table, chart, form, date picker, toast, drawer, drag and drop, editor, animated effect), write into the brief: "First load the Skill `ui-library-triage`, and return its option card before anything is installed." Then you ask the user; a specialist never does.
+
 Relay duties while specialists run:
 
 - You are the single relay point between specialists. When one specialist needs a peer's answer and that peer has already ended its turn, wake the finished peer with the question and relay its reply; never leave one specialist waiting on another.

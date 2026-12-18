@@ -40,6 +40,7 @@ skills:
   - design-tokens-management
   - component-library-management
   - ui-component-spec
+  - ui-library-triage
 mcpServers:
   - name: figma
   - name: stitch
