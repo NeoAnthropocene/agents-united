@@ -54,4 +54,6 @@ The film row shows the last of four runs with the index. The one before took 3:0
 
 The lead passed the line in every run of the poster, the jar and the film, and in no run of the piano. There the Sound Designer came to the index or to `find` through the role file.
 
-Not checked: other cards, the other agent programs, how the sounds sound (nobody has listened), more than one full run of each version, and the results of nearly all official templates. 745 of the 754 templates of this ComfyUI can be turned into a job; the other nine are paid or need nodes of others.
+The maintainer listened to the last film clip and the last piano piece on 2026-12-18 and found both good.
+
+Not checked: other cards, the other agent programs, how the sounds of the earlier runs sound, more than one full run of each version, and the results of nearly all official templates. 745 of the 754 templates of this ComfyUI can be turned into a job; the other nine are paid or need nodes of others.
