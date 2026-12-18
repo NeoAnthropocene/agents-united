@@ -1,6 +1,6 @@
 # Local scenarios: from the request to the workflow and the words
 
-For pictures and film on the user's own ComfyUI with FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3 and SeedVR2. The user describes a result, not a model. Find the row, run it, look at the result, and name the workflow in your report. Exact words on a poster, a swapped product, skin and light: [the Ideogram playbook](ideogram-playbook.md) is the first stop.
+For pictures and film on the user's own ComfyUI with FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3, LTX 2.5 and SeedVR2. The user describes a result, not a model. Find the row, run it, look at the result, and name the workflow in your report. Exact words on a poster, a swapped product, skin and light: [the Ideogram playbook](ideogram-playbook.md) is the first stop.
 
 ## Run a row
 
@@ -21,7 +21,8 @@ node <creative-tech-triage>/scripts/run-template.mjs run turn-the-object --file 
 | FLUX 3 Klein | Results yes, below US$5 million revenue a year; look at every result before it goes out |
 | Qwen-Image 2.1 | No: research and evaluation only |
 | MOSS-Image, SeedVR2, FILM | Yes (Apache 2.0) |
-| MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA |
+| MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA, not even for a private clip: take LTX 2.5 there |
+| LTX 2.5 | Yes below US$10 million revenue a year |
 
 ## Pictures
 
@@ -46,14 +47,15 @@ The boxes of `layout-boxes` are a list, given twice (`25.editor_state` and `25.l
 
 ## Film
 
-The words for H3, with examples: [its card](models/minimax-h3.md). Sound is made with the picture.
+The words for H3, with examples: [its card](models/minimax-h3.md). For LTX 2.5: [its card](models/ltx25.md), one paragraph of 4 to 8 sentences. Both make the sound with the picture.
 
 | The user says something like | Take | Words that worked | Look for |
 |---|---|---|---|
-| "let her say this line" from a picture | `talking-clip`, with `--set 105:125.value=8` above 5 seconds; the final with `video_minimax_h3_i2v` | "The scene opens exactly on `<Picture 1>`: ... [1s-4s] She says in a warm, calm voice: \"...\" ... Camera: static. Audio: ... No music, no text." | Mouth, hands in a fast movement; the line itself is for the user to hear |
-| "a film of a cyclist at dawn", no picture | `quick-film`; the final with `video_minimax_h3_t2v` | Each shot by seconds: "[0s-2s] Wide shot: ... [2s-5s] Closer: ..." then the camera and the sound | The cut between the shots, wheels and hands |
+| "let her say this line" from a picture | `talking-clip`, with `--set 105:125.value=8` above 5 seconds; the final with `video_minimax_h3_i2v` | "The scene opens exactly on `<Picture 1>`: ... [1s-4s] She says in a warm, calm voice: \"...\" ... Camera: static. Audio: ... No music, no text." | Mouth; the tool or cup in the hand, which can change shape; the line itself is for the user to hear |
+| The same, where H3 is not licensed, or larger and faster | `video_ltx2_5_i2v` | "Use the provided start image as the first frame." then who is there, the movement, the line in quotes, the camera, the sound | The thing in the hand: a wrench dissolved when she moved it fast, so keep the hand quiet |
+| "a film of a cyclist at dawn", no picture | `quick-film`; the final with `video_minimax_h3_t2v` | Each shot by seconds: "[0s-2s] Wide shot: ... [2s-5s] Closer: ..." then the camera and the sound | The cut between the shots, wheels and hands. `video_ltx2_5_t2v` made a fine first shot and then blurred over in place of a cut: give it one shot |
 | "this woman with this teapot" | `person-and-product` | Say who is in `<Picture 1>` and what is in `<Picture 2>`, then the action by seconds | One cup, not two; the product's shape |
-| "turn the box", "from here to there" | `video_h3_start_and_end` | "opens exactly on `<Picture 1>` and ends exactly on `<Picture 2>`", and what happens between. Make the second picture with `turn-the-object` | Label and edges in the middle frames |
+| "turn the box", "from here to there" | `video_h3_start_and_end`, or `square-product-turn` (LTX 2.5) | "opens exactly on `<Picture 1>` and ends exactly on `<Picture 2>`", and what happens between. Make the second picture with `turn-the-object`, or for a sale with `photo-edit` | Label and edges in the middle frames |
 | "the same voice in another scene" | `video_h3_same_person_and_voice` | "Her voice is the voice in `<Audio 1>`." | Whether it is her voice: the user hears it. A real voice only with consent |
 | "make the shot longer" | `video_h3_continue_with_sound` | "The same shot goes on without a cut." and only what comes next | The join, at the old end of the clip |
 | "larger, sharper" | `clip-twice-as-large` | None | Faces and grain at 100 percent; halos around edges |
@@ -67,10 +69,12 @@ The words for H3, with examples: [its card](models/minimax-h3.md). Sound is made
 Run on 2026-12-18 by Team RETOUCH on one 16 GB NVIDIA card with 96 GB of memory, ComfyUI 0.49.0 and int8 files, mostly one seed each. It shows that these work here, not how often they fail. Nobody has heard the voices yet.
 
 - **The fast LoRA of H3** is made for a start picture. 4 steps are good for 5 seconds from a picture. For 10 seconds, and from words alone, take 8 steps: 4 gave dark spots after second 6, and a garish drawing. With reference pictures it gave ghosts: leave it off.
-- **Time** once loaded: a picture 4 to 18 seconds, 45 at 2048 pixels; 5 seconds of H3 film about 110 seconds, 40 with the fast LoRA in 4 steps, 50 in 8; 10 seconds 240, or 115 in 8 steps; 5 seconds made twice as large 150.
+- **Time** once loaded: a picture 4 to 18 seconds, 45 at 2048 pixels; 5 seconds of H3 film about 110 seconds, 40 with the fast LoRA in 4 steps, 50 in 8; 10 seconds 240, or 115 in 8 steps; 5 seconds made twice as large 150. LTX 2.5 at 0.9 megapixels: 5 seconds in 45 to 55, 10 seconds in 81.
 - **Turning a teapot**: FLUX 3 changed the light and left it as it stood; Qwen turned it.
 - **FLUX 3 writes**: books and signs fill with letters that mean nothing.
 - **Splitting a long clip** for SeedVR2 saves memory and leaves it a little softer, with a faint halo on some edges.
-- **Sound effects of H3 can be very quiet** (pouring tea at -46 dB, speech at -11). Raise them in the mix.
+- **Sound effects of H3 can be very quiet** (pouring tea at -46 dB, speech at -11). Raise them in the mix. LTX 2.5 is fully silent between two spoken lines: lay a quiet room sound under it.
 
-Ideas and settings were read in the workflows of The_frizzy1 (MIT, https://github.com/Thefrizzy1/The_frizzy1-Workflows) and built new with ComfyUI's own nodes. Not used, because their files or third-party nodes are not here: the fast LoRAs for references, Pika H3 Flex, the 2K LoRA of H3, the fast versions of Qwen and MOSS.
+**Tried with an agent, same day:** a picture designer and a motion designer (Sonnet) got one ordinary request each and no workflow name. The first took the two FLUX rows, because the shop sells the tea, and was done in under a minute. The second took `talking-clip` with 8 steps for 10 seconds, saw that the wrench changed its shape, and said so.
+
+Ideas and settings were read in the workflows of The_frizzy1 (MIT, https://github.com/Thefrizzy1/The_frizzy1-Workflows) and built new with ComfyUI's own nodes. Not used, because their files or third-party nodes are not here: the fast LoRAs for references, Pika H3 Flex, the 2K LoRA of H3, the fast versions of Qwen and MOSS, the control LoRAs of LTX 2.5.

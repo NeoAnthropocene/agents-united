@@ -1,6 +1,6 @@
 # Plan 056: Scenarios for the local image and video models
 
-Status: in progress. Started 2026-12-18.
+Status: ready for review. Started and built 2026-12-18.
 
 ## Goal
 
@@ -54,3 +54,27 @@ None block the work. At the end he gets a list of the missing files with what ea
 ## Log
 
 - 2026-12-18: plan written; models and nodes compared by name.
+- 2026-12-18, 20:04 to 21:20: three Sonnet workers read the source files; one more wrote the H3 card. The lead ran about 60 jobs on the card, one at a time, and looked at every picture and at six frames of every clip.
+  - **First the index was repaired.** It said "files missing" for a file behind a switch that is off, and for a model that is here in another precision (nvfp4, gptq). It could not send a list of boxes or leave an optional picture out. `find` now also says whether our own workflows are ready.
+  - **On the shelf now:** five workflow files (two pictures in one, new frame, start and end, same person and voice, go on with sound) and eleven tuned templates. The choosing page is `local-scenarios.md` in `generative-media-prompting`, with a test that keeps page and index the same.
+  - **What the tests changed against the source:** the 4-step LoRA of H3 needs 8 steps from words alone and above 5 seconds, and breaks with reference pictures. Qwen did not take a person out of a picture; FLUX 3 did. FLUX 3 did not turn a teapot; Qwen did. 40 steps of Qwen at 2048 pixels showed no gain over 25. A cut-out with Qwen had a purple ground and was dropped.
+  - **Licence:** H3 is not licensed in the EU, the UK, South Korea and the USA. Each H3 line says so and names the LTX 2.5 way where there is one.
+  - **Live:** a picture designer and a motion designer (Sonnet, the Claude Bundle from this branch) got one ordinary request each. Both found the right workflow without a name in the request. The picture one kept away from Qwen because the shop sells the product. No role file had to change.
+  - **The story creator** became a paragraph of advice on the page, not a workflow: its source joins models that are already on the shelf.
+  - **Not done:** nobody listened to a voice. The lead of the agency and the other agent programs were not run. One seed each. The "longer clip" mode of LTX was not tried. Pose, depth and edge control for H3 and Qwen, and the control LoRAs of LTX 2.5, need files that are not here.
+
+## Files that are not here, and what each would add
+
+Not tried. What each adds is what its maker or the source says, and the times are our guess.
+
+| File | Adds |
+|---|---|
+| H3 Turbo LoRA for references | person and product, and same voice, in about 40 seconds in place of two minutes |
+| H3 control model (pose, depth, edges) | a clip that follows the movement of another clip |
+| Pika H3 Flex (four LoRAs, two of about 2 GB, two of about 0.3 GB) | stronger movement and transitions from a picture, by its maker |
+| H3 2K LoRA | a 2K clip without the separate enlarger |
+| Qwen 2.1 Turbo model and its six-step LoRA; Qwen control model | Qwen pictures in a third of the time; pictures after a pose or depth map |
+| MOSS four-step LoRA | a poster in a few seconds |
+| LTX 2.5 control LoRAs | remove a thing from a clip, slow motion, a moving detail in a still picture, pose |
+| RelayVSR | a second enlarger for clips, for longer clips |
+| Three node packs with the pi-H3, Steppe and Ripple files | H3 in 4 steps in all modes. Third-party code, so it needs its own check |

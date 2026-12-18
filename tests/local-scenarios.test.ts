@@ -15,7 +15,7 @@ const { jobs } = JSON.parse(read(`${WORKFLOWS}/jobs.json`)) as { jobs: Job[] };
 const { templates } = JSON.parse(read(`${WORKFLOWS}/standard.json`)) as { templates: Array<{ name: string }> };
 const ours = jobs.flatMap(job => job.ours ?? []);
 const nameOf = (item: Ours): string | undefined => item.name ?? item.file?.replace(/\.json$/, '');
-const rows = page.split('\n').filter(line => /^\| "/.test(line)).map(line => line.split(/(?<!\\)\|/).map(cell => cell.trim()));
+const rows = page.split('\n').filter(line => /^\| ("|The same, )/.test(line)).map(line => line.split(/(?<!\\)\|/).map(cell => cell.trim()));
 const named = (cell: string): string[] => [...cell.matchAll(/`([a-z0-9_-]+)`/g)].map(match => match[1]!);
 
 describe('the local scenarios and the index agree', () => {
@@ -58,6 +58,12 @@ describe('the rules that cost something when they are missed', () => {
     expect(page).toMatch(/\| Qwen-Image 2\.1 \| No: research and evaluation only \|/);
     expect(page).toContain('Not licensed in the EU, the UK, South Korea and the USA');
     for (const item of ours.filter(entry => /qwen_image_2_1/.test(JSON.stringify(entry)))) expect(item.what, nameOf(item)).toContain('Non-commercial licence');
+  });
+
+  it('says at each H3 workflow where its licence does not reach', () => {
+    const h3 = ours.filter(entry => /minimax_h3|video_h3/.test(JSON.stringify(entry)));
+    expect(h3.length).toBeGreaterThan(5);
+    for (const item of h3) expect(item.what, nameOf(item)).toContain('The H3 licence leaves out the EU, the UK, South Korea and the USA');
   });
 
   it('never gives the fast H3 file 4 steps for text alone', () => {
