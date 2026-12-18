@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * refit-ideogram-lora: re-lay an Ideogram 4.6 LoRA saved by diffusers so that ComfyUI applies it. Node 20+, built-ins only.
  *

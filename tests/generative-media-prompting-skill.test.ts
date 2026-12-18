@@ -24,7 +24,7 @@ const SCRIPT = path.join(DIR, 'scripts', 'check-params.mjs');
 const RUNTIME_TAG = 'master-1117-0d71f96';
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-const REFERENCES = ['principles.md', 'expand-prompt.md', 'vocabulary.md', 'sizes.md', 'sdcpp-flags.md', 'hosted.md'];
+const REFERENCES = ['ideogram-playbook.md', 'principles.md', 'expand-prompt.md', 'vocabulary.md', 'sizes.md', 'sdcpp-flags.md', 'hosted.md'];
 const SOUND_MODES = ['song', 'instrumental', 'sound-effect', 'music-cover'];
 const MODES = [
   't2i', 'i2i', 'inpaint-outpaint', 'edit-single', 'edit-multi-ref', 'control', 'upscale', 'transparent-rgba',

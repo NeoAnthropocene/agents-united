@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * run-ideogram: one Ideogram 4.6 function on the user's running ComfyUI, with the settings of references/ideogram-playbook.md.
  * Node 20+, built-ins only. It starts, installs and downloads nothing, and talks only to this computer.
@@ -64,7 +63,7 @@ export function parseArgs(argv) {
     if (!rest[i].startsWith('--')) throw new Refusal(`unexpected "${rest[i]}": put the prompt in quotes after --prompt`);
     if (key === 'no-magic') opts.magic = false;
     else if (key === 'no-snapback') opts.snapback = false;
-    else if (key in flags) opts[key] = true;
+    else if (Object.hasOwn(flags, key)) opts[key] = true;
     else if (valued.has(key)) {
       const value = rest[(i += 1)];
       if (value === undefined) throw new Refusal(`--${key} needs a value`);
@@ -151,7 +150,7 @@ export function planRun(name, opts) {
   if (draft && !fn.draft) throw new Refusal(`${name} is delivery work: no --draft (two steps moved the whole picture in our test)`);
   if (opts.snapback && !fn.snapback) throw new Refusal(`${name} runs without Snapback: it compares blurred colours, so it would put most of the source back`);
   const { prompt: given, json } = readPrompt(opts['prompt-file'] ? readFileSync(opts['prompt-file'], 'utf8').replace(/^\uFEFF/, '') : opts.prompt, editing);
-  const magic = opts.magic ?? fn.magic ?? !json;
+  const magic = opts.magic ?? (json ? false : fn.magic ?? true);
   if (json && magic) throw new Refusal('a JSON caption goes to the model as written: leave --magic out');
   const seed = Number(opts.seed ?? 1);
   if (!Number.isSafeInteger(seed) || seed < 0) throw new Refusal('--seed is a whole number from 0');
@@ -321,7 +320,8 @@ export function checkResult(plan, comparison) {
   if (!comparison) return [];
   if (comparison.sizeDiffers) return [`the size changed: ${comparison.sizeDiffers}`];
   if (comparison.unchangedPercent > 99) return [plan.snapback ? 'the edit is not in the picture: Snapback put the source back, or the model ignored the request. Run again with --no-snapback and the same seed' : 'the picture did not change: name the target and the change more exactly, or take another seed'];
-  if (plan.snapback && comparison.unchangedPercent < 35) return ['less than a third of the source came back: the whole picture may have moved. Compare the outlines, and take another seed'];
+  // `words` may recolour the whole ground, so a low figure says nothing there.
+  if (plan.snapback && plan.name !== 'words' && comparison.unchangedPercent < 35) return ['less than a third of the source came back: the whole picture may have moved. Compare the outlines, and take another seed'];
   return [];
 }
 
