@@ -8,7 +8,7 @@ Stages 1 to 3 follow the same five steps.
 1. Run `node "<triage>/scripts/triage.mjs" options --sheet <sheet> --stack <triage>/references/stacks/3d.json --need <need> --use personal|company ...`. Ask the user the `ask-user` block word for word. One option A card covers stages 1 to 3. On a ComfyUI older than 0.49.0, the triage offers Direct3D-V3 1.1 for `3d-refine` behind an "update ComfyUI" step: ask the user before that machine-wide change.
 2. After the pick and each consent, run `node "<triage>/scripts/fetch-stack.mjs" --stack <stack> --sheet <sheet> --project <project> --entry <entry id> --package <package id>`. fetch-stack refuses a ComfyUI entry without `--sheet`. The files land in `media/models/3d/`.
 3. The user registers that folder as an extra model path of ComfyUI, once per project.
-4. Run the shipped workflow by hand in ComfyUI, or through `comfy-mcp` when the user opted into it (`mcp-setup/references/comfy-local.md`; its download and install tools stay denied).
+4. Run the shipped workflow with `run-template.mjs` of `creative-tech-triage` (`show` first, it names the pictures and the model that it takes), by hand in ComfyUI, or through `comfy-mcp` when the user opted into it (`mcp-setup/references/comfy-local.md`; its download and install tools stay denied).
 5. Copy the output into the project, look at it, and record it in the project record `media/3d.json` with the ComfyUI version.
 
 The shipped workflows are in `creative-tech-triage/references/workflows/`. Load one only after the user picked its entry.

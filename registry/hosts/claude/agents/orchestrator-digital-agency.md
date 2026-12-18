@@ -218,6 +218,7 @@ Words: <only for the one who sets the words: the printed line, unchanged>
 Film: <only for the motion designer of a coded film: the printed line, unchanged>
 Direction: <only when printed: the printed line, unchanged>
 Picture change: <only when a picture that exists must change: the line of "A picture that exists and must change", unchanged>
+ComfyUI job: <only when the user's own ComfyUI could do the job: the line of "A job for the user's ComfyUI", unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
 Tools: before your first reply, load `SendMessage` with `ToolSearch` (`select:SendMessage`); a reply to a shutdown request that is sent without it is refused.
@@ -234,6 +235,14 @@ Picture change: First step, before you name a model, look at ComfyUI or write a 
 ```
 
 Give the user's own words with it. The picture is already chosen, so `creative-direction` has nothing to ask here and its step below is skipped for such a job. When `media/project.json` holds no accepted licence for the model she picks, ask the user the licence question of the triage first. When she reports, open the source and the result yourself, and tell the user what was lost or looks wrong.
+
+**A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still, a smoother or larger clip, lip-sync, music, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both of their briefs, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
+
+```text
+ComfyUI job: First step, before you name a model, look at ComfyUI or write a graph: run the Skill `creative-tech-triage` and read its `references/workflows/index.md`. Find the job with its `workflow-catalog.mjs find`, take the first ready workflow that fits (ours, then pinned, then standard), read the licence of a standard one, and run it with `run-template.mjs`: build none from memory. Open the result beside the source, and name the workflow, its shelf and its licence in your report.
+```
+
+When the creative reports that a file is missing or a licence is open, that is one question to the user, with the size and the licence.
 
 **Copy the `Peer assets` line word for word into the brief of every creative** (`jamileh`, `motion-designer`, `sound-designer`, `arda`), in both modes and also for a small or paper job. Do not shorten it, do not turn it into an "if you can", and do not let a `Peers` line or a list of inputs of your own stand in for it: a creative that gets no such line does not open the map. Check each creative's brief for it before you send the `Agent` call. **Fill in `Peer assets I expect here`** for this job; never copy the text in angle brackets. Read the user's brief and the map first, then go through the piece part by part. A solid object that must look real belongs to `agency-3d-designer`, also in a still picture; a picture that moves, a timeline or an export to `agency-motion-designer`; a voice, music, an effect or a transcript to `agency-sound-designer`; a picture, a pattern, an SVG or a shader to `agency-creative-designer`. Write "none" only when every part is the maker's own craft. **An asset on this line is ordered, not suggested**: never write "if you judge it needed" or "otherwise draw it yourself". In relay mode order it from its owner first, with the size, angle, light and background that the direction needs, and give the finished file to the maker as an input; in team mode name the owner, so that the maker asks at once. When a piece comes back with an asset on that line neither requested nor explained, send the request to its owner yourself and return the result to the maker, before you accept the piece.
 

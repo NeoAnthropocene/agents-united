@@ -1,9 +1,107 @@
-# ComfyUI templates for the 3D lane
+<!-- Made from jobs.json, standard.json and the stacks: do not edit; run node scripts/workflow-catalog.mjs page -->
+# ComfyUI workflows: from the job to the workflow
 
-Each file is a ComfyUI workflow, shipped as the user loads it. Load one only after the user picked the entry it belongs to. The 3D-refine and 3D-texture guides (one folder up) say which inputs each takes and how to run it.
+Read this before you build, search or load a ComfyUI workflow. Three shelves, in this order:
 
-- [3d_pixal3d_front_back.json](3d_pixal3d_front_back.json): Pixal3D, a coarse mesh from a front and a back picture (3d-from-views).
-- [3d_direct3d_v3_refine_front_back.json](3d_direct3d_v3_refine_front_back.json): Direct3D-V3 refine of an existing mesh, with the back picture as an extra view (3d-refine).
-- [3d_direct3d_v3_refine_four_views.json](3d_direct3d_v3_refine_four_views.json): the same with the left, back and right pictures.
-- [3d_ultratex_one_image.json](3d_ultratex_one_image.json): UltraTex textures from the front picture alone (3d-texture).
-- [3d_ultratex_views.json](3d_ultratex_views.json): UltraTex textures from the front and ready pictures of the other sides.
+1. **Ours**: changed or tuned here and tried on a real machine. Start here.
+2. **Pinned**: an official template that a stack entry pins, with checked files and a known licence. Choose it through the triage.
+3. **Standard**: the official templates of ComfyUI (860 on 2026-12-18). Nobody here has tried them, and the licence of the model is **not** checked.
+
+## Find it, look at it, run it
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/workflow-catalog.mjs find enlarge-picture
+node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs show utility_birefnet_v2_remove_background
+node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove_background --file jar.png --out media/assets/jar-cutout-a1
+```
+
+- **find** takes a job from the tables or the user's own words. It asks the ComfyUI that runs on this computer which workflows are **ready**, names each missing file, and uses the model that the user already has in another precision.
+- **show** lists what you can set: the files it takes, the prompt, the size, the seed.
+- **run** runs ours and the official ones as they are, with only your changes (--file, --set, --seed), waits for other jobs, and writes the result with a record beside it. It refuses to run with the sample text of a template. So **never rebuild a workflow from memory**. When the Comfy MCP server is connected, its own tools do the same.
+
+## Rules
+
+- **Ours** comes in three forms: a file of this folder, a name in bold (an official template with our settings; run takes the name), or a script of another Skill, which holds its own settings.
+- **A pinned one** goes through the triage first: its licence question, then its files.
+- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.
+- **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.
+- **A missing node** is third-party code or a newer ComfyUI. The user decides; never install it.
+- **A paid service** (find --services) sends the file away and costs credits. That is option B of the triage, never a silent choice, and run refuses it.
+- **Afterwards**: open the result, and put the workflow name, the files and the seed in the provenance record. Did other settings do better? Name the workflow and the settings in your report, so they can join the first shelf.
+
+## Pictures
+
+| The user says something like | Job | Ours | Pinned | Standard, most used first |
+|---|---|---|---|---|
+| "make a picture of ...", "a poster that says ..." | **new-picture**<br>triage: image | run-ideogram.mjs picture (generative-media-prompting): a poster with exact words, from a JSON caption | image_z_image_turbo<br>image_moss_image_t2i<br>image_qwen_image_2_1_t2i<br>image_ideogram_4_6_text_to_image<br>image_z_image_turbo_int8<br>image_flux3_klein_distilled_t2i | image_krea2_turbo_t2i<br>image_minimax_h3_image_t2i<br>image_moss_image_base_t2i<br>(52 more, 49 paid) |
+| "swap the product", "change the date", "her skin looks like plastic", "make it look less pasted" | **change-picture**<br>triage: image-edit | run-ideogram.mjs replace, words, skin, frame, blend (generative-media-prompting): one fixed setting per request, from the Ideogram playbook | image_qwen_image_2_1_image_edit<br>image_ideogram_4_6_image_edit<br>image_moss_image_edit<br>image_flux3_klein_distilled_image_edit | image_minimax_h3_image_edit<br>image_qwen_image_2_1_turbo_image_edit<br>image_qwen_image_edit_2509<br>(34 more, 69 paid) |
+| "try a red jacket on this man" | **try-on**<br>triage: image-edit | run-ideogram.mjs outfit (generative-media-prompting): quick drafts or a final, the rest of the photo stays | - | -<br>(5 paid) |
+| "make it night", "a warm evening light" | **relight**<br>triage: image-edit | run-ideogram.mjs light (generative-media-prompting): another light or weather for the whole picture | - | image_qwen_image_edit_2509_relight<br>templates_rob_portrait_light_migration.app<br>templates-portrait_light_migration<br>(4 paid) |
+| "as a linocut", "in the style of this picture" | **use-a-style** | run-ideogram.mjs restyle (generative-media-prompting): another technique from words | - | image_krea2_turbo_int8_image_style_reference<br>templates_rob_image_to_real.app<br>templates-image_to_real<br>(2 more, 12 paid) |
+| "make it larger", "sharper for print", "repair this old photo" | **enlarge-picture** | **enlarge-true-colour**: twice as large and sharper, in the colours of the source (the template alone shifts them). It smooths paper and film grain away | - | utility_seedvr2_7b_int8_upscale_image<br>utility_seedvr2_3b_int8_upscale_image<br>utility_z_image_turbo_2k_upscaler.app<br>(2 more, 23 paid) |
+| "remove the background", "a transparent PNG" | **cut-out** | - | utility_rmbg3_remove_background<br>utility_image_segment_wevisone_vl<br>utility_birefnet_remove_background<br>utility_birefnet_v2_remove_background | image_qwen_image_2_1_background_removal<br>(2 paid) |
+| "make it wider", "we need it as a banner" | **extend-picture** | - | - | flux_fill_outpaint_example<br>image_flux.1_fill_dev_OneReward<br>(5 paid) |
+| "change only this marked area" | **repair-area** | - | - | flux_fill_inpaint_example<br>image_anima_lllite_image_inpainting<br>image_qwen_image_instantx_inpainting_controlnet<br>(3 paid) |
+| "the same layout, another scene", "follow this sketch" | **follow-a-layout**<br>triage: image-control | - | image_moss_image_color_depth_control | image_z_image_turbo_fun_union_controlnet<br>image_qwen_image_instantx_controlnet<br>flux_canny_model_example<br>(11 more, 2 paid) |
+| "the same thing from the side" | **new-angle** | - | - | template_qwen_multiangle.app<br>templates-1_click_multiple_character_angles-v1.0<br>templates-1_click_multiple_scene_angles-v1.0 |
+| "put this character into that picture" (a real person only with consent) | **swap-person** | - | - | image_minimax_h3_image_character_swap |
+| "give me the layers of this picture" | **split-layers** | - | - | image_qwen_image_layered<br>image_qwen_image_layered_control<br>(2 paid) |
+| "a mask of the bottle" | **select-part** | - | - | utility_image_segment_sam3<br>utility_face_detection_mediapipe |
+| "the depth of this photo", "its pose" | **picture-maps** | - | utility_moge3_geometry_estimation<br>utility_depth_anything3_image_depth_estimation<br>utility_moge_depth_estimation | image_marigold_v2_surface_normal_estimation<br>image_marigold_v2_albedo_estimation<br>image_marigold_v2_depth_estimation<br>(3 more) |
+| "a 360 degree view", "a sky for my 3D scene" | **panorama** | - | - | template_qwen_Image_2512_360_lora<br>(1 paid) |
+| "an SVG of ..." (our own way: draw it with code) | **vector** | - | - | -<br>(10 paid) |
+
+## Film
+
+| The user says something like | Job | Ours | Pinned | Standard, most used first |
+|---|---|---|---|---|
+| "bring this picture to life" | **image-to-video**<br>triage: image-to-video | **clip-first-look**: two small seconds from a still, to judge the movement before the full clip | video_minimax_h3_i2v<br>video_ltx2_5_i2v<br>video_wan2_2_5B_ti2v | video_ltx2_3_i2v<br>video_wan2_2_14B_i2v<br>video_fastvideo_fasth3_i2v<br>(11 more, 48 paid) |
+| "a short film of ..." | **text-to-video**<br>triage: text-to-video | - | video_minimax_h3_t2v<br>video_ltx2_5_t2v | video_pika_h3_flex_t2v<br>video_wan2_2_14B_t2v<br>video_fastvideo_fasth3_t2v<br>(11 more, 55 paid) |
+| "from this picture to that one" | **first-last-frame** | - | - | video_pika_h3_flex_fl2va<br>video_ltx2_5_flf2v<br>video_wan2_2_14B_flf2v<br>(5 more, 18 paid) |
+| "a film with this product and this person" | **references-to-video** | - | - | video_minimax_h3_r2v<br>video_pika_h3_flex_ref2va<br>video_fasth3_ominiref_r2v<br>(3 more, 32 paid) |
+| "follow this movement or this camera path" | **steer-video** | - | - | video_wan_vace_14B_v2v<br>video_ltx2_3_ic_lora<br>video_minimax_h3_fun_controlnet_union<br>(8 more, 1 paid) |
+| "let the character move as in this clip" | **move-like-this-video** | - | - | video_wan_animate2<br>video_wan_animate2_distilled<br>video_wan_ati<br>(1 more, 2 paid) |
+| "put our character into this clip" (a real person only with consent) | **replace-person-in-video** | - | - | video_wan21_scail2_character_replacement<br>video_wan21_scail2_character_replacement_int8<br>(4 paid) |
+| "let her say this line" (a real person only with consent) | **lip-sync** | - | - | video_ltx2_3_ia2v<br>video_wan2_2_14B_s2v<br>video_ltx2_3_id_lora<br>(2 more, 16 paid) |
+| "remove the sign from the clip", "make it look like clay" | **change-video** | - | - | video_bernini_r_video_editing<br>video_wan_vace_inpainting<br>utility_void_video_inpainting<br>(4 more, 23 paid) |
+| "make the shot longer", "make it wider" | **extend-video** | - | - | video_minimax_h3_i2v_continuation<br>video_wan_vace_outpainting<br>(4 paid) |
+| "the clip in 4K" | **enlarge-video** | - | - | utility_relayvsr_video_x4_upscale<br>utility_seedvr2_3b_int8_upscale_video<br>utility_relayvsr_video_x2_upscale<br>(1 more, 9 paid) |
+| "smoother", "slow motion" | **smooth-video** | - | - | utility_video_frame_interpolation |
+| "the person without the background" | **cut-out-video** | - | - | -<br>(6 paid) |
+| "the depth or the pose of this clip" | **video-maps** | - | - | utility_video_segment_sam3<br>utility_depth_anything3_video_depth_estimation<br>utility_sdpose_ood_video_to_pose_map<br>(1 more) |
+
+## Sound
+
+| The user says something like | Job | Ours | Pinned | Standard, most used first |
+|---|---|---|---|---|
+| "music for the film", "a song about ..." | **music**<br>triage: music | - | audio_ace_music_flash<br>audio_minimax_music_3<br>audio_yue2_text2music | audio_ace_step1_5_xl_turbo<br>audio_ace_step1_5_xl_sft<br>audio_ace_step_1_5_checkpoint<br>(6 more, 12 paid) |
+| "my own recording in another style" | **music-cover**<br>triage: music-cover | - | audio_yue2_music_cover | - |
+| "the sound of a door" | **sound-effect**<br>triage: sfx | - | audio_stable_audio_3_medium | audio_stable_audio_example<br>audio_stable_audio_3_medium_base<br>(4 paid) |
+| "read this text aloud" (a real voice only with consent) | **speech**<br>triage: speech | - | - | -<br>(20 paid) |
+| "only the voice", "without the music" | **split-audio**<br>triage: isolation | - | - | -<br>(1 paid) |
+| "write down what is said" | **transcribe**<br>triage: transcription | - | - | -<br>(3 paid) |
+
+## 3D
+
+| The user says something like | Job | Ours | Pinned | Standard, most used first |
+|---|---|---|---|---|
+| "a 3D model of this photo" | **image-to-3d**<br>triage: 3d-from-image | - | - | 3d_pixal3d_trellis2_image_to_model<br>3d_hunyuan3d-v2.1<br>3d_hunyuan3d_image_to_model<br>(32 paid) |
+| "I have the front and the back" | **views-to-3d**<br>triage: 3d-from-views | [3d_pixal3d_front_back.json](3d_pixal3d_front_back.json): a coarse mesh from a front and a back picture | 3d_pixal3d_multi_views | 3d_hunyuan3d_multiview_to_model<br>3d_hunyuan3d_multiview_to_model_turbo<br>(8 paid) |
+| "more surface detail on this model" | **refine-3d**<br>triage: 3d-refine | [3d_direct3d_v3_refine_front_back.json](3d_direct3d_v3_refine_front_back.json): Direct3D-V3 refine with the front and the back picture<br>[3d_direct3d_v3_refine_four_views.json](3d_direct3d_v3_refine_four_views.json): the same with the left, back and right pictures | - | - |
+| "paint this model like the photo" | **texture-model**<br>triage: 3d-texture | [3d_ultratex_one_image.json](3d_ultratex_one_image.json): UltraTex textures from the front picture alone<br>[3d_ultratex_views.json](3d_ultratex_views.json): the same from the front and ready pictures of the other sides | 3d_ultratex_texture_3d_model | -<br>(2 paid) |
+| "a 3D model of a ..." without a picture | **text-to-3d** | - | - | -<br>(14 paid) |
+| "a photo-real 3D view" (not a mesh) | **splat** | - | - | 3d_triposplat_image_to_gaussian_splat<br>3d_idol_image_to_gaussian_splat |
+| "a seamless wood material" | **material** | - | - | image_tatami_t2mat<br>image_tatami_i2mat<br>(3 paid) |
+| "the room in this photo as geometry" | **scene-to-3d** | - | - | 3d_moge_perspective_to_mesh<br>3d_moge_panorama_to_mesh |
+| "the body of this person as a mesh" | **body-to-3d** | - | - | utility_sam3d_body |
+
+## Other
+
+| The user says something like | Job | Ours | Pinned | Standard, most used first |
+|---|---|---|---|---|
+| text from a local language model inside ComfyUI | **write-text** | - | - | llm_qwen3vl_text_gen<br>llm_qwen3_5_text_gen<br>llm_gemma4_text_gen<br>(1 more, 21 paid) |
+| "four pictures in one grid", a list of prompts, masks and colour | **basics** | - | - | utility_image_stitch<br>basic_mask_operations_and_compositing<br>basic_switch_node<br>(2 more) |
+
+## Where this comes from
+
+The standard shelf is the official template repository, https://github.com/Comfy-Org/workflow_templates, at commit e52633be89a8079ed74e1bfe9b5226accfa2e00f, read 2026-12-18, kept in [standard.json](standard.json); the jobs and our own shelf are in [jobs.json](jobs.json). MIT for the workflow files. Each model has its own licence, and this list does not know it. Pictures of most of them: https://comfy.org/hub/workflows/ (the gallery). The user's own ComfyUI carries the templates of its version, which can be fewer. Jobs are ours, sorted by rules from the official names and tags, so a template can sit under a neighbouring job.

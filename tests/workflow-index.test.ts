@@ -1,0 +1,336 @@
+// The workflow index of the ComfyUI lane (ADR 0101): every official template has a job, ours come first, the page is made
+// from the data, and a template file becomes a job for ComfyUI's server without a change that nobody asked for. No network.
+import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error -- plain JavaScript helper of the Skill, no types
+import { buildStandard, jobOf, loadCatalog, localServer, main as catalogMain, matchJobs, renderPage, shelf } from '../registry/skills/creative-tech-triage/scripts/workflow-catalog.mjs';
+// @ts-expect-error -- plain JavaScript helper of the Skill, no types
+import { controls, fileInputs, fitFiles, prune, readiness, sampleText, setValue, stem, toJob } from '../registry/skills/creative-tech-triage/scripts/workflow-job.mjs';
+// @ts-expect-error -- plain JavaScript helper of the Skill, no types
+import { main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
+
+interface Ours { run?: string; file?: string; name?: string; set?: string[]; licence?: string; what: string; base: string | null; tried: string }
+interface Job { id: string; group: string; say: string; words?: string; need?: string; ours?: Ours[] }
+interface Template { name: string; title: string; job: string; models: string[]; service: boolean; customNodes?: string[] }
+interface Catalog { jobs: Job[]; templates: Template[]; pinned: Map<string, { entry: string; tried: string | null }>; source: { revision: string } }
+interface ApiJob { graph: Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title: string } }>; about: Record<string, unknown>; problems: string[] }
+
+const SKILL = 'registry/skills/creative-tech-triage';
+const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
+const catalog = loadCatalog() as Catalog;
+const said = async (command: (argv: string[], print: (line: string) => void) => Promise<number>, argv: string[]): Promise<[number, string]> => {
+  const lines: string[] = [];
+  const code = await command(argv, line => lines.push(line));
+  return [code, lines.join('\n')];
+};
+
+describe('the index', () => {
+  it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
+    const ids = new Set(catalog.jobs.map(job => job.id));
+    expect(ids.size).toBe(catalog.jobs.length);
+    expect(catalog.templates.length).toBeGreaterThan(800);
+    expect([...new Set(catalog.templates.map(template => template.job))].filter(job => !ids.has(job))).toEqual([]);
+    for (const job of catalog.jobs) expect(job.say.length, job.id).toBeGreaterThan(10);
+  });
+
+  it('lists every workflow file of the folder as ours, and only files and scripts that exist', () => {
+    const ours = catalog.jobs.flatMap(job => job.ours ?? []);
+    const files = fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file));
+    expect(ours.flatMap(item => item.file ?? []).sort()).toEqual(files.sort());
+    const names = new Set(catalog.templates.map(template => template.name));
+    for (const item of ours) {
+      expect(item.tried, item.what).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      if (item.base) expect(names.has(item.base), item.base).toBe(true);
+      expect([item.run, item.file, item.name].filter(Boolean), item.what).toHaveLength(1);
+      if (item.name) {
+        expect(names.has(item.name) || files.includes(`${item.name}.json`), item.name).toBe(false);
+        expect(item.base && item.set?.length, item.name).toBeTruthy();
+        // a standard base needs its licence read once, for everybody; a pinned one has it in its stack entry
+        expect(Boolean(item.licence) || catalog.pinned.has(item.base!), item.name).toBe(true);
+      }
+      if (item.run) for (const name of /^run-ideogram\.mjs ([a-z, ]+) \(/.exec(item.run)![1]!.matchAll(/([a-z]+)/g)) expect(read('registry/skills/generative-media-prompting/scripts/run-ideogram.mjs')).toMatch(new RegExp(`^  ${name[1]!}: \\{`, 'm'));
+    }
+  });
+
+  it('names triage needs that the triage has', () => {
+    const skill = read(`${SKILL}/SKILL.md`);
+    for (const job of catalog.jobs) if (job.need) expect(skill, job.id).toContain(`\`${job.need}\``);
+  });
+
+  it('knows every template that a stack entry or helper pins', () => {
+    const names = new Set(catalog.templates.map(template => template.name));
+    expect(catalog.pinned.size).toBeGreaterThan(20);
+    // The Direct3D template is an unmerged official draft (pull request 1573); our two refine files are made from it.
+    expect([...catalog.pinned.keys()].filter(name => !names.has(name))).toEqual(['3d_direct3d_v3_refine']);
+  });
+
+  it('is the page that the data makes', () => {
+    expect(read(`${SKILL}/references/workflows/index.md`)).toBe(renderPage(catalog));
+  });
+
+  it('says on the page what a standard template is not, and names no paid one', () => {
+    const page = read(`${SKILL}/references/workflows/index.md`);
+    expect(page).toContain('the licence of the model is **not** checked');
+    const paid = new Set(catalog.templates.filter(template => template.service).map(template => template.name));
+    expect([...page.matchAll(/[\w.-]+/g)].map(match => match[0]).filter(name => paid.has(name))).toEqual([]);
+  });
+});
+
+describe('finding a workflow', () => {
+  it.each([
+    ['enlarge-picture', 'enlarge-picture'], ['make the picture larger and sharper', 'enlarge-picture'], ['remove background', 'cut-out'],
+    ['slow motion', 'smooth-video'], ['swap product', 'change-picture'], ['outpaint', 'extend-picture'], ['cover of my song recording', 'music-cover'],
+  ])('%s -> %s', (words, id) => {
+    expect((matchJobs(catalog.jobs, words) as Job[]).map(job => job.id)).toContain(id);
+  });
+
+  it('puts pinned ones first and leaves paid and third-party ones out until asked', () => {
+    const { shown, services } = shelf(catalog, 'cut-out') as { shown: Template[]; services: number };
+    const flags = shown.map(template => catalog.pinned.has(template.name));
+    expect(flags).toEqual([...flags].sort((a, b) => Number(b) - Number(a)));
+    expect(shown.some(template => template.service || template.customNodes)).toBe(false);
+    expect((shelf(catalog, 'cut-out', { services: true }) as { shown: Template[] }).shown.filter(template => template.service)).toHaveLength(services);
+  });
+
+  it('shows ours before the official ones, and the jobs when nothing matches', async () => {
+    const [code, text] = await said(catalogMain, ['find', 'refine-3d', '--offline']);
+    expect(code).toBe(0);
+    expect(text).toContain('OURS      references/workflows/3d_direct3d_v3_refine_front_back.json');
+    const [none, jobs] = await said(catalogMain, ['find', 'zzzz', '--offline']);
+    expect(none).toBe(2);
+    expect(jobs).toContain('enlarge-picture');
+  });
+
+  it('refuses an address that is not this computer, in both scripts', async () => {
+    expect(localServer('http://127.0.0.1:8188')).toBe('http://127.0.0.1:8188');
+    for (const url of ['http://example.com:8188', 'https://127.0.0.1:8188', 'http://user@127.0.0.1:8188', 'nonsense']) expect(() => localServer(url), url).toThrow();
+    expect(await said(runMain, ['show', 'x', '--server', 'http://example.com'])).toEqual([2, expect.stringContaining('on this computer')]);
+  });
+});
+
+describe('a new official list', () => {
+  const group = [{ title: 'Image', templates: [{ name: 'a', title: 'Upscale', tags: ['Image Upscale'], models: ['M'], openSource: true, size: 2e9, usage: 3, date: '2026-01-01' }, { name: 'api_b', title: 'Text to Image', tags: [], openSource: true }] }];
+
+  it('keeps what a choice needs and marks paid ones', () => {
+    const { templates } = buildStandard(group, { revision: 'a'.repeat(40), readOn: '2026-12-18' }) as { templates: Template[] };
+    expect(templates[0]).toMatchObject({ name: 'a', job: 'enlarge-picture', service: false, gb: 2, models: ['M'] });
+    expect(templates[1]).toMatchObject({ name: 'api_b', job: 'new-picture', service: true });
+  });
+
+  it('needs a full commit and a date', () => {
+    expect(() => buildStandard(group, { revision: 'main', readOn: '2026-12-18' })).toThrow(/40-character/);
+    expect(() => buildStandard(group, { revision: 'a'.repeat(40), readOn: 'today' })).toThrow(/date/);
+  });
+
+  it('reads a film from what comes out, not from the shelf it stands on', () => {
+    expect(jobOf({ name: 'x', title: 'Car', tags: [], io: { outputs: [{ mediaType: 'video' }] } }, 'Product')).toBe('text-to-video');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------- a workflow file as a job
+
+const NODES = {
+  LoadImage: { input: { required: { image: [['old.png'], { image_upload: true }] } } },
+  UNETLoader: { input: { required: { unet_name: [['sub\\m_int8_convrot.safetensors', 'm_fp8_scaled.safetensors', 'other.safetensors'], {}], weight_dtype: [['default', 'fp8'], {}] } } },
+  Resize: { input: { required: { input: ['IMAGE', {}], how: ['COMFY_DYNAMICCOMBO_V3', { options: [{ key: 'size', inputs: { required: { width: ['INT', {}], height: ['INT', {}] } } }, { key: 'times', inputs: { required: { factor: ['FLOAT', { min: 1, max: 4 }] } } }] }], filter: [['area', 'lanczos'], {}] } } },
+  Sample: { input: { required: { model: ['MODEL', {}], image: ['IMAGE', {}], seed: ['INT', { control_after_generate: true }], steps: ['INT', { min: 1, max: 100 }], text: ['STRING', { multiline: true }], added: ['INT', { default: 5 }] } } },
+  SaveImage: { input: { required: { images: ['IMAGE', {}], filename_prefix: ['STRING', {}] } }, output_node: true },
+  PreviewImage: { input: { required: { images: ['IMAGE', {}] } }, output_node: true },
+  PaidNode: { input: { required: { image: ['IMAGE', {}] } }, output_node: true, api_node: true },
+};
+const link = (id: number, from: number, to: number, slot = 0): object => ({ id, origin_id: from, origin_slot: 0, target_id: to, target_slot: slot, type: 'IMAGE' });
+const workflow = (own?: unknown[]): Record<string, unknown> => ({
+  nodes: [
+    { id: 1, type: 'LoadImage', mode: 0, widgets_values: ['sample.png', 'image'], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
+    { id: 2, type: 'sub', mode: 0, inputs: [{ name: 'image', type: 'IMAGE', link: 10 }, { name: 'seed', type: 'INT', link: null, widget: { name: 'seed' } }], widgets_values: own ?? [], properties: own ? {} : { proxyWidgets: [['5', 'seed']] }, outputs: [{ name: 'out', type: 'IMAGE' }] },
+    { id: 3, type: 'SaveImage', mode: 0, inputs: [{ name: 'images', type: 'IMAGE', link: 11 }], widgets_values: ['x'] },
+    { id: 4, type: 'PreviewImage', mode: 0, inputs: [{ name: 'images', type: 'IMAGE', link: 12 }], widgets_values: [] },
+    { id: 5, type: 'MarkdownNote', mode: 0, widgets_values: ['note'] },
+    { id: 6, type: 'PaidNode', mode: 2, inputs: [{ name: 'image', type: 'IMAGE', link: 13 }] },
+  ],
+  links: [[10, 1, 0, 2, 0, 'IMAGE'], [11, 2, 0, 3, 0, 'IMAGE'], [12, 1, 0, 4, 0, 'IMAGE'], [13, 1, 0, 6, 0, 'IMAGE']],
+  definitions: { subgraphs: [{
+    id: 'sub', name: 'Sub', inputNode: { id: -10 },
+    inputs: [{ name: 'image', type: 'IMAGE', linkIds: [1] }, { name: 'seed', type: 'INT', linkIds: [2] }],
+    outputs: [{ name: 'out', type: 'IMAGE', linkIds: [6] }],
+    nodes: [
+      { id: 7, type: 'Resize', mode: 0, inputs: [{ name: 'input', type: 'IMAGE', link: 1 }], outputs: [{ type: 'IMAGE' }], widgets_values: ['times', 2, 'lanczos'] },
+      { id: 8, type: 'Resize', mode: 4, inputs: [{ name: 'input', type: 'IMAGE,MASK', link: 3 }], outputs: [{ type: 'IMAGE' }], widgets_values: ['size', 8, 8, 'area'] },
+      { id: 9, type: 'UNETLoader', mode: 0, outputs: [{ type: 'MODEL' }], widgets_values: ['m_bf16.safetensors', 'default'], properties: { models: [{ name: 'm_bf16.safetensors', url: 'https://example.com/m', directory: 'diffusion_models' }] } },
+      { id: 5, type: 'Sample', mode: 0, inputs: [{ name: 'model', type: 'MODEL', link: 5 }, { name: 'image', type: 'IMAGE', link: 4 }, { name: 'seed', type: 'INT', link: 2, widget: { name: 'seed' } }], outputs: [{ type: 'IMAGE' }], widgets_values: [7, 'fixed', 20, 'a jar'] },
+    ],
+    links: [link(1, -10, 7), { ...link(2, -10, 5, 2), origin_slot: 1 }, link(3, 7, 8), link(4, 8, 5, 1), link(5, 9, 5), link(6, 5, -20)],
+  }] },
+});
+const job = (own?: unknown[]): ApiJob => prune(toJob(workflow(own), NODES), NODES) as ApiJob;
+
+describe('a workflow file becomes a job', () => {
+  it('opens the subgraph, passes a skipped node by, drops notes, previews and switched-off nodes', () => {
+    const { graph, problems } = job();
+    expect(problems).toEqual([]);
+    expect(Object.keys(graph).sort()).toEqual(['1', '2:5', '2:7', '2:9', '3']);
+    expect(graph['2:5']!.inputs).toEqual({ model: ['2:9', 0], image: ['2:7', 0], seed: 7, steps: 20, text: 'a jar', added: 5 });
+    expect(graph['2:7']!.inputs).toEqual({ input: ['1', 0], how: 'times', 'how.factor': 2, filter: 'lanczos' });
+    expect(graph['3']!.inputs).toEqual({ images: ['2:5', 0], filename_prefix: 'x' });
+  });
+
+  it('takes the value that the outer box of a subgraph holds', () => {
+    expect(job([99]).graph['2:5']!.inputs.seed).toBe(99);
+  });
+
+  it('takes the same model in another precision, the lighter one first, and says so', () => {
+    const made = job();
+    expect(fitFiles(made)).toEqual({ swapped: [{ at: '2:9.unet_name', from: 'm_bf16.safetensors', to: 'm_int8_convrot.safetensors' }], missing: [] });
+    expect(made.graph['2:9']!.inputs.unet_name).toBe('sub\\m_int8_convrot.safetensors');
+    expect(stem('qwen_3_4b_fp8_scaled.safetensors')).toBe('qwen_3_4b');
+    expect(stem('seedvr2_3b_int8_convrot.safetensors')).not.toBe(stem('seedvr2_7b_int8_convrot.safetensors'));
+  });
+
+  it('says ready, what is missing, and where the maker keeps it', () => {
+    expect(readiness(workflow(), NODES)).toMatchObject({ state: 'ready', paidNodes: [], otherPrecision: [{ to: 'm_int8_convrot.safetensors' }] });
+    const bare = { ...NODES, UNETLoader: { input: { required: { unet_name: [['other.safetensors'], {}], weight_dtype: [['default'], {}] } } } };
+    expect(readiness(workflow(), bare)).toMatchObject({ state: 'files missing', missingFiles: [{ name: 'm_bf16.safetensors', folder: 'diffusion_models', url: 'https://example.com/m' }] });
+    const { Sample: _gone, ...older } = NODES;
+    expect(readiness(workflow(), older)).toMatchObject({ state: 'nodes missing', missingNodes: ['Sample'] });
+  });
+
+  it('refuses to guess when the stored values no longer fit the node', () => {
+    const changed = { ...NODES, Sample: { input: { required: { ...NODES.Sample.input.required, steps: ['BOOLEAN', {}] } } } };
+    expect((toJob(workflow(), changed) as ApiJob).problems.join()).toContain('2:5 Sample: the stored value of steps');
+  });
+
+  it('reads a value that can be two kinds of number, and refuses a file whose stored value it cannot place', () => {
+    const audio = { input: { required: { frames: ['INT', {}], rate: ['FLOAT,INT', { widgetType: 'FLOAT' }], batch: ['INT', {}] } }, output_node: true };
+    const file = { nodes: [{ id: 1, type: 'Audio', mode: 0, inputs: [{ name: 'rate', type: 'FLOAT,INT', link: null, widget: { name: 'rate' } }], widgets_values: [97, 25, 1] }], links: [] };
+    expect((toJob(file, { Audio: audio }) as ApiJob).graph['1']!.inputs).toEqual({ frames: 97, rate: 25, batch: 1 });
+    const unknown = { ...audio, input: { required: { ...audio.input.required, rate: ['NEW_KIND', {}] } } };
+    expect((toJob(file, { Audio: unknown }) as ApiJob).problems.join()).toContain('1 Audio: the stored value of rate');
+    // a control that only the page draws stores nothing: no value is left over, so nothing has shifted
+    expect((toJob({ ...file, nodes: [{ ...file.nodes[0], widgets_values: [97, 1] }] }, { Audio: unknown }) as ApiJob)).toMatchObject({ graph: { 1: { inputs: { frames: 97, batch: 1 } } }, problems: [] });
+    const wired = { ...audio, input: { required: { frames: ['INT', {}], rate: ['FLOAT', { forceInput: true }], batch: ['INT', {}] } } };
+    expect(toJob({ ...file, nodes: [{ ...file.nodes[0], widgets_values: [97, 1] }] }, { Audio: wired })).toMatchObject({ graph: { 1: { inputs: { frames: 97, batch: 1 } } }, problems: [] });
+  });
+
+  it('shows the file and the usual controls, and sets a value only when it is allowed', () => {
+    const made = job();
+    expect(fileInputs(made)).toMatchObject([{ key: '1', input: 'image' }]);
+    expect((controls(made) as Array<{ at: string; port: string }>).map(control => [control.at, control.port])).toEqual([['2:5.seed', 'seed']]);
+    setValue(made, '2:5.text=a = b');
+    setValue(made, '2:7.how.factor=3');
+    expect(made.graph['2:5']!.inputs.text).toBe('a = b');
+    expect(made.graph['2:7']!.inputs['how.factor']).toBe(3);
+    for (const [text, why] of [['2:7.how.factor=9', /between 1 and 4/], ['2:5.steps=x', /number/], ['2:7.filter=blur', /takes one of: area, lanczos/], ['1.image=x.png', /--file 1=/], ['nope.x=1', /has no nope\.x/], ['2:7.how=size', /ComfyUI page/]] as const) expect(() => setValue(made, text), text).toThrow(why);
+  });
+});
+
+describe('a run against a ComfyUI', () => {
+  // The seed, the text and the file are the things a job sets; this fake answers as ComfyUI 0.49.0 does.
+  const sent: Array<{ prompt: ApiJob['graph'] }> = [];
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-index-'));
+  let queue: unknown[] = [], server: http.Server, url = '';
+  beforeAll(async () => {
+    server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on('data', chunk => chunks.push(chunk as Buffer)).on('end', () => {
+        const route = request.url!.split('?')[0]!;
+        const answer = (value: unknown): void => { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(value)); };
+        if (route === '/object_info') answer(NODES);
+        else if (['/templates/mine.json', '/templates/utility_seedvr2_7b_int8_upscale_image.json'].includes(route)) answer(workflow());
+        else if (route === '/queue') answer({ queue_running: queue, queue_pending: [] });
+        else if (route === '/upload/image') answer({ name: 'a.png', subfolder: 'agents-united' });
+        else if (route === '/prompt') { sent.push(JSON.parse(Buffer.concat(chunks).toString()) as { prompt: ApiJob['graph'] }); answer({ prompt_id: 'p', node_errors: {} }); }
+        else if (route === '/history/p') answer({ p: { status: { completed: true, status_str: 'success', messages: [] }, outputs: { 3: { images: [{ filename: 'x_00001_.png', subfolder: '', type: 'output' }] } } } });
+        else if (route === '/view') response.end('a picture');
+        else if (route === '/system_stats') answer({ system: { comfyui_version: '0.49.0' } });
+        else { response.statusCode = 404; response.end(); }
+      });
+    });
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    fs.writeFileSync(path.join(project, 'jar.png'), 'jar');
+  });
+  afterAll(async () => { server.closeAllConnections(); await new Promise(done => server.close(done)); fs.rmSync(project, { recursive: true, force: true }); });
+  const run = (...argv: string[]): Promise<[number, string]> => said(runMain, ['run', 'mine', '--server', url, '--project', project, ...argv]);
+
+  it('sends the workflow with only the changes, and writes the result and a record', async () => {
+    const [code, text] = await run('--file', 'jar.png', '--set', '2:5.text=a red jar', '--seed', '42', '--out', 'media/jar');
+    expect([code, text]).toEqual([0, expect.stringContaining('"media/jar.png"')]);
+    expect(sent.at(-1)!.prompt['2:5']!.inputs).toMatchObject({ text: 'a red jar', seed: 42, steps: 20 });
+    expect(sent.at(-1)!.prompt['1']!.inputs.image).toBe('agents-united/a.png [temp]');
+    expect(fs.readFileSync(path.join(project, 'media/jar.png'), 'utf8')).toBe('a picture');
+    const record = JSON.parse(fs.readFileSync(path.join(project, 'media/jar.run.json'), 'utf8')) as Record<string, unknown>;
+    expect(record).toMatchObject({ workflow: 'mine', shelf: 'standard', files: ['media/jar.png'], comfyui: '0.49.0', inputs: [{ node: '1', file: 'jar.png' }], otherPrecision: [{ to: 'm_int8_convrot.safetensors' }] });
+    expect(JSON.stringify(record)).not.toContain(path.basename(project));
+    expect(await run('--file', 'jar.png', '--set', '2:5.text=a', '--out', 'media/jar')).toEqual([2, expect.stringContaining('new name')]);
+  });
+
+  it('takes tuned settings of ours by their name, with the licence that we read', async () => {
+    const tuned = catalog.jobs.flatMap(item => item.ours ?? []).find(item => item.name === 'enlarge-true-colour')!;
+    expect(tuned.set).toContain('66:59.color_correction_method=wavelet');
+    // The fake carries another graph under that name, so the first setting does not exist in it: the settings are applied, and a changed template is said.
+    const [code, text] = await said(runMain, ['run', 'enlarge-true-colour', '--server', url, '--project', project, '--file', 'jar.png', '--out', 'x']);
+    expect([code, text]).toEqual([2, expect.stringMatching(/enlarge-true-colour no longer fits.*this workflow has no 66:/)]);
+  });
+
+  it('stops before ComfyUI works: busy, no file, the sample text, a result outside the project', async () => {
+    const before = sent.length;
+    const good = ['--file', 'jar.png', '--set', '2:5.text=a', '--out', 'busy'];
+    queue = [['someone else']];
+    expect(await run(...good)).toEqual([4, expect.stringContaining('busy')]);
+    queue = [];
+    expect(await run('--set', '2:5.text=a', '--out', 'n')).toEqual([2, expect.stringContaining('--file 1=<path>')]);
+    expect(await run('--file', 'nope.png', '--set', '2:5.text=a', '--out', 'n')).toEqual([2, expect.stringContaining('no such file')]);
+    expect(await run('--file', 'jar.png', '--set', '2:5.text=a', '--out', '../n')).toEqual([2, expect.stringContaining('inside the project')]);
+    expect(await said(runMain, ['run', 'gone', '--server', url, '--out', 'n'])).toEqual([2, expect.stringContaining('does not carry it')]);
+    expect(await said(runMain, ['run', 'mine', '--server', 'http://127.0.0.1:9', '--out', 'n'])).toEqual([3, expect.stringContaining('ask the user to start it')]);
+    expect(sent.length).toBe(before);
+  });
+
+  it('knows the text of the maker from a text of the user', () => {
+    const open = workflow();
+    const graph = (open.definitions as { subgraphs: Array<{ inputs: object[]; nodes: Array<{ id: number; inputs?: object[] }>; links: object[] }> }).subgraphs[0]!;
+    graph.inputs.push({ name: 'prompt', type: 'STRING', linkIds: [9] });
+    graph.links.push({ ...link(9, -10, 5, 3), origin_slot: 2 });
+    graph.nodes.find(node => node.id === 5)!.inputs!.push({ name: 'text', type: 'STRING', link: 9, widget: { name: 'text' } });
+    const made = prune(toJob(open, NODES), NODES) as ApiJob;
+    expect(sampleText(made)).toEqual(['2:5.text']);
+    made.graph['2:5']!._meta = { title: 'Negative Prompt' };
+    expect(sampleText(made)).toEqual([]);
+  });
+});
+
+describe('the workflows that we ship', () => {
+  it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => /^3d_.*\.json$/.test(file)))('%s names its nodes and model files in the form the runner reads', file => {
+    const shipped = JSON.parse(read(`${SKILL}/references/workflows/${file}`)) as { nodes: Array<{ type: string; widgets_values?: unknown }> };
+    expect(shipped.nodes.length).toBeGreaterThan(5);
+    for (const node of shipped.nodes) if (node.widgets_values) expect(Array.isArray(node.widgets_values), node.type).toBe(true);
+  });
+});
+
+describe('the command line', () => {
+  it('reads repeated options and refuses a wrong call before it talks to ComfyUI', async () => {
+    expect(parseRun(['run', 'x', '--file', 'a.png', '--file', '3=b.png', '--set', '1.a=-1', '--out', 'o'])).toMatchObject({ command: 'run', name: 'x', opts: { file: ['a.png', '3=b.png'], set: ['1.a=-1'], out: 'o' } });
+    for (const argv of [[], ['run'], ['burn', 'x'], ['run', 'x', '--nope'], ['run', 'x', '--out']]) expect((await said(runMain, argv))[0], argv.join(' ')).toBe(2);
+    expect((await said(catalogMain, ['nope']))[0]).toBe(2);
+  });
+});
+
+describe('the creative roles know the index', () => {
+  const lead = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
+  const line = /^ComfyUI job: (First step,.*)$/m.exec(lead)?.[1] ?? '';
+
+  it('the lead has one fixed line for the briefs, and its template asks for it', () => {
+    for (const part of ['`creative-tech-triage`', 'references/workflows/index.md', 'workflow-catalog.mjs', 'run-template.mjs', 'build none from memory']) expect(line, part).toContain(part);
+    expect(lead).toMatch(/^ComfyUI job: <only when /m);
+  });
+
+  it.each(['agency-creative-designer', 'agency-motion-designer', 'agency-sound-designer', 'agency-3d-designer'])('%s starts a ComfyUI job at the index', role => {
+    const text = read(`registry/hosts/claude/agents/${role}.md`);
+    expect(text).toContain('references/workflows/index.md');
+    expect(text).toContain('run-template.mjs');
+  });
+});

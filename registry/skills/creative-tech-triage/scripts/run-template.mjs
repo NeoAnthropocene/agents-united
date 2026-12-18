@@ -1,0 +1,204 @@
+/**
+ * Run a ComfyUI workflow as it is: one of ours (references/workflows/*.json) or an official template of the user's ComfyUI.
+ *
+ *   node run-template.mjs show <workflow> [--all] [--server <url>]          what you can set, which files it takes, is it ready
+ *   node run-template.mjs run <workflow> --out <new folder or name prefix in the project> [--file [<node>=]<path>]...
+ *        [--set <node>.<input>=<value>]... [--seed <n>] [--licence "<licence on the model page>"] [--project <dir>]
+ *        [--wait <seconds>] [--minutes <n>] [--sample-text] [--dry-run] [--server <url>]
+ *
+ * A name of our shelf ("enlarge-true-colour") is an official template with the settings that were tried here.
+ * It keeps the nodes and settings of the workflow and changes only what you set. A model file that is not there is replaced by
+ * the same model in another precision when the user has one; the record names it. It talks to ComfyUI on this computer only,
+ * downloads and installs nothing, waits for other jobs and refuses paid nodes. Inputs go to ComfyUI's temp folder.
+ * Exit codes: 0 done, 2 refused, 3 ComfyUI failed or does not answer, 4 ComfyUI is busy.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadCatalog, localServer } from './workflow-catalog.mjs';
+import { Refusal, controls, fileInputs, fitFiles, prune, sampleText, setValue, toJob } from './workflow-job.mjs';
+
+const OURS = fileURLToPath(new URL('../references/workflows/', import.meta.url));
+class ComfyError extends Error {}
+class Busy extends Error {}
+
+// --------------------------------------------------------------------------------------------------------------- the server
+
+async function call(server, route, init) {
+  let response;
+  try { response = await fetch(server + route, { redirect: 'error', signal: AbortSignal.timeout(120_000), ...init }); } catch (error) {
+    throw new ComfyError(`no ComfyUI answers at ${server} (${error.cause?.code ?? error.message}): ask the user to start it`);
+  }
+  return response;
+}
+async function callJson(server, route, init) {
+  const response = await call(server, route, init);
+  if (!response.ok) throw new ComfyError(`ComfyUI answered ${response.status} to ${route}: ${(await response.text()).slice(0, 900)}`);
+  return response.json();
+}
+const pause = ms => new Promise(done => setTimeout(done, ms));
+
+async function load(name, server) {
+  if (!/^[\w.-]+$/.test(name)) throw new Refusal('name the workflow only, without a path');
+  const tuned = loadCatalog().jobs.flatMap(job => job.ours ?? []).find(item => item.name === name);
+  if (tuned) return { ...(await load(tuned.base, server)), name, shelf: 'ours', base: tuned.base, set: tuned.set, licence: tuned.licence };
+  const plain = name.replace(/\.json$/, '');
+  const own = path.join(OURS, `${plain}.json`);
+  if (fs.existsSync(own) && !['jobs', 'standard'].includes(plain)) return { name: plain, shelf: 'ours', workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
+  const response = await call(server, `/templates/${encodeURIComponent(plain)}.json`);
+  if (!response.ok) throw new Refusal(`no workflow "${plain}": not one of ours, and this ComfyUI does not carry it (it may be newer than the install)`);
+  const catalog = loadCatalog();
+  const pinned = catalog.pinned.get(plain) ?? null;
+  const known = catalog.templates.find(template => template.name === plain);
+  return { name: plain, shelf: pinned ? 'pinned' : 'standard', entry: pinned?.entry ?? null, models: known?.models ?? [], workflow: await response.json() };
+}
+
+async function queueFree(server, seconds) {
+  for (const until = Date.now() + seconds * 1000; ; await pause(2000)) {
+    const queue = await callJson(server, '/queue');
+    if (!queue.queue_running.length && !queue.queue_pending.length) return;
+    if (Date.now() >= until) throw new Busy(`ComfyUI is working on another job (${queue.queue_running.length} running, ${queue.queue_pending.length} waiting): try again later or give --wait <seconds>`);
+  }
+}
+
+async function upload(server, file) {
+  const bytes = fs.readFileSync(file);
+  const form = new FormData();
+  form.append('type', 'temp');
+  form.append('subfolder', 'agents-united');
+  form.append('overwrite', 'true');
+  form.append('image', new Blob([bytes]), `${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}${path.extname(file).toLowerCase()}`);
+  const sent = await callJson(server, '/upload/image', { method: 'POST', body: form });
+  return `${sent.subfolder}/${sent.name} [temp]`;
+}
+
+async function execute(server, graph, minutes) {
+  const started = Date.now();
+  const response = await call(server, '/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph }) });
+  const answer = await response.json();
+  const faults = Object.entries(answer.node_errors ?? {}).flatMap(([key, node]) => node.errors.map(error => `${key} ${node.class_type}: ${error.message}; ${error.details}`));
+  if (!response.ok || faults.length) throw new ComfyError(`ComfyUI refused the workflow: ${answer.error?.message ?? ''} ${faults.slice(0, 6).join(' | ')}`.slice(0, 1500));
+  for (const until = started + minutes * 60_000; Date.now() < until; await pause(500)) {
+    const run = (await callJson(server, `/history/${answer.prompt_id}`))[answer.prompt_id];
+    if (!run) continue;
+    const failed = run.status.messages.find(([kind]) => kind === 'execution_error')?.[1];
+    if (failed) throw new ComfyError(`${failed.node_id} ${failed.node_type}: ${String(failed.exception_message).slice(0, 700)}`);
+    if (run.status.status_str === 'error') throw new ComfyError('ComfyUI stopped the run');
+    if (run.status.completed) return { outputs: run.outputs, seconds: Math.round((Date.now() - started) / 100) / 10 };
+  }
+  throw new ComfyError(`no result after ${minutes} minutes; the job may still run in ComfyUI: the user can stop it there`);
+}
+
+// -------------------------------------------------------------------------------------------------------------- the command
+
+const FLAGS = { all: true, 'dry-run': true, 'sample-text': true, out: false, file: false, set: false, seed: false, licence: false, project: false, wait: false, minutes: false, server: false };
+export function parseRun(argv) {
+  const opts = { file: [], set: [] }, words = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) { words.push(argv[i]); continue; }
+    const key = argv[i].slice(2);
+    if (!Object.hasOwn(FLAGS, key)) throw new Refusal(`unknown option ${argv[i]}`);
+    if (FLAGS[key]) { opts[key] = true; continue; }
+    if (argv[i + 1] === undefined) throw new Refusal(`${argv[i]} needs a value`);
+    if (Array.isArray(opts[key])) opts[key].push(argv[++i]); else opts[key] = argv[++i];
+  }
+  if (words.length !== 2 || !['show', 'run'].includes(words[0])) throw new Refusal('usage: run-template.mjs show <workflow> [--all] | run <workflow> --out <name> [--file [<node>=]<path>] [--set <node>.<input>=<value>] [--seed <n>]');
+  return { command: words[0], name: words[1], opts };
+}
+
+const number = (text, fallback, what) => {
+  const value = Number(text ?? fallback);
+  if (!Number.isFinite(value) || value < 0) throw new Refusal(`--${what} needs a number`);
+  return value;
+};
+const short = value => { const text = JSON.stringify(value) ?? ''; return text.length > 160 ? `${text.slice(0, 160)}...` : text; };
+
+async function act(argv, print) {
+  const { command, name, opts } = parseRun(argv);
+  const server = localServer(opts.server ?? 'http://127.0.0.1:8188');
+  const nodes = await callJson(server, '/object_info');
+  const source = await load(name, server);
+  const job = prune(toJob(source.workflow, nodes), nodes);
+  const paid = [...new Set(Object.values(job.graph).map(node => node.class_type).filter(type => nodes[type].api_node))];
+  const { swapped, missing } = fitFiles(job);
+  const files = fileInputs(job);
+  let tuned = [];
+  try { tuned = (source.set ?? []).map(text => setValue(job, text)); } catch (error) { throw new Refusal(`${source.name} no longer fits the template ${source.base} of this ComfyUI: ${error.message}`); }
+  const texts = sampleText(job);
+  if (command === 'show') {
+    print(`${source.name}: ${source.shelf}${source.base ? `, ${source.base} with ${source.set.join(', ')}` : ''}${source.entry ? `, entry ${source.entry}` : ''}`);
+    for (const problem of job.problems) print(`  PROBLEM ${problem}`);
+    if (paid.length) print(`  PAID SERVICE nodes, this script does not run them: ${paid.join(', ')}`);
+    for (const item of missing) print(`  MISSING ${item.at} ${item.value}`);
+    for (const item of swapped) print(`  uses ${item.to} in place of ${item.from}`);
+    for (const item of files) print(`  --file ${item.key}=<path>    ${item.title}`);
+    for (const item of controls(job, opts.all)) print(`  --set ${item.at}=${short(item.value)}    ${item.title}${item.port ? `, shown as "${item.port}"` : ''}`);
+    if (!opts.all) print('  More settings, with the model files and formats: show ... --all');
+    return 0;
+  }
+  if (job.problems.length) throw new Refusal(`this ComfyUI cannot run it as it is: ${job.problems.slice(0, 5).join('; ')}`);
+  if (paid.length) throw new Refusal(`it calls a paid service (${paid.join(', ')}): that is option B, and the user runs it`);
+  if (source.shelf === 'standard' && source.models.some(model => model !== 'None') && !opts.licence?.trim()) throw new Refusal(`nobody here has checked the licence of ${source.models.join(', ')}: read it on the model page, see that this job is allowed, and give it with --licence "<name>"`);
+  const changes = [...tuned, ...opts.set.map(text => setValue(job, text))];
+  const sample = texts.filter(at => !changes.some(change => change.at === at));
+  if (texts.length && sample.length === texts.length && !opts['sample-text']) throw new Refusal(`its text is still the sample of the template: give yours with ${sample.map(at => `--set "${at}=<text>"`).join(' or ')} (or --sample-text to keep it)`);
+  if (opts.seed !== undefined) {
+    const seed = number(opts.seed, 0, 'seed');
+    for (const [key, node] of Object.entries(job.graph)) for (const input of ['seed', 'noise_seed']) if (typeof node.inputs[input] === 'number') { node.inputs[input] = seed; changes.push({ at: `${key}.${input}`, value: seed }); }
+  }
+  const left = fitFiles(job).missing;
+  if (left.length) throw new Refusal(`not on this computer: ${left.map(item => `${item.value} (${item.at})`).join(', ')}. Ask through the lead, or take another workflow ("workflow-catalog.mjs find")`);
+  const project = path.resolve(opts.project ?? '.');
+  const given = new Map();
+  for (const text of opts.file) {
+    const match = /^([\d:]+)=(.+)$/.exec(text);
+    const key = match?.[1] ?? (files.length === 1 ? files[0].key : null);
+    if (!files.some(item => item.key === key)) throw new Refusal(`say which input takes the file: ${files.map(item => `--file ${item.key}=<path> (${item.title})`).join(', ') || 'this workflow takes no file'}`);
+    const file = path.resolve(project, match?.[2] ?? text);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Refusal(`no such file: ${path.basename(file)}`);
+    given.set(key, file);
+  }
+  const without = files.filter(item => !given.has(item.key));
+  if (without.length) throw new Refusal(`it needs ${without.map(item => `--file ${item.key}=<path> (${item.title})`).join(', ')}`);
+  if (!opts.out) throw new Refusal('--out names the result inside the project, for example media/assets/hero-large');
+  const out = path.resolve(project, opts.out);
+  const inside = path.relative(project, out).replaceAll('\\', '/');
+  if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) throw new Refusal('--out must be inside the project folder');
+  const record = `${out}.run.json`;
+  if (fs.existsSync(record)) throw new Refusal(`${inside}.run.json exists: give the next try a new name`);
+  const summary = { workflow: source.name, shelf: source.shelf, entry: source.entry ?? null, base: source.base ?? null, licence: opts.licence ?? source.licence ?? null, changes, sampleText: sample, otherPrecision: swapped, inputs: [...given].map(([key, file]) => ({ node: key, file: path.basename(file) })) };
+  if (opts['dry-run']) { print(JSON.stringify(summary, null, 2)); return 0; }
+
+  await queueFree(server, number(opts.wait, 0, 'wait'));
+  for (const [key, file] of given) job.graph[key].inputs[job.about[key].file] = await upload(server, file);
+  const { outputs, seconds } = await execute(server, job.graph, number(opts.minutes, 20, 'minutes'));
+  const made = Object.entries(outputs).flatMap(([key, output]) => Object.values(output).flat().filter(item => item?.filename && (item.type === 'output' || item.type === 'temp')).map(item => ({ key, ...item })));
+  if (!made.length) throw new ComfyError('the run ended without a saved file');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const written = [];
+  for (const [i, item] of made.entries()) {
+    const response = await call(server, `/view?${new URLSearchParams({ filename: item.filename, subfolder: item.subfolder ?? '', type: item.type })}`);
+    if (!response.ok) throw new ComfyError(`ComfyUI did not give back ${item.filename}`);
+    const target = `${out}${made.length > 1 ? `-${i + 1}` : ''}${path.extname(item.filename)}`;
+    fs.writeFileSync(target, Buffer.from(await response.arrayBuffer()), { flag: 'wx' });
+    written.push(path.relative(project, target).replaceAll('\\', '/'));
+  }
+  const version = (await callJson(server, '/system_stats')).system?.comfyui_version ?? 'unknown';
+  fs.writeFileSync(record, `${JSON.stringify({ ...summary, files: written, seconds, comfyui: version, job: job.graph }, null, 2)}\n`, { flag: 'wx' });
+  print(JSON.stringify({ ...summary, files: written, seconds, comfyui: version }, null, 2));
+  print('Now open the result and compare it with what was asked. Put the workflow name, the files and the licence in the provenance record.');
+  return 0;
+}
+
+export async function main(argv, print = console.log) {
+  try { return await act(argv, print); } catch (error) {
+    if (error instanceof Busy) { print(`busy: ${error.message}`); return 4; }
+    if (error instanceof ComfyError) { print(`failed: ${error.message}`); return 3; }
+    if (!(error instanceof Refusal) && error.code !== 'EEXIST') throw error;
+    print(`refused: ${error.code === 'EEXIST' ? 'a file with that name exists: give the next try a new name' : error.message}`);
+    return 2;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main(process.argv.slice(2));

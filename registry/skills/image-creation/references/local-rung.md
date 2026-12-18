@@ -16,6 +16,8 @@ Local generation goes only through `creative-tech-triage` and its consents. Its 
 
 ## ComfyUI templates
 
+Which workflow does which job is in `creative-tech-triage/references/workflows/index.md`; its `run-template.mjs` runs one as it is.
+
 A ComfyUI entry runs one of Comfy-Org's own templates, from `Comfy-Org/workflow_templates` at revision `9c8a4c61` (pinned in the stack with its SHA-256). Before the first run, apply the entry's `Workflow` line on the stack page `creative-tech-triage/references/stacks/image.md`: some templates name a loader file that this lane replaces. The fit rule, the licence card and the smoke test are in `creative-tech-triage/references/image.md`. Name the template that matches the need in the provenance record.
 
 | Entry | `image` | `image-edit` or `image-control` |
