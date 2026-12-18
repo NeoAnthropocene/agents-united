@@ -7,6 +7,7 @@
  *        [--wait <seconds>] [--minutes <n>] [--sample-text] [--dry-run] [--server <url>]
  *
  * A name of our shelf ("enlarge-true-colour") is an official template with the settings that were tried here.
+ * Beside a clip it puts a picture of six frames and says its size, its length and whether it has sound, for an agent without a player.
  * It keeps the nodes and settings of the workflow and changes only what you set. A model file that is not there is replaced by
  * the same model in another precision when the user has one; the record names it. It talks to ComfyUI on this computer only,
  * downloads and installs nothing, waits for other jobs and refuses paid nodes. Inputs go to ComfyUI's temp folder.
@@ -88,6 +89,51 @@ async function execute(server, graph, minutes) {
     if (run.status.completed) return { outputs: run.outputs, seconds: Math.round((Date.now() - started) / 100) / 10 };
   }
   throw new ComfyError(`no result after ${minutes} minutes; the job may still run in ComfyUI: the user can stop it there`);
+}
+
+// ---------------------------------------------------------------------------------------------------------- to look at a clip
+
+/** Size, frames, length and sound of an MP4 or MOV file, read from its own boxes; null when it is another kind of file. */
+export function clipFacts(bytes) {
+  const boxes = (from, to) => {
+    const found = [];
+    for (let at = from; at + 8 <= to;) {
+      let size = bytes.readUInt32BE(at), head = 8;
+      if (size === 1 && at + 16 <= to) { size = Number(bytes.readBigUInt64BE(at + 8)); head = 16; }
+      if (size === 0) size = to - at;
+      if (size < head || at + size > to) return found;
+      found.push({ type: bytes.toString('latin1', at + 4, at + 8), from: at + head, to: at + size });
+      at += size;
+    }
+    return found;
+  };
+  const into = (box, ...types) => types.reduce((inner, type) => inner && boxes(inner.from, inner.to).find(item => item.type === type), box);
+  const movie = into({ from: 0, to: bytes.length }, 'moov');
+  if (!movie) return null;
+  const tracks = boxes(movie.from, movie.to).filter(box => box.type === 'trak').map(box => {
+    const media = into(box, 'mdia'), about = into(media, 'hdlr'), time = into(media, 'mdhd');
+    return { box, time, sizes: into(media, 'minf', 'stbl', 'stsz'), kind: about ? bytes.toString('latin1', about.from + 8, about.from + 12) : '' };
+  });
+  const picture = tracks.find(track => track.kind === 'vide');
+  const head = picture && into(picture.box, 'tkhd');
+  if (!head || !picture.time || !picture.sizes) return null;
+  const long = bytes[picture.time.from] === 1;
+  const scale = bytes.readUInt32BE(picture.time.from + (long ? 20 : 12));
+  const duration = long ? Number(bytes.readBigUInt64BE(picture.time.from + 24)) : bytes.readUInt32BE(picture.time.from + 16);
+  return { width: bytes.readUInt32BE(head.to - 8) >>> 16, height: bytes.readUInt32BE(head.to - 4) >>> 16, frames: bytes.readUInt32BE(picture.sizes.from + 8), seconds: Math.round(duration / scale * 100) / 100, sound: tracks.some(track => track.kind === 'soun') };
+}
+
+/** ComfyUI itself opens the clip and lays six frames side by side: first, four between, last. */
+async function lookAt(server, file, frames) {
+  const graph = { load: { class_type: 'LoadVideo', inputs: { file: await upload(server, file) } }, parts: { class_type: 'GetVideoComponents', inputs: { video: ['load', 0] } } };
+  const stitch = (image1, image2, direction) => ({ class_type: 'ImageStitch', inputs: { image1, image2, direction, match_image_size: true, spacing_width: 8, spacing_color: 'white' } });
+  for (let i = 0; i < 6; i++) graph[`f${i}`] = { class_type: 'ImageFromBatch', inputs: { image: ['parts', 0], batch_index: Math.round(i * (frames - 1) / 5), length: 1 } };
+  for (const [row, i] of [['a', 0], ['b', 3]]) { graph[`${row}1`] = stitch([`f${i}`, 0], [`f${i + 1}`, 0], 'right'); graph[row] = stitch([`${row}1`, 0], [`f${i + 2}`, 0], 'right'); }
+  graph.all = stitch(['a', 0], ['b', 0], 'down');
+  graph.small = { class_type: 'ImageScaleToTotalPixels', inputs: { image: ['all', 0], upscale_method: 'area', megapixels: 2, resolution_steps: 1 } };
+  graph.show = { class_type: 'PreviewImage', inputs: { images: ['small', 0] } };
+  const { outputs } = await execute(server, graph, 5);
+  return Object.values(outputs).flatMap(output => Object.values(output).flat()).find(item => /\.png$/i.test(item?.filename ?? ''));
 }
 
 // -------------------------------------------------------------------------------------------------------------- the command
@@ -173,20 +219,32 @@ async function act(argv, print) {
   await queueFree(server, number(opts.wait, 0, 'wait'));
   for (const [key, file] of given) job.graph[key].inputs[job.about[key].file] = await upload(server, file);
   const { outputs, seconds } = await execute(server, job.graph, number(opts.minutes, 20, 'minutes'));
-  const made = Object.entries(outputs).flatMap(([key, output]) => Object.values(output).flat().filter(item => item?.filename && (item.type === 'output' || item.type === 'temp')).map(item => ({ key, ...item })));
+  const shown = Object.entries(outputs).flatMap(([key, output]) => Object.values(output).flat().filter(item => item?.filename && (item.type === 'output' || item.type === 'temp')).map(item => ({ key, ...item })));
+  const saved = shown.filter(item => item.type === 'output'); // some nodes also hand back a preview of their own
+  const made = saved.length ? saved : shown;
   if (!made.length) throw new ComfyError('the run ended without a saved file');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  const written = [];
-  for (const [i, item] of made.entries()) {
+  const written = [], clips = [];
+  const fetchFile = async item => {
     const response = await call(server, `/view?${new URLSearchParams({ filename: item.filename, subfolder: item.subfolder ?? '', type: item.type })}`);
     if (!response.ok) throw new ComfyError(`ComfyUI did not give back ${item.filename}`);
+    return Buffer.from(await response.arrayBuffer());
+  };
+  const named = file => path.relative(project, file).replaceAll('\\', '/');
+  for (const [i, item] of made.entries()) {
+    const bytes = await fetchFile(item);
     const target = `${out}${made.length > 1 ? `-${i + 1}` : ''}${path.extname(item.filename)}`;
-    fs.writeFileSync(target, Buffer.from(await response.arrayBuffer()), { flag: 'wx' });
-    written.push(path.relative(project, target).replaceAll('\\', '/'));
+    fs.writeFileSync(target, bytes, { flag: 'wx' });
+    written.push(named(target));
+    const facts = /\.(mp4|mov)$/i.test(target) ? clipFacts(bytes) : null;
+    if (!facts) continue;
+    const look = target.replace(/\.\w+$/, '.look.png');
+    try { fs.writeFileSync(look, await fetchFile(await lookAt(server, target, facts.frames)), { flag: 'wx' }); clips.push({ file: named(target), ...facts, look: named(look) }); } catch (error) { clips.push({ file: named(target), ...facts, look: null, why: String(error.message).slice(0, 200) }); }
   }
   const version = (await callJson(server, '/system_stats')).system?.comfyui_version ?? 'unknown';
-  fs.writeFileSync(record, `${JSON.stringify({ ...summary, files: written, seconds, comfyui: version, job: job.graph }, null, 2)}\n`, { flag: 'wx' });
-  print(JSON.stringify({ ...summary, files: written, seconds, comfyui: version }, null, 2));
+  fs.writeFileSync(record, `${JSON.stringify({ ...summary, files: written, ...(clips.length ? { clips } : {}), seconds, comfyui: version, job: job.graph }, null, 2)}\n`, { flag: 'wx' });
+  print(JSON.stringify({ ...summary, files: written, ...(clips.length ? { clips } : {}), seconds, comfyui: version }, null, 2));
+  if (clips.some(clip => clip.look)) print('The .look.png shows six frames of the clip, first to last: open it. A blurred or broken frame, often the last, means another seed.');
   print('Now open the result and compare it with what was asked. Put the workflow name, the files and the licence in the provenance record.');
   return 0;
 }

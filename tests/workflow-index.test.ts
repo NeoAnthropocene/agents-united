@@ -11,7 +11,7 @@ import { buildStandard, jobOf, loadCatalog, localServer, main as catalogMain, ma
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
 import { controls, fileInputs, fitFiles, prune, readiness, sampleText, setValue, stem, toJob } from '../registry/skills/creative-tech-triage/scripts/workflow-job.mjs';
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
-import { main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
+import { clipFacts, main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
 
 interface Ours { run?: string; file?: string; name?: string; set?: string[]; licence?: string; what: string; base: string | null; tried: string }
 interface Job { id: string; group: string; say: string; words?: string; need?: string; ours?: Ours[] }
@@ -227,11 +227,19 @@ describe('a workflow file becomes a job', () => {
   });
 });
 
+/** The few boxes of an MP4 file that say what it holds. */
+const box = (type: string, ...parts: Buffer[]): Buffer => { const body = Buffer.concat(parts), head = Buffer.alloc(8); head.writeUInt32BE(body.length + 8); head.write(type, 4, 'latin1'); return Buffer.concat([head, body]); };
+const words = (...values: number[]): Buffer => { const data = Buffer.alloc(values.length * 4); values.forEach((value, i) => data.writeUInt32BE(value, i * 4)); return data; };
+const track = (kind: string, samples: number, size: [number, number] = [0, 0]): Buffer => box('trak',
+  box('tkhd', Buffer.alloc(76), words(size[0] * 65536, size[1] * 65536)),
+  box('mdia', box('mdhd', words(0, 0, 0, 12288, 24576, 0)), box('hdlr', words(0, 0), Buffer.from(kind, 'latin1'), Buffer.alloc(12)), box('minf', box('stbl', box('stsz', words(0, 0, samples))))));
+const clip = (sound = true): Buffer => Buffer.concat([box('ftyp', Buffer.from('isom')), box('mdat', Buffer.alloc(20)), box('moov', track('vide', 49, [640, 360]), ...(sound ? [track('soun', 90)] : []))]);
+
 describe('a run against a ComfyUI', () => {
   // The seed, the text and the file are the things a job sets; this fake answers as ComfyUI 0.49.0 does.
   const sent: Array<{ prompt: ApiJob['graph'] }> = [];
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-index-'));
-  let queue: unknown[] = [], server: http.Server, url = '';
+  let saved = 'x_00001_.png', queue: unknown[] = [], server: http.Server, url = '';
   beforeAll(async () => {
     server = http.createServer((request, response) => {
       const chunks: Buffer[] = [];
@@ -239,12 +247,12 @@ describe('a run against a ComfyUI', () => {
         const route = request.url!.split('?')[0]!;
         const answer = (value: unknown): void => { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(value)); };
         if (route === '/object_info') answer(NODES);
-        else if (['/templates/mine.json', '/templates/utility_seedvr2_7b_int8_upscale_image.json'].includes(route)) answer(workflow());
+        else if (['/templates/mine.json', '/templates/video_ltx2_5_i2v.json'].includes(route)) answer(workflow());
         else if (route === '/queue') answer({ queue_running: queue, queue_pending: [] });
         else if (route === '/upload/image') answer({ name: 'a.png', subfolder: 'agents-united' });
         else if (route === '/prompt') { sent.push(JSON.parse(Buffer.concat(chunks).toString()) as { prompt: ApiJob['graph'] }); answer({ prompt_id: 'p', node_errors: {} }); }
-        else if (route === '/history/p') answer({ p: { status: { completed: true, status_str: 'success', messages: [] }, outputs: { 3: { images: [{ filename: 'x_00001_.png', subfolder: '', type: 'output' }] } } } });
-        else if (route === '/view') response.end('a picture');
+        else if (route === '/history/p') answer({ p: { status: { completed: true, status_str: 'success', messages: [] }, outputs: { '2:7': { images: [{ filename: 'preview.png', subfolder: '', type: 'temp' }] }, 3: { images: [{ filename: saved, subfolder: '', type: 'output' }] } } } });
+        else if (route === '/view') response.end(request.url!.includes('.mp4') ? clip() : 'a picture');
         else if (route === '/system_stats') answer({ system: { comfyui_version: '0.49.0' } });
         else { response.statusCode = 404; response.end(); }
       });
@@ -268,12 +276,29 @@ describe('a run against a ComfyUI', () => {
     expect(await run('--file', 'jar.png', '--set', '2:5.text=a', '--out', 'media/jar')).toEqual([2, expect.stringContaining('new name')]);
   });
 
+  it('says what a clip is and puts six frames beside it, so that an agent without a player can look', async () => {
+    saved = 'x_00001_.mp4';
+    const [code, text] = await run('--file', 'jar.png', '--set', '2:5.text=a', '--out', 'clip');
+    saved = 'x_00001_.png';
+    expect([code, text]).toEqual([0, expect.stringContaining('"media/clip.mp4"'.replace('media/', ''))]);
+    expect(JSON.parse(fs.readFileSync(path.join(project, 'clip.run.json'), 'utf8'))).toMatchObject({ clips: [{ file: 'clip.mp4', width: 640, height: 360, frames: 49, seconds: 2, sound: true, look: 'clip.look.png' }] });
+    expect(fs.readFileSync(path.join(project, 'clip.look.png'), 'utf8')).toBe('a picture');
+    const frames = Object.values(sent.at(-1)!.prompt).filter(node => node.class_type === 'ImageFromBatch').map(node => node.inputs.batch_index);
+    expect(frames).toEqual([0, 10, 19, 29, 38, 48]);
+  });
+
+  it('reads a clip from its own file, and says nothing about one that it cannot read', () => {
+    expect(clipFacts(clip())).toEqual({ width: 640, height: 360, frames: 49, seconds: 2, sound: true });
+    expect(clipFacts(clip(false))).toMatchObject({ sound: false });
+    expect(clipFacts(Buffer.from('not a clip at all'))).toBeNull();
+  });
+
   it('takes tuned settings of ours by their name, with the licence that we read', async () => {
-    const tuned = catalog.jobs.flatMap(item => item.ours ?? []).find(item => item.name === 'enlarge-true-colour')!;
-    expect(tuned.set).toContain('66:59.color_correction_method=wavelet');
+    const tuned = catalog.jobs.flatMap(item => item.ours ?? []).find(item => item.name === 'clip-first-look')!;
+    expect(tuned.set).toContain('398:362.value=2');
     // The fake carries another graph under that name, so the first setting does not exist in it: the settings are applied, and a changed template is said.
-    const [code, text] = await said(runMain, ['run', 'enlarge-true-colour', '--server', url, '--project', project, '--file', 'jar.png', '--out', 'x']);
-    expect([code, text]).toEqual([2, expect.stringMatching(/enlarge-true-colour no longer fits.*this workflow has no 66:/)]);
+    const [code, text] = await said(runMain, ['run', 'clip-first-look', '--server', url, '--project', project, '--file', 'jar.png', '--out', 'x']);
+    expect([code, text]).toEqual([2, expect.stringMatching(/clip-first-look no longer fits.*this workflow has no 403\./)]);
   });
 
   it('stops before ComfyUI works: busy, no file, the sample text, a result outside the project', async () => {
@@ -304,7 +329,7 @@ describe('a run against a ComfyUI', () => {
 });
 
 describe('the workflows that we ship', () => {
-  it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => /^3d_.*\.json$/.test(file)))('%s names its nodes and model files in the form the runner reads', file => {
+  it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file)))('%s names its nodes and model files in the form the runner reads', file => {
     const shipped = JSON.parse(read(`${SKILL}/references/workflows/${file}`)) as { nodes: Array<{ type: string; widgets_values?: unknown }> };
     expect(shipped.nodes.length).toBeGreaterThan(5);
     for (const node of shipped.nodes) if (node.widgets_values) expect(Array.isArray(node.widgets_values), node.type).toBe(true);

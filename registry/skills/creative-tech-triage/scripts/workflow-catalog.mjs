@@ -174,7 +174,7 @@ export function renderPage(catalog) {
     '```', '',
     '- **find** takes a job from the tables or the user\'s own words. It asks the ComfyUI that runs on this computer which workflows are **ready**, names each missing file, and uses the model that the user already has in another precision.',
     '- **show** lists what you can set: the files it takes, the prompt, the size, the seed.',
-    '- **run** runs ours and the official ones as they are, with only your changes (--file, --set, --seed), waits for other jobs, and writes the result with a record beside it. It refuses to run with the sample text of a template. So **never rebuild a workflow from memory**. When the Comfy MCP server is connected, its own tools do the same.', '',
+    '- **run** runs ours and the official ones as they are, with only your changes (--file, --set, --seed), waits for other jobs, and writes the result with a record beside it. It refuses to run with the sample text of a template. Beside a clip it puts a picture of six frames, and the record says whether the clip has sound: open it, and take another seed when a frame is blurred or broken. So **never rebuild a workflow from memory**. When the Comfy MCP server is connected, its own tools do the same.', '',
     '## Rules', '',
     '- **Ours** comes in three forms: a file of this folder, a name in bold (an official template with our settings; run takes the name), or a script of another Skill, which holds its own settings.',
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
