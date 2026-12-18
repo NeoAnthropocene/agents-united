@@ -154,6 +154,15 @@
       "licenceClass": "permissive",
       "cadence": "monthly"
     },
+    "hyperframes-community": {
+      "repo": "heygen-com/hyperframes-community-skills",
+      "commit": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb",
+      "readOn": "2026-12-18",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
     "reelforge": {
       "repo": "gongnyang/reelforge",
       "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",

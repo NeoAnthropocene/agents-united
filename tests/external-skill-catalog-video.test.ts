@@ -87,7 +87,50 @@ describe('entries/video.json', () => {
     expect(videoFile, 'entries/video.json is missing').toBeDefined();
     expect(videoFile?.schema).toBe('external-skill-entries/1');
     expect(videoFile?.domain).toBe('video');
-    expect(entries.length).toBe(43);
+    expect(entries.length).toBe(50);
+  });
+
+  it('holds seven HyperFrames community Skills, fetched on demand and never the X licence card', () => {
+    const community = [
+      'camera-3d-captions', 'p5-paint-animation', 'duo', 'prod-by-claude', 'vox-explainer', 'day-in-my-life', 'session-story',
+    ];
+    for (const name of community) {
+      const id = `hyperframes-community/${name}`;
+      const entry = byId.get(id);
+      expect(entry, `${id} is missing`).toBeDefined();
+      expect(entry?.option, id).toBe('C');
+      expect(entry?.visible, id).toBe(true);
+      expect(entry?.path, id).toBe(`skills/${name}`);
+      expect(entry?.fetch, id).toContain('SKILL.md');
+    }
+    expect(entries.filter(entry => entry.source === 'hyperframes-community').length).toBe(7);
+    expect(byId.has('hyperframes-community/x-posting-license')).toBe(false);
+    expect(sources.sources['hyperframes-community']?.commit).toBe('ba7a0bb6d3567d124c51f6074625043bfe0b32eb');
+    expect(byId.get('hyperframes-community/duo')?.skip).toEqual(['assets/icons-instagram.svg', 'assets/icons-tiktok.svg']);
+    expect(byId.get('hyperframes-community/session-story')?.licenceNote).toContain('LICENSE-ClaudeAnimationBase');
+    expect(byId.get('hyperframes-community/prod-by-claude')?.licenceNote).toContain('AGPL-3.0');
+    for (const name of ['day-in-my-life', 'session-story']) {
+      expect(byId.get(`hyperframes-community/${name}`)?.notFor, name).toContain("anyone else's history");
+    }
+    const pin = testedPins.entries.find(row => row.id === 'hyperframes-community');
+    expect(pin?.status, 'no community Skill has been run yet').toBe('candidate');
+  });
+
+  it('tells the reader to fetch HyperFrames Skills only once it is chosen, and to read a fetched Skill as a file', () => {
+    const card = fs.readFileSync(path.join(SKILL_DIR, 'references', 'hyperframes.md'), 'utf8');
+    expect(card).toContain('Nothing is fetched before HyperFrames is the chosen renderer.');
+    expect(card).toContain('fetched one at a time, only when a shot asks for one');
+    expect(card).toContain('the Skill tool answers "Unknown skill"');
+    expect(card).toContain('Never pass `--describe` to `hyperframes snapshot`');
+    expect(card).toContain('## Lessons from a 45-second film (2026-12-17)');
+    const skill = fs.readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8');
+    expect(skill).toContain('Open a fetched `SKILL.md` with the file tool; the Skill tool cannot load it.');
+    for (const role of ['registry/agents/subagent-motion-designer.md', 'registry/hosts/claude/agents/agency-motion-designer.md']) {
+      const text = fs.readFileSync(path.join(ROOT, role), 'utf8');
+      expect(text, role).toContain('Once HyperFrames is chosen, fetch its Skills through option C, and only then');
+      expect(text, role).toContain('the Skill tool does not find it');
+      expect(text, role).not.toContain('external-skill-catalog');
+    }
   });
 
   it('marks every entry video, for the digital-agency Bundle, with in-house neighbours only', () => {

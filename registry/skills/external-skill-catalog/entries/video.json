@@ -195,6 +195,290 @@
       "modality": "video"
     },
     {
+      "id": "hyperframes-community/camera-3d-captions",
+      "source": "hyperframes-community",
+      "path": "skills/camera-3d-captions",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Captions placed in 3D depth around a talking-head take from a locked camera, with words that pass behind the speaker. Fetch with hyperframes/hyperframes.",
+      "notFor": "Plain subtitles, a moving or handheld camera, extreme close-ups. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg",
+        "python through uv with fonttools, brotli, numpy and pillow",
+        "the user's yes before `hyperframes remove-background` downloads its person model (about 170 MB)"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/prep-take.sh",
+          "scripts/font-metrics.py",
+          "scripts/frame-bounds.js",
+          "scripts/glyph-gaps.js",
+          "scripts/hand/build-sprites.py",
+          "scripts/hand/hand-word.anim.js"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/p5-paint-animation",
+      "source": "hyperframes-community",
+      "path": "skills/p5-paint-animation",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Handwriting that writes itself, a photo repainted in brush strokes, or a short clip turned into a moving painting, rendered offline with p5.brush. HyperFrames is optional.",
+      "notFor": "Crisp brand type, photoreal output, clips over about 10 seconds. Its setup downloads Chrome for Testing (about 500 MB): ask first.",
+      "licenceNote": "p5.js is LGPL-2.1 and p5.brush is MIT; both come from the Skill's own lockfile, not bundled.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "Chrome for Testing through the Skill's puppeteer lockfile"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/render.mjs",
+          "scripts/render-anim.mjs",
+          "scripts/render-video.mjs",
+          "scripts/lib/inject.mjs",
+          "scripts/lib/page-safety.mjs",
+          "scripts/sketches/handwriting.anim.js",
+          "scripts/sketches/repaint.anim.js",
+          "scripts/sketches/repaint-video.js"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/duo",
+      "source": "hyperframes-community",
+      "path": "skills/duo",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Two screens, apps or chats shown side by side on one photo of hands holding an open foldable phone, for a comparison video.",
+      "notFor": "Platform logos and icons (the two icon files are skipped), screens the user may not show. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "licenceNote": "The phone photo (assets/plate.png) comes under the repository's Apache-2.0 licence; its own credit is not stated. Keep the root LICENSE with it.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/",
+        "template/"
+      ],
+      "skip": [
+        "assets/icons-instagram.svg",
+        "assets/icons-tiktok.svg"
+      ],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/build.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/prod-by-claude",
+      "source": "hyperframes-community",
+      "path": "skills/prod-by-claude",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A video of a Strudel live-coding music track in which each piece of code lights up on the note it plays.",
+      "notFor": "Other music sources or a talking head. `hyperframes cloud render` spends the user's credits. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "licenceNote": "Strudel (@strudel/web) is AGPL-3.0 and is installed from npm by the Skill's lockfile: show this line and ask before installing it.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "Chrome for Testing (about 150 MB) through the Skill's package.json"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/new-project.mjs",
+          "scripts/build-data.mjs",
+          "scripts/record.mjs",
+          "scripts/recorder.html"
+        ]
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "coded-art-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/vox-explainer",
+      "source": "hyperframes-community",
+      "path": "skills/vox-explainer",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 60 to 90 second collage explainer of a topic or supplied documents: research, script, voice timing and a numeric check of every cut.",
+      "notFor": "Vox logos or any claim of a link to Vox. Sending private documents, or a voice, to a service without the user's yes. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/seam-gate.mjs",
+          "scripts/seam-stamp.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/day-in-my-life",
+      "source": "hyperframes-community",
+      "path": "skills/day-in-my-life",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 60 to 75 second hand-drawn ink film of a day with the user's own coding agent, built from the user's own local agent history after the user's yes.",
+      "notFor": "Client work, anyone else's history, or quotes the history does not hold. The film holds the user's own words: never commit or publish it without their yes. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "licenceNote": "p5.js is LGPL-2.1 and p5.brush is MIT; both come from the Skill's lockfile. Its font is loaded from Google Fonts: use a local copy.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "python through uv with numpy and scipy",
+        "Chrome for Testing through the Skill's puppeteer lockfile"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/harvest.py",
+          "scripts/new-film.mjs",
+          "scripts/shoot.mjs",
+          "scripts/score.py",
+          "scripts/qc.py"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/session-story",
+      "source": "hyperframes-community",
+      "path": "skills/session-story",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 40 to 70 second watercolour film of one typical session between the user and their own coding agent, told with the user's own approved messages.",
+      "notFor": "Client work, anyone else's history, or invented quotes. Never pass `--describe` to `hyperframes snapshot`: it sends the frames to Gemini. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "licenceNote": "Its engine adapts ClaudeAnimationBase by John Heibel (MIT): keep assets/engine/NOTICE.md and assets/engine/LICENSE-ClaudeAnimationBase with the files. p5.js is LGPL-2.1.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "python through uv",
+        "swift on macOS, or fluidsynth with a soundfont, for the score"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/harvest.py",
+          "scripts/new-project.mjs",
+          "scripts/schedule.mjs",
+          "scripts/score/build.sh",
+          "scripts/score/orchestra.py",
+          "scripts/score/qc.py",
+          "scripts/score/render.swift"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
       "id": "reelforge/reelforge",
       "source": "reelforge",
       "path": "skills/reelforge",

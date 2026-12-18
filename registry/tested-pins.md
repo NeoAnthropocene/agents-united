@@ -386,6 +386,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | huashu-design | alchaincyf/huashu-design | 59065698ad63f87ea1532c126c87f488d4f93fd6 | current | MIT | 2026-11-23 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | huggingface-skills | huggingface/skills | aafb3adfb80951cc90836cc6fd17bb345aa49eef | current | Apache-2.0 | 2026-11-26 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes | heygen-com/hyperframes | c740a5048dc3764bfa0baf5e761d12786a198e54 | current | Apache-2.0 | 2026-11-29 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
+| hyperframes-community | heygen-com/hyperframes-community-skills | ba7a0bb6d3567d124c51f6074625043bfe0b32eb | candidate | Apache-2.0 | 2026-09-24 | 2026-12-18 | 2027-01-18 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes-motion-library | nutllwhy/hyperframes-motion-library | 98c40ca18f23d7dc021a5d84308ab10599482cff | current | MIT | 2026-10-28 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | hyperframes-student-kit | nateherkai/hyperframes-student-kit | 10511e5af86fc47756ea89803b397422e2d89284 | current | MIT | 2026-10-14 | 2026-11-29 | 2026-12-29 | registry/skills/external-skill-catalog/sources.json |
 | img2threejs | img2threejs/img2threejs | 0c0c49bc168e648dbaf9c8c080474de0b3a941b6 | candidate | Apache-2.0 | 2026-11-05 | 2026-11-30 | 2026-12-30 | registry/skills/external-skill-catalog/sources.json |

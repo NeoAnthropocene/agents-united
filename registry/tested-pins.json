@@ -1733,6 +1733,41 @@
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); the maker repository, pinned at tag v0.9.106. Version 0.9.107 exists and is not pinned. The npm CLI pin hyperframes-npm matches this tag."
     },
     {
+      "id": "hyperframes-community",
+      "kind": "git-commit",
+      "name": "heygen-com/hyperframes-community-skills",
+      "source": "https://github.com/heygen-com/hyperframes-community-skills",
+      "pin": {
+        "commit": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb",
+        "publishedAt": "2026-09-24"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT; upstream read by a worker, checked by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-12-18: the commit (committed 2026-09-24) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the seven indexed Skill paths and their listed files exist at the commit",
+          "x-posting-license is not indexed; the Skills pin older HyperFrames versions and load GSAP from jsDelivr, so the catalog replaces both with the project pins; none was run on HyperFrames 0.9.106"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-18",
+      "status": "candidate",
+      "notes": "Community Skills of the HyperFrames maker, fetched on demand through external-skill-catalog after hyperframes/hyperframes."
+    },
+    {
       "id": "reelforge",
       "kind": "git-commit",
       "name": "gongnyang/reelforge",
