@@ -26,7 +26,7 @@ Input: the job in the user's words, and the project folder. Output: one option c
 5. **Get the options.** `node ${CLAUDE_SKILL_DIR}/scripts/ui-libraries.mjs options --job <id> --project <folder> --asked "<user's words>"`, or read the job's page through `references/pages/index.md`. One default, at most two alternatives. Facts and hashes: `references/libraries.json`.
 6. **Check refused names** in [references/not-offered.md](references/not-offered.md). Say the reason and the replacement.
 7. **Return the card; the lead asks.** A specialist never asks the user. Nothing is installed or copied before the yes.
-8. **Install at the exact pin**, with the project's own package manager, as [references/installing.md](references/installing.md) says. Never use `@latest` or a range. Never weaken a release-age rule. A role without a shell hands this step to the front-end architect.
+8. **Install at the exact pin**, with the project's own package manager, as [references/installing.md](references/installing.md) says. Then do every step in the card's `afterInstall`. Never use `@latest` or a range. Never weaken a release-age rule. A role without a shell hands this step to the front-end architect.
 9. **Copied code:** take the files at our commit, read them, keep the licence text beside them, add the reduced-motion guard. Check with `node ${CLAUDE_SKILL_DIR}/scripts/ui-libraries.mjs verify-copy <files>`.
 10. **Record the choice** in the project's instructions file, if the yes covered it, so later sessions do not drift.
 

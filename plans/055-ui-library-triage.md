@@ -195,6 +195,30 @@ Run on 2026-12-18: the `software-engineering` Bundle from this branch in a small
 - In all three it moved the recommendation from TanStack Table to our own code, because one table with one filter is small, and said so. The choice test gave TanStack Table for a larger table. We left that room as it is.
 - Not tested live: the design and digital agency leads, Cline, Antigravity, and an install after a real yes.
 
+### After the merge, 2026-12-18
+
+Three Bundles, one run each, headless. The lead's brief named the Skill and the role opened it in all three.
+
+| Bundle and job | The role's recommendation |
+| --- | --- |
+| `digital-agency`: a moving strip of partner logos | No library: plain CSS with a pause button |
+| `product-design`: a filter sheet people can drag away | The Base UI Drawer the project can already use |
+| `software-engineering`: check-in and check-out in one calendar, then the install after a yes | React DayPicker through shadcn, at our pins |
+
+The calendar job ran three times in full:
+
+| The Skill | Exact versions put back | Arrow keys work | Hash record |
+| --- | --- | --- | --- |
+| as merged | Yes | Yes | No: the role never saw the step |
+| steps after the install on the card | Yes | **No** | Yes |
+| steps and the calendar repair on the card | Yes | Yes | No: the lead had not allowed the file, and the role said so |
+
+- No role opened `references/installing.md` before an install. What decides the result must stand on the card that `options` prints.
+- The card said "after the fix under Needs" without printing Needs. Now it does, and the repair is a step of its own.
+- The install page asked for `DO_NOT_TRACK=1` before shadcn. We found no usage tracking in the pinned shadcn package, so the line is gone.
+- Each full run needed one more message: the role used a folder outside the project or a command that the test had not allowed.
+- Still not tested live: the design systems architect, Cline, Antigravity, and copied code from a commit.
+
 ## Who does what
 
 | Work | Who |

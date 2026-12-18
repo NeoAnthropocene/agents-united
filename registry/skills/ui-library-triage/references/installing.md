@@ -33,8 +33,8 @@ For a role without a shell, or when the script cannot run:
 
 Its parts are copied from a live website without versions, so the same command can give other code tomorrow.
 
-1. Commit or save the project's state, and keep a copy of `package.json`.
-2. Set `DO_NOT_TRACK=1` for the command. Run the shadcn tool at our version, with `--dry-run`. Read the list of files and packages.
+1. Commit or save the project's state. Without git, keep a copy of `package.json` inside the project.
+2. Run the shadcn tool at our version, with `--dry-run`. Read the list of files and packages.
 3. If a file exists already, look at it with `--diff` first. Never use `--overwrite` without a yes: the team may have changed the file.
 4. Run it without `--dry-run`.
 5. **Put the versions back.** shadcn writes ranges, and it replaced a newer Recharts with an older one in our test. Compare `package.json` with the copy: every package that was there gets its old version back, every new one gets our exact version. Install once more.
