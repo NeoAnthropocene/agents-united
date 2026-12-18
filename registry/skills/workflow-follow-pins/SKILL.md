@@ -35,7 +35,7 @@ Decide in code after checking agent values (version pattern, order, dates) and s
 - Not newer -> **keep** (`no newer release`) or **hold** (`not newer`); prerelease over a stable pin or unorderable pair -> **hold for review**.
 - No usable `policy` -> **hold** (`policy missing`). Id embeds the pinned version (`react-19-0-0`, `playwright-1-62`) or a shared `name` -> **hold for review** (`pinned line; a new line is a new entry`).
 - Below max(floor, `minAgeDays`) -> **keep** until due, or **hold for review** with `securityFix`. Floors are 14 days for npm and PyPI, 7 for `leejet/stable-diffusion.cpp`.
-- With `track: "latest"` and a recorded decision, pin the newest release each review. Skip only age. Require a pilot before accepting `comfy-mcp` (ADR 0090).
+- With `track: "latest"` and a recorded decision, pin the newest release each review. Skip only age. Accept only after the check its ADR names (`comfy-mcp`: ADR 0090; `hyperframes-npm`: ADR 0099).
 - `github-release` not published after `pinnedPublishedAt` -> **hold**; publish date after `today`, or Detect dates that disagree -> **hold**.
 - `github-release` without a 40-hex `latestCommit` -> **hold** (`commit missing`); `hf-file` -> **hold for review**.
 - A `usedBy` text without the pinned value exactly once as a whole token -> **hold for review** (`match ambiguous`).

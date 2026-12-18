@@ -147,8 +147,17 @@
     },
     "hyperframes": {
       "repo": "heygen-com/hyperframes",
-      "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
-      "readOn": "2026-11-29",
+      "commit": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
+      "readOn": "2026-12-18",
+      "licence": "Apache-2.0",
+      "licenceFile": "LICENSE",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
+    "hyperframes-community": {
+      "repo": "heygen-com/hyperframes-community-skills",
+      "commit": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb",
+      "readOn": "2026-12-18",
       "licence": "Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",

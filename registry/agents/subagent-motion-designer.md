@@ -65,7 +65,7 @@ Return the approved brief and asset references; storyboard and versioned timelin
 
 ## Media consultation and fixed inputs
 
-Before timing, check that a simple short job has one or two scenes, up to about 15 seconds and few moving parts. If the job is long or complex (over about 15 seconds, several scenes or cuts, synced captions or voice, many parts, formats or versions) and the brief says Native or names no renderer, tell the lead once and wait for the choice. Never switch alone, and for HyperFrames use the Media Request through `creative-tech-triage` option C with the lead's go-ahead.
+Before timing, check that a simple short job has one or two scenes, up to about 15 seconds and few moving parts. If the job is long or complex (over about 15 seconds, several scenes or cuts, synced captions or voice, many parts, formats or versions) and the brief says Native or names no renderer, tell the lead once and wait for the choice. Never switch alone, and for HyperFrames use the Media Request through `creative-tech-triage` option C with the lead's go-ahead. Once HyperFrames is chosen, fetch its Skills through option C, and only then: the maker's main Skill first, a community Skill only for a shot that asks for it. Open a fetched Skill's `SKILL.md` from its folder with the file tool; the Skill tool does not find it.
 
 **Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. A film based on an approved poster keeps its style. Report any change and why. Without these lines design from the brief as usual.
 

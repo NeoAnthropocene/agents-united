@@ -21,10 +21,10 @@ describe('the shared tested pins', () => {
     expect(validateList(list(), { root: ROOT })).toEqual([]);
   });
 
-  it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp', () => {
+  it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp and hyperframes-npm (ADR 0090, ADR 0099)', () => {
     const packages = list().entries.filter(entry => ['npm', 'pypi'].includes(entry.kind));
-    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id)).toEqual(['comfy-mcp']);
-    for (const entry of packages.filter(entry => entry.id !== 'comfy-mcp')) {
+    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id).sort()).toEqual(['comfy-mcp', 'hyperframes-npm']);
+    for (const entry of packages.filter(entry => !['comfy-mcp', 'hyperframes-npm'].includes(entry.id))) {
       expect(entry.policy.minAgeDays, entry.id).toBeGreaterThanOrEqual(14);
     }
   });

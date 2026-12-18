@@ -1703,8 +1703,8 @@
       "name": "heygen-com/hyperframes",
       "source": "https://github.com/heygen-com/hyperframes",
       "pin": {
-        "commit": "c740a5048dc3764bfa0baf5e761d12786a198e54",
-        "publishedAt": "2026-11-29"
+        "commit": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -1712,16 +1712,17 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "c740a5048dc3764bfa0baf5e761d12786a198e54"
+          "match": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT; security check by a worker, checked by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit is tag v0.9.106 (committed 2026-11-29); root licence Apache-2.0 (LICENSE); the six catalog entry paths under skills/ and their listed top-level files exist at the commit",
-          "Tag v0.9.107 (9ea9a2c7) was released the same day at 18:53 UTC; the research pin v0.9.106 is kept"
+          "GitHub API read 2026-12-18: tag v0.10.46 is commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e (committed 2026-12-15), reachable from main and 932 commits after c740a50; root licence Apache-2.0; the six indexed Skill paths and their listed folders exist at the commit",
+          "Changed scripts of the hyperframes Skill read: link-safe-write.mjs (one export), trusted-package.mjs and plugin-cli.mjs (defensive hardening, CLI floor 0.10.33); bake-basemap.mjs (map tiles, a jsDelivr maplibre link) and locate.mjs (Gemini) are unchanged and network-capable",
+          "skills/community/agent-wrapped is new at the tag and not indexed: it reads private agent history, sends a usage event and loads GSAP from a CDN"
         ]
       },
       "policy": {
@@ -1730,7 +1731,42 @@
       },
       "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 VID-4); the maker repository, pinned at tag v0.9.106. Version 0.9.107 exists and is not pinned. The npm CLI pin hyperframes-npm matches this tag."
+      "notes": "Source of external-skill-catalog; the maker repository at its latest release tag v0.10.46, moved after a security check (ADR 0099). The npm CLI pin hyperframes-npm matches this tag."
+    },
+    {
+      "id": "hyperframes-community",
+      "kind": "git-commit",
+      "name": "heygen-com/hyperframes-community-skills",
+      "source": "https://github.com/heygen-com/hyperframes-community-skills",
+      "pin": {
+        "commit": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb",
+        "publishedAt": "2026-09-24"
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "ba7a0bb6d3567d124c51f6074625043bfe0b32eb"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT; upstream read by a worker, checked by the team lead",
+        "method": "upstream-evidence",
+        "evidence": [
+          "GitHub API read 2026-12-18: the commit (committed 2026-09-24) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the seven indexed Skill paths and their listed files exist at the commit",
+          "x-posting-license is not indexed; the Skills pin older HyperFrames versions and load GSAP from jsDelivr, so the catalog replaces both with the project pins; none was run on HyperFrames 0.9.106"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-18",
+      "status": "candidate",
+      "notes": "Community Skills of the HyperFrames maker, fetched on demand through external-skill-catalog after hyperframes/hyperframes."
     },
     {
       "id": "reelforge",
@@ -2146,8 +2182,8 @@
       "name": "hyperframes",
       "source": "https://www.npmjs.com/package/hyperframes",
       "pin": {
-        "version": "0.9.106",
-        "publishedAt": "2026-11-29"
+        "version": "0.10.46",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -2155,27 +2191,33 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
-          "match": "hyperframes@0.9.106"
+          "match": "hyperframes@0.10.46"
         }
       ],
       "checked": {
-        "on": "2026-12-17",
-        "by": "Team FRAMES (Claude Opus 5.5)",
+        "on": "2026-12-18",
+        "by": "Plan 054 Team SCOUT; security check by a worker, provenance and smoke test by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29 between 23:00 and 23:30 UTC: 0.9.106 published 2026-11-29T04:53Z, licence Apache-2.0, provenance attestations, no install hooks, 18 dependencies, integrity sha512-94MmU3aHP2qJz0PzEKg6NYUoyFCtVlOPpA7o0Zq0wrNCUEHiy+ceyNU5rlEbxy0LTSMBWg/BBzaK20+nSHFvYw==; latest then 0.9.107",
-          "osv.dev query 2026-12-17: no advisory returned for hyperframes 0.9.106",
-          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production",
-          "2026-12-17, same set-up: a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ"
+          "npm registry read 2026-12-18: 0.10.46 published 2026-12-15T11:23Z by GitHub Actions, licence Apache-2.0, no install scripts, maintainers unchanged, integrity sha512-MckyJzFvTk4r31/O9+Uq3+yNmQAzLgqvEFimCzM8C/SnCeM3lNn29l5Xgt/aMj4Cwa0pUjfi4kV4tp9bU9xTuw==; the SLSA provenance names commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
+          "Dependencies as in 0.9.106 except undici 7.30.1 to 8.13.0; osv.dev query 2026-12-18: no advisory for hyperframes 0.10.46 or undici 8.13.0",
+          "Source read at the tag: HYPERFRAMES_NO_TELEMETRY=1 or DO_NOT_TRACK=1 still turn telemetry off; snapshot --describe is still opt-in and sends frames to Gemini; HYPERFRAMES_NO_UPDATE_CHECK=1 stops the update check",
+          "Earlier, on 0.9.106 (2026-12-17, Team FRAMES): the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames and in native-motion-production; a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ",
+          "Smoke test 2026-12-18 by the team lead on Windows: a copy of the 45-second test film (1080p, 30 fps) with hyperframes@0.10.46 installed exactly: lint 0 errors (1 size warning), check passed with CI=1 and left no browser running, a full render on the CPU with one worker in 187 s; all 1,350 decoded frames equal the 0.9.106 render (PSNR infinite on every frame)"
         ]
       },
       "policy": {
         "cadence": "weekly",
-        "minAgeDays": 14
+        "track": "latest",
+        "decided": {
+          "by": "maintainer",
+          "on": "2026-12-18",
+          "adr": "docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md"
+        }
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2026-12-25",
       "status": "current",
-      "notes": "Matches the hyperframes git-commit pin (tag v0.9.106); 0.9.107 exists."
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0099). Matches the hyperframes git-commit pin (tag v0.10.46)."
     },
     {
       "id": "music-skill",
