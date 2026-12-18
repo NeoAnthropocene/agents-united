@@ -99,7 +99,7 @@ Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisorie
 
 | Step | What | Accepted when | State |
 | --- | --- | --- | --- |
-| UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | In progress since 2026-12-18. Dependency trees read for 33 sets, see "Security results so far"; the copied items are being read |
+| UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | Done 2026-12-18 for the packages and a sample of the copied items, see "Security results". Publisher and provenance go into each record in UI-E |
 | UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 13 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Open set done 2026-12-18 (`tests/fixtures/ui-library-triage/scenarios-open.json`); the sealed set has its hash there; a second reader agreed with 11 of 12 answers before looking and corrected details in 3 |
 | UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Needs free disk space |
 | UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Not started |
@@ -122,7 +122,7 @@ Order: UI-A and UI-B at the same time, then UI-C, UI-D, UI-E, then UI-F and UI-G
 | Bundles | `software-engineering` (inherited by `frontend-engineering`), `product-design` (inherited by `design-systems-ops`), `digital-agency`, `full`. Add it to a child Bundle too where a test needs it |
 | Also | The audit row for `digital-agency`, the Skill counts, the link from `external-skill-catalog` |
 
-## Security results so far
+## Security results
 
 Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 days old (nothing was installed):
 
@@ -130,6 +130,11 @@ Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 da
 - **Conform 1.21.3 is held.** Three high advisories (server CPU and memory exhaustion from crafted forms) are fixed only in 1.21.5, released 2026-12-14. It can be offered from 2026-12-28. Until then TanStack Form is the only alternative for forms.
 - **shadcn CLI: offered.** Its helper packages with advisories (`undici`, `minimatch`, `systeminformation`) are ranges, and a normal install on 2026-12-18 already resolves to the fixed versions. An install held back to older releases would get the affected ones.
 - **BoardUI: files at a commit, not its CLI.** The affected `hono` packages come in through its MCP server, which uses standard input and output only, and a normal install resolves to the fixed versions. The CLI also depends on PostHog usage tracking, so the Skill copies the files and does not run it.
+- **Copied code: no malicious code found.** A worker read 12 items each of Magic UI, React Bits, Animate UI and affectUI, 20 shadcn parts and the 200 free BoardUI files, at fixed commits. The lead repeated the scan and compared sample hashes with the sources. No eval, remote script, cookie access or tracking call.
+- **Not offered:** Animate UI `github-stars` (the visitor's browser calls GitHub) and the BoardUI chat route (an open endpoint that spends the owner's model key).
+- **Reduced motion:** React Bits and affectUI handle it in all 12 sampled items. Magic UI does not in 10 of 12: only `marquee` handles it fully, and `shimmer-button` hides one layer. Magic UI stays the default for its MIT licence and exact pins, but a copied effect gets a reduced-motion guard before it counts as done, and the card says so. The shadcn parts (1 of 20) and most BoardUI files have no guard of their own either; UI-F measures them.
+- **Pinning:** the shadcn CLI fetches Magic UI, React Bits and affectUI from their live sites. The Skill takes the files at the commit instead.
+- Not read: items outside the samples, and the source inside the npm packages.
 - No open advisory for the other sets at the chosen versions. This covers published advisories only.
 
 ## Who does what
