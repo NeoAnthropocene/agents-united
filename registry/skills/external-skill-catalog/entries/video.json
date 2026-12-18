@@ -201,7 +201,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "Captions placed in 3D depth around a talking-head take from a locked camera, with words that pass behind the speaker. Fetch with hyperframes/hyperframes.",
-      "notFor": "Plain subtitles, a moving or handheld camera, extreme close-ups. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "notFor": "Plain subtitles, a moving or handheld camera, extreme close-ups. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP. Ask before `hyperframes remove-background` downloads its person model, and before using it on private video.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -243,8 +244,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "Handwriting that writes itself, a photo repainted in brush strokes, or a short clip turned into a moving painting, rendered offline with p5.brush. HyperFrames is optional.",
-      "notFor": "Crisp brand type, photoreal output, clips over about 10 seconds. Its setup downloads Chrome for Testing (about 500 MB): ask first.",
-      "licenceNote": "p5.js is LGPL-2.1 and p5.brush is MIT; both come from the Skill's own lockfile, not bundled.",
+      "notFor": "Crisp brand type, photoreal output, clips over about 10 seconds. Run `scripts/setup.sh` (npm ci) only with the user's yes: it downloads Chrome for Testing, about 500 MB.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. p5.js (LGPL-2.1) and p5.brush (MIT) are installed from the Skill's lockfile, not bundled.",
       "bundles": [
         "digital-agency"
       ],
@@ -286,8 +287,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "Two screens, apps or chats shown side by side on one photo of hands holding an open foldable phone, for a comparison video.",
-      "notFor": "Platform logos and icons (the two icon files are skipped), screens the user may not show. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
-      "licenceNote": "The phone photo (assets/plate.png) comes under the repository's Apache-2.0 licence; its own credit is not stated. Keep the root LICENSE with it.",
+      "notFor": "Platform logos and icons (the two icon files are skipped), and screens the user may not show. Never fetch the x.com or twimg.com addresses in `assets/screen-spec.json` without the user's yes. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. The phone photo (assets/plate.png) has no separate credit.",
       "bundles": [
         "digital-agency"
       ],
@@ -325,8 +326,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "A video of a Strudel live-coding music track in which each piece of code lights up on the note it plays.",
-      "notFor": "Other music sources or a talking head. `hyperframes cloud render` spends the user's credits. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
-      "licenceNote": "Strudel (@strudel/web) is AGPL-3.0 and is installed from npm by the Skill's lockfile: show this line and ask before installing it.",
+      "notFor": "Other music sources or a talking head. `hyperframes cloud render` spends the user's credits. The Skill has no lockfile: install its exact versions and commit a lockfile before the first recording. Keep the recorder server on 127.0.0.1. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. Strudel (@strudel/web) is AGPL-3.0 and is installed from npm, not bundled: show that line and ask before installing it.",
       "bundles": [
         "digital-agency"
       ],
@@ -364,7 +365,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "A 60 to 90 second collage explainer of a topic or supplied documents: research, script, voice timing and a numeric check of every cut.",
-      "notFor": "Vox logos or any claim of a link to Vox. Sending private documents, or a voice, to a service without the user's yes. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
+      "notFor": "Vox logos or any claim of a link to Vox. Sending private documents, or a voice, to a service without the user's yes. It needs Node 22 or newer. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files.",
       "bundles": [
         "digital-agency"
       ],
@@ -399,8 +401,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "A 60 to 75 second hand-drawn ink film of a day with the user's own coding agent, built from the user's own local agent history after the user's yes.",
-      "notFor": "Client work, anyone else's history, or quotes the history does not hold. The film holds the user's own words: never commit or publish it without their yes. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
-      "licenceNote": "p5.js is LGPL-2.1 and p5.brush is MIT; both come from the Skill's lockfile. Its font is loaded from Google Fonts: use a local copy.",
+      "notFor": "Client work, anyone else's history, or quotes the history does not hold. Run `scripts/harvest.py` only after the user's yes; its output holds the user's own words and stays private, never committed or shared. Swap the Google Fonts link for a local font. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. p5.js (LGPL-2.1) and p5.brush (MIT) are installed from the Skill's lockfile.",
       "bundles": [
         "digital-agency"
       ],
@@ -441,8 +443,8 @@
       "visible": true,
       "option": "C",
       "useWhen": "A 40 to 70 second watercolour film of one typical session between the user and their own coding agent, told with the user's own approved messages.",
-      "notFor": "Client work, anyone else's history, or invented quotes. Never pass `--describe` to `hyperframes snapshot`: it sends the frames to Gemini. Pins and CDN links inside it are replaced by the project's own: hyperframes at the version in references/hyperframes.md, GSAP from the project, never jsDelivr.",
-      "licenceNote": "Its engine adapts ClaudeAnimationBase by John Heibel (MIT): keep assets/engine/NOTICE.md and assets/engine/LICENSE-ClaudeAnimationBase with the files. p5.js is LGPL-2.1.",
+      "notFor": "Client work, anyone else's history, or invented quotes. Run `scripts/harvest.py` only after the user's yes, and never with `--all-projects` unless the user says so; its output stays private. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. Its engine adapts ClaudeAnimationBase by John Heibel (MIT): keep assets/engine/NOTICE.md and assets/engine/LICENSE-ClaudeAnimationBase with the files. p5.js is LGPL-2.1.",
       "bundles": [
         "digital-agency"
       ],
