@@ -1,13 +1,23 @@
 # Film lessons for every route
 
-Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from a 45-second test film of 2026-12-17 (five scenes, captions, people drawn in code) and from the faults the user found in it.
+Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from two 45-second test films of the same story (five scenes, captions, people drawn in code): HyperFrames on 2026-12-17 and Remotion on 2026-12-18. The user found the faults in the first film, the team lead those in the second.
 
 ## Each frame stands alone
 
 - **Draw each frame from the time alone.** A cache of hatching lines made a frame depend on the frame drawn before it. No state that grows, no wall clock, no unseeded random numbers.
-- **Prove it before the full render.** Draw a set of frames forward, backward and twice, and compare their hashes.
+- **Prove it before the full render.** Draw a set of frames forward, backward and twice, and compare their hashes. Then draw some of them first in a new process and compare again. In one process the first pass fills every cache, so the later passes agree even when the cache is wrong.
+- **A cache key holds the exact values that the drawing uses.** A key with a rounded width, and lines drawn from the exact width, made 477 of 1350 frames depend on the frame drawn before them. The check in one process passed.
+- **Compare real pixels too.** Render the moving and changing shapes once with 1 and with 4 browser tabs, and compare the pictures.
 - **No tween and no turn of zero length.** One hung the browser on a single frame. Visit every frame once with a time limit.
 - **A canvas that you read back** needs `willReadFrequently: true` on its 2D context. `alpha: false` turned the frames black.
+
+## The story in the picture
+
+- **Compare each story beat with its picture before the full render.** Write beside each beat the frame that shows it. A beat without a frame is not done, however clean the technical checks are.
+- **Keep the thing that the camera follows inside the picture on every frame**, and check its box in code. In the second film the hero flew above the top edge for about one second, just when it changed shape.
+- **Keep one size for the hero**, or show the reason for a change. A loaf as big as the baker's body on the peel and as small as his hand on the shelf reads as two loaves.
+- **For each person, write from where they come and to where they go.** "From several streets" became four people in one row from the left.
+- **Start with something to see, and end with the name large enough for a phone.**
 
 ## People and crowds
 
