@@ -484,3 +484,14 @@ describe('the command line', () => {
     expect(source).not.toMatch(/writeFile|appendFile|mkdir|\brm(?:Sync)?\(|child_process|fetch\(|node:https?|unlink|copyFile/);
   });
 });
+
+describe('the choice test', () => {
+  const folder = path.join(ROOT, 'tests', 'fixtures', 'ui-library-triage');
+
+  it('keeps the sealed scenarios as they were recorded before the Skill was written', () => {
+    const sealed = fs.readFileSync(path.join(folder, 'scenarios-sealed.json'), 'utf8').replace(/\r\n/g, '\n');
+    const open = JSON.parse(fs.readFileSync(path.join(folder, 'scenarios-open.json'), 'utf8')) as { sealed: { count: number; sha256: string } };
+    expect(createHash('sha256').update(sealed).digest('hex')).toBe(open.sealed.sha256);
+    expect(JSON.parse(sealed)).toHaveLength(open.sealed.count);
+  });
+});

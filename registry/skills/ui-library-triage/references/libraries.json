@@ -54,8 +54,8 @@
     "icon set",
     "symbols"
    ],
-   "noLibraryWhen": "The project has a set, or needs fewer than about five icons.",
-   "noLibraryDo": "Keep the set. For a few icons, put the SVG files in the project.",
+   "noLibraryWhen": "The project has a set.",
+   "noLibraryDo": "Keep the set.",
    "default": { "library": "lucide", "when": "The project has no set yet" },
    "alternatives": [
     { "library": "phosphor", "when": "Filled, thin or two-tone icons" },
@@ -171,7 +171,7 @@
     "date range",
     "booking"
    ],
-   "noLibraryWhen": "One plain date, such as a birthday or a due date.",
+   "noLibraryWhen": "One plain date, such as a birthday or a due date. A stay from one day to another is a range: use the calendar.",
    "noLibraryDo": "Use the browser's date field: input type=\"date\", with min and max.",
    "default": { "library": "react-day-picker", "when": "Ranges, blocked days, month view" },
    "alternatives": [

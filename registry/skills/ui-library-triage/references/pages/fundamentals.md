@@ -119,7 +119,7 @@ People say: toolbar icons, icon set, symbols.
 
 | Order | Choice | When |
 | --- | --- | --- |
-| 1 | No new library. Keep the set. For a few icons, put the SVG files in the project. | The project has a set, or needs fewer than about five icons. |
+| 1 | No new library. Keep the set. | The project has a set. |
 | 2 | Keep what the project has | It already has one of: lucide-react, @phosphor-icons/react, @tabler/icons-react, @heroicons/react, react-icons, @mui/icons-material, @radix-ui/react-icons |
 | 3, default | Lucide | The project has no set yet |
 | 4 | Phosphor | Filled, thin or two-tone icons |

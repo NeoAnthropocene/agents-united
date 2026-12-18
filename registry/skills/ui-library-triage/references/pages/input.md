@@ -55,7 +55,7 @@ People say: date picker, calendar, date range, booking.
 
 | Order | Choice | When |
 | --- | --- | --- |
-| 1 | No new library. Use the browser's date field: input type="date", with min and max. | One plain date, such as a birthday or a due date. |
+| 1 | No new library. Use the browser's date field: input type="date", with min and max. | One plain date, such as a birthday or a due date. A stay from one day to another is a range: use the calendar. |
 | 2 | Keep what the project has | It already has one of: react-day-picker, react-aria-components, react-datepicker, @mui/x-date-pickers |
 | 3, default | React DayPicker | Ranges, blocked days, month view |
 | 4 | React Aria Components (dates) | Typed dates, other calendars, or a React Aria project |

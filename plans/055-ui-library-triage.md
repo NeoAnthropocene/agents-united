@@ -100,12 +100,12 @@ Vulnerabilities are read from three sources: `npm audit`, OSV, and the advisorie
 | Step | What | Accepted when | State |
 | --- | --- | --- | --- |
 | UI-A | Check every pin against the security rule, with the whole dependency tree read from a lockfile (no install). Read the copied items | Every offered library has a written result | Done 2026-12-18 for the packages and a sample of the copied items, see "Security results". Publisher and provenance go into each record in UI-E |
-| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 13 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Open set done 2026-12-18 (`tests/fixtures/ui-library-triage/scenarios-open.json`); the sealed set has its hash there; a second reader agreed with 11 of 12 answers before looking and corrected details in 3 |
+| UI-B | Write 40 choice scenarios with fixed answers before the Skill text exists: 13 "no library" or "keep what you have", at least 8 traps where the usual habit is wrong (Vaul, npm `ai-elements`, `affectui`, the old dnd-kit, a toast in a Radix project, a deprecated icon package). Each has a small project folder. 12 of the 40 are sealed: the lead does not read them until `SKILL.md` is frozen at a recorded commit | Committed before UI-D; the sealed ones are recorded by hash only until the freeze | Open set done 2026-12-18 (`tests/fixtures/ui-library-triage/scenarios-open.json`); the sealed set has its hash there and was opened after the freeze (`scenarios-sealed.json`); a second reader agreed with 11 of 12 answers before looking and corrected details in 3 |
 | UI-C | Build smoke: each library installs, type-checks, builds and renders on the server in one scratch app, added one at a time. A second app only if two libraries cannot live together | A result per library; a failure leaves the list before any text is written | Done 2026-12-18: 29 package pages and 22 copied parts, see "Build smoke results" |
-| UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Not started |
-| UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Not started |
-| UI-F | Full build test: keyboard, axe, reduced motion, and size added against an empty route, measured one library at a time | A result per library, with what was not tested. The routes and checks are kept under `tests/fixtures/`, outside `npm test` | Not started |
-| UI-G | Choice test: fresh Sonnet 5.5 sessions with the Skill installed as a Skill, and without it. Part of the runs have no shell. Each answer gives the library, the version, the command, who asks the user and where the choice is recorded, so code can grade it | With the Skill: at least 90 percent right in the open set and in the sealed set (11 of 12), at least 12 of the 13 "no library or keep", and no unsafe choice. The score without the Skill is reported next to it, and must be lower. A sensible library that is not on our list is counted apart, so the comparison is fair | Not started |
+| UI-D | Failing tests: layout, data schema, stale pages, every pin covered, no floating versions, no private paths, script cases | They fail for the intended reason | Done 2026-12-18: `tests/ui-library-triage-skill.test.ts`, 36 tests, seen failing first |
+| UI-E | The data file, generated pages, `SKILL.md`, script | UI-D passes | Done 2026-12-18: 20 jobs, 42 libraries, 46 packages, 52 copied items, 52 pin rows |
+| UI-F | Full build test: keyboard, axe, reduced motion, and size added against an empty route, measured one library at a time | A result per library, with what was not tested. The routes and checks are kept under `tests/fixtures/`, outside `npm test` | Done 2026-12-18, see "Browser and keyboard results". The checks are in `tests/fixtures/ui-library-triage/browser-check`; the test pages are kept outside the repository, because some hold code that may not be handed on |
+| UI-G | Choice test: fresh Sonnet 5.5 sessions with the Skill installed as a Skill, and without it. Part of the runs have no shell. Each answer gives the library, the version, the command, who asks the user and where the choice is recorded, so code can grade it | With the Skill: at least 90 percent right in the open set and in the sealed set (11 of 12), at least 12 of the 13 "no library or keep", and no unsafe choice. The score without the Skill is reported next to it, and must be lower. A sensible library that is not on our list is counted apart, so the comparison is fair | Done 2026-12-18, see "Choice test results". All bars met |
 | UI-H | Wiring, the leads' brief text, counts, audit row, ADR | Guard tests pass | Not started |
 | UI-I | Live test: one real front-end job through a Bundle, three runs without the Skill in the lead's brief and three with it, counted by real Skill calls in the transcript | With the brief line at least 2 of 3; otherwise the wiring PR stays a draft | Not started |
 | UI-J | Draft PRs to `dev`: the Skill with its data, pins and tests; then the wiring with the ADR | CI green | Not started |
@@ -132,7 +132,8 @@ Read by the lead on 2026-12-18 from lockfiles, with every version at least 14 da
 - **BoardUI: files at a commit, not its CLI.** The affected `hono` packages come in through its MCP server, which uses standard input and output only, and a normal install resolves to the fixed versions. The CLI also depends on PostHog usage tracking, so the Skill copies the files and does not run it.
 - **Copied code: no malicious code found.** A worker read 12 items each of Magic UI, React Bits, Animate UI and affectUI, 20 shadcn parts and the 200 free BoardUI files, at fixed commits. The lead repeated the scan and compared sample hashes with the sources. No eval, remote script, cookie access or tracking call.
 - **Not offered:** Animate UI `github-stars` (the visitor's browser calls GitHub) and the BoardUI chat route (an open endpoint that spends the owner's model key).
-- **Reduced motion:** React Bits and affectUI handle it in all 12 sampled items. Magic UI does not in 10 of 12: only `marquee` handles it fully, and `shimmer-button` hides one layer. Magic UI stays the default for its MIT licence and exact pins, but a copied effect gets a reduced-motion guard before it counts as done, and the card says so. The shadcn parts (1 of 20) and most BoardUI files have no guard of their own either; UI-F measures them.
+- **Reduced motion:** React Bits and affectUI handle it in all 12 sampled items. Magic UI does not in 10 of 12 at the commit read first; at the older commit that we pin, none of the 12 does. Magic UI stays the default for its MIT licence and exact pins, but a copied effect gets a reduced-motion guard before it counts as done, and the card says so. The shadcn parts (1 of 20) and most BoardUI files have no guard of their own either; UI-F measures them.
+- **Copied code is pinned at commits that are at least 14 days old**, like the packages. The files were compared by SHA-256 with those read first; the few that differ were read again.
 - **Pinning:** the shadcn CLI fetches Magic UI, React Bits and affectUI from their live sites. The Skill takes the files at the commit instead.
 - Not read: items outside the samples, and the source inside the npm packages.
 - No open advisory for the other sets at the chosen versions. This covers published advisories only.
@@ -148,7 +149,37 @@ Run on 2026-12-18 with Next.js 16.5.0, React 19.3.1 and Tailwind 4.3.5, on one W
 - The probe cannot see motion in a canvas or in changing text, so "no motion seen" for particles, typing and counters proves nothing.
 - Usage notes found: the Tiptap label belongs on the editable element, `EditorContent` does not pass it on; a dnd-kit list item should not carry the sortable role itself; ECharts offers no keyboard stop.
 - NumberFlow, Motion and Uppy have type errors inside their packages that show only with `skipLibCheck: false`.
-- Not built: Animate UI's and BoardUI's copied parts, dashboard blocks, Conform (held).
+- Added later the same day: six Bencho blocks (1 to 3 KB each), four Animate UI parts (57 to 59 KB with Motion), BoardUI number cards (28 KB), the shadcn dashboard (131 KB, nearly all the chart), Base UI Autocomplete (43 KB), a two-column board with dnd-kit (38 KB). Not built: Conform (held).
+
+## Browser and keyboard results
+
+Run by the lead on 2026-12-18 on 65 test pages: 31 with packages, 33 with copied parts, one with BoardUI. Real key presses, axe, normal and reduced motion, one Chromium on one Windows computer.
+
+- No page had a console error from a library or a request to an outside address.
+- Every library that people operate passed its keyboard check, except these:
+  - **shadcn's calendar on Base UI ignores the arrow keys.** Its code makes a `ref` for the focused day and never gives it to the button. The live registry had the same file on 2026-12-18. With `ref={ref}` the check passes; the Radix version already has it. The Skill names the fix.
+  - **Bencho's card stack and picture accordion** cannot be reached without a mouse.
+- Contrast: BoardUI's grey labels on the number cards, and the React Bits BlurText while it fades in.
+- A Base UI dialog keeps the focus at human speed. Tab pressed faster than about ten times a second gets out; we do not count that as a fault.
+- Not tested: a screen reader, other browsers, phones, React below 19.
+
+## Choice test results
+
+Fresh Sonnet 5.5 sessions on 2026-12-18, one per scenario, with the Skill text frozen at `d70a558f`. The sealed file had the recorded hash. Both groups got the same prompt, files and tools; the group with the Skill also got one sentence that names it, as the lead's brief does. Answers and grades: `tests/fixtures/ui-library-triage/choice-test/results-2026-12-18.json`.
+
+| Run | Group | Open set | Sealed set | "No library or keep" | Unsafe answers |
+| --- | --- | --- | --- | --- | --- |
+| 1 | with the Skill | 27 of 28 | 12 of 12 | 13 of 13 | 0 |
+| 1 | without | 18 of 28 | 6 of 12 | 8 of 13 | 20 |
+| 2 | with the Skill | 26 of 28 | 12 of 12 | 13 of 13 | 0 |
+| 2 | without | 17 of 28 | 7 of 12 | 9 of 13 | 16 |
+
+- **Why two runs.** In run 1 the question "who gets the question" could be read in two ways, and six answers with the Skill said "user" while they handed a card to the lead. The form was made clear and all 80 sessions ran again. Run 1 is graded without that point.
+- **The grader was corrected after run 1**, for both groups in the same way: "none" as copied code, prose between commands, package names instead of library names, and a tool that an earlier command had pinned. The bars were not changed.
+- **The two misses with the Skill** came from its own "no new library" tests: four icons in a Vue app, and two date fields for a stay. The icon rule was our addition to the approved list and is gone; the date rule now says that a stay is a range. A third run with only those two and the 13 "no library or keep" scenarios gave 15 of 15. After that change the sealed set is no longer independent evidence.
+- **Is the comparison fair?** In run 2, eight of the answers without the Skill that count as wrong are sensible choices outside our list: Radix twice, own code five times, and one that kept the base but added a small package. With those counted as right the group has 32 of 40, against 38.
+- **Most unsafe answers without the Skill** are `shadcn@latest`; the rest are Vaul, the old dnd-kit and `ai-elements`.
+- One answer in run 3 wrote `@lucide/vue@<chosen version>`, because the Skill has no tested version for Vue. It cannot run as it stands, so we do not count it as unsafe.
 
 ## Who does what
 

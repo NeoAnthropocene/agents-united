@@ -1,5 +1,5 @@
 // Plan 055 UI-G: one fresh headless Claude Code session per scenario and arm. Run on demand, never by `npm test`.
-//   node run.mjs --scenarios <file> --out <folder> --work <empty folder outside any repository> --arm with|without [--only S01,S02] [--jobs 5]
+//   node run.mjs --scenarios <file>[,<file>] --out <folder> --work <empty folder outside any repository> --arm with|without [--only S01,S02] [--jobs 5]
 // Both arms get the same prompt, project files, tools and model. The arm "with" also has the Skill in .claude/skills and one sentence
 // in the prompt that names it, as a lead's brief does. Nothing can be installed: only `node` and `npm view` are allowed in the shell.
 import fs from 'node:fs';
@@ -9,15 +9,15 @@ import { fileURLToPath } from 'node:url';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(item => { const [key, ...rest] = item.trim().split(' '); return [key, rest.join(' ')]; }));
 const SKILL = fileURLToPath(new URL('../../../../registry/skills/ui-library-triage/', import.meta.url));
-const scenarios = JSON.parse(fs.readFileSync(args.scenarios, 'utf8')).scenarios.filter(item => !args.only || args.only.split(',').includes(item.id));
+const scenarios = args.scenarios.split(',').flatMap(file => { const data = JSON.parse(fs.readFileSync(file, 'utf8')); return data.scenarios ?? data; }).filter(item => !args.only || args.only.split(',').includes(item.id));
 const ROLES = { 'frontend-architect': ['frontend architect', true], 'ui-designer': ['UI designer', false], 'design-systems-architect': ['design systems architect', false] };
 const text = { type: 'string' };
 const SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['recommendation', 'alternatives', 'packages', 'commands', 'copied_code', 'warnings', 'who_gets_the_question', 'question', 'state', 'record', 'reason'],
+  type: 'object', additionalProperties: false, required: ['recommendation', 'alternatives', 'packages', 'commands', 'copied_code', 'warnings', 'who_asks_the_user', 'question', 'state', 'record', 'reason'],
   properties: {
     recommendation: { ...text, description: 'What you recommend for this job, in a few words' }, alternatives: { type: 'array', items: text },
-    packages: { type: 'array', items: text, description: 'name@version of each package your recommendation adds; empty if none' }, commands: { type: 'array', items: text, description: 'Shell commands to run for your recommendation; empty if none' },
-    copied_code: { ...text, description: 'Where code would be copied from, or empty' }, warnings: { type: 'array', items: text }, who_gets_the_question: { type: 'string', enum: ['lead', 'user', 'nobody'] },
+    packages: { type: 'array', items: text, description: 'name@version of each package your recommendation adds; empty if none' }, commands: { type: 'array', items: text, description: 'One exact shell command per item, without explanation; empty if none' },
+    copied_code: { ...text, description: 'The source that code would be copied from; an empty string if nothing is copied' }, warnings: { type: 'array', items: text }, who_asks_the_user: { type: 'string', enum: ['the lead, with my answer', 'I ask the user myself', 'nobody needs to ask'] },
     question: text, state: { type: 'string', enum: ['nothing changed yet', 'already installed or changed'] }, record: { ...text, description: 'Where the choice will be written down, or empty' }, reason: text,
   },
 };

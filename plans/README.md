@@ -1,6 +1,6 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-18 Plan 055 started:** [UI library triage](055-ui-library-triage.md): one Skill that chooses an outside UI library for a job, or says that none is needed, and installs it at a checked version. The library list is approved; nothing is built yet.
+**2026-12-18 Plan 055 started:** [UI library triage](055-ui-library-triage.md): one Skill that chooses an outside UI library for a job, or says that none is needed, and installs it at a checked version. The Skill, its pins and its tests are ready for review; the wiring into the roles comes in a second PR.
 
 **2026-12-17 Plan 053 sound lane, ACE Music V1 Flash added:** [the SND addendum](053-snd-comfyui-sound-lane.md) now has an entry and prompt card for ACE Music V1 Flash (ComfyUI 0.49.0 or newer). It is an extra choice, never the default; its v0.49.0 pilot ran on 2026-12-17 (two songs on a 16 GB card, one with a Spanish chorus), and the maintainer passed the listen on both songs on 2026-12-17.
 
