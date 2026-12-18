@@ -3,7 +3,7 @@
  *
  *   node run-template.mjs show <workflow> [--all] [--server <url>]          what you can set, which files it takes, is it ready
  *   node run-template.mjs run <workflow> --out <new folder or name prefix in the project> [--file [<node>=]<path>]...
- *        [--set <node>.<input>=<value>]... [--seed <n>] [--licence "<licence on the model page>"] [--project <dir>]
+ *        [--file <node>=none]... [--set <node>.<input>=<value>]... [--seed <n>] [--licence "<licence on the model page>"] [--project <dir>]
  *        [--wait <seconds>] [--minutes <n>] [--sample-text] [--dry-run] [--server <url>]
  *
  * A name of our shelf ("enlarge-true-colour") is an official template with the settings that were tried here.
@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadCatalog, localServer } from './workflow-catalog.mjs';
-import { Refusal, controls, fileInputs, fitFiles, prune, sampleText, setValue, toJob } from './workflow-job.mjs';
+import { Refusal, controls, dropFile, fileInputs, fitFiles, prune, sampleText, setValue, toJob } from './workflow-job.mjs';
 
 const OURS = fileURLToPath(new URL('../references/workflows/', import.meta.url));
 class ComfyError extends Error {}
@@ -43,7 +43,7 @@ const pause = ms => new Promise(done => setTimeout(done, ms));
 async function load(name, server) {
   if (!/^[\w.-]+$/.test(name)) throw new Refusal('name the workflow only, without a path');
   const tuned = loadCatalog().jobs.flatMap(job => job.ours ?? []).find(item => item.name === name);
-  if (tuned) return { ...(await load(tuned.base, server)), name, shelf: 'ours', base: tuned.base, set: tuned.set, licence: tuned.licence };
+  if (tuned) return { ...(await load(tuned.base, server)), name, shelf: 'ours', base: tuned.base, set: tuned.set, without: tuned.without, licence: tuned.licence };
   const plain = name.replace(/\.json$/, '');
   const own = path.join(OURS, `${plain}.json`);
   if (fs.existsSync(own) && !['jobs', 'standard'].includes(plain)) return { name: plain, shelf: 'ours', workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
@@ -165,12 +165,21 @@ async function act(argv, print) {
   const server = localServer(opts.server ?? 'http://127.0.0.1:8188');
   const nodes = await callJson(server, '/object_info');
   const source = await load(name, server);
-  const job = prune(toJob(source.workflow, nodes), nodes);
+  const job = toJob(source.workflow, nodes);
+  let tuned = [];
+  try { tuned = (source.set ?? []).map(text => setValue(job, text)); } catch (error) { throw new Refusal(`${source.name} no longer fits the template ${source.base} of this ComfyUI: ${error.message}`); }
+  const changes = [...tuned, ...opts.set.map(text => setValue(job, text))];
+  const none = [...(source.without ?? []), ...opts.file.flatMap(text => /^([\d:]+)=none$/.exec(text)?.[1] ?? [])];
+  prune(job, nodes);
+  for (const key of none) {
+    if (!job.about[key]?.file) throw new Refusal(`${source.name} takes no file at ${key}`);
+    dropFile(job, key, nodes);
+  }
+  prune(job, nodes); // after the settings: a switch decides which models and files are needed at all
+  for (const { at } of changes) if (!job.graph[at.slice(0, at.indexOf('.'))]) throw new Refusal(`${at} has no effect: with these settings the workflow does not use that part`);
   const paid = [...new Set(Object.values(job.graph).map(node => node.class_type).filter(type => nodes[type].api_node))];
   const { swapped, missing } = fitFiles(job);
   const files = fileInputs(job);
-  let tuned = [];
-  try { tuned = (source.set ?? []).map(text => setValue(job, text)); } catch (error) { throw new Refusal(`${source.name} no longer fits the template ${source.base} of this ComfyUI: ${error.message}`); }
   const texts = sampleText(job);
   if (command === 'show') {
     print(`${source.name}: ${source.shelf}${source.base ? `, ${source.base} with ${source.set.join(', ')}` : ''}${source.entry ? `, entry ${source.entry}` : ''}`);
@@ -186,7 +195,6 @@ async function act(argv, print) {
   if (job.problems.length) throw new Refusal(`this ComfyUI cannot run it as it is: ${job.problems.slice(0, 5).join('; ')}`);
   if (paid.length) throw new Refusal(`it calls a paid service (${paid.join(', ')}): that is option B, and the user runs it`);
   if (source.shelf === 'standard' && source.models.some(model => model !== 'None') && !opts.licence?.trim()) throw new Refusal(`nobody here has checked the licence of ${source.models.join(', ')}: read it on the model page, see that this job is allowed, and give it with --licence "<name>"`);
-  const changes = [...tuned, ...opts.set.map(text => setValue(job, text))];
   const sample = texts.filter(at => !changes.some(change => change.at === at));
   if (texts.length && sample.length === texts.length && !opts['sample-text']) throw new Refusal(`its text is still the sample of the template: give yours with ${sample.map(at => `--set "${at}=<text>"`).join(' or ')} (or --sample-text to keep it)`);
   if (opts.seed !== undefined) {
@@ -198,6 +206,7 @@ async function act(argv, print) {
   const project = path.resolve(opts.project ?? '.');
   const given = new Map();
   for (const text of opts.file) {
+    if (/^[\d:]+=none$/.test(text)) continue;
     const match = /^([\d:]+)=(.+)$/.exec(text);
     const key = match?.[1] ?? (files.length === 1 ? files[0].key : null);
     if (!files.some(item => item.key === key)) throw new Refusal(`say which input takes the file: ${files.map(item => `--file ${item.key}=<path> (${item.title})`).join(', ') || 'this workflow takes no file'}`);

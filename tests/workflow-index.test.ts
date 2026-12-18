@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
 import { buildStandard, jobOf, loadCatalog, localServer, main as catalogMain, matchJobs, renderPage, shelf } from '../registry/skills/creative-tech-triage/scripts/workflow-catalog.mjs';
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
-import { controls, fileInputs, fitFiles, prune, readiness, sampleText, setValue, stem, toJob } from '../registry/skills/creative-tech-triage/scripts/workflow-job.mjs';
+import { controls, dropFile, fileInputs, fitFiles, prune, readiness, sampleText, setValue, stem, toJob } from '../registry/skills/creative-tech-triage/scripts/workflow-job.mjs';
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
 import { clipFacts, main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
 
@@ -187,6 +187,9 @@ describe('a workflow file becomes a job', () => {
     expect(fitFiles(made)).toEqual({ swapped: [{ at: '2:9.unet_name', from: 'm_bf16.safetensors', to: 'm_int8_convrot.safetensors' }], missing: [] });
     expect(made.graph['2:9']!.inputs.unet_name).toBe('sub\\m_int8_convrot.safetensors');
     expect(stem('qwen_3_4b_fp8_scaled.safetensors')).toBe('qwen_3_4b');
+    for (const file of ['qwen3vl_32b_minimax_h3_nvfp4_awq', 'qwen3vl_32b_minimax_h3_int8_convrot']) expect(stem(`${file}.safetensors`)).toBe('qwen3vl_32b_minimax_h3');
+    for (const file of ['qwen3.5_9b_w4a8_gptq', 'qwen3.5_9b_int8_convrot']) expect(stem(`${file}.safetensors`)).toBe('qwen3.5_9b');
+    expect(stem('qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors')).not.toBe(stem('qwen3.5_9b_int8_convrot.safetensors'));
     expect(stem('seedvr2_3b_int8_convrot.safetensors')).not.toBe(stem('seedvr2_7b_int8_convrot.safetensors'));
   });
 
@@ -196,6 +199,48 @@ describe('a workflow file becomes a job', () => {
     expect(readiness(workflow(), bare)).toMatchObject({ state: 'files missing', missingFiles: [{ name: 'm_bf16.safetensors', folder: 'diffusion_models', url: 'https://example.com/m' }] });
     const { Sample: _gone, ...older } = NODES;
     expect(readiness(workflow(), older)).toMatchObject({ state: 'nodes missing', missingNodes: ['Sample'] });
+  });
+
+  it('leaves out what stands behind a switch that is off, so its missing file stops nobody, and takes it back when the switch is on', () => {
+    const nodes = { ...NODES, PrimitiveBoolean: { input: { required: { value: ['BOOLEAN', {}] } } }, ComfySwitchNode: { input: { required: { switch: ['BOOLEAN', {}] }, optional: { on_false: ['IMAGE', {}], on_true: ['IMAGE', {}] } } } };
+    const file = (on: boolean): object => ({
+      nodes: [
+        { id: 1, type: 'UNETLoader', mode: 0, widgets_values: ['other.safetensors', 'default'] },
+        { id: 2, type: 'UNETLoader', mode: 0, widgets_values: ['turbo.safetensors', 'default'] },
+        { id: 3, type: 'PrimitiveBoolean', mode: 0, widgets_values: [on] },
+        { id: 4, type: 'ComfySwitchNode', mode: 0, inputs: [{ name: 'switch', type: 'BOOLEAN', link: 1, widget: { name: 'switch' } }, { name: 'on_false', type: 'IMAGE', link: 2 }, { name: 'on_true', type: 'IMAGE', link: 3 }], widgets_values: [false] },
+        { id: 5, type: 'SaveImage', mode: 0, inputs: [{ name: 'images', type: 'IMAGE', link: 4 }], widgets_values: ['x'] },
+      ],
+      links: [[1, 3, 0, 4, 0, 'BOOLEAN'], [2, 1, 0, 4, 1, 'IMAGE'], [3, 2, 0, 4, 2, 'IMAGE'], [4, 4, 0, 5, 0, 'IMAGE']],
+    });
+    const off = prune(toJob(file(false), nodes), nodes) as ApiJob;
+    expect(Object.keys(off.graph).sort()).toEqual(['1', '3', '4', '5']);
+    expect(off.graph['4']!.inputs).toEqual({ switch: ['3', 0], on_false: ['1', 0] });
+    expect(readiness(file(false), nodes)).toMatchObject({ state: 'ready' });
+    expect(readiness(file(true), nodes)).toMatchObject({ state: 'files missing', missingFiles: [{ name: 'turbo.safetensors' }] });
+  });
+
+  it('sends a list of boxes as a value, not as a link, takes one from the user, and does not run an editor that nothing uses', () => {
+    const nodes = { ...NODES, CreateBoundingBoxes: { input: { required: { boxes: ['BOUNDING_BOXES', {}] } }, output_node: true }, Layout: { input: { required: { element: ['BOUNDING_BOX', { forceInput: true }], text: ['STRING', {}] } }, output_node: true } };
+    const file = (used: boolean): object => ({ nodes: [{ id: 1, type: 'CreateBoundingBoxes', mode: 0, widgets_values: [[{ x: 1 }]] }, { id: 2, type: 'Layout', mode: 0, inputs: used ? [{ name: 'element', type: 'BOUNDING_BOX', link: 1 }] : [], widgets_values: ['a'] }], links: used ? [[1, 1, 0, 2, 0, 'BOUNDING_BOX']] : [] });
+    const made = prune(toJob(file(true), nodes), nodes) as ApiJob;
+    expect(made.graph['1']!.inputs).toEqual({ boxes: { __value__: [{ x: 1 }] } });
+    setValue(made, '1.boxes=[{"x":5}]');
+    expect(made.graph['1']!.inputs.boxes).toEqual({ __value__: [{ x: 5 }] });
+    expect(() => setValue(made, '1.boxes=left')).toThrow(/list/);
+    expect(Object.keys((prune(toJob(file(false), nodes), nodes) as ApiJob).graph)).toEqual(['2']);
+  });
+
+  it('leaves a second picture out when the node can do without it, and refuses when it cannot', () => {
+    const nodes = { ...NODES, Edit: { input: { required: { image: ['IMAGE', {}], images: ['COMFY_AUTOGROW_V3', {}] }, optional: { mask: ['IMAGE', {}] } }, output_node: true } };
+    const load = (id: number): object => ({ id, type: 'LoadImage', mode: 0, widgets_values: ['sample.png', 'image'] });
+    const file = { nodes: [load(1), load(2), load(3), { id: 4, type: 'Edit', mode: 0, inputs: [{ name: 'image', type: 'IMAGE', link: 1 }, { name: 'images.image_2', type: 'IMAGE', link: 2 }, { name: 'mask', type: 'IMAGE', link: 3 }], widgets_values: [] }], links: [[1, 1, 0, 4, 0, 'IMAGE'], [2, 2, 0, 4, 1, 'IMAGE'], [3, 3, 0, 4, 2, 'IMAGE']] };
+    const made = toJob(file, nodes) as ApiJob;
+    dropFile(made, '2', nodes);
+    dropFile(made, '3', nodes);
+    expect(Object.keys(made.graph)).toEqual(['1', '4']);
+    expect(made.graph['4']!.inputs).toEqual({ image: ['1', 0] });
+    expect(() => dropFile(made, '1', nodes)).toThrow(/needs/);
   });
 
   it('refuses to guess when the stored values no longer fit the node', () => {
