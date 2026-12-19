@@ -274,7 +274,7 @@ agents add full                        # end-user suite; excludes contributor-on
 
 ### Skills
 
-The 238 skills are open-standard [Agent Skills](https://agentskills.io) (`SKILL.md` folders). 164 are **domain skills** (best practices, runbooks, platform guides and the contributor authoring skills) and 73 are **workflow playbooks** (`workflow-*`) that guide a multi-step task such as `/workflow-implement` or `/workflow-review`. Third-party skills keep their upstream licence in their own folder; see [Credits](#-credits--acknowledgments) and [`docs/skill-intake.md`](./docs/skill-intake.md).
+The 238 skills are open-standard [Agent Skills](https://agentskills.io) (`SKILL.md` folders). 164 are **domain skills** (best practices, runbooks, platform guides and the contributor authoring skills) and 74 are **workflow playbooks** (`workflow-*`) that guide a multi-step task such as `/workflow-implement` or `/workflow-review`. Third-party skills keep their upstream licence in their own folder; see [Credits](#-credits--acknowledgments) and [`docs/skill-intake.md`](./docs/skill-intake.md).
 
 ---
 
