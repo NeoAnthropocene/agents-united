@@ -73,7 +73,7 @@ The crew sheet lists what is needed, not who likes what. `crew.mjs lanes` reads 
 | clip from a picture | ComfyUI, `video_h3_strong_movement` | | |
 | music | **coded score** (`owoevan/music-production`: notes, sampled instruments, stems), or a model in ComfyUI, such as Stable Audio 3 | audio.cpp | chosen by the job, see below; a coded score needs no reason |
 | effects | **coded score** (`owoevan/sound-effects`: layers and variants), or a model in ComfyUI | audio.cpp | the same |
-| narration | open until the study of TTS-Audio-Suite (step 0): audio.cpp inside ComfyUI may join both | audio.cpp | if the study fails, audio.cpp is the voice runtime and needs no other reason |
+| narration | a standard template, untested here | audio.cpp | the checked voice entry runs there only |
 
 There are two kinds of tools. A **model runtime** loads a model: ComfyUI, stable-diffusion.cpp, audio.cpp. A **code lane** does not: coded music and effects, HyperFrames, drawn titles, SVG, shaders, Three.js. A code lane is not a second model runtime. It needs no written reason for not being ComfyUI, and `crew check` never refuses it. Rules 1 to 3 are about model runtimes only.
 
@@ -106,12 +106,14 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 
 ## Steps
 
-0. **Two custom node packs, studied before anything is built.** The maintainer named both on 2026-12-19. Neither was in our library. The split between the teams is a proposal until Team SCOUT has answered.
+0. **Two custom node packs, studied on paper before anything is built.** The maintainer named both on 2026-12-19. Neither was in our library. The plan does not depend on them: the tools table above works with what is in `dev` now, and a pack that gets its ruling becomes one more row later.
 
    | Pack | Why | What must be answered | Team |
    |---|---|---|---|
-   | [TTS-Audio-Suite](https://github.com/diodiogod/TTS-Audio-Suite) (MIT code, each voice model has its own licence) | Voice in the ComfyUI lane. It also has an optional engine that uses audio.cpp from inside ComfyUI | Does it install cleanly in a separate ComfyUI copy, with its long list of packages? Does its audio.cpp engine run our pinned models (its list is for v0.9.7, we pin v0.9.6)? Can a saved workflow run without the page? | Team SOUND (proposed) |
-   | [MiniMax H3 Director](https://github.com/AIMixer/ComfyUI_MiniMaxH3_Director) (Apache-2.0; it lists `ultralytics`, which is AGPL-3.0) | Long films from several shots, with shared reference pictures and the last frames and sound carried into the next shot | Is it better than our own chain of shots with the same pictures? Can the orders of the crew sheet fill its groups? Do the problems its users report show here: later shots get worse, long lines are cut short, lips out of step, out of memory at the join? | Team RETOUCH (proposed) |
+   | [TTS-Audio-Suite](https://github.com/diodiogod/TTS-Audio-Suite) (MIT code, each voice model has its own licence) | Voice in the ComfyUI lane. It also has an optional engine that uses audio.cpp from inside ComfyUI | Does it install cleanly in a separate ComfyUI copy, with its long list of packages? Does its audio.cpp engine run our pinned models (its list is for v0.9.7, we pin v0.9.6)? Can a saved workflow run without the page? | Team SOUND |
+   | [MiniMax H3 Director](https://github.com/AIMixer/ComfyUI_MiniMaxH3_Director) (Apache-2.0; it lists `ultralytics`, which is AGPL-3.0) | Long films from several shots, with shared reference pictures and the last frames and sound carried into the next shot | Is it better than our own chain of shots with the same pictures? Can the orders of the crew sheet fill its groups? Do the problems its users report show here: later shots get worse, long lines are cut short, lips out of step, out of memory at the join? | Team RETOUCH |
+
+   The rule exists already (Plan 053, Log 2026-12-04, "Custom nodes"): none in the ComfyUI lanes, and an exception needs the maintainer's ruling for that one pack, after a security and maintenance check. The pack is then pinned at its commit (ADR 0085). The bar is "clearly better than what we have", not "also works". Each study ends with one ruling question for the maintainer.
 
    Reading comes first and both can be read at the same time. A live test needs the maintainer's yes for the install, runs in a separate ComfyUI copy, and takes turns on the graphics card. The verdict for voice is one of three: the ComfyUI lane, ComfyUI with audio.cpp under it, or audio.cpp alone.
 1. **Before picture.** Run three requests with the merged version and keep the results: a 15-second product film with music and one spoken line; a 15-second animated explainer in code with music; a poster and a short clip for one campaign. Team mode once, relay mode three times.
@@ -142,4 +144,4 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 
 - 2026-12-19: plan written. Read: the peer map and ADR 0092, the film, image and 3D Workflows, the triage stacks and the workflow index. Counted from the records of the three team runs of Plan 056: production Workflows opened, none.
 - 2026-12-19: corrected after a review by Team SCOUT: coded music and effects stand next to the models, a code lane is not a second runtime, and Team SOUND owns the `Music` line.
-- 2026-12-19: step 0 added on the maintainer's word: two custom node packs. Read so far: their READMEs, licences, requirements and issue titles. Nothing was installed or run.
+- 2026-12-19: step 0 added on the maintainer's word: two custom node packs. Read so far: their READMEs, licences, requirements and issue titles. Nothing was installed or run. Team SCOUT agreed to the split between the teams and pointed to the existing rule for custom nodes.
