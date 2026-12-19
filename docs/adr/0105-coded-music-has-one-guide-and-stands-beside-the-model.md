@@ -63,4 +63,6 @@ After this run the guide and both leads got a line to fill in for the download, 
 - **The piece of the live check** (an orchestral film score, 46 seconds, full banks): not flat. Good enough for basic music needs without singing. Not for genres with complex rhythms, such as hip hop, blues, pop and rock.
 - **A 28-second piece with the built-in synths and a drum machine only:** a good option for some genres, such as 80s synth music, but limited. To be kept for special cases.
 
-So the guide sends singing and groove genres to a model, and names the built-in synths alone as a special case. This is still one listener and one piece for each verdict.
+- **Two more pieces with the built-in synths only**, a hip hop beat of 30 seconds and a pop piece of 28 seconds, made to find out whether the genre is the limit. The maintainer corrected the verdict above: it is **not about the genre**. The quality is there, but whatever is written, it sounds like the 8-bit game music of the 80s home computers and consoles. Useful for that, and to be kept in the library for it.
+
+So the guide sends singing and groove genres to a model, and names the built-in synths alone as the choice for 80s game music, with the pop piece as a worked score (`audio-generation/examples/eighties-game-music.py`). It names Surge XT for other electronic music, which nobody has run or heard here. This is still one listener and one to three pieces for each verdict.

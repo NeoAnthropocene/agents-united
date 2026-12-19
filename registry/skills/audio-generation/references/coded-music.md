@@ -27,15 +27,16 @@ Choose the banks from the cast, not the cast from the banks that happen to be th
 
 | The main parts are | Use | Download on Windows |
 | --- | --- | --- |
-| electronic: synths, pads, pulses, drum machines, chip sounds | the built-in synths, or Surge XT for more sounds | about 180 MB, or about 240 MB |
-| one to three real instruments, the rest synths | the same, plus only the banks those parts need (`--only`, and `--tier lite` for small, lossy copies) | about 180 MB plus 10 to 100 MB for each lite bank |
+| 80s game music, chip sounds | the built-in synths | about 180 MB |
+| other electronic music: synths, pads, pulses | Surge XT | about 240 MB |
+| one to three real instruments, the rest synths | one of the two above, plus only the banks those parts need (`--only`, and `--tier lite` for small, lossy copies) | the size above plus 10 to 100 MB for each lite bank |
 | mostly real instruments | full banks, named one by one | 60 to 340 MB for most full banks |
 
 The sizes come from the library's own lists at v0.16.1. We rendered music with the built-in synths and with five full banks; Surge XT and the lite copies were not run.
 
 - Before anything is downloaded, give the lead this line, filled in, and the licences. Ask once for the whole set:
   `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`
-- **The built-in synths alone are for special cases:** 80s synth music, chip music, electronic pulses and pads. Choose them because the style asks for synths, not as the cheap way to any other style.
+- **The built-in synths alone sound like an 80s home computer or games console, whatever the genre.** The maintainer heard that in a hip hop beat and in a pop piece, and called the quality good. Use them when that sound is wanted: a retro game, pixel art, an 80s scene. Start from [this finished score](../examples/eighties-game-music.py). Choose them for that sound, not as the cheap way to any other sound.
 - Never play a real instrument's part on a synth to save a download: change the style or fetch the bank.
 - Most built-in synth sounds are mono. Give a pad two different halves, one on each side, and measure the width of the render.
 

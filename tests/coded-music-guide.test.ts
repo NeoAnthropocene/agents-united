@@ -15,7 +15,7 @@ describe('the guide', () => {
     expect(page).toMatch(/Neither sounds better by rule/);
   });
 
-  // The maintainer's verdicts of 2026-12-19: the orchestral piece has depth; songs and rhythm genres are not for code; built-in synths alone are a special case.
+  // The maintainer's verdicts of 2026-12-19: the orchestral piece has depth; songs and rhythm genres are not for code; the built-in synths alone sound like an 80s games console in every genre.
   it('sends songs and genres that live from a groove to a model, and says what code was judged good for', () => {
     const page = read(GUIDE);
     const model = /^\| A music model \| (.*) \|$/m.exec(page)?.[1] ?? '';
@@ -24,11 +24,19 @@ describe('the guide', () => {
     expect(page).toMatch(/one listener/);
   });
 
-  it('keeps the built-in synths alone for special cases', () => {
+  it('keeps the built-in synths alone for 80s game music, in every genre', () => {
     const page = read(GUIDE);
-    expect(page).toMatch(/The built-in synths alone are for special cases/);
-    expect(page).toContain('80s synth');
-    expect(page).toMatch(/not as the cheap way to any other style/);
+    expect(page).toMatch(/The built-in synths alone sound like an 80s home computer or games console, whatever the genre/);
+    expect(page).toMatch(/not as the cheap way to any other sound/);
+    expect(page).toMatch(/\| 80s game music, chip sounds \| the built-in synths \|/);
+  });
+
+  it('gives the 80s sound a worked score that works from any project', () => {
+    expect(read(GUIDE)).toContain('(../examples/eighties-game-music.py)');
+    const score = read('registry/skills/audio-generation/examples/eighties-game-music.py');
+    expect(score).toContain('sys.argv[1:4]');
+    expect(score).not.toMatch(/[A-Za-z]:[\\/]|\/Users\/|\/home\//);
+    expect(score).not.toMatch(/subprocess|urllib|requests|socket|eval\(|exec\(/);
   });
 
   it('lets the subject set the size of the cast, small or large', () => {
