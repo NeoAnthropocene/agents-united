@@ -33,4 +33,21 @@ Not chosen: a scripted Workflow of Claude Code (`.claude/workflows/*.js`). It ta
 
 ### Checked live
 
-LIVE-RESULTS
+On 2026-12-19, on one Windows computer with a 16 GB card and a running ComfyUI. The lead and its helpers were Claude Code sessions (Sonnet 5.5) with the installed `digital-agency` Bundle, one run for each row. "Old" is `dev` at 250d07c3, or a little older for the poster and clip.
+
+| Request | Old | New | Sound, old | Sound, new |
+|---|---|---|---|---|
+| 15-second teapot film | 66 min | 44 min | 5 | 8 |
+| The same in team mode | 23 min | 22 min | 4 | 7 |
+| Poster and 6-second clip | 17 min | 26 min | 6 | 8 |
+| 15-second explainer drawn in code | 39 min | 46 min | 7 | 3 |
+| One single picture | - | 6 min | - | - |
+
+The sound marks (1 to 10) are from one Antigravity model that heard each file once and did not know the version. The pictures were looked at in frame sheets by the session that wrote this.
+
+- **The trigger works.** The lead opened the Workflow by itself in all four team requests and not for the single picture. In the old version no run opened a production Workflow. On Antigravity, asked for a plan only, the lead opened it right after its role file. Cline was not run.
+- **The sheets were real.** All four passed the check before production, with one owner for each craft, cue points, one strongest screen, and ComfyUI as the one model runtime beside code.
+- **Too slow once.** The poster and clip took half as long again, above the limit of a quarter. The new clip came from a video model in several takes; the old one moved a still picture.
+- **What went wrong, and what we changed:** in one film the teapot grew a second spout, because the cup stood on the other side, and the agents reported the same teapot. Water and steam made in code were heard as a hiss in five of six films. Three of four crews wrote the words as plain texts, and three named a supplied picture as an input; the check answered both badly. Each of these is now in the page, in the check, or in both.
+
+REPEAT-RESULTS
