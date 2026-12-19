@@ -32,7 +32,7 @@
       "needs": [
         "python 3.10+ through uv with NumPy (hash-pinned requirements.txt)",
         "FluidSynth 2.x and FFmpeg 6+ (system packages on Linux and macOS: a machine-wide install that needs the user's agreement; pinned portable builds on Windows)",
-        "sound banks (all 31: about 3.6 GB to download and 8.2 GB installed, or 1.6 GB and 1.0 GB with --tier lite; pick by name or group with fetch_soundbanks.py --only, only after the user agrees)"
+        "sound banks, the lightest set first (the built-in synths need no extra bank, about 180 MB in all on Windows, and sound like 80s game music; one or two lite banks add 10 to 100 MB each; what fits which cast: audio-generation, references/coded-music.md) (all 31: about 3.6 GB to download and 8.2 GB installed, or 1.6 GB and 1.0 GB with --tier lite; pick by name or group with fetch_soundbanks.py --only, only after the user agrees)"
       ],
       "scripts": {
         "readBeforeRun": [

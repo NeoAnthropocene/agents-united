@@ -58,7 +58,7 @@ Keep approved brand, copy and timing fixed until the lead approves a revision. R
 | Situation | Skill | Load when |
 |---|---|---|
 | Sonic brief and sources | `sound-design-direction` | Planning and approved sonic direction |
-| Narration, music or effects sources | `audio-generation` | Selected local, API or hybrid route |
+| Narration, music or effects sources; music composed in code (`references/coded-music.md`) | `audio-generation` | Selected local, API or hybrid route; before you name a tool for music |
 | Edit, mix and master | `audio-post-production` | Approved frame timeline and source assets |
 | Shared contracts and export review | `audiovisual-review` | Before handoff and final export review |
 | Approved media production sequence | `workflow-agency-motion-production` | Coordinating the accepted media job |
@@ -92,7 +92,7 @@ You run either as a teammate of a live Agent Team or as a plain subagent that a 
 
 ## Know every route before you settle on one
 
-The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers); think of them when the client will want to change the piece later. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
+The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers). For any music that a listener will notice, load `audio-generation` and read its `references/coded-music.md` before you name a tool: it says when code fits and when a model does, and which pages of the outside library to open. Name both choices in your report, with the reason. When notes must stay changeable, hits must fall on exact moments or stems are needed, add `--editable yes` to the triage. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
 
 ## Creative peers and asset requests
 

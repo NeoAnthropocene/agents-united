@@ -8,7 +8,8 @@ Start with the approved sound brief and saved project choices. `audioRoute: loca
 2. Prefer an authorized new recording when exact words, pronunciation and a specific performance matter. Specify microphone/room constraints, delivery format and time for pickups. A simple phone recording can be a scratch timing source; suitability for final release requires listening.
 3. Use an owned/licensed music or SFX library when it meets the brief. Keep source/receipt/licence evidence, permitted edit/loop/synchronization/distribution use and attribution. The visual stock sourcing Skill does not establish audio rights. For everyday sounds without a library, [recorded effects](recorded-effects.md) shows how to fetch single free recordings.
 4. Use deterministic simple synthesis for a tick, pulse, tone or noise sweep when that is the desired sound. It does not become a speech or soundtrack solution by labeling a file `vo` or `music`.
-5. Consider a local model or opted-in provider only for a capability the brief needs. Select by actual language, voice/style, duration/control, rights and processing constraints. Preserve the provider/model identity separately from the billing route.
+5. For music, name two choices with a reason: composed in code, or made by a model. [Composing music in code](coded-music.md) says when each fits.
+6. Consider a local model or opted-in provider only for a capability the brief needs. Select by actual language, voice/style, duration/control, rights and processing constraints. Preserve the provider/model identity separately from the billing route.
 
 Keep originals immutable and make edits in new project-relative revision paths. Record a hash before and after copying; a match establishes bytes, not ownership. Reject missing, zero-byte, wrong-type or corrupt results before choosing a take. Retain source files even when a final edit is resampled or trimmed.
 

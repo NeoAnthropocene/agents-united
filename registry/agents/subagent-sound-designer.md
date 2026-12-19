@@ -101,7 +101,7 @@ Use the accepted treatment and relevant explicit scoped timing approval before d
 
 ## Know every route before you settle on one
 
-The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers); think of them when the client will want to change the piece later. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
+The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers). For any music that a listener will notice, load `audio-generation` and read its `references/coded-music.md` before you name a tool: it says when code fits and when a model does, and which pages of the outside library to open. Name both choices in your report, with the reason. When notes must stay changeable, hits must fall on exact moments or stems are needed, add `--editable yes` to the triage. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
 
 ## Creative peers and asset requests
 

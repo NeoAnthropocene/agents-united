@@ -1487,7 +1487,8 @@
       "catalog": {
         "domain": "sound",
         "entry": "owoevan/music-production"
-      }
+      },
+      "qualityNote": "Music composed in code: the notes stay changeable, hits can fall on exact moments and every part comes as its own stem. A music model is the choice for singing, for the sound of a real recording, for genres that live from their groove (hip hop, blues, pop, rock), or when the piece is finished as it is."
     },
     {
       "id": "sound.c.sfx-skill",
