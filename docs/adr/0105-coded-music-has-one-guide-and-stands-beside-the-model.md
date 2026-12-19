@@ -53,3 +53,5 @@ One fresh sound designer got a clean project with this branch, another subject (
 - It set `--editable yes` by itself, because the client wants stems and may ask for small changes, and named code and a model with the reason for each.
 - It named the size of the base set (about 180 MB) and the size per sound set (60 to 340 MB), but **not the total**, which the guide asks for.
 - It chose a large cast for the large subject and named one high point.
+- It was then told yes, and that the library and the sounds were in the project. It opened all the pages that the guide names for a film, and several more, such as `orchestration.md`. It ran the review before the first render.
+- It delivered 46.000 s of music, four stems that match it in length, and the score. We measured the file again: -16.0 LUFS, true peak -1.3 dBTP, loudness range 12.1 LU, nothing clipped. These figures do not say that the music is good. The maintainer has not judged it yet.

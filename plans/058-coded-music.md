@@ -17,7 +17,7 @@ The agency's sound designer makes coded music with depth, and reaches the right 
 | Write a guide and compare four pieces blind | done; the guide lost, see the ADR |
 | Cut the guide, put the lightest sounds first, add "code or a model" | done in this branch |
 | Wire it: Skill, both role files, both leads, option card, catalog entry, tests | done in this branch |
-| One live run: a fresh sound designer, another subject, an ordinary brief with the `Music` line, nothing that says the library is installed | open |
+| One live run: a fresh sound designer, another subject, an ordinary brief with the `Music` line, nothing that says the library is installed | passed with one gap: it named the base size and the size per sound set, not the total |
 | The maintainer listens to that piece: flat, or with depth? | open |
 
 ## The live run passes when
