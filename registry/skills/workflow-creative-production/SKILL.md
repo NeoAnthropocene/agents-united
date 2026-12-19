@@ -70,7 +70,7 @@ Where the page of a craft helps: the peer map `references/creative-peers.md` of 
 - **A craft that this team does not have.** Keep its order and write in `left` who could make it (it then needs no other field), for example "no sound creative here; the digital-agency Bundle has one". The lead tells the user. Do not fake the part.
 - **`creative-tech-triage` is not installed.** `lanes` says so. Each owner takes the route of its own Skills and writes it into "tools".
 - **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers.
-- **A clip without words.** Video models can put speech into it. Say for every second who is silent, or give the clip its own sound. Somebody must listen.
+- **A clip without words.** Video models can put speech into it. Say for every second who is silent. A clip that copies moves talks whatever you write: give it its own sound. Somebody must listen.
 - **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
 - **Nobody is there to answer.** The lead decides within what the request allows and writes the decisions down. It never answers for the user on a download, a cost or a licence.
 

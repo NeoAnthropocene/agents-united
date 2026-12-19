@@ -57,6 +57,7 @@ Strong (maker claim, paraphrased): live-action look with voice, effects and musi
 - The room of a portrait replaces the place of the film: say "only the woman, not her room", and give one frame of the film as a third picture. A portrait cut out on plain grey also worked, with a dark outline around her hair. [P]
 - A sudden change of the sound at a join: keep the new shot's `Audio:` line close to the one before, and lay one room sound under the whole film in the mix. The cure in the mix is our advice, not tried. [P]
 - Nonsense speech before or between the lines: give every second a timed part, and write "silent, her mouth closed" where nobody speaks. Listen to the clip; the picture does not show it. [P]
+- A clip that copies moves (`video_h3_move_like_this`) speaks nonsense whatever you write. Three wordings ("no speech", "silent, her mouth closed" in every second, only sounds and no word about speech), two seeds each: a voice in six of six clips, by the ear of a listening model. Which words came depended more on the seed than on the prompt. Do not try more wordings: give such a clip its own sound with `video_own_sound`. [P]
 - Sound effects far quieter than speech (pouring tea, engine): raise them in the mix. [P]
 - A wrong frame count is rounded up to the next valid one, so ask for a length, not a free frame number. [S1]
 - Soft frames at native size point to the size, not the step count. [S1]
