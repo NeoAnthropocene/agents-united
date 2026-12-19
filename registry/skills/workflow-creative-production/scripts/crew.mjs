@@ -49,6 +49,10 @@ const FIELDS = {
   order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'file', 'left', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
   tool: ['craft', 'kind', 'tool', 'with', 'reason', 'open', 'yes', 'agreed', 'objection', 'decision'],
 };
+/** How the two fields are written that crews got wrong in live runs. */
+const WORD_SHAPE = '{ "id": "w1", "text": "Take your time.", "use": "spoken" or "shown" }';
+/** "assets/teapot.png" is a file, "clips" is the id of an order. */
+const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 const round = number => Math.round(number * 100) / 100;
 
 // ----------------------------------------------------------------------------------------------------------- the sheet file
@@ -112,7 +116,8 @@ function sequence(orders) {
   return done;
 }
 
-export function checkSheet(sheet) {
+/** `has` says whether a supplied file is there; without it every name of a file is taken. */
+export function checkSheet(sheet, has = () => true) {
   const found = [];
   const problem = (where, say) => found.push({ level: 'problem', where, say });
   const note = (where, say) => found.push({ level: 'note', where, say });
@@ -137,7 +142,16 @@ export function checkSheet(sheet) {
   // 1 the theme
   if (!text(sheet.theme?.says)) problem('theme', '"says" is empty: one sentence that the piece must say, from the copy owner');
   if (!text(sheet.theme?.feeling)) problem('theme', '"feeling" is empty');
+  const plain = list(sheet.theme?.words).length !== words.length;
+  if (plain) problem('theme.words', `each one is ${WORD_SHAPE}; screens and orders name it by its id`);
   unique('theme.words', words);
+  const wordIds = (where, ids) => {
+    if (plain) return;
+    for (const id of list(ids).filter(item => !words.some(word => word.id === item))) {
+      const meant = words.find(word => text(word.text) === text(id));
+      problem(where, meant ? `name the words by their id: ${meant.id}` : `the words ${id} are not in the theme`);
+    }
+  };
   for (const word of words) {
     if (!text(word.text)) problem(`word ${word.id}`, 'the exact words are missing');
     if (!['spoken', 'shown'].includes(word.use)) problem(`word ${word.id}`, '"use" is spoken or shown');
@@ -155,7 +169,7 @@ export function checkSheet(sheet) {
       else if (!near(screen.from, end)) problem(`screen ${screen.id}`, `starts at ${screen.from}, but the one before it ends at ${end}`);
       end = screen.to;
     }
-    for (const id of list(screen.words)) if (!words.some(word => word.id === id)) problem(`screen ${screen.id}`, `the words ${id} are not in the theme`);
+    wordIds(`screen ${screen.id}`, screen.words);
   }
   if (film && screens.length && !near(end, sheet.seconds)) problem('screens', `the last one ends at ${end}, the film at ${sheet.seconds}`);
 
@@ -170,7 +184,13 @@ export function checkSheet(sheet) {
     need(where, order, ['owner', ...craft.say]);
     if (!list(order.screens).length) problem(where, 'it serves no screen');
     for (const id of list(order.screens)) if (!screens.some(screen => screen.id === id)) problem(where, `there is no screen ${id}`);
-    for (const id of list(order.from)) if (!orders.some(item => item.id === id)) problem(where, `it waits for ${id}, and there is no such order`);
+    wordIds(where, order.words);
+    for (const id of list(order.from).filter(item => !orders.some(other => other.id === item))) {
+      const maker = orders.find(other => [].concat(other.file ?? []).includes(id));
+      if (maker) problem(where, `it waits for the file of ${maker.id}: name the order, "${maker.id}"`);
+      else if (!isFile(text(id))) problem(where, `it waits for ${id}, and there is no such order`);
+      else if (!has(id)) problem(where, `it uses ${id}, and there is no such file: name a supplied file, or the order that makes it`);
+    }
     if (order.craft === '3d' && text(order.use) && !['seen', 'guide'].includes(order.use)) problem(where, '"use" is seen (it is in the picture) or guide (it only guides the video)');
     if (order.craft === 'music' || order.craft === 'effects') {
       const cues = rows(order.cues);
@@ -356,7 +376,11 @@ function printOrder(sheet, order, print) {
   for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
   for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
   if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');
-  for (const id of list(order.from)) print(`input: ${id} (${[].concat(rows(sheet.orders).find(item => item.id === id)?.file ?? []).filter(Boolean).join(', ') || 'not handed over yet'})`);
+  for (const id of list(order.from)) {
+    const maker = rows(sheet.orders).find(item => item.id === id);
+    print(`input: ${id} (${maker ? [].concat(maker.file ?? []).filter(Boolean).join(', ') || 'not handed over yet' : 'supplied'})`);
+  }
+  if (['picture', 'video'].includes(order.craft)) print('Compare each thing in "keep" with its own picture, once a second, and count its parts: one spout, one handle, one cup. Do it before the next shot starts from this one, because that shot copies the fault.');
   print('Hand back: the path of the file, how it was made, what you checked by looking and listening, and what is unverified.');
 }
 
@@ -386,6 +410,7 @@ export async function main(argv, print = console.log, deps = {}) {
       store(project, sheet, 'wx');
       print(`${SHEET} is written: ${sheet.screens.length} ${sheet.seconds === null ? 'pictures' : `screens for ${sheet.seconds} seconds (move the cuts to where the story needs them)`}, orders for ${sheet.orders.map(order => order.craft).join(', ')}.`);
       print('Now: the theme (copy owner), the screens and orders (motion creative, or the picture creative for pictures), then "lanes --write" and each owner\'s answer in "agreed", then "check".');
+      print(`Each of the theme\'s words is ${WORD_SHAPE}; screens and orders name it by its id. "from" takes the ids of orders and the paths of supplied files.`);
       return 0;
     }
     if (command === 'lanes') return await lanes(project, opts, print, deps);
@@ -398,7 +423,7 @@ export async function main(argv, print = console.log, deps = {}) {
       return 0;
     }
     if (command === 'check') {
-      const sheet = load(project), found = [...checkSheet(sheet), ...(opts.done ? checkDone(sheet, project) : [])];
+      const sheet = load(project), found = [...checkSheet(sheet, file => fs.existsSync(path.resolve(project, file))), ...(opts.done ? checkDone(sheet, project) : [])];
       for (const item of found) print(`${item.level === 'problem' ? 'PROBLEM' : 'note   '}  ${item.where}: ${item.say}`);
       const problems = found.filter(item => item.level === 'problem').length;
       if (problems) { print(`\n${problems} to settle before ${opts.done ? 'this is finished' : 'anybody produces'}.`); return 1; }

@@ -37,7 +37,9 @@ graph TD
    - **One shared model runtime.** What is installed and ready comes first. A second one needs a written reason: the shared one cannot do the job, its licence does not fit, or its result was clearly worse.
    - **Code is not a second runtime** and needs no reason: coded music, drawn titles, SVG, shaders, Three.js. Code and models mix freely on one screen.
    - **The user is asked once**, by the lead, and only about a download, a cost or a licence.
-3. **Phase 3: production.** The words are in the sheet already. The check prints the order of work: pictures and 3D, voice, clips, then the sound; an order that needs the file of another names it in `from`. One job on the graphics card at a time. Music can start at once, because it needs the cue points and not the film. Put `crew.mjs orders --for <owner>` into each brief, word for word. The motion creative then uses the delivered files, not its own stand-ins.
+3. **Phase 3: production.** The words are in the sheet already. The check prints the order of work: pictures and 3D, voice, clips, then the sound; an order that needs the file of another names that order in `from`, and a supplied picture by its path. One job on the graphics card at a time. Music can start at once, because it needs the cue points and not the film. Put `crew.mjs orders --for <owner>` into each brief, word for word. The motion creative then uses the delivered files, not its own stand-ins.
+   - **The still makes the action possible.** A video model bends the product to reach the goal: with the cup on the wrong side the teapot grew a second spout. Place things so that the action works as they are: the cup on the side of the spout, the free hand at the handle.
+   - **Count the parts of the product** in every shot, once a second, against its own picture, before the next shot starts from it. The next shot copies the fault, and "the same teapot" is easily believed.
 4. **Phase 4: one finished piece.** The motion creative joins picture and sound into one file. The sound creative checks the sound, the lead opens the file and looks. Write each file, the finished film and who listened into the sheet, then run `crew.mjs check --done`.
 
 | Transition | Gate evidence and success criteria |
@@ -69,7 +71,7 @@ Where the page of a craft helps: the peer map `references/creative-peers.md` of 
 ## Edge Cases & Error Recovery
 - **A craft that this team does not have.** Keep its order and write in `left` who could make it (it then needs no other field), for example "no sound creative here; the digital-agency Bundle has one". The lead tells the user. Do not fake the part.
 - **`creative-tech-triage` is not installed.** `lanes` says so. Each owner takes the route of its own Skills and writes it into "tools".
-- **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers.
+- **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers. The sheet of `system-specs` looks for a folder and can say "not found" while ComfyUI runs: believe `lanes`, which asks the program itself.
 - **A clip without words.** Video models can put speech into it. Say for every second who is silent. A clip that copies moves talks whatever you write: give it its own sound. Somebody must listen.
 - **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
 - **Nobody is there to answer.** The lead decides within what the request allows and writes the decisions down. It never answers for the user on a download, a cost or a licence.
@@ -79,6 +81,7 @@ Anti-patterns: music ordered as "a gentle bed"; a clip handed over with the soun
 ## Verification Checklist
 - [ ] The sheet was checked before the first file was produced, and the check exited 0.
 - [ ] Every part of the finished piece comes from the order that asked for it.
+- [ ] The product has the right number of parts, on the right side, in every shot.
 - [ ] The music changes where the picture changes, and its height is on the screen that was named.
 - [ ] The result is one file with sound, and `check --done` exited 0.
 - [ ] The report says who looked, who listened, and what is unverified.

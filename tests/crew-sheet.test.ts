@@ -482,3 +482,60 @@ describe('a film file that is out of the ordinary', () => {
     } finally { fs.rmSync(path.join(project, 'media', 'out'), { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); }
   });
 });
+
+// Found in four live runs with ordinary requests: three leads had to read this script to understand its answer.
+describe('what the crews wrote in the live runs', () => {
+  it('says how a word is written when it is a plain text, and does not blame the screens for it', () => {
+    const sheet = agreed();
+    (sheet.theme as { words: unknown }).words = ['Take your time.'];
+    sheet.screens[1].words = ['Take your time.'];
+    const found = problems(sheet);
+    expect(found.filter(item => item.startsWith('theme.words'))).toEqual([expect.stringMatching(/"id": "w1", "text": .*"use": "spoken" or "shown"/)]);
+    expect(found.join('\n')).not.toContain('not in the theme');
+  });
+
+  it('asks for the id when a screen or an order repeats the words themselves', () => {
+    const sheet = agreed();
+    sheet.screens[1].words = ['Take your time.'];
+    sheet.orders[0].words = ['Take your time.'];
+    const found = problems(sheet).join('\n');
+    expect(found).toContain('screen s2: name the words by their id: w1');
+    expect(found).toContain('order clips: name the words by their id: w1');
+  });
+
+  it('takes a supplied picture as an input, and names it in the order', async () => {
+    const sheet = agreed();
+    sheet.orders[0].from = ['assets/teapot.png'];
+    expect(problems(sheet)).toEqual([]);
+    save(sheet);
+    const missing = await run(['check']);
+    expect(missing.code).toBe(1);
+    expect(missing.out).toContain('order clips: it uses assets/teapot.png, and there is no such file: name a supplied file, or the order that makes it');
+    fs.mkdirSync(path.join(project, 'assets'));
+    fs.writeFileSync(path.join(project, 'assets', 'teapot.png'), 'x');
+    expect((await run(['check'])).code).toBe(0);
+    expect((await run(['orders', '--for', 'video'])).out).toContain('input: assets/teapot.png (supplied)');
+  });
+
+  it('still refuses an order that is not there, and asks for the order and not for its file', () => {
+    const sheet = agreed();
+    sheet.orders[0].from = ['stills'];
+    expect(problems(sheet).join('\n')).toContain('order clips: it waits for stills, and there is no such order');
+    sheet.orders[0].from = [];
+    sheet.orders[0].file = 'media/assets/clips.mp4';
+    sheet.orders[1].from = ['media/assets/clips.mp4'];
+    expect(problems(sheet).join('\n')).toContain('order score: it waits for the file of clips: name the order, "clips"');
+  });
+
+  it('tells the makers of pictures and clips to count the parts of what must stay the same', async () => {
+    save(agreed());
+    expect((await run(['orders', '--for', 'video'])).out).toMatch(/Compare .*"keep".* count its parts.*before the next shot/);
+    expect((await run(['orders', '--for', 'music'])).out).not.toContain('count its parts');
+  });
+
+  it('says both shapes when the sheet is new', async () => {
+    const { out } = await run(['new', '--job', 'x', '--seconds', '15', '--crafts', 'video,voice']);
+    expect(out).toContain('"use": "spoken" or "shown"');
+    expect(out).toMatch(/"from" takes .*orders.* supplied files/);
+  });
+});
