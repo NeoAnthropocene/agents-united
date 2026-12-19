@@ -248,6 +248,14 @@ describe('a team without that craft', () => {
 });
 
 describe('the orders', () => {
+  it('ask for an ending: the music comes to rest and the last word leaves room', async () => {
+    save(agreed());
+    expect((await run(['orders', '--for', 'score'])).out).toContain('It ends, it is not cut: the last note has died away at 15 s.');
+    expect((await run(['orders', '--for', 'clips'])).out).toContain('The last spoken word is over by 14 s.');
+    const silent = agreed(); silent.theme.words[0]!.use = 'shown'; save(silent);
+    expect((await run(['orders', '--for', 'clips'])).out).not.toContain('last spoken word');
+  });
+
   it('say first whether the sheet is agreed, so that no maker starts from a draft', async () => {
     const draft = agreed(); draft.tools[1]!.agreed = ''; save(draft);
     const early = await run(['orders', '--for', 'motion designer']);

@@ -380,6 +380,8 @@ function printOrder(sheet, order, print) {
   for (const cue of rows(order.cues)) print(`cue at ${cue.at} s: ${cue.what}`);
   if (order.craft === 'effects') print('Few and quiet, under the music, in a file of their own. Water, steam and wind come from the sound of the clip or from a recording, not from noise made in code.');
   if (order.craft === 'music') print(`strongest: ${order.strongest}; quiet: ${list(order.quiet).join(', ') || 'none'}`);
+  if (film && order.craft === 'music') print(`It ends, it is not cut: the last note has died away at ${sheet.seconds} s.`);
+  if (film && words.some(word => word.use === 'spoken')) print(`The last spoken word is over by ${sheet.seconds - 1} s.`);
   for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
   for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
   if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');

@@ -45,9 +45,21 @@ On 2026-12-19, on one Windows computer with a 16 GB card and a running ComfyUI. 
 
 The sound marks (1 to 10) are from one Antigravity model that heard each file once and did not know the version. The pictures were looked at in frame sheets by the session that wrote this.
 
-- **The trigger works.** The lead opened the Workflow by itself in all four team requests and not for the single picture. In the old version no run opened a production Workflow. On Antigravity, asked for a plan only, the lead opened it right after its role file. Cline was not run.
+- **The trigger works.** The lead opened the Workflow by itself in all four team requests and not for the single picture. In the old version no run opened a production Workflow. On Antigravity, asked for a plan only, the lead opened it right after its role file. Not tested on Cline: the maintainer chose to skip it.
 - **The sheets were real.** Three of four passed the check before production. The poster and clip started while the tools were not yet agreed, and passed it only near the end. Each had one owner for each craft, cue points, one strongest screen, and ComfyUI as the one model runtime beside code.
 - **Too slow once.** The poster and clip took half as long again, above the limit of a quarter. The new clip came from a video model in several takes; the old one moved a still picture.
 - **What went wrong, and what we changed:** in one film the teapot grew a second spout, because the cup stood on the other side, and the agents reported the same teapot. Water and steam made in code were heard as a hiss in five of six films. Three of four crews wrote the words as plain texts, and three named a supplied picture as an input; the check answered both badly. Each of these is now in the page, in the check, or in both.
 
-REPEAT-RESULTS
+Three requests were repeated with these changes:
+
+| Request | Time | Sound | What it showed |
+|---|---|---|---|
+| Teapot film | 20 min | 7 | One spout in every frame looked at: she turns the pot to pour. The real pour of the clip, no hiss. The last word ends with the film |
+| Explainer drawn in code | 23 min | 6 | No hiss. The music is cut off in the middle of a phrase |
+| Poster and clip | 6 min | - | Stopped with a poster and no clip |
+
+- **The marks are rough.** The second listening marked the old teapot film 4 and the old explainer 4; the first had given them 5 and 7. One mark can be off by three.
+- **The stopped run.** The host's permission check refused the brief for the clip. It did not say which part. The brief allowed an install of ffmpeg although the request said to install nothing, so that is the likely cause, not a proven one. The lead had also sent the work out before the sheet was filled in. Now the printed orders begin with "AGREED" or "NOT AGREED YET", no work brief leaves before the check passes, and no brief allows an install that the user ruled out.
+- **The endings.** The orders now ask for music that comes to rest and for a last word that is over a second before the end. No run has tested this yet.
+
+CAMPAIGN-THIRD
