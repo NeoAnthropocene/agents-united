@@ -10,7 +10,7 @@ The maintainer asked for a better way of working between the creative roles, and
 2. It writes a storyboard in short parts, for example one screen for every 5 seconds.
 3. The style and the computer decide the method: code, a diffusion model, 3D, or a mix.
 4. The creatives order assets from each other: storyboard pictures, music with style, mood and cue points, 3D props.
-5. Before anybody produces, they agree on one tech stack. Two crafts do not set up two runtimes for jobs that one runtime can do.
+5. Before anybody produces, they agree on one tech stack. Two crafts do not set up two model runtimes for jobs that one can do.
 6. It works the same in team mode (they ask each other) and in relay mode (the lead carries questions and answers).
 7. Every Bundle with a creative gets it, in the size that fits its roles.
 
@@ -28,7 +28,7 @@ So the plan has three parts that depend on each other:
 | Part | What it does | Why a text is not enough |
 |---|---|---|
 | **The Workflow** `workflow-creative-production` | The order of work and who does what, on one page | It explains, but nobody has to follow it |
-| **The crew sheet**, one JSON file in the project, with a script | Holds the theme, screens, orders and agreed tools. `check` refuses production when two crafts use different runtimes without a reason | A rule that a script checks does not depend on memory |
+| **The crew sheet**, one JSON file in the project, with a script | Holds the theme, screens, orders and agreed tools. `check` refuses production when two crafts use different **model** runtimes without a reason. Work in code is never refused for this | A rule that a script checks does not depend on memory |
 | **The trigger**, in the role text of each lead and in the brief line | Opens the Workflow when a job needs two or more crafts | Live runs show that this is what makes an agent open a page |
 
 **Not a scripted Workflow of Claude Code** (`.claude/workflows/*.js`). Its documentation says that it takes no user input while it runs, and a script decides what runs next, while this job is a discussion between roles with questions to the user. Its strength is many agents at once, and one graphics card does one job at a time. It also runs on Claude only, while a workflow Skill also reaches Cline and Antigravity.
@@ -56,7 +56,7 @@ graph TD
 2. **Screens.** The motion creative cuts the length into screens. 5 seconds is the starting value, because the local video models make clips of that length well; a screen ends where the story needs it. Each screen has: from and to, what we see, what moves, what we hear, the words, and the method.
 3. **Orders.** Each order has one owner, the screens it serves, and the facts the owner needs:
    - picture: subject, frame, style, size, which person or product must stay the same;
-   - music: style, mood, tempo, length, and **cue points** in seconds ("2.5 s: the door opens, the music stops");
+   - music: style, mood, tempo, length, **cue points** in seconds ("2.5 s: the door opens, the music stops"), where the music is **strongest** and where it is **quiet**. Its sections change with the scenes. "Gentle music bed" is not an order: Team SOUND found it to be one cause of a flat track, and in that track the sections changed at other moments than the scenes. The fields are those of the `Music` line of Team SOUND, see step 5;
    - effects: the moment and the action on screen;
    - 3D: the object, camera angle, light, and whether it is seen or only guides the video.
 4. **Tools.** See the next section.
@@ -67,20 +67,27 @@ graph TD
 
 The crew sheet lists what is needed, not who likes what. `crew.mjs lanes` reads the System Specs sheet, the workflow index (what is ready in the user's ComfyUI now) and the triage stacks. It prints one table for all crafts:
 
-| Need | Ready now in the shared runtime | Other way | Reason for the other way |
+| Need | First ways | Another model runtime | Reason to use that other one |
 |---|---|---|---|
 | storyboard picture | ComfyUI, `quick-photo` | stable-diffusion.cpp | |
 | clip from a picture | ComfyUI, `video_h3_strong_movement` | | |
-| music | ComfyUI, Stable Audio 3 | audio.cpp | |
+| music | **coded score** (`owoevan/music-production`: notes, sampled instruments, stems), or a model in ComfyUI, such as Stable Audio 3 | audio.cpp | chosen by the job, see below; a coded score needs no reason |
+| effects | **coded score** (`owoevan/sound-effects`: layers and variants), or a model in ComfyUI | audio.cpp | the same |
 | narration | a standard template, untested here | audio.cpp | the checked voice entry runs there only |
+
+There are two kinds of tools. A **model runtime** loads a model: ComfyUI, stable-diffusion.cpp, audio.cpp. A **code lane** does not: coded music and effects, HyperFrames, drawn titles, SVG, shaders, Three.js. A code lane is not a second model runtime. It needs no written reason for not being ComfyUI, and `crew check` never refuses it. Rules 1 to 3 are about model runtimes only.
 
 The rules, in this order:
 
-1. What is already installed and ready wins over what must be set up.
+1. A model runtime that is already installed and ready wins over one that must be set up.
 2. The runtime that covers the most needs is the shared one.
-3. Another tool needs a written reason: the shared one cannot do the job, the licence does not fit, or its result was clearly worse.
-4. Code and diffusion are methods per screen, not rivals: a drawn title over a generated clip is fine. 3D keeps its own libraries, such as Three.js; its ComfyUI steps follow the shared runtime.
+3. Another model runtime needs a written reason: the shared one cannot do the job, the licence does not fit, or its result was clearly worse.
+4. Code and models are methods per screen or per sound, not rivals: a drawn title over a generated clip is fine, and so is a coded score under it. 3D keeps its own libraries, such as Three.js; its ComfyUI steps follow the shared runtime.
 5. Each owner answers once: agree, or object with a reason and another tool. The lead then decides and writes it down.
+
+**Music and effects: the job chooses.** Exact hits on cue points, notes that can still change, or separate stems speak for code. Singing, or the sound of a real recording, speaks for a model. This wording is provisional until the maintainer's listening test.
+
+The music and effects Skills are outside add-ons (option C of the triage): they are fetched once, with the user's yes, and their licence line is shown. The catalog offers them to `digital-agency` only.
 
 **Team mode:** the motion creative sends the table to the peers; they answer it and each other. **Relay mode:** the lead puts the table in each brief and collects the answers. The sheet is the same, so a job can change mode without losing anything. One writer per part: the motion creative writes screens and orders, the lead writes the tools and decisions.
 
@@ -103,7 +110,7 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 2. **Sound of clips without words.** H3 put speech into the dance clip although the prompt said "no speech". Try two or three ways on that clip and have each heard. Until one is proven: a clip without words gets its own sound through `video_own_sound`, and the raw clip is marked as not for delivery.
 3. **The sheet and its script**, tests first: `crew.mjs new`, `lanes`, `check`, and `orders --for <role>`, which prints an order ready to paste in a brief.
 4. **The Workflow** on one page with one worked example. The peer map (`creative-peers.md`) links to it and is not copied.
-5. **The trigger** in the leads: digital agency and marketing, for Claude and the shared versions, and one line in the creative roles.
+5. **The trigger** in the leads: digital agency and marketing, for Claude and the shared versions, and one line in the creative roles. **The `Music` line belongs to Team SOUND**, which also writes a one-page guide for the sound creative. The order uses the same fields and links to that guide; there is no second version. Both teams change the same lead files, so whoever lands second starts from the merged text of the first. If the guide is not ready by then, the music fields stay a marked gap and Team SCOUT is told.
 6. **The existing Workflows** read the sheet. Remove what is now said twice.
 7. **After picture.** The same three requests again. Fix what they show and repeat the request that failed.
 8. **Other programs.** One run each on Cline and Antigravity, if an account there has room.
@@ -112,8 +119,8 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 ## It is done when
 
 - The lead opens the Workflow by itself in all runs with two or more crafts, and in no run with a single picture or clip.
-- All model jobs of a run use one runtime, or the sheet holds a reason.
-- The pictures and the music were ordered by the motion creative, with cue points, and the film uses the delivered files.
+- All model jobs of a run use one runtime, or the sheet holds a reason. Work in code does not count as one.
+- The pictures and the music were ordered by the motion creative, with cue points and the strongest and quiet parts, and the film uses the delivered files. The music changes where the scenes change.
 - The result is one film with sound, not separate parts.
 - It is not slower than before by more than a quarter, and the maintainer finds the film better than the one from step 1.
 
@@ -126,3 +133,4 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 ## Log
 
 - 2026-12-19: plan written. Read: the peer map and ADR 0092, the film, image and 3D Workflows, the triage stacks and the workflow index. Counted from the records of the three team runs of Plan 056: production Workflows opened, none.
+- 2026-12-19: corrected after a review by Team SCOUT: coded music and effects stand next to the models, a code lane is not a second runtime, and Team SOUND owns the `Music` line.
