@@ -426,6 +426,8 @@ export async function main(argv, print = console.log, deps = {}) {
       if (!wanted) throw new Refusal('say whose orders: --for <craft, owner or all>');
       const mine = orders.filter(order => wanted === 'all' || [order.craft, order.id, order.owner].some(item => text(item).toLowerCase() === wanted));
       if (!mine.length) throw new Refusal(`no order for "${opts.for}". There are orders for: ${[...new Set(orders.map(order => text(order.owner)))].join(', ') || 'nobody'}`);
+      const open = checkSheet(sheet, file => fs.existsSync(path.resolve(project, file))).filter(item => item.level === 'problem').length;
+      print(open ? `NOT AGREED YET: ${open} point${open === 1 ? '' : 's'} to settle, "check" names them. Plan and answer; make nothing from this.` : 'AGREED: make what the order asks for.');
       for (const order of mine) printOrder(sheet, order, print);
       return 0;
     }

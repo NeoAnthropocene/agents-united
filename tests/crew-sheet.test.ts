@@ -248,6 +248,16 @@ describe('a team without that craft', () => {
 });
 
 describe('the orders', () => {
+  it('say first whether the sheet is agreed, so that no maker starts from a draft', async () => {
+    const draft = agreed(); draft.tools[1]!.agreed = ''; save(draft);
+    const early = await run(['orders', '--for', 'motion designer']);
+    expect(early.code).toBe(0);
+    expect(early.out.split('\n')[0]).toMatch(/^NOT AGREED YET: 1 point to settle.*make nothing/);
+    expect(early.out).toContain('fill, pour, wait');
+    save(agreed());
+    expect((await run(['orders', '--for', 'motion designer'])).out.split('\n')[0]).toMatch(/^AGREED/);
+  });
+
   it('prints one that can go into a brief as it is', async () => {
     save(agreed());
     const { code, out } = await run(['orders', '--for', 'sound designer']);
