@@ -1,6 +1,6 @@
 # Plan 056: Scenarios for the local image and video models
 
-Status: ready for review. Started and built 2026-12-18.
+Status: merged as pull request #419 on 2026-12-19. Started and built 2026-12-18.
 
 ## Goal
 

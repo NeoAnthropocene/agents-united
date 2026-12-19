@@ -1,6 +1,8 @@
 # Agents United - Implementation Plan Index
 
-**2026-12-18 Plan 056 ready for review:** [Scenarios for the local image and video models](056-comfyui-model-scenarios.md): tried workflows for FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3, LTX 2.5 and SeedVR2, and a page that goes from the request to the workflow and its words.
+**2026-12-19 Plan 057 proposed:** [The creatives work as one film crew](057-creative-crew-workflow.md): one Workflow from theme to storyboard to orders between the roles, and one agreed tech stack before anybody produces. Nothing is built yet.
+
+**2026-12-18 Plan 056 merged:** [Scenarios for the local image and video models](056-comfyui-model-scenarios.md): tried workflows for FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3, LTX 2.5 and SeedVR2, and a page that goes from the request to the workflow and its words.
 
 **2026-12-18 Plan 055 started:** [UI library triage](055-ui-library-triage.md): one Skill that chooses an outside UI library for a job, or says that none is needed, and installs it at a checked version. The Skill, its pins and its tests are ready for review; the wiring into the roles comes in a second PR.
 

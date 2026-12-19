@@ -1,0 +1,128 @@
+# Plan 057: The creatives work as one film crew
+
+Status: proposed 2026-12-19. Nothing is built yet.
+
+## Goal
+
+The maintainer asked for a better way of working between the creative roles, and confirmed this summary:
+
+1. The motion creative gets the main theme from the copy owner first.
+2. It writes a storyboard in short parts, for example one screen for every 5 seconds.
+3. The style and the computer decide the method: code, a diffusion model, 3D, or a mix.
+4. The creatives order assets from each other: storyboard pictures, music with style, mood and cue points, 3D props.
+5. Before anybody produces, they agree on one tech stack. Two crafts do not set up two runtimes for jobs that one runtime can do.
+6. It works the same in team mode (they ask each other) and in relay mode (the lead carries questions and answers).
+7. Every Bundle with a creative gets it, in the size that fits its roles.
+
+Two rules were added and not objected to: the lead decides when they do not agree, and the user is asked only about downloads, costs and licences. A small job skips all of this.
+
+## Is a Workflow the right form?
+
+Yes, as a **workflow Skill**, with two additions. A document alone will not do it:
+
+- `workflow-agency-motion-production` is already installed with the agency and covers storyboard, timing and sound hand-over. In the three live team runs of Plan 056 the lead opened it **zero** times.
+- In ADR 0092 the creatives skipped the peer map in their own role file, and opened it when the lead's brief told them to.
+
+So the plan has three parts that depend on each other:
+
+| Part | What it does | Why a text is not enough |
+|---|---|---|
+| **The Workflow** `workflow-creative-production` | The order of work and who does what, on one page | It explains, but nobody has to follow it |
+| **The crew sheet**, one JSON file in the project, with a script | Holds the theme, screens, orders and agreed tools. `check` refuses production when two crafts use different runtimes without a reason | A rule that a script checks does not depend on memory |
+| **The trigger**, in the role text of each lead and in the brief line | Opens the Workflow when a job needs two or more crafts | Live runs show that this is what makes an agent open a page |
+
+**Not a scripted Workflow of Claude Code** (`.claude/workflows/*.js`). Its documentation says that it takes no user input while it runs, and a script decides what runs next, while this job is a discussion between roles with questions to the user. Its strength is many agents at once, and one graphics card does one job at a time. It also runs on Claude only, while a workflow Skill also reaches Cline and Antigravity.
+
+## The flow
+
+```mermaid
+graph TD
+    R[Request] --> S{Two or more crafts?}
+    S -->|No| One[The owner works alone, from the workflow index]
+    S -->|Yes| T[1 Theme: copy owner]
+    T --> B[2 Screens: motion creative]
+    B --> O[3 Orders: each screen names what it needs and from whom]
+    O --> L[4 Tools: each owner proposes, one stack is agreed]
+    L --> C{crew check passes?}
+    C -->|No| L
+    C -->|Yes| U{Download, cost or licence open?}
+    U -->|Yes| Q[The lead asks the user once]
+    U -->|No| P[5 Production in the order of the inputs]
+    Q --> P
+    P --> J[6 One finished film, reviewed with its sound]
+```
+
+1. **Theme.** The copy owner gives one sentence that the piece must say, the feeling, and the exact words that are spoken or shown.
+2. **Screens.** The motion creative cuts the length into screens. 5 seconds is the starting value, because the local video models make clips of that length well; a screen ends where the story needs it. Each screen has: from and to, what we see, what moves, what we hear, the words, and the method.
+3. **Orders.** Each order has one owner, the screens it serves, and the facts the owner needs:
+   - picture: subject, frame, style, size, which person or product must stay the same;
+   - music: style, mood, tempo, length, and **cue points** in seconds ("2.5 s: the door opens, the music stops");
+   - effects: the moment and the action on screen;
+   - 3D: the object, camera angle, light, and whether it is seen or only guides the video.
+4. **Tools.** See the next section.
+5. **Production.** Words, then pictures and 3D, then video, then final sound. One job on the graphics card at a time. Music can start early, because it needs the cue points and not the film.
+6. **Finish.** One file with picture and sound. The motion creative joins, the sound creative checks the sound, the lead looks at both.
+
+## How they agree on the tools
+
+The crew sheet lists what is needed, not who likes what. `crew.mjs lanes` reads the System Specs sheet, the workflow index (what is ready in the user's ComfyUI now) and the triage stacks. It prints one table for all crafts:
+
+| Need | Ready now in the shared runtime | Other way | Reason for the other way |
+|---|---|---|---|
+| storyboard picture | ComfyUI, `quick-photo` | stable-diffusion.cpp | |
+| clip from a picture | ComfyUI, `video_h3_strong_movement` | | |
+| music | ComfyUI, Stable Audio 3 | audio.cpp | |
+| narration | a standard template, untested here | audio.cpp | the checked voice entry runs there only |
+
+The rules, in this order:
+
+1. What is already installed and ready wins over what must be set up.
+2. The runtime that covers the most needs is the shared one.
+3. Another tool needs a written reason: the shared one cannot do the job, the licence does not fit, or its result was clearly worse.
+4. Code and diffusion are methods per screen, not rivals: a drawn title over a generated clip is fine. 3D keeps its own libraries, such as Three.js; its ComfyUI steps follow the shared runtime.
+5. Each owner answers once: agree, or object with a reason and another tool. The lead then decides and writes it down.
+
+**Team mode:** the motion creative sends the table to the peers; they answer it and each other. **Relay mode:** the lead puts the table in each brief and collects the answers. The sheet is the same, so a job can change mode without losing anything. One writer per part: the motion creative writes screens and orders, the lead writes the tools and decisions.
+
+## Bundles
+
+| Bundle | Creatives | What it gets |
+|---|---|---|
+| `digital-agency` | picture, motion, sound, copy; 3D when installed | Everything |
+| `full` | the same, led by the lead of the running team | Everything |
+| `growth-marketing`, `performance-paid-acquisition` | picture, copy | Theme, screens as a series of pictures, orders to the picture creative. Motion and sound are written down as open orders, and the lead tells the user which Bundle has those roles |
+| `agency-3d-production` | 3D alone | Reads and answers a crew sheet that another team made. Nothing else |
+
+The new Workflow must work without `creative-tech-triage`, because the marketing Bundles do not have it. `lanes` then says that it cannot compare tools, and the picture creative uses its own route.
+
+The existing Workflows stay for production. `workflow-agency-motion-production` starts from the crew sheet instead of asking again, and its timeline keeps the exact frames once the timing is approved. The image and 3D Workflows take an order from the sheet as their brief.
+
+## Steps
+
+1. **Before picture.** Run three requests with the merged version and keep the results: a 15-second product film with music and one spoken line; a 15-second animated explainer in code with music; a poster and a short clip for one campaign. Team mode once, relay mode three times.
+2. **Sound of clips without words.** H3 put speech into the dance clip although the prompt said "no speech". Try two or three ways on that clip and have each heard. Until one is proven: a clip without words gets its own sound through `video_own_sound`, and the raw clip is marked as not for delivery.
+3. **The sheet and its script**, tests first: `crew.mjs new`, `lanes`, `check`, and `orders --for <role>`, which prints an order ready to paste in a brief.
+4. **The Workflow** on one page with one worked example. The peer map (`creative-peers.md`) links to it and is not copied.
+5. **The trigger** in the leads: digital agency and marketing, for Claude and the shared versions, and one line in the creative roles.
+6. **The existing Workflows** read the sheet. Remove what is now said twice.
+7. **After picture.** The same three requests again. Fix what they show and repeat the request that failed.
+8. **Other programs.** One run each on Cline and Antigravity, if an account there has room.
+9. ADR, focused tests, type check, draft pull request to `dev`.
+
+## It is done when
+
+- The lead opens the Workflow by itself in all runs with two or more crafts, and in no run with a single picture or clip.
+- All model jobs of a run use one runtime, or the sheet holds a reason.
+- The pictures and the music were ordered by the motion creative, with cue points, and the film uses the delivered files.
+- The result is one film with sound, not separate parts.
+- It is not slower than before by more than a quarter, and the maintainer finds the film better than the one from step 1.
+
+## Risks
+
+- **Too much ceremony.** The agency has many gates already. The Workflow replaces steps and adds none; step 6 removes text. If the after picture is slower without being better, the sheet gets smaller.
+- **Agents fill the sheet to pass the check.** The live runs compare the sheet with the files that were really made.
+- **Nobody hears the sound.** Only an Antigravity model can listen among our workers; the maintainer has the last word.
+
+## Log
+
+- 2026-12-19: plan written. Read: the peer map and ADR 0092, the film, image and 3D Workflows, the triage stacks and the workflow index. Counted from the records of the three team runs of Plan 056: production Workflows opened, none.
