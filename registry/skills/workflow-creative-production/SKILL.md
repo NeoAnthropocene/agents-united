@@ -73,6 +73,7 @@ Where the page of a craft helps: the peer map `references/creative-peers.md` of 
 - **`creative-tech-triage` is not installed.** `lanes` says so. Each owner takes the route of its own Skills and writes it into "tools".
 - **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers. The sheet of `system-specs` looks for a folder and can say "not found" while ComfyUI runs: believe `lanes`, which asks the program itself.
 - **A clip without words.** Video models can put speech into it. Say for every second who is silent. A clip that copies moves talks whatever you write: give it its own sound. Somebody must listen.
+- **Effects.** Order few, and quiet. Code makes good ticks, clinks and chimes. Water, steam, wind and bubbles made in code are noise and are heard as a hiss; the sound of the video clip itself has the real ones, at the right time. A drawn film does without them.
 - **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
 - **Nobody is there to answer.** The lead decides within what the request allows and writes the decisions down. It never answers for the user on a download, a cost or a licence.
 

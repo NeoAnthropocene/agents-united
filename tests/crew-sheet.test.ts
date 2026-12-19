@@ -539,3 +539,31 @@ describe('what the crews wrote in the live runs', () => {
     expect(out).toMatch(/"from" takes .*orders.* supplied files/);
   });
 });
+
+describe('effects made in code', () => {
+  const withEffects = (what: string, kind: string): Sheet => {
+    const sheet = agreed();
+    sheet.orders.push({ id: 'fx', craft: 'effects', owner: 'sound designer', screens: ['s2'], cues: [{ at: 6, what }], from: [], file: '' });
+    sheet.tools.push({ craft: 'effects', kind, tool: kind === 'code' ? 'coded effects' : 'ComfyUI', with: '', reason: '', open: 'none', yes: '', agreed: 'sound designer' });
+    return sheet;
+  };
+
+  it('are warned about water, steam and wind, which code can only make from noise', () => {
+    for (const what of ['water pour and bubble hiss', 'Steam rises', 'a soft wind', 'tea is poured']) {
+      const sheet = withEffects(what, 'code');
+      expect(problems(sheet)).toEqual([]);
+      expect(notes(sheet).join('\n'), what).toMatch(/order fx: .*6 s.*code makes it from noise.*hiss.*clip.*leave it out/);
+    }
+  });
+
+  it('are left alone for a tick or a chime, and when they do not come from code', () => {
+    expect(notes(withEffects('a soft ceramic clink and a chime', 'code')).join('\n')).not.toContain('noise');
+    expect(notes(withEffects('window opens', 'code')).join('\n')).not.toContain('noise');
+    expect(notes(withEffects('water pour', 'model')).join('\n')).not.toContain('noise');
+  });
+
+  it('are ordered few and quiet', async () => {
+    save(withEffects('a chime', 'code'));
+    expect((await run(['orders', '--for', 'fx'])).out).toMatch(/Few and quiet, under the music/);
+  });
+});

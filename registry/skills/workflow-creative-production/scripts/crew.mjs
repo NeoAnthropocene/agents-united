@@ -53,6 +53,8 @@ const FIELDS = {
 const WORD_SHAPE = '{ "id": "w1", "text": "Take your time.", "use": "spoken" or "shown" }';
 /** "assets/teapot.png" is a file, "clips" is the id of an order. */
 const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
+/** Sounds that code can only make from filtered noise. Heard blind, a hiss was named as a fault in five of the six films that had them. */
+const NOISE = /\b(water|pour(s|ed|ing)?|steam(s|ing)?|hiss(es|ing)?|bubbl(e|es|ing)|boil(s|ing)?|wind|rain|breeze|sea|waves|fire|crackl(e|es|ing)|applause)\b/i;
 const round = number => Math.round(number * 100) / 100;
 
 // ----------------------------------------------------------------------------------------------------------- the sheet file
@@ -198,6 +200,10 @@ export function checkSheet(sheet, has = () => true) {
       for (const cue of cues) {
         if (typeof cue.at !== 'number' || !text(cue.what)) problem(where, 'cues: each one has "at" in seconds and "what" happens');
         else if (film && (cue.at < 0 || cue.at > sheet.seconds)) problem(where, `cues: ${cue.at} is outside the ${sheet.seconds} seconds`);
+      }
+      if (order.craft === 'effects' && tools.some(row => row.craft === 'effects' && row.kind === 'code')) {
+        const noisy = cues.filter(cue => NOISE.test(text(cue.what)));
+        if (noisy.length) note(where, `the sound at ${noisy.map(cue => `${cue.at} s`).join(', ')}: code makes it from noise, and in most of our films that was heard as a hiss. Take it from the video clip or a recording, or leave it out; code is for ticks, clinks and chimes`);
       }
       if (order.craft === 'music') {
         if (typeof order.strongest !== 'string' || !screens.some(screen => screen.id === order.strongest)) problem(where, '"strongest" names exactly one screen, where the music is at its height');
@@ -372,6 +378,7 @@ function printOrder(sheet, order, print) {
   for (const key of craft.say) print(`${key}: ${order[key]}`);
   if (order.tempo) print(`tempo: ${order.tempo}`);
   for (const cue of rows(order.cues)) print(`cue at ${cue.at} s: ${cue.what}`);
+  if (order.craft === 'effects') print('Few and quiet, under the music, in a file of their own. Water, steam and wind come from the sound of the clip or from a recording, not from noise made in code.');
   if (order.craft === 'music') print(`strongest: ${order.strongest}; quiet: ${list(order.quiet).join(', ') || 'none'}`);
   for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
   for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
