@@ -258,6 +258,29 @@ describe('a team without that craft', () => {
   });
 });
 
+describe('a film of several shots from a video model', () => {
+  it('asks for one start picture, which the shots cut from', async () => {
+    const bare = agreed(); bare.orders[0]!.from = [];
+    expect(notes(bare).join('\n')).toMatch(/order clips: .*one start picture/);
+    const still = agreed();
+    still.orders.unshift({ id: 'still', craft: 'picture', owner: 'creative designer', screens: ['s1'], subject: 'her kitchen', frame: 'wide', style: 'photo', keep: 'nothing', from: [], file: '' });
+    still.orders[1]!.from = ['still'];
+    still.tools.push({ craft: 'picture', kind: 'model', tool: 'ComfyUI', with: 'x', reason: '', open: 'none', yes: '', agreed: 'creative designer' });
+    expect(notes(still).join('\n')).not.toContain('start picture');
+    const drawn = agreed(); drawn.tools[0]!.kind = 'code';
+    expect(notes(drawn).join('\n')).not.toContain('start picture');
+    save(still);
+    expect((await run(['orders', '--for', 'clips'])).out).toContain('Start each shot from the start picture or a close crop of it');
+  });
+
+  it('is what the worked example shows', () => {
+    const page = fs.readFileSync('registry/skills/workflow-creative-production/examples/worked-example.md', 'utf8');
+    const sheet = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(page)![1]!) as Sheet;
+    expect(crew.checkSheet(sheet)).toEqual([]);
+    expect(sheet.orders.map(order => order.craft)).toContain('picture');
+  });
+});
+
 describe('the orders', () => {
   it('ask for an ending: the music comes to rest and the last word leaves room', async () => {
     save(agreed());

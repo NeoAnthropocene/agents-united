@@ -196,6 +196,8 @@ export function checkSheet(sheet, has = () => true) {
       else if (!has(id)) problem(where, `it uses ${id}, and there is no such file: name a supplied file, or the order that makes it`);
     }
     if (order.craft === '3d' && text(order.use) && !['seen', 'guide'].includes(order.use)) problem(where, '"use" is seen (it is in the picture) or guide (it only guides the video)');
+    if (film && order.craft === 'video' && list(order.screens).length > 1 && tools.some(row => row.craft === 'video' && row.kind === 'model')
+      && !list(order.from).some(id => orders.some(item => item.id === id && item.craft === 'picture'))) note(where, 'several shots from a video model and no picture order in "from": make one start picture with the people, the product and the place, and cut every shot from it. A shot that only goes on from the last one turned the product around');
     if (order.craft === 'music' || order.craft === 'effects') {
       const cues = rows(order.cues);
       if (!cues.length) problem(where, 'cues: there is none, for example { "at": 2.5, "what": "the door opens, the music stops" }');
@@ -388,6 +390,7 @@ function printOrder(sheet, order, print) {
   for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
   for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
   if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');
+  if (order.craft === 'video' && list(order.from).some(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'))) print('Start each shot from the start picture or a close crop of it: one action for each shot, camera still, a cut between them.');
   for (const id of list(order.from)) {
     const maker = rows(sheet.orders).find(item => item.id === id);
     print(`input: ${id} (${maker ? [].concat(maker.file ?? []).filter(Boolean).join(', ') || 'not handed over yet' : 'supplied'})`);
