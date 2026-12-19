@@ -6,7 +6,7 @@ export class Refusal extends Error {}
 
 /** Drawn by the ComfyUI page itself, so the server does not list them. */
 export const PAGE_NODES = new Set(['MarkdownNote', 'Note', 'Reroute', 'PrimitiveNode']);
-const PRECISION = /(?:[-_.](?:fp(?:4|8|16|32)|bf16|int[48]|convrot|scaled|mixed|nvfp4|w4a8|e4m3fn|e5m2|q\d(?:_k(?:_[sml])?)?|gguf))+(?=[-_.]|$)/gi;
+const PRECISION = /(?:[-_.](?:fp(?:4|8|16|32)|bf16|int[48]|convrot|scaled|mixed|nvfp4|awq|w4a8|gptq|e4m3fn|e5m2|q\d(?:_k(?:_[sml])?)?|gguf))+(?=[-_.]|$)/gi;
 
 
 const SIMPLE = new Set(['INT', 'FLOAT', 'STRING', 'BOOLEAN', 'COMBO', 'COLOR', 'BOUNDING_BOX', 'BOUNDING_BOXES', 'COLORS', 'CURVE', 'LOAD_3D', 'COMFY_DYNAMICCOMBO_V3']);
@@ -14,7 +14,9 @@ const AFTER = new Set(['fixed', 'increment', 'decrement', 'randomize']);
 const UPLOAD = ['image_upload', 'video_upload', 'audio_upload', 'file_upload'];
 const MODEL_FILE = /\.(safetensors|gguf|ckpt|pth?|bin|onnx|sft)$/i;
 /** They only show something on the page, so a job leaves them out when something else is saved. */
-const VIEWER = /preview|compare/i;
+const VIEWER = /preview|compare|^CreateBoundingBoxes$/i;
+/** A link is a list of two, so ComfyUI takes a value that is a list in this wrapper. */
+const listed = value => (Array.isArray(value) ? { __value__: value } : value);
 const MISSING = Symbol('missing');
 
 export const baseName = file => file.split(/[\\/]/).at(-1);
@@ -134,13 +136,13 @@ export function toJob(workflow, nodes) {
       if (!definition) { problems.push(`${key}: this ComfyUI has no node ${node.type}`); continue; }
       const { named, specs, odd } = widgetsOf(node, definition);
       if (odd.length) problems.push(`${key} ${node.type}: the stored value of ${odd.join(', ')} does not fit this ComfyUI`);
-      const inputs = { ...named }, ports = {};
+      const inputs = Object.fromEntries(Object.entries(named).map(([name, value]) => [name, listed(value)])), ports = {};
       for (const input of node.inputs ?? []) {
         if (input.link == null) continue;
         const value = arrives(at, input.link);
         if (Array.isArray(value)) inputs[input.name] = value;
         else if (value === MISSING) { if (!input.widget) delete inputs[input.name]; }
-        else { ports[input.name] = value.port ?? null; if ('value' in value && value.value !== undefined) inputs[input.name] = value.value; }
+        else { ports[input.name] = value.port ?? null; if ('value' in value && value.value !== undefined) inputs[input.name] = listed(value.value); }
       }
       graph[key] = { class_type: node.type, inputs, _meta: { title: node.title ?? definition.display_name ?? node.type } };
       about[key] = { specs, ports, top: at.prefix === '', file: Object.keys(specs).find(name => UPLOAD.some(flag => specs[name][1]?.[flag])) ?? null };
@@ -150,8 +152,14 @@ export function toJob(workflow, nodes) {
   return { graph, about, problems };
 }
 
-/** Keeps what leads to a result: a loose node on the canvas needs no file and no check. */
+/** Keeps what leads to a result: a loose node on the canvas, or the side of a switch that is not taken, needs no file and no check. */
 export function prune(job, nodes) {
+  for (const { class_type, inputs } of Object.values(job.graph)) {
+    if (class_type !== 'ComfySwitchNode') continue;
+    const on = Array.isArray(inputs.switch) ? job.graph[inputs.switch[0]]?.inputs.value : inputs.switch;
+    const idle = on === true ? 'on_false' : on === false ? 'on_true' : null;
+    if (Array.isArray(inputs[idle])) delete inputs[idle];
+  }
   const keep = new Set();
   const visit = key => {
     if (keep.has(key) || !job.graph[key]) return;
@@ -166,18 +174,23 @@ export function prune(job, nodes) {
   return job;
 }
 
+/** The file itself, also from a subfolder, or the same model in another precision, the lightest first. */
+function sameModel(options, file) {
+  const light = name => ([/int8|int4/i, /fp8|nvfp4/i, /q\d/i].findIndex(pattern => pattern.test(name)) + 9) % 9;
+  const models = options.filter(option => typeof option === 'string' && MODEL_FILE.test(option));
+  return models.find(option => baseName(option) === baseName(file)) ?? models.filter(option => stem(option) === stem(file)).sort((a, b) => light(a) - light(b))[0];
+}
+
 /** Every choice from a list must be in the user's list. Same file in a subfolder, or the same model in another precision, is taken. */
 export function fitFiles(job) {
   const swapped = [], missing = [];
-  const light = file => [/int8|int4/i, /fp8|nvfp4/i, /q\d/i].findIndex(pattern => pattern.test(file));
   for (const [key, node] of Object.entries(job.graph)) {
     for (const [name, value] of Object.entries(node.inputs)) {
       const options = optionsOf(job.about[key].specs[name]);
       if (!Array.isArray(options) || typeof value !== 'string' || name === job.about[key].file || options.includes(value)) continue;
       if (!MODEL_FILE.test(value)) { if (options.length) missing.push({ at: `${key}.${name}`, value }); continue; }
-      const same = options.find(option => typeof option === 'string' && baseName(option) === baseName(value));
-      const other = options.filter(option => typeof option === 'string' && MODEL_FILE.test(option) && stem(option) === stem(value)).sort((a, b) => (light(a) + 9) % 9 - (light(b) + 9) % 9)[0];
-      if (same ?? other) { node.inputs[name] = same ?? other; if (!same) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(other) }); }
+      const found = sameModel(options, value);
+      if (found) { node.inputs[name] = found; if (baseName(found) !== baseName(value)) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(found) }); }
       else missing.push({ at: `${key}.${name}`, value });
     }
   }
@@ -185,6 +198,16 @@ export function fitFiles(job) {
 }
 
 export const fileInputs = job => Object.entries(job.about).filter(([, info]) => info.file).map(([key, info]) => ({ key, input: info.file, title: job.graph[key]._meta.title, now: job.graph[key].inputs[info.file] }));
+
+/** Takes a file input out of the job ("--file 475=none"), where the node that uses it can do without. */
+export function dropFile(job, key, nodes) {
+  const uses = Object.values(job.graph).flatMap(node => Object.entries(node.inputs).filter(([, value]) => Array.isArray(value) && String(value[0]) === key).map(([name]) => ({ node, name })));
+  const needed = uses.find(({ node, name }) => nodes[node.class_type].input?.required?.[name]);
+  if (needed) throw new Refusal(`${needed.node.class_type} needs the file of ${key}`);
+  for (const { node, name } of uses) delete node.inputs[name];
+  delete job.graph[key];
+  delete job.about[key];
+}
 
 /** What a job usually changes; model files, formats and sampler details only with `all`. */
 const USUAL = /(^|[._])(text|prompt|value|seed|width|height|length|duration|seconds|megapixels|aspect_ratio|multiplier|longer_size|steps|strength|denoise|fps|frame_rate|batch_size|count|resolution|lyrics|tags|bpm)$/i;
@@ -213,9 +236,13 @@ export function setValue(job, text) {
   } else if (spec[0] === 'BOOLEAN') {
     if (!['true', 'false'].includes(raw)) throw new Refusal(`${key}.${name} needs true or false`);
     value = raw === 'true';
+  } else if (['BOUNDING_BOXES', 'COLORS'].includes(spec[0])) {
+    try { value = JSON.parse(raw); } catch { value = null; }
+    if (!Array.isArray(value)) throw new Refusal(`${key}.${name} takes a list in JSON`);
+    value = listed(value);
   } else if (spec[0] === 'COMFY_DYNAMICCOMBO_V3') throw new Refusal(`${key}.${name} opens other inputs: change it on the ComfyUI page`);
   else if (Array.isArray(options)) {
-    value = options.find(option => String(option) === raw);
+    value = options.find(option => String(option) === raw) ?? (MODEL_FILE.test(raw) ? sameModel(options, raw) : undefined);
     if (value === undefined) throw new Refusal(`${key}.${name} takes one of: ${options.slice(0, 30).join(', ')}${options.length > 30 ? ', ...' : ''}`);
   }
   job.graph[key].inputs[name] = value;
@@ -223,8 +250,19 @@ export function setValue(job, text) {
 }
 
 /** Ready, or what is missing. `nodes` is the server's own list of node types (GET /object_info). */
-export function readiness(workflow, nodes) {
-  const job = prune(toJob(workflow, nodes), nodes);
+/** With the settings of a tuned workflow of ours: a model that the user does not have is a missing file, anything else no longer fits. */
+export function readiness(workflow, nodes, { set = [], without = [] } = {}) {
+  const job = toJob(workflow, nodes);
+  for (const text of set) {
+    try { setValue(job, text); } catch (error) {
+      const [, key, name, value] = /^([\d:]+)\.([^=]+)=([\s\S]*)$/.exec(text) ?? [];
+      if (job.graph[key] && Object.hasOwn(job.graph[key].inputs, name) && MODEL_FILE.test(value)) job.graph[key].inputs[name] = value;
+      else job.problems.push(error.message);
+    }
+  }
+  prune(job, nodes);
+  for (const key of without) if (job.about[key]?.file) dropFile(job, key, nodes);
+  prune(job, nodes);
   const missingNodes = [...new Set(job.problems.map(problem => /has no node (.+)$/.exec(problem)?.[1]).filter(Boolean))];
   const { swapped, missing } = fitFiles(job);
   const links = new Map([workflow, ...(workflow.definitions?.subgraphs ?? [])].flatMap(graph => graph.nodes).flatMap(node => node.properties?.models ?? []).map(model => [model.name, model]));

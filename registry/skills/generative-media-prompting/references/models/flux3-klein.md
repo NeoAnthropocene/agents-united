@@ -33,6 +33,9 @@ For a style transfer, describe the visible palette, stroke and surface texture y
 
 - If the edit reframes the scene, expand the instruction into a caption that includes the original viewpoint and surroundings. [S1]
 - If a box edit spills beyond its boundary, review the surrounding pixels. Boxes guide position and scale. Small subjects may disappear and rendered lettering may distort. [S1]
+- Letters that nobody asked for appear on books, signs and dials: say "no text" and name the surface. [P]
+- "The same woman now sits on a bench" frames her close. Say "full figure" and where she stands in the frame. [P]
+- It did not turn a teapot to another side, and did turn a carton. For a new angle see [the local scenarios](../local-scenarios.md). [P]
 - If a generation ignores the drawn boxes, check that the layout text reaches the sampler subgraph. If an edit has an unexpected aspect ratio, inspect the latent output of the reference node. [S2] [S3]
 
 ## Numbers
@@ -41,6 +44,7 @@ For a style transfer, describe the visible palette, stroke and surface texture y
 |---|---|---|
 | Core node check | ComfyUI `0.48.2`, checked by Team SCOUT for the node types in both templates | [S2] [S3] |
 | Pilot | ComfyUI `0.48.2`, ran on `2026-12-12` (one text-to-image and one edit pilot with the upsampler off; `1024 x 1024` generation and `1360 x 768` single-reference edit) | [S2] [S3] |
+| Pilot, `2026-12-18` | ComfyUI `0.49.0`, 16 GB card, int8, one seed each: text to image `4` to `5` s; an edit from one picture `7` to `9` s, from two `12` to `15` s; at most `11.6` GB. A person was taken out cleanly, a pencil sketch became a photograph, and one person replaced another in a kept scene. | [S2] [S3] [P] |
 | Distilled sampling | Both templates use `16` steps, CFG `1`, `euler`, `simple` and denoise `1`. The text-to-image instance overrides the nested sampler’s saved `15` steps and `er_sde`. | [S1] [S2] [S3] |
 | Canvas | Generation selects `1:1` at `1 MP`, giving `1024 x 1024`. In editing, the `1024 x 1024` empty latent is disconnected. The sampler uses the reference latent resized to `1 MP`. | [S2] [S3] |
 | References | The maker supports up to `10`. The edit graph ships with `1` image. Refer to the first as `<ref_image_0>`, then `<ref_image_1>` and so on. | [S1] [S3] |
@@ -53,3 +57,4 @@ For a style transfer, describe the visible palette, stroke and surface texture y
 - [S2] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_flux3_klein_distilled_t2i.json, MIT, read 2026-12-12
 - [S3] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_flux3_klein_distilled_image_edit.json, MIT, read 2026-12-12
 - Left out: the base checkpoint and its workflows, which use different sampling settings.
+- [P] our own runs, 2026-12-18: one 16 GB card, ComfyUI 0.49.0, one seed each; not a source on the web and not a general result

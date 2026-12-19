@@ -39,6 +39,8 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 - Use the runtime's guided CFG in Numbers when a base run needs `-n`. At the Turbo recipe default, phrase the wanted state positively. [S1] [S2] [S3]
 - A Turbo step flag alone leaves the fixed schedule unspecified in the CLI. Use the sigma preset in Numbers. [S1]
 - For a GGUF edit, check the matching vision projector and pass the input through `-r`. [S1]
+- "Remove the person" left her in the picture in two of two edits. Take FLUX 3 for that. [P]
+- A cut-out came back on a purple ground. Use the pinned background remover. [P]
 - If alpha is missing, check the prompt's transparency wording and save to PNG or WebP to retain alpha. [S1]
 - `scripts/check-params.mjs` blocks off-multiple dimensions and warns on aligned sizes outside the maker's buckets, with an exception for the pinned recipe default. Use checker ID `qwen-image-21` for base and `qwen-image-21-turbo` for Turbo. Both block a missing diffusion model, a missing `--llm` text encoder, a missing VAE (`--tae` also counts) and a missing reference in the edit modes; Turbo also blocks a missing `--sigmas`. Both warn on nonblank negative prompts at explicit unit CFG. [S1] [S2] [S3] [S4] [S5]
 
@@ -47,6 +49,7 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 | Setting | Value | Source |
 |---|---|---|
 | Steps, base | `20` as the recipe default in `qwen-image-21.json` and the pinned CLI default. The maker's base Diffusers examples use `40`. | [S2] [S4] [S7] |
+| Pilot, ComfyUI edit and 2K | ComfyUI `0.49.0`, 16 GB card, int8, `2026-12-18`, one seed each: an object turned to another side `13` s, glaze and label kept; a sketch into a photograph `18` s. `2048x2048` from text: `25` steps `44` s, `40` steps `61` s, no gain to see. At most `15.5` GB. | [S9] [S10] [P] |
 | Steps, Turbo | `8` as the recipe default in `qwen-image-21-turbo.json`, the pinned CLI example and the maker's saved Diffusers schedule. | [S1] [S3] [S5] |
 | CFG scale, base | `1` as the recipe default in `qwen-image-21.json`. The pinned CLI examples use `6.0` for both generation and editing. | [S1] [S2] |
 | CFG scale, Turbo | `1` as the recipe default in `qwen-image-21-turbo.json` and the maker's generation default. The pinned CLI example uses `1.0`. | [S1] [S3] [S5] |
@@ -72,3 +75,4 @@ Use the standalone Turbo diffusion weights and the Turbo rows in Numbers. The ma
 - [S9] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_qwen_image_2_1_image_edit.json, MIT, read 2026-12-12
 - [S10] https://github.com/Comfy-Org/workflow_templates/blob/9c8a4c6118b70478780197f17be9685503c6d5c5/templates/image_qwen_image_2_1_t2i.json, MIT, read 2026-12-12
 - Left out: a prompt length cap, a maker base guidance default, a Turbo reference limit and a maker default canvas size because the pinned sources give no values for them.
+- [P] our own runs, 2026-12-18: one 16 GB card, ComfyUI 0.49.0, one seed each; not a source on the web and not a general result

@@ -149,9 +149,10 @@ export async function connect(server) {
 }
 
 const STATES = ['ready', 'ready with another precision', 'files missing', 'nodes missing', 'not in this ComfyUI'];
-export async function checkTemplate(comfy, name) {
-  const workflow = await comfy.template(name);
-  return { name, ...(workflow ? readiness(workflow, comfy.nodes) : { state: 'not in this ComfyUI', missingNodes: [], missingFiles: [], paidNodes: [], otherPrecision: [] }) };
+export async function checkTemplate(comfy, name, settings = {}) {
+  const own = path.join(path.dirname(FILES.jobs), name);
+  const workflow = settings.file ? readJson(own) : await comfy.template(name);
+  return { name, ...(workflow ? readiness(workflow, comfy.nodes, settings) : { state: 'not in this ComfyUI', missingNodes: [], missingFiles: [], paidNodes: [], otherPrecision: [] }) };
 }
 
 // ------------------------------------------------------------------------------------------------------------------- the page
@@ -173,10 +174,14 @@ export function renderPage(catalog) {
     'node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove_background --file jar.png --out media/assets/jar-cutout-a1',
     '```', '',
     '- **find** takes a job from the tables or the user\'s own words. It asks the ComfyUI that runs on this computer which workflows are **ready**, names each missing file, and uses the model that the user already has in another precision.',
-    '- **show** lists what you can set: the files it takes, the prompt, the size, the seed.',
+    '- **look** (run-template.mjs look clip.mp4) says size, length and sound of a clip that the user gave, and puts six of its frames into one picture. No ffmpeg is needed.',
+    '- **show** lists what you can set: the files it takes, the prompt, the size, the seed. For ours it adds the words that worked, and it ends with a command to copy. A list of boxes is set as JSON, and --file <node>=none leaves an optional picture out.',
     '- **run** runs ours and the official ones as they are, with only your changes (--file, --set, --seed), waits for other jobs, and writes the result with a record beside it. It refuses to run with the sample text of a template. Beside a clip it puts a picture of six frames, and the record says whether the clip has sound: open it, and take another seed when a frame is blurred or broken. So **never rebuild a workflow from memory**. When the Comfy MCP server is connected, its own tools do the same.', '',
     '## Rules', '',
     '- **Ours** comes in three forms: a file of this folder, a name in bold (an official template with our settings; run takes the name), or a script of another Skill, which holds its own settings.',
+    '- **The words for ours**, what to look for and what went wrong: the page local-scenarios.md of the Skill generative-media-prompting (its ideogram-playbook.md for run-ideogram.mjs). Read it before you write the prompt.',
+    '- **Read the line "Another film job?"** that find prints. A person and a product in one shot, copied moves, a longer shot: each is a job of its own with a workflow of its own, not "image to video" with a still made first.',
+    '- **Little free memory on the graphics card is no reason to change the plan** while ComfyUI itself runs there: it empties its own models for the next job.',
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
     '- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.',
     '- **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.',
@@ -225,6 +230,8 @@ const missingText = result => [
   ...(result.paidNodes.length ? [`paid service nodes: ${result.paidNodes.join(', ')}`] : []),
 ];
 
+const KINDS = { image: 'picture', video: 'film' };
+
 async function find(catalog, words, opts, print) {
   if (!words.length) throw new Refusal('say the job, for example: find enlarge-picture');
   const limit = Number(opts.limit ?? 6);
@@ -240,13 +247,21 @@ async function find(catalog, words, opts, print) {
     const STATES = ['ready', 'files missing', 'does not fit this ComfyUI', 'nodes missing', 'not in this ComfyUI'];
     const order = row => (row.pinned ? 0 : 1) * 10 + Math.max(0, STATES.indexOf(row.check?.state ?? 'ready'));
     rows.sort((a, b) => order(a) - order(b));
-    result.push({ job: job.id, say: job.say, need: job.need ?? null, ours: job.ours ?? [], templates: rows, total: shown.length, hidden: { services: opts.services ? 0 : services, customNodes: opts['custom-nodes'] ? 0 : customNodes } });
+    const ours = [];
+    for (const item of job.ours ?? []) ours.push({ ...item, check: comfy && !item.run ? await checkTemplate(comfy, item.file ?? item.base, item) : null });
+    const near = catalog.jobs.filter(other => other.group === job.group && other.ours?.length && !jobs.includes(other)).map(other => `${other.id} ${other.say}`);
+    result.push({ job: job.id, kind: KINDS[job.group] ?? job.group, near, say: job.say, need: job.need ?? null, ours, templates: rows, total: shown.length, hidden: { services: opts.services ? 0 : services, customNodes: opts['custom-nodes'] ? 0 : customNodes } });
   }
   if (opts.json) { print(JSON.stringify({ comfyui: comfy?.version ?? null, result }, null, 2)); return 0; }
   print(comfy ? `ComfyUI ${comfy.version} answers.` : 'ComfyUI was not asked or does not answer: "ready" is not known.');
+  if (!opts.services) print('Everything below would run on this computer: no upload, no credits, also when the model carries the name of a company.');
   for (const item of result) {
     print(`\n${item.job}: ${item.say}${item.need ? ` (triage need: ${item.need})` : ''}`);
-    for (const ours of item.ours) print(`  OURS      ${ours.file ? `references/workflows/${ours.file}` : ours.run ?? `run-template.mjs run ${ours.name}`}: ${ours.what} (tried ${ours.tried})`);
+    if (item.near.length) print(`  Another ${item.kind} job? ${item.near.join('; ')}`);
+    for (const ours of item.ours) {
+      print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (tried ${ours.tried})`);
+      if (ours.check) { print(`            ${ours.check.state}`); for (const line of missingText(ours.check)) print(`            ${line}`); }
+    }
     for (const row of item.templates) {
       print(`  ${row.pinned ? 'PINNED  ' : 'STANDARD'}  ${row.name}: ${row.title}; ${row.models.join(', ') || 'no model'}${row.gb ? `; files ${row.gb} GB` : ''}${row.pinned ? `; entry ${row.pinned.entry}${row.pinned.tried ? `, tried ${row.pinned.tried}` : ''}` : '; not tried here, licence not checked'}${row.service ? '; PAID SERVICE' : ''}`);
       if (row.check) { print(`            ${row.check.state}`); for (const line of missingText(row.check)) print(`            ${line}`); }
