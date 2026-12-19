@@ -221,6 +221,7 @@ Film: <only for the motion designer of a coded film: the printed line, unchanged
 Direction: <only when printed: the printed line, unchanged>
 Picture change: <only when a picture that exists must change: the line of "A picture that exists and must change", unchanged>
 ComfyUI job: <only when the user's own ComfyUI could do the job: the line of "A job for the user's ComfyUI", unchanged>
+Music: <only for the sound designer, when the piece has music that people will notice: the line of "Music that people will notice", unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
 UI library: <only for Deniz, when the piece may need an outside UI library (table, chart, form, date picker, animated effect): "First load the Skill `ui-library-triage`, and return its option card before anything is installed; the lead asks the user.">
@@ -238,6 +239,14 @@ Picture change: First step, before you name a model, look at ComfyUI or write a 
 ```
 
 Give the user's own words with it. The picture is already chosen, so `creative-direction` has nothing to ask here and its step below is skipped for such a job. When `media/project.json` holds no accepted licence for the model she picks, ask the user the licence question of the triage first. When she reports, open the source and the result yourself, and tell the user what was lost or looks wrong.
+
+**Music that people will notice** (the score of a film, a theme for a page, a game loop) is work for `agency-sound-designer`. Put this line word for word into both briefs, the consultation and the work, also beside the ComfyUI line, and name no tool and no sound set of your own:
+
+```text
+Music: First step, before you name a tool or write a note: run the Skill `audio-generation` and read its `references/coded-music.md`. Open the library pages it names for this kind of job, and name in your report the pages you opened and the scene that is the high point.
+```
+
+The Sound Designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
 
 **A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
 

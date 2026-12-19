@@ -1,5 +1,7 @@
 # Agents United - Implementation Plan Index
 
+**2026-12-19 Plan 058 in progress:** [Music composed in code](058-coded-music.md): a short guide for the sound designer, the lightest sounds first, and code always shown beside the music model ([ADR 0105](../docs/adr/0105-coded-music-has-one-guide-and-stands-beside-the-model.md)). The first guide lost a blind listening test; the short one led to a piece that the maintainer called not flat.
+
 **2026-12-18 Plan 056 ready for review:** [Scenarios for the local image and video models](056-comfyui-model-scenarios.md): tried workflows for FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3, LTX 2.5 and SeedVR2, and a page that goes from the request to the workflow and its words.
 
 **2026-12-18 Plan 055 started:** [UI library triage](055-ui-library-triage.md): one Skill that chooses an outside UI library for a job, or says that none is needed, and installs it at a checked version. The Skill, its pins and its tests are ready for review; the wiring into the roles comes in a second PR.

@@ -327,6 +327,12 @@ Every delegation you issue is a self-contained brief with these fields:
 
 **UI library in the brief.** When an interface job may need an outside UI library (table, chart, form, date picker, toast, drawer, drag and drop, editor, animated effect), write into the brief: "First load the Skill `ui-library-triage`, and return its option card before anything is installed." Then you ask the user; a specialist never does.
 
+**Music in the brief.** When the piece has music that people will notice (the score of a film, a theme for a page, a game loop), put this line unchanged into the brief of the sound designer, also beside the ComfyUI line, and name no tool and no sound set of your own:
+
+> Music: First step, before you name a tool or write a note: run the Skill `audio-generation` and read its `references/coded-music.md`. Open the library pages it names for this kind of job, and name in your report the pages you opened and the scene that is the high point.
+
+The sound designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question of yours to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
+
 **A job for the user's ComfyUI in the brief.** When the user's own ComfyUI could do the job (a picture changed, larger, wider or cut out; a clip from a picture or from words; a person who copies the moves of a clip; a person and a product in one shot; a spoken line, a longer or smoother clip; music or a sound effect), put this line unchanged into the brief of each creative who makes a part of it, and name no model or workflow of your own:
 
 > ComfyUI job: First step, before you name a model, look at ComfyUI or write a graph: load the Skill `creative-tech-triage` and read its `references/workflows/index.md`. Find the job with its `workflow-catalog.mjs find`, take the first ready workflow that fits (ours, then pinned, then standard), read the licence of a standard one, look at it with `run-template.mjs show` and run it with `run-template.mjs run`: build none from memory. Open the result beside the source, and name the workflow, its shelf and its licence in your report.

@@ -2,9 +2,9 @@
 
 `scripts/compose-bed.mjs` writes an original short bed: a four-chord progression, bass,
 eighth-note arpeggio, kick and hat percussion and a simple motif. It samples nothing, reads
-no recording and makes no network or model call. Use it for a quiet background bed under a
-launch film or sting, not for composed music by a person, a licensed track, a copied melody
-or a musical-quality claim. Listening decides.
+no recording and makes no network or model call. Use it as a scratch track while the timing
+of a film or sting is being settled, never as its final music, a copied melody or a
+musical-quality claim. Final music in code follows [composing music in code](coded-music.md).
 
 ## Spec fields
 
