@@ -393,7 +393,9 @@ test('shipped sound stack: every option C entry points at a visible sound entry 
   ]);
   for (const e of cs) {
     assert.ok(catalog.entries.some(x => x.id === e.catalog.entry && x.visible === true), e.catalog.entry);
-    assert.deepEqual(Object.keys(e).sort(), ['catalog', 'id', 'label', 'option', 'tasks'], 'no licence, caution or availability copied into the stack');
+    // The music entry alone says what code is better at than a model (ADR 0105); that is ours, not the catalog's.
+    const own = e.id === 'sound.c.music-skill' ? ['qualityNote'] : [];
+    assert.deepEqual(Object.keys(e).sort(), ['catalog', 'id', 'label', 'option', ...own, 'tasks'], 'no licence, caution or availability copied into the stack');
   }
 });
 
@@ -458,4 +460,42 @@ test('shipped sound stack: option A and option D name the needs in plain words',
   assert.match(cpu.result.options[0].description, /^Open models make music with Stable Audio 3 Small running slowly on the processor;/);
   const d = (await run(t, 'nvidia-8', 'music,music-vocals,isolation')).result.options.find(o => o.letter === 'D');
   assert.match(d.description, /\(covering music; music with vocals, voice isolation (is|are) not covered\)/);
+});
+
+test('finished music: a model keeps the mark, and code stands beside it with what it is better at (ADR 0105)', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music', ['--realism', 'yes']);
+  assert.equal(result.options.find(o => o.recommended).letter, 'A');
+  const c = result.options.find(o => o.letter === 'C');
+  assert.equal(c.available, true);
+  assert.match(c.description, /notes stay changeable/);
+  assert.match(c.description, /exact moments/);
+  assert.match(c.description, /stem/);
+  assert.match(c.description, /A music model is the choice for singing/);
+  assert.doesNotMatch(c.description, /sounds better/i);
+});
+
+test('music that must stay changeable: --editable yes gives code the mark, also for finished music', async t => {
+  const note = 'music that can be changed later was asked, so an external Skill that covers it keeps the recommended mark';
+  for (const extra of [['--editable', 'yes'], ['--editable', 'yes', '--realism', 'yes']]) {
+    const { result } = await run(t, 'nvidia-8', 'music', extra);
+    assert.equal(result.options.find(o => o.recommended).letter, 'C', extra.join(' '));
+    assert.ok(result.notes.includes(note), result.notes.join('\n'));
+  }
+  const sung = await run(t, 'nvidia-24', 'music-vocals', ['--editable', 'yes', '--realism', 'yes']);
+  assert.equal(sung.result.options.find(o => o.recommended).letter, 'A', 'no external Skill sings');
+  assert.ok(!sung.result.notes.includes(note));
+});
+
+test('--editable no matches unsaid, takes yes or no, and is for music only', async t => {
+  const said = await run(t, 'nvidia-8', 'music', ['--realism', 'yes', '--editable', 'no']);
+  const unsaid = await run(t, 'nvidia-8', 'music', ['--realism', 'yes']);
+  assert.deepEqual(said.result, unsaid.result);
+  const { deps } = makeDeps(useDir(t));
+  const call = (need, value) => triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', SOUND, '--need', need, '--editable', value], deps);
+  const wrong = await call('music', 'maybe');
+  assert.equal(wrong.code, 2);
+  assert.match(wrong.err, /--editable must be yes or no/);
+  const speech = await call('speech', 'yes');
+  assert.equal(speech.code, 2);
+  assert.match(speech.err, /--editable is for music/);
 });

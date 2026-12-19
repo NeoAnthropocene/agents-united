@@ -4,7 +4,7 @@
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
- *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
+ *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
  *                           [--comfyui-patch <pull request number>[,...]]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
@@ -28,6 +28,7 @@ export { meetsVersionFloor } from './lib.mjs';
 import { fitFor, passesFor } from './fit-registry.mjs';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
+const MUSIC_NEEDS = ['music', 'music-vocals'];
 const DEFAULT_CATALOG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'external-skill-catalog');
 const STACK_DIR = fileURLToPath(new URL('../references/stacks/', import.meta.url));
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
@@ -47,6 +48,7 @@ const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips'
 // The maintainer's decision of 2026-12-12 ("TripoSR, with note"): an available untested A takes the fallback mark when nothing else
 // can do the request (TripoSR for realistic 3D alone), with its fit note shown. Set false to give that fallback mark to D.
 const UNTESTED_A_TAKES_FALLBACK_MARK = true;
+const EDITABLE_NEED_ERROR = '--editable is for music: ask for the music or music-vocals need with it';
 const REALISM_3D_ERROR = '--realism is not used for 3D: ask for the 3d-realistic need instead';
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** What option B sends out, per modality, with its verb. */
@@ -519,7 +521,7 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches }) {
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches }) {
   const baseMachine = { ...deriveMachine(sheet), comfyuiPatches };
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
@@ -682,6 +684,10 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   const realistic = stack.modality === '3d' ? needs.includes('3d-realistic') : realism === 'yes';
   if (realism === 'yes') notes.push('a realistic result was asked, so external Skills and native coding are not counted for the recommended mark');
 
+  // Music that must stay changeable (notes, exact hits, stems): an external Skill keeps the mark also for finished music (ADR 0105).
+  const keepsC = editable === 'yes' && Boolean(c?.coversAll);
+  if (keepsC) notes.push('music that can be changed later was asked, so an external Skill that covers it keeps the recommended mark');
+
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
@@ -690,7 +696,7 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   const aGood = allFits && !aUntested && picked.picks.every(p => GOOD_VERDICTS.includes(p.verdict) || (cpuOnly && p.verdict === 'fits-slow'));
   const bCovers = b && a.uncovered.length > 0 && a.uncovered.every(n => b.services.some(s => s.connected && s.covers.includes(n)));
   const dCoversAll = needs.every(n => d.tasks.includes(n));
-  const cCounts = c && c.coversAll && !realistic;
+  const cCounts = c && c.coversAll && (!realistic || keepsC);
   const dCounts = dCoversAll && !realistic;
 
   // Full coding coverage leads, then a good local fit, then connected services. Fall back to what covers the remaining needs.
@@ -730,12 +736,14 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [] }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
   if (![undefined, 'yes', 'no'].includes(realism)) throw new Error(`realism must be yes or no, not ${JSON.stringify(realism)}`);
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches };
+  if (![undefined, 'yes', 'no'].includes(editable)) throw new Error(`editable must be yes or no, not ${JSON.stringify(editable)}`);
+  if (editable !== undefined && !needs.some(n => MUSIC_NEEDS.includes(n))) throw new Error(EDITABLE_NEED_ERROR);
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1161,7 +1169,7 @@ async function loadRecordedEncoderBytes(deps, cwd, projectInput, stack) {
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
-                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--connected elevenlabs,...]
+                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--comfyui-patch <pull request number>[,...]] (a ComfyUI development build that includes it)
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
@@ -1170,7 +1178,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install] [--project <dir>]
   node triage.mjs help
 
-Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown, --realism no (3D uses the 3d-realistic need).
+Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown, --realism no (3D uses the 3d-realistic need), --editable no (music only).
 Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
 `;
 
@@ -1209,7 +1217,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    realism: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
+    realism: 'value', editable: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
     'comfyui-patch': 'value',
   });
   if (parsed.error) return usage(parsed.error);
@@ -1250,6 +1258,9 @@ export async function runCli(argv, deps) {
   const { realism } = opts;
   if (realism !== undefined && stack.stack.modality === '3d') return usage(REALISM_3D_ERROR);
   if (realism !== undefined && !YES_NO.includes(realism)) return usage('--realism must be yes or no');
+  const { editable } = opts;
+  if (editable !== undefined && !YES_NO.includes(editable)) return usage('--editable must be yes or no');
+  if (editable !== undefined && !needs.some(n => MUSIC_NEEDS.includes(n))) return usage(EDITABLE_NEED_ERROR);
   const recorded = opts.project === undefined ? { bytes: null }
     : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
   if (recorded.error) return refuse(recorded.error);
@@ -1269,7 +1280,7 @@ export async function runCli(argv, deps) {
   if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
-    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism,
+    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism, editable,
     connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
