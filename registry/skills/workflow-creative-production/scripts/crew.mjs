@@ -54,6 +54,8 @@ const WORD_SHAPE = '{ "id": "w1", "text": "Take your time.", "use": "spoken" or 
 /** "assets/teapot.png" is a file, "clips" is the id of an order. */
 const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 /** Sounds that code can only make from filtered noise. Heard blind, a hiss was named as a fault in five of the six films that had them. */
+/** An order for one tone in place of music. Heard blind, such a tone made a calm tea clip sound like a thriller. */
+const TONE = /^(a |an |one |the )?(single |one |low |warm |soft |long |quiet |deep |sustained |held )*(tone|drone|hum|note)\b/i;
 const NOISE = /\b(water|pour(s|ed|ing)?|steam(s|ing)?|hiss(es|ing)?|bubbl(e|es|ing)|boil(s|ing)?|wind|rain|breeze|sea|waves|fire|crackl(e|es|ing)|applause)\b/i;
 const round = number => Math.round(number * 100) / 100;
 
@@ -206,6 +208,7 @@ export function checkSheet(sheet, has = () => true) {
         if (noisy.length) note(where, `the sound at ${noisy.map(cue => `${cue.at} s`).join(', ')}: code makes it from noise, and in most of our films that was heard as a hiss. Take it from the video clip or a recording, or leave it out; code is for ticks, clinks and chimes`);
       }
       if (order.craft === 'music') {
+        if (TONE.test(text(order.style)) && !/\b(tune|melody|chords?|motif)\b/i.test(text(order.style).replace(/\b(no|without)( an?)? (tune|melody|chords?|motif)/gi, ''))) problem(where, 'one held tone is not music and sounds like a threat: order a few notes or chords on an instrument, or write in "left" that the piece has no music');
         if (typeof order.strongest !== 'string' || !screens.some(screen => screen.id === order.strongest)) problem(where, '"strongest" names exactly one screen, where the music is at its height');
         if (!list(order.quiet).length) { if (screens.length > 2) problem(where, '"quiet" names the screens where the music steps back'); }
         else for (const id of list(order.quiet)) if (!screens.some(screen => screen.id === id)) problem(where, `quiet: there is no screen ${id}`); else if (id === order.strongest) problem(where, `${id} is the strongest screen and a quiet one`);

@@ -77,7 +77,7 @@ Where the page of a craft helps: the peer map `references/creative-peers.md` of 
 - **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
 - **Nobody is there to answer.** The lead decides within what the request allows and writes the decisions down. It never answers for the user on a download, a cost or a licence, and no brief allows an install that the user ruled out, however small.
 
-Anti-patterns: music ordered as "a gentle bed"; a clip handed over with the sound beside it; a sheet written after the work; a second model runtime because one creative knows it better.
+Anti-patterns: music ordered as "a gentle bed" or as one held tone; a clip handed over with the sound beside it; a sheet written after the work; a second model runtime because one creative knows it better.
 
 ## Verification Checklist
 - [ ] The sheet was checked before the first file was produced, and the check exited 0.

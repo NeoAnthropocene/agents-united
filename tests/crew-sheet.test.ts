@@ -158,6 +158,17 @@ describe('the check before production', () => {
     expect(problems(agreed()).join('\n')).not.toContain('tempo');
   });
 
+  it('refuses one held tone as the music of a film', () => {
+    for (const style of ['A single warm sustained tone, coded, no melody', 'a low drone', 'one long note under the picture']) {
+      const sheet = agreed(); sheet.orders[1]!.style = style;
+      expect(problems(sheet).join('\n')).toMatch(/order score: one held tone is not music/);
+    }
+    for (const style of ['solo piano, warm in tone', 'sparse piano without a melody in the first bars', 'harmonium over a drone, with a slow tune']) {
+      const sheet = agreed(); sheet.orders[1]!.style = style;
+      expect(problems(sheet).join('\n')).not.toContain('held tone');
+    }
+  });
+
   it('refuses a cue outside the film and says when no cue falls on a change of screen', () => {
     const sheet = agreed();
     sheet.orders[1]!.cues = [{ at: 22, what: 'end' }];
