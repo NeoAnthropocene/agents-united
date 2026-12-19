@@ -35,7 +35,7 @@ This is one listener, one film and one run of each. It is weak evidence, and it 
 
 ## Consequences
 
-- **The guide we ship is not the one we tested.** It is shorter, and nobody has tested it on music. One live run follows before the pull request stops being a draft; its result is written below.
+- **The guide we ship is not the one we tested.** It is shorter. One live run and one verdict stand behind it, both written below; it was not compared with a piece made without it.
 - A specialist has to recognise the three needs in a request and set `--editable yes`. Without it the mark stays where it was.
 - The catalogue entry, the card and the guide each name sizes. They come from the library's own lists at v0.16.1 and have to be read again when the pin moves.
 
@@ -54,6 +54,13 @@ One fresh sound designer got a clean project with this branch, another subject (
 - It named the size of the base set (about 180 MB) and the size per sound set (60 to 340 MB), but **not the total**, which the guide asks for.
 - It chose a large cast for the large subject and named one high point.
 - It was then told yes, and that the library and the sounds were in the project. It opened all the pages that the guide names for a film, and several more, such as `orchestration.md`. It ran the review before the first render.
-- It delivered 46.000 s of music, four stems that match it in length, and the score. We measured the file again: -16.0 LUFS, true peak -1.3 dBTP, loudness range 12.1 LU, nothing clipped. These figures do not say that the music is good. The maintainer has not judged it yet.
+- It delivered 46.000 s of music, four stems that match it in length, and the score. We measured the file again: -16.0 LUFS, true peak -1.3 dBTP, loudness range 12.1 LU, nothing clipped. These figures do not say that the music is good. The maintainer's verdict is below.
 
 After this run the guide and both leads got a line to fill in for the download, with the sum in it, and the guide names `orchestration.md` for a large cast. **These two changes were not run live.**
+
+### The maintainer's verdicts (2026-12-19)
+
+- **The piece of the live check** (an orchestral film score, 46 seconds, full banks): not flat. Good enough for basic music needs without singing. Not for genres with complex rhythms, such as hip hop, blues, pop and rock.
+- **A 28-second piece with the built-in synths and a drum machine only:** a good option for some genres, such as 80s synth music, but limited. To be kept for special cases.
+
+So the guide sends singing and groove genres to a model, and names the built-in synths alone as a special case. This is still one listener and one piece for each verdict.

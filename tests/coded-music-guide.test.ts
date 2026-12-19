@@ -15,6 +15,22 @@ describe('the guide', () => {
     expect(page).toMatch(/Neither sounds better by rule/);
   });
 
+  // The maintainer's verdicts of 2026-12-19: the orchestral piece has depth; songs and rhythm genres are not for code; built-in synths alone are a special case.
+  it('sends songs and genres that live from a groove to a model, and says what code was judged good for', () => {
+    const page = read(GUIDE);
+    const model = /^\| A music model \| (.*) \|$/m.exec(page)?.[1] ?? '';
+    for (const genre of ['hip hop', 'blues', 'pop', 'rock']) expect(model, genre).toContain(genre);
+    expect(page).toMatch(/instrumental film score/);
+    expect(page).toMatch(/one listener/);
+  });
+
+  it('keeps the built-in synths alone for special cases', () => {
+    const page = read(GUIDE);
+    expect(page).toMatch(/The built-in synths alone are for special cases/);
+    expect(page).toContain('80s synth');
+    expect(page).toMatch(/not as the cheap way to any other style/);
+  });
+
   it('lets the subject set the size of the cast, small or large', () => {
     const page = read(GUIDE);
     expect(page).toMatch(/a few players, a big scene may need many/);

@@ -7,9 +7,9 @@ Read this before you write a note for music that a listener will notice: a film,
 | Choose | When |
 | --- | --- |
 | Code | notes must stay changeable, hits must fall on exact moments, or separate stems are needed |
-| A music model | somebody sings, the sound of a real recording is wanted, or the piece is finished as it is |
+| A music model | somebody sings, the sound of a real recording is wanted, the piece is finished as it is, or the genre lives from its groove: hip hop, blues, pop, rock |
 
-Name both to the user, with the reason for the one you recommend. Neither sounds better by rule.
+Name both to the user, with the reason for the one you recommend. Neither sounds better by rule. What one listener, the maintainer, found on 2026-12-19: an instrumental film score written in code with full banks had depth and is good enough for basic needs; for singing and for genres with complex rhythms code is not the choice.
 
 Is the library not in the project? Option C of `creative-tech-triage` offers it. Say the size and the licences and wait for the user's yes before anything is fetched.
 
@@ -35,6 +35,7 @@ The sizes come from the library's own lists at v0.16.1. We rendered music with t
 
 - Before anything is downloaded, give the lead this line, filled in, and the licences. Ask once for the whole set:
   `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`
+- **The built-in synths alone are for special cases:** 80s synth music, chip music, electronic pulses and pads. Choose them because the style asks for synths, not as the cheap way to any other style.
 - Never play a real instrument's part on a synth to save a download: change the style or fetch the bank.
 - Most built-in synth sounds are mono. Give a pad two different halves, one on each side, and measure the width of the render.
 
