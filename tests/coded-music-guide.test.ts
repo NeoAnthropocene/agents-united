@@ -31,6 +31,15 @@ describe('the guide', () => {
     expect(page).toMatch(/Never play a real instrument's part on a synth to save a download/);
   });
 
+  // Live check of 2026-12-19: asked for "the total size", the agent gave the parts and no sum. A line to fill in replaces the rule.
+  it.each([GUIDE, `${CLAUDE}/orchestrator-digital-agency.md`, 'registry/agents/orchestrator-digital-agency.md'])('%s gives the download as a line to fill in, with the sum', page => {
+    expect(read(page)).toContain('`Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`');
+  });
+
+  it('names the orchestration page for a large cast', () => {
+    expect(read(GUIDE)).toMatch(/^\| A large cast \| `orchestration\.md` \|$/m);
+  });
+
   it('keeps the plan honest and never calls a measurement good music', () => {
     const page = read(GUIDE);
     expect(page).toMatch(/Never take a promise out of the plan/);

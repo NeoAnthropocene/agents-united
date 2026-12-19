@@ -33,7 +33,8 @@ Choose the banks from the cast, not the cast from the banks that happen to be th
 
 The sizes come from the library's own lists at v0.16.1. We rendered music with the built-in synths and with five full banks; Surge XT and the lite copies were not run.
 
-- Say the total size and the licences to the lead before anything is downloaded, with the smaller choice beside it, and ask once for the whole set.
+- Before anything is downloaded, give the lead this line, filled in, and the licences. Ask once for the whole set:
+  `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`
 - Never play a real instrument's part on a synth to save a download: change the style or fetch the bank.
 - Most built-in synth sounds are mono. Give a pad two different halves, one on each side, and measure the width of the render.
 
@@ -43,6 +44,7 @@ The sizes come from the library's own lists at v0.16.1. We rendered music with t
 | --- | --- |
 | Always | `SKILL.md`, all of it, then the page for the kind of job: `film-score.md`, `game-music.md`, `scene-music.md`, `piano-and-chamber.md`, `electronic.md` or `beats.md` |
 | Choosing instruments | `soundbank-presets.md` |
+| A large cast | `orchestration.md` |
 | Writing the score | `compose-helpers.md` and the `schema*.md` pages: look up, do not read through |
 
 ## Before you hand it over

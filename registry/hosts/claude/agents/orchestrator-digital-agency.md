@@ -246,7 +246,7 @@ Give the user's own words with it. The picture is already chosen, so `creative-d
 Music: First step, before you name a tool or write a note: run the Skill `audio-generation` and read its `references/coded-music.md`. Open the library pages it names for this kind of job, and name in your report the pages you opened and the scene that is the high point.
 ```
 
-The Sound Designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question to the user, with the size, the licences and the smaller choice beside it.
+The Sound Designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
 
 **A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
 

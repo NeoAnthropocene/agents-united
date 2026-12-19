@@ -331,7 +331,7 @@ Every delegation you issue is a self-contained brief with these fields:
 
 > Music: First step, before you name a tool or write a note: run the Skill `audio-generation` and read its `references/coded-music.md`. Open the library pages it names for this kind of job, and name in your report the pages you opened and the scene that is the high point.
 
-The sound designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question of yours to the user, with the size, the licences and the smaller choice beside it.
+The sound designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question of yours to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
 
 **A job for the user's ComfyUI in the brief.** When the user's own ComfyUI could do the job (a picture changed, larger, wider or cut out; a clip from a picture or from words; a person who copies the moves of a clip; a person and a product in one shot; a spoken line, a longer or smoother clip; music or a sound effect), put this line unchanged into the brief of each creative who makes a part of it, and name no model or workflow of your own:
 
