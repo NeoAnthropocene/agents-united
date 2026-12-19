@@ -12,7 +12,7 @@ For wordless audio, mark speech, script/transcript, captions, pronunciation and 
 
 ## Numerical review
 
-Record actual master/stem decoded sample frames, duration, sample rate, channels, frame-zero alignment, cue silence boundaries and retained gains. State rounding where frame boundaries are noninteger sample positions. Record remeasured master LUFS/true peak and target/tolerance/ceiling acceptance; report failures without substituting desired values. Record the one even gain between pre-master and master (`stemPolicy` names it), or why the helper stopped.
+Record actual master/stem decoded sample frames, duration, sample rate, channels, frame-zero alignment, cue silence boundaries and retained gains. State rounding where frame boundaries are noninteger sample positions. Record remeasured master LUFS/true peak and target/tolerance/ceiling acceptance; report failures without substituting desired values. Record the one even gain between pre-master and master (`stemPolicy` names it), how far over the peaks were if they were limited, or why the helper stopped.
 
 ## Listening and content review
 

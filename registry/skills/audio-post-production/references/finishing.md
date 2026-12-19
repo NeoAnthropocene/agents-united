@@ -12,7 +12,7 @@ A song-model output enters as a source. A lyric-to-song or text-to-music render 
 
 ## Mixer input and timebase
 
-`mix` contains `timelineRevision`, required `timelineFingerprint`, `tracks`, and optional `targetLufs`/`truePeakDbtp`. Existing mixes without a fingerprint must be reviewed against the approved timeline and explicitly bound to its current fingerprint before mixing; do not blindly copy a new hash onto an unreviewed mix. A fingerprint detects drift, not approval or authorship. With saved preferences, the loudness target must match and a processing peak may be lower than or equal to the approved true-peak ceiling. Each track uses `id`, `kind`, `path`, `startFrame`, `endFrame`, optional `gainDb` (-96..12), optional `trimStartSeconds` (>=0), and nonempty `provenance`. IDs/kinds/ranges exactly match every approved timeline cue once. Supply project-relative local source paths; unsafe/private paths, traversal and resolved escape links are refused.
+`mix` contains `timelineRevision`, required `timelineFingerprint`, `tracks`, and optional `targetLufs`/`truePeakDbtp`/`approvedPeakLimitingDb`. Existing mixes without a fingerprint must be reviewed against the approved timeline and explicitly bound to its current fingerprint before mixing; do not blindly copy a new hash onto an unreviewed mix. A fingerprint detects drift, not approval or authorship. With saved preferences, the loudness target must match and a processing peak may be lower than or equal to the approved true-peak ceiling. Each track uses `id`, `kind`, `path`, `startFrame`, `endFrame`, optional `gainDb` (-96..12), optional `trimStartSeconds` (>=0), and nonempty `provenance`. IDs/kinds/ranges exactly match every approved timeline cue once. Supply project-relative local source paths; unsafe/private paths, traversal and resolved escape links are refused.
 
 For a track, source trim starts at `round(trimStartSeconds * 48000)` sample frames; cue length is `round(endFrame*48000/fps) - round(startFrame*48000/fps)`; delay is `round(startFrame*48000/fps)`. Round each timeline endpoint first so adjacent half-open cues meet without overlap or gaps. The whole output is `round(totalFrames*48000/fps)` sample frames. At 60fps a frame is 800 sample frames; `[450,474)` is 0.4 seconds / 19,200 sample frames. At 59fps `[1,2)` spans sample frames `[814,1627)`, exactly 813. Inspect decoded boundaries. A too-short source is padded, not stretched or looped. Detect missing performance/tails before accepting the handoff.
 
@@ -24,11 +24,24 @@ The master is separately processed using two-pass loudnorm with measured pre-mas
 
 For AAC delivery, Sound can start with `"truePeakDbtp": -1.5` in the versioned mix while the approved project ceiling remains `-1`. That 0.5 dB processing headroom is below the ceiling, not permission to raise it. Create a fresh Sound package and hand it to Motion through Chris; render and measure the actual final mux against the unchanged project loudness/peak limits. Codec overshoot depends on the signal and encoder, so this starting margin is not a guarantee. A failed mux remains failed until an allowed correction is remeasured; do not merely rerender identical audio or weaken the threshold.
 
-**The master is the pre-master with one even gain.** The helper passes the measured loudness range to loudnorm as its limit (at least 11 LU), so a piece with quiet and loud parts keeps them. It then reads `normalization_type` in the FFmpeg log. The final remeasurement still decides acceptance: target/tolerance and true-peak ceiling all matter. The cue stems sum to the pre-master, and that sum plus the gain named in `stemPolicy` gives the master, apart from rounding.
+**The master is the pre-master with one even gain.** The helper never changes the volume over time. It passes the measured loudness range to loudnorm as its limit (at least 11 LU), so a piece with quiet and loud parts keeps them, and reads `normalization_type` in the FFmpeg log. What it does depends on the highest peak after that gain:
 
-**When the helper stops with "an even gain is not possible"**, FFmpeg would have changed the volume over time: quiet parts up, hits down. The usual reason is a high peak in a quiet mix, such as raw narration or one loud effect. The message gives the numbers. Bring the Lead the choices and change nothing by yourself:
+| The highest peak is | The helper |
+| --- | --- |
+| at or under the ceiling | uses the even gain alone |
+| up to 3 dB over | uses the same even gain, then limits the peaks |
+| more than 3 dB over | stops with the numbers and the choices |
+
+The 3 dB is a starting value, chosen on 2026-12-19 and not a finding: narration is often 1 to 2 dB over, and nobody has judged by ear how much limiting is too much. The manifest's `stemPolicy` and the printed result name the gain and, when peaks were limited, how far over the highest one was. Read that line and pass it on; a limiter can dull attacks, so listen to the loudest moments. The cue stems sum to the pre-master, and that sum plus the gain gives the master, apart from limited peaks and rounding.
+
+The final remeasurement still decides acceptance: target/tolerance and true-peak ceiling all matter. Limiting also lowers the loudness. A limited master outside the tolerance fails; the helper does not push the gain up again.
+
+**When the helper stops**, bring the Lead the choices and change nothing by yourself:
 
 - a lower loudness target, which is a change of the saved project preferences;
-- limited peaks in a new edited copy of the source that holds them. FFmpeg can do it: `-af "aresample=192000,alimiter=limit=-9dB:level=disabled:latency=1,aresample=48000"`, with your own limit. Limiting also lowers the loudness, so go a little below the peak in the message, mix into a new folder and measure again. Listen to the limited copy; a limiter can dull attacks.
+- limited peaks in a new edited copy of the source that holds them. FFmpeg can do it: `-af "aresample=192000,alimiter=limit=-9dB:level=disabled:latency=1,aresample=48000"`, with your own limit, a little below the peak in the message;
+- `"approvedPeakLimitingDb"` in this mix file, from 3 to 9, which raises the 3 dB for this one mix. Set it only after the Lead has approved that number.
+
+Then mix into a new folder and measure again.
 
 If speech intelligibility requires balance changes, change the appropriate source/automation/gain, then create a new final revision and remeasure. Do not raise every stem to the master target. Listen to transitions in context and to the entire export at comfortable matched levels, including mono and a small speaker. A checksum or LUFS number cannot detect wrong words, poor pronunciation, masking or an unsuitable emotional treatment.
