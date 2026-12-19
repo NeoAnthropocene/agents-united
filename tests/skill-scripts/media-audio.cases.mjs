@@ -313,9 +313,9 @@ test('a wide piece keeps its dynamics, and the stem policy names the one even ga
 });
 
 test('mastering stops when the peak leaves no room for an even gain, with the reason and the choices', async t => {
-  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -24, finalPeak: -4 });
+  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -25, finalPeak: -4 });
   await assert.rejects(renderMix(root, timeline(), mix(), 'media/peak', 'fixture-ffmpeg', { run: process.run }), error => {
-    for (const part of [/even gain/, /\+8 dB/, /4 dBTP/, /-1 dBTP/, /lower loudness target \(at most -21 LUFS/, /-9 dBTP/, /lead/, /new output folder/]) assert.match(error.message, part);
+    for (const part of [/even gain/, /\+9 dB/, /5 dBTP/, /-1 dBTP/, /lower loudness target \(at most -22 LUFS/, /-10 dBTP/, /lead/, /new output folder/]) assert.match(error.message, part);
     return true;
   });
   await absent(path.join(root, 'media/peak/master.wav'));
@@ -323,12 +323,12 @@ test('mastering stops when the peak leaves no room for an even gain, with the re
   await lstat(path.join(root, 'media/peak/premaster.wav'));
 });
 
-// Peaks that are a little too high are limited after the same even gain. The 3 dB is a starting value, not a finding.
+// Peaks that are a little too high are limited after the same even gain. The maintainer heard no difference at about 4.5 dB; nobody has judged more.
 const limitedMix = extra => ({ ...mix(), ...extra });
 const limiterCalls = calls => calls.filter(args => args.includes('-af') && args[args.indexOf('-af') + 1].includes('alimiter')).map(args => args[args.indexOf('-af') + 1]);
 
-test('peaks up to 3 dB over are limited after one even gain, and the result says so', async t => {
-  for (const [peak, over] of [[-3.5, '1.5'], [-2, '3']]) {
+test('peaks up to 5 dB over are limited after one even gain, and the result says so', async t => {
+  for (const [peak, over] of [[-3.5, '1.5'], [-2, '3'], [0, '5']]) {
     const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: peak, range: 12.2, master: { lufs: -16.3, peak: -1.1 } });
     const result = await renderMix(root, timeline(), mix(), 'media/limited', 'fixture-ffmpeg', { run: process.run });
     assert.deepEqual(limiterCalls(process.calls), ['volume=4dB,aresample=192000,alimiter=limit=-1.3dB:level=disabled:latency=1,aresample=48000']);
@@ -341,41 +341,47 @@ test('peaks up to 3 dB over are limited after one even gain, and the result says
   }
 });
 
+// 4 of 72 generated narrations ended 1.0 to 1.3 LU too quiet on 2026-12-19: limiting takes loudness away as well.
+test('a master that limiting made too quiet stops with the reason and the choices', async t => {
+  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: -0.5, master: { lufs: -17.2, peak: -1.2 } });
+  await assert.rejects(renderMix(root, timeline(), mix(), 'media/quiet', 'fixture-ffmpeg', { run: process.run }), error => {
+    for (const part of [/-17\.2 LUFS/, /-16 LUFS/, /4\.5 dB over/, /lower loudness target/, /edited copy/, /lead/, /new output folder/]) assert.match(error.message, part);
+    assert.doesNotMatch(error.message, /approvedPeakLimitingDb|change the volume over time/);
+    return true;
+  });
+  assert.equal(limiterCalls(process.calls).length, 1, 'the gain is not pushed up again');
+  await absent(path.join(root, 'media/quiet/master.wav'));
+  await absent(path.join(root, 'media/quiet/audio-manifest.json'));
+});
+
 test('the limiter follows a lower ceiling', async t => {
   const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: -4, master: { lufs: -16.2, peak: -1.7 } });
   await renderMix(root, timeline(), limitedMix({ truePeakDbtp: -1.5 }), 'media/limited', 'fixture-ffmpeg', { run: process.run });
   assert.match(limiterCalls(process.calls)[0], /alimiter=limit=-1\.8dB:/);
 });
 
-test('peaks above 3 dB over stop, and name the approved field with the value it needs', async t => {
-  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: -1.9 });
-  await assert.rejects(renderMix(root, timeline(), mix(), 'media/stop', 'fixture-ffmpeg', { run: process.run }), /3\.1 dB over[^]*"approvedPeakLimitingDb": 3\.1[^]*lead/);
+test('peaks above 5 dB over stop, and name the approved field with the value it needs', async t => {
+  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: 0.1 });
+  await assert.rejects(renderMix(root, timeline(), mix(), 'media/stop', 'fixture-ffmpeg', { run: process.run }), /5\.1 dB over[^]*"approvedPeakLimitingDb": 5\.1[^]*lead/);
   assert.deepEqual(limiterCalls(process.calls), []);
   await absent(path.join(root, 'media/stop/master.wav'));
 });
 
 test('the approved field raises the limit for this mix only as far as it says', async t => {
-  const peaks = { finalLufs: -20, finalPeak: 0, master: { lufs: -16.6, peak: -1.1 } }; // 5 dB over
+  const peaks = { finalLufs: -20, finalPeak: 1, master: { lufs: -16.6, peak: -1.1 } }; // 6 dB over
   const root = await fixture(t), allowed = fakeFFmpeg(peaks);
-  const result = await renderMix(root, timeline(), limitedMix({ approvedPeakLimitingDb: 5 }), 'media/approved', 'fixture-ffmpeg', { run: allowed.run });
-  assert.match(result.stemPolicy, /5 dB over[^]*approved up to 5 dB/);
-  await assert.rejects(renderMix(root, timeline(), limitedMix({ approvedPeakLimitingDb: 4.9 }), 'media/short', 'fixture-ffmpeg', { run: fakeFFmpeg(peaks).run }), /even gain/);
+  const result = await renderMix(root, timeline(), limitedMix({ approvedPeakLimitingDb: 6 }), 'media/approved', 'fixture-ffmpeg', { run: allowed.run });
+  assert.match(result.stemPolicy, /6 dB over[^]*approved up to 6 dB/);
+  await assert.rejects(renderMix(root, timeline(), limitedMix({ approvedPeakLimitingDb: 5.9 }), 'media/short', 'fixture-ffmpeg', { run: fakeFFmpeg(peaks).run }), /even gain/);
   // Beyond the upper bound the field is not offered.
   await assert.rejects(renderMix(root, timeline(), limitedMix({ approvedPeakLimitingDb: 9 }), 'media/far', 'fixture-ffmpeg', { run: fakeFFmpeg({ finalLufs: -24, finalPeak: 0.5 }).run }), error => {
     assert.match(error.message, /9\.5 dB over/); assert.doesNotMatch(error.message, /approvedPeakLimitingDb/); return true;
   });
 });
 
-test('the approved field accepts 3 to 9 dB and nothing else', () => {
-  for (const value of [3, 4.5, 9]) assert.doesNotThrow(() => validateMix(timeline(), limitedMix({ approvedPeakLimitingDb: value })), String(value));
-  for (const value of [0, 2.9, 9.1, '5', null, Number.NaN, Infinity, true]) assert.throws(() => validateMix(timeline(), limitedMix({ approvedPeakLimitingDb: value })), /approvedPeakLimitingDb/, String(value));
-});
-
-test('a limited master outside the tolerance fails, and the gain is not pushed up again', async t => {
-  const root = await fixture(t), process = fakeFFmpeg({ finalLufs: -20, finalPeak: -2.5, master: { lufs: -17.2, peak: -1.1 } });
-  await assert.rejects(renderMix(root, timeline(), mix(), 'media/outside', 'fixture-ffmpeg', { run: process.run }), /audio\.loudness/);
-  assert.equal(limiterCalls(process.calls).length, 1);
-  await absent(path.join(root, 'media/outside/audio-manifest.json'));
+test('the approved field accepts 5 to 9 dB and nothing else', () => {
+  for (const value of [5, 6.5, 9]) assert.doesNotThrow(() => validateMix(timeline(), limitedMix({ approvedPeakLimitingDb: value })), String(value));
+  for (const value of [0, 4.9, 9.1, '6', null, Number.NaN, Infinity, true]) assert.throws(() => validateMix(timeline(), limitedMix({ approvedPeakLimitingDb: value })), /approvedPeakLimitingDb/, String(value));
 });
 
 test('an FFmpeg without a suitable limiter is named, not guessed around', async t => {
@@ -448,10 +454,11 @@ test('real FFmpeg: hits 1 to 2 dB over are limited, the gain elsewhere stays eve
   assert.ok(manifest.measurements.truePeakDbtp <= -1);
   assertEvenOutsidePeaks(root);
 });
-test('real FFmpeg: hits more than 3 dB over stop, and pass with the approved field', skipWithout, async t => {
-  const stopped = await realMix(t, burst(0.9));
+test('real FFmpeg: hits more than 5 dB over stop, and pass with the approved field', skipWithout, async t => {
+  const high = `0.5*(${burst(1.2)})`; // quieter as a whole, so that nothing clips
+  const stopped = await realMix(t, high);
   await assert.rejects(stopped.render(), /"approvedPeakLimitingDb"/);
-  const { root, render } = await realMix(t, burst(0.9), { approvedPeakLimitingDb: 6 });
+  const { root, render } = await realMix(t, high, { approvedPeakLimitingDb: 9 });
   const result = await render();
   assert.ok(result.measurements.truePeakDbtp <= -1);
   assertEvenOutsidePeaks(root);

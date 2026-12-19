@@ -9,7 +9,7 @@ const RATE = 48000;
 // loudnorm keeps one even gain only when its range limit is at or above the measured range (FFmpeg allows 1..50).
 const MIN_RANGE_LIMIT = 11, MAX_RANGE_LIMIT = 50;
 // Peaks up to this much over the ceiling are limited without asking. A starting value, not a finding (2026-12-19).
-const AUTO_PEAK_LIMITING_DB = 3, MAX_PEAK_LIMITING_DB = 9, LIMITER_MARGIN_DB = 0.3;
+const AUTO_PEAK_LIMITING_DB = 5, MAX_PEAK_LIMITING_DB = 9, LIMITER_MARGIN_DB = 0.3;
 function finite(n, label) { if (!Number.isFinite(n)) throw new Error(`${label} must be finite`); return n; }
 function requireValid(errors) {
   if (!errors.length) return;
@@ -82,7 +82,7 @@ function masteringPlan(measured, target, peak, approvedLimiting) {
   const gain = target - measured.integratedLufs, over = measured.truePeakDbtp + gain - peak;
   const allowed = approvedLimiting ?? AUTO_PEAK_LIMITING_DB;
   if (over <= 0) return { filter: masteringFilter(measured, target, peak), limited: false, policy: `${signed(gain)}, with no limiting` };
-  if (over <= allowed + 1e-9) return { filter: limitingFilter(gain, peak), limited: true,
+  if (over <= allowed + 1e-9) return { filter: limitingFilter(gain, peak), limited: true, over: hundredth(over),
     policy: `${signed(gain)}, then peaks limited: the highest peak was ${hundredth(over)} dB over the ${peak} dBTP ceiling${approvedLimiting === undefined ? '' : ` (approved up to ${approvedLimiting} dB)`}` };
   const needed = Math.ceil(over * 10 - 1e-6) / 10;
   const choices = [`a lower loudness target (at most ${Math.floor((target - over) * 10 + 1e-6) / 10} LUFS fits without limiting)`,
@@ -91,7 +91,16 @@ function masteringPlan(measured, target, peak, approvedLimiting) {
   return stopMastering(`the mix needs ${signed(gain)} to reach ${target} LUFS, and its true peak would then be ${tenth(peak + over)} dBTP, ${hundredth(over)} dB over the limit of ${peak} dBTP; the helper limits up to ${allowed} dB`, choices);
 }
 function stopMastering(reason, choices) {
-  throw new Error(`Mastering stopped: an even gain is not possible, and FFmpeg would change the volume over time. Reason: ${reason}. Choices: ${choices.join(', or ')}. Each changes the approved sound or a saved preference, so the lead has to approve it. Then mix into a new output folder. No master was written; the stems and premaster.wav are kept.`);
+  refuse('an even gain is not possible, and FFmpeg would change the volume over time', reason, choices);
+}
+function refuse(problem, reason, choices) {
+  throw new Error(`Mastering stopped: ${problem}. Reason: ${reason}. Choices: ${choices.join(', or ')}. Each changes the approved sound or a saved preference, so the lead has to approve it. Then mix into a new output folder. No master was kept; the stems and premaster.wav are kept.`);
+}
+// A limiter also takes loudness away. Pushing the gain up again would only limit more.
+function requireLoudEnough(plan, master, preset) {
+  if (!plan.limited || Math.abs(master.integratedLufs - preset.integratedLufs) <= preset.toleranceLu) return;
+  refuse('limiting the peaks made the master too quiet', `it measures ${master.integratedLufs} LUFS and the target is ${preset.integratedLufs} LUFS, within ${preset.toleranceLu} LU; the highest peak was ${plan.over} dB over the ceiling`,
+    ['a lower loudness target', 'limiting the highest peaks in a new edited copy of the source, so that the gain is measured again']);
 }
 // loudnorm says only in its log whether it kept the gain even.
 function requireEvenGain(stderr, measured) {
@@ -194,9 +203,12 @@ export async function renderMix(project, timeline, mix, outputFolder = 'media/au
   const plan=masteringPlan(measured,target,peak,mix.approvedPeakLimitingDb);
   if (plan.limited) requireLimiter(binary,run);
   const masteringLog=ffmpeg(['-i',premaster,'-af',plan.filter,'-ar',String(RATE),'-ac','2','-c:a','pcm_s24le','-n',master],binary,run);
-  try { if (!plan.limited) requireEvenGain(masteringLog,measured); }
-  catch (error) { await rm(master,{force:true}); throw error; }
-  const measurements={scope:'master',...parseLoudness(ffmpeg(['-i',master,'-af',measuringFilter(target,peak),'-f','null','-'],binary,run))};
+  let measurements;
+  try {
+    if (!plan.limited) requireEvenGain(masteringLog,measured);
+    measurements={scope:'master',...parseLoudness(ffmpeg(['-i',master,'-af',measuringFilter(target,peak),'-f','null','-'],binary,run))};
+    requireLoudEnough(plan,measurements,preset);
+  } catch (error) { await rm(master,{force:true}); throw error; }
   const manifest={schemaVersion:1,timelineRevision:timeline.revision,timelineFingerprint:timelineFingerprint(timeline),fps:timeline.fps,totalFrames:timeline.totalFrames,sampleRate:RATE,channels:2,master:path.relative(root,master).replaceAll('\\','/'),stems,cues:mix.tracks.map(t=>({id:t.id,path:stems.find(s=>s.id===t.id).path,startFrame:t.startFrame,endFrame:t.endFrame})),measurements,provenance:mix.tracks.map(t=>({cueId:t.id,source:t.path,evidence:t.provenance})),review:{numerical:true,listening:'unverified',muxedAudio:'unverified'},stemPolicy:`Full-duration aligned pre-master cue stems retain relative mix gains; the master is their sum with one even gain of ${plan.policy}. No independent stem loudness normalization.`};
   requireValid(validateAudioManifest(timeline, manifest, preset));
   requireValid(await validateMediaFiles(root, manifest));

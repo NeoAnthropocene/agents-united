@@ -29,18 +29,18 @@ For AAC delivery, Sound can start with `"truePeakDbtp": -1.5` in the versioned m
 | The highest peak is | The helper |
 | --- | --- |
 | at or under the ceiling | uses the even gain alone |
-| up to 3 dB over | uses the same even gain, then limits the peaks |
-| more than 3 dB over | stops with the numbers and the choices |
+| up to 5 dB over | uses the same even gain, then limits the peaks |
+| more than 5 dB over | stops with the numbers and the choices |
 
-The 3 dB is a starting value, chosen on 2026-12-19 and not a finding: narration is often 1 to 2 dB over, and nobody has judged by ear how much limiting is too much. The manifest's `stemPolicy` and the printed result name the gain and, when peaks were limited, how far over the highest one was. Read that line and pass it on; a limiter can dull attacks, so listen to the loudest moments. The cue stems sum to the pre-master, and that sum plus the gain gives the master, apart from limited peaks and rounding.
+The 5 dB comes from one listener: on 2026-12-19 the maintainer heard no difference between narration with and without limited peaks, first at about 2.5 dB and then at about 4.5 dB. Both were generated English voices, one sentence group each. Nobody has judged 5 dB itself, music, or a recorded voice. The manifest's `stemPolicy` and the printed result name the gain and, when peaks were limited, how far over the highest one was. Read that line and pass it on; a limiter can dull attacks, so listen to the loudest moments. The cue stems sum to the pre-master, and that sum plus the gain gives the master, apart from limited peaks and rounding.
 
-The final remeasurement still decides acceptance: target/tolerance and true-peak ceiling all matter. Limiting also lowers the loudness. A limited master outside the tolerance fails; the helper does not push the gain up again.
+The final remeasurement still decides acceptance: target/tolerance and true-peak ceiling all matter. Limiting also lowers the loudness. A limited master outside the tolerance is not kept: the helper stops with the choices and does not push the gain up again. With 5 dB allowed, 4 of 72 generated narrations ended this way.
 
 **When the helper stops**, bring the Lead the choices and change nothing by yourself:
 
 - a lower loudness target, which is a change of the saved project preferences;
 - limited peaks in a new edited copy of the source that holds them. FFmpeg can do it: `-af "aresample=192000,alimiter=limit=-9dB:level=disabled:latency=1,aresample=48000"`, with your own limit, a little below the peak in the message;
-- `"approvedPeakLimitingDb"` in this mix file, from 3 to 9, which raises the 3 dB for this one mix. Set it only after the Lead has approved that number.
+- `"approvedPeakLimitingDb"` in this mix file, from 5 to 9, which raises the 5 dB for this one mix. Set it only after the Lead has approved that number.
 
 Then mix into a new folder and measure again.
 
