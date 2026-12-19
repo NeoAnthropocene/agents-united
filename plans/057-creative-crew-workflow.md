@@ -1,6 +1,6 @@
 # Plan 057: The creatives work as one film crew
 
-Status: proposed 2026-12-19. Nothing is built yet.
+Status: in work since 2026-12-19, after the maintainer's go-ahead. Decision record: [ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md).
 
 ## Goal
 
@@ -149,3 +149,6 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 - 2026-12-19: the maintainer chose to test our own chain first. Three joined shots (16.5 seconds) and a harder case, where the person leaves the view and comes back, ran with built-in nodes and installed models. Without reference pictures another person came back; with the two pictures and one frame of the film as the picture of the place, the same person, teapot and kitchen came back with two seeds. The sound at a join can change suddenly (heard in two of the three films made this way). The new workflow `video_h3_next_shot_same_people` is ready but not in the library yet. Not tested: more than three shots, two people, a separate voice sample.
 - 2026-12-19: Team SOUND's reading of TTS-Audio-Suite is done: they advise against the suite and for audio.cpp alone, with one stronger voice model. ComfyUI loads its sound file with a built-in node. The maintainer's ruling is open.
 - 2026-12-19: Team SOUND's `Music` line and guide are final, by their report approved by Team SCOUT. The guide is `registry/skills/audio-generation/references/coded-music.md` on their branch `creative/coded-music-guide`, not in `dev` yet. Step 5 links to it and takes the line as it lands in the lead files. Their suggestions for the music order, taken over: name exactly one scene as the strongest part; the tempo is optional, because the sound creative fits it to the scene changes. Their known limit: an earlier, longer guide lost the maintainer's blind listening against no guide, and this shorter one has not been tested.
+- 2026-12-19: the maintainer gave the go-ahead to build, with the film workflow first. `video_h3_next_shot_same_people` is in the library, with an input of its own for the frame that shows the place; one real fourth shot with that input kept the woman, the teapot and the kitchen (looked at six frames, not listened to).
+- 2026-12-19: the first "before" runs of the film and the explainer were cut off by a limit of `claude -p`, which stops helpers 10 minutes after the last message of the lead. They are repeated without that limit. The poster and clip run finished in 1032 s with both files.
+- 2026-12-19: built otherwise than planned: `lanes` does not read the System Specs sheet, because the workflow index already says what is ready in ComfyUI.

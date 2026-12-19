@@ -1,0 +1,36 @@
+# ADR 0106: The creatives of one piece share one crew sheet, and a script checks it
+
+- **Status**: Proposed, 2026-12-19. It becomes Accepted when the maintainer merges it.
+- **Written by**: an AI session (Team RETOUCH, for [Plan 057](../../plans/057-creative-crew-workflow.md)).
+- **Extends**: the peer map of [ADR 0092](0092-creative-peers-share-one-capability-map.md) and the workflow index of [ADR 0103](0103-the-workflow-index-starts-from-the-job.md).
+
+## Context
+
+The maintainer asked for a better way of working between the creative roles: one theme, a storyboard in short parts, orders from one craft to another with the facts its maker needs, and one tech stack that all agree on before anybody produces. They asked for it as a well-defined Workflow.
+
+The agency already had a film Workflow that covers much of this. In the three live team runs of Plan 056 the lead opened it zero times. In ADR 0092 creatives skipped a page named in their own role file, and opened it when the lead's brief told them to. So a page alone changes little.
+
+## Decision
+
+1. **A workflow Skill, `workflow-creative-production`**, on one page, with one worked example. It is for a piece made by two or more crafts. One picture, one clip or one sound alone skips it.
+2. **One file, `media/crew.json`**: theme, screens, orders, tools, the finished film and who listened to it. `crew.mjs` lays it out, shows what is ready on this computer for all crafts in one table, checks it, and prints each order ready for a brief. It writes only this file.
+3. **`check` is the gate before production, `check --done` the gate at the end.** The first refuses an order without the facts its maker needs, such as music without cue points and one strongest screen, and a spoken line that nobody or two people speak. The second wants one film with sound and the agreed length, and the name of who listened.
+4. **One shared model runtime.** A second one needs a written reason about the job, the licence or the result. Work in code (coded music and effects, drawn titles, SVG, shaders, Three.js) loads no model, is no second runtime, and needs no reason.
+5. **The lead decides when owners do not agree.** The user is asked once, and only about a download, a cost or a licence.
+6. **The trigger is in the role text of the leads**, before the step that consults anybody, and one fixed line goes into the brief of each creative.
+7. **The older Workflows stay for production.** The film Workflow takes the approved sheet as its storyboard and does not ask again. The image Workflow takes an order as its brief.
+8. **It goes into the four Bundles that have a picture, motion or sound creative.** The marketing Bundles have no motion or sound: such an order stays in the sheet as open work, and the lead names the Bundle that has the craft. A 3D designer from its own Bundle answers an order through the peer map.
+
+Not chosen: a scripted Workflow of Claude Code (`.claude/workflows/*.js`). It takes no user input while it runs and works on one host only, and this job is a discussion between roles that also has to work on Cline and Antigravity.
+
+## Consequences
+
+- The tools are compared once for all crafts, not by each craft for itself.
+- The check reads what the sheet says, not what is good. Whether the film is worth watching is for eyes and ears.
+- `check --done` reads picture, sound and length from the header of an mp4 or mov file. For another format it says that it could not look.
+- `lanes` reads what the user's ComfyUI has ready. It does not read the System Specs sheet: the triage does that for its own options. Where the triage is not installed, it says so, and each owner uses its own route.
+- Music composed in code has its own guide, which belongs to the Skill `audio-generation`. This Workflow links to it and does not repeat it.
+
+### Checked live
+
+LIVE-RESULTS

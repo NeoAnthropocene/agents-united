@@ -1,0 +1,84 @@
+---
+name: workflow-creative-production
+description: 'Use when one piece needs two or more creative crafts (words, picture, film, music, sound, voice, 3D) and they must agree before anybody produces; trigger phrases: a film with music, an explainer with sound, a poster and a clip for one campaign, a series of posts, plan the shots, who makes what. Skip one picture, one clip or one sound alone, and strategy or web work without media.'
+metadata:
+  author: agents-united
+  version: "1.0.0"
+  license: MIT
+---
+
+## Overview & Purpose
+Several creatives make one piece. They write one short file together, the **crew sheet** (`media/crew.json`): what the piece says, its screens, who orders what from whom, and which tools all of them use. A script checks it before anybody produces and again at the end. It replaces long consultations; it adds none.
+
+## Execution Triggers
+Load it when a request needs two or more crafts: a film with music, a poster and a clip that belong together, a series of posts with words and pictures. The lead loads it before the first brief. **Skip it** for one picture, one clip or one sound: its owner works alone. Skip it for a site, a strategy or copy without media.
+
+## Input/Output Requirements
+Inputs: the user's request, supplied pictures and their rights, the length or the number of pictures, and where it will be shown.
+Outputs: the crew sheet, the parts that were ordered, and one finished film with sound (or the finished pictures), with a line on what was checked and by whom. The script needs Node 20 or newer and writes only the sheet.
+
+## Step-by-Step Runbook
+```mermaid
+graph TD
+    R[Request] --> S{Two or more crafts?}
+    S -->|No| One[Its owner works alone]
+    S -->|Yes| T[Phase 1: theme and screens]
+    T --> O[Phase 2: orders and tools]
+    O --> C{crew check passes?}
+    C -->|No| O
+    C -->|Yes| P[Phase 3: production]
+    P --> J[Phase 4: one finished piece]
+    J --> D{crew check --done passes?}
+    D -->|No: the owner repairs| P
+    D -->|Yes| U[The lead shows it to the user]
+```
+1. **Phase 1: theme and screens.** The lead runs `crew.mjs new`. The copy owner writes the one sentence that the piece must say, the feeling, and the exact words that are spoken or shown. The motion creative writes the screens: what we see, what moves, what we hear. Five seconds is the starting length, because local video models make such clips well; move each cut to where the story needs it. For pictures without a film, the picture creative writes one screen for each picture.
+2. **Phase 2: orders and tools.** The motion creative orders what the screens need. An order says what its maker must know: for music the style, the mood, the cue points in seconds, the **one** screen where it is strongest and the quiet ones. The tempo is the choice of the sound creative. Then one run of `crew.mjs lanes --write` shows what is ready on this computer for all crafts and proposes tools. Each owner answers once, in the row of its craft: its name in `agreed`, or the reason against the tool in `objection`. After an objection the lead writes the `decision` and who agreed. A proposal that nobody answered does not pass. Run `crew.mjs check`.
+   - **One shared model runtime.** What is installed and ready comes first. A second one needs a written reason: the shared one cannot do the job, its licence does not fit, or its result was clearly worse.
+   - **Code is not a second runtime** and needs no reason: coded music, drawn titles, SVG, shaders, Three.js. Code and models mix freely on one screen.
+   - **The user is asked once**, by the lead, and only about a download, a cost or a licence.
+3. **Phase 3: production.** The words are in the sheet already. The check prints the order of work: pictures and 3D, voice, clips, then the sound; an order that needs the file of another names it in `from`. One job on the graphics card at a time. Music can start at once, because it needs the cue points and not the film. Put `crew.mjs orders --for <owner>` into each brief, word for word. The motion creative then uses the delivered files, not its own stand-ins.
+4. **Phase 4: one finished piece.** The motion creative joins picture and sound into one file. The sound creative checks the sound, the lead opens the file and looks. Write each file, the finished film and who listened into the sheet, then run `crew.mjs check --done`.
+
+| Transition | Gate evidence and success criteria |
+|---|---|
+| Phase 1 -> 2 | The theme is one sentence; the screens follow each other without a gap and end with the film |
+| Phase 2 -> 3 | `crew.mjs check` exits 0: every order is complete, one model runtime or a reason, the user's yes where one is needed |
+| Phase 3 -> 4 | Every ordered file is there and its maker has looked at it or listened to it |
+| Phase 4 -> the user | `crew.mjs check --done` exits 0: one film, with sound, of the agreed length |
+
+Rollback protocol: a fault goes back to the craft that made the part, with its screen and second. A changed screen changes its orders: correct the sheet first, run the check again, then repeat only the parts that the change touches. Keep the earlier files.
+
+**Team mode and relay mode use the same sheet.** In team mode the motion creative sends the table of tools to the peers, and they answer it and each other. In relay mode the lead puts the order into each brief and carries the answers. One writer for each part: the copy owner the theme, the motion creative screens and orders, the lead tools and decisions. When nobody else can write the file, the lead writes what they said.
+
+## Code & Config Exemplars
+Run these from the project folder; `<skill>` is the folder of this Skill.
+
+```text
+node "<skill>/scripts/crew.mjs" new --job "15-second film for our teapot" --seconds 15 --crafts video,music
+node "<skill>/scripts/crew.mjs" lanes --write
+node "<skill>/scripts/crew.mjs" check
+node "<skill>/scripts/crew.mjs" orders --for "sound designer"
+node "<skill>/scripts/crew.mjs" check --done
+```
+
+The crafts are `picture`, `video`, `music`, `effects`, `voice` and `3d`. `new` lays out every field, so fill the file in and change no names; the check names a field that nobody reads. Several files of one order are a list in `file`. The sound creative may add `tempo`. In "tools", `kind` is `model`, `code`, `service` or `supplied`. A filled sheet: [the worked example](examples/worked-example.md).
+
+Where the page of a craft helps: the peer map `references/creative-peers.md` of the Skill `audiovisual-review` (who can make what), and `references/coded-music.md` of the Skill `audio-generation` (music composed in code). For a person, product or place that stays the same over several shots, the workflow `video_h3_next_shot_same_people` in the index of `creative-tech-triage`. When one of them is not installed, go on without it.
+
+## Edge Cases & Error Recovery
+- **A craft that this team does not have.** Keep its order and write in `left` who could make it (it then needs no other field), for example "no sound creative here; the digital-agency Bundle has one". The lead tells the user. Do not fake the part.
+- **`creative-tech-triage` is not installed.** `lanes` says so. Each owner takes the route of its own Skills and writes it into "tools".
+- **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers.
+- **A clip without words.** Video models can put speech into it. Say for every second who is silent, or give the clip its own sound. Somebody must listen.
+- **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
+- **Nobody is there to answer.** The lead decides within what the request allows and writes the decisions down. It never answers for the user on a download, a cost or a licence.
+
+Anti-patterns: music ordered as "a gentle bed"; a clip handed over with the sound beside it; a sheet written after the work; a second model runtime because one creative knows it better.
+
+## Verification Checklist
+- [ ] The sheet was checked before the first file was produced, and the check exited 0.
+- [ ] Every part of the finished piece comes from the order that asked for it.
+- [ ] The music changes where the picture changes, and its height is on the screen that was named.
+- [ ] The result is one file with sound, and `check --done` exited 0.
+- [ ] The report says who looked, who listened, and what is unverified.

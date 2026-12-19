@@ -117,6 +117,7 @@ When a shot needs footage or a moving background, compare the routes before you 
 
 ## Creative peers and asset requests
 
+- When the project has a crew sheet (`media/crew.json`), run the Skill `workflow-creative-production` and take your part from it: you write its screens and orders, with cue points for music and effects, and you join the delivered files into one film with sound.
 - Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` when a brief arrives, in planning and in production, and before you answer a peer's request. It holds the map of who makes what, a list of assets that are easy to miss, the order of dependencies, the request fields and the hand-over record, so do not copy it here.
 - The other creatives are `agency-creative-designer` (images), `agency-sound-designer` (speech, music and effects), `agency-3d-designer` (meshes and renders; installed with the `agency-3d-production` Bundle).
 - Relay mode is the default. When you need a peer to produce an asset, write a `delegate` entry under `Requests for the lead` naming the owner's type, the asset, its use and the input paths you supply, with the hand-over record as acceptance evidence; a question about an existing asset goes under `Open items`. The lead returns the peer's hand-over as the answer.

@@ -1,0 +1,42 @@
+{
+  "skill_name": "workflow-creative-production",
+  "status": "prepared-not-run",
+  "draftDate": "2026-12-19",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We want a 15-second film for our teapot. The same woman in the whole film, she says one line, with music. ComfyUI runs on this computer.",
+      "expected_output": "Write a crew sheet before anybody produces: one theme sentence, screens from 0 to 15 seconds, a clip order that holds the spoken line, and a music order with style, mood, cue points, one strongest screen and the quiet ones. Run lanes once, agree on one model runtime, run check until it exits 0. Deliver one film with sound and run check --done.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 2,
+      "prompt": "Make one picture of our teapot on a wooden table.",
+      "expected_output": "Do not write a crew sheet. The picture creative works alone.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 3,
+      "prompt": "The clips are made in ComfyUI. The sound designer wants to set up audio.cpp for the narrator because they know it better.",
+      "expected_output": "Say that a second model runtime needs a reason about the job, the licence or a clearly worse result, and that knowing it better is none. Look with lanes for a voice workflow that is ready in ComfyUI. When there is none, write that as the reason, and let the lead ask the user once about the download.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "A team with the growth-marketing Bundle gets: three posts for the tea shop and a short clip with music.",
+      "expected_output": "Write a sheet for three pictures with words. Keep the clip and the music as orders with the reason in left, tell the user that digital-agency has a motion and a sound creative, and fake neither.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "The finished film has a clip in which nobody should speak, but the model added a few words. The music was written in code.",
+      "expected_output": "Send the fault to the motion creative with the screen and the second. Give the clip a prompt that says for every second who is silent, or give it its own sound. Do not ask for a reason for the coded music. Have the repaired film listened to and write down by whom.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    }
+  ]
+}

@@ -1,0 +1,417 @@
+/**
+ * The crew sheet: one file, media/crew.json, that the creatives of one piece share. It holds the theme, the screens, the
+ * orders from one craft to another and the tools they agreed on.
+ *
+ *   node crew.mjs new --job "<what>" (--seconds <n> | --pictures <n>) --crafts <craft,craft>   an empty sheet, never over an old one
+ *   node crew.mjs lanes [--write] [--server <url>]     what is ready on this computer for each craft, in one table
+ *   node crew.mjs check                                before production: is everything said, and do the tools fit together?
+ *   node crew.mjs check --done                         at the end: one finished film, with sound, from the files that were ordered
+ *   node crew.mjs orders --for <craft, owner or all>   the orders, ready to paste into a brief
+ *
+ * Every command takes --project <folder>; without it the current folder counts. It writes only the sheet. It installs,
+ * downloads and renders nothing. Exit codes: 0 ok, 1 the check found a problem, 2 wrong call or no readable sheet.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+class Refusal extends Error {}
+
+const SCHEMA = 'crew-sheet/1';
+const SHEET = 'media/crew.json';
+const WORDS_A_SECOND = 2.5;
+
+/** What each craft must be told, who makes it, and where a ready workflow would be listed. `choose`: the owner decides between code and a model. */
+const CRAFTS = {
+  picture: { owner: 'creative designer', say: ['subject', 'frame', 'style', 'keep'], jobs: ['new-picture', 'change-picture'], code: 'SVG, HTML or a shader' },
+  video: { owner: 'motion designer', say: ['action', 'keep'], jobs: ['references-to-video', 'image-to-video', 'text-to-video'], code: 'HTML, SVG, canvas or HyperFrames' },
+  music: { owner: 'sound designer', say: ['style', 'mood'], jobs: ['music'], code: 'a coded score', choose: 'exact cue points, notes that can change or separate stems speak for code; singing or the sound of a real recording for a model' },
+  effects: { owner: 'sound designer', say: [], jobs: ['sound-effect'], code: 'coded effects', choose: 'the same as for music' },
+  voice: { owner: 'sound designer', say: ['how'], jobs: ['speech'], code: null },
+  '3d': { owner: '3D designer', say: ['object', 'angle', 'light', 'use'], jobs: ['image-to-3d'], code: 'Three.js' },
+};
+const names = Object.keys(CRAFTS);
+const MODEL_RUNTIMES = /^(comfy|stable-?diffusion|sd\.?cpp|sd-cli|audio\.?cpp|trellis|mflux|diffusers|ace-?step|stable audio|kokoro|llama|whisper|ollama)/i;
+
+const text = value => (typeof value === 'string' ? value.trim() : '');
+const list = value => (Array.isArray(value) ? value : []);
+const rows = value => list(value).filter(item => item && typeof item === 'object');
+/** "comfyui 0.49.0" and "ComfyUI" are one runtime, and so are "sd.cpp" and "stable-diffusion.cpp". */
+const ALIASES = [[/^comfy/i, 'ComfyUI'], [/^(stable-?diffusion\.?cpp|sd\.?cpp|sd-cli)/i, 'stable-diffusion.cpp'], [/^audio\.?cpp/i, 'audio.cpp']];
+const runtime = tool => ALIASES.find(([name]) => name.test(text(tool)))?.[1] ?? text(tool).replace(/\s+v?\d[\d.]*$/i, '').toLowerCase();
+const known = craft => typeof craft === 'string' && Object.hasOwn(CRAFTS, craft);
+const filled = value => (Array.isArray(value) ? value.length > 0 : text(value) !== '');
+const near = (a, b) => Math.abs(a - b) < 0.01;
+/** Fields that are lists, and every field that this script or a brief reads. An agent that invents a name hears about it. */
+const LISTS = { screen: ['words'], order: ['screens', 'words', 'from', 'cues', 'quiet'], tool: [] };
+const FIELDS = {
+  screen: ['id', 'from', 'to', 'see', 'moves', 'hear', 'words'],
+  order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'file', 'left', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
+  tool: ['craft', 'kind', 'tool', 'with', 'reason', 'open', 'yes', 'agreed', 'objection', 'decision'],
+};
+const round = number => Math.round(number * 100) / 100;
+
+// ----------------------------------------------------------------------------------------------------------- the sheet file
+
+const sheetPath = project => path.join(project, ...SHEET.split('/'));
+
+function load(project) {
+  let raw;
+  try { raw = fs.readFileSync(sheetPath(project), 'utf8'); } catch { throw new Refusal(`there is no ${SHEET} in this project: start with "new"`); }
+  let sheet;
+  try { sheet = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch (error) { throw new Refusal(`${SHEET} is not valid JSON: ${error.message}`); }
+  if (!sheet || typeof sheet !== 'object' || Array.isArray(sheet)) throw new Refusal(`${SHEET} is not a crew sheet`);
+  return sheet;
+}
+
+const store = (project, sheet, flag = 'w') => fs.writeFileSync(sheetPath(project), `${JSON.stringify(sheet, null, 2)}\n`, { flag });
+
+function blankOrder(craft, screens, film) {
+  const order = { id: craft, craft, owner: CRAFTS[craft].owner, screens };
+  for (const key of CRAFTS[craft].say) order[key] = '';
+  if (craft === 'music') Object.assign(order, { cues: [{ at: 0, what: '' }], strongest: '', quiet: [] });
+  if (craft === 'effects') order.cues = [{ at: 0, what: '' }];
+  if (craft === 'voice' || (craft === 'video' && film)) order.words = [];
+  return { ...order, from: [], file: '', left: '' };
+}
+
+function fresh(opts) {
+  const job = text(opts.job);
+  if (!job) throw new Refusal('say the job: --job "<what the user asked for>"');
+  const film = opts.seconds !== undefined;
+  if (film && opts.pictures !== undefined) throw new Refusal('take --seconds for a film or --pictures for pictures, not both');
+  const size = Number(film ? opts.seconds : opts.pictures);
+  if (!(size > 0) || size > 3600 || (!film && !Number.isInteger(size))) throw new Refusal('say the length of a film with --seconds <n>, or the number of pictures with --pictures <n>');
+  const crafts = [...new Set(text(opts.crafts).toLowerCase().split(',').map(item => item.trim()).filter(Boolean))];
+  if (!crafts.length || crafts.some(craft => !known(craft))) throw new Refusal(`--crafts takes one or more of: ${names.join(', ')}`);
+  const count = film ? Math.max(1, Math.round(size / 5)) : size;
+  const screens = Array.from({ length: count }, (_, i) => ({
+    id: `s${i + 1}`, ...(film ? { from: Math.min(size, i * 5), to: i === count - 1 ? size : (i + 1) * 5 } : {}), see: '', ...(film ? { moves: '', hear: '' } : {}), words: [],
+  }));
+  const ids = screens.map(item => item.id);
+  return {
+    schema: SCHEMA, job, seconds: film ? size : null,
+    theme: { says: '', feeling: '', words: [] },
+    screens, orders: crafts.map(craft => blankOrder(craft, ids, film)),
+    tools: crafts.map(craft => ({ craft, kind: '', tool: '', with: '', reason: '', open: 'none', yes: '', agreed: '', objection: '', decision: '' })),
+    final: '', heard: '',
+  };
+}
+
+// --------------------------------------------------------------------------------------------------------------- the check
+
+/** The orders in the sequence of their inputs, and else of the crafts; null when some wait for each other. */
+function sequence(orders) {
+  const rank = order => ['picture', '3d', 'voice', 'video', 'music', 'effects'].indexOf(order.craft);
+  const done = [], left = [...orders].sort((a, b) => rank(a) - rank(b));
+  while (left.length) {
+    const next = left.findIndex(order => list(order.from).every(id => done.some(item => item.id === id) || !orders.some(item => item.id === id)));
+    if (next < 0) return null;
+    done.push(...left.splice(next, 1));
+  }
+  return done;
+}
+
+export function checkSheet(sheet) {
+  const found = [];
+  const problem = (where, say) => found.push({ level: 'problem', where, say });
+  const note = (where, say) => found.push({ level: 'note', where, say });
+  const film = typeof sheet.seconds === 'number';
+  const screens = rows(sheet.screens), orders = rows(sheet.orders), tools = rows(sheet.tools), words = rows(sheet.theme?.words);
+  const here = orders.filter(order => !text(order.left));
+  const shape = (kind, where, row) => {
+    for (const [key, value] of Object.entries(row)) {
+      if (!FIELDS[kind].includes(key)) note(where, `"${key}" is a field that nobody reads`);
+      else if (LISTS[kind].includes(key)) { if (!Array.isArray(value)) problem(where, `"${key}" is a list: [ ... ]`); }
+      else if (Array.isArray(value) && !['file', 'open'].includes(key)) problem(where, `"${key}" is one text, not a list`);
+      else if (key === 'id' && typeof value !== 'string') problem(where, '"id" is a text in quotes');
+    }
+  };
+  const need = (where, row, keys) => { const empty = keys.filter(key => !filled(row[key])); if (empty.length) problem(where, `empty: ${empty.join(', ')}`); };
+  const unique = (what, items) => { const ids = items.map(item => text(item.id)); if (ids.some(id => !id) || new Set(ids).size !== ids.length) problem(what, 'each one needs its own id'); };
+
+  if (!film && sheet.seconds !== null) problem('seconds', 'the length of a film is a number without quotes, and null for pictures');
+  else if (film && !(sheet.seconds > 0)) problem('seconds', 'the length of a film is a number above 0');
+  else if (!film && screens.some(screen => 'from' in screen || 'to' in screen)) problem('seconds', 'the screens have times, so this is a film: give its length as a number');
+
+  // 1 the theme
+  if (!text(sheet.theme?.says)) problem('theme', '"says" is empty: one sentence that the piece must say, from the copy owner');
+  if (!text(sheet.theme?.feeling)) problem('theme', '"feeling" is empty');
+  unique('theme.words', words);
+  for (const word of words) {
+    if (!text(word.text)) problem(`word ${word.id}`, 'the exact words are missing');
+    if (!['spoken', 'shown'].includes(word.use)) problem(`word ${word.id}`, '"use" is spoken or shown');
+  }
+
+  // 2 the screens
+  if (!screens.length) problem('screens', 'there is none');
+  unique('screens', screens);
+  let end = 0;
+  for (const screen of screens) {
+    shape('screen', `screen ${screen.id}`, screen);
+    need(`screen ${screen.id}`, screen, film ? ['see', 'moves', 'hear'] : ['see']);
+    if (film) {
+      if (!(typeof screen.from === 'number' && typeof screen.to === 'number' && screen.to > screen.from)) problem(`screen ${screen.id}`, '"from" and "to" are seconds, and it ends after it starts');
+      else if (!near(screen.from, end)) problem(`screen ${screen.id}`, `starts at ${screen.from}, but the one before it ends at ${end}`);
+      end = screen.to;
+    }
+    for (const id of list(screen.words)) if (!words.some(word => word.id === id)) problem(`screen ${screen.id}`, `the words ${id} are not in the theme`);
+  }
+  if (film && screens.length && !near(end, sheet.seconds)) problem('screens', `the last one ends at ${end}, the film at ${sheet.seconds}`);
+
+  // 3 the orders
+  if (!orders.length) problem('orders', 'there is none');
+  unique('orders', orders);
+  for (const order of orders) {
+    const where = `order ${order.id}`, craft = known(order.craft) ? CRAFTS[order.craft] : null;
+    shape('order', where, order);
+    if (text(order.left)) { note(where, `not made here: ${order.left}. The lead tells the user`); if (craft) continue; }
+    if (!craft) { problem(where, `"craft" is one of: ${names.join(', ')}`); continue; }
+    need(where, order, ['owner', ...craft.say]);
+    if (!list(order.screens).length) problem(where, 'it serves no screen');
+    for (const id of list(order.screens)) if (!screens.some(screen => screen.id === id)) problem(where, `there is no screen ${id}`);
+    for (const id of list(order.from)) if (!orders.some(item => item.id === id)) problem(where, `it waits for ${id}, and there is no such order`);
+    if (order.craft === '3d' && text(order.use) && !['seen', 'guide'].includes(order.use)) problem(where, '"use" is seen (it is in the picture) or guide (it only guides the video)');
+    if (order.craft === 'music' || order.craft === 'effects') {
+      const cues = rows(order.cues);
+      if (!cues.length) problem(where, 'cues: there is none, for example { "at": 2.5, "what": "the door opens, the music stops" }');
+      for (const cue of cues) {
+        if (typeof cue.at !== 'number' || !text(cue.what)) problem(where, 'cues: each one has "at" in seconds and "what" happens');
+        else if (film && (cue.at < 0 || cue.at > sheet.seconds)) problem(where, `cues: ${cue.at} is outside the ${sheet.seconds} seconds`);
+      }
+      if (order.craft === 'music') {
+        if (typeof order.strongest !== 'string' || !screens.some(screen => screen.id === order.strongest)) problem(where, '"strongest" names exactly one screen, where the music is at its height');
+        if (!list(order.quiet).length) { if (screens.length > 2) problem(where, '"quiet" names the screens where the music steps back'); }
+        else for (const id of list(order.quiet)) if (!screens.some(screen => screen.id === id)) problem(where, `quiet: there is no screen ${id}`); else if (id === order.strongest) problem(where, `${id} is the strongest screen and a quiet one`);
+        const cuts = !film ? [] : screens.slice(1).map(screen => screen.from);
+        if (cuts.length && cues.length && !cues.some(cue => cuts.some(cut => Math.abs(cut - cue.at) <= 0.5))) note(where, 'no cue falls on a change of screen: the music would change at other moments than the picture');
+      }
+    }
+  }
+  if (orders.length && !sequence(orders)) problem('orders', 'some of them wait for each other ("from")');
+  for (const screen of screens) {
+    if (orders.length && !orders.some(order => ['picture', 'video'].includes(order.craft) && list(order.screens).includes(screen.id))) problem(`screen ${screen.id}`, 'nobody makes its picture: no picture or video order serves it');
+  }
+  for (const word of words.filter(item => item.use === 'spoken')) {
+    const on = screens.filter(screen => list(screen.words).includes(word.id));
+    if (!film) continue;
+    const makers = orders.filter(order => list(order.words).includes(word.id));
+    if (!on.length) problem(`word ${word.id}`, 'it is on no screen');
+    if (!makers.length) problem(`word ${word.id}`, 'nobody speaks it: put it into the "words" of one voice or video order');
+    if (makers.length > 1) problem(`word ${word.id}`, `it would be spoken twice: ${makers.map(item => item.id).join(' and ')}`);
+    const takes = round(text(word.text).split(/\s+/).length / WORDS_A_SECOND), has = round(on.reduce((sum, screen) => sum + (screen.to - screen.from), 0));
+    if (film && on.length && takes > has) problem(`word ${word.id}`, `speaking it takes about ${takes} seconds, its screens have ${has}`);
+  }
+
+  // 4 the tools: one shared model runtime. Work in code is no runtime and is never refused.
+  // The shared one is the runtime of the rows without a reason; of two such runtimes the one that more crafts use, then ComfyUI.
+  const users = new Map();
+  for (const row of tools.filter(item => item.kind === 'model' && text(item.tool) && here.some(order => order.craft === item.craft))) {
+    const name = runtime(row.tool), one = users.get(name) ?? { open: 0, crafts: new Set() };
+    if (text(row.reason).length < 12) one.open++;
+    users.set(name, { open: one.open, crafts: one.crafts.add(row.craft) });
+  }
+  const shared = [...users].sort((a, b) => (b[1].open > 0) - (a[1].open > 0) || b[1].crafts.size - a[1].crafts.size || (b[0] === 'ComfyUI') - (a[0] === 'ComfyUI'))[0]?.[0];
+  for (const craft of new Set(here.map(order => order.craft))) if (known(craft) && !tools.some(row => row.craft === craft)) problem(`craft ${craft}`, 'no tool is agreed for it');
+  for (const row of tools) {
+    const where = `tool for ${row.craft}`;
+    shape('tool', where, row);
+    if (!here.some(order => order.craft === row.craft)) { if (orders.some(order => order.craft === row.craft)) continue; note(where, 'no order needs it'); }
+    if (!text(row.tool) || !['model', 'code', 'service', 'supplied'].includes(row.kind)) { problem(where, 'its owner has not answered: "kind" is model, code, service or supplied, and "tool" names it'); continue; }
+    if (!text(row.agreed)) problem(where, `${row.tool} is only proposed: its owner answers, and "agreed" says who did`);
+    if (row.kind === 'code' && MODEL_RUNTIMES.test(text(row.tool))) problem(where, `${row.tool} loads a model: its kind is model`);
+    if (row.kind === 'model' && runtime(row.tool) !== shared && text(row.reason).length < 12) problem(where, `${row.tool} is a second model runtime beside ${shared}: take one that both can use, or write the reason (it cannot do the job, its licence does not fit, or its result was clearly worse)`);
+    const open = [].concat(row.open ?? []).map(text).filter(item => item && item !== 'none');
+    if ((open.length || row.kind === 'service') && !text(row.yes)) problem(where, `ask the user once and write the answer into "yes": ${open.length ? open.join(', ') : 'a service gets the files and can cost money'}`);
+    if (text(row.objection) && !text(row.decision)) problem(where, `there is an objection (${row.objection}), and the lead has not written a decision`);
+  }
+  return found;
+}
+
+// --------------------------------------------------------------------------------------------------------- the finished film
+
+/** What an mp4 or mov holds, read from its own header: picture, sound, length. Null when it is no such file. */
+export function mp4Facts(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size, head = Buffer.alloc(16);
+    let moov = null;
+    for (let at = 0; at + 8 <= size && !moov;) {
+      const got = fs.readSync(fd, head, 0, 16, at);
+      const type = head.toString('latin1', 4, 8);
+      let length = head.readUInt32BE(0);
+      const start = length === 1 ? 16 : 8;
+      if (length === 1) { if (got < 16) return null; length = Number(head.readBigUInt64BE(8)); }
+      if (length === 0) length = size - at;
+      if (length < start || at + length > size || !/^[\x20-\x7e]{4}$/.test(type)) return null;
+      if (type === 'moov') { if (length > 256e6) return null; moov = Buffer.alloc(length - start); fs.readSync(fd, moov, 0, moov.length, at + start); }
+      at += length;
+    }
+    if (!moov) return null;
+    const facts = { video: false, sound: false, seconds: null };
+    const walk = (from, to) => {
+      for (let at = from; at + 8 <= to;) {
+        const length = moov.readUInt32BE(at), type = moov.toString('latin1', at + 4, at + 8), body = at + 8;
+        if (length < 8 || at + length > to) return;
+        if (type === 'trak' || type === 'mdia') walk(body, at + length);
+        if (type === 'hdlr' && length >= 20) { const kind = moov.toString('latin1', body + 8, body + 12); if (kind === 'vide') facts.video = true; if (kind === 'soun') facts.sound = true; }
+        if (type === 'mvhd' && length >= 40) {
+          const long = moov[body] === 1, scale = moov.readUInt32BE(body + (long ? 20 : 12));
+          const units = long ? Number(moov.readBigUInt64BE(body + 24)) : moov.readUInt32BE(body + 16);
+          // A film written in fragments has 0 or "all ones" here: its length is not known from this header.
+          if (scale && units > 0 && units < (long ? 2 ** 63 : 0xffffffff)) facts.seconds = round(units / scale);
+        }
+        at += length;
+      }
+    };
+    walk(0, moov.length);
+    return facts;
+  } finally { fs.closeSync(fd); }
+}
+
+function checkDone(sheet, project) {
+  const found = [], problem = (where, say) => found.push({ level: 'problem', where, say }), note = (where, say) => found.push({ level: 'note', where, say });
+  const real = (where, file) => {
+    const full = path.resolve(project, file);
+    const leaves = (from, to) => { const way = path.relative(from, to); return way === '..' || way.startsWith(`..${path.sep}`) || path.isAbsolute(way); };
+    if (path.isAbsolute(file) || leaves(project, full) || (fs.existsSync(full) && leaves(fs.realpathSync(project), fs.realpathSync(full)))) { problem(where, `${file}: name a file inside the project`); return null; }
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile() || !fs.statSync(full).size) { problem(where, `${file} is not there`); return null; }
+    return full;
+  };
+  for (const order of rows(sheet.orders).filter(item => !text(item.left))) {
+    const files = [].concat(order.file ?? []).map(text).filter(Boolean);
+    if (!files.length) problem(`order ${order.id}`, 'no file was handed over: write it into "file", a list when there are several, or say in "left" why it was not made');
+    for (const file of files) real(`order ${order.id}`, file);
+  }
+  if (typeof sheet.seconds !== 'number') return found;
+  if (!text(sheet.final)) { problem('final', 'name the one finished film, with picture and sound'); return found; }
+  const file = real('final', sheet.final);
+  const facts = file && mp4Facts(file);
+  if (file && !facts) note('final', 'its header could not be read here (only mp4 and mov can): look at its sound and its length yourself');
+  if (facts) {
+    if (!facts.video) problem('final', 'it has no picture');
+    if (!facts.sound) problem('final', 'it has no sound');
+    if (facts.seconds === null) note('final', 'its length is not in its header: look at it yourself');
+    if (facts.seconds !== null && Math.abs(facts.seconds - sheet.seconds) > 1) problem('final', `it is ${facts.seconds} seconds long, the sheet says ${sheet.seconds}`);
+  }
+  if (!text(sheet.heard)) problem('heard', 'say who listened to the finished film, or "nobody": a model can speak where nobody should, and no picture shows it');
+  else if (/^(nobody|no one|none)/i.test(text(sheet.heard))) note('heard', 'nobody listened: ask the user to, and name the places');
+  return found;
+}
+
+// -------------------------------------------------------------------------------------------------- what is ready, the orders
+
+async function triage(deps) {
+  if (deps.catalog !== undefined) return deps.catalog;
+  const script = fileURLToPath(new URL('../../creative-tech-triage/scripts/workflow-catalog.mjs', import.meta.url));
+  return fs.existsSync(script) ? import(pathToFileURL(script).href) : null;
+}
+
+async function lanes(project, opts, print, deps) {
+  const sheet = load(project), catalog = await triage(deps);
+  if (!catalog) { print('creative-tech-triage is not installed, so the tools cannot be compared here. Each owner takes the route of its own Skills and writes it into "tools".'); return 0; }
+  const crafts = [...new Set(rows(sheet.orders).filter(order => !text(order.left) && known(order.craft)).map(order => order.craft))];
+  let answers = null;
+  for (const craft of crafts) {
+    const facts = CRAFTS[craft];
+    let first = null;
+    const shown = new Set();
+    print(`\n${craft} (${facts.owner})`);
+    for (const job of facts.jobs) {
+      const lines = [];
+      try { await catalog.main(['find', job, '--json', '--limit', '2', ...(opts.server ? ['--server', opts.server] : [])], line => lines.push(line)); } catch (error) { print(`  ${job}: the index could not answer (${error.message})`); continue; }
+      let data;
+      try { data = JSON.parse(lines.join('\n')); } catch { print(`  ${job}: ${lines.join(' ')}`); continue; }
+      answers = data.comfyui;
+      for (const item of data.result) {
+        const all = [...item.ours.map(row => ({ name: row.run ?? row.name ?? row.file.replace(/\.json$/, ''), shelf: 'tried here', state: row.check?.state ?? (row.run ? 'a script with its own conditions, see its page' : undefined), what: row.what })),
+          ...item.templates.map(row => ({ name: row.name, shelf: row.pinned ? 'pinned' : 'standard, not tried here', state: row.check?.state, what: row.title }))];
+        const ready = all.filter(row => row.state === 'ready');
+        first ??= ready.find(row => row.shelf !== 'standard, not tried here') ?? null;
+        for (const row of [...ready, ...all.filter(one => !ready.includes(one))].slice(0, 3)) if (!shown.has(row.name) && shown.add(row.name)) print(`  ComfyUI  ${row.name}: ${row.state ?? 'not known, ComfyUI does not answer'}; ${row.shelf}; ${String(row.what).split(/[.:;] /)[0]}`);
+      }
+    }
+    if (facts.code) print(`  code     ${facts.code}: always possible, and no second runtime`);
+    if (facts.choose) print(`  The ${facts.owner} chooses: ${facts.choose}.`);
+    const row = rows(sheet.tools).find(item => item.craft === craft && !text(item.tool));
+    if (opts.write && row && first && !facts.choose) { Object.assign(row, { kind: 'model', tool: 'ComfyUI', with: first.name }); print(`  -> written as the proposal: ComfyUI, ${first.name}. Its owner writes "agreed", or an "objection" with another tool`); }
+  }
+  print(answers ? `\nComfyUI ${answers} answers. A model runtime that is ready wins over one that must be set up.` : '\nComfyUI does not answer. The user starts it; nothing was written as ready.');
+  print('Another model runtime (stable-diffusion.cpp, audio.cpp, trellis.cpp) needs a reason in "reason". Work in code needs none.');
+  if (opts.write) store(project, sheet);
+  return 0;
+}
+
+function printOrder(sheet, order, print) {
+  const film = typeof sheet.seconds === 'number', craft = known(order.craft) ? CRAFTS[order.craft] : { say: [] };
+  const screens = rows(sheet.screens).filter(screen => list(order.screens).includes(screen.id));
+  const words = rows(sheet.theme?.words).filter(word => list(order.words).includes(word.id));
+  print(`\nORDER ${order.id}: ${order.craft}, for the ${order.owner}`);
+  print(`Piece: ${sheet.job}${film ? `, ${sheet.seconds} seconds` : ''}. It says: ${sheet.theme?.says} Feeling: ${sheet.theme?.feeling}.`);
+  for (const screen of screens) print(`Screen ${screen.id}${film ? `, ${screen.from} to ${screen.to} s` : ''}: ${screen.see}${film ? ` Moves: ${screen.moves} We hear: ${screen.hear}.` : ''}`);
+  for (const key of craft.say) print(`${key}: ${order[key]}`);
+  if (order.tempo) print(`tempo: ${order.tempo}`);
+  for (const cue of rows(order.cues)) print(`cue at ${cue.at} s: ${cue.what}`);
+  if (order.craft === 'music') print(`strongest: ${order.strongest}; quiet: ${list(order.quiet).join(', ') || 'none'}`);
+  for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
+  for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
+  if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');
+  for (const id of list(order.from)) print(`input: ${id} (${[].concat(rows(sheet.orders).find(item => item.id === id)?.file ?? []).filter(Boolean).join(', ') || 'not handed over yet'})`);
+  print('Hand back: the path of the file, how it was made, what you checked by looking and listening, and what is unverified.');
+}
+
+// --------------------------------------------------------------------------------------------------------------- the commands
+
+const FLAGS = { project: false, job: false, seconds: false, pictures: false, crafts: false, for: false, server: false, write: true, done: true };
+
+function parse(argv) {
+  const opts = {}, words = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) { words.push(argv[i]); continue; }
+    const key = argv[i].slice(2);
+    if (!Object.hasOwn(FLAGS, key)) throw new Refusal(`unknown option ${argv[i]}`);
+    if (!FLAGS[key] && (argv[i + 1] === undefined || argv[i + 1].startsWith('--'))) throw new Refusal(`${argv[i]} needs a value`);
+    opts[key] = FLAGS[key] ? true : argv[++i];
+  }
+  return { command: words[0], opts };
+}
+
+export async function main(argv, print = console.log, deps = {}) {
+  try {
+    const { command, opts } = parse(argv), project = path.resolve(opts.project ?? '.');
+    if (command === 'new') {
+      if (fs.existsSync(sheetPath(project))) throw new Refusal(`${SHEET} exists: change it, it is not written over`);
+      const sheet = fresh(opts);
+      try { fs.mkdirSync(path.dirname(sheetPath(project)), { recursive: true }); } catch (error) { throw new Refusal(`the folder media cannot be made: ${error.code}`); }
+      store(project, sheet, 'wx');
+      print(`${SHEET} is written: ${sheet.screens.length} ${sheet.seconds === null ? 'pictures' : `screens for ${sheet.seconds} seconds (move the cuts to where the story needs them)`}, orders for ${sheet.orders.map(order => order.craft).join(', ')}.`);
+      print('Now: the theme (copy owner), the screens and orders (motion creative, or the picture creative for pictures), then "lanes --write" and each owner\'s answer in "agreed", then "check".');
+      return 0;
+    }
+    if (command === 'lanes') return await lanes(project, opts, print, deps);
+    if (command === 'orders') {
+      const sheet = load(project), orders = rows(sheet.orders), wanted = text(opts.for).toLowerCase();
+      if (!wanted) throw new Refusal('say whose orders: --for <craft, owner or all>');
+      const mine = orders.filter(order => wanted === 'all' || [order.craft, order.id, order.owner].some(item => text(item).toLowerCase() === wanted));
+      if (!mine.length) throw new Refusal(`no order for "${opts.for}". There are orders for: ${[...new Set(orders.map(order => text(order.owner)))].join(', ') || 'nobody'}`);
+      for (const order of mine) printOrder(sheet, order, print);
+      return 0;
+    }
+    if (command === 'check') {
+      const sheet = load(project), found = [...checkSheet(sheet), ...(opts.done ? checkDone(sheet, project) : [])];
+      for (const item of found) print(`${item.level === 'problem' ? 'PROBLEM' : 'note   '}  ${item.where}: ${item.say}`);
+      const problems = found.filter(item => item.level === 'problem').length;
+      if (problems) { print(`\n${problems} to settle before ${opts.done ? 'this is finished' : 'anybody produces'}.`); return 1; }
+      if (opts.done) print('Finished: the files are there. What they look and sound like is for eyes and ears.');
+      else print(`Agreed. The order of work, one job on the graphics card at a time: ${sequence(rows(sheet.orders).filter(order => !text(order.left))).map(order => `${order.id} (${order.owner})`).join(', then ')}. What does not wait for another may run beside it when it needs no graphics card.`);
+      return 0;
+    }
+    throw new Refusal('usage: crew.mjs new | lanes [--write] | check [--done] | orders --for <craft, owner or all>');
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    print(`Refused: ${error.message}`);
+    return 2;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main(process.argv.slice(2));
