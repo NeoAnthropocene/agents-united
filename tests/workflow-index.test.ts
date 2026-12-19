@@ -11,7 +11,7 @@ import { buildStandard, jobOf, loadCatalog, localServer, main as catalogMain, ma
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
 import { controls, dropFile, fileInputs, fitFiles, prune, readiness, sampleText, setValue, stem, toJob } from '../registry/skills/creative-tech-triage/scripts/workflow-job.mjs';
 // @ts-expect-error -- plain JavaScript helper of the Skill, no types
-import { clipFacts, main as runMain, parseRun } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
+import { clipFacts, main as runMain, parseRun, wordsThatWorked } from '../registry/skills/creative-tech-triage/scripts/run-template.mjs';
 
 interface Ours { run?: string; file?: string; name?: string; set?: string[]; without?: string[]; licence?: string; what: string; base: string | null; tried: string }
 interface Job { id: string; group: string; say: string; words?: string; need?: string; ours?: Ours[] }
@@ -87,6 +87,7 @@ describe('finding a workflow', () => {
   it.each([
     ['put my sound on the clip', 'add-sound'], ['enlarge-picture', 'enlarge-picture'], ['make the picture larger and sharper', 'enlarge-picture'], ['remove background', 'cut-out'],
     ['slow motion', 'smooth-video'], ['swap product', 'change-picture'], ['outpaint', 'extend-picture'], ['cover of my song recording', 'music-cover'],
+    ['the same woman with our teapot in one clip', 'references-to-video'], ['two reference images to video', 'references-to-video'], ['dance like in this clip', 'move-like-this-video'],
   ])('%s -> %s', (words, id) => {
     expect((matchJobs(catalog.jobs, words) as Job[]).map(job => job.id)).toContain(id);
   });
@@ -103,9 +104,19 @@ describe('finding a workflow', () => {
     const [code, text] = await said(catalogMain, ['find', 'refine-3d', '--offline']);
     expect(code).toBe(0);
     expect(text).toContain('OURS      run-template.mjs run 3d_direct3d_v3_refine_front_back:');
+    expect(text).toContain('would run on this computer: no upload, no credits');
     const [none, jobs] = await said(catalogMain, ['find', 'zzzz', '--offline']);
     expect(none).toBe(2);
     expect(jobs).toContain('enlarge-picture');
+  });
+
+  it('names the neighbours of a job, because one clip from two pictures is not "image to video"', async () => {
+    const [, text] = await said(catalogMain, ['find', 'image-to-video', '--offline']);
+    const near = text.split('\n').find(line => line.includes('Another film job?')) ?? '';
+    expect(near).toContain('references-to-video "a film with this product and this person"');
+    expect(near).toContain('move-like-this-video');
+    expect(near).not.toContain('image-to-video "');
+    expect(text.indexOf(near)).toBeLessThan(text.indexOf('OURS'));
   });
 
   it('refuses an address that is not this computer, in both scripts', async () => {
@@ -341,6 +352,38 @@ describe('a run against a ComfyUI', () => {
     expect(frames).toEqual([0, 10, 19, 29, 38, 48]);
   });
 
+  it('gives the result one ending, also when --out already has it', async () => {
+    const [code, text] = await run('--file', 'jar.png', '--set', '2:5.text=a', '--out', 'media/wide.png');
+    expect([code, text]).toEqual([0, expect.stringContaining('"media/wide.png"')]);
+    expect(fs.existsSync(path.join(project, 'media/wide.run.json'))).toBe(true);
+  });
+
+  it('ends with a command to copy, so that nobody guesses the options', async () => {
+    const [code, text] = await said(runMain, ['show', 'mine', '--server', url]);
+    expect(code).toBe(0);
+    expect(text).toContain('run-template.mjs run mine --file 1=<path> --seed 1 --out media/assets/<name>-a1 --licence');
+  });
+
+  it('lets an agent without a player look at a clip that the user gave', async () => {
+    fs.mkdirSync(path.join(project, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'assets/dance.mp4'), clip());
+    const look = (...argv: string[]): Promise<[number, string]> => said(runMain, ['look', ...argv, '--server', url, '--project', project]);
+    const [code, text] = await look('assets/dance.mp4');
+    expect([code, text]).toEqual([0, expect.stringContaining('640x360, 2 seconds, 49 frames (24.5 a second), with sound')]);
+    expect(text).toContain('assets/dance.look.png');
+    expect(fs.readFileSync(path.join(project, 'assets/dance.look.png'), 'utf8')).toBe('a picture');
+    expect(await look('assets/dance.mp4', '--out', 'media/dance')).toEqual([0, expect.stringContaining('media/dance.look.png')]);
+    expect(await look('assets/none.mp4')).toEqual([2, expect.stringContaining('no such file')]);
+    expect(await look('jar.png')).toEqual([2, expect.stringContaining('MP4 or MOV')]);
+  });
+
+  it('shows the words that worked with a workflow of ours, so that nobody has to search for them', () => {
+    expect(wordsThatWorked('video_h3_move_like_this').join(' ')).toMatch(/only with consent.*the same moves in words/);
+    expect(wordsThatWorked('person-and-product').join(' ')).toContain('what is in `<Picture 2>`');
+    expect(wordsThatWorked('video_h3_move')).toEqual([]);
+    expect(wordsThatWorked('talking-clip', path.join(project, 'no-such-page.md'))).toEqual([]);
+  });
+
   it('reads a clip from its own file, and says nothing about one that it cannot read', () => {
     expect(clipFacts(clip())).toEqual({ width: 640, height: 360, frames: 49, seconds: 2, sound: true });
     expect(clipFacts(clip(false))).toMatchObject({ sound: false });
@@ -405,11 +448,24 @@ describe('the creative roles know the index', () => {
   it('the lead has one fixed line for the briefs, and its template asks for it', () => {
     for (const part of ['`creative-tech-triage`', 'references/workflows/index.md', 'workflow-catalog.mjs', 'run-template.mjs', 'build none from memory']) expect(line, part).toContain(part);
     expect(lead).toMatch(/^ComfyUI job: <only when /m);
+    for (const text of [lead, read('registry/agents/orchestrator-digital-agency.md')]) for (const part of ['no upload, no credits', 'video_own_sound', 'one finished file']) expect(text, part).toContain(part);
   });
 
   it.each(['agency-creative-designer', 'agency-motion-designer', 'agency-sound-designer', 'agency-3d-designer'])('%s starts a ComfyUI job at the index', role => {
     const text = read(`registry/hosts/claude/agents/${role}.md`);
     expect(text).toContain('references/workflows/index.md');
     expect(text).toContain('run-template.mjs');
+  });
+
+  it('reaches the same index on every host: the shared roles, the lead\'s line and the page for local footage', () => {
+    for (const role of ['subagent-marketing-creative-designer', 'subagent-motion-designer', 'orchestrator-digital-agency']) {
+      const text = read(`registry/agents/${role}.md`);
+      expect(text, role).toContain('references/workflows/index.md');
+      expect(text, role).toContain('run-template.mjs');
+    }
+    const footage = read('registry/skills/video-generation/references/local-footage.md');
+    expect(footage).toContain('references/workflows/index.md');
+    expect(footage).toContain('local-scenarios.md');
+    expect(footage).toContain('run-template.mjs look');
   });
 });

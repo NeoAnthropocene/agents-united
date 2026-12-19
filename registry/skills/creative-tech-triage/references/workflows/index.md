@@ -16,13 +16,16 @@ node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove
 ```
 
 - **find** takes a job from the tables or the user's own words. It asks the ComfyUI that runs on this computer which workflows are **ready**, names each missing file, and uses the model that the user already has in another precision.
-- **show** lists what you can set: the files it takes, the prompt, the size, the seed. A list of boxes is set as JSON, and --file <node>=none leaves an optional picture out.
+- **look** (run-template.mjs look clip.mp4) says size, length and sound of a clip that the user gave, and puts six of its frames into one picture. No ffmpeg is needed.
+- **show** lists what you can set: the files it takes, the prompt, the size, the seed. For ours it adds the words that worked, and it ends with a command to copy. A list of boxes is set as JSON, and --file <node>=none leaves an optional picture out.
 - **run** runs ours and the official ones as they are, with only your changes (--file, --set, --seed), waits for other jobs, and writes the result with a record beside it. It refuses to run with the sample text of a template. Beside a clip it puts a picture of six frames, and the record says whether the clip has sound: open it, and take another seed when a frame is blurred or broken. So **never rebuild a workflow from memory**. When the Comfy MCP server is connected, its own tools do the same.
 
 ## Rules
 
 - **Ours** comes in three forms: a file of this folder, a name in bold (an official template with our settings; run takes the name), or a script of another Skill, which holds its own settings.
 - **The words for ours**, what to look for and what went wrong: the page local-scenarios.md of the Skill generative-media-prompting (its ideogram-playbook.md for run-ideogram.mjs). Read it before you write the prompt.
+- **Read the line "Another film job?"** that find prints. A person and a product in one shot, copied moves, a longer shot: each is a job of its own with a workflow of its own, not "image to video" with a still made first.
+- **Little free memory on the graphics card is no reason to change the plan** while ComfyUI itself runs there: it empties its own models for the next job.
 - **A pinned one** goes through the triage first: its licence question, then its files.
 - **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.
 - **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.

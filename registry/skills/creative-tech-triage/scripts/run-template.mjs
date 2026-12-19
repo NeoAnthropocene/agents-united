@@ -2,6 +2,7 @@
  * Run a ComfyUI workflow as it is: one of ours (references/workflows/*.json) or an official template of the user's ComfyUI.
  *
  *   node run-template.mjs show <workflow> [--all] [--server <url>]          what you can set, which files it takes, is it ready
+ *   node run-template.mjs look <clip> [--out <name>] [--project <dir>]       size, length and sound of a clip, and six of its frames as one picture
  *   node run-template.mjs run <workflow> --out <new folder or name prefix in the project> [--file [<node>=]<path>]...
  *        [--file <node>=none]... [--set <node>.<input>=<value>]... [--seed <n>] [--licence "<licence on the model page>"] [--project <dir>]
  *        [--wait <seconds>] [--minutes <n>] [--sample-text] [--dry-run] [--server <url>]
@@ -21,6 +22,7 @@ import { loadCatalog, localServer } from './workflow-catalog.mjs';
 import { Refusal, controls, dropFile, fileInputs, fitFiles, prune, sampleText, setValue, toJob } from './workflow-job.mjs';
 
 const OURS = fileURLToPath(new URL('../references/workflows/', import.meta.url));
+const WORDS = fileURLToPath(new URL('../../generative-media-prompting/references/local-scenarios.md', import.meta.url));
 class ComfyError extends Error {}
 class Busy extends Error {}
 
@@ -136,6 +138,15 @@ async function lookAt(server, file, frames) {
   return Object.values(outputs).flatMap(output => Object.values(output).flat()).find(item => /\.png$/i.test(item?.filename ?? ''));
 }
 
+/** The rows of the scenario page that name this workflow: what the user said, the words that worked, what to look for. */
+export function wordsThatWorked(name, page = WORDS) {
+  if (!fs.existsSync(page)) return [];
+  return fs.readFileSync(page, 'utf8').split(/\r?\n/).filter(line => line.startsWith('| ') && line.includes(`\`${name}\``)).flatMap(line => {
+    const [said, , words, look] = line.slice(2, -2).split(' | ').map(cell => cell.trim());
+    return look ? [`asked as: ${said}`, `words that worked: ${words}`, `look for: ${look}`] : [];
+  });
+}
+
 // -------------------------------------------------------------------------------------------------------------- the command
 
 const FLAGS = { all: true, 'dry-run': true, 'sample-text': true, out: false, file: false, set: false, seed: false, licence: false, project: false, wait: false, minutes: false, server: false };
@@ -149,7 +160,7 @@ export function parseRun(argv) {
     if (argv[i + 1] === undefined) throw new Refusal(`${argv[i]} needs a value`);
     if (Array.isArray(opts[key])) opts[key].push(argv[++i]); else opts[key] = argv[++i];
   }
-  if (words.length !== 2 || !['show', 'run'].includes(words[0])) throw new Refusal('usage: run-template.mjs show <workflow> [--all] | run <workflow> --out <name> [--file [<node>=]<path>] [--set <node>.<input>=<value>] [--seed <n>]');
+  if (words.length !== 2 || !['show', 'run', 'look'].includes(words[0])) throw new Refusal('usage: run-template.mjs show <workflow> [--all] | look <clip> | run <workflow> --out <name> [--file [<node>=]<path>] [--set <node>.<input>=<value>] [--seed <n>]');
   return { command: words[0], name: words[1], opts };
 }
 
@@ -160,9 +171,35 @@ const number = (text, fallback, what) => {
 };
 const short = value => { const text = JSON.stringify(value) ?? ''; return text.length > 160 ? `${text.slice(0, 160)}...` : text; };
 
+async function fetchFile(server, item) {
+  const response = await call(server, `/view?${new URLSearchParams({ filename: item.filename, subfolder: item.subfolder ?? '', type: item.type })}`);
+  if (!response.ok) throw new ComfyError(`ComfyUI did not give back ${item.filename}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/** A clip that the user gave: its facts, and six frames to open. */
+async function lookCommand(clip, opts, server, print) {
+  const project = path.resolve(opts.project ?? '.');
+  const file = path.resolve(project, clip);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Refusal(`no such file: ${path.basename(file)}`);
+  const facts = /\.(mp4|mov)$/i.test(file) ? clipFacts(fs.readFileSync(file)) : null;
+  if (!facts) throw new Refusal('look reads an MP4 or MOV clip; open a picture yourself');
+  const sheet = `${path.resolve(project, opts.out ?? clip.replace(/\.\w+$/, ''))}.look.png`;
+  const named = path.relative(project, sheet).replaceAll('\\', '/');
+  if (named.startsWith('..') || path.isAbsolute(named)) throw new Refusal('the picture must be inside the project folder: name it with --out');
+  print(`${facts.width}x${facts.height}, ${facts.seconds} seconds, ${facts.frames} frames (${Math.round(facts.frames / facts.seconds * 10) / 10} a second), ${facts.sound ? 'with' : 'no'} sound`);
+  await queueFree(server, number(opts.wait, 0, 'wait'));
+  const picture = await fetchFile(server, await lookAt(server, file, facts.frames));
+  fs.mkdirSync(path.dirname(sheet), { recursive: true });
+  fs.writeFileSync(sheet, picture);
+  print(`${named}: six frames, first to last, left to right, at ${[0, 1, 2, 3, 4, 5].map(i => Math.round(i * facts.seconds / 5 * 10) / 10).join(', ')} seconds. Open it.`);
+  return 0;
+}
+
 async function act(argv, print) {
   const { command, name, opts } = parseRun(argv);
   const server = localServer(opts.server ?? 'http://127.0.0.1:8188');
+  if (command === 'look') return lookCommand(name, opts, server, print);
   const nodes = await callJson(server, '/object_info');
   const source = await load(name, server);
   const job = toJob(source.workflow, nodes);
@@ -189,7 +226,10 @@ async function act(argv, print) {
     for (const item of swapped) print(`  uses ${item.to} in place of ${item.from}`);
     for (const item of files) print(`  --file ${item.key}=<path>    ${item.title}`);
     for (const item of controls(job, opts.all)) print(`  --set ${item.at}=${short(item.value)}    ${item.title}${item.port ? `, shown as "${item.port}"` : ''}`);
+    for (const line of wordsThatWorked(source.name)) print(`  ${line}`);
+    if (files.some(item => /clip|video/i.test(item.title))) print('  A clip goes in: "run-template.mjs look <clip>" shows its size, its length and six frames');
     if (!opts.all) print('  More settings, with the model files and formats: show ... --all');
+    print(`  Then: run-template.mjs run ${source.name}${files.map(item => ` --file ${item.key}=<path>`).join('')}${texts.map(at => ` --set "${at}=<your words>"`).join('')} --seed 1 --out media/assets/<name>-a1${source.shelf === 'standard' ? ' --licence "<read on the model page>"' : ''}`);
     return 0;
   }
   if (job.problems.length) throw new Refusal(`this ComfyUI cannot run it as it is: ${job.problems.slice(0, 5).join('; ')}`);
@@ -217,7 +257,7 @@ async function act(argv, print) {
   const without = files.filter(item => !given.has(item.key));
   if (without.length) throw new Refusal(`it needs ${without.map(item => `--file ${item.key}=<path> (${item.title})`).join(', ')}`);
   if (!opts.out) throw new Refusal('--out names the result inside the project, for example media/assets/hero-large');
-  const out = path.resolve(project, opts.out);
+  const out = path.resolve(project, opts.out.replace(/\.(png|jpe?g|webp|mp4|mov|webm|wav|flac|mp3|glb)$/i, '')); // the result brings its own ending
   const inside = path.relative(project, out).replaceAll('\\', '/');
   if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) throw new Refusal('--out must be inside the project folder');
   const record = `${out}.run.json`;
@@ -234,21 +274,16 @@ async function act(argv, print) {
   if (!made.length) throw new ComfyError('the run ended without a saved file');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const written = [], clips = [];
-  const fetchFile = async item => {
-    const response = await call(server, `/view?${new URLSearchParams({ filename: item.filename, subfolder: item.subfolder ?? '', type: item.type })}`);
-    if (!response.ok) throw new ComfyError(`ComfyUI did not give back ${item.filename}`);
-    return Buffer.from(await response.arrayBuffer());
-  };
   const named = file => path.relative(project, file).replaceAll('\\', '/');
   for (const [i, item] of made.entries()) {
-    const bytes = await fetchFile(item);
+    const bytes = await fetchFile(server, item);
     const target = `${out}${made.length > 1 ? `-${i + 1}` : ''}${path.extname(item.filename)}`;
     fs.writeFileSync(target, bytes, { flag: 'wx' });
     written.push(named(target));
     const facts = /\.(mp4|mov)$/i.test(target) ? clipFacts(bytes) : null;
     if (!facts) continue;
     const look = target.replace(/\.\w+$/, '.look.png');
-    try { fs.writeFileSync(look, await fetchFile(await lookAt(server, target, facts.frames)), { flag: 'wx' }); clips.push({ file: named(target), ...facts, look: named(look) }); } catch (error) { clips.push({ file: named(target), ...facts, look: null, why: String(error.message).slice(0, 200) }); }
+    try { fs.writeFileSync(look, await fetchFile(server, await lookAt(server, target, facts.frames)), { flag: 'wx' }); clips.push({ file: named(target), ...facts, look: named(look) }); } catch (error) { clips.push({ file: named(target), ...facts, look: null, why: String(error.message).slice(0, 200) }); }
   }
   const version = (await callJson(server, '/system_stats')).system?.comfyui_version ?? 'unknown';
   fs.writeFileSync(record, `${JSON.stringify({ ...summary, files: written, ...(clips.length ? { clips } : {}), seconds, comfyui: version, job: job.graph }, null, 2)}\n`, { flag: 'wx' });

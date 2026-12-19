@@ -72,6 +72,13 @@ None block the work. At the end he gets a list of the missing files with what ea
   - **Not done:** one or two seeds each, one source clip for the moves, no depth or edge control, and no designer was run live on the two new workflows.
 - 2026-12-19, 00:29: the maintainer listened to the repaired longer clip and to a 10-second clip with the newer fast file. Both voices sound right to him.
 
+- 2026-12-19, 00:32 to 01:05: the maintainer asked whether the work is really complete for the motion and image agents. It was not. Seven live runs with Sonnet (headless, one 16 GB card) and a reading of every page that leads to the index:
+  - **Found the right workflow at the first search:** both motion designers, the picture designer, and the team for a wide banner and a running dog.
+  - **Did not:** the team for a person with a product. See the page `local-scenarios.md` for what happened and what changed.
+  - **Gaps on paper, closed:** the page for local footage in `video-generation` and the shared versions of the lead, the picture designer and the motion designer (used by hosts other than Claude) did not name the index at all. They do now, and a test keeps it so.
+  - **Scripts:** `find` names neighbouring jobs and says that nothing leaves the computer; `show` adds the words that worked and a command to copy; `look` shows six frames of a supplied clip.
+  - **Not tested:** the agents on Cline and Antigravity, and what any of these clips sound like.
+
 ## Files that are not here, and what each would add
 
 Not tried. What each adds is what its maker or the source says, and the times are our guess.

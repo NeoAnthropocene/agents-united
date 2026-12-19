@@ -25,6 +25,19 @@ Option A covers three needs. Each engine is offered only where the triage's fit 
 - **Licences:** Wan is Apache-2.0. MiniMax H3 and LTX-2.5 have community licences with conditions, which the triage prints; Chris records the user's decision.
 - **Synced sound:** the sound of a `video-with-audio` clip is a draft. Keep it apart from the picture for Sound's consent, listening and finishing decision, as step 6 says.
 
+## When the user's ComfyUI is there
+
+The triage answers "which model fits this computer". A shot often asks for more: a person who copies the moves of a clip, a person and a product together, a spoken line, fast action, the same shot made longer. For these, and for every clip once ComfyUI answers, start at `references/workflows/index.md` of `creative-tech-triage`, whose scripts do the work:
+
+1. `workflow-catalog.mjs find "<the user's words>"` names the workflows that are ready here. Ours come first; they were tried, and their settings are set.
+2. `run-template.mjs show <workflow>` says which files it takes and gives the words that worked. The whole page is `references/local-scenarios.md` of `generative-media-prompting`.
+3. `run-template.mjs look <clip>` shows size, length and six frames of a clip that the user gave. Use them to write its movement in words, by seconds.
+4. `run-template.mjs run <workflow> ...` makes the clip and puts six frames and a record beside it.
+
+These models make natural sound together with the picture. A sound of your own goes onto the clip with the workflow `video_own_sound`, without ffmpeg.
+
+Consent, licence, seed and shot sheet stay as on this page. A missing file is a question to the user, with size and licence.
+
 ## The guide and the ComfyUI templates
 
 Read `creative-tech-triage/references/video.md` before proposing a route. It holds the fit rule, the licence card, the smoke test and the measured runs, including memory peaks and the tiled VAE decode that keeps Wan 2.2 TI2V-5B inside 8 GB.
