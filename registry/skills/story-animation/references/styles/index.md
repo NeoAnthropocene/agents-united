@@ -15,7 +15,7 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 
 **How to use a page.** Once for each film, put your own colours and your own light into the look; the ones on the page are examples. From then on, paste it word for word at the start of every prompt. The lines under "Figures" go in only for the kind of figure that you have: the words for a person give a candle arms and legs. Replace the figure in the character prompt with yours and keep its order. When you write your own style, fill the same parts and describe only what one can see. Name no artist, studio, film or brand.
 
-**What we saw.** All prompts were run on 2026-12-20 on one 16 GB card. With the same words, MOSS-Image gave the better sheet in all six styles, in our eyes. Z-Image Turbo often repeated the front view instead of the close face, changed clothes between the views, or photographed the page as a thing on a table. One picture took about 12 seconds, with Z-Image Turbo about 4. The look was right at the first try; the faults were single words, and the pages name them. Two-ink print lacks its misprint, see its page. No clip has been made in any style, so nobody knows yet how well each one holds in motion.
+**How sure is this?** Every page was run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
 
 | Style | Figure | Place |
 |---|---|---|

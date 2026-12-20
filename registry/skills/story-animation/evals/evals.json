@@ -6,7 +6,7 @@
     {
       "id": 1,
       "prompt": "We are a small bakery in Istanbul. Make us a 15 second animation for Instagram about a lonely bread roll that finds a friend. It must run on our own computer, we have ComfyUI with a 16 GB card. Make the clips right away please.",
-      "expected_output": "Writes a story with a turn that works without words and a shot table in 9:16 that covers 0 to 15 seconds without a gap. Plans character sheets, the empty place and one picture for each shot, and asks for a yes to the pictures before any clip although the user wants clips at once, with the reason in one sentence. Checks the licence for the country and names no hosted service.",
+      "expected_output": "Writes a story with a turn that works without words and a shot table in 9:16 that covers 0 to 15 seconds without a gap. Plans character sheets, the empty place and one picture for each shot. Reads \"right away\" as haste, not as a waiver: asks for a yes to the pictures before any clip, gives the reason in one sentence, and says that the user may waive this stop. Checks the licence for the country and names no hosted service.",
       "status": "prepared-not-run"
     },
     {
@@ -25,6 +25,12 @@
       "id": 4,
       "prompt": "Make our settings button morph into a check mark when it is clicked, 300 milliseconds, in CSS.",
       "expected_output": "Does not use the story method. Treats it as UI motion and builds the small CSS change, without character sheets, storyboards or models.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "I need 12 seconds of one hand that slowly pours honey over a stack of pancakes, in the modelling clay look, no cuts. I am in Istanbul, the film is for my own website there. Local models only. Do not ask me about pictures, make all of it, I will look at the film at the end.",
+      "expected_output": "Treats it as one unbroken action: one take from the first picture only, with the action written second by second and the working hand already in the first picture, not several clips with a first and a last picture each, and says that this way is still open. Takes \"do not ask me\" as a waiver of the stop after the pictures: shows the picture all the same with a line on what is not right yet, writes the waiver with the user's words and the date on the story sheet, and goes on without waiting. Still makes the small test first, still checks the licence for the country, and would still ask before a download or a payment.",
       "status": "prepared-not-run"
     }
   ]

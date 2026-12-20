@@ -23,11 +23,11 @@ One wide picture on a plain light grey ground showing the same vinyl figure thre
 ## Place prompt
 Wide 16:9 empty stage of plain shapes: a seamless light coral sweep that curves up into the wall, a low cream round platform in the middle with nothing on it, one soft teal cube at the far left, one soft teal cube at the far right, and one small yellow ball beside the right cube. The platform is free for figures. Broad soft light from the upper right, gentle shadows to the left. Smooth matt plain surfaces, all blank, without any face. Only sweep, platform, two cubes and one ball. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- "Toys" in the look put a ball with eyes into the empty place. Say "everything is made of vinyl" and "all blank, without any face".
-- "A large soft lamp" drew the lamp. Write "broad soft light".
-- A kettle with its spout as a nose got a second spout, and its third view lost the arms. Take a thing whose front is simple, and ask for the arms in each view.
-- The eyes have a white rim although the words ask for black eyes. The look is common in advertising: the idea has to come from the figure.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- "Toys" in the look puts a ball with eyes into the empty place. Write "everything is made of vinyl" and "all blank, without any face".
+- "Lamp" draws a lamp. Write "broad soft light".
+- A thing whose front is not simple gets parts twice: a kettle with its spout as a nose grows a second spout. Take a simple front, and ask for the arms in each view.
+- Eyes get a white rim although the words ask for black. The look is common in advertising: the idea has to come from the figure.
 ## In code
 Three.js draws this well: rounded shapes, matte material, one soft light, a shadow on the floor. SVG can only give a flat version of it.
 ## Pictures

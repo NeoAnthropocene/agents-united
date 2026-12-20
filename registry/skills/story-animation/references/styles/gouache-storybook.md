@@ -23,11 +23,11 @@ One wide picture on a plain light grey ground showing the same painted animal th
 ## Place prompt
 Wide 16:9 empty forest clearing in gouache, painted to the edges of the picture: big layered shapes of forest green and powder blue hills, tall plum tree trunks at the far left and right, an ochre path curving through the middle, a few round cream flowers. The centre ground is open for figures. Light from the upper left, soft and flat, with dry brush texture in the corners. Nobody in the picture. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- "The background is a few large shapes" put hills behind the character sheet. That sentence now stands only in the place prompt.
-- "A page of a book" drew a photographed open book with Z-Image Turbo, not with MOSS-Image.
-- A rough cream edge stays round the place, although the words ask for paint up to the border. Enlarge the picture a little and cut it off.
-- The plum tree trunks came out brown, and a faint ground shadow stays under the fox.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- "The background is a few large shapes" puts hills behind the character sheet. Use such words only for a place.
+- "A page of a book" can draw a photographed open book.
+- A rough cream edge stays round the place, even with "painted to the edges". Enlarge the picture a little and cut the edge off.
+- Plum tree trunks turn brown, and a faint ground shadow stays under the figure.
 ## In code
 SVG can draw the flat shapes and a rough edge with a filter. The dry brush and paper tooth need a texture picture laid over it.
 ## Pictures

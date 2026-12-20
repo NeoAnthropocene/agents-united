@@ -9,7 +9,7 @@ One wide picture on a plain light grey ground: the same figure whole from the fr
 - **Give each figure two or three marks** that can be read in a small picture: a red scarf with its loose end on our right, one large ear, three drips of wax. Colour alone is not a mark.
 - **Write the size**: how high it is beside the other figures. Put it in the words of each shot too.
 - **Nothing else** in the picture: no words, no props that the figure does not always carry.
-- **Give each colour to its thing** ("cream wax, black wick"). A bare list of colours is dealt out at random: our first candle came out brown, blue and cream in one sheet.
+- **Give each colour to its thing** ("cream wax, black wick"). A bare list of colours is dealt out at random, and one sheet shows a brown, a blue and a cream candle.
 - **Say "three times the same figure, the same colours in all three".**
 - Make one, correct the words, and make it again with the same seed. Only when the words are right, make a few seeds and let the user choose. Change the sheet now, not later.
 
@@ -28,7 +28,7 @@ There are two ways. Try both on the shot with the most acting, then keep one way
 | **From words alone**: the same look, the same figure words, the same seed in every shot | Figures act with the whole body, light and figure belong together | Sizes and counted parts change: wings, drips, height |
 | **An edit** of the empty place with the sheet as second picture | The marks stay exact | The figure is pasted in the pose of its sheet and does not act |
 
-In our one trial, with two simple paper figures, words alone won. A figure that cannot be said in three marks, such as a real mascot, needs the edit way. Never edit the picture of the shot before: each round moves the figures further from their sheets.
+For simple figures that three marks describe, start with words alone. A figure that words cannot hold, such as a mascot that exists, needs the edit way. How sure: tested with one story of two paper figures. Never edit the picture of the shot before: each round moves the figures further from their sheets.
 
 For the edit way:
 
@@ -40,9 +40,9 @@ For both ways:
 - **Change the whole body, keep only who it is.** Say how it stands, where the weight is, what the arms do, where the eyes look and what the mouth does, and say that the pose of the sheet is not wanted. "Keep the face exactly the same" makes a doll that does not act. The same is true for the last picture of a clip.
 - **Hands at work are in the picture from the start**, on the right side, and they already hold the thing.
 - **Say who is there and stop**: "exactly one candle and one moth, nobody else".
-- **Say sizes against the frame**: "the candle is half of the picture high, the moth a quarter". "Half as large as the candle" was ignored.
-- **Keep a picture's word for a picture**: a flame "with a yellow heart" got a drawn heart, a flame "like a flag" got a flag beside it.
-- **A view word can change the body**: "from the side" gave the paper moth insect legs. Fix the view in the figure's words when the style is flat.
+- **Say sizes against the frame**: "the candle is half of the picture high, the moth a quarter". "Half as large as the candle" is often ignored.
+- **Keep a picture's word for a picture**: a flame "with a yellow heart" can get a drawn heart, a flame "like a flag" a flag beside it.
+- **A view word can change the body**: "from the side" can give a paper moth insect legs. Fix the view in the figure's words when the style is flat.
 - **No words in the picture.** Titles and labels are laid over the finished film.
 
 Words for one shot, in this order:
@@ -62,9 +62,11 @@ Put the pictures side by side in order, each with its time and one line of the s
 - Does each picture show its beat without its line?
 - Do two pictures in a row differ enough? If only a mouth moved, the clip will look frozen.
 
-A small repair can be tried as one edit of the finished picture, with the repaired state described. Do not count on it: of our four, one worked and three came back unchanged. Corrected words are the surer way.
+A small repair can be tried as one edit of the finished picture, with the repaired state described. Do not count on it: small parts often come back unchanged. Corrected words are the surer way.
 
 Then ask the user, before any clip. Write down the date of the yes. Their "this one is wrong" costs minutes now and far more later.
+
+**When the user waives the stop.** "Do not ask me, make all of it" is a waiver. "Quickly, please" is not. Show the pictures all the same, with one line on what is not right yet, write the waiver with the date on the sheet, and go on without waiting. It covers this stop only: a licence that does not fit, a download or a payment still needs its own answer. The small test comes first in any case.
 
 ## Which model
 

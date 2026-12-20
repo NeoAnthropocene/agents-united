@@ -23,10 +23,10 @@ One wide picture in front of a plain light grey clay wall, on a bare light grey 
 ## Place prompt
 Wide 16:9 empty miniature kitchen, all of clay: a bare wide clay floor in the front, free for figures, a butter yellow clay table on the left, a dusty blue clay cupboard with a pressed handle at the back, a round clay clock with two hands and no numbers on a terracotta clay wall, a cream clay rug. Five things, nothing more. Warm soft light from the upper right, soft shadow falling left. Fingerprints and dents on every surface, the back wall a little blurred. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- "A set on a tabletop" and "a studio lamp" drew the workshop: lamp, shelves, real wood. Say that floor, wall and every object are clay.
-- "Black bead eyes" became eyes with white and pupil. "Nothing but one small solid black bead pressed into the clay" repaired it.
-- The boy wears clay shoes that nobody asked for, and the kitchen has more dishes than the list. Harmless, but write them down for the next shot.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- "A set on a tabletop" and "a studio lamp" draw the workshop: lamp, shelves, real wood. Say that floor, wall and every object are clay.
+- "Black bead eyes" become eyes with white and pupil. Write "nothing but one small solid black bead pressed into the clay".
+- Small extras arrive: shoes, dishes. Write them into the words of the next shot, or they change.
 ## In code
 Three.js can show soft lumps with a bumpy normal map, but real fingerprints and seams do not hold. SVG does not suit this look.
 ## Pictures

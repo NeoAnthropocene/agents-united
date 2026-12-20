@@ -1,6 +1,6 @@
 # Worked example: The warm light
 
-Our own story, 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures were tried once, on 2026-12-20; the clips have not been made yet.
+A story of 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures are tested, the clips are not tested yet.
 
 **Story in three sentences.** A small candle named Stub stands alone on a white hill at night. A freezing moth named Pip finds it, they become friends, and when a gust nearly puts the flame out, Pip holds its wings before it. Then we see that the hill is a birthday cake, and a child takes a breath to blow again.
 
@@ -39,9 +39,9 @@ Shots 1 and 2, 3 and 4, and 6 and 7 are held pairs: something happens to the sam
 
 The moth is not in the pose of its sheet: the whole body leans and the wings are open. The scarf shows from where the wind comes.
 
-## What the trial showed
+## What to look at in the pictures
 
-All eight beats could be read after two or three tries for most shots, from words alone, about 5 seconds for a picture. Not solved: the height of the moth changes from shot to shot, it has an extra wing in two shots and small feet in one, and the candle is slimmer in the last shot. For figures this simple, cut paper in code keeps such counts exact.
+Made from words alone, all eight beats can be read, and most shots need two or three rounds of corrected words. Three things do not stay the same by themselves: the height of the moth beside the candle, the number of its wings, and how slim the candle is. Count and measure them in every shot. Where they must be exact, draw figures as simple as these in code.
 
 ## Evidence to keep
 

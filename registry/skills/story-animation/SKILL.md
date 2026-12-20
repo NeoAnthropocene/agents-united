@@ -26,9 +26,9 @@ With a crew sheet (`media/crew.json`), the shots, times, sounds and words live t
 2. **Look.** Choose with the user from [the styles](references/styles/index.md), each with words for figures and places. For a look that is not there, take a card of `creative-direction` and write the figures part yourself.
 3. **Models or code.** Read [the code page](references/code.md). It says which stories code can draw well. Walking people, hands that hold things and acting faces go to the models.
 4. **Characters, then the empty place, then one picture for each shot**, by [the pictures page](references/pictures.md). Each shot is made from the same fixed words, or as one edit of the place and the sheets. Nothing is copied from the shot before.
-5. **Show all the pictures together**, in order, each with its time and one line. Wait for the user's yes before any clip. Repair the named pictures only.
+5. **Show all the pictures together**, in order, each with its time and one line. Wait for the user's yes before any clip, and repair the named pictures only. The user may waive this stop ("do not ask me, make all of it"): show the pictures all the same, write the waiver on the sheet, and go on.
 6. **A small test.** Make the hardest shot first, small. Look at it before you make the rest, by [the film page](references/film.md).
-7. **All clips, then the cut.** Keep the best part of each clip. Lay one piece of music and the sounds over the finished cut, not into each clip.
+7. **All clips, then the cut.** One clip for each shot, and the best part of each. One unbroken action, such as a pour or a dance, goes into one take. Lay one piece of music and the sounds over the finished cut, not into each clip.
 8. **Check** two frames of every second against the sheet, then watch it whole, at full speed.
 9. **Hand over** the film, the pictures and the record. Say what nobody has checked.
 
@@ -46,12 +46,12 @@ The words for its picture have five parts, in this order: the look of the style 
 - **The character drifts.** Go back to the sheet, not to the last good clip. Repeat the two or three marks of the sheet in the words of every shot.
 - **The user refuses a picture.** Repair that one. If they refuse the look, stop and choose another style with one test picture before you redo eight.
 - **No graphics card or no models.** Offer the film in code, when the story suits it, or the story sheet and drawn pictures as the result. Never switch to a hosted service in silence.
-- **Anti-patterns:** one long take of 15 seconds with one idea; clips made before the pictures are approved; every shot cut from one start picture; small words inside the clip; "in the style of" a person, studio or film.
+- **Anti-patterns:** a story of several beats pressed into one take; clips made before the pictures are approved; every shot cut from one start picture; small words inside the clip; "in the style of" a person, studio or film.
 
 ## Verification Checklist
 - [ ] The story reads without sound, and the turn was prepared in an earlier shot.
 - [ ] Evidence for each character: the sheet beside the figure in every shot.
-- [ ] The user said yes to the pictures, and the date is on the sheet.
+- [ ] The user said yes to the pictures or waived it; their words and the date are on the sheet.
 - [ ] Two frames a second were compared with "in the shot", "not in the shot" and "what changes".
 - [ ] Each model's licence covers this use and this country, and is written down.
 - [ ] Watching, listening and technical checks are reported apart, with who did each.

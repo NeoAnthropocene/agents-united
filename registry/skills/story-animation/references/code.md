@@ -9,7 +9,7 @@ A film in code is free of model terms, sharp at every size, and the same on each
 | Smooth toys on a simple stage (Three.js) | Good | Good |
 | Words, numbers, maps, a logo | The only right way | Wrong letters |
 | Something that flies, floats, rolls or hops | Good | Good |
-| A person or an animal that walks or runs | Poor: we tried, and the user saw wrong knees at once | Better |
+| A person or an animal that walks or runs | Poor: wrong knees and weight are seen at once | Better |
 | A hand that holds or pours | Poor | Possible, look closely |
 | A human face that acts | Poor beyond brows and mouth | Better |
 | Clay with fingerprints, wet paint, fur | Poor | Good |
@@ -19,7 +19,7 @@ A film in code is free of model terms, sharp at every size, and the same on each
 
 ## In code
 
-- Use HyperFrames, or one HTML page that draws each frame from the time alone. Read `references/film-lessons.md` of `motion-design-direction` first: it holds what went wrong in earlier films.
+- Use HyperFrames, or one HTML page that draws each frame from the time alone. Read `references/film-lessons.md` of `motion-design-direction` first: it holds the known faults of films in code.
 - **Build each figure once**, as one part with settings: where it stands, how it leans, where the eyes look, the mouth, the state. All shots use that part, so it cannot drift.
 - **Draw the sheet from the same part**: front, side and face. The user approves it as they would a painted one.
 - **Give the body life in three layers**: the main act, a smaller one that follows it (a scarf, a drip, an ear), and breath when nothing happens. Never let a figure stand quite still.

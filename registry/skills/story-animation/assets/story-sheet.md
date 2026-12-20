@@ -33,6 +33,7 @@ Copy this file into the project as media/story.md and fill it. When the project 
 | Story | | | |
 | Characters and place | | | |
 | Pictures of all shots | | | |
+| Stop waived by the user (yes or no) | | | |
 | Small test | | | |
 | Film, seen | | | |
 | Film, heard | | | |

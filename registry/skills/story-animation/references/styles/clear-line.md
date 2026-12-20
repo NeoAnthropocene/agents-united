@@ -23,11 +23,11 @@ One wide picture on a plain light grey ground showing the same drawn figure thre
 ## Place prompt
 Wide 16:9 city square very early in the morning, deserted, drawn in clear line: a wide bare sand coloured paved floor in the front, free for figures, a teal fountain in the back centre, two navy buildings with straight windows on the sides, one lemon yellow bench on the right, and a plain white sky. Even light with no shadows. The same dark brown line on everything, few lines, large flat areas. Only floor, fountain, two buildings, bench and sky. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- "Two round eyes" gave a face with lashes and eye whites. "One small round black dot, without white and without lashes" repaired it.
-- "Nobody in the picture" still gave a square full of small people. "Deserted, very early in the morning" and a closed list of things repaired it.
-- A tram stop sign came with invented letters. Leave signs out; a tiny smudge of a sign is still on one far house.
-- A very light gradient stays in the sky and a shadow under the bench and the chin.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- "Two round eyes" give a face lashes and eye whites. Write "one small round black dot, without white and without lashes".
+- "Nobody in the picture" still gives a square full of small people. Write "deserted, very early in the morning" and a closed list of things.
+- Signs come with invented letters. Leave signs out, and look at the far houses for a smudge of one.
+- A very light gradient stays in the sky, and a shadow under a bench or a chin.
 ## In code
 SVG draws this very well: paths with one stroke width and flat fills. Three.js can fake it with an outline shader but the line shifts as the figure turns.
 ## Pictures

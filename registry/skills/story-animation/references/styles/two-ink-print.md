@@ -1,5 +1,5 @@
 # Two-ink print
-Only two ink colours on cream paper, with paper grain, a slight misprint where the layers do not match and a dark colour where the inks overlap.
+Only two ink colours on cream paper, with paper grain, rough edges and a dark colour where the inks overlap. The misprint of real prints has to be added in code.
 - **Good for:** a campaign story, a news explainer, a music or event clip, a folk tale.
 - **Not for:** skin colour accuracy, fine facial acting, products that need true colour.
 - **Nearest look card:** `Printed dots` of the Skill `creative-direction`
@@ -16,17 +16,17 @@ Old two-colour print on rough cream paper, made with only two inks: deep blue an
 ## Keep the same in every shot
 - Only the same two inks and the cream paper; no third colour.
 - One large shape that is always the same ink, such as the beard in paper white.
-- The same misprint distance and direction.
+- If you add a misprint: the same distance and direction.
 - Drifts: a third colour arrives, the edge becomes clean, the grain disappears.
 ## Character prompt
 One wide picture on plain cream paper showing the same printed figure three times along one height line: whole figure from the front, whole figure from the side, and the face large. He is a tall thin lighthouse keeper of fifty, very dark skin shown as solid blue ink, with a long wide beard left as white paper. Blue coat, orange-red scarf, long boots, large hands. Brows, eyes and mouth are left as paper-white marks in the blue face. Two-ink print, rough ink edge, orange layer slightly off the blue, visible paper grain, flat light. No text.
 ## Place prompt
 Wide 16:9 empty coast printed in two inks on cream paper. The lower third is a bare beach, left as plain cream paper with a few blue hatch lines, free for figures. Behind it a flat band of blue sea with a few paper-white wave lines, a big orange-red sun low on the right, with a dark overlap where the sun meets the sea, and a tall blue lighthouse at the far left. Cream sky. Flat light, the orange layer slightly off the blue one, paper grain everywhere. Nobody in the picture. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- The misprint did not come: the two inks fit almost exactly in every run. Lay the orange layer 4 to 6 pixels beside the blue one in code if you want it.
-- The man got a hat that nobody asked for. Keep it and write it down, or say "bare head".
-- In the side view the beard melts into the paper. Put a coloured ground behind a figure that has large paper-white parts.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- The misprint does not come: both inks fit almost exactly, and stronger words only add orange blocks. Lay the orange layer 4 to 6 pixels beside the blue one in code if you want it.
+- A hat may arrive that nobody asked for. Write "bare head".
+- In the side view a paper-white beard melts into the paper. Ask for a blue outline round it.
 - The sea takes more room than "a flat band", so the beach for the figures is a slope.
 ## In code
 SVG draws this well: two flat layers with a small offset and a grain filter. Three.js can do it with a two-colour shader, but the misprint needs care.

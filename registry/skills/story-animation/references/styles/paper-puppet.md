@@ -22,11 +22,11 @@ One wide picture on a plain light grey ground showing the same cut-paper puppet 
 ## Place prompt
 Wide 16:9 empty harbour town made of layered cut paper. The lower half is one wide, flat, bare sheet of sand coloured paper, the quay, free for figures. Behind it lies a narrow strip of crinkled blue paper, the sea, and on the far side a row of brick red paper houses with square windows in front of a deep teal sky with a round mustard paper moon. Soft light from the left, short soft shadows on the right of every sheet, small cut edges. Only quay, sea, houses, sky and moon. No text.
 ## It goes wrong as
-Seen in our runs on 2026-12-20, with two models and one seed.
-- "Puppet" and "face" in the words of a place put figures into the empty place. Keep the Face line out of the look.
-- "One low lamp" drew a desk lamp on the quay. Write "soft light from the left".
-- "A thin dark strip" as mouth gave a brown face big black lips, a hurtful cartoon. Write "a hair-thin curved line, a little darker than the skin", and look at each face for this.
-- Each view gets its own grey sheet, and a grey piece lies behind the hair. Not repaired.
+How sure: seen with MOSS-Image and Z-Image Turbo, one seed each.
+- "Puppet" or "face" in the words of a place puts figures into it. Keep the Face line out of the look.
+- "Lamp" draws a lamp. Write "soft light from the left".
+- "A thin dark strip" as a mouth turns into big black lips, a hurtful cartoon on a brown face. Write "a hair-thin curved line, a little darker than the skin", and look at every face for this.
+- Each view may get its own grey sheet, with a grey piece behind the hair. No words are known yet that repair it.
 ## In code
 SVG draws this well: one shape per piece, a small drop shadow, rotation around each pin. Paper grain is the part that needs a texture picture.
 ## Pictures

@@ -66,6 +66,27 @@ describe('story-animation: the Skill', () => {
     expect(read('references', 'code.md')).toMatch(/walk/i);
   });
 
+  it('stops for a yes to the pictures, and lets the user waive that stop in writing', () => {
+    for (const parts of [['SKILL.md'], ['references', 'pictures.md'], ['assets', 'story-sheet.md'], ['evals', 'evals.json']]) expect(read(...parts), parts.join('/')).toMatch(/waive/i);
+    // The waiver is for the pictures only: the pictures are still shown, and a licence or a download still needs its own answer.
+    expect(read('references', 'pictures.md')).toMatch(/waive[\s\S]*show[\s\S]*licence/i);
+  });
+
+  it('gives one unbroken action one take from the first picture, and says that this is open', () => {
+    const film = read('references', 'film.md');
+    expect(film).toMatch(/unbroken action/i);
+    expect(film).toMatch(/first picture only/i);
+    expect(film).toMatch(/unbroken action[\s\S]{0,900}not settled/i);
+    expect(read('SKILL.md')).toMatch(/unbroken action/i);
+    expect(read('SKILL.md')).not.toMatch(/one long take of 15 seconds/i);
+  });
+
+  it('gives rules and how sure they are, not the history of who tried what', () => {
+    for (const file of walk(DIR).filter(name => name.endsWith('.md'))) {
+      expect(fs.readFileSync(file, 'utf8'), file).not.toMatch(/\bour (team|runs?|trial|first|one trial|four|eyes)\b|\bwe (tried|saw|made|ran|had)\b|maintainer|not observed/i);
+    }
+  });
+
   it('has a story sheet with who is there, who is not, and what changes', () => {
     const sheet = read('assets', 'story-sheet.md');
     for (const part of ['Turn', 'In the shot', 'Not in the shot', 'What changes']) expect(sheet).toContain(part);

@@ -1,12 +1,12 @@
 # From pictures to the film
 
-Start here only when the user has said yes to the pictures.
+Start here only when the user has said yes to the pictures, or has waived that stop and the sheet says so.
 
 ## Licence first
 
 **MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA**, and its terms do not allow the results to be used there either. Ask where the user works and where the film will be shown. If one of these places is on the list, take **LTX 2.5**. It has a limit on yearly revenue for paid work. The cards `minimax-h3.md` and `ltx25.md` of `generative-media-prompting` hold the terms and the date they were read. If neither fits, draw the film in code.
 
-## Two ways
+## Two ways for a story with cuts
 
 | | One clip for each shot | One clip with several pictures |
 |---|---|---|
@@ -16,7 +16,18 @@ Start here only when the user has said yes to the pictures.
 | Model | H3 or LTX 2.5 | H3 only |
 | On the finder | video_h3_start_and_end, clip-to-a-place (LTX 2.5), clip-first-look | video_minimax_h3_multiframe_reference, an official template |
 
-**Take the first way** unless somebody has tried the second on this computer. On the day this page was written nobody on our team had: its place in the table comes from the maker's template, not from a film.
+**Take the first way.** The second is not tested yet: its place in the table comes from the maker's template, not from a film.
+
+## One unbroken action
+
+A pour, a dance, a hand that reaches and takes: one movement that the eye follows without a cut is a different case. Clips with a first and a last picture each, set one after another, stop and start at every join, and the movement looks stitched.
+
+- Put one unbroken action into **one take**, as long as the model can hold it.
+- Give the **first picture only**. A last picture pulls the movement toward a pose.
+- Write what happens second by second, and let the action end by itself.
+- A story that needs this action and also cuts: the action is one shot, the cuts stand around it.
+
+How sure: not settled. The stitched way is known to look wrong; whether one take is good enough is still open. Make the take small, show it, and let the user judge it before you enlarge.
 
 ## Words for a clip
 
@@ -34,9 +45,9 @@ A shot of one and a half seconds still gets a clip of four or five. Look for a s
 
 1. Make the hardest shot first, in a small size. That is the one with the largest movement, or with two figures that touch.
 2. Look at it as a film, then frame by frame.
-3. If it fails twice with different seeds, change the end picture or the story. Do not go on with more and more seeds.
+3. If it fails twice, change the end picture or the story. Do not go on with more and more seeds.
 4. Make the other shots small, and cut them together with the music.
-5. Show this rough cut. Make the approved clips larger after that (clip-twice-as-large).
+5. Show this rough cut. Make the approved clips larger after that, with an enlarger for clips that the finder shows as ready (clip-twice-as-large).
 
 Run one job at a time. Write down the model, the workflow, the seed, the size and the seconds that it took.
 
