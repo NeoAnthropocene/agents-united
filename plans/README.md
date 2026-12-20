@@ -2,7 +2,7 @@
 
 **2026-12-19 Plan 058 in progress:** [Music composed in code](058-coded-music.md): a short guide for the sound designer, the lightest sounds first, and code always shown beside the music model ([ADR 0105](../docs/adr/0105-coded-music-has-one-guide-and-stands-beside-the-model.md)). The first guide lost a blind listening test; the short one led to a piece that the maintainer called not flat.
 
-**2026-12-19 Plan 057 in work:** [The creatives work as one film crew](057-creative-crew-workflow.md): one Workflow from theme to storyboard to orders between the roles, and one agreed tech stack before anybody produces. ([ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md)).
+**2026-12-20 Plan 057 built, waits for review:** [The creatives work as one film crew](057-creative-crew-workflow.md): one Workflow from theme to storyboard to orders between the roles, and one agreed tech stack before anybody produces. ([ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md)).
 
 **2026-12-18 Plan 056 merged:** [Scenarios for the local image and video models](056-comfyui-model-scenarios.md): tried workflows for FLUX 3, Qwen-Image 2.1, MOSS-Image, MiniMax H3, LTX 2.5 and SeedVR2, and a page that goes from the request to the workflow and its words.
 

@@ -1,6 +1,6 @@
 # Plan 057: The creatives work as one film crew
 
-Status: in work since 2026-12-19, after the maintainer's go-ahead. Decision record: [ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md).
+Status: built and tried live on 2026-12-19 and 2026-12-20, after the maintainer's go-ahead; waits for review. Decision record: [ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md).
 
 ## Goal
 
@@ -157,5 +157,8 @@ The existing Workflows stay for production. `workflow-agency-motion-production` 
 - 2026-12-19: finding in the old version: the explainer run wrote its own render script, which started Edge 33 times and never closed it. 297 processes held 19.7 GB of memory and about 11 GB of disk until they were stopped by hand. `native-motion-production` now says to close the browser and remove its profile.
 - 2026-12-19: built otherwise than planned: `lanes` does not read the System Specs sheet, because the workflow index already says what is ready in ComfyUI.
 - 2026-12-19: step 1 and step 7 compared: eight runs with ordinary requests, old and new version. The lead opened the Workflow in all four team requests and not for the single picture. Times, sound marks and faults are in [ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md). Faults found and corrected: a second spout on the teapot, hissing water and steam made in code, and three answers of the check that crews could not use.
-- 2026-12-19: asked for a plan only, Antigravity opened the Workflow by itself and wrote a sheet that passes the check except for the tools, which need a look at the running ComfyUI. Cline refused to start, because the test folder is not trusted there; trusting it is the maintainer's choice.
+- 2026-12-19: asked for a plan only, Antigravity opened the Workflow by itself and wrote a sheet that passes the check except for the tools, which need a look at the running ComfyUI. Not tested on Cline: its test folder is not trusted there, and the maintainer chose to skip it.
 - Found beside the plan, not changed here: the sheet of `system-specs` says "ComfyUI: not found" while ComfyUI runs, because it looks for a folder and does not ask the program.
+- 2026-12-20: the film, the explainer and the poster with clip repeated with the corrections. The film took 20 minutes in place of 44, the explainer 23 in place of 46, and both lost the hiss. The first repeat of the poster and clip stopped halfway, because work went out before the sheet was agreed and its brief allowed an install; the second was complete but still half as long again as the old version, and its music was one dark tone. New in the page and the check: nobody produces from a sheet that is not agreed, a film ends and is not cut, one held tone is not music. Details: ADR 0106.
+- Not met or not known: the time limit for the poster and clip; the maintainer's verdict on the poster and clip and on the last teapot film; step 6 (removing repeated text from the older Workflows) was not done.
+- 2026-12-20: the maintainer liked the team-mode film best by far. It had one start picture and three shots cut from it; in the repeat the shots ran on and the pot turned around. The page, the example, the workflow index and the scenarios page now teach the start picture. A last teapot film made this way took 44 minutes, kept the pot right in every frame looked at, and got the best sound mark of all (9 of 10, one model, one pass).

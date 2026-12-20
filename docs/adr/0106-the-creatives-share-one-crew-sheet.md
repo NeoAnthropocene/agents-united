@@ -33,7 +33,7 @@ Not chosen: a scripted Workflow of Claude Code (`.claude/workflows/*.js`). It ta
 
 ### Checked live
 
-On 2026-12-19, on one Windows computer with a 16 GB card and a running ComfyUI. The lead and its helpers were Claude Code sessions (Sonnet 5.5) with the installed `digital-agency` Bundle, one run for each row. "Old" is `dev` at 250d07c3, or a little older for the poster and clip.
+On 2026-12-19 and 2026-12-20, on one Windows computer with a 16 GB card and a running ComfyUI. The lead and its helpers were Claude Code sessions (Sonnet 5.5) with the installed `digital-agency` Bundle, one run for each row. "Old" is `dev` at 250d07c3, or a little older for the poster and clip.
 
 | Request | Old | New | Sound, old | Sound, new |
 |---|---|---|---|---|
@@ -50,16 +50,20 @@ The sound marks (1 to 10) are from one Antigravity model that heard each file on
 - **Too slow once.** The poster and clip took half as long again, above the limit of a quarter. The new clip came from a video model in several takes; the old one moved a still picture.
 - **What went wrong, and what we changed:** in one film the teapot grew a second spout, because the cup stood on the other side, and the agents reported the same teapot. Water and steam made in code were heard as a hiss in five of six films. Three of four crews wrote the words as plain texts, and three named a supplied picture as an input; the check answered both badly. Each of these is now in the page, in the check, or in both.
 
-Three requests were repeated with these changes:
+The requests were repeated with these changes:
 
 | Request | Time | Sound | What it showed |
 |---|---|---|---|
 | Teapot film | 20 min | 7 | One spout in every frame looked at: she turns the pot to pour. The real pour of the clip, no hiss. The last word ends with the film |
+| Teapot film, again, with the start-picture rule | 44 min | 9 | One spout on the side of the cup in every frame looked at. The pour is heard while it is seen, but softly. The line and the music end before the film does |
 | Explainer drawn in code | 23 min | 6 | No hiss. The music is cut off in the middle of a phrase |
 | Poster and clip | 6 min | - | Stopped with a poster and no clip |
+| Poster and clip, again | 26 min | 3 | Complete, checked before any work went out, one spout in every frame looked at. The music was one dark tone |
 
-- **The marks are rough.** The second listening marked the old teapot film 4 and the old explainer 4; the first had given them 5 and 7. One mark can be off by three.
+- **The marks are rough.** The second listening marked the old teapot film 4 and the old explainer 4; the first had given them 5 and 7. A third marked the old clip 4 and the first new one 7, after 6 and 8. A fourth marked the team-mode film 4 after 7. One mark can be off by three.
 - **The stopped run.** The host's permission check refused the brief for the clip. It did not say which part. The brief allowed an install of ffmpeg although the request said to install nothing, so that is the likely cause, not a proven one. The lead had also sent the work out before the sheet was filled in. Now the printed orders begin with "AGREED" or "NOT AGREED YET", no work brief leaves before the check passes, and no brief allows an install that the user ruled out.
-- **The endings.** The orders now ask for music that comes to rest and for a last word that is over a second before the end. No run has tested this yet.
-
-CAMPAIGN-THIRD
+- **The endings.** The orders now ask for music that comes to rest and for a last word that is over a second before the end. The last teapot film kept to it.
+- **The maintainer's verdict.** The maintainer watched the first films and the first repeats. The team-mode film was much better than the others. The repeated teapot film was better too, but the pot turned around to pour and back again, and the pour was still heard for a second after the stream had stopped. The explainer can be useful for some scenarios. There is no verdict yet on the poster and clip or on the last teapot film.
+- **One start picture.** The film liked best had one start picture and three shots cut from it. The repeat had none, and its shots went on without a cut. Our worked example, the workflow index and the scenarios page had taught the second way. They now teach the first, and the check asks for the start picture. The last teapot film was made this way.
+- **The dark tone.** The sheet of the second poster and clip ordered "a single warm sustained tone, no melody" as music. The check now refuses one held tone. No run has tested this yet.
+- **Still open.** The poster and clip took half as long again as before in both complete runs, so the limit of a quarter is not met for that request.
