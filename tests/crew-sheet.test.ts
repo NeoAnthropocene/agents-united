@@ -270,19 +270,23 @@ describe('a film of several shots from a video model', () => {
     const drawn = agreed(); drawn.tools[0]!.kind = 'code';
     expect(notes(drawn).join('\n')).not.toContain('start picture');
     save(still);
-    expect((await run(['orders', '--for', 'clips'])).out).toContain('Start each shot from the start picture or a close crop of it');
+    expect((await run(['orders', '--for', 'clips'])).out).toMatch(/one take from the start picture alone, up to about 15 seconds/);
     const picture = (await run(['orders', '--for', 'still'])).out;
     expect(picture).toMatch(/first the place, empty.*then the person.*then the product/);
     expect(picture).toMatch(/where the body meets the table and the chair/);
     const clips = (await run(['orders', '--for', 'clips'])).out;
-    expect(clips).toMatch(/give the clip its last picture too/);
+    expect(clips).toMatch(/Cut only where the story cuts/);
+    expect(clips).toMatch(/A last picture only where a thing must end in an exact position/);
+    expect(clips).not.toMatch(/one action for each shot|give the clip its last picture too/);
     expect(clips).toMatch(/small takes first.*enlarge only the chosen ones/i);
-    expect(clips).toMatch(/two takes of a shot/);
+    expect(clips).toMatch(/two takes/);
   });
 
-  it('lets the pose change in the last pictures, and keeps only who the person is', async () => {
+  it('lets the pose change in further pictures of the film, and keeps only who the person is', async () => {
     const page = fs.readFileSync('registry/skills/workflow-creative-production/examples/worked-example.md', 'utf8');
     const sheet = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(page)![1]!) as Sheet;
+    sheet.orders.splice(1, 0, { ...sheet.orders[0]!, id: 'ends', from: ['still'], file: 'media/assets/full.png' });
+    sheet.orders.find(order => order.id === 'clips')!.from = ['still', 'ends'];
     save(sheet);
     const last = (await run(['orders', '--for', 'ends'])).out;
     expect(last).not.toContain('This is the start picture');
@@ -300,7 +304,8 @@ describe('a film of several shots from a video model', () => {
     const page = fs.readFileSync('registry/skills/workflow-creative-production/examples/worked-example.md', 'utf8');
     const sheet = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(page)![1]!) as Sheet;
     expect(crew.checkSheet(sheet)).toEqual([]);
-    expect(sheet.orders.map(order => order.craft)).toContain('picture');
+    expect(sheet.orders.map(order => order.craft)).toEqual(['picture', 'video', 'music']);
+    expect(sheet.orders[1]!.action).toMatch(/^One take/);
   });
 });
 

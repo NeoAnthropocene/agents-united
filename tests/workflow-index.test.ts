@@ -34,6 +34,23 @@ describe('the index', () => {
     expect(ours.find(item => item.name === 'picture-to-picture')).toMatchObject({ base: 'video_pika_h3_flex_fl2va', licence: 'MiniMax H3 Community License Agreement' });
   });
 
+  it('has one long take first for a person who does something, without a last picture', () => {
+    const ours = catalog.jobs.find(job => job.id === 'image-to-video')?.ours ?? [];
+    expect(ours[0]).toMatchObject({ name: 'one-long-take', base: 'video_pika_h3_flex_fl2va', without: ['147'] });
+    expect((matchJobs(catalog.jobs, 'one long take without a cut') as Job[]).map(job => job.id)).toContain('image-to-video');
+  });
+
+  it('enlarges a clip fast, with a model that client work may use', () => {
+    const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
+    expect(ours[0]?.file).toBe('video_twice_as_large_fast.json');
+    expect(ours[0]?.what).toMatch(/For personal work only.*CC BY-NC-SA 4\.0/);
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_twice_as_large_fast.json`)) as { nodes: Array<{ type: string; widgets_values: unknown[] }> };
+    const of = (type: string): unknown[] => file.nodes.find(item => item.type === type)!.widgets_values;
+    expect(of('UpscaleModelLoader')).toEqual(['4x_NMKD-Siax_200k.pth']);
+    // four times as large and half of that again: twice as large
+    expect(of('ImageUpscaleWithModelBatched')).toEqual([4, 0.5, 'lanczos', 'float16']);
+  });
+
   it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
     const ids = new Set(catalog.jobs.map(job => job.id));
     expect(ids.size).toBe(catalog.jobs.length);
