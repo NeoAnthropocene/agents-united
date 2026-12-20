@@ -100,6 +100,15 @@ describe('story-animation: the styles', () => {
     }
   });
 
+  it('keeps body proportions out of the look, which is pasted for candles and kettles too', () => {
+    for (const file of stylePages()) {
+      const text = read('references', 'styles', file);
+      expect(section(text, STYLE_HEADINGS[0]!), file).not.toMatch(/heads tall|\blimbs?\b|\bbodies are\b/i);
+      expect(section(text, '## Figures'), file).toMatch(/heads tall/);
+    }
+    expect(read('references', 'styles', 'index.md')).toMatch(/arms and legs/);
+  });
+
   it('asks for nobody else\'s style', () => {
     for (const file of stylePages()) expect(read('references', 'styles', file), file).not.toMatch(/in the style of|\b(disney|pixar|ghibli|aardman|laika|lego|nintendo)\b/i);
   });
