@@ -1,0 +1,120 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import { checkSkillLayout, supportingText } from './helpers/skill-layout.ts';
+import { validateRewrittenSkill } from './helpers/skill-contract.ts';
+
+/**
+ * The Skill `story-animation`: short animated stories with local models or with code. It is our own text under Apache-2.0.
+ * These tests pin what a reader relies on: one page for each style with the same parts, a licence line beside each picture,
+ * the facts about who may use which video model, and that nothing of a hosted service is needed.
+ */
+
+const SKILLS = path.resolve('registry/skills');
+const DIR = path.join(SKILLS, 'story-animation');
+const STYLES = path.join(DIR, 'references', 'styles');
+const read = (...parts: string[]): string => fs.readFileSync(path.join(DIR, ...parts), 'utf8').replace(/\r\n/g, '\n');
+const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
+const stylePages = (): string[] => fs.readdirSync(STYLES).filter(file => file.endsWith('.md') && file !== 'index.md');
+
+const STYLE_HEADINGS = ['## The look, to paste into every prompt', '## Figures', '## Keep the same in every shot', '## Character prompt', '## Place prompt', '## It goes wrong as', '## In code', '## Pictures'];
+/** The words of one section of a page, without its heading. */
+const section = (text: string, heading: string): string => text.split(`${heading}\n`)[1]?.split(/^## /m)[0]?.trim() ?? '';
+const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+
+describe('story-animation: the Skill', () => {
+  it('follows the layout and the contract of our own Skills', () => {
+    expect(checkSkillLayout(SKILLS, 'story-animation')).toEqual([]);
+    expect(validateRewrittenSkill('story-animation', read('SKILL.md'), supportingText(DIR))).toEqual([]);
+  });
+
+  it('is under Apache-2.0 and carries the whole licence', () => {
+    const front = YAML.parse(read('SKILL.md').match(/^---\n([\s\S]*?)\n---/)![1]!) as { metadata: { license: string; source?: string } };
+    expect(front.metadata.license).toBe('Apache-2.0');
+    expect(front.metadata.source).toBeUndefined();
+    const licence = read('LICENSE');
+    expect(licence).toContain('Version 2.0, January 2004');
+    expect(licence).toContain('END OF TERMS AND CONDITIONS');
+    expect(licence).toContain('9. Accepting Warranty or Additional Liability');
+  });
+
+  it('works alone, and takes the crew sheet when there is one', () => {
+    const text = read('SKILL.md');
+    expect(text).toContain('media/crew.json');
+    expect(text).toMatch(/without (a|the) crew sheet/i);
+  });
+
+  it('needs no hosted service and names none', () => {
+    for (const file of walk(DIR).filter(name => /\.(md|json)$/.test(name))) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text, file).not.toMatch(/open ?art\b|seedream|nano banana|happy ?wan|seedance|kling|\bcredits? cost/i);
+      expect(text, file).not.toMatch(/[A-Z]:[\\/]|\/Users\/|\/home\//);
+    }
+  });
+
+  it('says where MiniMax H3 is not licensed and what to take there', () => {
+    const film = read('references', 'film.md');
+    for (const place of ['EU', 'UK', 'South Korea', 'USA']) expect(film).toContain(place);
+    expect(film).toContain('LTX 2.5');
+  });
+
+  it('keeps the two lessons that earlier films paid for', () => {
+    const pictures = read('references', 'pictures.md');
+    expect(pictures).toMatch(/whole body/i);
+    expect(pictures).toMatch(/before (any|a|the first) clip/i);
+    expect(read('references', 'code.md')).toMatch(/walk/i);
+  });
+
+  it('has a story sheet with who is there, who is not, and what changes', () => {
+    const sheet = read('assets', 'story-sheet.md');
+    for (const part of ['Turn', 'In the shot', 'Not in the shot', 'What changes']) expect(sheet).toContain(part);
+  });
+
+  it('has a worked example whose shots follow each other without a gap', () => {
+    const rows = [...read('examples', 'the-warm-light.md').matchAll(/^\| (\d+) \| ([\d.]+) to ([\d.]+) \|/gm)].map(row => [Number(row[1]), Number(row[2]), Number(row[3])] as const);
+    expect(rows.map(row => row[0])).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(rows[0]![1]).toBe(0);
+    for (let i = 1; i < rows.length; i += 1) expect(rows[i]![1]).toBe(rows[i - 1]![2]);
+    expect(rows.at(-1)![2]).toBe(12);
+  });
+});
+
+describe('story-animation: the styles', () => {
+  it('starts with six styles of different kinds, each with the same parts', () => {
+    expect(stylePages().length).toBeGreaterThanOrEqual(6);
+    for (const file of stylePages()) {
+      const text = read('references', 'styles', file);
+      for (const heading of STYLE_HEADINGS) expect(text, `${file}: ${heading}`).toContain(`${heading}\n`);
+      expect(text.split('\n').length, file).toBeLessThanOrEqual(60);
+      expect(words(section(text, STYLE_HEADINGS[0]!)), file).toBeGreaterThanOrEqual(60);
+      expect(words(section(text, '## Character prompt')), file).toBeGreaterThanOrEqual(80);
+      expect(words(section(text, '## Place prompt')), file).toBeGreaterThanOrEqual(50);
+    }
+  });
+
+  it('gives no two styles the same look, character or place', () => {
+    for (const heading of [STYLE_HEADINGS[0]!, '## Character prompt', '## Place prompt']) {
+      const texts = stylePages().map(file => section(read('references', 'styles', file), heading));
+      expect(new Set(texts).size).toBe(texts.length);
+    }
+  });
+
+  it('asks for nobody else\'s style', () => {
+    for (const file of stylePages()) expect(read('references', 'styles', file), file).not.toMatch(/in the style of|\b(disney|pixar|ghibli|aardman|laika|lego|nintendo)\b/i);
+  });
+
+  it('names the model, its licence and the date beside each picture, or says that there is none yet', () => {
+    for (const file of stylePages()) {
+      const text = read('references', 'styles', file);
+      const part = section(text, '## Pictures');
+      const pictures = [...text.matchAll(/!\[[^\]]+\]\(([^)]+\.webp)\)/g)].map(match => match[1]!);
+      if (pictures.length === 0) {
+        expect(part, file).toContain('Not made yet');
+      } else {
+        expect(part, file).toMatch(/Model: .+\. Licence: (Apache-2\.0|MIT)\b.*\d{4}-\d{2}-\d{2}/);
+        for (const picture of pictures) expect(fs.statSync(path.join(STYLES, picture)).size, picture).toBeLessThanOrEqual(80_000);
+      }
+    }
+  });
+});

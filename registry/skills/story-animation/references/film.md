@@ -1,0 +1,61 @@
+# From pictures to the film
+
+Start here only when the user has said yes to the pictures.
+
+## Licence first
+
+**MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA**, and its terms do not allow the results to be used there either. Ask where the user works and where the film will be shown. If one of these places is on the list, take **LTX 2.5**. It has a limit on yearly revenue for paid work. The cards `minimax-h3.md` and `ltx25.md` of `generative-media-prompting` hold the terms and the date they were read. If neither fits, draw the film in code.
+
+## Two ways
+
+| | One clip for each shot | One clip with several pictures |
+|---|---|---|
+| How | The picture of the shot is the start. A second picture, or words, say where it ends | The sheets are references, and the pictures of the shots are set at their seconds in one run |
+| Good | Each shot can be repaired alone. You keep the best part | One light and one movement over the cuts |
+| Weak | More runs; small jumps in colour | One bad shot spoils the whole; a long run; needs much memory |
+| Model | H3 or LTX 2.5 | H3 only |
+| On the finder | video_h3_start_and_end, clip-to-a-place (LTX 2.5), clip-first-look | video_minimax_h3_multiframe_reference, an official template |
+
+**Take the first way** unless somebody has tried the second on this computer. On the day this page was written nobody on our team had: its place in the table comes from the maker's template, not from a film.
+
+## Words for a clip
+
+- Begin with what the start picture shows: "opens exactly on" it, or "use the provided start image as the first frame".
+- Give every second something to do: "[0s-1s] Pip flutters in from the right. [1s-2s] Pip lands and shivers."
+- Move the **whole body**, then the thing in focus. "The flame flickers" alone makes a still picture with a flame.
+- Describe each figure with its marks, the same words in every clip.
+- One camera move at most. Most shots hold still.
+- Ask for silence when nobody speaks: "no speech, no music". Sounds of the place are useful as a draft.
+- Say the look again: "stays flat cut paper, no 3D". A clip model drifts toward what it knows.
+
+A shot of one and a half seconds still gets a clip of four or five. Look for a stiff start and for drift near the end, and cut out the best part.
+
+## Small first
+
+1. Make the hardest shot first, in a small size. That is the one with the largest movement, or with two figures that touch.
+2. Look at it as a film, then frame by frame.
+3. If it fails twice with different seeds, change the end picture or the story. Do not go on with more and more seeds.
+4. Make the other shots small, and cut them together with the music.
+5. Show this rough cut. Make the approved clips larger after that (clip-twice-as-large).
+
+Run one job at a time. Write down the model, the workflow, the seed, the size and the seconds that it took.
+
+## The cut and the sound
+
+- Cut on the movement, not after it has ended.
+- Colours: put the last frame of a shot beside the first of the next one. Bring them together before you make them larger.
+- Keep the same camera across a held beat, and do not fade between two pictures of it.
+- **One** piece of music over the whole film, with its turn on the turn of the story. Sounds sit on the frame where the thing happens. The Sound role, or `audio-generation` and `audio-post-production`, make them.
+- Titles, names and labels are laid over the finished film, large enough for a phone.
+
+## The check
+
+Take two frames of every second and put them beside the sheet:
+
+- Who is there, who is not. Nobody twice.
+- Marks, size and side of each figure.
+- The state of each thing after the shot.
+- Hands, feet, wings and eyes; things that melt or grow.
+- Does it still have the look, or did it turn glossy?
+
+Then watch it once at full speed without sound, and tell the story in one sentence. Clean frames do not prove that a film is good: the user judges that, and somebody has to listen to the sound.

@@ -1,0 +1,58 @@
+# The pictures
+
+Order: one sheet for each character, the empty place, one picture for each shot. The user sees all of them before any clip is made.
+
+## 1. The character sheet
+
+One wide picture on a plain light grey ground: the same figure whole from the front, whole from the side, and the face large.
+
+- **Give each figure two or three marks** that can be read in a small picture: a red scarf with its loose end on our right, one large ear, three drips of wax. Colour alone is not a mark.
+- **Write the size**: how high it is beside the other figures. Put it in the words of each shot too.
+- **Nothing else** in the picture: no words, no props that the figure does not always carry.
+- Make three or four with different seeds and let the user choose. Change the sheet now, not later.
+
+## 2. The empty place
+
+The place without anybody, in the same look, wide, with room where the figures will stand. Say where the light comes from. This picture is the base of every shot that happens there.
+
+## 3. One picture for each shot
+
+Each shot is **one** edit that starts from the empty place and takes the sheets as the source for the figures. Do not edit the picture of the shot before: each round moves the figures further from their sheets.
+
+- **A model that takes one or two pictures at a time** gets place and sheet 1 first, then that result and sheet 2. Stop at two rounds.
+- **A shot from another side** gets a new empty place from that side first.
+- **Change the whole body, keep only who it is.** Say how it stands, where the weight is, what the arms do, where the eyes look and what the mouth does, and say that the pose of the sheet is not wanted. "Keep the face exactly the same" makes a doll that does not act. The same is true for the last picture of a clip.
+- **Hands at work are in the picture from the start**, on the right side, and they already hold the thing.
+- **Say what is not there**: "only one candle in the picture, no child".
+- **No words in the picture.** Titles and labels are laid over the finished film.
+
+Words for one shot, in this order:
+
+1. The look of the style page with the colours and the light of this film, the same words in every picture.
+2. Who is there: each figure with its marks, its size, its place in the frame, and what it does and feels now. Keep the marks, which never change, apart from the state, which does: a candle whose fixed words say "with an orange flame" will not go out.
+3. The place, and what has changed in it.
+4. Camera (wide, close, height) and light (from which side).
+5. What must not be there.
+
+## 4. The yes
+
+Put the pictures side by side in order, each with its time and one line of the story. Look at them yourself first and repair what a stranger would see at once:
+
+- Is each figure the one of its sheet: marks, colours, size beside the others?
+- Is anybody there twice, or there without a reason?
+- Does each picture show its beat without its line?
+- Do two pictures in a row differ enough? If only a mouth moved, the clip will look frozen.
+
+Then ask the user, before any clip. Write down the date of the yes. Their "this one is wrong" costs minutes now and far more later.
+
+## Which model
+
+Ask the workflow finder of `creative-tech-triage` what is ready on this computer, and take the words from `references/local-scenarios.md` of `generative-media-prompting`.
+
+| Step | On the finder | For a client or a sale |
+|---|---|---|
+| Sheet and place from words | quick-photo (FLUX 3), image_z_image_turbo, image_moss_image_t2i | Z-Image Turbo and MOSS-Image are Apache-2.0. FLUX 3 has a limit on yearly revenue |
+| One figure into the place | photo-edit (FLUX 3), image_moss_image_edit | The same |
+| Two figures, or a figure from a second picture | image_flux3_two_pictures | The limit of FLUX 3 |
+
+The licence decides first, then the result. Terms change: read the model's card in `generative-media-prompting` before work that is paid for.
