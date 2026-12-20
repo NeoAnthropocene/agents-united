@@ -271,6 +271,13 @@ describe('a film of several shots from a video model', () => {
     expect(notes(drawn).join('\n')).not.toContain('start picture');
     save(still);
     expect((await run(['orders', '--for', 'clips'])).out).toContain('Start each shot from the start picture or a close crop of it');
+    const picture = (await run(['orders', '--for', 'still'])).out;
+    expect(picture).toMatch(/first the place, empty.*then the person.*then the product/);
+    expect(picture).toMatch(/where the body meets the table and the chair/);
+    const clips = (await run(['orders', '--for', 'clips'])).out;
+    expect(clips).toMatch(/give the clip its last picture too/);
+    expect(clips).toMatch(/small takes first.*enlarge only the chosen ones/i);
+    expect(clips).toMatch(/two takes of a shot/);
   });
 
   it('is what the worked example shows', () => {

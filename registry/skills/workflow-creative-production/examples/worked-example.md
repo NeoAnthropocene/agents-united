@@ -15,18 +15,19 @@ Three crafts make it, picture, video and music, and the copy owner gives the wor
     "words": [{ "id": "w1", "text": "Take your time.", "use": "spoken" }]
   },
   "screens": [
-    { "id": "s1", "from": 0, "to": 5, "see": "Wide: she sits at the table in morning light, the teapot and a white cup in front of her.", "moves": "Steam rises; she breathes and smiles a little.", "hear": "quiet room", "words": [] },
-    { "id": "s2", "from": 5, "to": 10, "see": "Close: her hand, the teapot and the cup.", "moves": "She lifts the teapot and pours; the tea runs in a thin stream.", "hear": "pouring", "words": [] },
+    { "id": "s1", "from": 0, "to": 5, "see": "Wide: she sits on a chair behind the table in morning light, the teapot and a white cup in front of her.", "moves": "She takes the handle and lifts the pot above the cup.", "hear": "quiet room", "words": [] },
+    { "id": "s2", "from": 5, "to": 10, "see": "Close: her hand, the teapot and the cup.", "moves": "She tips the pot; the tea runs in a thin stream until the cut.", "hear": "pouring", "words": [] },
     { "id": "s3", "from": 10, "to": 15, "see": "Wide again: the teapot stands, the cup steams.", "moves": "She looks up at us, speaks, and rests.", "hear": "her voice, then quiet", "words": ["w1"] }
   ],
   "orders": [
     { "id": "still", "craft": "picture", "owner": "creative designer", "screens": ["s1"], "subject": "the woman, the teapot and a white cup on her kitchen table", "frame": "16:9, wide, the cup on the side of the spout, the handle free for her hand", "style": "photo, morning light from a window", "keep": "her face, glasses and cardigan; the teapot's shape, glaze and one spout", "from": ["assets/woman.png", "assets/teapot.png"], "file": "media/assets/still.png" },
-    { "id": "clips", "craft": "video", "owner": "motion designer", "screens": ["s1", "s2", "s3"], "action": "Three shots, each from the still or a close crop of it, with a cut between them: she sits; close, she pours; she looks up and speaks.", "keep": "her face, glasses and cardigan; the teapot's shape and glaze; the same kitchen", "words": ["w1"], "from": ["still"], "file": "media/assets/clips.mp4" },
+    { "id": "ends", "craft": "picture", "owner": "creative designer", "screens": ["s1", "s2", "s3"], "subject": "three more pictures, each one edit of the still: she holds the pot level above the cup; the tea runs, spout on the same side; the pot stands again and the cup is full", "frame": "the same as the still", "style": "the same as the still", "keep": "everything else in the still, and the cup with its handle", "from": ["still"], "file": ["media/assets/lifted.png", "media/assets/pouring.png", "media/assets/full.png"] },
+    { "id": "clips", "craft": "video", "owner": "motion designer", "screens": ["s1", "s2", "s3"], "action": "Three shots with a cut between them, camera still: from the still to lifted; a close crop, from lifted to pouring; from full, she looks up and speaks in the low, warm voice of a woman of seventy.", "keep": "her face, glasses and cardigan; the teapot's shape and glaze; the same kitchen", "words": ["w1"], "from": ["still", "ends"], "file": "media/assets/clips.mp4" },
     { "id": "score", "craft": "music", "owner": "sound designer", "screens": ["s1", "s2", "s3"], "style": "solo piano with one soft string line", "mood": "unhurried, warm", "cues": [{ "at": 5, "what": "the tea starts to run: the strings enter" }, { "at": 10, "what": "the stream has stopped: only the piano is left, one held chord under her line" }, { "at": 14, "what": "the last chord dies away" }], "strongest": "s2", "quiet": ["s3"], "from": [], "file": "media/assets/score.wav" }
   ],
   "tools": [
-    { "craft": "picture", "kind": "model", "tool": "ComfyUI", "with": "image_flux3_two_pictures", "reason": "", "open": "none", "yes": "", "agreed": "creative designer" },
-    { "craft": "video", "kind": "model", "tool": "ComfyUI", "with": "clip-first-look for s1 and s2, talking-clip for s3", "reason": "", "open": "none", "yes": "", "agreed": "motion designer" },
+    { "craft": "picture", "kind": "model", "tool": "ComfyUI", "with": "quick-photo for the empty kitchen, image_flux3_two_pictures for her and then the pot, photo-edit for the other three", "reason": "", "open": "none", "yes": "", "agreed": "creative designer" },
+    { "craft": "video", "kind": "model", "tool": "ComfyUI", "with": "picture-to-picture for s1 and s2, talking-clip for s3, then clip-twice-as-large", "reason": "", "open": "none", "yes": "", "agreed": "motion designer" },
     { "craft": "music", "kind": "code", "tool": "coded score", "with": "sampled piano and strings", "reason": "", "open": "none", "yes": "", "agreed": "sound designer" }
   ],
   "final": "media/assets/teapot-film.mp4",
@@ -36,7 +37,7 @@ Three crafts make it, picture, video and music, and the copy owner gives the wor
 
 What the sheet settles, and what it would refuse:
 
-- The still comes first and all three shots start from it, so the woman, the pot and the cup stand where they belong in every shot. No shot goes on from the last one.
+- The still comes first, and the other three pictures are edits of it, so the woman, the pot and the cup stand where they belong in every shot. The first two shots also know where they end. No shot goes on from the last one.
 - The two model crafts use one model runtime. The score is written in code, and that needs no reason. Had the sound creative chosen a voice model in audio.cpp beside it, `check` would ask for the reason in `reason`.
 - The line is three words and takes a little over a second, so it fits. It is in the `words` of the clips and nowhere else. A voice order with the same line would be refused, because it would be heard twice.
 - The music has its height where the tea runs and steps back at the end. Its cues fall on the changes of the picture, at 5 and 10 seconds.

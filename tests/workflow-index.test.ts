@@ -29,6 +29,11 @@ const said = async (command: (argv: string[], print: (line: string) => void) => 
 };
 
 describe('the index', () => {
+  it('offers a fast way from a first to a last picture, with its licence named', () => {
+    const ours = catalog.jobs.find(job => job.id === 'first-last-frame')?.ours ?? [];
+    expect(ours.find(item => item.name === 'picture-to-picture')).toMatchObject({ base: 'video_pika_h3_flex_fl2va', licence: 'MiniMax H3 Community License Agreement' });
+  });
+
   it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
     const ids = new Set(catalog.jobs.map(job => job.id));
     expect(ids.size).toBe(catalog.jobs.length);
