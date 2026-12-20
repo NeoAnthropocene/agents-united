@@ -27,7 +27,7 @@ A pour, a dance, a hand that reaches and takes: one movement that the eye follow
 - Write what happens second by second, and let the action end by itself.
 - A story that needs this action and also cuts: the action is one shot, the cuts stand around it.
 
-How sure: not settled. The stitched way is known to look wrong; whether one take is good enough is still open. Make the take small, show it, and let the user judge it before you enlarge.
+This is the rule, not one way of several. Make the take small, show it, and enlarge it when the user likes it.
 
 ## Words for a clip
 

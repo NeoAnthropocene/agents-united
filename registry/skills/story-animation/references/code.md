@@ -1,11 +1,12 @@
 # Models or code
 
-A film in code is free of model terms, sharp at every size, and the same on each run. It fails at things that are alive in many small ways. Decide before the storyboard, because the choice changes the story.
+A film in code is free of model terms, sharp at every size, and the same on each run. It fails at things that are alive in many small ways, and it looks flat by itself: correct shapes in even light are not yet a film picture. Decide before the storyboard, because the choice changes the story.
 
 | The story needs | Code | Models |
 |---|---|---|
-| Cut paper, shadow theatre, flat shapes, two-colour print | Very good | Good |
-| Things with a face: a candle, a kettle, a letter | Very good | Good |
+| Flat shapes, a two-colour print, its misprint | Good: exact, the same in every shot | Good |
+| Cut paper, shadow theatre | Clean but plain: light, grain and depth have to be built by hand | Better: light falls into the paper |
+| Things with a face: a candle, a kettle, a letter | Good for simple charm, weak for feelings | Better |
 | Smooth toys on a simple stage (Three.js) | Good | Good |
 | Words, numbers, maps, a logo | The only right way | Wrong letters |
 | Something that flies, floats, rolls or hops | Good | Good |

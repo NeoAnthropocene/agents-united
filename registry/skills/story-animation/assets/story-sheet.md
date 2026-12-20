@@ -16,7 +16,7 @@ Copy this file into the project as media/story.md and fill it. When the project 
 
 ## Shots
 
-| Shot | From to | Camera | In the shot | Not in the shot | Happens | What changes | Sound |
+| Shot | From to | Camera and light | In the shot | Not in the shot | Happens | What changes | Sound |
 |---|---|---|---|---|---|---|---|
 | 1 | 0 to | | | | | | |
 

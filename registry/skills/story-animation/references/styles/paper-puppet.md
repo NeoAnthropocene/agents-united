@@ -13,6 +13,11 @@ Handmade cut-paper picture, photographed straight from the front. Every part is 
 - An animal: a side-on flat shape with one folded ear and a tail on a pin.
 - A thing with a face: a cut shape with the same two dots and strip mouth, nothing more.
 - Feeling: brow strips tilt, the head piece tilts on the neck, the whole body leans.
+## Light and camera
+- Put a light **behind or inside** the layers: thin paper glows and shows its fibres, double layers turn dark, the front layers become black shapes.
+- Leave gaps between the sheets, so that each one throws a soft shadow on the next.
+- Camera straight to the layers; move it sideways or closer, not round them.
+- Light from the front makes it a school craft.
 ## Keep the same in every shot
 - The same count of pieces: head, torso, two arms, two legs, one hat or scarf.
 - The same colour on each piece; the scarf or hat carries the accent.

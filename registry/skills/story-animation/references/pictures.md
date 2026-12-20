@@ -19,7 +19,21 @@ The place without anybody, in the same look, wide, with room where the figures w
 
 List what is there and stop: "only hill, balls, sky and lights". Any word about faces or puppets puts figures into the empty place, and the word "lamp" puts a lamp into it: write "soft light from the left".
 
-## 3. One picture for each shot
+## 3. Direct it like a film frame
+
+Figures that are correct, in the middle, in even light, before an empty background, look like school work. Decide five things for each shot and write them into its words:
+
+1. **Light.** Name one source inside the story (a flame, a window, a lantern), its side, its colour, and where it stops: "a small pool of warm light round the two, which falls off quickly into darkness". Say what stays dark. Light from behind draws an edge round a figure; light from below makes a face large and strange.
+2. **Depth.** Three layers: something near, large, dark and out of focus; the figures; something far, small and dim.
+3. **Camera.** A height and a distance with a reason: low makes a small hero brave, high makes it alone, close is for a feeling. Not the same height twice in a row.
+4. **Place in the frame.** Figures off the middle, with empty dark space on the side they look at or fear. Tilt the whole picture for danger only.
+5. **Colour.** A few dark colours and one accent, which belongs to the thing that matters.
+
+**Faces act** through brows, lids, mouth and the lean of the whole body. "Happy" gives a smile; "half closed lids, raised inner brows, bowed down to the other" gives tenderness. Two dots and a curve cannot carry a feeling, so give the figure brows and lids on its sheet.
+
+Plan the light of each shot on the sheet before you make the first picture: it should change with the story, as the feeling does. The look of a style page has a calm light of its own, which is right for character sheets and the empty place. **In a shot, take the light sentence out of the look and put in the light of that shot.** With both in the words, the calm one can win.
+
+## 4. One picture for each shot
 
 There are two ways. Try both on the shot with the most acting, then keep one way for the whole film.
 
@@ -50,16 +64,17 @@ Words for one shot, in this order:
 1. The look of the style page with the colours and the light of this film, the same words in every picture.
 2. Who is there: each figure with its marks, its size, its place in the frame, and what it does and feels now. Keep the marks, which never change, apart from the state, which does: a candle whose fixed words say "with an orange flame" will not go out.
 3. The place, and what has changed in it.
-4. Camera (wide, close, height) and light (from which side).
+4. Camera, layers and light, as decided in part 3.
 5. What must not be there.
 
-## 4. The yes
+## 5. The yes
 
 Put the pictures side by side in order, each with its time and one line of the story. Look at each one yourself at full size first, count the parts, and repair what a stranger would see at once:
 
 - Is each figure the one of its sheet: marks, colours, size beside the others?
 - Is anybody there twice, or there without a reason?
 - Does each picture show its beat without its line?
+- Squint: is there one bright place that the eye finds first, and is it the right one?
 - Do two pictures in a row differ enough? If only a mouth moved, the clip will look frozen.
 
 A small repair can be tried as one edit of the finished picture, with the repaired state described. Do not count on it: small parts often come back unchanged. Corrected words are the surer way.

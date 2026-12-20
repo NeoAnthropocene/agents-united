@@ -13,6 +13,11 @@ Old two-colour print on rough cream paper, made with only two inks: deep blue an
 - An animal: a strong side shape with a rough fill and a few hatch lines.
 - A thing with a face: the object as a bold block with the same notch and bar marks.
 - Feeling: the brow mark, the mouth bar, the lean of the whole shape.
+## Light and camera
+- Make the second ink **the light**: orange only where the light falls, bare paper for the brightest place, dark blue for all the rest.
+- Let the night be one large flat field of blue, and carve the figures out of it.
+- Gouge marks run away from the light like rays.
+- Use hard cuts of shape: a face half in the dark, a figure as a black form before the light.
 ## Keep the same in every shot
 - Only the same two inks and the cream paper; no third colour.
 - One large shape that is always the same ink, such as the beard in paper white.

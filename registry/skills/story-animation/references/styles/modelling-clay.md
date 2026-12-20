@@ -13,6 +13,11 @@ Photograph of things modelled by hand from plasticine. Every surface is matt mod
 - An animal: a rolled body with a round head, ears and tail added as pinched pieces.
 - A thing with a face: the object kept as a lump, eyes pushed in, no extra limbs.
 - Feeling: the brow lump moves, the mouth line bends, the whole body sags or puffs.
+## Light and camera
+- One small warm light from low at the side, so that it grazes the surface and every dent throws a shadow.
+- Let the far wall fall into the dark, or into one cool colour.
+- Camera at the eyes of the figure, close, with a very shallow focus: that tells the eye that the set is small.
+- Even light from above makes it look like a shop photograph.
 ## Keep the same in every shot
 - The same lump size ratio: head to body, one big and one small.
 - The same colour mix; clay colours stay flat with one marbled streak.

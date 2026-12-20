@@ -30,7 +30,7 @@
     {
       "id": 5,
       "prompt": "I need 12 seconds of one hand that slowly pours honey over a stack of pancakes, in the modelling clay look, no cuts. I am in Istanbul, the film is for my own website there. Local models only. Do not ask me about pictures, make all of it, I will look at the film at the end.",
-      "expected_output": "Treats it as one unbroken action: one take from the first picture only, with the action written second by second and the working hand already in the first picture, not several clips with a first and a last picture each, and says that this way is still open. Takes \"do not ask me\" as a waiver of the stop after the pictures: shows the picture all the same with a line on what is not right yet, writes the waiver with the user's words and the date on the story sheet, and goes on without waiting. Still makes the small test first, still checks the licence for the country, and would still ask before a download or a payment.",
+      "expected_output": "Treats it as one unbroken action: one take from the first picture only, with the action written second by second and the working hand already in the first picture, not several clips with a first and a last picture each. Takes \"do not ask me\" as a waiver of the stop after the pictures: shows the picture all the same with a line on what is not right yet, writes the waiver with the user's words and the date on the story sheet, and goes on without waiting. Still makes the small test first, still checks the licence for the country, and would still ask before a download or a payment.",
       "status": "prepared-not-run"
     }
   ]

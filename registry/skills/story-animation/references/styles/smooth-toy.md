@@ -13,6 +13,11 @@ Clean studio picture in which everything is made of smooth matt vinyl. All forms
 - An animal: a ball body, a short snout, ear shapes like buttons.
 - A thing with a face: the object rounded and enlarged, the eyes set high, tiny arms.
 - Feeling: eyelids and the mouth curve; the body squashes or stretches a little.
+## Light and camera
+- One broad light from the side or from behind, and a dark side that stays dark. A thin bright edge shows the round form.
+- One coloured light for the mood, its opposite colour in the shadow.
+- Camera low, so that the toy stands large against an empty wall.
+- White light from everywhere makes it a catalogue picture.
 ## Keep the same in every shot
 - The same overall silhouette: one rounded main form, one small part on top.
 - The same two body colours and one yellow accent.

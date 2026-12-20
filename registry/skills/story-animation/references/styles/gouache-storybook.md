@@ -13,6 +13,11 @@ A page of a children's picture book painted by hand in opaque gouache on cream p
 - An animal: a full rounded body, a big tail, a face with a short muzzle.
 - A thing with a face: a big shape with a small face placed low.
 - Feeling: ears, tail and head angle first; the face stays small.
+## Light and camera
+- Paint the light as a shape: a warm patch with a clear edge, cool dark paint round it.
+- Keep the edges sharp where the light is, and lose them in the dark.
+- Put one large dark shape in the front, a trunk or a roof, and look past it.
+- Equal brightness everywhere makes it a wall picture for a nursery.
 ## Keep the same in every shot
 - One signature colour patch, such as a white tail tip.
 - The same body shape drawn as one big form, not many parts.

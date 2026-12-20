@@ -13,6 +13,11 @@ Flat drawing with one clear ink line. Every shape is closed by the same even dar
 - An animal: a simple body made of two or three shapes, same line, same eyes.
 - A thing with a face: the object drawn exactly, the same two eyes added on its front.
 - Feeling: brow lines, mouth line and body posture; a small mark such as a sweat drop.
+## Light and camera
+- Light is a decision between two flat colours: one area in light, one in shadow, with a hard border and no gradient.
+- A night in three blues and one yellow window says more than a blue sky.
+- Depth comes from size and overlap: a large dark shape in the front, small shapes behind.
+- Use clear camera heights: from above for a plan, from the ground for a threat.
 ## Keep the same in every shot
 - The same line weight and colour on every figure and every object.
 - One fixed hair shape and one fixed outfit colour pair.

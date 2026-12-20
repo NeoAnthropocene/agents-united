@@ -4,9 +4,9 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 
 | Style | Take it for | In code |
 |---|---|---|
-| [Paper puppet](paper-puppet.md) | a folk tale, a campaign story, things with a face | very good |
-| [Two-ink print](two-ink-print.md) | music, events, a news story with edge | very good |
-| [Clear line](clear-line.md) | explainers and calm stories with people | very good, except walking |
+| [Paper puppet](paper-puppet.md) | a folk tale, a campaign story, things with a face | clean, but plain |
+| [Two-ink print](two-ink-print.md) | music, events, a news story with edge | good, and exact |
+| [Clear line](clear-line.md) | explainers and calm stories with people | good, except walking |
 | [Smooth toy](smooth-toy.md) | a mascot that comes back, product stories | good |
 | [Modelling clay](modelling-clay.md) | warm comedy, food, children | poor |
 | [Gouache storybook](gouache-storybook.md) | bedtime stories, kind animals | flat shapes only |

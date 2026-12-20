@@ -18,7 +18,7 @@ const read = (...parts: string[]): string => fs.readFileSync(path.join(DIR, ...p
 const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
 const stylePages = (): string[] => fs.readdirSync(STYLES).filter(file => file.endsWith('.md') && file !== 'index.md');
 
-const STYLE_HEADINGS = ['## The look, to paste into every prompt', '## Figures', '## Keep the same in every shot', '## Character prompt', '## Place prompt', '## It goes wrong as', '## In code', '## Pictures'];
+const STYLE_HEADINGS = ['## The look, to paste into every prompt', '## Figures', '## Light and camera', '## Keep the same in every shot', '## Character prompt', '## Place prompt', '## It goes wrong as', '## In code', '## Pictures'];
 /** The words of one section of a page, without its heading. */
 const section = (text: string, heading: string): string => text.split(`${heading}\n`)[1]?.split(/^## /m)[0]?.trim() ?? '';
 const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
@@ -72,13 +72,21 @@ describe('story-animation: the Skill', () => {
     expect(read('references', 'pictures.md')).toMatch(/waive[\s\S]*show[\s\S]*licence/i);
   });
 
-  it('gives one unbroken action one take from the first picture, and says that this is open', () => {
+  it('gives one unbroken action one take from the first picture only', () => {
     const film = read('references', 'film.md');
     expect(film).toMatch(/unbroken action/i);
     expect(film).toMatch(/first picture only/i);
-    expect(film).toMatch(/unbroken action[\s\S]{0,900}not settled/i);
+    expect(film).not.toMatch(/not settled|still open/i);
     expect(read('SKILL.md')).toMatch(/unbroken action/i);
     expect(read('SKILL.md')).not.toMatch(/one long take of 15 seconds/i);
+  });
+
+  it('teaches light, depth, camera and composition, since correct pictures in even light look weak', () => {
+    const part = section(read('references', 'pictures.md'), '## 3. Direct it like a film frame');
+    expect(part).toMatch(/take the light sentence out of the look/i);
+    expect(read('assets', 'story-sheet.md')).toMatch(/Camera and light/);
+    for (const word of ['light', 'near', 'far', 'camera', 'dark', 'accent', 'brows', 'middle']) expect(part, word).toMatch(new RegExp(word, 'i'));
+    for (const file of stylePages()) expect(words(section(read('references', 'styles', file), '## Light and camera')), file).toBeGreaterThanOrEqual(30);
   });
 
   it('gives rules and how sure they are, not the history of who tried what', () => {
