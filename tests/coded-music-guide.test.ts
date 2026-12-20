@@ -64,6 +64,16 @@ describe('the guide', () => {
     expect(read(GUIDE)).toMatch(/^\| A large cast \| `orchestration\.md` \|$/m);
   });
 
+  // Plan 057 live runs, 2026-12-20, one listening model, one listen per film: a clip with one held tone was heard as a thriller, two films were cut off at the end.
+  // Same wording as the check and the orders of the crew sheet (ADR 0106).
+  it('refuses one held tone as the music, and lets the last note die away before the film ends', () => {
+    const direction = read(GUIDE).split('## Decide, in the sound direction')[1].split('\n## ')[0];
+    expect(direction).toMatch(/One held tone is not music and sounds like a threat/);
+    expect(direction).toMatch(/a few notes or chords on an instrument/);
+    expect(direction).toMatch(/It ends, it is not cut/);
+    expect(direction).toMatch(/the last note has died away/);
+  });
+
   it('keeps the plan honest and never calls a measurement good music', () => {
     const page = read(GUIDE);
     expect(page).toMatch(/Never take a promise out of the plan/);
