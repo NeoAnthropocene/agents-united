@@ -280,6 +280,22 @@ describe('a film of several shots from a video model', () => {
     expect(clips).toMatch(/two takes of a shot/);
   });
 
+  it('lets the pose change in the last pictures, and keeps only who the person is', async () => {
+    const page = fs.readFileSync('registry/skills/workflow-creative-production/examples/worked-example.md', 'utf8');
+    const sheet = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(page)![1]!) as Sheet;
+    save(sheet);
+    const last = (await run(['orders', '--for', 'ends'])).out;
+    expect(last).not.toContain('This is the start picture');
+    expect(last).toMatch(/eyes, head, shoulders, body and the free hand/);
+    expect(last).toMatch(/Never write "keep the face" or "the pose exactly the same"/);
+    expect(last).toMatch(/closes round/);
+    expect(last).not.toContain('everything else in the still');
+    const first = (await run(['orders', '--for', 'still'])).out;
+    expect(first).toContain('This is the start picture');
+    expect(first).toMatch(/hand that will do the work is in plain sight/);
+    expect(first).not.toContain('eyes, head, shoulders');
+  });
+
   it('is what the worked example shows', () => {
     const page = fs.readFileSync('registry/skills/workflow-creative-production/examples/worked-example.md', 'utf8');
     const sheet = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(page)![1]!) as Sheet;
