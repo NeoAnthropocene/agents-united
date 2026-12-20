@@ -4,8 +4,10 @@ Soft hand-shaped clay figures with thumbprints, standing on a small tabletop set
 - **Not for:** fast action, exact products, sharp text or numbers.
 - **Nearest look card:** `Clay` of the Skill `creative-direction`
 ## The look, to paste into every prompt
-Hand-modelled plasticine figures photographed on a miniature set. Edges are soft and slightly uneven, with fingerprints and a seam where two lumps meet. Faces are pressed in: two round bead eyes with a glossy dot, a pinched ball nose, a mouth cut with a thin tool; feeling comes from the brow lump and the mouth line. Colours: terracotta, moss green, butter yellow, dusty blue, cream, with one accent of tomato red. A small warm studio lamp from the upper right. Set is wood, cardboard and cloth.
+Photograph of things modelled by hand from plasticine. Every surface is matt modelling clay with fingerprints, small dents and slightly uneven soft edges, and a visible seam where two lumps were pressed together. Warm soft light from the upper right, soft short shadows to the left. The camera is close and low, the front is sharp and the background is softly blurred. The whole world is clay: floor, wall and every object, in plain clay colours and rounded, slightly clumsy shapes.
 ## Figures
+- Face: two round black bead eyes with a small shine, a pinched ball nose, a mouth line cut with a thin tool.
+- Colours that suit it: terracotta, moss green, butter yellow, dusty blue, cream; one accent of tomato red. Name each one on its thing, never as a list.
 - People and animals on two legs are three heads tall, fat and pear shaped, with stubby hands and big flat feet.
 - A person: a big head on a pear body, arms rolled as sausages, thumbs as small lumps.
 - An animal: a rolled body with a round head, ears and tail added as pinched pieces.
@@ -17,14 +19,18 @@ Hand-modelled plasticine figures photographed on a miniature set. Edges are soft
 - One mark that repeats, such as a deep thumbprint on the cheek.
 - Drifts: the surface turns smooth like plastic, the fingerprints go, the eyes become drawn.
 ## Character prompt
-One wide picture on a plain light grey ground showing the same clay figure three times along one height line: whole figure from the front, whole figure from the side, and the face large. He is a seven year old boy, light tan skin, round and short, with one ear much bigger than the other. Terracotta jumper, moss green shorts, cream socks, black bead eyes, a pinched nose, straw coloured hair rolled in short worms. Thumbprints on the cheeks, a visible seam at the neck, soft studio lamp from the upper right. No text.
+One wide picture in front of a plain light grey clay wall, on a bare light grey clay floor, showing the same clay figure three times along one height line: whole figure from the front, whole figure from the side, and the face large. He is a seven year old boy, light tan skin, round and short, with one ear much bigger than the other. Terracotta jumper, moss green shorts, cream socks, straw coloured hair rolled in short worms. Each eye is nothing but one small solid black bead pressed into the clay; a pinched ball nose, a thin cut line as a mouth. Thumbprints on the cheeks, a seam at the neck. No text.
 ## Place prompt
-Wide 16:9 empty miniature kitchen made of clay and card: a butter yellow clay table, a dusty blue cupboard with a pressed handle, a cloth rug in cream, a round clay clock on a terracotta wall. The middle floor is open for figures. Warm studio lamp from the upper right, soft shadow falling left. Fingerprints on every clay surface, shallow focus on the back wall. Nobody in the picture. No text.
+Wide 16:9 empty miniature kitchen, all of clay: a bare wide clay floor in the front, free for figures, a butter yellow clay table on the left, a dusty blue clay cupboard with a pressed handle at the back, a round clay clock with two hands and no numbers on a terracotta clay wall, a cream clay rug. Five things, nothing more. Warm soft light from the upper right, soft shadow falling left. Fingerprints and dents on every surface, the back wall a little blurred. No text.
 ## It goes wrong as
-Expected, not observed: nobody has run the prompts yet.
-- Smooth glossy plastic toys; bring it back with "fingerprints, seam, uneven edge, matte plasticine".
-- Cute big wet eyes; bring it back with "small round bead eyes, pinched nose".
+Seen in our runs on 2026-12-20, with two models and one seed.
+- "A set on a tabletop" and "a studio lamp" drew the workshop: lamp, shelves, real wood. Say that floor, wall and every object are clay.
+- "Black bead eyes" became eyes with white and pupil. "Nothing but one small solid black bead pressed into the clay" repaired it.
+- The boy wears clay shoes that nobody asked for, and the kitchen has more dishes than the list. Harmless, but write them down for the next shot.
 ## In code
 Three.js can show soft lumps with a bumpy normal map, but real fingerprints and seams do not hold. SVG does not suit this look.
 ## Pictures
-Not made yet. Prompts not tested.
+![A clay boy with one very large ear: front, side, face](modelling-clay-figure.webp)
+![An empty clay kitchen with a yellow table, a blue cupboard and a clock](modelling-clay-place.webp)
+
+Both were made with the two prompts above, each after the look, and only made smaller. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.

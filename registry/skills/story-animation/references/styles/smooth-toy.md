@@ -4,8 +4,10 @@ Rounded matte vinyl and plastic figures with soft highlights, seen in a clean st
 - **Not for:** gritty drama, handmade warmth, fine texture.
 - **Nearest look card:** none of `creative-direction` shows figures like this; `Plain product photo` gives the light
 ## The look, to paste into every prompt
-Rendered figure made of smooth matte vinyl, with large rounded forms, no sharp corners and a soft sheen. Faces are glossy: two big round eyes with one white highlight each, a small bump for the nose or none, a simple curved mouth, and feeling shown by the eyelids and mouth shape. Colours: teal, cream, soft coral, charcoal, light grey, with one accent of bright yellow. Large soft studio light from the upper front right, gentle shadow on the floor. Background is a plain seamless sweep.
+Clean studio picture in which everything is made of smooth matt vinyl. All forms are large, round and simple, without a sharp corner, with a fine even surface and one soft broad highlight. Broad soft light from the upper right, a gentle shadow on the floor to the left. The floor runs up into the wall in one seamless sweep of a single soft colour. Calm, with much empty space, seen from a low height, few things and no small detail.
 ## Figures
+- Face: two big round eyes with one white highlight each, a small bump for the nose or none, a simple curved mouth.
+- Colours that suit it: teal, cream, soft coral, charcoal, light grey; one accent of bright yellow. Name each one on its thing, never as a list.
 - People and animals on two legs are two heads tall, chubby, with short stubby limbs, mitten hands and rounded feet.
 - A person: a big head, a bean body, short arms, a seam line at the waist.
 - An animal: a ball body, a short snout, ear shapes like buttons.
@@ -17,14 +19,19 @@ Rendered figure made of smooth matte vinyl, with large rounded forms, no sharp c
 - The same eye shape and eye spacing.
 - Drifts: the surface turns shiny like glass, the body gets slimmer, the eyes change size.
 ## Character prompt
-One wide picture on a plain light grey ground showing the same vinyl figure three times along one height line: whole figure from the front, whole figure from the side, and the face large. It is a round teal kettle with a face: a short curved spout that works as a nose, two big round eyes with a white highlight, a cream belly, small coral mitten arms, a lid with a small yellow button tilted to one side. Smooth matte vinyl, soft studio light from the upper right, light grey floor shadow. No text.
+One wide picture on a plain light grey ground showing the same vinyl figure three times along one height line: whole figure from the front, whole figure from the side, and once more from the front, larger and closer, with the same arms. It is a round, plump teal toaster with a face on its front: two big round black eyes with one small white highlight each, a small curved smile, no nose, a cream belly. Two slices of butter yellow toast stand in the slot on top. Two short teal arms with coral mittens, two short teal feet. Smooth matt vinyl, soft light from the upper right. No text.
 ## Place prompt
-Wide 16:9 empty toy studio set: a seamless light coral sweep that curves up into the wall, a low cream round platform in the middle, two soft teal blocks on the far left and right, one yellow ball. The middle is open for figures. Large soft studio light from the upper right, gentle shadows to the left. Smooth matte surfaces. Nobody in the picture. No text.
+Wide 16:9 empty stage of plain shapes: a seamless light coral sweep that curves up into the wall, a low cream round platform in the middle with nothing on it, one soft teal cube at the far left, one soft teal cube at the far right, and one small yellow ball beside the right cube. The platform is free for figures. Broad soft light from the upper right, gentle shadows to the left. Smooth matt plain surfaces, all blank, without any face. Only sweep, platform, two cubes and one ball. No text.
 ## It goes wrong as
-Expected, not observed: nobody has run the prompts yet.
-- Glossy glass and a metal shine; bring it back with "matte vinyl, soft sheen".
-- A slim, cute-realistic body; bring it back with "two heads tall, chubby, stubby limbs".
+Seen in our runs on 2026-12-20, with two models and one seed.
+- "Toys" in the look put a ball with eyes into the empty place. Say "everything is made of vinyl" and "all blank, without any face".
+- "A large soft lamp" drew the lamp. Write "broad soft light".
+- A kettle with its spout as a nose got a second spout, and its third view lost the arms. Take a thing whose front is simple, and ask for the arms in each view.
+- The eyes have a white rim although the words ask for black eyes. The look is common in advertising: the idea has to come from the figure.
 ## In code
 Three.js draws this well: rounded shapes, matte material, one soft light, a shadow on the floor. SVG can only give a flat version of it.
 ## Pictures
-Not made yet. Prompts not tested.
+![A round teal toaster with a face, arms and mittens: front, side, close](smooth-toy-figure.webp)
+![An empty coral stage with a cream platform, two cubes and a ball](smooth-toy-place.webp)
+
+Both were made with the two prompts above, each after the look, and only made smaller. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.

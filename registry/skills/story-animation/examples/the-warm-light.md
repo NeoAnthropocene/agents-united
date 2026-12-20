@@ -1,6 +1,6 @@
 # Worked example: The warm light
 
-Our own story, 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The film has not been made yet.
+Our own story, 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures were tried once, on 2026-12-20; the clips have not been made yet.
 
 **Story in three sentences.** A small candle named Stub stands alone on a white hill at night. A freezing moth named Pip finds it, they become friends, and when a gust nearly puts the flame out, Pip holds its wings before it. Then we see that the hill is a birthday cake, and a child takes a breath to blow again.
 
@@ -35,9 +35,13 @@ Shots 1 and 2, 3 and 4, and 6 and 7 are held pairs: something happens to the sam
 
 ## Words for the picture of shot 6
 
-> Cut-paper puppets: (the look of the style page, with the colours and the light of this film.) In the middle a short stout cream candle with a small face, three wax drips on its left side, peach cheeks, no arms, no legs. Its flame is tiny and bends to the right. It leans back and looks up with wide hopeful eyes. Left of it, half as high, a round brown moth with a red scarf has turned its back to the wind. It leans hard to the left with both pairs of wings spread wide, eyes squeezed shut, the scarf blown to the right. A white curved hill with round coloured stones, deep blue night. Middle shot at the height of their eyes, light only from the flame. One candle, one moth, no child, no words.
+> Cut-paper puppets: (the look of the style page, with the colours and the light of this film.) In the middle a short stout cream candle with a small face, three wax drips on its left side, peach cheeks, no arms, no legs. Its flame is tiny and bends to the right. It leans back and looks up with wide hopeful eyes. The candle is half of the picture high. Left of it a little brown moth with a red scarf, only a quarter of the picture high. It leans hard to the left with both pairs of wings spread wide, eyes squeezed shut, the scarf blown to the right. A white curved hill with round coloured stones, deep blue night. Middle shot at the height of their eyes, light only from the flame. One candle, one moth, no child, no words.
 
 The moth is not in the pose of its sheet: the whole body leans and the wings are open. The scarf shows from where the wind comes.
+
+## What the trial showed
+
+All eight beats could be read after two or three tries for most shots, from words alone, about 5 seconds for a picture. Not solved: the height of the moth changes from shot to shot, it has an extra wing in two shots and small feet in one, and the candle is slimmer in the last shot. For figures this simple, cut paper in code keeps such counts exact.
 
 ## Evidence to keep
 

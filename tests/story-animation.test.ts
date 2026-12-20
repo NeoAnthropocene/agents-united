@@ -109,6 +109,16 @@ describe('story-animation: the styles', () => {
     expect(read('references', 'styles', 'index.md')).toMatch(/arms and legs/);
   });
 
+  it('keeps out of the prompts the words that drew a thing nobody wanted', () => {
+    for (const file of stylePages()) {
+      const text = read('references', 'styles', file);
+      const look = section(text, STYLE_HEADINGS[0]!);
+      for (const part of [look, section(text, '## Character prompt'), section(text, '## Place prompt')]) expect(part, file).not.toMatch(/\blamps?\b/i);
+      // The look is pasted into the empty place too: a word for a face puts a face there.
+      expect(look, file).not.toMatch(/\b(faces?|eyes?|nose|mouth)\b/i);
+    }
+  });
+
   it('asks for nobody else\'s style', () => {
     for (const file of stylePages()) expect(read('references', 'styles', file), file).not.toMatch(/in the style of|\b(disney|pixar|ghibli|aardman|laika|lego|nintendo)\b/i);
   });

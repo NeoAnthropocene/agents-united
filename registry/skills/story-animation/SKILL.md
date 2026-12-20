@@ -25,7 +25,7 @@ With a crew sheet (`media/crew.json`), the shots, times, sounds and words live t
 1. **Story.** Read [the story page](references/story.md). Write the story in three sentences, then one line for each shot on the sheet. The turn must be clear without words. A filled [worked example](examples/the-warm-light.md) shows one.
 2. **Look.** Choose with the user from [the styles](references/styles/index.md), each with words for figures and places. For a look that is not there, take a card of `creative-direction` and write the figures part yourself.
 3. **Models or code.** Read [the code page](references/code.md). It says which stories code can draw well. Walking people, hands that hold things and acting faces go to the models.
-4. **Characters, then the empty place, then one picture for each shot**, by [the pictures page](references/pictures.md). Each shot is one edit of the place and the sheets. Nothing is copied from the shot before.
+4. **Characters, then the empty place, then one picture for each shot**, by [the pictures page](references/pictures.md). Each shot is made from the same fixed words, or as one edit of the place and the sheets. Nothing is copied from the shot before.
 5. **Show all the pictures together**, in order, each with its time and one line. Wait for the user's yes before any clip. Repair the named pictures only.
 6. **A small test.** Make the hardest shot first, small. Look at it before you make the rest, by [the film page](references/film.md).
 7. **All clips, then the cut.** Keep the best part of each clip. Lay one piece of music and the sounds over the finished cut, not into each clip.

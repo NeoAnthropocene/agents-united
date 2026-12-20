@@ -4,27 +4,33 @@ Flat coloured paper figures with a thin paper edge and a soft shadow, joined at 
 - **Not for:** fine facial acting, realistic products, anything that needs depth in the body.
 - **Nearest look card:** `Torn paper` of the Skill `creative-direction`; here the edges are cut clean
 ## The look, to paste into every prompt
-Cut-paper puppet, every part a separate flat piece of coloured card with a crisp cut edge and a thin white paper rim. Faces are plain: two small black circle eyes, a tiny triangle nose, a thin curved mouth strip, and feeling shown by the tilt of the brows and head. Colours: sand, brick red, deep teal, mustard, warm white, with one accent of bright orange. One low lamp from the left throws soft shadows to the right. Paper grain shows in every piece. Background is layered paper sheets.
+Handmade cut-paper picture, photographed straight from the front. Every part is a separate flat piece of coloured card with a crisp cut edge and a thin white paper rim. Visible paper grain in every piece, small soft shadows where one piece lies on another, with soft light from the left. All of it is flat and matt, like the figures of a shadow theatre, with clear simple shapes, few pieces and no small detail. Colours are the plain colours of the card, with nothing painted or printed on top.
 ## Figures
+- Face: two small black circle eyes, a tiny triangle nose, a thin curved mouth strip.
+- Colours that suit it: sand, brick red, deep teal, mustard, warm white; one accent of bright orange. Name each one on its thing, never as a list.
 - People and animals on two legs are four heads tall with a tube torso, stick-like limbs, mitten hands and rounded block feet.
-- A person: head disc, tube body, two-piece arms and legs, a small brass pin dot at each joint.
+- A person: head disc, tube body, two-piece arms and legs.
 - An animal: a side-on flat shape with one folded ear and a tail on a pin.
 - A thing with a face: a cut shape with the same two dots and strip mouth, nothing more.
-- Feeling: brow strips tilt, the head piece turns on its neck pin, the whole body leans.
+- Feeling: brow strips tilt, the head piece tilts on the neck, the whole body leans.
 ## Keep the same in every shot
 - The same count of pieces: head, torso, two arms, two legs, one hat or scarf.
 - The same colour on each piece; the scarf or hat carries the accent.
-- The pin dots stay visible at the joints.
 - Drifts: pieces turn rounded and 3D, faces get painted detail, the paper edge disappears.
 ## Character prompt
-One wide picture on a plain light grey ground showing the same cut-paper puppet three times along one height line: whole figure from the front, whole figure from the side, and the face large. She is an elderly woman, brown skin, small and stooped, with two big round spectacle lenses cut from silver card, a long mustard scarf, a brick red coat, teal trousers, and white hair as a single curled paper piece. Eyes are two black dots behind the lenses. Flat pieces, brass pin joints, soft shadow to the right, paper grain. No text.
+One wide picture on a plain light grey ground showing the same cut-paper puppet three times along one height line: whole figure from the front, whole figure from the side, and the face large. She is an elderly woman, brown skin, small and stooped, with two big round spectacles cut from silver card, a long mustard scarf, a brick red coat, teal trousers, and white hair as one curled paper piece. Her smooth face has only four pieces besides the spectacles: two small solid black dots as eyes, one small brown triangle as a nose, and a friendly smile that is only a hair-thin curved line, a little darker than her skin. One grey sheet behind all three. Soft light from the left. No text.
 ## Place prompt
-Wide 16:9 empty harbour town made of layered cut paper: three sheets of sand and teal paper for the quay, a row of brick red houses with square windows, a mustard paper moon, and a strip of crinkled blue paper for the sea. The middle is open ground for figures. One low lamp from the left throws soft shadows to the right of every sheet. Visible paper grain and small cut edges. Nobody in the picture. No text.
+Wide 16:9 empty harbour town made of layered cut paper. The lower half is one wide, flat, bare sheet of sand coloured paper, the quay, free for figures. Behind it lies a narrow strip of crinkled blue paper, the sea, and on the far side a row of brick red paper houses with square windows in front of a deep teal sky with a round mustard paper moon. Soft light from the left, short soft shadows on the right of every sheet, small cut edges. Only quay, sea, houses, sky and moon. No text.
 ## It goes wrong as
-Expected, not observed: nobody has run the prompts yet.
-- Soft 3D dolls with a paper texture; bring it back with "flat pieces, cut edge, white paper rim, pin dots".
-- Painted faces with a nose and lips; bring it back with "two black dots and a thin strip mouth".
+Seen in our runs on 2026-12-20, with two models and one seed.
+- "Puppet" and "face" in the words of a place put figures into the empty place. Keep the Face line out of the look.
+- "One low lamp" drew a desk lamp on the quay. Write "soft light from the left".
+- "A thin dark strip" as mouth gave a brown face big black lips, a hurtful cartoon. Write "a hair-thin curved line, a little darker than the skin", and look at each face for this.
+- Each view gets its own grey sheet, and a grey piece lies behind the hair. Not repaired.
 ## In code
 SVG draws this well: one shape per piece, a small drop shadow, rotation around each pin. Paper grain is the part that needs a texture picture.
 ## Pictures
-Not made yet. Prompts not tested.
+![An elderly woman of cut paper with silver spectacles and a mustard scarf: front, side, face](paper-puppet-figure.webp)
+![An empty paper quay, a strip of sea, a row of red houses and a moon](paper-puppet-place.webp)
+
+Both were made with the two prompts above, each after the look, and only made smaller. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.

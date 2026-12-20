@@ -4,8 +4,10 @@ Only two ink colours on cream paper, with paper grain, a slight misprint where t
 - **Not for:** skin colour accuracy, fine facial acting, products that need true colour.
 - **Nearest look card:** `Printed dots` of the Skill `creative-direction`
 ## The look, to paste into every prompt
-Two-colour print on cream paper: deep blue ink and warm orange-red ink, plus the dark where they overlap. Shapes are bold and flat with a rough ink edge and a visible paper grain. Faces are made of three or four marks for brows, eyes, nose and mouth, blue on a paper-white face or left paper-white on a blue face, with feeling shown by the brows and the open or closed mouth. The orange layer sits a hair's width off the blue one. Light is flat. Background is a few big blocks.
+Old two-colour print on rough cream paper, made with only two inks: deep blue and warm orange-red, with a dark tone where both inks lie on top of each other. Bold flat shapes with a rough inky edge, visible paper grain and small gaps in the ink. The orange-red layer is printed slightly beside the blue one, so that a thin strip of paper shows. No third colour and no grey shading. A few large blocks make the background.
 ## Figures
+- Face: three or four marks for brows, eyes, nose and mouth, blue on a paper-white face or left paper-white on a blue face.
+- Colours that suit it: only the two inks and the paper. Name each one on its thing, never as a list.
 - People and animals on two legs are six heads tall, long and angular, with large hands and boots.
 - A person: a tall blocky figure, face in a few marks, skin as paper white or full ink.
 - An animal: a strong side shape with a rough fill and a few hatch lines.
@@ -19,12 +21,17 @@ Two-colour print on cream paper: deep blue ink and warm orange-red ink, plus the
 ## Character prompt
 One wide picture on plain cream paper showing the same printed figure three times along one height line: whole figure from the front, whole figure from the side, and the face large. He is a tall thin lighthouse keeper of fifty, very dark skin shown as solid blue ink, with a long wide beard left as white paper. Blue coat, orange-red scarf, long boots, large hands. Brows, eyes and mouth are left as paper-white marks in the blue face. Two-ink print, rough ink edge, orange layer slightly off the blue, visible paper grain, flat light. No text.
 ## Place prompt
-Wide 16:9 empty coast printed in two inks on cream paper: a big orange-red sun low on the right, blue waves as hatch lines across the bottom, a tall blue lighthouse at the far left, dark overlap where the sun meets the sea. The middle is open for figures. Flat light from the right, the orange layer slightly off the blue one, paper grain everywhere. Nobody in the picture. No text.
+Wide 16:9 empty coast printed in two inks on cream paper. The lower third is a bare beach, left as plain cream paper with a few blue hatch lines, free for figures. Behind it a flat band of blue sea with a few paper-white wave lines, a big orange-red sun low on the right, with a dark overlap where the sun meets the sea, and a tall blue lighthouse at the far left. Cream sky. Flat light, the orange layer slightly off the blue one, paper grain everywhere. Nobody in the picture. No text.
 ## It goes wrong as
-Expected, not observed: nobody has run the prompts yet.
-- A full colour illustration with a paper texture; bring it back with "only two inks and cream paper, no third colour".
-- A clean digital vector; bring it back with "rough ink edge, grain, misprint".
+Seen in our runs on 2026-12-20, with two models and one seed.
+- The misprint did not come: the two inks fit almost exactly in every run. Lay the orange layer 4 to 6 pixels beside the blue one in code if you want it.
+- The man got a hat that nobody asked for. Keep it and write it down, or say "bare head".
+- In the side view the beard melts into the paper. Put a coloured ground behind a figure that has large paper-white parts.
+- The sea takes more room than "a flat band", so the beach for the figures is a slope.
 ## In code
 SVG draws this well: two flat layers with a small offset and a grain filter. Three.js can do it with a two-colour shader, but the misprint needs care.
 ## Pictures
-Not made yet. Prompts not tested.
+![A lighthouse keeper in two inks with a paper-white beard: front, side, face](two-ink-print-figure.webp)
+![An empty beach in two inks with a lighthouse and a low sun](two-ink-print-place.webp)
+
+Both were made with the two prompts above, each after the look, and only made smaller. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.

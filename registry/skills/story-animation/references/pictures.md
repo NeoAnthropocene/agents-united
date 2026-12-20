@@ -9,21 +9,40 @@ One wide picture on a plain light grey ground: the same figure whole from the fr
 - **Give each figure two or three marks** that can be read in a small picture: a red scarf with its loose end on our right, one large ear, three drips of wax. Colour alone is not a mark.
 - **Write the size**: how high it is beside the other figures. Put it in the words of each shot too.
 - **Nothing else** in the picture: no words, no props that the figure does not always carry.
-- Make three or four with different seeds and let the user choose. Change the sheet now, not later.
+- **Give each colour to its thing** ("cream wax, black wick"). A bare list of colours is dealt out at random: our first candle came out brown, blue and cream in one sheet.
+- **Say "three times the same figure, the same colours in all three".**
+- Make one, correct the words, and make it again with the same seed. Only when the words are right, make a few seeds and let the user choose. Change the sheet now, not later.
 
 ## 2. The empty place
 
-The place without anybody, in the same look, wide, with room where the figures will stand. Say where the light comes from. This picture is the base of every shot that happens there.
+The place without anybody, in the same look, wide, with room where the figures will stand. Say where the light comes from. This picture shows the user the place, and is the base when you work by edits.
+
+List what is there and stop: "only hill, balls, sky and lights". Any word about faces or puppets puts figures into the empty place, and the word "lamp" puts a lamp into it: write "soft light from the left".
 
 ## 3. One picture for each shot
 
-Each shot is **one** edit that starts from the empty place and takes the sheets as the source for the figures. Do not edit the picture of the shot before: each round moves the figures further from their sheets.
+There are two ways. Try both on the shot with the most acting, then keep one way for the whole film.
+
+| Way | Good | Bad |
+|---|---|---|
+| **From words alone**: the same look, the same figure words, the same seed in every shot | Figures act with the whole body, light and figure belong together | Sizes and counted parts change: wings, drips, height |
+| **An edit** of the empty place with the sheet as second picture | The marks stay exact | The figure is pasted in the pose of its sheet and does not act |
+
+In our one trial, with two simple paper figures, words alone won. A figure that cannot be said in three marks, such as a real mascot, needs the edit way. Never edit the picture of the shot before: each round moves the figures further from their sheets.
+
+For the edit way:
 
 - **A model that takes one or two pictures at a time** gets place and sheet 1 first, then that result and sheet 2. Stop at two rounds.
 - **A shot from another side** gets a new empty place from that side first.
+
+For both ways:
+
 - **Change the whole body, keep only who it is.** Say how it stands, where the weight is, what the arms do, where the eyes look and what the mouth does, and say that the pose of the sheet is not wanted. "Keep the face exactly the same" makes a doll that does not act. The same is true for the last picture of a clip.
 - **Hands at work are in the picture from the start**, on the right side, and they already hold the thing.
-- **Say what is not there**: "only one candle in the picture, no child".
+- **Say who is there and stop**: "exactly one candle and one moth, nobody else".
+- **Say sizes against the frame**: "the candle is half of the picture high, the moth a quarter". "Half as large as the candle" was ignored.
+- **Keep a picture's word for a picture**: a flame "with a yellow heart" got a drawn heart, a flame "like a flag" got a flag beside it.
+- **A view word can change the body**: "from the side" gave the paper moth insect legs. Fix the view in the figure's words when the style is flat.
 - **No words in the picture.** Titles and labels are laid over the finished film.
 
 Words for one shot, in this order:
@@ -36,12 +55,14 @@ Words for one shot, in this order:
 
 ## 4. The yes
 
-Put the pictures side by side in order, each with its time and one line of the story. Look at them yourself first and repair what a stranger would see at once:
+Put the pictures side by side in order, each with its time and one line of the story. Look at each one yourself at full size first, count the parts, and repair what a stranger would see at once:
 
 - Is each figure the one of its sheet: marks, colours, size beside the others?
 - Is anybody there twice, or there without a reason?
 - Does each picture show its beat without its line?
 - Do two pictures in a row differ enough? If only a mouth moved, the clip will look frozen.
+
+A small repair can be tried as one edit of the finished picture, with the repaired state described. Do not count on it: of our four, one worked and three came back unchanged. Corrected words are the surer way.
 
 Then ask the user, before any clip. Write down the date of the yes. Their "this one is wrong" costs minutes now and far more later.
 
