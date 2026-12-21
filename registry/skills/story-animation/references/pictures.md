@@ -35,6 +35,8 @@ Plan the light of each shot on the sheet before you make the first picture: it s
 
 ## 4. One picture for each shot
 
+The picture of a shot is the first frame of its shot: it shows the moment the shot begins, not where it ends. A figure that flies in during the shot is not yet in its picture. Only the second picture of a held pair, made as one take, is a last frame (see `film.md`).
+
 There are two ways. Try both on the shot with the most acting, then keep one way for the whole film.
 
 | Way | Good | Bad |
@@ -71,7 +73,7 @@ Words for one shot, in this order:
 
 Put the pictures side by side in order, each with its time and one line of the story. Look at each one yourself at full size first, count the parts, and repair what a stranger would see at once:
 
-- Is each figure the one of its sheet: marks, colours, size beside the others?
+- Is each figure the one of its sheet: marks and colours? Measure the height of each figure against the others in every picture, and compare it with the sheet; by eye, sizes drift from shot to shot.
 - Is anybody there twice, or there without a reason?
 - Does each picture show its beat without its line?
 - Squint: is there one bright place that the eye finds first, and is it the right one?

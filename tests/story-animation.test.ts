@@ -81,6 +81,23 @@ describe('story-animation: the Skill', () => {
     expect(read('SKILL.md')).not.toMatch(/one long take of 15 seconds/i);
   });
 
+  it('says what a first film run needs and the pages had left out', () => {
+    const film = read('references', 'film.md');
+    // The small test has a size, a length and a call, and says what to do when ComfyUI is not there.
+    expect(section(film, '## Small first')).toMatch(/0\.4 megapixels[\s\S]*5 seconds[\s\S]*run-template\.mjs run/);
+    expect(film).toMatch(/ComfyUI does not answer[\s\S]*do not start or stop it/i);
+    // A held pair as one take only when both pictures share camera, place and sizes.
+    expect(section(film, '## A held pair')).toMatch(/same camera, place and sizes[\s\S]*melts/i);
+    // Each clip: a frame sheet, the stretch that holds, and its own sound measured.
+    expect(film).toMatch(/four frames a second[\s\S]*from which second/i);
+    expect(film).toMatch(/own sound[\s\S]*measure/i);
+    expect(film).toMatch(/three takes of the music/i);
+    // The picture of a shot is its first frame, and sizes are measured in every picture.
+    const pictures = read('references', 'pictures.md');
+    expect(pictures).toMatch(/first frame of its shot/i);
+    expect(section(pictures, '## 5. The yes')).toMatch(/measure/i);
+  });
+
   it('teaches light, depth, camera and composition, since correct pictures in even light look weak', () => {
     const part = section(read('references', 'pictures.md'), '## 3. Direct it like a film frame');
     expect(part).toMatch(/take the light sentence out of the look/i);

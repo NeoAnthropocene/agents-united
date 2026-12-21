@@ -1,6 +1,6 @@
 # Worked example: The warm light
 
-A story of 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures are tested, the clips are not tested yet.
+A story of 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures and the clips are tested; the user's verdict on the film is not in yet.
 
 **Story in three sentences.** A small candle named Stub stands alone on a white hill at night. A freezing moth named Pip finds it, they become friends, and when a gust nearly puts the flame out, Pip holds its wings before it. Then we see that the hill is a birthday cake, and a child takes a breath to blow again.
 
@@ -42,6 +42,13 @@ The moth is not in the pose of its sheet: the whole body leans and the wings are
 ## What to look at in the pictures
 
 Made from words alone, all eight beats can be read, and most shots need two or three rounds of corrected words. Three things do not stay the same by themselves: the height of the moth beside the candle, the number of its wings, and how slim the candle is. Count and measure them in every shot. Where they must be exact, draw figures as simple as these in code.
+
+## What the clips showed
+
+- Shots 1 and 2 as one take with a first and a last picture: Pip flies in at 1.5 seconds and the take lands on picture 2. Better than two clips.
+- Shots 6 and 7 as one take melted in the middle, because the two pictures differ in camera and size. Two clips were cut instead.
+- Every clip had a stretch that held and a stretch that did not: Pip turning the wrong way, a candle lifting off the hill. The frame sheet shows which seconds to take.
+- The paper stayed flat in all shots made with H3. In the one shot made with LTX 2.5, the moth smeared for about a second.
 
 ## Evidence to keep
 
