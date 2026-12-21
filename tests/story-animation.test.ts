@@ -235,6 +235,12 @@ describe('how the agency reaches it', () => {
   const NATIVE = 'registry/hosts/claude/agents/orchestrator-digital-agency.md';
   const CANONICAL = 'registry/agents/orchestrator-digital-agency.md';
 
+  it('the crew Workflow sends a short animated story to it, and it fills the crew sheet when there is one', () => {
+    const crew = lead('registry/skills/workflow-creative-production/SKILL.md');
+    expect(crew).toMatch(/short animated story with characters[^.]*the Skill `story-animation`/);
+    expect(read('SKILL.md')).toContain('`media/crew.json`');
+  });
+
   it('is in the digital-agency Bundle and in the full Bundle', () => {
     const { bundles } = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as { bundles: Record<string, { skills?: string[] }> };
     for (const name of ['digital-agency', 'full']) expect(bundles[name]?.skills, name).toContain('story-animation');
