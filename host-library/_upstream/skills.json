@@ -2067,6 +2067,11 @@
       "skill": "workflow-cleanup",
       "source": "https://github.com/NeoAnthropocene/agents-united"
     },
+    "workflow-creative-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-19",
+      "skill": "workflow-creative-production"
+    },
     "workflow-deploy-staging": {
       "declaredLicence": "MIT",
       "provenance": "in-house",

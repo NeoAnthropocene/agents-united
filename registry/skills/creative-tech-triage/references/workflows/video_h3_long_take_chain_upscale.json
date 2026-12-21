@@ -1,0 +1,338 @@
+{
+ "id": "8d2f4c6e-1a3b-4c5d-9e7f-0b1c2d570058",
+ "revision": 0,
+ "last_node_id": 7,
+ "last_link_id": 5,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "UNETLoader",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+    "default"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "LoraLoaderModelOnly",
+   "title": "Pika H3 Flex, as the chain was made",
+   "pos": [
+    420,
+    0
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "pika_h3_flex_fl2va_v1_bf16.safetensors",
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "type": "VAELoader",
+   "title": "Picture VAE",
+   "pos": [
+    840,
+    0
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      3
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_video_vae_fp16.safetensors"
+   ]
+  },
+  {
+   "id": 4,
+   "type": "VAELoader",
+   "title": "Sound VAE",
+   "pos": [
+    1260,
+    0
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      4
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_audio_vae_fp32.safetensors"
+   ]
+  },
+  {
+   "id": 5,
+   "type": "MiniMaxH3ChainUpscale",
+   "title": "Upscale clip n (make_movie on: join them all)",
+   "pos": [
+    1680,
+    0
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 2
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 3
+    },
+    {
+     "name": "audio_vae",
+     "type": "VAE",
+     "link": 4
+    }
+   ],
+   "outputs": [
+    {
+     "name": "video_path",
+     "type": "STRING",
+     "links": null
+    },
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "links": [
+      5
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ChainUpscale",
+    "cnr_id": "comfyui-h3-motion-context"
+   },
+   "widgets_values": [
+    "h3_chain",
+    "",
+    1,
+    true,
+    "22",
+    "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+    "1.5x",
+    2,
+    true,
+    "euler",
+    63,
+    4,
+    true,
+    "chain audio",
+    "H.264",
+    18,
+    "slow",
+    "192",
+    false,
+    true,
+    false,
+    70000,
+    64,
+    256,
+    "smooth",
+    "off",
+    "24",
+    "film_net_fp16.safetensors",
+    "from the wire",
+    true,
+    "chained",
+    false
+   ]
+  },
+  {
+   "id": 6,
+   "type": "SaveVideo",
+   "pos": [
+    0,
+    300
+   ],
+   "size": [
+    380,
+    120
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "link": 5
+    }
+   ],
+   "outputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SaveVideo",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "video/h3_chain_upscaled",
+    "auto",
+    "auto",
+    null
+   ]
+  },
+  {
+   "id": 7,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    -340
+   ],
+   "size": [
+    900,
+    300
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "## A long take made sharp: H3 Chain Upscale\n\nFor a chain made with video_h3_long_take_chain. It enlarges each clip by 1.5 and redraws fine detail, with the same noise where two clips meet, so the joins stay clean.\n\n- One run per clip: clip_index 1, then 2, and so on, in order.\n- Then one more run with make_movie on: it joins the upscaled clips into one film with sound, in a few seconds. It refuses while a clip is missing.\n- chain_folder is the folder the chain saved to (h3_chain).\n\nAt 1344 x 768 on a 16 GB card: about 14 minutes for 14 seconds, nearly all of the card's memory. 24 fps: no frame interpolation model is needed.\n\nNeeds the node packs ComfyUI-H3-Motion-Context (GPL-3.0), https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context, tried at a3dccea, and Comfyui-MMH3-UltimateUpscale (MIT), https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale, tried at c10e114. The H3 licence leaves out the EU, the UK, South Korea and the USA."
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "MODEL"
+  ],
+  [
+   2,
+   2,
+   0,
+   5,
+   0,
+   "MODEL"
+  ],
+  [
+   3,
+   3,
+   0,
+   5,
+   1,
+   "VAE"
+  ],
+  [
+   4,
+   4,
+   0,
+   5,
+   2,
+   "VAE"
+  ],
+  [
+   5,
+   5,
+   1,
+   6,
+   0,
+   "VIDEO"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

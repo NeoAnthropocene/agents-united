@@ -16,6 +16,10 @@ Load for an included film/loop/soundtrack or Media Request in bounded planning. 
 ## Input/Output Requirements
 Require accepted brief/map/request, approved brand/assets/exact copy, rights, destination/accessibility, owners and cost/setup scope. Return choices, applicable storyboard/timeline, Sound handoff, export, captions/transcript, provenance and evidence. Helper needs Node >=24 and installed sibling `audiovisual-review/scripts/review.mjs`.
 
+## Start from the crew sheet
+
+When `media/crew.json` exists and `crew.mjs check` of the Skill `workflow-creative-production` passes, Phase 0 is done and the sheet is the accepted brief and storyboard. Do not ask its questions again: screens become scenes, cue points become timeline cues, the tools are chosen. Go on with the preferences that are still missing and with exact frames. When the user, or the lead with the user's delegation, accepted the sheet, its timing is approved too.
+
 ## Treatment and approval
 
 Chris proactively recommends a coherent treatment covering voiceover, SFX, music, captions and Elements (for Remotion); the user need not request each. For each applicable option present include / defer / decline, recommendation, reason, dependencies and known effort or external cost. Silence, no VO and no Elements are valid. Native and HyperFrames use no automatic Elements or Remotion setup. Preserve already accepted choices and ask only unresolved questions. Ask intended use (personal private, noncommercial public or commercial); it is not proof of rights. Within at most two planning rounds, seek one consolidated actual user acceptance of the treatment plan and delegation map; carry forward existing explicit acceptance rather than ask twice. Then obtain explicit scoped timing approval for the relevant timeline or beat map before dependent production. A material change reopens only affected choices or timing.

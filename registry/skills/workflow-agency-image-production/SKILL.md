@@ -14,7 +14,7 @@ One image job, in stages, with one go-ahead. Jamileh (the creative designer) own
 Load it when a brief needs a hero still and at least one more step: an edit of it, a variant, a cut-out or an upscale. Skip it for one generated image with nothing after it (`image-creation`), for art drawn in SVG or CSS, for a logo, a chart or text, and for video, sound or 3D. With no shell available to either of them, stop at the written brief and the open items. It needs `creative-tech-triage` for every local stage; where that Skill is not installed, use `image-creation` and its hosted rung or placeholder instead.
 
 ## Input/Output Requirements
-Inputs: the accepted brief (placement, ratio, subject, mood, copy zone), tokens, any supplied photo, the answer personal or company, and the go-ahead card.
+Inputs: the accepted brief, or the picture order of a crew sheet (`media/crew.json`) (placement, ratio, subject, mood, copy zone), tokens, any supplied photo, the answer personal or company, and the go-ahead card.
 Outputs: one saved file per stage, a `.provenance.json` beside each, a report naming for each file its stage, route, attempt and what was seen on opening it, and the files and records handed on. Files live in `media/assets/`; each stage writes a new file named `<asset>-<stage>-a<attempt>.png`, never an overwrite.
 
 ## Step-by-Step Runbook

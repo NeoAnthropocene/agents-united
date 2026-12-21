@@ -2,6 +2,8 @@
 
 The digital-agency creatives are four roles: the creative designer (Jamileh, images), the motion designer (video and animation), the sound designer (speech, music and effects) and the 3D designer (Arda, meshes and renders; installed with the `agency-3d-production` Bundle). Each one reads this page to know what the others can make, from which inputs, and how to ask for it. Read it when a brief arrives, in planning and in production, before you settle for less: a peer may already have a better answer. The frontend architect and the lead read it before they specify media. The lead (Chris) reads it to route a request to its owner. Your own role text keeps your ownership, safety and report rules; this page adds no permission.
 
+**A piece made by two or more of these crafts starts from a crew sheet**, `media/crew.json`, where the Skill `workflow-creative-production` is installed. An order in it is a request under this page: it names the owner, the screens and the facts the owner needs. A 3D designer from another team answers an order of such a sheet in the same way and changes nothing else in it.
+
 ## Capability map
 
 | Owner | Makes | From which inputs | Local routes (option A in `creative-tech-triage`) | Other routes |
