@@ -3,6 +3,8 @@
   python card_steps.py depth  --picture P --out DIR                  Depth Anything 3, near = bright
   python card_steps.py words  --clip C --words "a red can" --out DIR SAM 3.1 finds it by words in every frame
   python card_steps.py clicks --clip C --points x,y x,y --out DIR    SAM 3.1 from clicks on frame 0, followed through the clip
+  python card_steps.py guided --control V --ref P --words W --out DIR MiniMax H3 with its Fun ControlNet: a clip that follows
+                                                                     the control video (the 3D can's depth) and looks like P
 
 Each step asks the queue first and stops without starting when somebody else's job is running.
 The still and the clip come from the workflow index (creative-tech-triage run-template.mjs), not from here.
@@ -21,6 +23,8 @@ from pathlib import Path
 SERVER = "http://127.0.0.1:8188"
 SAM = "sam3.1_multiplex_fp16.safetensors"
 DA3 = "depth_anything_3_mono_large.safetensors"
+H3 = {"unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors", "patch": "minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors",
+      "clip": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "vae": "minimax_h3_video_vae_fp16.safetensors"}
 
 
 def call(route, body=None, kind="application/json"):
@@ -92,6 +96,29 @@ def clicks(a):
          "9": node("PreviewImage", images=["8", 0])}, "9", Path(a.out))
 
 
+def guided(a):
+    """Reference-to-video with a control video: the clip keeps the control's outline, the reference's look."""
+    w, h = map(int, a.size.split("x"))
+    words = Path(a.words).read_text(encoding="utf-8") if Path(a.words).is_file() else a.words
+    run({"1": node("LoadVideo", file=send(Path(a.control))), "2": node("GetVideoComponents", video=["1", 0]),
+         "3": node("LoadImage", image=send(Path(a.ref))),
+         "4": node("UNETLoader", unet_name=H3["unet"], weight_dtype="default"),
+         "5": node("ModelPatchLoader", name=H3["patch"]),
+         "6": node("VAELoader", vae_name=H3["vae"]),
+         "7": node("CLIPLoader", clip_name=H3["clip"], type="minimax", device="default"),
+         "8": node("MiniMaxH3FunControlNetApply", model=["4", 0], model_patch=["5", 0], vae=["6", 0], strength=a.strength,
+                   start_percent=0.0, end_percent=1.0, control_video=["2", 0]),
+         "9": {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": {"clip": ["7", 0], "vae": ["6", 0], "prompt": words, "width": w,
+               "height": h, "length": a.length, "ref_image_size": "match", "ref_images.ref_image_0": ["3", 0]}},
+         "10": node("KSamplerSelect", sampler_name="res_multistep"),
+         "11": node("BasicScheduler", model=["8", 0], scheduler="simple", steps=a.steps, denoise=1.0),
+         "12": node("BasicGuider", model=["8", 0], conditioning=["9", 0]),
+         "13": node("RandomNoise", noise_seed=a.seed),
+         "14": node("SamplerCustomAdvanced", noise=["13", 0], guider=["12", 0], sampler=["10", 0], sigmas=["11", 0], latent_image=["9", 1]),
+         "15": node("VAEDecode", samples=["14", 0], vae=["6", 0]),
+         "16": node("PreviewImage", images=["15", 0])}, "16", Path(a.out))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -106,8 +133,18 @@ def main():
     c.add_argument("--clip", required=True)
     c.add_argument("--points", nargs="+", required=True, help="x,y in the clip's own pixels, on frame 0")
     c.add_argument("--out", required=True)
+    g = sub.add_parser("guided")
+    g.add_argument("--control", required=True, help="the control video: the 3D can's depth (label_wrap.py model)")
+    g.add_argument("--ref", required=True, help="the look: a still of the blank product")
+    g.add_argument("--words", required=True, help="the prompt, or a text file holding it; it names the reference as <Picture 1>")
+    g.add_argument("--out", required=True)
+    g.add_argument("--seed", type=int, default=1)
+    g.add_argument("--size", default="896x672", help="the same size as the model's")
+    g.add_argument("--length", type=int, default=124)
+    g.add_argument("--steps", type=int, default=20)
+    g.add_argument("--strength", type=float, default=1.0)
     a = ap.parse_args()
-    {"depth": depth, "words": words, "clicks": clicks}[a.cmd](a)
+    {"depth": depth, "words": words, "clicks": clicks, "guided": guided}[a.cmd](a)
 
 
 if __name__ == "__main__":

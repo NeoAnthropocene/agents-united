@@ -1,4 +1,4 @@
-# ADR 0108: A label on a product in a clip is printed on afterwards, with imprint-glsl's code
+# ADR 0108: A label on a product in a clip is printed on afterwards: a turning can from a 3D model, other clips with imprint-glsl's code
 
 - **Status**: Proposed, 2026-12-21.
 - **Written by**: an AI session (Team 3D, under Team SCOUT, Plan 053).
@@ -12,15 +12,18 @@ We first wrote our own version. The maintainer judged its films a failure: the l
 
 The author's code sets its numbers by hand for each of their own shots. A new clip from a user needs those numbers read from the clip itself.
 
+The pilot in digital-agency then made a can from nothing and printed the label with that code. The maintainer judged four films in turn. The label changed shape and wobbled, because a generated can's outline breathes. Fixed to one shape, the label still ran over the shoulder and the bevel. Limited to the straight wall, the art still sat small in the middle: their shader lays the art over the whole outline. With the art filling the wall, the maintainer said: "NO. please approach differently", and proposed building the can in 3D first, mapping the label there and making the video from the 3D reference. That film passed ("F passes").
+
 The repository has no licence file of its own. Its `licenses/` folder holds the MIT licences of two related projects by the same author. The maintainer decided: "Treat it as MIT".
 
 ## Decision
 
 1. **The code at the core is the author's.** `product-label-wrap/scripts/imprint/` is commit `6e0b883`, copied whole. Four files carry small changes, each one marked and listed in `NOTICE.md`: the user's own artwork, a soft label edge, a light gloss, the output path, and a wrap that goes once around the whole can. Their shader lays a label over 2 radians of the wall; in the pilot, a client's full wrap squeezed into that arc became unreadable. With the soft edge off, our copy gives the same pixels as theirs, 120 of 120 frames.
 2. **Our own driver reads the numbers from the user's clip.** `label_wrap.py shot / can / flat / check` takes the outline, the rims, the turn of the can and the four corners of a box face from the clip. It fits them with the author's own fitting functions, then calls their renderer. `check` reports how far the label slips against the surface, how much the turn shakes, and how much the outline jitters. It also writes a sheet of frames to look at.
-3. **The route runs on this computer and has fixed steps.** A blank still (Z-Image Turbo), a clip from it (LTX 2.5), SAM 3.1 masks and Depth Anything 3 through the user's ComfyUI, then the driver. The other way, a 3D render repainted by a video model, is never chosen silently. It needs the user's yes.
+3. **The routes run on this computer and have fixed steps.** A blank still (Z-Image Turbo), a clip from it (LTX 2.5), SAM 3.1 masks and Depth Anything 3 through the user's ComfyUI, then the driver.
 4. **The lead hands the job over with one fixed line.** The digital-agency lead copies the `Label:` line word for word into the motion designer's brief, as it does with the ComfyUI line. A role file alone does not make a role open a Skill. The `image-to-video` job in the workflow index lists the route, so a search from the user's own words finds it.
 5. **A can and one flat face only.** The driver refuses a mask that spans two faces of a box. Bottles, tubes, drives and clips longer than 5 seconds are not covered yet.
+6. **A can that turns, made from nothing, is built in 3D first** (`label_wrap.py model` and `turn`, `scripts/turn_3d.py`, ours). The label is mapped on the model's straight wall, MiniMax H3 with its Fun ControlNet makes the clip from the model's depth and looks like the blank still, and the label is printed from the same 3D camera. The clip's can followed the model's outline within about 10 px of 896. A round can's depth is the same at every angle, so nothing in the clip may show the turn by itself: the video model's own droplets stood still, and it ignored droplet edges given as its control. So the can is dry and plain. `turn` measures both things and says when to make the clip again. MiniMax H3's licence leaves out the EU, the UK, South Korea and the USA; there a turning can goes through an LTX 2.5 clip and `can`.
 
 ## Consequences
 
@@ -29,3 +32,4 @@ The repository has no licence file of its own. Its `licenses/` folder holds the 
 - The numbers that the driver reads from a clip have been compared with films the maintainer accepted, on three cans and one carton. One headless pilot in digital-agency started from an ordinary request. More shapes need their own tests before the Skill claims them.
 - The licence rests on the maintainer's decision, not on a licence file in the source repository. If the author adds a different licence later, this ADR and `NOTICE.md` must be read again.
 - SAM 3.1's model licence has not yet been read and recorded here.
+- The turning route covers a dry can only, at 896x672. Droplets that turn with the can, a larger size and other turns than the one judged need their own trials. The 3D route and the `can` route now both print a can: the 3D route is the default for a clip made here, `can` for a clip that already exists.

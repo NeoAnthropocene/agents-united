@@ -7,12 +7,16 @@ from the user's clip and its SAM 3.1 mask instead, then calls their code unchang
   python label_wrap.py can   --dir S [--wrap auto|front|full] [--gloss G] [--edge-soft E] [--register]
   python label_wrap.py flat  --dir S [--inset x0,y0,x1,y1] [--gloss G] [--edge-soft E]
   python label_wrap.py panel --clip C --masks M --dir S [--font F] [--rake DEG] [--focal auto|PX] [--lang en|tr]
+  python label_wrap.py model --art A --dir S [--turn DEG] [--size WxH] [--tall T] [--fit height|pad]
+  python label_wrap.py turn  --dir S [--clip FRAMES]
   python label_wrap.py check --dir S
 
 A shot folder S holds plates/1.mp4 (960x720, 120 frames), maps/1-*.json and 1-*.png, art.png and
 the film. Every step prints what it measured; `check` measures the result against the clip itself.
 The panel route runs imprint-panels' code (scripts/panels, MIT) on a control panel behind flat glass:
 its shot folder holds media/1.mp4 (1280x720), shot.json, panel.json, tr.json and assets/.
+The turning-can route (`model`, `turn`) is ours: the can is built in 3D first and the clip made from its depth
+(scripts/turn_3d.py); its shot folder holds model/ and clip/.
 """
 
 import argparse
@@ -706,6 +710,10 @@ def cmd_flat(a):
 def cmd_check(a):
     """Measure the film against the clip: label slip against the droplets, jitter, and a sheet of frames."""
     S = Path(a.dir)
+    if (S / "route").exists() and (S / "route").read_text().strip() == "turn":
+        from turn_3d import check
+
+        return check(S)
     their(S)
     from media import frames, read_map, tracks
     from projection import positions
@@ -957,11 +965,14 @@ def main():
     c.add_argument("--rake", default="0", help="tilt of the glass from vertical in degrees, positive leaning back")
     c.add_argument("--focal", default="auto", help="seed focal length in pixels of 1280; auto tries several")
     c.add_argument("--lang", choices=["en", "tr"], default="en")
+    from turn_3d import add_parsers
+
+    turning = add_parsers(sub)
     c = sub.add_parser("check")
     c.add_argument("--dir", required=True)
     a = ap.parse_args()
     cv.setNumThreads(2)
-    {"shot": cmd_shot, "can": cmd_can, "flat": cmd_flat, "panel": cmd_panel, "check": cmd_check}[a.cmd](a)
+    {"shot": cmd_shot, "can": cmd_can, "flat": cmd_flat, "panel": cmd_panel, "check": cmd_check, **turning}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,16 @@
 # Reading `check`
 
+## The turning route (`turn`)
+
+| Line | What it means | Film F, which the maintainer passed |
+|---|---|---|
+| the clip's can against the model's outline | how far the strongest edge near the model's outline lies from it, in px of the clip's width; the can's own dark rim counts too | middle 11, 95% 19 of 896 |
+| marks on the wall travel at N% of the model's turn | small round marks (droplets) on the wall, against the label's own turn | none: a dry can |
+
+Make the clip again when the 95% figure passes 3.5% of the width (31 px of 896) (the label overhangs or falls short) or when marks stand still (the label slides over them). The figures are a help; the user watches the film.
+
+## The `can` and `flat` routes
+
 `check` measures the film against the clip itself. The droplets, grain and highlights on the product are tracked from frame to frame, and the label should move with them.
 
 | Line | What it means | Figures on the trial clips that the maintainer accepted |

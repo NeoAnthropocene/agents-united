@@ -57,6 +57,27 @@ describe('product-label-wrap', () => {
     expect(driver).toContain('choices=["height", "pad"], default="height"');
   });
 
+  it('builds a turning can in 3D first and prints the label from the same camera', () => {
+    // The maintainer rejected the `can` route's films on generated clips and passed the 3D-first film F (2026-12-21).
+    const turn = read(`${SKILL}/scripts/turn_3d.py`);
+    const driver = read(`${SKILL}/scripts/label_wrap.py`);
+    const card = read(`${SKILL}/scripts/card_steps.py`);
+    expect(driver).toContain('from turn_3d import add_parsers');
+    expect(driver).toContain('from turn_3d import check');
+    expect(turn).toContain('return {"model": cmd_model, "turn": cmd_turn}');
+    expect(turn).toContain('FRAMES = 124');
+    expect(card).toContain('"9": {"class_type": "MiniMaxH3ReferenceToVideo"');
+    expect(card).toContain('control_video=["2", 0]');
+    // A round can's depth does not show the turn: marks the video model paints stand still while the label turns.
+    expect(turn).toContain('make the clip again with a dry, plain can');
+    for (const part of ['label_wrap.py model', 'card_steps.py guided', 'label_wrap.py turn', '**dry, plain**', 'no water droplets']) expect(skill, part).toContain(part);
+  });
+
+  it('keeps MiniMax H3 out of the territories its licence leaves out', () => {
+    for (const text of [skill, read(`${SKILL}/references/route.md`)]) expect(text).toContain('the EU, the UK, South Korea');
+    expect(read(`${SKILL}/NOTICE.md`)).toContain('`scripts/turn_3d.py` (the turning-can route) are ours');
+  });
+
   it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {
     const card = read(`${SKILL}/scripts/card_steps.py`);
     expect(card).toContain('SERVER = "http://127.0.0.1:8188"');
@@ -90,7 +111,7 @@ describe('the label route is found in the workflow index and shipped with the ag
     const job = jobs.jobs.find(j => j.id === 'image-to-video');
     expect(job?.ours?.some(o => o.run?.includes('(product-label-wrap)'))).toBe(true);
     expect(job?.say).toContain('our label on the can in the clip');
-    expect(read('registry/skills/creative-tech-triage/references/workflows/index.md')).toContain('label_wrap.py can or flat (product-label-wrap)');
+    expect(read('registry/skills/creative-tech-triage/references/workflows/index.md')).toContain('label_wrap.py model and turn, or can or flat (product-label-wrap)');
   });
 
   it('is in the digital-agency and full Bundles', () => {
