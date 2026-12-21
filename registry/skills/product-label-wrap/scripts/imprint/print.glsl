@@ -53,6 +53,14 @@ float cloud(vec2 p) {
 #ifndef EDGE_SOFT
 #define EDGE_SOFT 1.0
 #endif
+// product-label-wrap: FULL_WRAP 1 lays the art once around the whole can (360 degrees) instead of
+// over 2 radians; ART_U0 is the art column that faces the camera when the spin is 0.
+#ifndef FULL_WRAP
+#define FULL_WRAP 0
+#endif
+#ifndef ART_U0
+#define ART_U0 0.5
+#endif
 const float INK_DENSITY=1.0;
 const float PAPER_TOOTH=0.19;
 const float SPECULAR_GAIN=0.94;
@@ -122,7 +130,11 @@ vec2 surface(vec2 p,int id,float spin){
         p.y=mix(rails.x,rails.y,z);
         float bend=(id==1)?1.0:mix(.12,1.0,smoothstep(.02,.98,p.y));
         float localSpin=spin+rails.z*(p.y-.5);
+#if FULL_WRAP==1
+        p.x=float(ART_U0)+(mix(x,a*radius,bend*WRAP)-localSpin)/6.28318530718;
+#else
         p.x=.5+.5*(mix(x,a*radius,bend*WRAP)-localSpin);
+#endif
     }
     return p;
 }

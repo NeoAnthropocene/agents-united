@@ -25,7 +25,7 @@ Input: the artwork as an 8-bit RGBA PNG; the product and its movement in words; 
 4. **Masks.** `python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py words --clip <clip> --words "a can" --out <dir>`. For a flat face, use `clicks` with two or three points on that face of frame 0: a mask of the whole box spans two faces, and `flat` refuses it.
 5. **Depth.** Take frame 0 (`ffmpeg -i <clip> -frames:v 1 first.png`) and run `python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py depth --picture first.png --out <dir>`.
 6. **Shot folder.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py shot --clip <clip> --masks <mask dir> --depth <dir>/0000.png --art <art.png> --dir <shot>`.
-7. **Print.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir <shot>`, or `flat --dir <shot> --gloss 0.25` for paper. Read every line it prints: the frames taken from neighbours are the splash, a hand or petals.
+7. **Print.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir <shot>`, or `flat --dir <shot> --gloss 0.25` for paper. A wrap wider than a front label goes once around the can by itself (`--wrap full` or `front` to choose); its middle faces the camera mid-turn. Read every line it prints: the frames taken from neighbours are the splash, a hand or petals.
 8. **Check.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir <shot>`. Open `film-frames.png`, look at the first second, then watch the film at full speed. Compare with [references/checks.md](references/checks.md).
 9. **Report.** The workflows and seeds, the `check` figures, the frames you looked at, and anything that looked wrong. The lead shows the film to the user; the user's eye is the test.
 
@@ -48,6 +48,7 @@ Anti-patterns, with reasons:
 - ComfyUI does not answer: ask the user to start it; never start or stop it yourself. Busy: wait until its queue is empty.
 - The clip has fewer than 120 frames, or the product leaves the frame: make the clip again.
 - `can` says the rims are not found: the whole can, top and bottom, must stay in the frame.
+- No `ffmpeg` on the PATH: `node <skills>/audiovisual-review/scripts/ffmpeg.mjs resolve` finds one; never patch a copy of the scripts instead of saying what is missing.
 - The label slides in the first second: read the frames listed in `check`; see [references/checks.md](references/checks.md).
 - A missing model file or Python package: one question to the user with its name, source and size. Download nothing without the yes.
 - Bottle, tube, drive: not covered; say so ([references/route.md](references/route.md)).

@@ -34,6 +34,16 @@ describe('product-label-wrap', () => {
     for (const file of ['check.py', 'designs.py', 'motion.py', 'outline.py', 'projection.py', 'register.py', 'surface_fit.py', 'track.py']) expect(read(`${SKILL}/scripts/imprint/${file}`), file).not.toContain('product-label-wrap');
   });
 
+  it('lays a wide wrap once around the can, chosen by the art\'s shape', () => {
+    // The pilot's motion designer found that a full wrap was squeezed into the 2-radian front label.
+    expect(read(`${SKILL}/scripts/imprint/print.glsl`)).toMatch(/#if FULL_WRAP==1\n\s+p\.x=float\(ART_U0\)\+\(mix\(x,a\*radius,bend\*WRAP\)-localSpin\)\/6\.28318530718;/);
+    expect(read(`${SKILL}/scripts/imprint/render.py`)).toContain('defines.update(FULL_WRAP=1, ART_U0=float(args.wrap_u0))');
+    const driver = read(`${SKILL}/scripts/label_wrap.py`);
+    expect(driver).toContain('choices=["auto", "front", "full"], default="auto"');
+    expect(driver).toContain('art_for(S, front * math.pi, "the whole can around, rim to rim")');
+    expect(skill).toContain('`--wrap full`');
+  });
+
   it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {
     const card = read(`${SKILL}/scripts/card_steps.py`);
     expect(card).toContain('SERVER = "http://127.0.0.1:8188"');

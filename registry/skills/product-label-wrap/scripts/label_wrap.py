@@ -4,7 +4,7 @@ Their trackers carry pixel windows and priors for their five shots. This driver 
 from the user's clip and its SAM 3.1 mask instead, then calls their code unchanged in spirit.
 
   python label_wrap.py shot  --clip C --masks M --depth D --art A --dir S [--normal N] [--far-bright]
-  python label_wrap.py can   --dir S [--gloss G] [--edge-soft E] [--register]
+  python label_wrap.py can   --dir S [--wrap auto|front|full] [--gloss G] [--edge-soft E] [--register]
   python label_wrap.py flat  --dir S [--inset x0,y0,x1,y1] [--gloss G] [--edge-soft E]
   python label_wrap.py check --dir S
 
@@ -14,6 +14,7 @@ the film. Every step prints what it measured; `check` measures the result agains
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -413,10 +414,12 @@ def art_for(S, aspect, shape):
     say(f"art: label shape width:height = {aspect:.3f} ({shape}); art padded from {w}x{h} to {art.shape[1]}x{art.shape[0]}")
 
 
-def render(S, args, film):
+def render(S, args, film, u0=None):
     env = dict(os.environ, IMPRINT_ROOT=str(Path(S).resolve()))
     cmd = [sys.executable, str(CODE / "render.py"), "--shots", "1", "--art", str(S / "art.png"),
            "--gloss", str(args.gloss), "--edge-soft", str(args.edge_soft), "--out", str(film)]
+    if u0 is not None:
+        cmd += ["--wrap-u0", f"{u0:.6f}"]
     subprocess.run(cmd, env=env, cwd=str(S), check=True)
     say(f"film: {film}")
 
@@ -435,10 +438,22 @@ def cmd_can(a):
     q = track[FRAMES // 2]
     width = np.linalg.norm(q[1] - q[0])
     height = np.linalg.norm(q[3] - q[0]) * (prof[FRAMES // 2, 5] - prof[FRAMES // 2, 4])
-    art_for(S, width / height, "2 radians of wall, rim to rim")  # an arc of 2 radians spans one diameter
+    front = width / height  # an arc of 2 radians spans one diameter
+    art = cv.imread(str(S / "art-input.png"), cv.IMREAD_UNCHANGED)
+    full = a.wrap == "full" or (a.wrap == "auto" and art.shape[1] / art.shape[0] > 1.25 * front)
+    u0 = None
+    if full:
+        # The whole wall, rim to rim, is pi diameters around; the art's middle column faces the camera mid-turn.
+        art_for(S, front * math.pi, "the whole can around, rim to rim")
+        spin = json.loads((S / "maps" / "1-spin.json").read_text())
+        u0 = 0.5 + spin[FRAMES // 2] / math.tau
+        say(f"wrap: full, the art's middle faces the camera at frame {FRAMES // 2}")
+    else:
+        art_for(S, front, "2 radians of wall, rim to rim")
+        say("wrap: front, the art spans 2 radians of the wall")
     (S / "route").write_text("can")
     (S / "film.mp4").unlink(missing_ok=True)
-    render(S, a, S / "film.mp4")
+    render(S, a, S / "film.mp4", u0)
 
 
 # ---------------------------------------------------------------- flat route
@@ -676,6 +691,8 @@ def main():
         c.add_argument("--edge-soft", type=float, default=1.0)
         if name == "can":
             c.add_argument("--register", action="store_true", help="add their per-frame surface correction")
+            c.add_argument("--wrap", choices=["auto", "front", "full"], default="auto",
+                           help="front: the art spans 2 radians; full: once around the can; auto: full for art wider than the front label")
         else:
             c.add_argument("--inset", default="0.08,0.08,0.92,0.92", help="label within the face, as fractions x0,y0,x1,y1")
     c = sub.add_parser("check")

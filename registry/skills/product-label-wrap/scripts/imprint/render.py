@@ -156,6 +156,8 @@ def run(ctx, i, demo, debug, scale, rebuild=False, art=None, defines=None, film=
         program["iResolution"].value = (w, h, 1)
     for k, tex in enumerate([source, die, field, matteTex]):
         tex.repeat_x = tex.repeat_y = False
+        if k == 1 and (defines or {}).get("FULL_WRAP") == 1:  # product-label-wrap: a full wrap repeats
+            tex.repeat_x = True
         tex.use(k)
         if f"iChannel{k}" in program:
             program[f"iChannel{k}"].value = k
@@ -204,6 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("--art", type=Path, help="8-bit RGBA PNG to print instead of the die")
     parser.add_argument("--gloss", type=float, default=1.0, help="Flash over user art; < 1 for matte paper")
     parser.add_argument("--edge-soft", type=float, default=1.0, help="Label border fade in plate pixels")
+    parser.add_argument("--wrap-u0", type=float, help="Lay the art once around the whole can; this art column faces the camera at spin 0")
     parser.add_argument("--out", type=Path, help="Output film (one shot only)")
     args = parser.parse_args()
     Path("films").mkdir(exist_ok=True)
@@ -216,4 +219,6 @@ if __name__ == "__main__":
     print(ctx.info["GL_RENDERER"], ctx.info["GL_VERSION"], flush=True)
     for i in args.shots:
         defines = {"ART_GLOSS": float(args.gloss), "EDGE_SOFT": float(args.edge_soft)}
+        if args.wrap_u0 is not None:
+            defines.update(FULL_WRAP=1, ART_U0=float(args.wrap_u0))
         run(ctx, i, args.frames, args.debug, args.scale, args.rebuild, args.art, defines, args.out)
