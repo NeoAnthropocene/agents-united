@@ -20,7 +20,7 @@ Agents United is the package manager for **expert AI agent teams**. Install a cu
 | **Cline** (CLI and VS Code extension) | ✅ Supported | `.cline/` plus `.agents/plugins/<bundle>/` |
 | Cursor, OpenCode, Codex / `AGENTS.md` readers | 🚧 Under development | Shown as unavailable in the wizard, and `--fanout` refuses them |
 
-**In numbers:** 35 end-user bundles (including the `full` suite), plus the under-construction `agent-factory` contributor toolkit and `mock-organization-under-construction` placeholder · 62 canonical agents (9 orchestrators + 53 sub-agents) · 238 skills (165 domain skills + 73 workflow playbooks) · 8 end-user department domains. Inventory comes from `registry/bundles.json` and the current registry directories; a native-only contributor main and three workers are separate from the canonical agent sources.
+**In numbers:** 35 end-user bundles (including the `full` suite), plus the under-construction `agent-factory` contributor toolkit and `mock-organization-under-construction` placeholder · 62 canonical agents (9 orchestrators + 53 sub-agents) · 240 skills (166 domain skills + 74 workflow playbooks) · 8 end-user department domains. Inventory comes from `registry/bundles.json` and the current registry directories; a native-only contributor main and three workers are separate from the canonical agent sources.
 
 ---
 
@@ -274,7 +274,7 @@ agents add full                        # end-user suite; excludes contributor-on
 
 ### Skills
 
-The 238 skills are open-standard [Agent Skills](https://agentskills.io) (`SKILL.md` folders). 165 are **domain skills** (best practices, runbooks, platform guides and the contributor authoring skills) and 73 are **workflow playbooks** (`workflow-*`) that guide a multi-step task such as `/workflow-implement` or `/workflow-review`. Third-party skills keep their upstream licence in their own folder; see [Credits](#-credits--acknowledgments) and [`docs/skill-intake.md`](./docs/skill-intake.md).
+The 240 skills are open-standard [Agent Skills](https://agentskills.io) (`SKILL.md` folders). 166 are **domain skills** (best practices, runbooks, platform guides and the contributor authoring skills) and 74 are **workflow playbooks** (`workflow-*`) that guide a multi-step task such as `/workflow-implement` or `/workflow-review`. Third-party skills keep their upstream licence in their own folder; see [Credits](#-credits--acknowledgments) and [`docs/skill-intake.md`](./docs/skill-intake.md).
 
 ---
 
@@ -473,7 +473,7 @@ o Prerequisite Evaluation: digital-agency (Organization Bundle) ----------------
 
 The agency and `full` inventories include nine original media Skills: `motion-design-direction`, `native-motion-production`, `remotion-production`, `video-generation`, `sound-design-direction`, `audio-generation`, `audio-post-production`, `audiovisual-review` and `workflow-agency-motion-production`. Motion owns storyboard, animation, timing and integration; Sound owns sonic direction, sources and final audio. Creative/Brand and Copy keep their approved assets and words; QA and Compliance review evidence. Chris consolidates Media Requests and include/defer/decline during bounded consultation, then obtains input and timing approval. Eleven specialist types are a menu, not a request to launch every role.
 
-The optional standalone `agency-3d-production` Bundle supplies Arda and four original Skills for a Claude-native workspace, along with shared `audiovisual-review`, `handoff`, `system-specs`, `creative-tech-triage` and `external-skill-catalog`. Direct complete briefs need no agency; Chris routes relevant work to Arda when installed. It is excluded from `full`. Supplied or procedural GLB, project-local Three.js viewer and PNG proof are the initial route, alongside route C (`img2threejs`, Blockout), the Poly Haven helper (`fetch-polyhaven.mjs`) and route A (TRELLIS.2 on `trellis.cpp`, offered by `creative-tech-triage` only for a realistic model from a photo where its per-stage fit allows, set up by `fetch-stack.mjs` and converted locally by `convert-stack.mjs`, never run on a real machine); routes A and C, the Poly Haven helper, other Hosts and live invocation remain **unverified** until a maintainer pilot.
+The optional standalone `agency-3d-production` Bundle supplies Arda and four original Skills for a Claude-native workspace, along with shared `audiovisual-review`, `handoff`, `system-specs`, `creative-tech-triage`, `external-skill-catalog` and `product-label-wrap`. Direct complete briefs need no agency; Chris routes relevant work to Arda when installed. It is excluded from `full`. Supplied or procedural GLB, project-local Three.js viewer and PNG proof are the initial route, alongside route C (`img2threejs`, Blockout), the Poly Haven helper (`fetch-polyhaven.mjs`) and route A (TRELLIS.2 on `trellis.cpp`, offered by `creative-tech-triage` only for a realistic model from a photo where its per-stage fit allows, set up by `fetch-stack.mjs` and converted locally by `convert-stack.mjs`, never run on a real machine); routes A and C, the Poly Haven helper, other Hosts and live invocation remain **unverified** until a maintainer pilot.
 
 Use Native for simple, short films. For longer or complex films, ask once before timing about HyperFrames, Remotion or Native. Recommend by licence and keep any user choice. See [ADR 0098](docs/adr/0098-the-job-chooses-the-film-renderer.md). Runtime dependencies stay inside the selected media project. Audio can use supplied/recorded assets or an approved local/API/hybrid route; external footage is a separate opt-in. Installing Skills neither installs renderers nor connects providers. Saved preferences and a USD ceiling authorize no paid job. Sound-only WAV/sonic-logo work passes from Sound through applicable review to Chris without Motion or video production. See [ADR 0056](docs/adr/0056-agency-motion-sound-production.md) and [the media workflow](registry/skills/workflow-agency-motion-production/SKILL.md).
 
@@ -743,6 +743,15 @@ One MIT-licensed skill read as reference material (Plan 036 S15): Owl-Listener/d
 The MIT-licensed `mcp-image` server, which the optional image route installs for the user (pinned, never vendored: the user runs it with `npx`), and its `skills/image-generation` prompt skill, read as reference material (Plan 036 S19): shinpr/mcp-image at `12ef66f`. **Ideas and inspiration only; no text or file was copied.**
 
 - **`image-generation`**: written in this project's own words, and going beyond that skill (a prompt structure of subject, context and style): the nine rules a generated picture lives by, three providers, the parameters and their errors, a rule for the paths the server reads, and sixteen recipes whose calls a script checks.
+</details>
+
+<details>
+<summary><strong>Gökay Aydoğan (<a href="https://github.com/gokayfem">@gokayfem</a> / <a href="https://github.com/gokayfem/imprint-glsl">imprint-glsl</a>, <a href="https://github.com/gokayfem/imprint-panels">imprint-panels</a>)</strong></summary>
+
+Their printing code is bundled in `product-label-wrap`, with every change marked and listed in its [`NOTICE.md`](registry/skills/product-label-wrap/NOTICE.md); their clips, pictures and films are not copied.
+
+- **`product-label-wrap`** (`scripts/imprint/`): imprint-glsl at `6e0b883`, treated as MIT by the maintainer's decision (the repository has no licence file; its `licenses/` holds two MIT notices, copied beside the code). Prints a label on a can or a box face in a clip.
+- **`product-label-wrap`** (`scripts/panels/`): imprint-panels at `66e8d70`, MIT. Prints the controls and lettering of an appliance on a flat glass panel in a clip.
 </details>
 
 <details>

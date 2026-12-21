@@ -29,6 +29,80 @@ const said = async (command: (argv: string[], print: (line: string) => void) => 
 };
 
 describe('the index', () => {
+  it('offers a fast way from a first to a last picture, with its licence named', () => {
+    const ours = catalog.jobs.find(job => job.id === 'first-last-frame')?.ours ?? [];
+    expect(ours.find(item => item.name === 'picture-to-picture')).toMatchObject({ base: 'video_pika_h3_flex_fl2va', licence: 'MiniMax H3 Community License Agreement' });
+  });
+
+  it('has one long take first for a person who does something, without a last picture', () => {
+    const ours = catalog.jobs.find(job => job.id === 'image-to-video')?.ours ?? [];
+    expect(ours[0]).toMatchObject({ name: 'one-long-take', base: 'video_pika_h3_flex_fl2va', without: ['147'] });
+    expect((matchJobs(catalog.jobs, 'one long take without a cut') as Job[]).map(job => job.id)).toContain('image-to-video');
+  });
+
+  it('enlarges a clip fast, with a model that client work may use', () => {
+    const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
+    expect(ours[0]?.file).toBe('video_twice_as_large_fast.json');
+    expect(ours[0]?.what).toMatch(/For personal work only.*CC BY-NC-SA 4\.0/);
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_twice_as_large_fast.json`)) as { nodes: Array<{ type: string; widgets_values: unknown[] }> };
+    const of = (type: string): unknown[] => file.nodes.find(item => item.type === type)!.widgets_values;
+    expect(of('UpscaleModelLoader')).toEqual(['4x_NMKD-Siax_200k.pth']);
+    // four times as large and half of that again: twice as large
+    expect(of('ImageUpscaleWithModelBatched')).toEqual([4, 0.5, 'lanczos', 'float16']);
+  });
+
+  it('carries one long take on past 15 seconds with H3 Motion Context, one clip per run', () => {
+    const ours = catalog.jobs.find(job => job.id === 'extend-video')?.ours ?? [];
+    expect(ours[0]?.file).toBe('video_h3_long_take_chain.json');
+    expect(ours[0]?.what).toMatch(/23\.last_clip=true.*ComfyUI-H3-Motion-Context \(GPL-3\.0\)/);
+    expect(catalog.jobs.find(job => job.id === 'image-to-video')?.ours?.[0]?.what).toContain('video_h3_long_take_chain');
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_h3_long_take_chain.json`)) as { nodes: Array<{ id: number; type: string; widgets_values: unknown[] }> };
+    const at = (id: number): { type: string; widgets_values: unknown[] } => file.nodes.find(item => item.id === id)!;
+    expect(at(8).widgets_values[0]).toBe('pika_h3_flex_fl2va_v1_bf16.safetensors');
+    // the setting the pack's author tested: masked hold of 22 frames, 18 frames of sound, Geiru drop on
+    expect(at(14)).toMatchObject({ type: 'MiniMaxH3MotionContext', widgets_values: ['22', 18, 'masked', true, 12] });
+    expect(at(13)).toMatchObject({ type: 'MiniMaxH3MotionContextLoadLatent', widgets_values: ['h3_chain', 0, false, 'output'] });
+    expect(at(20)).toMatchObject({ type: 'MiniMaxH3MotionContextSaveLatent', widgets_values: expect.arrayContaining(['h3_chain/clip', 1]) as unknown[] });
+    expect(at(23).type).toBe('MiniMaxH3MotionContextTrim');
+    expect(at(23).widgets_values.at(-1)).toBe(false);
+    // Chain Upscale refines with what Save Latent records: words without the first picture, or its first frames come out doubled
+    const links = (file as unknown as { links: Array<[number, number, number, number, number, string]> }).links;
+    const from = (to: number, slot: number): number => links.find(link => link[3] === to && link[4] === slot)![1];
+    const saved = file.nodes.find(item => item.id === 20) as unknown as { inputs: Array<{ name: string }> };
+    const recorded = from(20, saved.inputs.findIndex(input => input.name === 'conditioning'));
+    expect(at(recorded).type).toBe('MiniMaxH3ImageToVideo');
+    expect((file.nodes.find(item => item.id === recorded) as unknown as { inputs: Array<{ name: string }> }).inputs.map(input => input.name)).not.toContain('first_frame');
+    expect((file.nodes.find(item => item.id === 12) as unknown as { inputs: Array<{ name: string }> }).inputs.map(input => input.name)).toContain('first_frame');
+  });
+
+  it('wires every link of our workflow files into an input of the same type', () => {
+    // ComfyUI refuses a FLOAT into an INT before anything runs; the page draws it without a word
+    const folder = `${SKILL}/references/workflows`;
+    const any = new Set(['*', 'COMBO', 'COMFY_MATCHTYPE_V3']);
+    const wrong: string[] = [];
+    for (const name of fs.readdirSync(folder).filter(item => item.endsWith('.json') && !['jobs.json', 'standard.json'].includes(item))) {
+      const file = JSON.parse(read(`${folder}/${name}`)) as { nodes: Array<{ id: number; inputs?: Array<{ name: string; type: string }> }>; links: Array<[number, number, number, number, number, string]> };
+      const byId = new Map(file.nodes.map(node => [node.id, node]));
+      for (const [, from, slot, to, at, type] of file.links) {
+        const input = byId.get(to)?.inputs?.[at];
+        if (!input || any.has(String(type)) || any.has(String(input.type))) continue;
+        if (!String(input.type).split(',').includes(String(type))) wrong.push(`${name}: ${from}.${slot} -> ${to}.${input.name}, ${type} into ${input.type}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('makes a Motion Context chain sharp with Chain Upscale, one run per clip and one to join', () => {
+    const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
+    const entry = ours.find(item => item.file === 'video_h3_long_take_chain_upscale.json');
+    expect(entry?.what).toMatch(/5\.clip_index=n.*5\.make_movie=true.*Comfyui-MMH3-UltimateUpscale \(MIT\)/);
+    expect(catalog.jobs.find(job => job.id === 'extend-video')?.ours?.[0]?.what).toContain('video_h3_long_take_chain_upscale');
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_h3_long_take_chain_upscale.json`)) as { nodes: Array<{ id: number; type: string; widgets_values: unknown[] }> };
+    const upscale = file.nodes.find(item => item.type === 'MiniMaxH3ChainUpscale')!;
+    // the chain folder of video_h3_long_take_chain, and the README's settings: 1.5x, refine on, euler, start noise 63, 4 steps
+    expect(upscale.widgets_values.slice(0, 12)).toEqual(['h3_chain', '', 1, true, '22', 'minimax_h3_latent_upscaler_3d_fp16.safetensors', '1.5x', 2, true, 'euler', 63, 4]);
+  });
+
   it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
     const ids = new Set(catalog.jobs.map(job => job.id));
     expect(ids.size).toBe(catalog.jobs.length);

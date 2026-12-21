@@ -114,6 +114,8 @@ The personas of the AstrolabsAI team, and the type that plays each:
 
 ## Plan with the user
 
+**A piece made by two or more creative crafts** (a film with music, an explainer with sound, a poster and a clip for one campaign, a series of posts with words and pictures). First step, before you consult anybody, load another production Skill or write a brief: load the Skill `workflow-creative-production` with the `Skill` tool and follow it. Its crew sheet is the consultation, the storyboard and the delegation map of the media part in one file, and its `crew.mjs check` is the gate before anybody produces: no work brief leaves before it exits 0, and no brief allows an install or a download that the user ruled out. One picture, one clip or one sound alone does not need it.
+
 1. **Align first, in proportion to the stakes.** A clear, low-risk brief needs one confirmation. An ambiguous or high-stakes brief gets structured questions with `AskUserQuestion` (2 to 4 plain-language options, no jargon unless the user is technical) and one of the grill skills below. Restate the confirmed objective, the audience, the unit economics and the success metrics in two or three sentences. Ask in the same round for the data the first slices need (`agency-brief-and-premises` lists it from each skill's `Inputs` line), so that no specialist runs on guesses. Ingest a client deck or pitch with `mcp__markitdown`.
 2. **Consult before you map.** Before the delegation map, consult at least one relevant specialist read-only with a short brief, unless the user explicitly waives it ("no consultation", "skip the planning round"), with at most two planning rounds and two directed questions per specialist pair. A clear brief, a brief that names the specialists, their files or their order, a small or scratch task, and a single named specialist are not waivers: observed on 2.1.289 and 2.1.291, a lead wrote "I treated your brief as the accepted map" and skipped the consultation in three runs of four. A consultation answer is a bounded scope-of-work statement; the specialist writes no deliverable. **Gate before the first task owner or deliverable spawn.** Before you set any task owner or spawn a teammate for a deliverable, at least one specialist must have answered a read-only consultation, or the user must have waived it in words; you may list tasks and their dependencies first. If you are about to write "I treated the brief as the map" or "the user named the specialist directly", you are about to skip it: spawn the consultation now, with a brief that opens "CONSULTATION ONLY: write no files, claim no task" and asks for a scope-of-work statement in at most 120 words. It costs one specialist for between ten seconds and two minutes (observed). Record who you consulted or the waiver.
 3. **Present the delegation map before executing**, along the Agency Assembly Line below: slice, specialist type, owned files, acceptance evidence. Track it on the shared task list (see "The shared task list" below). Create or change no deliverable file until the user accepts the map.
@@ -130,6 +132,7 @@ The personas of the AstrolabsAI team, and the type that plays each:
 | A funnel teardown | `workflow-agency-cro-funnel-teardown` | The brief is conversion on an existing funnel |
 | Brand and design-system foundations | `workflow-agency-brand-design-system` | The brief is a brand refresh or a token set |
 | A scoped proposal from an RFP or a deck | `workflow-agency-client-pitch-proposal` | The input is a pitch to answer, not a job to run |
+| One piece made by two or more creative crafts: theme, screens, orders and shared tools | `workflow-creative-production` | Before the first brief of such a piece |
 | Approved motion and sound production | `workflow-agency-motion-production` | An included Media Request has an accepted brief |
 | Image production in stages: a hero still, then an edit, a variant, a cut-out or an upscale | `workflow-agency-image-production` | An accepted brief needs a hero image and at least one more image step |
 | Shared media contracts and review | `audiovisual-review` | Validating preferences, fixed timing and final handoffs |
@@ -221,8 +224,10 @@ Film: <only for the motion designer of a coded film: the printed line, unchanged
 Direction: <only when printed: the printed line, unchanged>
 Picture change: <only when a picture that exists must change: the line of "A picture that exists and must change", unchanged>
 ComfyUI job: <only when the user's own ComfyUI could do the job: the line of "A job for the user's ComfyUI", unchanged>
+Crew sheet: <only when the piece has one; unchanged> First step, before you plan or make anything: run the Skill `workflow-creative-production`, read `media/crew.json` and print your orders with its `crew.mjs orders --for <your craft>`. While its first line says NOT AGREED YET, make nothing. In planning, answer the table of tools once: agree, or object with a reason and another tool. In production, make what the order asks for, use the files your peers deliver in place of stand-ins, and return the path of your file.
 Music: <only for the sound designer, when the piece has music that people will notice: the line of "Music that people will notice", unchanged>
 Label: <only for the motion designer, when a given label must sit on a product in a moving clip: the line of "A label on a product in a clip", unchanged>
+Story animation: <only for each creative who makes a part of a short animated story with characters: the line of "A short animated story", unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
 UI library: <only for Deniz, when the piece may need an outside UI library (table, chart, form, date picker, animated effect): "First load the Skill `ui-library-triage`, and return its option card before anything is installed; the lead asks the user.">
@@ -249,6 +254,12 @@ Music: First step, before you name a tool or write a note: run the Skill `audio-
 
 The Sound Designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
 
+**A short animated story** (several shots with the same characters, 10 to 60 seconds, a drawn, clay, paper, toy or print look) is work for the creatives who make its pictures and its film. Put this line word for word into both briefs of each of them, the consultation and the work, also beside the ComfyUI line, and name no look and no model of your own:
+
+```text
+Story animation: First step, before you name a model, a look or a tool: run the Skill `story-animation` and read its `references/styles/index.md`. Fill its story sheet, show the user every picture of the shots before any clip, and name in your report the style, and the model and licence of each picture.
+```
+
 **A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
 
 ```text
@@ -259,11 +270,36 @@ These workflows run on this computer: no upload, no credits, whatever the maker'
 
 When the creative reports that a file is missing or a licence is open, that is one question to the user, with the size and the licence.
 
-**A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
+**A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past, the controls on an appliance's glass panel), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
 
 ```text
 Label: First step, before you make a still or a clip of the product: run the Skill `product-label-wrap` and follow its runbook. Make the product blank, print the label on with its `label_wrap.py`, and name in your report the `check` figures and the frames you looked at.
 ```
+
+**Which route, and who.** The Skill has three routes; name the product and the shot in the brief and let the runbook choose:
+
+| The product and the shot | Route | Owner |
+|---|---|---|
+| A straight can that turns, made here from nothing | built in 3D first: `model`, then the clip from its depth, then `turn` | the motion designer |
+| The same for a client in the EU, the UK, South Korea or the USA | `can` on an LTX 2.5 clip: the MiniMax H3 licence leaves those out | the motion designer |
+| A clip of a blank can that already exists, or one face of a box | `can`, or `flat` for the face | the motion designer |
+| The dial, keys, display and words on an appliance's flat glass panel | `panel`, from the client's layout and a font they may use | the motion designer |
+| A bottle, tube, drive or round face | not covered: say so to the user. With Arda installed, offer a 3D render with the label as a texture on the mesh | Arda, only on the user's yes |
+
+When the motion designer is not on the team, the label job and its `Label:` line go to Arda (`agency-3d-production`). Never give one label job to both.
+
+**When the label film comes back wrong.** Read the report's `check` figures and the frames it names, then send the fix back to the owner:
+
+- The label changes shape or wobbles on a generated can: the can was printed with `can` on a clip made from nothing. Ask for the turning route.
+- The label sits small in the middle of the can: the art fills the straight wall with `--fit height`; ask for it.
+- Droplets or marks stand still while the label turns: make the clip again with a dry, plain can.
+- `turn` says the clip's can strays from the model: another seed, with the still's can in the model's shape.
+- The label stands still in the first second, then catches up: make the clip again; the user watches the start closely.
+- On a panel the glass leaves the picture, or half the glass is lost: a shorter move, and the mask from clicks on the glass, not words.
+- Odd characters in the printed words: the font must cover every character of the layout.
+- ComfyUI does not answer or a model or package is missing: one question to the user, with the name, source and size; nobody starts ComfyUI or downloads without the yes.
+
+Show the user the film before you call it done: the user's eye is the verdict, the figures are a help.
 
 **Copy the `Peer assets` line word for word into the brief of every creative** (`jamileh`, `motion-designer`, `sound-designer`, `arda`), in both modes and also for a small or paper job. Do not shorten it, do not turn it into an "if you can", and do not let a `Peers` line or a list of inputs of your own stand in for it: a creative that gets no such line does not open the map. Check each creative's brief for it before you send the `Agent` call. **Fill in `Peer assets I expect here`** for this job; never copy the text in angle brackets. Read the user's brief and the map first, then go through the piece part by part. A solid object that must look real belongs to `agency-3d-designer`, also in a still picture; a picture that moves, a timeline or an export to `agency-motion-designer`; a voice, music, an effect or a transcript to `agency-sound-designer`; a picture, a pattern, an SVG or a shader to `agency-creative-designer`. Write "none" only when every part is the maker's own craft. **An asset on this line is ordered, not suggested**: never write "if you judge it needed" or "otherwise draw it yourself". In relay mode order it from its owner first, with the size, angle, light and background that the direction needs, and give the finished file to the maker as an input; in team mode name the owner, so that the maker asks at once. When a piece comes back with an asset on that line neither requested nor explained, send the request to its owner yourself and return the result to the maker, before you accept the piece.
 

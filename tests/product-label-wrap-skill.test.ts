@@ -114,6 +114,26 @@ describe('the lead hands the label job over with one fixed line', () => {
     for (const text of [canonical, claude]) expect(text).toContain('**A label on a product in a clip.**');
   });
 
+  it('gives the lead the three routes, one owner and the fixes for the typical failures, in the same words on every host', () => {
+    // The maintainer asked that the leads can sort the typical problems of the label Skill (2026-12-21).
+    const block = (text: string): string => text.slice(text.indexOf('**Which route, and who.**'), text.indexOf('the figures are a help.') + 'the figures are a help.'.length);
+    const lead = block(claude);
+    expect(lead.length).toBeGreaterThan(500);
+    expect(block(canonical)).toBe(lead);
+    for (const part of ['`model`', '`turn`', '`can`', '`flat`', '`panel`', 'the EU, the UK, South Korea or the USA', 'Never give one label job to both', 'go to Arda', '**When the label film comes back wrong.**', 'a dry, plain can', 'clicks on the glass', 'the user\'s eye is the verdict']) expect(lead, part).toContain(part);
+  });
+
+  it('the 3D designer knows when the label Skill is theirs, and ships it', () => {
+    const files = ['registry/agents/subagent-3d-designer.md', 'registry/hosts/claude/agents/agency-3d-designer.md'];
+    const section = (file: string): string => { const t = read(file); const i = t.indexOf('## A client\'s label on a product'); return t.slice(i, t.indexOf('\n## ', i + 3)); };
+    expect(section(files[1]).length).toBeGreaterThan(500);
+    expect(section(files[0])).toBe(section(files[1]));
+    for (const part of ['`product-label-wrap`', 'the `Label:` line', 'without the motion designer', 'do not run the route beside them', 'a texture on the mesh', 'Never ask a video model to draw a label']) expect(section(files[1]), part).toContain(part);
+    expect(read(files[0])).toMatch(/^skills: \[.*product-label-wrap.*\]$/m);
+    const bundles = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills?: string[] }> };
+    expect(bundles.bundles['agency-3d-production']?.skills).toContain('product-label-wrap');
+  });
+
   it('the motion designer knows the route on every host', () => {
     for (const file of ['registry/agents/subagent-motion-designer.md', 'registry/hosts/claude/agents/agency-motion-designer.md']) {
       expect(read(file), file).toContain('`product-label-wrap`');

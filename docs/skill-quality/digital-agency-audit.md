@@ -161,6 +161,7 @@ These are current values from `measureSkill` with the unchanged frozen corpus at
 | `coded-art-production` | Jamileh | in-house, original MIT | 32 / 10 | 0.00 | new skill, own words; script tests, piloted by hand on one Windows machine | - | Original renderer and [routes](../../registry/skills/coded-art-production/references/routes.md); shader sources stay outside, in the catalog; [ADR 0094](../adr/0094-the-creative-designer-renders-and-looks-at-coded-art.md) | 054 |
 | `creative-direction` | Chris | in-house, original MIT | 31 / 37 | 0.00 | new skill, own words; script tests | - | 30 original styles with a [gallery](../../registry/skills/creative-direction/references/gallery.md) and a script that checks three picture ideas and records the choice; outside style libraries were read for method only ([research](../research/2026-12-creative-libraries.md)); [ADR 0095](../adr/0095-the-user-chooses-the-style-from-pictures.md) | 054 |
 | `workflow-agency-image-production` | Chris, Creative Designer | in-house, original MIT | 38 / 5 | 0.00 | keep; static checks pass | - | Original [stage cards](../../registry/skills/workflow-agency-image-production/references/stages.md) from brief to delivered stills, with the local route's consents asked word for word | 053 |
+| `workflow-creative-production` | Chris, the creatives | in-house, original MIT | 62 / 5 | 0.00 | keep; static checks pass | - | Original [script and crew sheet](../../registry/skills/workflow-creative-production/scripts/crew.mjs), with one [worked example](../../registry/skills/workflow-creative-production/examples/worked-example.md) | 057 |
 
 All nine have frozen-corpus verdict `ok`; no threshold, corpus or allowlist changed. Accepted scoped contract/layout/licence/portability/resource evidence is recorded in Plan 037 and its job reports; this intake verifies catalog completeness and the quality ratchet. Behavioral evals are **prepared-not-run**. Live Host/provider behavior, creative quality, full playback/listening and rights approval remain **unverified**; static checks do not establish those outcomes. Final repository acceptance remains J8B5.
 
@@ -267,8 +268,16 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 32, 13
 
 ### Product label wrap, 2026-12-21 (Plan 053, Team 3D)
 
-The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 25 extra files, templated share 0.00, in-house). The runbook and the driver are ours; the printing code in `scripts/imprint/` is imprint-glsl at commit `6e0b883`, treated as MIT by the maintainer's decision, with every change marked and listed in its `NOTICE.md`. The driver was measured against films the maintainer had accepted, on three trial cans and one carton; the live pilot is not yet judged.
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 52, 42 extra files, templated share 0.00, in-house). The runbook, the driver and the turning-can route (`scripts/turn_3d.py`) are ours; the printing code in `scripts/imprint/` is imprint-glsl at commit `6e0b883`, treated as MIT by the maintainer's decision, and the panel code in `scripts/panels/` is imprint-panels at commit `66e8d70`, MIT, with every change marked and listed in its `NOTICE.md`. The maintainer passed the turning-can film (F) and two panel films (G, H) on 2026-12-21.
 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
-| `product-label-wrap` | the motion designer, when the lead's brief has the `Label:` line | in-house runbook and driver; bundled third-party code, MIT by the maintainer's decision | 27 / 25 | 0.00 | new skill, own words; pilot film not yet judged | - | imprint-glsl (NOTICE.md) | 053 Team 3D |
+| `product-label-wrap` | the motion designer, when the lead's brief has the `Label:` line | in-house runbook, driver and 3D route; bundled third-party code: imprint-glsl (MIT by the maintainer's decision) and imprint-panels (MIT) | 52 / 42 | 0.00 | new skill, own words; the maintainer passed films F, G and H | - | imprint-glsl (NOTICE.md) | 053 Team 3D |
+
+### Story animation, 2026-12-21
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 29, 81 extra files, templated share 0.00, in-house). The extra files are 25 style pages with their 48 example pictures, four reference pages, a story sheet, a worked example and the evals. The Skill is new and written in its own words under Apache-2.0; a check for shared runs of six words against the idea it came from finds none. Each style was tried with one seed and at most a few tries, and judged by the maintainer; no style is tested in motion, and the evals are prepared, not run. Six pictures are under other terms; each page and the styles index say so ([ADR 0107](../adr/0107-story-animation-is-our-own-skill-and-each-picture-names-its-licence.md)).
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `story-animation` | the creatives of a short animated story with characters, from the lead's `Story animation` line | in-house, original Apache-2.0 | 29 / 81 | 0.00 | new skill, own words; static checks and layout tests only | - | original; ADR 0107 | Team ANIMATION |
