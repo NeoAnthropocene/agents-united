@@ -19,7 +19,7 @@ It does **not**:
 ## When the 3D designer asks for `3d-refine`
 
 Ask for it only when all of these hold:
-- there is a coarse mesh to start from: the user's own, a blockout, or a mesh made by option A for `3d-realistic` (TRELLIS.2) from a picture or for `3d-from-views` (Pixal3D) from two to four pictures;
+- there is a coarse mesh to start from: the user's own, a blockout, or a mesh made by option A for `3d-realistic` (TRELLIS.2) from a picture or for `3d-from-views` (Pixal3D) from two pictures, the front and the back;
 - the brief wants finer surface detail than that mesh has (a close-up, a hero asset, a print);
 - a front image aligned with the mesh exists or can be made: for a mesh made from a picture, a normal map or clay version of that same picture (see the next section);
 - the user accepts an untextured, heavy mesh as the result, with texture and clean-up as later steps.

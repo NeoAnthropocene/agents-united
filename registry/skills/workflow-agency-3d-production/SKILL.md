@@ -52,7 +52,7 @@ Follow D34's coding-first route order: route C (`img2threejs` via `external-skil
 
 `creative-tech-triage` reads `system-specs` and offers option A for four 3D needs, each only where its fit rule allows and each unverified until a pilot passes on the machine class:
 - `3d-realistic`: a mesh from one photo, TRELLIS.2 on trellis.cpp (set up by `fetch-stack` then `convert-stack`, each after its own go-ahead), or TripoSG in the Python tier;
-- `3d-from-views`: a coarse mesh from two to four pictures of one object, Pixal3D in ComfyUI, when the back or sides matter (guide: `creative-tech-triage/references/3d-refine.md`);
+- `3d-from-views`: a coarse mesh from two pictures of one object, the front and the back, Pixal3D in ComfyUI, when the back or sides matter (guide: `creative-tech-triage/references/3d-refine.md`);
 - `3d-refine`: more surface detail on an existing mesh from a front image aligned with it, Direct3D-V3 in ComfyUI (guide: `creative-tech-triage/references/3d-refine.md`); the result is untextured;
 - `3d-texture`: colour and material textures for an existing mesh, UltraTex in ComfyUI (guide: `creative-tech-triage/references/3d-texture.md`), from the front picture alone or, better, from the front and ready pictures of the other sides that the user already has.
 
