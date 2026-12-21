@@ -201,7 +201,7 @@ describe('story-animation: the styles', () => {
       } else {
         expect(part, file).toMatch(/Model: .+\. Licence: (Apache-2\.0|MIT|Ideogram 4\.6 Non-Commercial Model Agreement|FLUX Kommunity License v1\.0)\b.*\d{4}-\d{2}-\d{2}/);
         // A picture from a model under other terms is not ours to give away: say so, and pass its limits on.
-        if (!/Licence: (Apache-2\.0|MIT)\b/.test(part)) {
+        if (/Licence: (Ideogram|FLUX)/.test(part)) {
           expect(part, file).toMatch(/not under the Skill's Apache-2\.0 licence/);
           expect(part, file).toMatch(/US\$[\d,]+ yearly revenue/);
           expect(part, file).toMatch(/train (a competing model|or improve a model)/);
