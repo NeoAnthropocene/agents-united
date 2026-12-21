@@ -16,7 +16,7 @@ The shipped workflows are in `creative-tech-triage/references/workflows/`. Load 
 ## Stage 0: Side pictures
 
 - **Need:** `image-edit`, asked of the creative designer. Arda does not make these pictures.
-- **Entry:** the `image-edit` route is chosen by the creative designer's triage, under its own go-ahead. The lead runs it, because the creative designer has no shell.
+- **Entry:** the `image-edit` route is chosen by the creative designer's triage, under its own go-ahead. The creative designer runs it itself: it has a shell.
 - **Run:** the creative designer's `image-edit` job, from the front picture. Ask for the back and the sides in the same pose, at the same scale, on a plain background.
 - **Input:** the front picture.
 - **Output:** a back picture and, for four views, a left and a right picture. Left and right are the object's own sides.
