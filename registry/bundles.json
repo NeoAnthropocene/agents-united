@@ -245,7 +245,8 @@
         "seo-content-marketing",
         "performance-paid-acquisition",
         "product-led-growth",
-        "lifecycle-email-marketing"
+        "lifecycle-email-marketing",
+        "marketing-media-production"
       ],
       "description": "Growth strategists, visual creative designer, copywriters, and launch playbooks",
       "prerequisites": {
@@ -609,6 +610,7 @@
         "audiovisual-review",
         "workflow-agency-motion-production",
         "workflow-creative-production",
+        "design-artifact-publishing",
         "growth-experiment-design",
         "copywriting-frameworks",
         "seo-audit",

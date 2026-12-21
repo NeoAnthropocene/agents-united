@@ -146,12 +146,12 @@ describe('native orchestrator-marketing: the sub-bundle recommendations are the 
 
   it('gives each recommended sub-bundle with exactly the agents bundles.json lists for it, and the whole suite as domain:marketing', () => {
     const defs = bundles();
-    expect(defs[BUNDLE].recommendedAddons).toEqual(['seo-content-marketing', 'performance-paid-acquisition', 'product-led-growth', 'lifecycle-email-marketing']);
+    expect(defs[BUNDLE].recommendedAddons).toEqual(['seo-content-marketing', 'performance-paid-acquisition', 'product-led-growth', 'lifecycle-email-marketing', 'marketing-media-production']);
     for (const addon of defs[BUNDLE].recommendedAddons as string[]) {
       const row = table().find(line => line.includes(`\`${addon}\``));
       expect(row, addon).toBeDefined();
       expect(row, addon).toContain(`agents add ${addon}`);
-      const agents = (defs[addon].agents as string[]).map(file => file.replace(/\.md$/, '').replace(/^subagent-/, ''));
+      const agents = (defs[addon].agents as string[]).map(file => (defs[addon].nativeRoles as Record<string, string> | undefined)?.[file] ?? file.replace(/\.md$/, '').replace(/^subagent-/, ''));
       for (const agent of agents) expect(row, `${addon}: ${agent}`).toContain(`\`${agent}\``);
       // No agent that the bundle does not have.
       for (const other of NINE.filter(name => !agents.includes(name))) expect(row, `${addon}: ${other}`).not.toContain(`\`${other}\``);

@@ -74,9 +74,9 @@ describe('007 — Cross-domain generalization of the lifecycle conformance suite
     expect(DOMAINS.every(domain => entry(domain.essentials).domain !== 'contributor')).toBe(true);
   });
 
-  it('derives exactly 23 addons total across all domains', () => {
+  it('derives exactly 24 addons total across all domains', () => {
     const total = DOMAINS.reduce((s, d) => s + d.addons.length, 0);
-    expect(total).toBe(23);
+    expect(total).toBe(24);
   });
 
   it('every addon referenced is present in bundles.json', () => {
