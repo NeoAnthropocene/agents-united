@@ -27,6 +27,17 @@ describe('the media designers in the marketing domain (ADR 0109)', () => {
     expect(bundle.skills).toEqual(expect.arrayContaining(['workflow-creative-production', 'audiovisual-review', 'sound-design-direction', 'motion-design-direction']));
   });
 
+  it('carries every Skill that the two designers name, in the Bundle or its parent, so no route ends at a missing Skill', () => {
+    const catalog = fs.readdirSync('registry/skills').filter(name => fs.existsSync(path.join('registry/skills', name, 'SKILL.md')));
+    const held = new Set([...(bundle.skills ?? []), ...(manifest.bundles['growth-marketing'].skills ?? [])]);
+    for (const [file, role] of Object.entries(ROLES)) {
+      const text = fs.readFileSync(path.join('registry/agents', file), 'utf8') + nativeText(role);
+      const named = catalog.filter(name => text.includes(`\`${name}\``));
+      expect(named.length, file).toBeGreaterThan(5);
+      expect(named.filter(name => !held.has(name)), file).toEqual([]);
+    }
+  });
+
   it('gives `full` the same two native role names, so it installs the guarded copies the lead can spawn', () => {
     expect(manifest.bundles.full.nativeRoles).toEqual(ROLES);
   });

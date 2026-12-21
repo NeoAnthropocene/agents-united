@@ -14,7 +14,7 @@
 
 ## Decision
 
-1. **A small add-on, `marketing-media-production`**, in the marketing domain, child of `growth-marketing`. It holds the two designers, the media Skills they need, `workflow-creative-production`, and `nativeRoles` that map them to `agency-motion-designer` and `agency-sound-designer`.
+1. **A small add-on, `marketing-media-production`**, in the marketing domain, child of `growth-marketing`. It holds the two designers, the media Skills they need, `workflow-creative-production`, the two Skills both designers load to choose a tool and to write a prompt (`creative-tech-triage` and `generative-media-prompting`), and `nativeRoles` that map them to `agency-motion-designer` and `agency-sound-designer`.
 2. **`full` gets the same two `nativeRoles` entries**, so it installs the guarded native copies.
 3. **The marketing lead's `Agent(...)` list and its domain map are regenerated** (`UPDATE_NATIVE=1`), so they name both designers. As for the other marketing add-ons, a type that is not installed is listed, and the map tells the user which Bundle has it.
 4. **One reworded paragraph, same words in the canonical file and the Claude copy**: order music, voice and effects from the sound designer and video from the motion designer when they are installed; a craft the team does not have stays open work, and the user is told that `marketing-media-production` or `digital-agency` has it.

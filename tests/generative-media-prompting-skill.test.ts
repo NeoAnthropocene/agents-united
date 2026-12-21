@@ -606,10 +606,10 @@ describe('evals (layout gate: at most five) cover every silent failure the resea
 });
 
 describe('wiring', () => {
-  it('ships in digital-agency and full only', () => {
+  it('ships in digital-agency, full and the marketing media add-on only (ADR 0109)', () => {
     const bundles = (JSON.parse(read(path.resolve('registry/bundles.json'))) as { bundles: Record<string, { skills?: string[] }> }).bundles;
     const holders = Object.entries(bundles).filter(([, bundle]) => bundle.skills?.includes(SKILL)).map(([name]) => name).sort();
-    expect(holders).toEqual(['digital-agency', 'full']);
+    expect(holders).toEqual(['digital-agency', 'full', 'marketing-media-production']);
   });
 
   it('gives the image stack entries of option A a promptGuide that names an existing card', () => {
