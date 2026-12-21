@@ -1242,6 +1242,7 @@
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
+        "story-animation",
         "systematic-debugging",
         "technical-documentation",
         "technical-seo-audit",
@@ -1626,6 +1627,7 @@
         "system-specs",
         "creative-tech-triage",
         "generative-media-prompting",
+        "story-animation",
         "host-agent-router",
         "git-guardrails",
         "external-skill-catalog"
