@@ -23,6 +23,19 @@ Why so: the video model followed the model's outline within a few pixels, but a 
 | Outline, rims, spin | read from the clip and the masks | `label_wrap.py can` / `flat` | their tracker functions, our values |
 | Print | GLSL, at 1920x1440 | `scripts/imprint/render.py` / `pin.py` | imprint-glsl |
 
+## The controls on a glass panel (`panel`)
+
+| Step | What | Where | Model or code |
+|---|---|---|---|
+| Blank still | the appliance with one plain dark glass panel, 16:9 | job `new-picture` | Z-Image Turbo (`image_z_image_turbo_int8`) |
+| Clip | 5 s, 121 frames, 24 fps; a short push-in or an orbit with the glass whole | job `image-to-video` | LTX 2.5 (`video_ltx2_5_i2v`, `403.aspect_ratio=16:9 (Widescreen)`) |
+| Masks | the glass in every frame, from three clicks on frame 0 | `scripts/card_steps.py clicks` | SAM 3.1 |
+| Corners | the glass's four corners on frame 0, snapped to the sharpest edges | `label_wrap.py panel` | ours |
+| Glass track, camera | the corners through the clip, the camera and its focal length | `scripts/panels/track.py`, `inclination.py` | imprint-panels; ours picks the seed focal length that best predicts the corners it did not see |
+| Print | the layout of `panel.json` in the given font, raised parts at their height, at 2560x1440, then 1280x720 | `scripts/panels/art.py`, `render.py` | imprint-panels |
+
+Why so: the maintainer passed two films from our own clips on 2026-12-21, a push-in and an orbit of about 20 degrees, after their code gave the same pixels as theirs on their own two clips.
+
 ## What their code set by hand, and where ours reads it
 
 | Their value | Theirs | Ours |
@@ -40,6 +53,7 @@ Why so: the video model followed the model's outline within a few pixels, but a 
 - **A box that turns to show two faces:** one face only.
 - **Longer than 5 seconds, or another size:** the plate is 960x720 and 120 frames, as in their code.
 - **A turning can in the EU, the UK, South Korea or the USA:** MiniMax H3's licence leaves those out, so the turning route cannot make the clip there; use an LTX 2.5 clip and `can`.
+- **A curved or tilted panel, or one that leaves the picture:** `panel` takes a flat glass with all four corners in view; the tilt of the face is given (`--rake`, 0 by default), not measured.
 - **Droplets on a turning can:** the video model paints its own, and they stand still while the label turns.
 
 ## Licence of the models

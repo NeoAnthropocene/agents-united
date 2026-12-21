@@ -241,8 +241,9 @@ def fit(shots, known_rake=None):
         metrics = {
             "heldOutFrames": int(test.sum()),
             "heldOutSeams": len(errors),
-            "medianSeamAngleErrorDeg": float(np.median(errors)),
-            "p95SeamAngleErrorDeg": float(np.percentile(errors, 95)),
+            # product-label-wrap: with no lines there are no seams to measure
+            "medianSeamAngleErrorDeg": float(np.median(errors)) if len(errors) else None,
+            "p95SeamAngleErrorDeg": float(np.percentile(errors, 95)) if len(errors) else None,
             "medianCornerErrorPx": float(np.median(dr[test])),
             "p95CornerErrorPx": float(np.percentile(dr[test], 95)),
         }

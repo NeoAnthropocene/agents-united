@@ -78,6 +78,22 @@ describe('product-label-wrap', () => {
     expect(read(`${SKILL}/NOTICE.md`)).toContain('`scripts/turn_3d.py` (the turning-can route) are ours');
   });
 
+  it('prints panel controls with imprint-panels\' code, pinned and marked, without their media', () => {
+    // The maintainer passed films G (push-in) and H (orbit) on our own clips, 2026-12-21.
+    const notice = read(`${SKILL}/NOTICE.md`);
+    for (const part of ['https://github.com/gokayfem/imprint-panels', '`66e8d70`', 'MIT', 'Not used from it:']) expect(notice, part).toContain(part);
+    expect(read(`${SKILL}/scripts/panels/LICENSE`)).toMatch(/^MIT License\n/);
+    for (const file of ['art.py', 'lock.py', 'render.py', 'track.py', 'inclination.py']) expect(read(`${SKILL}/scripts/panels/${file}`), file).toContain('product-label-wrap:');
+    for (const file of ['check.py', 'outline.py']) expect(read(`${SKILL}/scripts/panels/${file}`), file).not.toContain('product-label-wrap');
+    for (const dir of ['media', 'assets', 'output']) expect(existsSync(`${SKILL}/scripts/panels/${dir}`), dir).toBe(false);
+    const driver = read(`${SKILL}/scripts/label_wrap.py`);
+    // A clip with no lid or cabinet lines has no seams to measure; Windows reads their panel.json as UTF-8 only in this mode.
+    expect(read(`${SKILL}/scripts/panels/inclination.py`)).toContain('float(np.median(errors)) if len(errors) else None');
+    expect(driver).toContain('PYTHONUTF8="1"');
+    expect(driver).toMatch(/route = .*\n    if route == "turn":[\s\S]*?\n    if route == "panel":\n        return check_panel\(S\)\n    their\(S\)/);
+    for (const part of ['label_wrap.py panel', 'card_steps.py clicks', '16:9 (Widescreen)', '`panel.json`']) expect(skill, part).toContain(part);
+  });
+
   it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {
     const card = read(`${SKILL}/scripts/card_steps.py`);
     expect(card).toContain('SERVER = "http://127.0.0.1:8188"');
@@ -111,7 +127,7 @@ describe('the label route is found in the workflow index and shipped with the ag
     const job = jobs.jobs.find(j => j.id === 'image-to-video');
     expect(job?.ours?.some(o => o.run?.includes('(product-label-wrap)'))).toBe(true);
     expect(job?.say).toContain('our label on the can in the clip');
-    expect(read('registry/skills/creative-tech-triage/references/workflows/index.md')).toContain('label_wrap.py model and turn, or can or flat (product-label-wrap)');
+    expect(read('registry/skills/creative-tech-triage/references/workflows/index.md')).toContain('label_wrap.py model and turn, can, flat or panel (product-label-wrap)');
   });
 
   it('is in the digital-agency and full Bundles', () => {

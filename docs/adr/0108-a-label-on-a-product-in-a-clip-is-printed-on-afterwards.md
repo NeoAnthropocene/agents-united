@@ -1,4 +1,4 @@
-# ADR 0108: A label on a product in a clip is printed on afterwards: a turning can from a 3D model, other clips with imprint-glsl's code
+# ADR 0108: A label on a product in a clip is printed on afterwards: a turning can from a 3D model, other clips with imprint-glsl's code, panel controls with imprint-panels' code
 
 - **Status**: Proposed, 2026-12-21.
 - **Written by**: an AI session (Team 3D, under Team SCOUT, Plan 053).
@@ -14,7 +14,9 @@ The author's code sets its numbers by hand for each of their own shots. A new cl
 
 The pilot in digital-agency then made a can from nothing and printed the label with that code. The maintainer judged four films in turn. The label changed shape and wobbled, because a generated can's outline breathes. Fixed to one shape, the label still ran over the shoulder and the bevel. Limited to the straight wall, the art still sat small in the middle: their shader lays the art over the whole outline. With the art filling the wall, the maintainer said: "NO. please approach differently", and proposed building the can in 3D first, mapping the label there and making the video from the 3D reference. That film passed ("F passes").
 
-The repository has no licence file of its own. Its `licenses/` folder holds the MIT licences of two related projects by the same author. The maintainer decided: "Treat it as MIT".
+The same author's `gokayfem/imprint-panels` prints the controls and lettering of an appliance on a flat glass panel in a clip. The maintainer approved it as a third route. Our copy gave the same pixels as theirs on their two clips, and the maintainer passed two films from our own clips: a push-in and an orbit.
+
+The imprint-glsl repository has no licence file of its own. Its `licenses/` folder holds the MIT licences of two related projects by the same author. The maintainer decided: "Treat it as MIT".
 
 ## Decision
 
@@ -24,6 +26,7 @@ The repository has no licence file of its own. Its `licenses/` folder holds the 
 4. **The lead hands the job over with one fixed line.** The digital-agency lead copies the `Label:` line word for word into the motion designer's brief, as it does with the ComfyUI line. A role file alone does not make a role open a Skill. The `image-to-video` job in the workflow index lists the route, so a search from the user's own words finds it.
 5. **A can and one flat face only.** The driver refuses a mask that spans two faces of a box. Bottles, tubes, drives and clips longer than 5 seconds are not covered yet.
 6. **A can that turns, made from nothing, is built in 3D first** (`label_wrap.py model` and `turn`, `scripts/turn_3d.py`, ours). The label is mapped on the model's straight wall, MiniMax H3 with its Fun ControlNet makes the clip from the model's depth and looks like the blank still, and the label is printed from the same 3D camera. The clip's can followed the model's outline within about 10 px of 896. A round can's depth is the same at every angle, so nothing in the clip may show the turn by itself: the video model's own droplets stood still, and it ignored droplet edges given as its control. So the can is dry and plain. `turn` measures both things and says when to make the clip again. MiniMax H3's licence leaves out the EU, the UK, South Korea and the USA; there a turning can goes through an LTX 2.5 clip and `can`.
+7. **The controls on a flat glass panel use imprint-panels' code** (`scripts/panels/`, commit `66e8d70`, MIT). Five files carry small, marked changes listed in `NOTICE.md`; their clips and films are not copied. `label_wrap.py panel` finds the glass corners on the first frame, picks the focal length that best predicts the corners the solve did not see, and renders the film. `check` compares each printed area with a front view, as their own check does. The layout is their `panel.json` form; the font is the user's.
 
 ## Consequences
 
@@ -32,4 +35,5 @@ The repository has no licence file of its own. Its `licenses/` folder holds the 
 - The numbers that the driver reads from a clip have been compared with films the maintainer accepted, on three cans and one carton. One headless pilot in digital-agency started from an ordinary request. More shapes need their own tests before the Skill claims them.
 - The licence rests on the maintainer's decision, not on a licence file in the source repository. If the author adds a different licence later, this ADR and `NOTICE.md` must be read again.
 - SAM 3.1's model licence has not yet been read and recorded here.
+- The panel route takes a flat glass panel with all four corners in view and a given tilt; a curved panel and a clip where the glass leaves the picture are not covered. Two films of one washer were judged; other appliances need their own trials.
 - The turning route covers a dry can only, at 896x672. Droplets that turn with the can, a larger size and other turns than the one judged need their own trials. The 3D route and the `can` route now both print a can: the 3D route is the default for a clip made here, `can` for a clip that already exists.

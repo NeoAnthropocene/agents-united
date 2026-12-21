@@ -9,6 +9,18 @@
 
 Make the clip again when the 95% figure passes 3.5% of the width (31 px of 896) (the label overhangs or falls short) or when marks stand still (the label slides over them). The figures are a help; the user watches the film.
 
+## The panel route (`panel`)
+
+`panel` prints the corner error of the camera solve on frames it did not see. `check` rectifies each printed or raised area of the film, at its own height, and compares it with a front view of the layout (normalised correlation). Their own pass mark is 0.65.
+
+| Line | Film G, push-in | Film H, orbit of about 20 degrees |
+|---|---|---|
+| held-out corner error, median | 1.37 px of 1280 | 1.19 px |
+| lowest area, its median | Power label 0.64, 0.84 | Dial index 0.55, 0.65 |
+| all 20 areas, lowest | 0.64 | 0.55; every other area 0.70 or more |
+
+The maintainer passed both. The dial index sits on the raised dial, whose side covers more of it as the angle grows, so it scores lowest on an orbit. Make the clip again when the corner error passes about 3 px or the print slides against the glass's edge. The figures are a help; the user watches the film.
+
 ## The `can` and `flat` routes
 
 `check` measures the film against the clip itself. The droplets, grain and highlights on the product are tracked from frame to frame, and the label should move with them.

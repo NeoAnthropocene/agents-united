@@ -1,31 +1,33 @@
 ---
 name: product-label-wrap
-description: "Use when a client's label, logo or artwork must sit on a product in a moving clip: a can that turns, a carton the camera moves past, a pack shot in motion, all made and printed with models on this computer. Trigger phrases: our label on the can in the video, wrap the design around the can, a product clip with our packaging, the box with our label in a moving shot. Skip it for a still picture (a picture edit does that), for a product the client filmed with its label already printed, and for bottles, tubes and drives, which this route does not cover yet."
+description: "Use when a client's label, logo or artwork must sit on a product in a moving clip: a can that turns, a carton the camera moves past, a pack shot in motion, all made and printed with models on this computer. Trigger phrases: our label on the can in the video, wrap the design around the can, a product clip with our packaging, the box with our label in a moving shot, the controls on the appliance's glass panel in the clip. Skip it for a still picture (a picture edit does that), for a product the client filmed with its label already printed, and for bottles, tubes and drives, which this route does not cover yet."
 metadata:
   author: agents-united
-  version: 1.1.0
+  version: 1.2.0
   license: MIT
 ---
 
 # Product Label Wrap
 
 ## Overview & Purpose
-Print the client's own artwork onto a product in a clip so that it turns, tilts and catches light with the product, instead of floating over it. A video model cannot keep a label's letters intact, so the clip is made with a blank product and the label is printed afterwards. Two routes do that:
+Print the client's own artwork onto a product in a clip so that it turns, tilts and catches light with the product, instead of floating over it. A video model cannot keep a label's letters intact, so the clip is made with a blank product and the label is printed afterwards. Three routes do that:
 
 - **A can that turns (`model`, `turn`, ours).** The can is built in 3D first and the label is mapped on its straight wall. The clip is made from the model's depth with MiniMax H3 and its Fun ControlNet, and the label is printed from the same 3D camera (`scripts/turn_3d.py`). The label's place comes from the model, not from tracking, so it fills the wall rim to rim and keeps its shape.
 - **A clip you already have, or one face of a box (`can`, `flat`).** The label is printed with imprint-glsl's code (`scripts/imprint`, MIT, see [NOTICE.md](NOTICE.md)). Our driver reads from the clip the values that their code had set by hand for its five shots.
+- **The controls of an appliance behind flat glass (`panel`).** A dial, programs, keys, a display and their lettering are printed on a blank glass panel with imprint-panels' code (`scripts/panels`, MIT, see [NOTICE.md](NOTICE.md)). Our driver finds the glass corners in the first frame and picks the camera's focal length from the clip.
 
 Everything runs on this computer: Z-Image Turbo, MiniMax H3 or LTX 2.5, SAM 3.1 and Depth Anything 3 in the user's ComfyUI, then Python and the graphics card. No upload, no credits.
 
 ## Execution Triggers
-Load it before you make the still or the clip of a product that must carry a given label. Load it also when a lead's brief has the line that starts `Label: First step`. Products covered: a straight can and one flat face of a box or carton. For a bottle, a tube, a drive or a round face, say that this route does not cover it yet and ask the lead. Which route:
+Load it before you make the still or the clip of a product that must carry a given label. Load it also when a lead's brief has the line that starts `Label: First step`. Products covered: a straight can, one flat face of a box or carton, and a flat glass control panel of an appliance. For a bottle, a tube, a drive or a round face, say that this route does not cover it yet and ask the lead. Which route:
 
 - A can that turns, made here from nothing: `model` and `turn`, unless the client is in the EU, the UK, South Korea or the USA, which the MiniMax H3 licence leaves out. There the clip comes from LTX 2.5 and goes through `can`.
 - A clip of a blank can that already exists: `can`.
 - One face of a box or carton: `flat`.
+- The controls and lettering of a washer, oven or other appliance, on a flat glass panel: `panel`.
 
 ## Input & Output Requirements
-Input: the artwork as an 8-bit RGBA PNG; the product and its movement in words; the user's ComfyUI with the models in [references/route.md](references/route.md); Python 3.12 with `scripts/imprint/requirements.txt`, installed only after the user's yes; `ffmpeg` on the PATH. Output: `film.mp4` and `film-frames.png`, with the `check` figures in the report. The turning route gives 896x672, 124 frames; `can` and `flat` give 1920x1440, 120 frames; both run 5 seconds at 24 fps.
+Input: the artwork as an 8-bit RGBA PNG; the product and its movement in words; the user's ComfyUI with the models in [references/route.md](references/route.md); Python 3.12 with `scripts/imprint/requirements.txt`, installed only after the user's yes; `ffmpeg` on the PATH. Output: `film.mp4` and `film-frames.png`, with the `check` figures in the report. The turning route gives 896x672, 124 frames; `can` and `flat` give 1920x1440, 120 frames; `panel` gives 1280x720, 120 frames; all run 5 seconds at 24 fps. For `panel` the artwork is a layout in imprint-panels' `panel.json` form (dial, programs, keys, display, words) and a font file whose licence allows the use, not a picture.
 
 ## Step-by-Step Execution Runbook
 1. **Ask once, before anything is made.** Product type, its colour, the movement, the artwork file, where the client works (for the H3 licence), and the Python to use: one the user names that has the packages of `scripts/imprint/requirements.txt`, or a project-local `python -m venv .venv-label` with `pip install -r` of that file, only after the yes. One question from the lead.
@@ -45,7 +47,13 @@ Input: the artwork as an 8-bit RGBA PNG; the product and its movement in words; 
 6. **Shot folder.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py shot --clip <clip> --masks <mask dir> --depth <dir>/0000.png --art <art.png> --dir <shot>`.
 7. **Print.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir <shot>`, or `flat --dir <shot> --gloss 0.25` for paper. The label sits on the can's straight wall, between the shoulder under the lid and the bevel above the base, read from the masks, and the art fills that band (`--fit height`; art wider than once around loses its two ends at the back, and `can` says whether that comes into view; `--fit pad` shows the whole art smaller). `can` prints the shape at which art fits exactly. The can keeps one shape through the clip. A wrap wider than a front label goes once around the can by itself (`--wrap full` or `front` to choose); its middle faces the camera mid-turn. Read every line it prints: the frames taken from neighbours are the splash, a hand or petals.
 
-**Both routes:**
+**The controls on a glass panel:**
+
+3. **Clip.** The blank still at 16:9, the panel whole with machine around all its edges and the glass one plain dark surface. `image-to-video`, LTX 2.5, `403.aspect_ratio=16:9 (Widescreen)`, 121 frames. A short push-in, or an orbit at the same distance; the whole glass must stay in the picture. Keep the seed where the glass stays plain: a seed that grows panes or reflections on it, or cuts it at the edge, is made again.
+4. **Masks.** `python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py clicks --clip <clip> --points x,y x,y x,y --out <dir>`, three points along the glass of frame 0. Words alone lost half the glass part-way through.
+5. **Print.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py panel --clip <clip> --masks <dir> --dir <shot> --font <font.ttf>`, with `--panel <panel.json>` for the client's own layout (their example washer otherwise). It prints the glass corners it found, the corner error for each focal length it tried, and the one it kept.
+
+**All routes:**
 
 8. **Check.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir <shot>`. Open `film-frames.png`, look at the first second, then watch the film at full speed. Compare with [references/checks.md](references/checks.md).
 9. **Report.** The route, the workflows and seeds, the `check` figures, the frames you looked at, and anything that looked wrong. The lead shows the film to the user; the user's eye is the test.
@@ -64,6 +72,11 @@ python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py depth --picture work/first.png 
 python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py shot --clip work/clip.mp4 --masks work/masks --depth work/depth/0000.png --art brand/label.png --dir work/shot
 python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir work/shot
 python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir work/shot
+
+# the controls on a glass panel
+python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py clicks --clip work/panel.mp4 --points 500,120 645,120 800,120 --out work/glass
+python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py panel --clip work/panel.mp4 --masks work/glass --dir work/panel --font brand/font.ttf
+python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir work/panel
 ```
 
 Anti-patterns, with reasons:
@@ -82,6 +95,8 @@ Anti-patterns, with reasons:
 - No `ffmpeg` on the PATH: `node <skills>/audiovisual-review/scripts/ffmpeg.mjs resolve` finds one; never patch a copy of the scripts instead of saying what is missing.
 - The label slides in the first second: read the frames listed in `check`; see [references/checks.md](references/checks.md).
 - A missing model file or Python package: one question to the user with its name, source and size. Download nothing without the yes.
+- `panel` says the clip and masks give fewer than 120 frames: make the clip again at 121 frames.
+- `panel`: the glass leaves the picture, or the mask loses part of it: make the clip again with a shorter move; mask with `clicks`, not words.
 - Bottle, tube, drive: not covered; say so ([references/route.md](references/route.md)).
 
 ## Verification Checklist

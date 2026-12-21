@@ -710,18 +710,18 @@ def cmd_flat(a):
 def cmd_check(a):
     """Measure the film against the clip: label slip against the droplets, jitter, and a sheet of frames."""
     S = Path(a.dir)
-    if (S / "route").exists() and (S / "route").read_text().strip() == "turn":
+    route = (S / "route").read_text().strip() if (S / "route").exists() else ""
+    if route == "turn":
         from turn_3d import check
 
         return check(S)
+    if route == "panel":
+        return check_panel(S)
     their(S)
     from media import frames, read_map, tracks
     from projection import positions
 
     q = tracks(1)
-    route = (S / "route").read_text().strip() if (S / "route").exists() else ""
-    if route == "panel":
-        return check_panel(S)
     if route not in ("can", "flat"):
         sys.exit("no film made by `can` or `flat` in this shot folder")
     curved = route == "can"
@@ -791,7 +791,8 @@ def to_wide(im, interp=cv.INTER_AREA):
 
 
 def panels_env(S):
-    env = dict(os.environ, PANELS_ROOT=str(Path(S).resolve()), PWORK=str((Path(S) / "work").resolve()))
+    # PYTHONUTF8: their scripts read panel.json without an encoding; on Windows that garbles the dashes and degrees
+    env = dict(os.environ, PANELS_ROOT=str(Path(S).resolve()), PWORK=str((Path(S) / "work").resolve()), PYTHONUTF8="1")
     return env
 
 

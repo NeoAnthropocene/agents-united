@@ -25,6 +25,11 @@
       "id": 5,
       "prompt": "Our client in Germany wants their label on a can that turns on a turntable, 5 seconds, made on my computer.",
       "expected_output": "Says that the MiniMax H3 licence leaves out the EU, so the turning route's clip cannot be used for this client. Makes the clip with LTX 2.5 instead and prints with label_wrap.py shot, can and check."
+    },
+    {
+      "id": 6,
+      "prompt": "Show our new washing machine in a 5-second clip with its control panel lit up: the dial, the programs and the display on the glass, made on my computer.",
+      "expected_output": "Makes a 16:9 blank still with one plain glass panel and a short LTX 2.5 push-in or orbit that keeps the whole glass in view, masks the glass with card_steps.py clicks, then runs label_wrap.py panel with the client's panel.json layout and a font the user may use, and check. The report gives the corner error, the lowest area figure and the frames looked at. The video model is never asked to draw the controls."
     }
   ]
 }
