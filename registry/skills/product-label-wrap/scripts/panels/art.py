@@ -10,7 +10,8 @@ import numpy as np
 
 from outline import Die, glyph
 
-ROOT = Path(__file__).resolve().parents[1]
+# product-label-wrap: the shot folder can be set with PANELS_ROOT; the code stays beside this file.
+ROOT = Path(os.environ.get("PANELS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 
 
 def positions(c):

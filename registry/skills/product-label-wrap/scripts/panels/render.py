@@ -12,7 +12,8 @@ from art import positions
 from lock import check
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+# product-label-wrap: the shot folder can be set with PANELS_ROOT.
+ROOT = Path(os.environ.get("PANELS_ROOT", HERE.parent)).resolve()
 WORK = Path(os.getenv("PWORK", ROOT / "work"))
 for sub in ["qa", "build"]:
     (WORK / sub).mkdir(exist_ok=True, parents=True)

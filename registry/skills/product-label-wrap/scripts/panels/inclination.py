@@ -1,6 +1,7 @@
 """Fit a single fascia rake over two camera moves with separate virtual lenses."""
 
 import json
+import os
 from pathlib import Path
 
 import cv2 as cv
@@ -9,7 +10,8 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-ROOT = Path(__file__).resolve().parents[1]
+# product-label-wrap: the shot folder can be set with PANELS_ROOT; the code stays beside this file.
+ROOT = Path(os.environ.get("PANELS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 CFG = json.loads((ROOT / "panel.json").read_text())
 W, H = CFG["size"]
 CTR = np.array([639.5, 359.5])
@@ -17,6 +19,16 @@ MID = np.array([W / 2, H / 2])
 CORNERS = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float) * MID
 SHOTS = [11, 12]
 STRIDE = 9
+SEED_FOCAL = {11: 1800, 12: 2200}
+LINES = True
+# product-label-wrap: a shot.json gives a new clip's shots, frame centre and seed focal length. Their lid and
+# cabinet detector is tuned to their two framings, so a new clip can solve from the glass corners alone.
+if (ROOT / "shot.json").exists():
+    _shot = json.loads((ROOT / "shot.json").read_text())
+    SHOTS = [int(k) for k in _shot["guess"]]
+    CTR = (np.array(_shot["sourcePixels"], float) - 1) / 2
+    SEED_FOCAL = {int(k): v for k, v in _shot["seedFocal"].items()}
+    LINES = _shot.get("lines", False)
 
 
 def holdout(n):
@@ -122,7 +134,7 @@ class Shot:
         self.image_width = np.linalg.norm(
             mats[:, :2, 0] - self.center * mats[:, 2:3, 0], axis=1
         )
-        self.seedf = 1800 if idx == 11 else 2200
+        self.seedf = SEED_FOCAL[idx]
         self.seed = np.c_[
             np.arctan(-mats[:, 2, 0] * self.seedf / self.image_width),
             np.zeros((self.size, 2)),
@@ -263,7 +275,9 @@ if __name__ == "__main__":
     runs = []
     for idx in SHOTS:
         path = ROOT / f"media/{idx}-lid.json"
-        if args.detect or not path.exists():
+        if not LINES:  # product-label-wrap: no lid or cabinet lines; the corners carry the solve
+            path.write_text(json.dumps(np.zeros((len(corners(idx)), 3, 4)).tolist()))
+        elif args.detect or not path.exists():
             path.write_text(json.dumps(detect(idx).tolist()))
         runs.append(Shot(idx, np.array(json.loads(path.read_text()))))
     (ROOT / "media/pose.json").write_text(json.dumps(fit(runs, args.rake)))

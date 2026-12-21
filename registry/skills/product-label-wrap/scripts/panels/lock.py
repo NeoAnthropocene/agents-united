@@ -2,9 +2,11 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# product-label-wrap: the shot folder can be set with PANELS_ROOT; the code stays beside this file.
+ROOT = Path(os.environ.get("PANELS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 LOCK = ROOT / "assets" / "panel.lock.json"
 ASSETS = (
     "panel.json",
@@ -19,7 +21,9 @@ ASSETS = (
 
 def contents():
     return {
-        name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in ASSETS
+        # product-label-wrap: the src/ files are read from the code folder, the rest from the shot folder.
+        name: hashlib.sha256((Path(__file__).resolve().parent / name[4:] if name.startswith("src/") else ROOT / name).read_bytes()).hexdigest()
+        for name in ASSETS
     }
 
 

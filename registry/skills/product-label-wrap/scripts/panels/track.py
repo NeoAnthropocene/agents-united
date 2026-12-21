@@ -1,17 +1,25 @@
 """Track the inner glass perimeter. Coordinates refer to pixel centers, starting at (0,0)."""
 
 import json
+import os
 from pathlib import Path
 
 import cv2 as cv
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as smooth
 
-ROOT = Path(__file__).resolve().parents[1]
+# product-label-wrap: the shot folder can be set with PANELS_ROOT; the code stays beside this file.
+ROOT = Path(os.environ.get("PANELS_ROOT", Path(__file__).resolve().parents[1])).resolve()
 GUESS = {
     11: [[217, 238], [1118, 204], [1130, 368], [223, 433]],
     12: [[129, 228], [1070, 326], [1052, 551], [116, 411]],
 }
+SOURCE = [1280, 720]
+# product-label-wrap: a shot.json in the shot folder gives the first-frame corners and the frame size of a new clip.
+if (ROOT / "shot.json").exists():
+    _shot = json.loads((ROOT / "shot.json").read_text())
+    GUESS = {int(k): v for k, v in _shot["guess"].items()}
+    SOURCE = _shot["sourcePixels"]
 
 
 def fit(img, a, b, search):
@@ -106,7 +114,7 @@ def run(idx):
         np.max(abs(np.diff(quad, n=2, axis=0))),
     )
     result = {
-        "sourcePixels": [1280, 720],
+        "sourcePixels": SOURCE,
         "quad": quad.round(5).tolist(),
         "edgeErrorPx": dict(zip(["median", "p95", "p99"], stats.tolist())),
         "samplesPerFrame": errs.shape[1],
