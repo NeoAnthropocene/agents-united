@@ -20,6 +20,11 @@ const FITTED_AT_RUN_TIME = new Set<string>([
   'qwen3vl_32b_minimax_h3_int8_convrot.safetensors',
   'rt_detr_v4-x-hgnet_fp16.safetensors',
   'sdpose_wholebody_fp16.safetensors',
+  // From dev's video workflows (one long take and the fast enlarger, H3 Chain Upscale): no stack package lists
+  // them yet, so run-template names them as missing before a run.
+  '4x_NMKD-Siax_200k.pth',
+  'film_net_fp16.safetensors',
+  'minimax_h3_latent_upscaler_3d_fp16.safetensors',
 ]);
 
 const walk = (value: unknown, found: Set<string>): void => {

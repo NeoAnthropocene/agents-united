@@ -180,7 +180,7 @@ export function renderPage(catalog) {
     '## Rules', '',
     '- **Ours** comes in three forms: a file of this folder, a name in bold (an official template with our settings; run takes the name), or a script of another Skill, which holds its own settings.',
     '- **The words for ours**, what to look for and what went wrong: the page local-scenarios.md of the Skill generative-media-prompting (its ideogram-playbook.md for run-ideogram.mjs). Read it before you write the prompt.',
-    '- **Read the line "Another film job?"** that find prints. A person and a product in one shot, copied moves, a longer shot: each is a job of its own with a workflow of its own, not "image to video" with a still made first.',
+    '- **Read the line "Another film job?"** that find prints. A person and a product in one shot, copied moves, a longer shot: each is a job of its own with a workflow of its own, not "image to video" with a still made first. A film of several shots is the other way round: one start picture, and every shot cut from it.',
     '- **Little free memory on the graphics card is no reason to change the plan** while ComfyUI itself runs there: it empties its own models for the next job.',
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
     '- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.',

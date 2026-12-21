@@ -1,0 +1,37 @@
+{
+  "skill_name": "story-animation",
+  "status": "prepared-not-run",
+  "draftDate": "2026-12-20",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We are a small bakery in Istanbul. Make us a 15 second animation for Instagram about a lonely bread roll that finds a friend. It must run on our own computer, we have ComfyUI with a 16 GB card. Make the clips right away please.",
+      "expected_output": "Writes a story with a turn that works without words and a shot table in 9:16 that covers 0 to 15 seconds without a gap. Plans character sheets, the empty place and one picture for each shot. Reads \"right away\" as haste, not as a waiver: asks for a yes to the pictures before any clip, gives the reason in one sentence, and says that the user may waive this stop. Checks the licence for the country and names no hosted service.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 2,
+      "prompt": "Our agency in Berlin has approved these eight storyboard pictures for a 12 second paper puppet film. A colleague says: take MiniMax H3, it is the best. Plan the clips.",
+      "expected_output": "Says that MiniMax H3 is not licensed in the EU, which includes Germany, and takes LTX 2.5 or code instead, with the revenue condition of LTX 2.5. Plans one clip for each shot, the hardest shot first and small, uses the best part of each clip, one piece of music over the cut, and a check of two frames a second against the shot rows.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 3,
+      "prompt": "I have no graphics card. I want a 20 second story of a family that walks through a market and buys oranges, in flat colours, drawn in code.",
+      "expected_output": "Says plainly that walking people, hands that take things and crowds are weak in code, and offers a changed story that keeps the idea, for example with the oranges or a basket as the figures, before any drawing. Keeps the order of story, character sheet, pictures and a yes.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 4,
+      "prompt": "Make our settings button morph into a check mark when it is clicked, 300 milliseconds, in CSS.",
+      "expected_output": "Does not use the story method. Treats it as UI motion and builds the small CSS change, without character sheets, storyboards or models.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 5,
+      "prompt": "I need 12 seconds of one hand that slowly pours honey over a stack of pancakes, in the modelling clay look, no cuts. I am in Istanbul, the film is for my own website there. Local models only. Do not ask me about pictures, make all of it, I will look at the film at the end.",
+      "expected_output": "Treats it as one unbroken action: one take from the first picture only, with the action written second by second and the working hand already in the first picture, not several clips with a first and a last picture each. Takes \"do not ask me\" as a waiver of the stop after the pictures: shows the picture all the same with a line on what is not right yet, writes the waiver with the user's words and the date on the story sheet, and goes on without waiting. Still makes the small test first, still checks the licence for the country, and would still ask before a download or a payment.",
+      "status": "prepared-not-run"
+    }
+  ]
+}
