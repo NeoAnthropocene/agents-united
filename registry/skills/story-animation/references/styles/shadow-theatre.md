@@ -1,43 +1,45 @@
 # Shadow theatre
-Flat jointed figures cut from thin coloured leather, pierced with small holes, pressed against a cloth screen with light from behind.
-- **Good for:** a fairy tale, an evening story, a fable with animals, a quiet campaign story.
+Flat jointed puppets cut from thin translucent hide, richly painted and pierced, pressed against a lit paper-cloth screen and moved by thin rods from below.
+- **Good for:** a fairy tale, a legend, an evening story, a fable, a quiet campaign story.
 - **Not for:** bright daytime, product detail, fine facial acting, anything with depth.
-- **Nearest look card:** `Shadow theatre` of the Skill `creative-direction`; here the leather is coloured and glows
-- **A living tradition.** Karagöz in Turkey, wayang kulit in Java and Chinese shadow puppetry belong to people who still practise them. Learn what their signs mean, name the tradition when you use it, and ask someone from it before a public piece. Any script comes from a person who reads it, never from a picture model. Keep to animals, plants and made-up creatures, never types of any people.
+- **Nearest look card:** `Shadow theatre` of the Skill `creative-direction`; here the hide is coloured and glows
+- **A living tradition.** Karagöz in Turkey, wayang kulit in Java and Chinese shadow puppetry belong to people who still practise them. Learn what their signs mean, name the tradition when you use it, and ask someone from it before a public piece. Any script comes from a person who reads it, never from a picture model. Make your own characters: never a tradition's stock characters, never a caricature of any people.
 ## The look, to paste into every prompt
-Flat cut-leather picture seen on a pale cloth screen, with light from behind. Every shape is one flat piece of thin leather, dyed in a clear glowing colour: amber, red and green seen through it, darker where two pieces overlap. Small round and leaf-shaped holes are pierced in rows and patterns, and bright light shines through them. The edges are crisp. The cloth shows a fine weave and a soft glow that is brightest in the middle and darker at the corners. All shapes are strictly flat, shown from the side, with no shading and no depth.
+Traditional shadow theatre seen from the audience. Flat jointed puppets cut from thin translucent hide are pressed against a stretched screen of warm cream paper-like cloth with fine fibres, lit warmly from behind. The light passes through the hide, so the puppets glow honey brown and amber, with parts dyed deep red, green and indigo, all outlined with fine dark painted lines and covered in dense ornament: flower scrolls, zigzags, rows of tiny punched dots, and small cut-out holes where bright light shines through. Joints are small round pivots. Thin dark wooden rods meet the puppets at the neck and hands and run down at an angle out of the bottom of the screen, with soft grey shadows on the cloth. The screen glows brightest in the middle and darkens to warm brown at the edges, and a dark ledge runs along the bottom. Parts touching the screen are sharp; anything held away from it is soft, grey and doubled. Everything is flat and in strict side view, with no shading and no depth.
 ## Figures
-- Face: one side-view profile with a long pointed snout, one small pierced hole as the eye, a line cut for the mouth.
-- Colours that suit it: amber, deep red, leaf green, indigo, one small accent of bright white in the holes. Name each one on its thing, never as a list.
-- Animals and people on two legs are five heads tall, always in side view, with thin jointed limbs and a long thin stick up the back.
-- An animal: a flat side shape with a pierced pattern on its body, a tail cut as a leaf, and ears of two pieces.
-- A tree or a house: one flat piece, pierced with small holes in rows.
-- Feeling: the head piece tilts on its pin, an arm lifts on its joint, the whole shape leans forward or back.
+- Face: one side-view profile, one almond eye cut as a hole, the mouth one fine painted line; an animal gets a long snout.
+- Colours that suit it: honey brown, amber, deep red, leaf green, indigo, light shining through the holes. Name each one on its thing, never as a list.
+- People are about six heads tall, always in side view, with long arms jointed at shoulder, elbow and wrist; animals are side-on shapes with jointed legs.
+- Clothes are big flat pieces covered in pattern, and they carry the character more than the face.
+- A tree or a house: one tall flat set piece, painted and pierced, standing at the side of the screen.
+- Feeling: the head tilts on its pivot, an arm swings up on its rod, the whole puppet leans forward or back, or presses to the cloth and draws away.
 ## Light and camera
-- Put the light **behind** the cloth, never in front: the colours glow, the holes shine, and the figures grow sharp when they touch the cloth.
-- A figure that moves away from the cloth turns soft and large. Use it for a ghost or a dream.
-- Camera straight to the cloth. Move sideways along it, not round it.
-- Light from the front makes flat cardboard shapes.
+- Put the light **behind** the screen, never in front: the hide glows, the holes shine, and the puppets grow sharp when they touch the screen.
+- The rods are part of the look: they cross the screen at an angle from below and move with the hands.
+- A puppet that moves away from the screen turns soft, grey and large. Use it for a ghost, a dream or an entrance.
+- Camera straight to the screen. Move sideways along it, not round it.
 ## Keep the same in every shot
-- The same count of pieces: head, body, two arms, two legs, tail, one stick.
-- The same colour on each piece, the same pierced pattern on the body.
+- The same pieces: head and body, two arms, two legs, two rods, and the same pivots.
+- The same colour and the same pattern on each piece.
 - Always side view, facing the same way for the same figure.
-- Drifts: shading and depth creep in, the figure turns to face the camera, the holes close up, the cloth goes plain black.
+- Drifts: the puppet turns to face the camera, shading and depth creep in, the rods vanish, the screen turns plain black.
 ## Character prompt
-One wide picture on a plain pale cloth screen showing the same cut-leather figure three times along one height line: the whole figure in side view walking, the whole figure in side view standing still, and the head large. It is a fox that stands and walks on four legs like a real fox, never upright, with a long pointed snout, two tall ears, and a big leaf-shaped tail. The body is amber leather, the tail deep red with green leaf holes, the ears indigo. Rows of small round holes are pierced along the body and the tail. Thin pins join the head and the four legs to the body. One thin stick rises from the back. Light from behind, a soft glow in the cloth. No text.
+One wide picture on the lit screen showing the same hide puppet three times along one height line: the whole figure in side view walking, the whole figure in side view standing still with the staff planted, and the head and shoulders large. It is a young traveller facing right, in a knee-long coat dyed deep red with a flower scroll pattern, loose indigo trousers, soft pointed amber shoes, a round green cap with one feather, and a long walking staff. The face is flat honey-coloured hide in a stylised profile drawn with one dark painted outline and one large almond eye, with no shading; the hair is one flat painted piece, no strands. Each arm is a separate cut piece. Round pivots show at the neck, shoulder, elbow, waist and knee. Two thin dark rods meet the neck and the free hand and run down at an angle out of the bottom. No text.
 ## Place prompt
-Wide 16:9 empty night garden cut from coloured leather and lit from behind on a pale cloth screen. The lower part is one long flat strip of dark green leather, the ground, free for figures. Behind it stand three flat trees pierced with small leaf holes, a low indigo wall, and a round amber moon in the upper corner. Light from behind, bright through the holes, a soft glow in the cloth that is darker at the corners. Only ground, trees, wall and moon. No text.
+Wide 16:9 empty shadow theatre screen lit from behind, with no puppet figures. On the right stands one tall hide set piece: a two-storey house with a pointed roof, a balcony and many small cut windows, dyed red, green and amber with dark painted ornament, glowing where the light passes through. On the left stands a flat hide tree with curling branches and pierced leaves. The middle and the lower part of the screen are bare glowing cloth with fine fibres, free for figures. A dark ledge runs along the bottom, and a dark red fringed curtain hangs along the top edge. No text.
 ## It goes wrong as
-How sure: MOSS-Image, seed 11, two tries for the figure, one for the place. The first line was seen; the others are expected, not seen.
-- A fox whose words name its arms and legs stands upright like a person. Write "on four legs like a real fox, never upright" and join only the head and the four legs with pins.
-- The figures turn into plain black shapes on an orange sky. Write "dyed glowing colours seen through thin leather, holes shining".
-- A figure turns to face the camera, with two eyes. Write "strictly side view, one profile, one eye".
-- A lamp or a candle gets drawn. Write "light from behind the cloth" and nothing else.
-- Letters or script appear on the cloth. Leave signs out, and look at the corners.
+How sure: MOSS-Image, seed 11, two tries for the figure, one for the place. The first two lines were seen; the others are expected, not seen.
+- Without the word "traditional", rods, a ledge and dense ornament, the model makes a glowing toy on a plain cloth, not a puppet on a screen. Keep all four in the look.
+- A face asked only for "a profile" comes back shaded like a portrait, with strands of hair. Write "a stylised profile with one dark painted outline, no shading, the hair one flat piece".
+- A four-legged animal whose words name its arms stands upright like a person. Write "on four legs like a real animal, never upright" (seen with an earlier fox).
+- The puppets turn into plain black shapes on an orange sky. Write "translucent hide glowing in colour, holes shining".
+- A puppet turns to face the camera, with two eyes. Write "strictly side view, one profile, one eye".
+- A lamp or a candle gets drawn. Write "lit from behind the screen" and nothing else.
+- Letters or script appear on the screen. Leave signs out, and look at the corners.
 ## In code
-SVG draws this well: one path per piece, small circles as holes in a darker colour, a glow made by a blurred circle behind, rotation around each pin. Canvas can move many pieces, but the soft glow of the cloth is easier in SVG with a blur.
+SVG draws this well: one path per piece, small circles as holes, a pattern fill for the ornament, rods as thin lines, a glow made by a blurred circle behind, rotation around each pivot. Canvas can move many pieces, but the soft glow of the screen is easier in SVG with a blur.
 ## Pictures
-![A fox of glowing amber leather with a red leaf tail, on four legs: walking, standing, head](shadow-theatre-figure.webp)
-![An empty night garden of lit leather: three pierced trees, a low wall, a moon](shadow-theatre-place.webp)
+![A young traveller as a painted hide puppet in a red patterned coat and green cap, in side view: walking, standing with a staff, head](shadow-theatre-figure.webp)
+![An empty lit shadow screen with a painted hide house, a pierced tree, rods and a fringed curtain](shadow-theatre-place.webp)
 
-Both were made with the two prompts above, each after the look, and only made smaller. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.
+Both were made with the two prompts above, each after the look, and only made smaller; the look then said "lit from behind by a warm lamp", and the last word was taken out afterwards, as a lamp word can draw a lamp. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.
