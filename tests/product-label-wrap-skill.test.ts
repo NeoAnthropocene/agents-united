@@ -40,7 +40,7 @@ describe('product-label-wrap', () => {
     expect(read(`${SKILL}/scripts/imprint/render.py`)).toContain('defines.update(FULL_WRAP=1, ART_U0=float(args.wrap_u0))');
     const driver = read(`${SKILL}/scripts/label_wrap.py`);
     expect(driver).toContain('choices=["auto", "front", "full"], default="auto"');
-    expect(driver).toContain('art_for(S, front * math.pi, "once around the straight wall")');
+    expect(driver).toContain('cut = art_for(S, front * math.pi, "once around the straight wall", fill=a.fit == "height", band=band)');
     expect(skill).toContain('`--wrap full`');
   });
 
@@ -52,6 +52,9 @@ describe('product-label-wrap', () => {
     expect(driver).toContain('y0 = np.maximum(sm[:, 0], top)');
     expect(driver).toContain('smooth, aspect = rigid_outline(qa, keep)');
     expect(skill).toContain("The label sits on the can's straight wall");
+    // Their shader lays the art over the whole outline, lid to base: the band only straightens the curve.
+    expect(driver).toContain('full_h = int(round(art.shape[0] / (y1 - y0)))');
+    expect(driver).toContain('choices=["height", "pad"], default="height"');
   });
 
   it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {

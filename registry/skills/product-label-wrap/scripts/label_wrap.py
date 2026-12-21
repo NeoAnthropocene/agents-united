@@ -468,18 +468,35 @@ def can_register(S):
     say(f"registration: {sum(len(p[2]) for p in pairs)} surface matches")
 
 
-def art_for(S, aspect, shape):
-    """Pad (never stretch) the user's art to the label's shape."""
+def art_for(S, aspect, shape, fill=False, band=None):
+    """Fit the user's art to the label's shape without stretching it. pad: the whole art shows, with empty
+    margins where its shape differs. fill: the art covers the label's full height; art wider than the label
+    loses equal parts at its two ends (for a full wrap: at the back of the can). band (y0, y1): their shader
+    lays the art over the whole outline, lid to base, so the art goes on a clear sheet that tall, in the
+    rows of the straight wall. Returns the share cut."""
     art = cv.imread(str(S / "art-input.png"), cv.IMREAD_UNCHANGED)
     h, w = art.shape[:2]
-    if w / h > aspect:
+    cut = 0.0
+    if fill and w / h > aspect:
+        nw = int(round(h * aspect))
+        cut = 1 - nw / w
+        art = art[:, (w - nw) // 2 : (w - nw) // 2 + nw]
+    elif w / h > aspect:
         nh = int(round(w / aspect))
         art = cv.copyMakeBorder(art, (nh - h) // 2, nh - h - (nh - h) // 2, 0, 0, cv.BORDER_CONSTANT, value=(0, 0, 0, 0))
     else:
         nw = int(round(h * aspect))
         art = cv.copyMakeBorder(art, 0, 0, (nw - w) // 2, nw - w - (nw - w) // 2, cv.BORDER_CONSTANT, value=(0, 0, 0, 0))
+    if band is not None:
+        y0, y1 = band
+        full_h = int(round(art.shape[0] / (y1 - y0)))
+        top = int(round(y0 * full_h))
+        art = cv.copyMakeBorder(art, top, full_h - art.shape[0] - top, 0, 0, cv.BORDER_CONSTANT, value=(0, 0, 0, 0))
     cv.imwrite(str(S / "art.png"), art)
-    say(f"art: label shape width:height = {aspect:.3f} ({shape}); art padded from {w}x{h} to {art.shape[1]}x{art.shape[0]}")
+    say(f"art: label shape width:height = {aspect:.3f} ({shape}); art {w}x{h} made {art.shape[1]}x{art.shape[0]}"
+        + (f", {100 * cut:.0f}% of its width cut, half at each end" if cut else "")
+        + f". Art made at {aspect:.3f}:1 fits exactly.")
+    return cut
 
 
 def render(S, args, film, u0=None):
@@ -512,12 +529,16 @@ def cmd_can(a):
     u0 = None
     if full:
         # The straight wall is pi diameters around; the art's middle column faces the camera mid-turn.
-        art_for(S, front * math.pi, "once around the straight wall")
+        band = (float(prof[:, 4].mean()), float(prof[:, 5].mean()))
+        cut = art_for(S, front * math.pi, "once around the straight wall", fill=a.fit == "height", band=band)
         spin = json.loads((S / "maps" / "1-spin.json").read_text())
         u0 = 0.5 + spin[FRAMES // 2] / math.tau
-        say(f"wrap: full, the art's middle faces the camera at frame {FRAMES // 2}")
+        seen = 90 + np.degrees(np.max(np.abs(np.array(spin) - spin[FRAMES // 2])))
+        say(f"wrap: full, the art's middle faces the camera at frame {FRAMES // 2}; the clip shows up to {seen:.0f} degrees "
+            f"either side of it" + (f"; the art's cut ends meet at the back, 180 degrees away: "
+            + ("in view, so make the art at the shape above or use --fit pad" if seen >= 175 else "never in view") if cut else ""))
     else:
-        art_for(S, front, "2 radians of the straight wall")
+        art_for(S, front, "2 radians of the straight wall", band=(float(prof[:, 4].mean()), float(prof[:, 5].mean())))
         say("wrap: front, the art spans 2 radians of the wall")
     (S / "route").write_text("can")
     (S / "film.mp4").unlink(missing_ok=True)
@@ -920,6 +941,8 @@ def main():
         c.add_argument("--edge-soft", type=float, default=1.0)
         if name == "can":
             c.add_argument("--register", action="store_true", help="add their per-frame surface correction")
+            c.add_argument("--fit", choices=["height", "pad"], default="height",
+                           help="a full wrap: height fills the label rim to rim (a wider art loses its two ends at the back); pad shows the whole art smaller")
             c.add_argument("--wrap", choices=["auto", "front", "full"], default="auto",
                            help="front: the art spans 2 radians; full: once around the can; auto: full for art wider than the front label")
         else:
