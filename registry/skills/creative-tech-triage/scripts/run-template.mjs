@@ -223,7 +223,7 @@ async function act(argv, print) {
     for (const problem of job.problems) print(`  PROBLEM ${problem}`);
     if (paid.length) print(`  PAID SERVICE nodes, this script does not run them: ${paid.join(', ')}`);
     for (const item of missing) print(`  MISSING ${item.at} ${item.value}`);
-    for (const item of swapped) print(`  uses ${item.to} in place of ${item.from}`);
+    for (const item of swapped) print(`  uses ${item.to} in place of ${item.from}${item.licence ? ` (${item.licence})` : ''}`);
     for (const item of files) print(`  --file ${item.key}=<path>    ${item.title}`);
     for (const item of controls(job, opts.all)) print(`  --set ${item.at}=${short(item.value)}    ${item.title}${item.port ? `, shown as "${item.port}"` : ''}`);
     for (const line of wordsThatWorked(source.name)) print(`  ${line}`);

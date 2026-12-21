@@ -24,6 +24,7 @@ The maintainer named three libraries:
 5. **img2threejs keeps its pin.** The commits after `66ef4af` make a paid generator the default and code an option, which is the opposite of why we offer it. The mesh exporter that its runbook calls, and that the pin lacks, is a companion entry at a later commit.
 6. **Hand-overs instead of a wider role.** Films stay with Motion, turning objects with the 3D designer, production web code with the frontend role.
 7. **No canonical declaration.** The marketing Bundles install the same designer without the triage or media Skills, so the Skill is named in the agency projection only, as ADR 0092 did for `audiovisual-review`.
+   - **Changed 2026-12-21 by the maintainer:** the base creative designer names the Skill too, so hosts other than Claude know the route. It loads the Skill only when it is installed. The frontmatter still does not declare it, because the marketing Bundles install the same role without it.
 
 ## Consequences
 

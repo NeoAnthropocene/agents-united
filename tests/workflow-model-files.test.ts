@@ -20,17 +20,20 @@ const FITTED_AT_RUN_TIME = new Set<string>([
   'qwen3vl_32b_minimax_h3_int8_convrot.safetensors',
   'rt_detr_v4-x-hgnet_fp16.safetensors',
   'sdpose_wholebody_fp16.safetensors',
-  // From dev's video workflows (one long take and the fast enlarger, H3 Chain Upscale): no stack package lists
-  // them yet, so run-template names them as missing before a run.
-  '4x_NMKD-Siax_200k.pth',
-  'film_net_fp16.safetensors',
-  'minimax_h3_latent_upscaler_3d_fp16.safetensors',
 ]);
 
 const walk = (value: unknown, found: Set<string>): void => {
   if (typeof value === 'string') { if (MODEL_FILE.test(value)) found.add(value); return; }
   if (Array.isArray(value)) { for (const item of value) walk(item, found); return; }
   if (value && typeof value === 'object') for (const item of Object.values(value)) walk(item, found);
+};
+// A file that no stack package holds may come with its own source in the workflow, as ComfyUI writes it
+// (`properties.models`): a pinned address, the folder and the SHA-256. The finder prints the address when the file is missing.
+interface ModelSource { name: string; url: string; directory: string; hash?: string; hash_type?: string }
+interface GraphNode { properties?: { models?: ModelSource[] }; widgets_values?: unknown }
+const sourcesIn = (file: string): ModelSource[] => {
+  const workflow = JSON.parse(fs.readFileSync(path.join(REFERENCES, 'workflows', file), 'utf8')) as { nodes: GraphNode[] };
+  return workflow.nodes.flatMap(node => node.properties?.models ?? []).filter(model => model.hash !== undefined);
 };
 const base = (file: string): string => file.replace(/\\/g, '/').split('/').pop() as string;
 
@@ -54,12 +57,24 @@ describe('the model files of the shipped workflows', () => {
   });
 
   for (const file of workflows) {
-    it(`${file} names only files that a stack package installs`, () => {
+    it(`${file} names only files that a stack package installs or that carry their own source`, () => {
       const named = new Set<string>();
       walk(JSON.parse(fs.readFileSync(path.join(REFERENCES, 'workflows', file), 'utf8')), named);
       const fitted = !file.startsWith('3d_');
-      const missing = [...named].filter(name => !installed.has(base(name)) && !(fitted && FITTED_AT_RUN_TIME.has(base(name))));
+      const sourced = new Set(sourcesIn(file).flatMap(model => [model.name, base(model.url)]));
+      const missing = [...named].filter(name => !installed.has(base(name)) && !sourced.has(base(name)) && !(fitted && FITTED_AT_RUN_TIME.has(base(name))));
       expect(missing, `${file} names files that no stack package installs`).toEqual([]);
     });
   }
+
+  it('gives the three files of the enlargers an address at a fixed revision, a folder and a checksum', () => {
+    const all = [...sourcesIn('video_h3_long_take_chain_upscale.json'), ...sourcesIn('video_twice_as_large_fast.json')];
+    expect(all.map(model => `${model.directory}/${model.name}`).sort()).toEqual([
+      'frame_interpolation/film_net_fp16.safetensors', 'latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16.safetensors', 'upscale_models/4x_NMKD-Siax_200k.pth',
+    ]);
+    for (const model of all) {
+      expect(model.url, model.name).toMatch(/^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//);
+      expect([model.hash_type, model.hash?.length], model.name).toEqual(['SHA256', 64]);
+    }
+  });
 });

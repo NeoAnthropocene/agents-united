@@ -181,6 +181,9 @@ function sameModel(options, file) {
   return models.find(option => baseName(option) === baseName(file)) ?? models.filter(option => stem(option) === stem(file)).sort((a, b) => light(a) - light(b))[0];
 }
 
+/** Another model that does the same step, taken only when the user has it and not the one that is named. Its own licence is said with it. */
+const STAND_INS = new Map([['birefnet.safetensors', { file: 'birefnet_v2_dis5k_bf16.safetensors', licence: 'DINOv3 License' }]]);
+
 /** Every choice from a list must be in the user's list. Same file in a subfolder, or the same model in another precision, is taken. */
 export function fitFiles(job) {
   const swapped = [], missing = [];
@@ -189,8 +192,10 @@ export function fitFiles(job) {
       const options = optionsOf(job.about[key].specs[name]);
       if (!Array.isArray(options) || typeof value !== 'string' || name === job.about[key].file || options.includes(value)) continue;
       if (!MODEL_FILE.test(value)) { if (options.length) missing.push({ at: `${key}.${name}`, value }); continue; }
-      const found = sameModel(options, value);
-      if (found) { node.inputs[name] = found; if (baseName(found) !== baseName(value)) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(found) }); }
+      const other = STAND_INS.get(baseName(value));
+      const same = sameModel(options, value);
+      const found = same ?? (other && options.find(option => typeof option === 'string' && baseName(option) === other.file));
+      if (found) { node.inputs[name] = found; if (baseName(found) !== baseName(value)) swapped.push({ at: `${key}.${name}`, from: baseName(value), to: baseName(found), ...(same ? {} : { licence: other.licence }) }); }
       else missing.push({ at: `${key}.${name}`, value });
     }
   }
@@ -269,5 +274,5 @@ export function readiness(workflow, nodes, { set = [], without = [] } = {}) {
   const missingFiles = [...new Map(missing.map(item => [item.value, { name: baseName(item.value), folder: links.get(baseName(item.value))?.directory ?? null, url: links.get(baseName(item.value))?.url ?? null }])).values()];
   const paidNodes = [...new Set(Object.values(job.graph).map(node => node.class_type).filter(type => nodes[type].api_node === true))];
   const state = missingNodes.length ? 'nodes missing' : job.problems.length ? 'does not fit this ComfyUI' : missingFiles.length ? 'files missing' : 'ready';
-  return { state, missingNodes, missingFiles, paidNodes, otherPrecision: swapped.map(({ from, to }) => ({ from, to })) };
+  return { state, missingNodes, missingFiles, paidNodes, otherPrecision: swapped.map(({ from, to, licence }) => ({ from, to, ...(licence ? { licence } : {}) })) };
 }

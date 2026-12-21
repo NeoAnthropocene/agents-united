@@ -47,7 +47,7 @@ The package downloads about 11.2 GB:
 - `flux-2-klein-9b-kv-int8-convrot.safetensors` (9.44 GB), the FLUX.2 Klein 9B KV model in int8, to `diffusion_models/`;
 - the albedo LoRA and the metallic and roughness LoRA (0.48 GB each, in `loras/`). Their names end in `_bf16`, but the files hold float32 tensors;
 - the empty-prompt embedding (`embeddings/`) and the UltraTex VAE (`vae/`);
-- BiRefNet (`background_removal/birefnet.safetensors`), the cut-out model the 3D stack already uses.
+- BiRefNet (`background_removal/birefnet.safetensors`), the cut-out model the 3D stack already uses. BiRefNet v2 (`birefnet_v2_dis5k_bf16.safetensors`, DINOv3 License) takes its place when only that is installed.
 
 **Why the KV model.** The template loads the FLUX.2 Klein 9B base model in int8 with a distillation LoRA (11.4 GB together). The pilot ran the step-distilled KV model in its place, with no distillation LoRA, and the template's step counts, and both workflows worked. The KV file comes from `wraps/FLUX.2-klein-9B-KV-INT8-ConvRot-ComfyUI`, an owner outside the stack's allowed sources. The maintainer allowed that one file as an exception on 2026-12-14 ("KV file, as an exception"): only that path at its pinned revision, only for a `3d-texture` entry. The owner does not become an allowed source.
 
