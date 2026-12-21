@@ -41,6 +41,18 @@ float cloud(vec2 p) {
 #ifndef DEBUG_MODE
 #define DEBUG_MODE 0
 #endif
+// product-label-wrap: USER_ART 1 prints a user RGBA artwork on any surface (curved can too);
+// ART_GLOSS scales the specular flash over user art (matte paper < 1); EDGE_SOFT is the label border
+// fade in plate pixels.
+#ifndef USER_ART
+#define USER_ART 0
+#endif
+#ifndef ART_GLOSS
+#define ART_GLOSS 1.0
+#endif
+#ifndef EDGE_SOFT
+#define EDGE_SOFT 1.0
+#endif
 const float INK_DENSITY=1.0;
 const float PAPER_TOOTH=0.19;
 const float SPECULAR_GAIN=0.94;
@@ -127,6 +139,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     vec2 uv=fragCoord/iResolution.xy;
     int n=clamp(iFrame,0,119);
     int id=int(meta(1,n).w+.5);
+    int look=USER_ART==1?6:id;
     float spin=meta(0,n).w*SPIN_GAIN;
     vec3 base=plate(uv);
     vec2 q=projectPoint(pose(n),uv);
@@ -138,11 +151,15 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     float bias=field.a-meta(2,n).w;
     float incidence=clamp(.53+.47*normal.z-.29*normal.x+.12*normal.y-.45*bias,.46,1.19);
     float mask=textureLod(iChannel3,uv,0.0).r;
-    float footprint=step(max(abs(q.x-.5),abs(q.y-.5)),.5);
+    // Fade the border over about one plate pixel instead of a hard cut (product-label-wrap).
+    float edgeDist=max(abs(q.x-.5),abs(q.y-.5));
+    float plateScale=max(1.0,iResolution.x/float(textureSize(iChannel0,0).x));
+    float edgeWidth=max(fwidth(edgeDist)*plateScale*EDGE_SOFT,1e-6);
+    float footprint=1.0-smoothstep(.5-edgeWidth,.5+edgeWidth,edgeDist);
     // Gradient filtering is evaluated before branching so strokes antialias on curved edges.
     vec4 art=samplePrint(p);
     vec3 ink=art.rgb;
-    float alpha=(id==6 ? art.a : max(ink.r,ink.g))*mask*footprint;
+    float alpha=(look==6 ? art.a : max(ink.r,ink.g))*mask*footprint;
     vec2 offset=1.0/vec2(textureSize(iChannel0,0));
     vec3 blur=textureLod(iChannel0,uv+offset*vec2(-1.4,-1.4),0.0).rgb+
               textureLod(iChannel0,uv+offset*vec2(-1.4, 1.4),0.0).rgb+
@@ -154,27 +171,27 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     float light=1.0;
     float gloss=0.0;
     float second=ink.g/max(ink.g+ink.r,.0001);
-    if(id==1){
+    if(look==1){
         color=mix(vec3(1.0,.983,.857),vec3(1.0,.80,.29),second);
         light=max(.73,(.46+.55*base.r+.24*base.g)*mix(1.0,incidence,.72));
         gloss=.37*smoothstep(.63,.95,base.g);
-    }else if(id==2){
+    }else if(look==2){
         color=mix(vec3(.088,.080,.053),vec3(.435,.291,.088),second);
         light=(.58+.66*base.g)*incidence;
         gloss=.07*smoothstep(.96,1.0,base.b);
-    }else if(id==3){
+    }else if(look==3){
         color=vec3(.095,.104,.11);
         light=(.36+.98*base.r)*incidence;
         gloss=smoothstep(.43,.96,base.g);
-    }else if(id==4){
+    }else if(look==4){
         color=mix(vec3(.96,.991,1.0),vec3(.53,.93,.985),second);
         light=(.48+.76*base.b+.19*base.g)*incidence;
         gloss=.36*smoothstep(.68,.96,base.g);
-    }else if(id==6){
+    }else if(look==6){
         // A user-supplied RGBA PNG. Undo premultiplication only after filtering.
         color=clamp(art.rgb/max(art.a,.0001),0.0,1.0);
         light=clamp((.68+.48*luminance(base))*incidence,.48,1.23);
-        gloss=.42*smoothstep(.75,1.,luminance(base));
+        gloss=ART_GLOSS*.42*smoothstep(.75,1.,luminance(base));
     }else{
         // Ink squeeze and tooth informed by GLSL Studies, print 04.
         vec2 point=p*vec2(248.0,490.0);
@@ -194,7 +211,7 @@ void mainImage(out vec4 fragColor,in vec2 fragCoord){
     }
     else pigment=mix(pigment,flash,gloss);
     // Preserve the weight of thin dark strokes when filtering onto a bright background.
-    float weight=(id==1||id==4||id==6)?1.0:1.74;
+    float weight=(id==1||id==4||look==6)?1.0:1.74;
     float coverage=1.0-pow(max(0.0,1.0-clamp(alpha*INK_DENSITY,0.0,1.0)),weight);
     vec3 result=linearToSrgb(mix(srgbToLinear(base),max(pigment,vec3(0.0)),coverage));
 #if DEBUG_MODE == 6

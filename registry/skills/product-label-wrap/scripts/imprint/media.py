@@ -5,7 +5,9 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+# product-label-wrap: a shot folder of the user's own clip can be named with IMPRINT_ROOT.
+ROOT = Path(os.getenv("IMPRINT_ROOT", Path(__file__).resolve().parent.parent))
+CODE = Path(__file__).resolve().parent
 
 CACHE = Path(os.getenv("IMPRINT_CACHE", ROOT / "cache"))
 REV = CACHE / "review"

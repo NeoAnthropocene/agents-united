@@ -110,7 +110,7 @@ def stream(args, stack):
     ink = artwork(ctx, args.art)
     target = ctx.simple_framebuffer((ow, oh), components=4)
     target.use()
-    program, quad = material(ctx)
+    program, quad = material(ctx, defines={"ART_GLOSS": float(args.gloss), "EDGE_SOFT": float(args.edge_soft)})
     program["iResolution"].value = (ow, oh, 1.0)
     for j, tex in enumerate([source, ink, normals, obj]):
         tex.repeat_x = tex.repeat_y = False
@@ -196,5 +196,8 @@ if __name__ == "__main__":
         "--depth", type=Path, help="First-frame grayscale depth map, far = white"
     )
     parser.add_argument("--scale", type=int, choices=[1, 2], default=1)
+    # product-label-wrap: matte paper needs less flash; the border fades over about one plate pixel.
+    parser.add_argument("--gloss", type=float, default=1.0, help="Flash over the art; < 1 for matte paper")
+    parser.add_argument("--edge-soft", type=float, default=1.0, help="Label border fade in plate pixels")
     with ExitStack() as stack:
         stream(parser.parse_args(), stack)

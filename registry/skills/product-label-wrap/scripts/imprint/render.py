@@ -8,7 +8,7 @@ import cv2 as cv
 import moderngl as gl
 import numpy as np
 
-from media import NAMES, REV, ROOT, H, W, frames, masks, matrix, read_map, tracks, unit
+from media import CODE, NAMES, REV, ROOT, H, W, frames, masks, matrix, read_map, tracks, unit
 from outline import load_die
 from projection import TEXTURED
 
@@ -58,7 +58,7 @@ def matte(mask):
     return cv.GaussianBlur(result, (3, 3), 0.65)
 
 
-def encoder(i, width, height):
+def encoder(i, width, height, out=None):
     cmd = [
         "ffmpeg",
         "-hide_banner",
@@ -80,7 +80,7 @@ def encoder(i, width, height):
         "-map",
         "0:v:0",
         "-map",
-        "1:a:0",
+        "1:a:0?",  # product-label-wrap: a clip without sound is fine
         "-c:a",
         "copy",
         "-vf",
@@ -101,13 +101,15 @@ def encoder(i, width, height):
         "bt709",
         "-movflags",
         "+faststart",
-        f"films/{NAMES[i]}.mp4",
+        str(out) if out else f"films/{NAMES[i]}.mp4",
     ]
     return sp.Popen(cmd, stdin=sp.PIPE)
 
 
-def material(ctx, debug=0):
-    shader = ROOT.joinpath("src/print.glsl").read_text()
+def material(ctx, debug=0, defines=None):
+    # product-label-wrap: shaders live beside this file; extra #defines (USER_ART, ART_GLOSS, EDGE_SOFT).
+    shader = CODE.joinpath("print.glsl").read_text()
+    extra = "".join(f"#define {k} {v}\n" for k, v in (defines or {}).items())
     prefix = """#version 330
 uniform vec3 iResolution;
 uniform int iFrame;
@@ -115,9 +117,10 @@ uniform sampler2D iChannel0,iChannel1,iChannel2,iChannel3;
 out vec4 screen;
 """
     program = ctx.program(
-        vertex_shader=ROOT.joinpath("src/screen.vert").read_text(),
+        vertex_shader=CODE.joinpath("screen.vert").read_text(),
         fragment_shader=prefix
         + f"#define DEBUG_MODE {debug}\n"
+        + extra
         + shader
         + "\nvoid main(){ mainImage(screen, gl_FragCoord.xy); }",
     )
@@ -130,18 +133,25 @@ def context():
     return gl.create_standalone_context(require=330, **opts)
 
 
-def run(ctx, i, demo, debug, scale, rebuild=False):
+def run(ctx, i, demo, debug, scale, rebuild=False, art=None, defines=None, film=None):
     start = time.time()
     w = W * scale
     h = H * scale
-    die = load_die(ctx, i, rebuild)
+    if art:
+        # product-label-wrap: the user's RGBA artwork instead of the shot's ink separation.
+        from pin import artwork
+
+        die = artwork(ctx, Path(art))
+        defines = {"USER_ART": 1, **(defines or {})}
+    else:
+        die = load_die(ctx, i, rebuild)
     field = ctx.texture((W, H), 4, controls(i).tobytes(), dtype="f4")
     source = ctx.texture((W, H), 3)
     matteTex = ctx.texture((W, H), 1)
     out = ctx.texture((w, h), 4)
     fb = ctx.framebuffer([out])
     fb.use()
-    program, quad = material(ctx, debug)
+    program, quad = material(ctx, debug, defines)
     if "iResolution" in program:
         program["iResolution"].value = (w, h, 1)
     for k, tex in enumerate([source, die, field, matteTex]):
@@ -150,7 +160,7 @@ def run(ctx, i, demo, debug, scale, rebuild=False):
         if f"iChannel{k}" in program:
             program[f"iChannel{k}"].value = k
     if not demo:
-        pipe = encoder(i, w, h)
+        pipe = encoder(i, w, h, film)
     for (n, bgr), mask in zip(frames(i), masks(i)):
         if demo and n not in demo:
             continue
@@ -190,6 +200,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Rebuild artwork from local fonts instead of the bundled separations",
     )
+    # product-label-wrap: the user's artwork, its gloss, the border fade and the output file.
+    parser.add_argument("--art", type=Path, help="8-bit RGBA PNG to print instead of the die")
+    parser.add_argument("--gloss", type=float, default=1.0, help="Flash over user art; < 1 for matte paper")
+    parser.add_argument("--edge-soft", type=float, default=1.0, help="Label border fade in plate pixels")
+    parser.add_argument("--out", type=Path, help="Output film (one shot only)")
     args = parser.parse_args()
     Path("films").mkdir(exist_ok=True)
     if not args.frames and (args.debug != 0 or args.scale != 2):
@@ -200,4 +215,5 @@ if __name__ == "__main__":
     ctx = context()
     print(ctx.info["GL_RENDERER"], ctx.info["GL_VERSION"], flush=True)
     for i in args.shots:
-        run(ctx, i, args.frames, args.debug, args.scale, args.rebuild)
+        defines = {"ART_GLOSS": float(args.gloss), "EDGE_SOFT": float(args.edge_soft)}
+        run(ctx, i, args.frames, args.debug, args.scale, args.rebuild, args.art, defines, args.out)
