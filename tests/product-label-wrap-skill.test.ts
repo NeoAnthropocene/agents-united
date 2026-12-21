@@ -40,8 +40,18 @@ describe('product-label-wrap', () => {
     expect(read(`${SKILL}/scripts/imprint/render.py`)).toContain('defines.update(FULL_WRAP=1, ART_U0=float(args.wrap_u0))');
     const driver = read(`${SKILL}/scripts/label_wrap.py`);
     expect(driver).toContain('choices=["auto", "front", "full"], default="auto"');
-    expect(driver).toContain('art_for(S, front * math.pi, "the whole can around, rim to rim")');
+    expect(driver).toContain('art_for(S, front * math.pi, "once around the straight wall")');
     expect(skill).toContain('`--wrap full`');
+  });
+
+  it('prints on the straight wall only, with one can shape for the clip', () => {
+    // The maintainer's verdict on the pilot: the label changed shape and wobbled. It ran rim to rim over the
+    // shoulder and the bevel, and it followed a generated can whose outline breathes.
+    const driver = read(`${SKILL}/scripts/label_wrap.py`);
+    expect(driver).toContain('def wall_rows(S, track, distrust=()):');
+    expect(driver).toContain('y0 = np.maximum(sm[:, 0], top)');
+    expect(driver).toContain('smooth, aspect = rigid_outline(qa, keep)');
+    expect(skill).toContain("The label sits on the can's straight wall");
   });
 
   it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {

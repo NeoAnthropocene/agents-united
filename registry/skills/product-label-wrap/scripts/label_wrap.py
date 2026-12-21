@@ -329,12 +329,49 @@ def can_profile(S, track, distrust=()):
     # A rim's shape follows the camera's height, which changes slowly: smooth over about 2.5 seconds.
     sm = smooth_motion(raw, period=60)
     ww, hh = 218, 552
-    prof = np.c_[sm[:, [1, 4]] * ww / hh, sm[:, [2, 5]] / hh, sm[:, [0, 3]] / hh]
+    # The label is printed on the straight wall only. A can narrows at the shoulder under its lid and at
+    # the bevel above its base; the first colour change from the middle is the lid or the base, so a label
+    # taken rim to rim runs over the shoulder and the bevel and bends wrongly there.
+    top, bot = wall_rows(S, track, distrust)
+    arc_at = lambda rows: sm[:, 2] + (rows - sm[:, 0]) / (sm[:, 3] - sm[:, 0]) * (sm[:, 5] - sm[:, 2])
+    y0 = np.maximum(sm[:, 0], top)
+    y1 = np.minimum(sm[:, 3], bot)
+    prof = np.c_[sm[:, [1, 4]] * ww / hh, arc_at(y0) / hh, arc_at(y1) / hh, y0 / hh, y1 / hh]
     save_map(1, "profile", prof.round(7).tolist())
     view = "above the can's middle (bottom rim curves down)" if prof[len(prof) // 2, 3] < 0 else "below the can's middle (bottom rim curves up)"
-    say(f"rims: label from {prof[:, 4].mean():.3f} to {prof[:, 5].mean():.3f} of the outline height; camera {view}; "
+    say(f"rims at {sm[:, 0].mean() / hh:.3f} and {sm[:, 3].mean() / hh:.3f} of the outline height, straight wall from {top / hh:.3f} "
+        f"to {bot / hh:.3f}: label from {prof[:, 4].mean():.3f} to {prof[:, 5].mean():.3f}; camera {view}; "
         f"rims taken from neighbours in frames {np.where(bad)[0].tolist() or 'none'}")
     return prof
+
+
+def wall_rows(S, track, distrust=()):
+    """Where the can's wall is straight, in rows of the outline (552 high), one value for the clip: the rows
+    where the mask is within 2.5 % of the wall's full width, read outward from the middle in every frame."""
+    from media import masks, matrix, unit
+
+    ww, hh, mx, my = 218, 552, 32, 24
+    tops, bots = [], []
+    for n, m in enumerate(masks(1)):
+        if n in distrust:
+            continue
+        r = cv.warpPerspective(m, matrix(track[n], np.array(unit) * [ww, hh] + [mx, my]), (ww + 2 * mx, hh + 2 * my), flags=cv.INTER_LINEAR)
+        w = (r > 127).sum(1).astype(float)
+        full = np.median(w[my + int(0.35 * hh) : my + int(0.65 * hh)])
+        ok = w >= 0.975 * full
+        mid = my + hh // 2
+        t = mid
+        while t > 0 and ok[t - 1]:
+            t -= 1
+        b = mid
+        while b < len(ok) - 1 and ok[b + 1]:
+            b += 1
+        tops.append(t - my)
+        bots.append(b + 1 - my)
+    top, bot = float(np.median(tops)), float(np.median(bots))
+    if bot - top < 0.5 * hh:
+        sys.exit(f"the can's straight wall is only {bot - top:.0f} of {hh} rows high in the masks: check the masks")
+    return top, bot
 
 
 def surface_motion(G, q, n):
@@ -474,13 +511,13 @@ def cmd_can(a):
     full = a.wrap == "full" or (a.wrap == "auto" and art.shape[1] / art.shape[0] > 1.25 * front)
     u0 = None
     if full:
-        # The whole wall, rim to rim, is pi diameters around; the art's middle column faces the camera mid-turn.
-        art_for(S, front * math.pi, "the whole can around, rim to rim")
+        # The straight wall is pi diameters around; the art's middle column faces the camera mid-turn.
+        art_for(S, front * math.pi, "once around the straight wall")
         spin = json.loads((S / "maps" / "1-spin.json").read_text())
         u0 = 0.5 + spin[FRAMES // 2] / math.tau
         say(f"wrap: full, the art's middle faces the camera at frame {FRAMES // 2}")
     else:
-        art_for(S, front, "2 radians of wall, rim to rim")
+        art_for(S, front, "2 radians of the straight wall")
         say("wrap: front, the art spans 2 radians of the wall")
     (S / "route").write_text("can")
     (S / "film.mp4").unlink(missing_ok=True)
