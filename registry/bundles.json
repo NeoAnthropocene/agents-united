@@ -580,6 +580,55 @@
         "mode": "planner-orchestrator"
       }
     },
+    "marketing-media-production": {
+      "name": "marketing-media-production",
+      "tier": "domain",
+      "domain": "marketing",
+      "category": "Marketing Media Production (Motion and Sound)",
+      "parentBundle": "growth-marketing",
+      "aliases": [
+        "marketing-media",
+        "marketing-motion",
+        "marketing-sound",
+        "campaign-film"
+      ],
+      "description": "Motion designer and sound designer for marketing pieces made of several crafts: film, music, voice and effects",
+      "orchestrator": "orchestrator-marketing.md",
+      "agents": [
+        "subagent-motion-designer.md",
+        "subagent-sound-designer.md"
+      ],
+      "skills": [
+        "motion-design-direction",
+        "native-motion-production",
+        "remotion-production",
+        "video-generation",
+        "sound-design-direction",
+        "audio-generation",
+        "audio-post-production",
+        "audiovisual-review",
+        "workflow-agency-motion-production",
+        "workflow-creative-production",
+        "growth-experiment-design",
+        "copywriting-frameworks",
+        "seo-audit",
+        "conversion-funnel-optimization",
+        "grill-me",
+        "handoff",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog"
+      ],
+      "nativeRoles": {
+        "subagent-motion-designer.md": "agency-motion-designer",
+        "subagent-sound-designer.md": "agency-sound-designer"
+      },
+      "version": "1.0.0",
+      "planningLoop": {
+        "enabled": true,
+        "mode": "planner-orchestrator"
+      }
+    },
     "security-operations": {
       "name": "security-operations",
       "tier": "domain",
@@ -1147,6 +1196,10 @@
         "subagent-motion-designer.md",
         "subagent-sound-designer.md"
       ],
+      "nativeRoles": {
+        "subagent-motion-designer.md": "agency-motion-designer",
+        "subagent-sound-designer.md": "agency-sound-designer"
+      },
       "skills": [
         "a11y-debugging",
         "ab-test-setup",

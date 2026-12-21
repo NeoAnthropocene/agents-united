@@ -48,8 +48,9 @@ describe('the registry entry', () => {
   });
 
   it('no other bundle declares nativeRoles, so Tier-1 marketing installs its own native files (the shared names), not agency copies', () => {
+    // ADR 0109: `marketing-media-production` and `full` map the two media designers to their agency names, so a marketing lead can spawn them.
     const others = Object.entries(manifest.bundles).filter(([name, bundle]) => name !== 'digital-agency' && (bundle as { nativeRoles?: unknown }).nativeRoles !== undefined);
-    expect(others.map(([name]) => name)).toEqual(['agency-3d-production']);
+    expect(others.map(([name]) => name).sort()).toEqual(['agency-3d-production', 'full', 'marketing-media-production']);
     expect((manifest.bundles['agency-3d-production'] as BundleDefinition & { nativeRoles: Record<string, string> }).nativeRoles).toEqual({ 'subagent-3d-designer.md': 'agency-3d-designer' });
   });
 });

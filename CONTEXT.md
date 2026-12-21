@@ -470,7 +470,7 @@ skill without reading its upstream original, snapshotting unaudited upstream con
 
 ### Agent Registry & Department Hierarchy
 
-The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents) and **37 Bundle entries** across eight end-user department domains and the separate organization and contributor groups:
+The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents) and **38 Bundle entries** across eight end-user department domains and the separate organization and contributor groups:
 
 1. **🛠️ Software Engineering & Delivery** (`engineering`):
    - **Lead Orchestrator**: `orchestrator-engineering.md`
@@ -498,6 +498,7 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
    - `performance-paid-acquisition` (Addon): `subagent-paid-acquisition-specialist.md`
    - `product-led-growth` (Addon): `subagent-plg-strategist.md`
    - `lifecycle-email-marketing` (Addon): `subagent-lifecycle-email-specialist.md`
+   - `marketing-media-production` (Addon): `subagent-motion-designer.md`, `subagent-sound-designer.md`
 
 5. **🔒 Security Operations** (`security`):
    - **Lead Orchestrator**: `orchestrator-security.md`

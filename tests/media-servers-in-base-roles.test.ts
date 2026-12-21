@@ -332,6 +332,7 @@ describe('optional servers are read through parentBundle (ADR 0079)', () => {
       'seo-content-marketing': { gains: [...FIVE].sort(), loses: [] },
       'product-led-growth': { gains: [...FIVE].sort(), loses: [] },
       'lifecycle-email-marketing': { gains: [...FIVE].sort(), loses: [] },
+      'marketing-media-production': { gains: [...FIVE].sort(), loses: [] },
       // performance-paid-acquisition lists the five itself, so the rule adds nothing to it.
     });
   });
