@@ -229,3 +229,33 @@ describe('story-animation: the styles', () => {
     expect(code).toMatch(/test of sharp: every block of that size is exactly one colour/);
   });
 });
+
+describe('how the agency reaches it', () => {
+  const lead = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const NATIVE = 'registry/hosts/claude/agents/orchestrator-digital-agency.md';
+  const CANONICAL = 'registry/agents/orchestrator-digital-agency.md';
+
+  it('is in the digital-agency Bundle and in the full Bundle', () => {
+    const { bundles } = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as { bundles: Record<string, { skills?: string[] }> };
+    for (const name of ['digital-agency', 'full']) expect(bundles[name]?.skills, name).toContain('story-animation');
+  });
+
+  it('both leads hold the same fixed line, and the native template asks for it', () => {
+    const native = lead(NATIVE);
+    const line = /^Story animation: (First step,.*)$/m.exec(native)?.[1] ?? '';
+    for (const part of ['`story-animation`', '`references/styles/index.md`', 'story sheet', 'before any clip', 'model and licence of each picture']) expect(line, part).toContain(part);
+    expect(native).toMatch(/^Story animation: <only for each creative who makes a part of a short animated story/m);
+    expect(lead(CANONICAL)).toContain(`> Story animation: ${line}`);
+  });
+
+  it('names every look whose pictures are outside the Skill licence in the page and in the index', () => {
+    const index = read('references', 'styles', 'index.md');
+    for (const file of stylePages()) {
+      const pictures = section(read('references', 'styles', file), '## Pictures');
+      const other = /Licence: (Ideogram 4\.6|FLUX)/.exec(pictures)?.[1];
+      if (!other) continue;
+      expect(pictures, file).toContain("not under the Skill's Apache-2.0 licence");
+      expect(index, file).toContain(`(${file})`);
+    }
+  });
+});

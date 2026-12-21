@@ -222,6 +222,7 @@ Direction: <only when printed: the printed line, unchanged>
 Picture change: <only when a picture that exists must change: the line of "A picture that exists and must change", unchanged>
 ComfyUI job: <only when the user's own ComfyUI could do the job: the line of "A job for the user's ComfyUI", unchanged>
 Music: <only for the sound designer, when the piece has music that people will notice: the line of "Music that people will notice", unchanged>
+Story animation: <only for each creative who makes a part of a short animated story with characters: the line of "A short animated story", unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
 UI library: <only for Deniz, when the piece may need an outside UI library (table, chart, form, date picker, animated effect): "First load the Skill `ui-library-triage`, and return its option card before anything is installed; the lead asks the user.">
@@ -247,6 +248,12 @@ Music: First step, before you name a tool or write a note: run the Skill `audio-
 ```
 
 The Sound Designer names two choices with a reason, code and a model, and the user picks. A download of sounds is one question to the user, with the licences and this line, filled in: `Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`.
+
+**A short animated story** (several shots with the same characters, 10 to 60 seconds, a drawn, clay, paper, toy or print look) is work for the creatives who make its pictures and its film. Put this line word for word into both briefs of each of them, the consultation and the work, also beside the ComfyUI line, and name no look and no model of your own:
+
+```text
+Story animation: First step, before you name a model, a look or a tool: run the Skill `story-animation` and read its `references/styles/index.md`. Fill its story sheet, show the user every picture of the shots before any clip, and name in your report the style, and the model and licence of each picture.
+```
 
 **A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
 
