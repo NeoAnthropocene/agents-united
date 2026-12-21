@@ -53,7 +53,8 @@ The template cuts the object out of the image with BiRefNet, so a plain backgrou
 
 ## Extra views
 
-Two workflows ship with this guide, derived from the pinned template (MIT) with one `Load Image` and one `Remove Background` node per extra view, wired to the view's image and mask inputs of `Direct3DV3Conditioning`:
+Three workflows ship with this guide (the first has the front view only), derived from the pinned template (MIT) with one `Load Image` and one `Remove Background` node per extra view, wired to the view's image and mask inputs of `Direct3DV3Conditioning`:
+- [`workflows/3d_direct3d_v3_refine_front.json`](workflows/3d_direct3d_v3_refine_front.json): the front picture alone, as the pinned template has it;
 - [`workflows/3d_direct3d_v3_refine_front_back.json`](workflows/3d_direct3d_v3_refine_front_back.json): front and back;
 - [`workflows/3d_direct3d_v3_refine_four_views.json`](workflows/3d_direct3d_v3_refine_four_views.json): front, left, back and right.
 
@@ -119,7 +120,7 @@ The download is 6.16 GB for version 1.0 and 6.87 GB for version 1.1 (three stage
 
 1. After the pick and each consent, `fetch-stack.mjs --entry <entry> --package <package>` writes the files to `media/models/3d/` in ComfyUI's own folders: `diffusion_models/`, `clip_vision/`, `background_removal/`. No conversion step runs (`convert-stack.mjs` is for trellis.cpp only).
 2. Register the project's `media/models/3d` as an extra model path of ComfyUI, after approval.
-3. Open the pinned template `templates/3d_direct3d_v3_refine.json` (the configuration text in the stack says exactly what to set). It is an unmerged draft in Comfy-Org/workflow_templates, so read it as a starting graph:
+3. For the front picture alone, open [`workflows/3d_direct3d_v3_refine_front.json`](workflows/3d_direct3d_v3_refine_front.json) (the front-and-back file without the back view; not yet run from this file on a graphics card). For the extra views, open the files under [Extra views](#extra-views). The pinned template `templates/3d_direct3d_v3_refine.json` (the configuration text in the stack says exactly what to set) is an unmerged draft in Comfy-Org/workflow_templates, so read it as the source graph, not as the file to run:
    - load the coarse mesh in Load 3D (Advanced) and the front image in Load Image;
    - set CLIPVisionLoader to `dino_v3_vit_h_bf16.safetensors` (the template names a file that is not published);
    - for version 1.1, pick the `direct3d_v3_1.1_*` files in the three UNETLoader nodes;
