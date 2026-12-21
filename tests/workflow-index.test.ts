@@ -51,6 +51,22 @@ describe('the index', () => {
     expect(of('ImageUpscaleWithModelBatched')).toEqual([4, 0.5, 'lanczos', 'float16']);
   });
 
+  it('carries one long take on past 15 seconds with H3 Motion Context, one clip per run', () => {
+    const ours = catalog.jobs.find(job => job.id === 'extend-video')?.ours ?? [];
+    expect(ours[0]?.file).toBe('video_h3_long_take_chain.json');
+    expect(ours[0]?.what).toMatch(/23\.last_clip=true.*ComfyUI-H3-Motion-Context \(GPL-3\.0\)/);
+    expect(catalog.jobs.find(job => job.id === 'image-to-video')?.ours?.[0]?.what).toContain('video_h3_long_take_chain');
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_h3_long_take_chain.json`)) as { nodes: Array<{ id: number; type: string; widgets_values: unknown[] }> };
+    const at = (id: number): { type: string; widgets_values: unknown[] } => file.nodes.find(item => item.id === id)!;
+    expect(at(8).widgets_values[0]).toBe('pika_h3_flex_fl2va_v1_bf16.safetensors');
+    // the setting the pack's author tested: masked hold of 22 frames, 18 frames of sound, Geiru drop on
+    expect(at(14)).toMatchObject({ type: 'MiniMaxH3MotionContext', widgets_values: ['22', 18, 'masked', true, 12] });
+    expect(at(13)).toMatchObject({ type: 'MiniMaxH3MotionContextLoadLatent', widgets_values: ['h3_chain', 0, false, 'output'] });
+    expect(at(20)).toMatchObject({ type: 'MiniMaxH3MotionContextSaveLatent', widgets_values: expect.arrayContaining(['h3_chain/clip', 1]) as unknown[] });
+    expect(at(23).type).toBe('MiniMaxH3MotionContextTrim');
+    expect(at(23).widgets_values.at(-1)).toBe(false);
+  });
+
   it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
     const ids = new Set(catalog.jobs.map(job => job.id));
     expect(ids.size).toBe(catalog.jobs.length);
