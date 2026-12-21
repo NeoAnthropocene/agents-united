@@ -1549,6 +1549,12 @@
         "https://labs.google/stitch"
       ]
     },
+    "story-animation": {
+      "declaredLicence": "Apache-2.0",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-21",
+      "skill": "story-animation"
+    },
     "subagent-driven-development": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",
