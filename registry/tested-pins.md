@@ -110,6 +110,12 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | pypi-3d-convert-tqdm | tqdm | 4.70.1 | candidate | MPL-2.0 AND MIT (read from the PyPI JSON of 4.70.1: info.license MPL-2.0 AND MIT) | 2026-09-11 | 2026-11-30 | 2026-12-07 | registry/skills/creative-tech-triage/references/stacks/3d.json |
 | pypi-3d-convert-urllib3 | urllib3 | 2.8.0 | candidate | MIT (read from the PyPI JSON of 2.8.0: info.license_expression MIT) | 2026-09-15 | 2026-11-30 | 2026-12-07 | registry/skills/creative-tech-triage/references/stacks/3d.json |
 | pypi-3d-triposg-build-diso | diso | 0.1.4 | candidate | CC-BY-NC-4.0 (non-commercial; TripoSG is offered to personal projects only) | 2024-05-24 | 2026-12-03 | 2026-12-10 | registry/skills/creative-tech-triage/references/stacks/3d.json |
+| pypi-product-label-wrap-fonttools | fonttools | 4.69.1 | current | MIT | 2026-11-25 | 2026-12-21 | 2026-12-28 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
+| pypi-product-label-wrap-glcontext | glcontext | 3.3.0 | candidate | MIT | 2026-12-18 | 2026-12-21 | 2027-01-01 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
+| pypi-product-label-wrap-moderngl | moderngl | 5.13.0 | current | MIT | 2026-10-07 | 2026-12-21 | 2026-12-28 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
+| pypi-product-label-wrap-numpy | numpy | 2.5.5 | current | BSD-3-Clause (PyPI license_expression for 2.5.5: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (bundled parts)) | 2026-11-15 | 2026-12-21 | 2026-12-28 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
+| pypi-product-label-wrap-opencv-python-headless | opencv-python-headless | 5.1.0.95 | current | Apache-2.0 | 2026-11-17 | 2026-12-21 | 2026-12-28 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
+| pypi-product-label-wrap-scipy | scipy | 1.18.1 | current | BSD-3-Clause (classifier "BSD License" in the PyPI JSON of 1.18.1) | 2026-08-21 | 2026-12-21 | 2026-12-28 | registry/skills/product-label-wrap/scripts/imprint/requirements.txt |
 
 ## hf-file
 
