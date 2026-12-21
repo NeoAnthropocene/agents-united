@@ -43,6 +43,7 @@ type Row = [string, string];
 const AGY_ULTRA: Row[] = [
   ['gemini-4-neon-high', 'Gemini 4 Neon (High)'], ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'], ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'], ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
   ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'], ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'], ['gemini-4-carbon-low', 'Gemini 4 Carbon (Low)'],
+  ['gemini-helium-high', 'Gemini Helium (High)'], ['gemini-helium-xhigh', 'Gemini Helium (XHigh)'], ['gemini-helium-medium', 'Gemini Helium (Medium)'], ['gemini-helium-low', 'Gemini Helium (Low)'],
   ['gemini-4-argon-medium', 'Gemini 4 Argon (Medium)'], ['gemini-4-argon-high', 'Gemini 4 Argon (High)'], ['gemini-4-argon-low', 'Gemini 4 Argon (Low)'],
   ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'], ['gemini-4-hydrogen-xhigh', 'Gemini 4 Hydrogen (XHigh)'], ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'], ['gemini-4-hydrogen-low', 'Gemini 4 Hydrogen (Low)'],
   ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)'], ['gemini-pro-orchestrator', 'Orchestrator (Carbon)'], ['gemini-pro-orchestrator-argon', 'Orchestrator (Argon)'],
@@ -52,7 +53,7 @@ const AGY_ULTRA: Row[] = [
   ['gpt-oss-120b-medium', 'GPT-OSS 120B (Medium)'],
 ];
 const AGY_PRO: Row[] = AGY_ULTRA.filter(([s]) => !s.startsWith('gemini-4-carbon') && s !== 'gemini-pro-orchestrator');
-const AGY_FREE: Row[] = AGY_ULTRA.filter(([s]) => s.startsWith('gemini-4-hydrogen'));
+const AGY_FREE: Row[] = AGY_ULTRA.filter(([s]) => s.startsWith('gemini-helium') || s.startsWith('gemini-4-hydrogen'));
 const AGY_ENTERPRISE: Row[] = [
   ['gemini-pro-orchestrator', 'Orchestrator'],
   ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'],
@@ -118,7 +119,7 @@ describe('reading the account model list from the host', () => {
   it('parses `agy models`: one slug<TAB>display-name line per model, nothing else counts', async () => {
     const { parseAgyModels } = await lib();
     const rows = parseAgyModels(agyText(AGY_ULTRA)) as Array<{ slug: string; name: string }>;
-    expect(rows).toHaveLength(27);
+    expect(rows).toHaveLength(31);
     expect(rows[0]).toEqual({ slug: 'gemini-4-neon-high', name: 'Gemini 4 Neon (High)' });
     expect(rows.find(r => r.slug === 'gemini-pro-orchestrator')?.name).toBe('Orchestrator (Carbon)');
   });
@@ -149,6 +150,7 @@ describe('reading the account model list from the host', () => {
     expect(agyPool(agyText(AGY_PRO)).plan).toBe('pro');
     expect(agyPool(agyText(AGY_ENTERPRISE)).plan).toBe('enterprise');
     expect(agyPool(agyText(AGY_FREE)).plan).toBe('free');
+    expect(agyPool(agyText([['gemini-helium-low', 'Gemini Helium (Low)']])).plan).toBe('free');
     expect(agyPool(agyText([['gemini-3.8-flash-medium', 'Gemini 3.8 Flash (Medium)']])).plan).toBe('free');
     expect(agyPlanOf([])).toBeNull();
     expect(agyPlanOf(parseAgyModels(agyText(AGY_ULTRA))!)).toBe('ultra');
@@ -210,12 +212,17 @@ describe('the default tiers, as ordered lists', () => {
     return Object.fromEntries(['simple', 'medium', 'high'].map(t => [t, (tierEntries(CFG.hosts[host].tiers[t]) as Any[]).map(e => [e.model, e.displayName, e.effort])]));
   };
 
-  it('Antigravity: Hydrogen Low for simple, Neon Orchestrator -> Neon -> Hydrogen for medium, Carbon -> Neon -> Opus -> Carbon -> Neon -> Hydrogen for high', async () => {
+  it('Antigravity: Helium -> Hydrogen -> Sonnet for simple, Neon+Helium Orchestrator -> Neon -> Helium -> Hydrogen -> Sonnet for medium, Carbon+Neon -> Neon+Helium -> Opus -> Carbon -> Neon -> Helium -> Hydrogen for high', async () => {
     expect(await table('antigravity')).toEqual({
-      simple: [['gemini-4-hydrogen-low', undefined, 'low'], ['claude-sonnet-5-5-low', undefined, 'low']],
+      simple: [
+        ['gemini-helium-low', undefined, 'low'],
+        ['gemini-4-hydrogen-low', undefined, 'low'],
+        ['claude-sonnet-5-5-low', undefined, 'low'],
+      ],
       medium: [
         ['gemini-pro-orchestrator-neon', undefined, 'medium'],
         ['gemini-4-neon-medium', undefined, 'medium'],
+        ['gemini-helium-medium', undefined, 'medium'],
         ['gemini-4-hydrogen-medium', undefined, 'medium'],
         ['claude-sonnet-5-5-medium', undefined, 'medium'],
       ],
@@ -225,6 +232,7 @@ describe('the default tiers, as ordered lists', () => {
         ['claude-opus-5-5-high', undefined, 'high'],
         ['gemini-4-carbon-medium', undefined, 'medium'],
         ['gemini-4-neon-high', undefined, 'high'],
+        ['gemini-helium-xhigh', undefined, 'extra'],
         ['gemini-4-hydrogen-xhigh', undefined, 'extra'],
       ],
     });
@@ -284,16 +292,16 @@ describe('the default tiers, as ordered lists', () => {
 
   it('the Orchestrator entries carry their Coordinator/Worker settings and Gemini Models quota group', async () => {
     const { tierEntries } = await lib();
-    const [carbon, neon, opus, carbonMed, neonHigh, hydXHigh] = tierEntries(CFG.hosts.antigravity.tiers.high) as Any[];
+    const [carbon, neon, opus, carbonMed, neonHigh, helXHigh, hydXHigh] = tierEntries(CFG.hosts.antigravity.tiers.high) as Any[];
     expect(carbon.model).toBe('gemini-pro-orchestrator');
     expect(carbon.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(neon.model).toBe('gemini-pro-orchestrator-neon');
-    expect(neon.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: 'gemini-4-hydrogen-high' });
-    for (const e of [opus, carbonMed, neonHigh, hydXHigh]) expect(e.orchestrator).toBeUndefined();
+    expect(neon.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: 'gemini-helium-high' });
+    for (const e of [opus, carbonMed, neonHigh, helXHigh, hydXHigh]) expect(e.orchestrator).toBeUndefined();
     expect(carbon.quotaGroups).toEqual(['Gemini Models']);
     expect(neon.quotaGroups).toEqual(['Gemini Models']);
     const [medNeon] = tierEntries(CFG.hosts.antigravity.tiers.medium) as Any[];
-    expect(medNeon.orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
+    expect(medNeon.orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' });
     expect(medNeon.quotaGroups).toEqual(['Gemini Models']);
   });
 
@@ -312,6 +320,7 @@ describe('the default tiers, as ordered lists', () => {
     const agy = configuredModels(CFG, 'antigravity') as string[];
     expect(agy).toEqual(expect.arrayContaining([
       'gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon',
+      'gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-high', 'gemini-helium-xhigh',
       'gemini-4-hydrogen-low', 'gemini-4-hydrogen-medium', 'gemini-4-hydrogen-high', 'gemini-4-hydrogen-xhigh',
       'gemini-4-carbon-medium', 'gemini-4-neon-high', 'claude-opus-5-5-high',
     ]));
@@ -332,12 +341,12 @@ describe('choosing the first entry that is in the pool', () => {
   it('a pool that has everything picks the first entry of each tier', async () => {
     const agy = await agyFull();
     const agySimple = (await plan('antigravity', 'simple', agy)).selected;
-    expect([agySimple.model, agySimple.effort]).toEqual(['gemini-4-hydrogen-low', 'low']);
-    expect(agySimple.alternates.map((a: Any) => a.model)).toEqual(['claude-sonnet-5-5-low']);
+    expect([agySimple.model, agySimple.effort]).toEqual(['gemini-helium-low', 'low']);
+    expect(agySimple.alternates.map((a: Any) => a.model)).toEqual(['gemini-4-hydrogen-low', 'claude-sonnet-5-5-low']);
     const agyMed = (await plan('antigravity', 'medium', agy)).selected;
     expect(agyMed.model).toBe('gemini-pro-orchestrator-neon');
-    expect(agyMed.orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
-    expect(agyMed.alternates.map((a: Any) => a.model)).toEqual(['gemini-4-neon-medium', 'gemini-4-hydrogen-medium', 'claude-sonnet-5-5-medium']);
+    expect(agyMed.orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' });
+    expect(agyMed.alternates.map((a: Any) => a.model)).toEqual(['gemini-4-neon-medium', 'gemini-helium-medium', 'gemini-4-hydrogen-medium', 'claude-sonnet-5-5-medium']);
     const codex = await codexFull();
     const simple = (await plan('codex', 'simple', codex)).selected;
     expect([simple.model, simple.effort]).toEqual(['gpt-6.1-terra', 'medium']);
@@ -362,28 +371,33 @@ describe('choosing the first entry that is in the pool', () => {
     expect(ultra.selected.model).toBe('gemini-pro-orchestrator');
     expect(ultra.selected.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(ultra.selected.alternates.map((a: Any) => a.model)).toEqual([
-      'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh',
+      'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-helium-xhigh', 'gemini-4-hydrogen-xhigh',
     ]);
     expect(ultra.selected.skipped_models).toBeUndefined();
 
     const pro = await plan('antigravity', 'high', await agyFull(AGY_PRO));
     expect(pro.selected.model).toBe('gemini-pro-orchestrator-neon');
-    expect(pro.selected.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: 'gemini-4-hydrogen-high' });
+    expect(pro.selected.orchestrator).toEqual({ planner: 'gemini-4-neon-xhigh', executor: 'gemini-helium-high' });
     expect(pro.selected.skipped_models).toEqual([
       { model: 'gemini-pro-orchestrator', reason: "not in the account's model list" },
       { model: 'gemini-4-carbon-medium', reason: "not in the account's model list" },
     ]);
     expect(pro.selected.alternates.map((a: Any) => a.model)).toEqual([
-      'claude-opus-5-5-high', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh',
+      'claude-opus-5-5-high', 'gemini-4-neon-high', 'gemini-helium-xhigh', 'gemini-4-hydrogen-xhigh',
     ]);
 
     const freeSimple = await plan('antigravity', 'simple', await agyFull(AGY_FREE));
-    expect([freeSimple.selected.model, freeSimple.selected.effort]).toEqual(['gemini-4-hydrogen-low', 'low']);
+    expect([freeSimple.selected.model, freeSimple.selected.effort]).toEqual(['gemini-helium-low', 'low']);
     const freeMed = await plan('antigravity', 'medium', await agyFull(AGY_FREE));
-    expect([freeMed.selected.model, freeMed.selected.effort]).toEqual(['gemini-4-hydrogen-medium', 'medium']);
+    expect([freeMed.selected.model, freeMed.selected.effort]).toEqual(['gemini-helium-medium', 'medium']);
     const freeHigh = await plan('antigravity', 'high', await agyFull(AGY_FREE));
-    expect([freeHigh.selected.model, freeHigh.selected.effort]).toEqual(['gemini-4-hydrogen-xhigh', 'extra']);
+    expect([freeHigh.selected.model, freeHigh.selected.effort]).toEqual(['gemini-helium-xhigh', 'extra']);
     expect(freeHigh.selected.orchestrator).toBeUndefined();
+
+    const hydrogenOnly = AGY_FREE.filter(([s]) => s.startsWith('gemini-4-hydrogen'));
+    expect((await plan('antigravity', 'simple', await agyFull(hydrogenOnly))).selected.model).toBe('gemini-4-hydrogen-low');
+    expect((await plan('antigravity', 'medium', await agyFull(hydrogenOnly))).selected.model).toBe('gemini-4-hydrogen-medium');
+    expect((await plan('antigravity', 'high', await agyFull(hydrogenOnly))).selected.model).toBe('gemini-4-hydrogen-xhigh');
   });
 
   it('a pool without the first entry picks the second and names the skipped one with the reason', async () => {
@@ -446,13 +460,13 @@ describe('choosing the first entry that is in the pool', () => {
   it('reports each pool read, and only for hosts that have one', async () => {
     const { buildPlan, agyPool } = await lib();
     const p = buildPlan(CFG, 'simple', { antigravity: { windows: status({ pool: agyPool(agyText(AGY_ULTRA)) }) }, claude: { windows: status() } }, 'windows', undefined, 'read-only');
-    expect(p.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 27 } });
+    expect(p.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 31 } });
   });
 
   it('Claude keeps one model per tier and Cline keeps its fallback list without probing an account pool', async () => {
     const { buildPlan } = await lib();
     const p = buildPlan(CFG, 'high', { claude: { windows: status() }, cline: { windows: status() } }, 'windows', undefined, 'read-only');
-    expect(by(p, 'claude').model).toBe('claude-opus-5-5');
+    expect(by(p, 'claude').model).toBe('claude-opus-5-6');
     expect(by(p, 'claude').alternates).toBeUndefined();
     expect(by(p, 'cline').model).toBe('cline-pass/kimi-k3.1-pro');
     expect(by(p, 'cline').alternates.map((a: Any) => a.model)).toEqual([
@@ -492,12 +506,12 @@ describe('efforts with the pool', () => {
       expect(JSON.parse(args[args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: wantPlan, executor: wantExec } });
     }
 
-    // Non-Carbon Pro high fallback: Neon High/XHigh + Hydrogen Low/Medium/High/XHigh
+    // Non-Carbon Pro high fallback: Neon High/XHigh + Helium Low/Medium/High/XHigh
     for (const [ask, wantPlan, wantExec] of [
-      [undefined, 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-high'],
-      ['low', 'gemini-4-neon-high', 'gemini-4-hydrogen-low'],
-      ['medium', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-medium'],
-      ['extra', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-xhigh'],
+      [undefined, 'gemini-4-neon-xhigh', 'gemini-helium-high'],
+      ['low', 'gemini-4-neon-high', 'gemini-helium-low'],
+      ['medium', 'gemini-4-neon-xhigh', 'gemini-helium-medium'],
+      ['extra', 'gemini-4-neon-xhigh', 'gemini-helium-xhigh'],
     ] as const) {
       const p = await plan('antigravity', 'high', proSt, ask);
       expect(p.selected.model).toBe('gemini-pro-orchestrator-neon');
@@ -505,8 +519,8 @@ describe('efforts with the pool', () => {
       expect(p.selected.effort_note).toBeUndefined();
     }
 
-    // Medium: Neon High + Hydrogen Low/Medium/High; extra -> Neon XHigh + Hydrogen High
-    for (const [ask, wantPlan, wantExec] of [[undefined, 'gemini-4-neon-high', 'gemini-4-hydrogen-medium'], ['low', 'gemini-4-neon-high', 'gemini-4-hydrogen-low'], ['high', 'gemini-4-neon-high', 'gemini-4-hydrogen-high'], ['extra', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-high']] as const) {
+    // Medium: Neon High + Helium Low/Medium/High; extra -> Neon XHigh + Helium High
+    for (const [ask, wantPlan, wantExec] of [[undefined, 'gemini-4-neon-high', 'gemini-helium-medium'], ['low', 'gemini-4-neon-high', 'gemini-helium-low'], ['high', 'gemini-4-neon-high', 'gemini-helium-high'], ['extra', 'gemini-4-neon-xhigh', 'gemini-helium-high']] as const) {
       const p = await plan('antigravity', 'medium', proSt, ask);
       expect(p.selected.model).toBe('gemini-pro-orchestrator-neon');
       expect(p.selected.orchestrator).toEqual({ planner: wantPlan, executor: wantExec });
@@ -530,6 +544,18 @@ describe('efforts with the pool', () => {
     expect(resolveEffort(CFG, 'codex', 'high', 'extra')).toMatchObject({ model: 'gpt-6.3-astra', effort: 'xhigh', note: null });
     expect(knownEfforts(CFG, 'high', ['codex'])).toEqual(['extra', 'high', 'low', 'max', 'medium', 'xhigh']);
     expect(checkEffort(CFG, 'high', 'ultra', ['codex'])).toMatch(/--effort "ultra" is not offered by the router/);
+  });
+
+  it('Claude medium (Sonnet 5.6) and high (Opus 5.6) offer low, medium, high, extra (as xhigh), xhigh and max, and refuse ultra', async () => {
+    const { resolveEffort, knownEfforts, checkEffort } = await lib();
+    for (const [tier, model] of [['medium', 'claude-sonnet-5-6'], ['high', 'claude-opus-5-6']] as const) {
+      for (const e of ['low', 'medium', 'high', 'xhigh', 'max']) {
+        expect(resolveEffort(CFG, 'claude', tier, e), `${tier}/${e}`).toMatchObject({ model, effort: e, note: null });
+      }
+      expect(resolveEffort(CFG, 'claude', tier, 'extra'), `${tier}/extra`).toMatchObject({ model, effort: 'xhigh', note: null });
+      expect(knownEfforts(CFG, tier, ['claude'])).toEqual(['extra', 'high', 'low', 'max', 'medium', 'xhigh']);
+      expect(checkEffort(CFG, tier, 'ultra', ['claude'])).toMatch(/--effort "ultra" is not offered by the router/);
+    }
   });
 
   it('Cline offers low, medium, high, extra (as xhigh) and xhigh across its tiers', async () => {
@@ -624,6 +650,7 @@ describe('quota groups of the Orchestrator entries', () => {
       { model: 'gemini-pro-orchestrator-neon', reason: 'headroom 4% below minimum 10%' },
       { model: 'gemini-4-carbon-medium', reason: 'headroom 4% below minimum 10%' },
       { model: 'gemini-4-neon-high', reason: 'headroom 4% below minimum 10%' },
+      { model: 'gemini-helium-xhigh', reason: 'headroom 4% below minimum 10%' },
       { model: 'gemini-4-hydrogen-xhigh', reason: 'headroom 4% below minimum 10%' },
     ]);
     const medUsage = agyUsageByModel(usageJson({ gem5h: 0.04 }), await resolvedMed(), pool, groups);
@@ -632,6 +659,7 @@ describe('quota groups of the Orchestrator entries', () => {
     expect(pm.selected.skipped_models).toEqual([
       { model: 'gemini-pro-orchestrator-neon', reason: 'headroom 4% below minimum 10%' },
       { model: 'gemini-4-neon-medium', reason: 'headroom 4% below minimum 10%' },
+      { model: 'gemini-helium-medium', reason: 'headroom 4% below minimum 10%' },
       { model: 'gemini-4-hydrogen-medium', reason: 'headroom 4% below minimum 10%' },
     ]);
   });
@@ -778,8 +806,8 @@ describe('the config shape: ordered lists, and the old one model string per tier
     const merged = mergeConfig(CFG, { hosts: { antigravity: { tiers: { simple: { efforts: { max: { model: 'gemini-4-hydrogen-xhigh' } } } } } } });
     expect(validateConfig(merged)).toEqual([]);
     expect(resolveEffort(merged, 'antigravity', 'simple', 'max').model).toBe('gemini-4-hydrogen-xhigh');
-    expect(resolveEffort(merged, 'antigravity', 'simple', 'extra').model).toBe('gemini-4-hydrogen-xhigh'); // the shipped effort is still there
-    expect(resolveEffort(merged, 'antigravity', 'simple', 'high').model).toBe('gemini-4-hydrogen-high');
+    expect(resolveEffort(merged, 'antigravity', 'simple', 'extra').model).toBe('gemini-helium-xhigh'); // the shipped effort is still there
+    expect(resolveEffort(merged, 'antigravity', 'simple', 'high').model).toBe('gemini-helium-high');
   });
 
   it('a new-shape override replaces the list of a tier; entries may be plain model names', async () => {
@@ -839,7 +867,7 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     expect([agy.model, agy.effort]).toEqual(['claude-opus-5-5-high', 'high']);
     expect(agy.skipped_models.map((s: Any) => s.model)).toEqual(['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon']);
     expect(by(r.json, 'codex').model).toBe('gpt-6.3-astra');
-    expect(r.json.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 24 }, 'codex/windows': { source: 'cli', models: 11 } });
+    expect(r.json.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 28 }, 'codex/windows': { source: 'cli', models: 11 } });
   });
 
   it('plan --effort high on high tier chooses Orchestrator (Carbon) with Carbon High + Neon Medium and no effort_note', async () => {
@@ -867,9 +895,9 @@ describe('on the command line (replayed statuses, nothing is started)', () => {
     expect(t.orchestrator).toEqual({ planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' });
     expect(JSON.parse(t.args[t.args.indexOf('--settings') + 1])).toEqual({ orchestrator: { planner: 'gemini-4-carbon-high', executor: 'gemini-4-neon-medium' } });
     expect(t.alternates.map((a: Any) => a.model)).toEqual([
-      'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh',
+      'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-helium-xhigh', 'gemini-4-hydrogen-xhigh',
     ]);
-    expect(r.json.plan.pools['antigravity/windows']).toEqual({ source: 'cli', models: 27 });
+    expect(r.json.plan.pools['antigravity/windows']).toEqual({ source: 'cli', models: 31 });
 
     const ed = run(['run', '--tier', 'high', '--prompt', 'x', '--access', 'edit', '--dry-run', '--here', 'windows', '--statuses-file', await replay(), '--host', 'antigravity', '--cwd', tmp()]);
     expect(ed.status).toBe(0);
@@ -992,7 +1020,7 @@ describe('a tier override that gives no model', () => {
     expect(p.selected.orchestrator).toBeUndefined();
     // the shipped list follows as alternates, without a second copy of the chosen model
     expect(p.selected.alternates.map((a: Any) => a.model)).toEqual([
-      'gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-high', 'gemini-4-hydrogen-high',
+      'gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-high', 'gemini-helium-high', 'gemini-4-hydrogen-high',
     ]);
   });
 
@@ -1015,7 +1043,7 @@ describe('a tier override that gives no model', () => {
     const m = await plan(cfg, 'antigravity', 'simple', 'max', await agyFull());
     expect(m.selected.model).toBe('gemini-4-hydrogen-xhigh');
     const e = await plan(cfg, 'antigravity', 'simple', 'extra', await agyFull());
-    expect(e.selected.model).toBe('gemini-4-hydrogen-xhigh'); // the shipped Hydrogen map answers `extra`
+    expect(e.selected.model).toBe('gemini-helium-xhigh'); // the shipped Helium map answers `extra`
     const l = await plan(cfg, 'antigravity', 'simple', 'low', await agyFull());
     expect(l.selected.model).toBe('gemini-4-hydrogen-low'); // the user map answers `low`
   });
@@ -1605,10 +1633,12 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.6.0, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.7.0, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.6\.0/);
+    expect(t).toMatch(/version: 1\.7\.0/);
     expect(t).toMatch(/model pool|account's model list/);
+    expect(t).toContain('Helium');
+    expect(t).toContain('Neon+Helium Orchestrator');
     expect(t).toContain('gpt-6.3-astra');
     expect(t).toContain('gpt-6.2-sol');
     expect(t).toContain('Carbon+Neon Orchestrator');
@@ -1637,7 +1667,7 @@ describe('the documents state the pool, the tiers and the sources', () => {
 
   it('hosts.md has the tier tables of both hosts with the Orchestrator and Codex entries, each dated and sourced', () => {
     const t = doc('references/hosts.md');
-    for (const w of ['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'Orchestrator (Carbon)', 'Orchestrator (Neon)', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-neon-high', 'gemini-4-neon-xhigh', 'gemini-4-hydrogen-low', '2026-11-28', '2026-12-12', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra', '`ultra`']) expect(t, w).toContain(w);
+    for (const w of ['gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon', 'Orchestrator (Carbon)', 'Orchestrator (Neon)', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-neon-high', 'gemini-4-neon-xhigh', 'gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-xhigh', 'gemini-4-hydrogen-low', 'claude-sonnet-5-6', 'claude-opus-5-6', '2026-11-28', '2026-12-12', '2026-12-21', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra', '`ultra`']) expect(t, w).toContain(w);
   });
 
   it('validateEfforts accepts displayName, fixedEffort and quotaGroups on effortInModel hosts and refuses them on flag hosts', async () => {

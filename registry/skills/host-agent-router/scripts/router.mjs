@@ -283,7 +283,7 @@ export function agyPlanOf(rows) {
   if (slugs.includes('gemini-pro-orchestrator') && names.includes('orchestrator') && !names.includes('orchestrator (carbon)') && !slugs.some(s => s.startsWith('gemini-pro-orchestrator-'))) return 'enterprise';
   if (slugs.some(s => s.startsWith('gemini-4-carbon')) || names.includes('orchestrator (carbon)')) return 'ultra';
   if (slugs.some(s => s.startsWith('gemini-4-neon') || s.startsWith('gemini-4-argon') || s.startsWith('gemini-pro-orchestrator-'))) return 'pro';
-  if (slugs.some(s => s.startsWith('gemini-4-hydrogen') || s.startsWith('gemini-3.8-flash'))) return 'free';
+  if (slugs.some(s => s.startsWith('gemini-helium') || s.startsWith('gemini-4-hydrogen') || s.startsWith('gemini-3.8-flash'))) return 'free';
   return null;
 }
 

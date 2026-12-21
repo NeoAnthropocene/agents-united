@@ -237,9 +237,9 @@ describe('the default config', () => {
     const m = (h: string): Array<string | undefined> => ['simple', 'medium', 'high'].map(t => { const e = firstOf(CFG.hosts[h]!.tiers[t]!); return e.model ?? e.displayName; });
     expect(CFG.priority).toEqual(['cline', 'antigravity', 'codex', 'copilot', 'claude']);
     expect(m('cline')).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/glm-5.3', 'cline-pass/kimi-k3.1-pro']);
-    expect(m('antigravity')).toEqual(['gemini-4-hydrogen-low', 'gemini-pro-orchestrator-neon', 'gemini-pro-orchestrator']);
+    expect(m('antigravity')).toEqual(['gemini-helium-low', 'gemini-pro-orchestrator-neon', 'gemini-pro-orchestrator']);
     expect(m('codex')).toEqual(['gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra']);
-    expect(m('claude')).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']);
+    expect(m('claude')).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6']);
   });
 
   it('lets a user override change one model without restating the rest, and rejects a broken override', async () => {
@@ -267,7 +267,7 @@ describe('command building: the host CLI flags that carry model, effort and acce
 
   it('Claude: model, effort and plan mode for read-only; the prompt travels on stdin', async () => {
     const s = await spec('claude');
-    expect([after(s.args, '--model'), after(s.args, '--effort'), after(s.args, '--permission-mode')]).toEqual(['claude-sonnet-5-5', 'medium', 'plan']);
+    expect([after(s.args, '--model'), after(s.args, '--effort'), after(s.args, '--permission-mode')]).toEqual(['claude-sonnet-5-6', 'medium', 'plan']);
     expect(s.args).toContain('-p');
     expect(s.stdin).toContain('do the thing');
     expect(after((await spec('claude', 'medium', 'edit')).args, '--permission-mode')).toBe('acceptEdits');
@@ -288,7 +288,7 @@ describe('command building: the host CLI flags that carry model, effort and acce
 
   it('Antigravity: the model slug carries the effort, Orchestrators carry --settings, access maps to --mode, and no permission bypass is passed', async () => {
     const simpleArgs = (await spec('antigravity', 'simple')).args;
-    expect(after(simpleArgs, '--model')).toBe('gemini-4-hydrogen-low');
+    expect(after(simpleArgs, '--model')).toBe('gemini-helium-low');
     expect(simpleArgs).not.toContain('--effort');
     expect(simpleArgs).not.toContain('--settings');
     const a = (await spec('antigravity')).args;
@@ -296,7 +296,7 @@ describe('command building: the host CLI flags that carry model, effort and acce
     expect(a).not.toContain('--effort');
     expect(a).not.toContain('--sandbox');
     expect(JSON.parse(after(a, '--settings')!)).toEqual({
-      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' },
+      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' },
     });
     expect(after(a, '--mode')).toBe('plan');
     expect(a).not.toContain('--dangerously-skip-permissions');
@@ -305,7 +305,7 @@ describe('command building: the host CLI flags that carry model, effort and acce
     expect(editArgs).toContain('--sandbox');
     expect(JSON.parse(after(editArgs, '--settings')!)).toMatchObject({
       permissions: { allow: expect.any(Array) },
-      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' },
+      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' },
     });
   });
 
@@ -1495,6 +1495,7 @@ const CFGE = CFG as unknown as CfgE;
 const AGY_LISTED = [
   'gemini-4-neon-low', 'gemini-4-neon-medium', 'gemini-4-neon-high', 'gemini-4-neon-xhigh',
   'gemini-4-carbon-low', 'gemini-4-carbon-medium', 'gemini-4-carbon-high',
+  'gemini-helium-low', 'gemini-helium-medium', 'gemini-helium-high', 'gemini-helium-xhigh',
   'gemini-4-hydrogen-low', 'gemini-4-hydrogen-medium', 'gemini-4-hydrogen-high', 'gemini-4-hydrogen-xhigh',
   'claude-opus-5-5-low', 'claude-opus-5-5-medium', 'claude-opus-5-5-high',
   'claude-sonnet-5-5-low', 'claude-sonnet-5-5-medium', 'claude-sonnet-5-5-high',
@@ -1502,13 +1503,13 @@ const AGY_LISTED = [
 ]; // `agy models` on 2026-11-28
 
 describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
-  it('uses Hydrogen Low for simple, Orchestrator (Neon) first for medium, and Orchestrator (Carbon) first for high with Hydrogen XHigh at the tail', () => {
+  it('uses Helium Low for simple, Orchestrator (Neon+Helium) first for medium, and Orchestrator (Carbon+Neon) first for high with Hydrogen XHigh at the tail', () => {
     const t = CFGE.hosts.antigravity!.tiers;
-    expect([firstOf(t.simple!).model, firstOf(t.simple!).effort]).toEqual(['gemini-4-hydrogen-low', 'low']);
-    expect(t.simple!.models).toHaveLength(2);
+    expect([firstOf(t.simple!).model, firstOf(t.simple!).effort]).toEqual(['gemini-helium-low', 'low']);
+    expect(t.simple!.models).toHaveLength(3);
     expect(t.simple!.models!.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5-low', effort: 'low' });
     expect([firstOf(t.medium!).model, firstOf(t.medium!).effort, firstOf(t.medium!).label]).toEqual(['gemini-pro-orchestrator-neon', 'medium', 'Orchestrator (Neon)']);
-    expect(firstOf(t.medium!).orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' });
+    expect(firstOf(t.medium!).orchestrator).toEqual({ planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' });
     expect(t.medium!.models!.at(-2)).toMatchObject({ model: 'gemini-4-hydrogen-medium', effort: 'medium' });
     expect(t.medium!.models!.at(-1)).toMatchObject({ model: 'claude-sonnet-5-5-medium', effort: 'medium' });
     expect([firstOf(t.high!).model, firstOf(t.high!).effort, firstOf(t.high!).label]).toEqual(['gemini-pro-orchestrator', 'high', 'Orchestrator (Carbon)']);
@@ -1516,19 +1517,19 @@ describe('Antigravity tiers (from `agy models` on 2026-11-28)', () => {
     expect(t.high!.models!.at(-1)).toMatchObject({ model: 'gemini-4-hydrogen-xhigh', effort: 'extra' });
   });
 
-  it('lets Hydrogen in simple/medium and Orchestrators tune by job complexity', () => {
+  it('lets Helium/Hydrogen in simple/medium and Orchestrators tune by job complexity', () => {
     const simpleEfforts = firstOf(CFGE.hosts.antigravity!.tiers.simple!).efforts!;
     expect(simpleEfforts.low).toBeUndefined();
-    expect(simpleEfforts.medium).toMatchObject({ model: 'gemini-4-hydrogen-medium' });
-    expect(simpleEfforts.high).toMatchObject({ model: 'gemini-4-hydrogen-high' });
-    expect(simpleEfforts.extra).toMatchObject({ model: 'gemini-4-hydrogen-xhigh' });
+    expect(simpleEfforts.medium).toMatchObject({ model: 'gemini-helium-medium' });
+    expect(simpleEfforts.high).toMatchObject({ model: 'gemini-helium-high' });
+    expect(simpleEfforts.extra).toMatchObject({ model: 'gemini-helium-xhigh' });
     const hydMed = (CFGE.hosts.antigravity!.tiers.medium!.models! as unknown as TierE[]).find(m => m.model === 'gemini-4-hydrogen-medium')!;
     expect(hydMed.efforts!.high).toMatchObject({ model: 'gemini-4-hydrogen-high' });
     expect(hydMed.efforts!.extra).toMatchObject({ model: 'gemini-4-hydrogen-xhigh' });
     const medOrch = firstOf(CFGE.hosts.antigravity!.tiers.medium!);
     expect(medOrch.efforts!.extra).toMatchObject({
       model: 'gemini-pro-orchestrator-neon',
-      orchestrator: { planner: 'gemini-4-neon-xhigh', executor: 'gemini-4-hydrogen-high' },
+      orchestrator: { planner: 'gemini-4-neon-xhigh', executor: 'gemini-helium-high' },
     });
     const highOrch = firstOf(CFGE.hosts.antigravity!.tiers.high!);
     expect(highOrch.efforts!.low).toMatchObject({
@@ -1586,13 +1587,13 @@ describe('an effort choice inside a tier', () => {
 
   it('keeps the tier as it is when no effort is asked for', async () => {
     const { resolveEffort } = await lib2();
-    expect(resolveEffort(CFGE, 'antigravity', 'simple', undefined)).toEqual({ model: 'gemini-4-hydrogen-low', effort: 'low', label: 'Gemini 4 Hydrogen (Low)', note: null });
+    expect(resolveEffort(CFGE, 'antigravity', 'simple', undefined)).toEqual({ model: 'gemini-helium-low', effort: 'low', label: 'Gemini Helium (Low)', note: null });
     expect(resolveEffort(CFGE, 'antigravity', 'medium', undefined)).toEqual({
       model: 'gemini-pro-orchestrator-neon',
       effort: 'medium',
       label: 'Orchestrator (Neon)',
       quotaGroups: ['Gemini Models'],
-      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-4-hydrogen-medium' },
+      orchestrator: { planner: 'gemini-4-neon-high', executor: 'gemini-helium-medium' },
       note: null,
     });
   });
@@ -1600,7 +1601,7 @@ describe('an effort choice inside a tier', () => {
   it('uses the model and label of an entry, and names the effort as asked', async () => {
     const { resolveEffort } = await lib2();
     const r = resolveEffort(CFGE, 'antigravity', 'simple', 'extra');
-    expect([r.model, r.effort, r.note]).toEqual(['gemini-4-hydrogen-xhigh', 'extra', null]);
+    expect([r.model, r.effort, r.note]).toEqual(['gemini-helium-xhigh', 'extra', null]);
     expect(r.label).toBe(agySimple().efforts!.extra && (agySimple().efforts!.extra as { label: string }).label);
   });
 
@@ -1615,11 +1616,13 @@ describe('an effort choice inside a tier', () => {
     const { resolveEffort } = await lib2();
     const codex = resolveEffort(CFGE, 'codex', 'medium', 'extra');
     expect([codex.model, codex.effort, codex.note]).toEqual(['gpt-6.2-sol', 'xhigh', null]);
-    const r = resolveEffort(CFGE, 'claude', 'medium', 'extra');
-    expect([r.model, r.effort]).toEqual(['claude-sonnet-5-5', 'medium']);
+    const claudeMed = resolveEffort(CFGE, 'claude', 'medium', 'extra');
+    expect([claudeMed.model, claudeMed.effort, claudeMed.note]).toEqual(['claude-sonnet-5-6', 'xhigh', null]);
+    const r = resolveEffort(CFGE, 'claude', 'simple', 'extra');
+    expect([r.model, r.effort]).toEqual(['claude-haiku-5-5', 'medium']);
     expect(r.note).toMatch(/claude/);
     expect(r.note).toMatch(/extra/);
-    expect(r.note).toMatch(/claude-sonnet-5-5/);
+    expect(r.note).toMatch(/claude-haiku-5-5/);
   });
 
   it('treats the default effort of a tier as always known, with no note', async () => {
@@ -1632,7 +1635,7 @@ describe('an effort choice inside a tier', () => {
     const st = { cline: { windows: status() }, antigravity: { wsl: status({ binding: 60 }) }, claude: { windows: status({ binding: 50 }) } };
     const plan = buildPlan(CFGE, 'simple', st, 'windows', undefined, 'read-only', 'extra');
     const by = Object.fromEntries(plan.candidates.map(c => [c.host, c]));
-    expect([by.antigravity!.model, by.antigravity!.effort, by.antigravity!.effort_note ?? null]).toEqual(['gemini-4-hydrogen-xhigh', 'extra', null]);
+    expect([by.antigravity!.model, by.antigravity!.effort, by.antigravity!.effort_note ?? null]).toEqual(['gemini-helium-xhigh', 'extra', null]);
     expect([by.cline!.model, by.cline!.effort, by.cline!.effort_note ?? null]).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'xhigh', null]);
     expect([by.claude!.model, by.claude!.effort]).toEqual(['claude-haiku-5-5', 'medium']);
     expect(by.claude!.effort_note).toMatch(/extra/);
@@ -1653,7 +1656,7 @@ describe('an effort choice inside a tier', () => {
     expect(buildSpec(cfg, 'codex', c, 'x', 'read-only', '/w', 'medium').args).toContain('model_reasoning_effort="xhigh"');
     const a = buildPlan(CFGE, 'simple', { antigravity: { wsl: status({ binding: 50 }) } }, 'windows', ['antigravity'], 'read-only', 'high').selected!;
     const args = buildSpec(CFGE, 'antigravity', a, 'x', 'read-only', '/w', 'simple').args;
-    expect(args[args.indexOf('--model') + 1]).toBe('gemini-4-hydrogen-high');
+    expect(args[args.indexOf('--model') + 1]).toBe('gemini-helium-high');
     expect(args).not.toContain('--effort');
   });
 
@@ -1667,7 +1670,8 @@ describe('an effort choice inside a tier', () => {
     expect(bad).toMatch(/bogus/);
     expect(bad).toMatch(/extra/);
     expect(checkEffort(CFGE, 'medium', 'extra', ['codex'])).toBeNull();
-    expect(checkEffort(CFGE, 'medium', 'extra', ['claude'])).toMatch(/--effort/); // no candidate in scope knows it
+    expect(checkEffort(CFGE, 'medium', 'extra', ['claude'])).toBeNull();
+    expect(checkEffort(CFGE, 'simple', 'extra', ['claude'])).toMatch(/--effort/); // Haiku 5.5 simple has no efforts map
   });
 
   it('accepts efforts in a user config key by key: change one model, add one, keep the rest', async () => {
@@ -1677,8 +1681,8 @@ describe('an effort choice inside a tier', () => {
     expect(resolveEffort(cfg, 'antigravity', 'simple', 'extra').model).toBe('gemini-4-hydrogen-high');
     expect(resolveEffort(cfg, 'antigravity', 'simple', 'extra').label).toBe('gemini-4-hydrogen-high'); // since 1.2.0 the user map is the tier's own: the label of the shipped entry of that name is not inherited (name it, or the model name shows)
     expect(resolveEffort(cfg, 'antigravity', 'simple', 'max').model).toBe('gemini-4-hydrogen-xhigh');
-    expect(resolveEffort(cfg, 'antigravity', 'simple', 'high').model).toBe('gemini-4-hydrogen-high');
-    expect(agySimple().efforts!.extra).toMatchObject({ model: 'gemini-4-hydrogen-xhigh' }); // the base is not mutated
+    expect(resolveEffort(cfg, 'antigravity', 'simple', 'high').model).toBe('gemini-helium-high');
+    expect(agySimple().efforts!.extra).toMatchObject({ model: 'gemini-helium-xhigh' }); // the base is not mutated
   });
 
   it('rejects an efforts map that cannot work', async () => {
@@ -1711,7 +1715,7 @@ describe('an effort choice inside a tier', () => {
       const r = run(['plan', '--tier', 'simple', '--effort', 'extra', '--here', 'windows', '--statuses-file', replay()]);
       expect(r.status).toBe(0);
       const by = Object.fromEntries((r.json as unknown as PlanE).candidates.map(c => [c.host, c]));
-      expect([by.antigravity!.model, by.antigravity!.effort]).toEqual(['gemini-4-hydrogen-xhigh', 'extra']);
+      expect([by.antigravity!.model, by.antigravity!.effort]).toEqual(['gemini-helium-xhigh', 'extra']);
       expect([by.cline!.model, by.cline!.effort]).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'xhigh']);
       expect([by.claude!.model, by.claude!.effort]).toEqual(['claude-haiku-5-5', 'medium']);
       expect(by.claude!.effort_note).toMatch(/extra/);
@@ -1720,7 +1724,7 @@ describe('an effort choice inside a tier', () => {
     it('status --effort extra: the table shows the adjusted model and prints the note', () => {
       const r = run(['status', '--tier', 'simple', '--effort', 'extra', '--here', 'windows', '--statuses-file', replay()]);
       expect(r.status).toBe(0);
-      expect(r.out).toContain('gemini-4-hydrogen-xhigh');
+      expect(r.out).toContain('gemini-helium-xhigh');
       expect(r.out).toMatch(/note[^\n]*claude[^\n]*extra/);
     });
 
@@ -1729,8 +1733,8 @@ describe('an effort choice inside a tier', () => {
       expect(r.status).toBe(0);
       expect(r.json).toMatchObject({ effort_requested: 'high' });
       const agy = (r.json as unknown as { would_try: Array<{ host: string; model: string; effort: string; args: string[] }> }).would_try.find(t => t.host === 'antigravity')!;
-      expect([agy.model, agy.effort]).toEqual(['gemini-4-hydrogen-high', 'high']);
-      expect(agy.args[agy.args.indexOf('--model') + 1]).toBe('gemini-4-hydrogen-high');
+      expect([agy.model, agy.effort]).toEqual(['gemini-helium-high', 'high']);
+      expect(agy.args[agy.args.indexOf('--model') + 1]).toBe('gemini-helium-high');
     });
 
     it('an effort name that no candidate knows is a usage error, on plan, status and run', () => {
@@ -1739,7 +1743,7 @@ describe('an effort choice inside a tier', () => {
         ['plan', '--tier', 'medium', '--effort', 'bogus', '--here', 'windows', '--statuses-file', f],
         ['status', '--tier', 'medium', '--effort', 'bogus', '--here', 'windows', '--statuses-file', f],
         ['run', '--tier', 'medium', '--effort', 'bogus', '--prompt', 'x', '--dry-run', '--here', 'windows', '--statuses-file', f],
-        ['plan', '--tier', 'medium', '--effort', 'extra', '--host', 'claude', '--here', 'windows', '--statuses-file', f],
+        ['plan', '--tier', 'simple', '--effort', 'extra', '--host', 'claude', '--here', 'windows', '--statuses-file', f],
         ['plan', '--tier', 'medium', '--effort', 'Bad Name', '--here', 'windows', '--statuses-file', f],
       ]) {
         const r = run(args);
@@ -2011,9 +2015,9 @@ describe('the documents describe the new behaviour in one wording', () => {
     }
   });
 
-  it('SKILL.md is version 1.6.0 and names the new options', () => {
+  it('SKILL.md is version 1.7.0 and names the new options', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.6\.0/);
+    expect(t).toMatch(/version: 1\.7\.0/);
     for (const w of ['--effort', '--skill', 'router.mjs" machine', '--pin-host']) expect(t, w).toContain(w);
   });
 
@@ -2476,7 +2480,7 @@ describe('operator mistakes caught before a worker starts (2026-11-15)', () => {
       expect(t).toContain('--allow-cmd-file');
       expect(t).toMatch(/dry.run[^.\n]*(length|too long)[^.\n]*exact lines/i);
       expect(t).toContain('`too_long`');
-      expect(t).toMatch(/version: 1\.6\.0/);
+      expect(t).toMatch(/version: 1\.7\.0/);
     });
 
     it('the brief guide has an Antigravity paragraph: number every command line, no env var or directory change, the shell is not for reading files', () => {
@@ -2823,7 +2827,7 @@ describe('a temp folder the Antigravity sandbox can use (edit runs, 2026-11-15)'
       const t = doc('SKILL.md');
       expect(t.length).toBeLessThanOrEqual(6000);
       expect(t.split('\n').length).toBeLessThanOrEqual(90);
-      expect(t).toMatch(/version: 1\.6\.0/);
+      expect(t).toMatch(/version: 1\.7\.0/);
     });
   });
 });

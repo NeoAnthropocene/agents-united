@@ -476,6 +476,49 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
           candidate.alternates = [firstAlternate, ...alternates];
         }
       }
+      // 1.7.0: statuses-1.3.0.json has an unknown Antigravity pool, so Gemini Helium enters directly ahead of Hydrogen (and as Orchestrator (Neon)'s executor);
+      // Claude upgrades medium/high to Sonnet 5.6 / Opus 5.6 with the full --effort map (removing effort_note on medium/high).
+      const heliumLabel: Record<string, string> = { low: 'Gemini Helium (Low)', medium: 'Gemini Helium (Medium)', high: 'Gemini Helium (High)', extra: 'Gemini Helium (XHigh)' };
+      const heliumKey = tier === 'simple'
+        ? (effort === 'extra' ? 'xhigh' : effort ?? 'low')
+        : tier === 'medium'
+          ? (effort === 'extra' ? 'xhigh' : effort ?? 'medium')
+          : (effort && effort !== 'extra' ? effort : 'xhigh');
+      const heliumEntry = {
+        model: `gemini-helium-${heliumKey}`,
+        effort: tier === 'high' && !effort ? 'extra' : (effort ?? (tier === 'simple' ? 'low' : 'medium')),
+        label: heliumLabel[heliumKey === 'xhigh' ? 'extra' : heliumKey],
+      };
+      const neonMedExec: Record<string, string> = { low: 'gemini-helium-low', high: 'gemini-helium-high', extra: 'gemini-helium-high' };
+      const neonHighExec: Record<string, string> = { low: 'gemini-helium-low', medium: 'gemini-helium-medium', extra: 'gemini-helium-xhigh' };
+      const claudeEffortMap: Record<string, string> = { low: 'low', medium: 'medium', high: 'high', extra: 'xhigh', xhigh: 'xhigh', max: 'max' };
+      for (const c of expected.candidates) {
+        if (c.host === 'antigravity') {
+          const pcts = { binding_pct: c.binding_pct, five_hour_pct: c.five_hour_pct, weekly_pct: c.weekly_pct };
+          if (tier === 'simple') {
+            const { host: _h, side: _s, alternates, ...prevFirst } = c;
+            Object.assign(c, heliumEntry);
+            c.alternates = [prevFirst, ...alternates];
+          } else if (tier === 'medium') {
+            c.orchestrator = { ...c.orchestrator, executor: neonMedExec[effort ?? ''] ?? 'gemini-helium-medium' };
+            const hydIdx = c.alternates.findIndex((a: Any) => a.model.startsWith('gemini-4-hydrogen-'));
+            c.alternates.splice(hydIdx, 0, { ...heliumEntry, ...pcts });
+          } else if (tier === 'high') {
+            for (const a of c.alternates ?? []) {
+              if (a.model === 'gemini-pro-orchestrator-neon') a.orchestrator = { ...a.orchestrator, executor: neonHighExec[effort ?? ''] ?? 'gemini-helium-high' };
+            }
+            const hydIdx = c.alternates.findIndex((a: Any) => a.model.startsWith('gemini-4-hydrogen-'));
+            c.alternates.splice(hydIdx, 0, { ...heliumEntry, ...pcts });
+          }
+        } else if (c.host === 'claude' && (tier === 'medium' || tier === 'high')) {
+          c.model = tier === 'medium' ? 'claude-sonnet-5-6' : 'claude-opus-5-6';
+          c.label = tier === 'medium' ? 'Sonnet 5.6' : 'Opus 5.6';
+          if (effort) {
+            c.effort = claudeEffortMap[effort] ?? effort;
+            delete c.effort_note;
+          }
+        }
+      }
       expect(JSON.stringify(strip(now)), key).toBe(JSON.stringify(expected));
       expect(strip(now).selected, key).not.toBeNull();
     }
@@ -1173,9 +1216,9 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
 // ------------------------------------------------------------------------------------------------ the documents
 
 describe('the documents', () => {
-  it('SKILL.md is 1.6.0, names Copilot and stays inside the layout gate', () => {
+  it('SKILL.md is 1.7.0, names Copilot and stays inside the layout gate', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.6\.0/);
+    expect(t).toMatch(/version: 1\.7\.0/);
     expect(t).toMatch(/^description: "Use when /m);
     expect(t).toContain('Cline, Antigravity, Codex, Copilot, Claude');
     expect(t).toContain('headroom (Cline, Copilot: unknown)');

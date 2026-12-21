@@ -33,6 +33,7 @@ type Row = [string, string];
 const AGY: Row[] = [
   ['gemini-4-neon-high', 'Gemini 4 Neon (High)'], ['gemini-4-neon-xhigh', 'Gemini 4 Neon (XHigh)'], ['gemini-4-neon-medium', 'Gemini 4 Neon (Medium)'], ['gemini-4-neon-low', 'Gemini 4 Neon (Low)'],
   ['gemini-4-carbon-medium', 'Gemini 4 Carbon (Medium)'], ['gemini-4-carbon-high', 'Gemini 4 Carbon (High)'], ['gemini-4-carbon-low', 'Gemini 4 Carbon (Low)'],
+  ['gemini-helium-high', 'Gemini Helium (High)'], ['gemini-helium-xhigh', 'Gemini Helium (XHigh)'], ['gemini-helium-medium', 'Gemini Helium (Medium)'], ['gemini-helium-low', 'Gemini Helium (Low)'],
   ['gemini-4-hydrogen-high', 'Gemini 4 Hydrogen (High)'], ['gemini-4-hydrogen-xhigh', 'Gemini 4 Hydrogen (XHigh)'], ['gemini-4-hydrogen-medium', 'Gemini 4 Hydrogen (Medium)'], ['gemini-4-hydrogen-low', 'Gemini 4 Hydrogen (Low)'],
   ['gemini-pro-orchestrator-neon', 'Orchestrator (Neon)'], ['gemini-pro-orchestrator', 'Orchestrator (Carbon)'],
   ['claude-opus-5-5-low', 'Claude Opus 5.5 (Low)'], ['claude-opus-5-5-medium', 'Claude Opus 5.5 (Medium)'], ['claude-opus-5-5-high', 'Claude Opus 5.5 (High)'],
@@ -71,20 +72,21 @@ async function planFor(tier: string, effort: string | undefined, o: { gem?: numb
 const EFFORTS = [undefined, 'low', 'medium', 'high', 'extra'] as const;
 
 describe('Antigravity simple and medium: Gemini Models above the floor keeps today\'s pick', () => {
-  const simpleToday: Record<string, string> = { none: 'gemini-4-hydrogen-low', low: 'gemini-4-hydrogen-low', medium: 'gemini-4-hydrogen-medium', high: 'gemini-4-hydrogen-high', extra: 'gemini-4-hydrogen-xhigh' };
+  const simpleHelium: Record<string, string> = { none: 'gemini-helium-low', low: 'gemini-helium-low', medium: 'gemini-helium-medium', high: 'gemini-helium-high', extra: 'gemini-helium-xhigh' };
+  const simpleHydrogen: Record<string, string> = { none: 'gemini-4-hydrogen-low', low: 'gemini-4-hydrogen-low', medium: 'gemini-4-hydrogen-medium', high: 'gemini-4-hydrogen-high', extra: 'gemini-4-hydrogen-xhigh' };
   const simpleSonnet: Record<string, string> = { none: 'claude-sonnet-5-5-low', low: 'claude-sonnet-5-5-low', medium: 'claude-sonnet-5-5-medium', high: 'claude-sonnet-5-5-high', extra: 'claude-sonnet-5-5-high' };
   const mediumPlanner: Record<string, [string, string]> = {
-    none: ['gemini-4-neon-high', 'gemini-4-hydrogen-medium'], low: ['gemini-4-neon-high', 'gemini-4-hydrogen-low'], medium: ['gemini-4-neon-high', 'gemini-4-hydrogen-medium'],
-    high: ['gemini-4-neon-high', 'gemini-4-hydrogen-high'], extra: ['gemini-4-neon-xhigh', 'gemini-4-hydrogen-high'],
+    none: ['gemini-4-neon-high', 'gemini-helium-medium'], low: ['gemini-4-neon-high', 'gemini-helium-low'], medium: ['gemini-4-neon-high', 'gemini-helium-medium'],
+    high: ['gemini-4-neon-high', 'gemini-helium-high'], extra: ['gemini-4-neon-xhigh', 'gemini-helium-high'],
   };
   const mediumSonnet: Record<string, string> = { none: 'claude-sonnet-5-5-medium', low: 'claude-sonnet-5-5-low', medium: 'claude-sonnet-5-5-medium', high: 'claude-sonnet-5-5-high', extra: 'claude-sonnet-5-5-high' };
 
-  it('simple: the Hydrogen entry is chosen at every effort and Sonnet is the only, last alternate', async () => {
+  it('simple: the Helium entry is chosen at every effort, Hydrogen follows, and Sonnet is the last alternate', async () => {
     for (const e of EFFORTS) {
       const p = await planFor('simple', e);
       const k = e ?? 'none';
-      expect(p.selected.model, `simple/${k}`).toBe(simpleToday[k]);
-      expect(p.selected.alternates.map((a: Any) => a.model), `simple/${k}`).toEqual([simpleSonnet[k]]);
+      expect(p.selected.model, `simple/${k}`).toBe(simpleHelium[k]);
+      expect(p.selected.alternates.map((a: Any) => a.model), `simple/${k}`).toEqual([simpleHydrogen[k], simpleSonnet[k]]);
       expect(p.selected.skipped_models).toBeUndefined();
     }
   });
@@ -96,25 +98,28 @@ describe('Antigravity simple and medium: Gemini Models above the floor keeps tod
       expect(p.selected.model, `medium/${k}`).toBe('gemini-pro-orchestrator-neon');
       expect(p.selected.orchestrator, `medium/${k}`).toEqual({ planner: mediumPlanner[k][0], executor: mediumPlanner[k][1] });
       const alts = p.selected.alternates.map((a: Any) => a.model);
-      expect(alts.slice(0, -1), `medium/${k}`).toHaveLength(2);
+      expect(alts.slice(0, -1), `medium/${k}`).toHaveLength(3);
       expect(alts[alts.length - 1], `medium/${k}`).toBe(mediumSonnet[k]);
       expect(p.selected.skipped_models).toBeUndefined();
     }
   });
 
-  it('high is unchanged', async () => {
+  it('high is unchanged (no sonnet fallback)', async () => {
     const p = await planFor('high', undefined);
     expect(p.selected.model).toBe('gemini-pro-orchestrator');
-    expect(p.selected.alternates.map((a: Any) => a.model)).toEqual(['gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-4-hydrogen-xhigh']);
+    expect(p.selected.alternates.map((a: Any) => a.model)).toEqual(['gemini-pro-orchestrator-neon', 'claude-opus-5-5-high', 'gemini-4-carbon-medium', 'gemini-4-neon-high', 'gemini-helium-xhigh', 'gemini-4-hydrogen-xhigh']);
     expect(JSON.stringify(CFG.hosts.antigravity.tiers.high)).not.toContain('sonnet');
   });
 });
 
 describe('Antigravity simple and medium: Gemini Models below the floor, Claude and GPT models above it', () => {
-  it('simple runs on Sonnet Low by default and names the Gemini entry with the quota reason', async () => {
+  it('simple runs on Sonnet Low by default and names the Gemini entries with the quota reason', async () => {
     const p = await planFor('simple', undefined, { gem: 0.04 });
     expect([p.selected.host, p.selected.model, p.selected.effort]).toEqual(['antigravity', 'claude-sonnet-5-5-low', 'low']);
-    expect(p.selected.skipped_models).toEqual([{ model: 'gemini-4-hydrogen-low', reason: SKIP_GEMINI(4) }]);
+    expect(p.selected.skipped_models).toEqual([
+      { model: 'gemini-helium-low', reason: SKIP_GEMINI(4) },
+      { model: 'gemini-4-hydrogen-low', reason: SKIP_GEMINI(4) },
+    ]);
   });
 
   it('medium runs on Sonnet Medium by default and names each Gemini entry with the quota reason', async () => {
@@ -123,6 +128,7 @@ describe('Antigravity simple and medium: Gemini Models below the floor, Claude a
     expect(p.selected.skipped_models).toEqual([
       { model: 'gemini-pro-orchestrator-neon', reason: SKIP_GEMINI(4) },
       { model: 'gemini-4-neon-medium', reason: SKIP_GEMINI(4) },
+      { model: 'gemini-helium-medium', reason: SKIP_GEMINI(4) },
       { model: 'gemini-4-hydrogen-medium', reason: SKIP_GEMINI(4) },
     ]);
   });
@@ -162,7 +168,7 @@ describe('Antigravity simple and medium: both groups below the floor', () => {
 describe('Antigravity simple and medium: a pool without any Sonnet model', () => {
   it('passes the Sonnet entry over with the pool reason when Gemini runs', async () => {
     const simple = await planFor('simple', undefined, {}, NO_SONNET);
-    expect(simple.selected.model).toBe('gemini-4-hydrogen-low');
+    expect(simple.selected.model).toBe('gemini-helium-low');
     expect(simple.selected.skipped_models).toContainEqual({ model: 'claude-sonnet-5-5-low', reason: "not in the account's model list" });
     const medium = await planFor('medium', undefined, {}, NO_SONNET);
     expect(medium.selected.model).toBe('gemini-pro-orchestrator-neon');
@@ -178,7 +184,7 @@ describe('Antigravity simple and medium: a refused Gemini model retries Sonnet o
   const refused = { rc: 1, stdout: '', stderr: 'Error: unknown model gemini-4-hydrogen-low', seconds: 1 };
   const ok = { rc: 0, stdout: 'done', stderr: '', seconds: 1 };
 
-  for (const [tier, gemini, sonnet] of [['simple', 'gemini-4-hydrogen-low', 'claude-sonnet-5-5-low'], ['medium', 'gemini-pro-orchestrator-neon', 'claude-sonnet-5-5-medium']] as const) {
+  for (const [tier, gemini, sonnet] of [['simple', 'gemini-helium-low', 'claude-sonnet-5-5-low'], ['medium', 'gemini-pro-orchestrator-neon', 'claude-sonnet-5-5-medium']] as const) {
     it(`${tier}: Sonnet runs before another host`, async () => {
       const { runAttempts } = await lib();
       const sel = (await planFor(tier, undefined)).selected;

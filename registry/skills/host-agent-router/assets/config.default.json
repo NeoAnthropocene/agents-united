@@ -58,6 +58,14 @@
         "simple": {
           "models": [
             {
+              "label": "Gemini Helium (Low)", "model": "gemini-helium-low", "effort": "low",
+              "efforts": {
+                "medium": { "label": "Gemini Helium (Medium)", "model": "gemini-helium-medium" },
+                "high": { "label": "Gemini Helium (High)", "model": "gemini-helium-high" },
+                "extra": { "label": "Gemini Helium (XHigh)", "model": "gemini-helium-xhigh" }
+              }
+            },
+            {
               "label": "Gemini 4 Hydrogen (Low)", "model": "gemini-4-hydrogen-low", "effort": "low",
               "efforts": {
                 "medium": { "label": "Gemini 4 Hydrogen (Medium)", "model": "gemini-4-hydrogen-medium" },
@@ -79,11 +87,11 @@
           "models": [
             {
               "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "effort": "medium", "quotaGroups": ["Gemini Models"],
-              "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-4-hydrogen-medium" },
+              "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-helium-medium" },
               "efforts": {
-                "low": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-4-hydrogen-low" } },
-                "high": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-4-hydrogen-high" } },
-                "extra": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-high" } }
+                "low": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-helium-low" } },
+                "high": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-helium-high" } },
+                "extra": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-helium-high" } }
               }
             },
             {
@@ -92,6 +100,14 @@
                 "low": { "label": "Gemini 4 Neon (Low)", "model": "gemini-4-neon-low" },
                 "high": { "label": "Gemini 4 Neon (High)", "model": "gemini-4-neon-high" },
                 "extra": { "label": "Gemini 4 Neon (XHigh)", "model": "gemini-4-neon-xhigh" }
+              }
+            },
+            {
+              "label": "Gemini Helium (Medium)", "model": "gemini-helium-medium", "effort": "medium",
+              "efforts": {
+                "low": { "label": "Gemini Helium (Low)", "model": "gemini-helium-low" },
+                "high": { "label": "Gemini Helium (High)", "model": "gemini-helium-high" },
+                "extra": { "label": "Gemini Helium (XHigh)", "model": "gemini-helium-xhigh" }
               }
             },
             {
@@ -125,11 +141,11 @@
             },
             {
               "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "effort": "high", "quotaGroups": ["Gemini Models"],
-              "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-high" },
+              "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-helium-high" },
               "efforts": {
-                "low": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-4-hydrogen-low" } },
-                "medium": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-medium" } },
-                "extra": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-4-hydrogen-xhigh" } }
+                "low": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-high", "executor": "gemini-helium-low" } },
+                "medium": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-helium-medium" } },
+                "extra": { "label": "Orchestrator (Neon)", "model": "gemini-pro-orchestrator-neon", "orchestrator": { "planner": "gemini-4-neon-xhigh", "executor": "gemini-helium-xhigh" } }
               }
             },
             {
@@ -152,6 +168,14 @@
                 "low": { "label": "Gemini 4 Neon (Low)", "model": "gemini-4-neon-low" },
                 "medium": { "label": "Gemini 4 Neon (Medium)", "model": "gemini-4-neon-medium" },
                 "extra": { "label": "Gemini 4 Neon (XHigh)", "model": "gemini-4-neon-xhigh" }
+              }
+            },
+            {
+              "label": "Gemini Helium (XHigh)", "model": "gemini-helium-xhigh", "effort": "extra",
+              "efforts": {
+                "low": { "label": "Gemini Helium (Low)", "model": "gemini-helium-low" },
+                "medium": { "label": "Gemini Helium (Medium)", "model": "gemini-helium-medium" },
+                "high": { "label": "Gemini Helium (High)", "model": "gemini-helium-high" }
               }
             },
             {
@@ -217,8 +241,8 @@
     "claude": {
       "tiers": {
         "simple": { "label": "Haiku 5.5", "model": "claude-haiku-5-5", "effort": "medium" },
-        "medium": { "label": "Sonnet 5.5", "model": "claude-sonnet-5-5", "effort": "medium" },
-        "high": { "label": "Opus 5.5", "model": "claude-opus-5-5", "effort": "medium" }
+        "medium": { "label": "Sonnet 5.6", "model": "claude-sonnet-5-6", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } },
+        "high": { "label": "Opus 5.6", "model": "claude-opus-5-6", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh", "max": "max" } }
       }
     }
   }
