@@ -6,10 +6,13 @@ from the user's clip and its SAM 3.1 mask instead, then calls their code unchang
   python label_wrap.py shot  --clip C --masks M --depth D --art A --dir S [--normal N] [--far-bright]
   python label_wrap.py can   --dir S [--wrap auto|front|full] [--gloss G] [--edge-soft E] [--register]
   python label_wrap.py flat  --dir S [--inset x0,y0,x1,y1] [--gloss G] [--edge-soft E]
+  python label_wrap.py panel --clip C --masks M --dir S [--font F] [--rake DEG] [--focal auto|PX] [--lang en|tr]
   python label_wrap.py check --dir S
 
 A shot folder S holds plates/1.mp4 (960x720, 120 frames), maps/1-*.json and 1-*.png, art.png and
 the film. Every step prints what it measured; `check` measures the result against the clip itself.
+The panel route runs imprint-panels' code (scripts/panels, MIT) on a control panel behind flat glass:
+its shot folder holds media/1.mp4 (1280x720), shot.json, panel.json, tr.json and assets/.
 """
 
 import argparse
@@ -29,6 +32,7 @@ W, H, FRAMES = 960, 720, 120
 SPIN_PERIOD = int(os.getenv("LABEL_WRAP_SPIN_PERIOD", "8"))  # frames; longer smears a turn that starts suddenly
 FACE_PERIOD = int(os.getenv("LABEL_WRAP_FACE_PERIOD", "16"))  # frames, for a flat face's corners
 TRACK_PERIOD = int(os.getenv("LABEL_WRAP_TRACK_PERIOD", "12"))  # frames, for the outline
+SIZE_PERIOD = int(os.getenv("LABEL_WRAP_SIZE_PERIOD", "48"))  # frames, for a can's size and lean on screen
 
 
 def their(shot):
@@ -201,6 +205,30 @@ def fill_jumps(qs):
     return qa, np.where(bad)[0].tolist()
 
 
+def rigid_outline(qa, keep):
+    """A can is rigid: its outline keeps one shape. A video model's can breathes at the edges (wider and
+    shorter, then back) while the droplets on it move steadily, and a label hung on that outline breathes
+    with it. Keep the outline's path (where the camera takes it), but give it one width-to-height ratio and
+    one taper for the clip, and a size and lean that change only slowly."""
+    top, bot = (qa[:, 0] + qa[:, 1]) / 2, (qa[:, 3] + qa[:, 2]) / 2
+    axis = bot - top
+    h = np.linalg.norm(axis, axis=1)
+    lean = np.arctan2(axis[:, 0], axis[:, 1])
+    wt, wb = np.linalg.norm(qa[:, 1] - qa[:, 0], axis=1), np.linalg.norm(qa[:, 2] - qa[:, 3], axis=1)
+    w = (wt + wb) / 2
+    aspect = np.median((h / w)[keep])
+    taper = np.median(((wt - wb) / w)[keep])
+    size = smooth_kept((w + h / aspect) / 2, keep, SIZE_PERIOD)
+    lean = smooth_kept(lean, keep, SIZE_PERIOD)
+    centre = smooth_kept((top + bot) / 2, keep, TRACK_PERIOD)
+    d = np.c_[np.sin(lean), np.cos(lean)]
+    e = np.c_[np.cos(lean), -np.sin(lean)]
+    half = (aspect * size / 2)[:, None]
+    t, b = centre - d * half, centre + d * half
+    ht, hb = (size * (1 + taper / 2) / 2)[:, None], (size * (1 - taper / 2) / 2)[:, None]
+    return np.stack([t - e * ht, t + e * ht, b + e * hb, b - e * hb], 1), aspect
+
+
 def can_track(S):
     """Their rail fit on the mask's hull; returns the smoothed outline and the frames filled from neighbours."""
     their(S)
@@ -210,9 +238,12 @@ def can_track(S):
 
     qs = [body(1, im, biggest_convex(m)) for (n, im), m in zip(frames(1), masks(1))]
     qa = np.array(qs, float)
-    smooth, filled = steady_path(qa, TRACK_PERIOD)
-    err = np.linalg.norm(smooth - qa, axis=2)[~np.isin(np.arange(len(qa)), filled)]
-    say(f"track: frames filled from neighbours {filled or 'none'}; outline residual middle {np.median(err):.2f} px, worst {err.max():.2f} px")
+    _, filled = steady_path(qa, TRACK_PERIOD)
+    keep = ~np.isin(np.arange(len(qa)), filled)
+    smooth, aspect = rigid_outline(qa, keep)
+    err = np.linalg.norm(smooth - qa, axis=2)[keep]
+    say(f"track: frames filled from neighbours {filled or 'none'}; one shape for the clip (height {aspect:.3f} x width); "
+        f"outline residual middle {np.median(err):.2f} px, worst {err.max():.2f} px")
     return smooth, filled
 
 
@@ -623,6 +654,8 @@ def cmd_check(a):
 
     q = tracks(1)
     route = (S / "route").read_text().strip() if (S / "route").exists() else ""
+    if route == "panel":
+        return check_panel(S)
     if route not in ("can", "flat"):
         sys.exit("no film made by `can` or `flat` in this shot folder")
     curved = route == "can"
@@ -673,6 +706,165 @@ def cmd_check(a):
     say(f"frames to look at, the first second included: {S / 'film-frames.png'}; then watch the film at full speed")
 
 
+# ---------------------------------------------------------------- panel route (imprint-panels)
+
+PANELS = HERE / "panels"
+PW, PH = 1280, 720
+
+
+def to_wide(im, interp=cv.INTER_AREA):
+    """Centre-crop to 16:9, then scale to imprint-panels' 1280 x 720."""
+    h, w = im.shape[:2]
+    if w * 9 > h * 16:
+        cw = h * 16 // 9
+        im = im[:, (w - cw) // 2 : (w - cw) // 2 + cw]
+    else:
+        ch = w * 9 // 16
+        im = im[(h - ch) // 2 : (h - ch) // 2 + ch]
+    return cv.resize(im, (PW, PH), interpolation=interp)
+
+
+def panels_env(S):
+    env = dict(os.environ, PANELS_ROOT=str(Path(S).resolve()), PWORK=str((Path(S) / "work").resolve()))
+    return env
+
+
+def panels_run(S, script, *args):
+    r = subprocess.run([sys.executable, str(PANELS / script), *map(str, args)], env=panels_env(S),
+                       capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"{script} failed:\n{r.stdout}{r.stderr}")
+    return r.stdout
+
+
+def solve_panel(S, a):
+    """Their camera solve on the glass corners alone. The focal length is the seed whose fit lands
+    closest to the corners it did not see (every fifth frame); --focal PX fixes the seed."""
+    shot = json.loads((S / "shot.json").read_text())
+    seeds = [float(a.focal)] if a.focal != "auto" else [1100.0, 1500.0, 2000.0, 2600.0, 3400.0]
+    rake = ["--rake", a.rake]
+    best = None
+    for f in seeds:
+        shot["seedFocal"] = {"1": f}
+        (S / "shot.json").write_text(json.dumps(shot))
+        panels_run(S, "inclination.py", *rake)
+        pose = json.loads((S / "media" / "pose.json").read_text())
+        c = pose["shots"]["1"]["checks"]
+        say(f"  seed focal {f:.0f}: solved {pose['shots']['1']['focalPx']:.0f} px, held-out corner error "
+            f"median {c['medianCornerErrorPx']:.2f} px, p95 {c['p95CornerErrorPx']:.2f} px")
+        if best is None or c["medianCornerErrorPx"] < best[0] - 0.02:
+            best = (c["medianCornerErrorPx"], f, (S / "media" / "pose.json").read_text())
+    shot["seedFocal"] = {"1": best[1]}
+    (S / "shot.json").write_text(json.dumps(shot))
+    (S / "media" / "pose.json").write_text(best[2])
+    pose = json.loads(best[2])
+    say(f"camera: focal {pose['shots']['1']['focalPx']:.0f} px (seed {best[1]:.0f}), face tilt {pose['rakeDegrees']:.1f} deg "
+        f"(given), held-out corner error median {best[0]:.2f} px")
+
+
+def cmd_panel(a):
+    S = Path(a.dir)
+    (S / "media").mkdir(parents=True, exist_ok=True)
+    (S / "assets").mkdir(exist_ok=True)
+    clip, masks = read_video(a.clip), read_masks(a.masks)
+    n = min(len(clip), len(masks), FRAMES)
+    if n < FRAMES:
+        sys.exit(f"the clip and masks give {n} frames; this route needs {FRAMES} (5 s at 24 fps)")
+    clip = [to_wide(f) for f in clip[:FRAMES]]
+    ff = subprocess.Popen(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
+         "-s", f"{PW}x{PH}", "-r", "24", "-i", "pipe:0", "-c:v", "libx264", "-crf", "8", "-pix_fmt", "yuv420p",
+         str(S / "media" / "1.mp4")], stdin=subprocess.PIPE)
+    for f in clip:
+        ff.stdin.write(f.tobytes())
+    ff.stdin.close()
+    if ff.wait():
+        sys.exit("ffmpeg failed to write the clip")
+    mask0 = to_wide(masks[0], cv.INTER_LINEAR)
+    quad = snap_to_edges(clip[0], face_corners(mask0))
+    say("glass corners on the first frame (clockwise from upper left):", quad.round(1).tolist())
+    shot = {"guess": {"1": quad.round(2).tolist()}, "sourcePixels": [PW, PH], "seedFocal": {"1": 2000.0}, "lines": False}
+    (S / "shot.json").write_text(json.dumps(shot))
+    for name in ("panel.json", "tr.json"):
+        src = Path(getattr(a, name.split(".")[0])) if getattr(a, name.split(".")[0]) else PANELS / name
+        if not (S / name).exists() or getattr(a, name.split(".")[0]):
+            (S / name).write_bytes(src.read_bytes())
+    if not (S / "assets" / "print.png").exists() or a.font:
+        if not a.font:
+            sys.exit("no baked print in the shot folder: give --font, a .ttf or .otf that covers every label")
+        env = panels_env(S)
+        env["PANEL_FONT"] = a.font
+        r = subprocess.run([sys.executable, str(PANELS / "art.py")], env=env, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"art.py failed:\n{r.stdout}{r.stderr}")
+        say("print baked from panel.json and tr.json with", Path(a.font).name)
+    panels_run(S, "lock.py")
+    say(panels_run(S, "track.py", 1).splitlines()[0])
+    solve_panel(S, a)
+    (S / "route").write_text("panel")
+    env = panels_env(S)
+    os.environ.update(PANELS_ROOT=env["PANELS_ROOT"], PWORK=env["PWORK"])
+    sys.path.insert(0, str(PANELS))
+    from render import Renderer, decode
+
+    r = Renderer()
+    out = S / "film.mp4"
+    ff = subprocess.Popen(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
+         "-s", f"{PW}x{PH}", "-r", "24", "-i", "pipe:0", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p",
+         str(out)], stdin=subprocess.PIPE)
+    for i, im, q, eye, glass in decode(1):
+        big = r.frame(im, q, eye, (PW * 2, PH * 2), lang=a.lang, glass=glass)
+        ff.stdin.write(cv.resize(big, (PW, PH), interpolation=cv.INTER_AREA).tobytes())
+    ff.stdin.close()
+    if ff.wait():
+        sys.exit("ffmpeg failed to write the film")
+    (S / "lang").write_text(a.lang)
+    say(f"film: {out}; now run `check`")
+
+
+def check_panel(S):
+    """Their registration check on our film: each printed or raised area, rectified at its own height where
+    the camera solve puts it, against a front view; no search for a better match."""
+    env = panels_env(S)
+    os.environ.update(PANELS_ROOT=env["PANELS_ROOT"], PWORK=env["PWORK"])
+    sys.path.insert(0, str(PANELS))
+    from check import areas, rectified
+    from render import PLANE, H, W, Renderer, camera
+
+    lang = (S / "lang").read_text().strip() if (S / "lang").exists() else "en"
+    engine = Renderer()
+    plate = np.full((H * 4, W * 4, 3), [54, 56, 57], np.uint8)
+    ref = engine.frame(plate, PLANE * 4 - 0.5, np.array([W * 0.5, H * 0.5, 1e6]), (W * 4, H * 4), lang)
+    ref = cv.cvtColor(cv.resize(ref, (2 * W, 2 * H), interpolation=cv.INTER_AREA), cv.COLOR_BGR2GRAY)
+    refs = {k: cv.GaussianBlur(ref[y * 2 : v * 2, x * 2 : u * 2], (5, 5), 0.74) for k, (x, y, u, v), z in areas()}
+    q, eyes = camera(1)
+    film = read_video(S / "film.mp4")
+    scores = {k: [] for k in refs}
+    tiles = []
+    for i, (im, points, eye) in enumerate(zip(film, q, eyes)):
+        gray = cv.cvtColor(cv.resize(im, (PW * 2, PH * 2), interpolation=cv.INTER_CUBIC), cv.COLOR_BGR2GRAY)
+        t = cv.getPerspectiveTransform(PLANE, ((points + 0.5) * 2 - 0.5).astype("f"))
+        for k, bounds, z in areas():
+            patch = rectified(gray, t, eye, bounds, z)
+            scores[k].append(float(cv.matchTemplate(patch, refs[k], cv.TM_CCOEFF_NORMED)[0, 0]))
+        if i in (0, 6, 12, 18, 24) or i % 24 == 0 or i == len(film) - 1:
+            lo = np.maximum(points.min(0) - 40, 0).astype(int)
+            hi = np.minimum(points.max(0) + 40, [PW, PH]).astype(int)
+            tile = cv.resize(im[lo[1] : hi[1], lo[0] : hi[0]], (640, 200), interpolation=cv.INTER_AREA)
+            cv.putText(tile, str(i), (8, 24), cv.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+            tiles.append(tile)
+    worst = sorted(((min(v), k, int(np.argmin(v)), float(np.median(v))) for k, v in scores.items()))[:4]
+    say("printed and raised areas against the front view (normalised correlation; theirs pass above 0.65):")
+    for m, k, f, med in worst:
+        say(f"  {k}: lowest {m:.3f} at frame {f}, median {med:.3f}")
+    say(f"  all {len(scores)} areas: lowest {worst[0][0]:.3f}")
+    while len(tiles) % 2:
+        tiles.append(np.zeros_like(tiles[0]))
+    cv.imwrite(str(S / "film-frames.png"), np.vstack([np.hstack(tiles[i : i + 2]) for i in range(0, len(tiles), 2)]))
+    say(f"frames to look at, the first second included: {S / 'film-frames.png'}; then watch the film at full speed")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -695,11 +887,21 @@ def main():
                            help="front: the art spans 2 radians; full: once around the can; auto: full for art wider than the front label")
         else:
             c.add_argument("--inset", default="0.08,0.08,0.92,0.92", help="label within the face, as fractions x0,y0,x1,y1")
+    c = sub.add_parser("panel", help="print a control panel's controls and lettering on flat glass (imprint-panels)")
+    c.add_argument("--clip", required=True)
+    c.add_argument("--masks", required=True, help="the glass panel's masks (SAM 3.1), one per frame, or a mask video")
+    c.add_argument("--dir", required=True)
+    c.add_argument("--panel", help="the panel layout, in imprint-panels' panel.json form (default: their example washer)")
+    c.add_argument("--tr", help="label overrides for the second language, in their tr.json form")
+    c.add_argument("--font", help="a .ttf or .otf that covers every label; needed to bake the print")
+    c.add_argument("--rake", default="0", help="tilt of the glass from vertical in degrees, positive leaning back")
+    c.add_argument("--focal", default="auto", help="seed focal length in pixels of 1280; auto tries several")
+    c.add_argument("--lang", choices=["en", "tr"], default="en")
     c = sub.add_parser("check")
     c.add_argument("--dir", required=True)
     a = ap.parse_args()
     cv.setNumThreads(2)
-    {"shot": cmd_shot, "can": cmd_can, "flat": cmd_flat, "check": cmd_check}[a.cmd](a)
+    {"shot": cmd_shot, "can": cmd_can, "flat": cmd_flat, "panel": cmd_panel, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":
