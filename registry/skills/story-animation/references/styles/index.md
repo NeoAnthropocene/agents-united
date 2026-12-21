@@ -10,12 +10,18 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 | [Smooth toy](smooth-toy.md) | a mascot that comes back, product stories | good |
 | [Modelling clay](modelling-clay.md) | warm comedy, food, children | poor |
 | [Gouache storybook](gouache-storybook.md) | bedtime stories, kind animals | flat shapes only |
+| [Shadow theatre](shadow-theatre.md) | fables and myths at night, a living tradition | good |
+| [Needle felt](needle-felt.md) | small animals, children, gentle campaigns | poor |
+| [Sumi-e](sumi-e.md) | quiet fables, weather, water, a living tradition | poor |
+| [Stained glass](stained-glass.md) | legends, hope, solemn public messages | good |
+| [Chalkboard](chalkboard.md) | explainers, lessons told as a story | good |
+| [Pixel picture](pixel-picture.md) | games, playful shorts, screen loops | best: draw it in code |
 
 **How to choose.** Take two that fit the brief and make one test picture of the same moment in each. Show both. Words about a look do not decide, pictures do.
 
 **How to use a page.** Once for each film, put your own colours and your own light into the look; the ones on the page are examples. From then on, paste it word for word at the start of every prompt. The lines under "Figures" go in only for the kind of figure that you have: the words for a person give a candle arms and legs. Replace the figure in the character prompt with yours and keep its order. When you write your own style, fill the same parts and describe only what one can see. Name no artist, studio, film or brand.
 
-**How sure is this?** Every page was run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
+**How sure is this?** The first six pages were run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each; the next six with MOSS-Image only, at most three tries each, and pixel picture is drawn in code because the model put lines between its squares. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
 
 | Style | Figure | Place |
 |---|---|---|
@@ -25,3 +31,9 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 | Clear line | [clear-line-figure.webp](clear-line-figure.webp) | [clear-line-place.webp](clear-line-place.webp) |
 | Smooth toy | [smooth-toy-figure.webp](smooth-toy-figure.webp) | [smooth-toy-place.webp](smooth-toy-place.webp) |
 | Two-ink print | [two-ink-print-figure.webp](two-ink-print-figure.webp) | [two-ink-print-place.webp](two-ink-print-place.webp) |
+| Shadow theatre | [shadow-theatre-figure.webp](shadow-theatre-figure.webp) | [shadow-theatre-place.webp](shadow-theatre-place.webp) |
+| Needle felt | [needle-felt-figure.webp](needle-felt-figure.webp) | [needle-felt-place.webp](needle-felt-place.webp) |
+| Sumi-e | [sumi-e-figure.webp](sumi-e-figure.webp) | [sumi-e-place.webp](sumi-e-place.webp) |
+| Stained glass | [stained-glass-figure.webp](stained-glass-figure.webp) | [stained-glass-place.webp](stained-glass-place.webp) |
+| Chalkboard | [chalkboard-figure.webp](chalkboard-figure.webp) | [chalkboard-place.webp](chalkboard-place.webp) |
+| Pixel picture | [pixel-picture-figure.webp](pixel-picture-figure.webp) | [pixel-picture-place.webp](pixel-picture-place.webp) |
