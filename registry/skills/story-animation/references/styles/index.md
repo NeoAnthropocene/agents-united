@@ -16,12 +16,18 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 | [Stained glass](stained-glass.md) | legends, hope, solemn public messages | good |
 | [Chalkboard](chalkboard.md) | explainers, lessons told as a story | good |
 | [Pixel picture](pixel-picture.md) | games, playful shorts, cosy or eerie places | best for sprites; snap every picture in code |
+| [Neon tubes](neon-tubes.md) | night life, music, a city brand at night | best: glowing strokes in code |
+| [Knitted wool](knitted-wool.md) | winter, home, warmth, slow stories | poor |
+| [Origami](origami.md) | clean tech, ideas that unfold, explainers | fair: folded planes |
+| [Woodblock print](woodblock-print.md) | nature, seasons, travel, a living tradition | good: flat areas, grain in code |
+| [Mosaic](mosaic.md) | history, places, water, a living tradition | good: tiles in code |
+| [Illuminated manuscript](illuminated-manuscript.md) | legends, a brand's long history, a living tradition | fair: flat shapes and gold |
 
 **How to choose.** Take two that fit the brief and make one test picture of the same moment in each. Show both. Words about a look do not decide, pictures do.
 
 **How to use a page.** Once for each film, put your own colours and your own light into the look; the ones on the page are examples. From then on, paste it word for word at the start of every prompt. The lines under "Figures" go in only for the kind of figure that you have: the words for a person give a candle arms and legs. Replace the figure in the character prompt with yours and keep its order. When you write your own style, fill the same parts and describe only what one can see. Name no artist, studio, film or brand.
 
-**How sure is this?** The first six pages were run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each; the next six with MOSS-Image only, at most three tries each, and pixel picture is snapped to one pixel size in code after the model. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
+**How sure is this?** The first six pages were run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each; the next twelve with MOSS-Image only, at most three tries each, and pixel picture is snapped to one pixel size in code after the model. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
 
 | Style | Figure | Place |
 |---|---|---|
@@ -37,3 +43,9 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 | Stained glass | [stained-glass-figure.webp](stained-glass-figure.webp) | [stained-glass-place.webp](stained-glass-place.webp) |
 | Chalkboard | [chalkboard-figure.webp](chalkboard-figure.webp) | [chalkboard-place.webp](chalkboard-place.webp) |
 | Pixel picture | [pixel-picture-figure.webp](pixel-picture-figure.webp) | [pixel-picture-place.webp](pixel-picture-place.webp) |
+| Neon tubes | [neon-tubes-figure.webp](neon-tubes-figure.webp) | [neon-tubes-place.webp](neon-tubes-place.webp) |
+| Knitted wool | [knitted-wool-figure.webp](knitted-wool-figure.webp) | [knitted-wool-place.webp](knitted-wool-place.webp) |
+| Origami | [origami-figure.webp](origami-figure.webp) | [origami-place.webp](origami-place.webp) |
+| Woodblock print | [woodblock-print-figure.webp](woodblock-print-figure.webp) | [woodblock-print-place.webp](woodblock-print-place.webp) |
+| Mosaic | [mosaic-figure.webp](mosaic-figure.webp) | [mosaic-place.webp](mosaic-place.webp) |
+| Illuminated manuscript | [illuminated-manuscript-figure.webp](illuminated-manuscript-figure.webp) | [illuminated-manuscript-place.webp](illuminated-manuscript-place.webp) |
