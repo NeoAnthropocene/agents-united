@@ -6,6 +6,8 @@ Start here only when the user has said yes to the pictures, or has waived that s
 
 **MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA**, and its terms do not allow the results to be used there either. Ask where the user works and where the film will be shown. If one of these places is on the list, take **LTX 2.5**. It has a limit on yearly revenue for paid work. The cards `minimax-h3.md` and `ltx25.md` of `generative-media-prompting` hold the terms and the date they were read. If neither fits, draw the film in code.
 
+LTX 2.5 is faster, about 40 seconds for a small clip against two minutes. With paper figures, one moth smeared and broke into pieces for a second where H3 kept it flat. How sure: one shot with each model, one seed.
+
 ## Two ways for a story with cuts
 
 | | One clip for each shot | One clip with several pictures |
@@ -41,6 +43,7 @@ This is the rule, not one way of several. Make the take small, show it, and enla
 - Describe each figure with its marks, the same words in every clip.
 - One camera move at most. Most shots hold still.
 - Ask for silence when nobody speaks: "no speech, no music". Sounds of the place are useful as a draft.
+- A clip changes only what the words ask to change. A last beat such as a breath or a blow happens only when it is written, with its second.
 - Say the look again: "stays flat cut paper, no 3D". A clip model drifts toward what it knows.
 
 A shot of one and a half seconds still gets a clip of four or five. Make a sheet of four frames a second for every clip, look for a stiff start, a wrong turn and drift, and write in the story sheet from which second the shot is taken.
@@ -52,9 +55,9 @@ A shot of one and a half seconds still gets a clip of four or five. Make a sheet
 3. If it fails twice, change the end picture or the story. Do not go on with more and more seeds.
 4. Make the other shots small, and cut them together with the music.
 5. Show this rough cut. Make the approved clips larger after that, with an enlarger for clips that the finder shows as ready (clip-twice-as-large).
-6. Enlarge each kept piece on its own, cut to its seconds, with split_latent on: a whole film of 12 seconds is too much for a card with 16 GB. Join the large pieces and lay the finished mix of the rough cut under them.
+6. Enlarge each kept piece on its own, cut to its seconds, with split_latent on: a whole film of 12 seconds is too much for a card with 16 GB. Join the large pieces and lay the finished mix of the rough cut under them. A faster enlarger may show on the finder: read the licence of its model first, since some enlarger models are for personal work only.
 
-Run one job at a time, and look at the queue first. If ComfyUI does not answer, tell the user and wait; do not start or stop it yourself. Write down the model, the workflow, the seed, the size and the seconds that it took.
+Run one job at a time, and look at the queue first. If ComfyUI does not answer, tell the user and wait; do not start or stop it yourself. Meanwhile do the work that needs no card: repairs, the words of the music, the cut sheet. Write down the model, the workflow, the seed, the size and the seconds that it took.
 
 ## The cut and the sound
 

@@ -1,6 +1,6 @@
 # Worked example: The warm light
 
-A story of 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures and the clips are tested; the user's verdict on the film is not in yet.
+A story of 12 seconds, wide 16:9, no speech, in the style Paper puppet. It shows a filled sheet and the words for a picture. The pictures, the clips and the film are tested, and the user approved the film.
 
 **Story in three sentences.** A small candle named Stub stands alone on a white hill at night. A freezing moth named Pip finds it, they become friends, and when a gust nearly puts the flame out, Pip holds its wings before it. Then we see that the hill is a birthday cake, and a child takes a breath to blow again.
 
@@ -43,12 +43,16 @@ The moth is not in the pose of its sheet: the whole body leans and the wings are
 
 Made from words alone, all eight beats can be read, and most shots need two or three rounds of corrected words. Three things do not stay the same by themselves: the height of the moth beside the candle, the number of its wings, and how slim the candle is. Count and measure them in every shot. Where they must be exact, draw figures as simple as these in code.
 
-## What the clips showed
+## The film
 
-- Shots 1 and 2 as one take with a first and a last picture: Pip flies in at 1.5 seconds and the take lands on picture 2. Better than two clips.
-- Shots 6 and 7 as one take melted in the middle, because the two pictures differ in camera and size. Two clips were cut instead.
-- Every clip had a stretch that held and a stretch that did not: Pip turning the wrong way, a candle lifting off the hill. The frame sheet shows which seconds to take.
-- The paper stayed flat in all shots made with H3. In the one shot made with LTX 2.5, the moth smeared for about a second.
+The user approved the film made from this sheet: 12 seconds, 1728 by 960, with one piece of music and the sounds of the clips.
+
+- **Made.** The eight pictures; two painted repairs (legs taken off the moth in shot 6, a full cheek for the child in shot 8); ten small clips of 5 seconds with H3 and one with LTX 2.5; three takes of music with ACE Music; seven kept pieces enlarged one at a time. About 27 minutes on a card with 16 GB for the jobs that worked.
+- **Worked.** Shots 1 and 2 as one take with a first and a last picture: the moth flies in at 1.5 seconds and the take lands on picture 2. Better than two clips.
+- **Failed.** Shots 6 and 7 as one take melted in the middle, because the two pictures differ in camera and size; two clips were cut instead. The LTX 2.5 clip of shot 3 smeared the moth for a second; the H3 clip was kept. The whole film in the enlarger at once ran out of memory.
+- **Every clip** had a stretch that held and one that did not: the moth turning the wrong way, the candle lifting off the hill. The frame sheet showed which seconds to take.
+- **Faults left in.** The moth is larger than the candle in shot 6, where the sheet says half. Shot 7 looks like soft felt with a glow, not flat card. Near 5 seconds the moth shows extra wing pieces, as if doubled. Between shots 3 and 4 the camera and the look jump.
+- **Not checked.** Nobody has listened to the sound. The music take was chosen by the shape of its loudness, second by second.
 
 ## Evidence to keep
 

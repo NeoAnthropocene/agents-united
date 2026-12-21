@@ -77,9 +77,10 @@ Put the pictures side by side in order, each with its time and one line of the s
 - Is anybody there twice, or there without a reason?
 - Does each picture show its beat without its line?
 - Squint: is there one bright place that the eye finds first, and is it the right one?
+- Lay the two pictures of a held pair over each other at half strength: the ground, the stones and the heights of the figures must sit in the same place. If they do not, the pair is two cuts.
 - Do two pictures in a row differ enough? If only a mouth moved, the clip will look frozen.
 
-A small repair can be tried as one edit of the finished picture, with the repaired state described. Do not count on it: small parts often come back unchanged. Corrected words are the surer way.
+For a flat look, paint the repair in code: clone the ground over a part that must go, and lay a new piece of card over a part that must change, with the grain and the rim of the others. It is quick and exact. An edit by the model, with the repaired state described, often brings small parts back unchanged; corrected words are the other sure way.
 
 Then ask the user, before any clip. Write down the date of the yes. Their "this one is wrong" costs minutes now and far more later.
 

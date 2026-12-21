@@ -100,6 +100,26 @@ describe('story-animation: the Skill', () => {
     expect(section(pictures, '## 5. The yes')).toMatch(/measure/i);
   });
 
+  it('keeps what the film run of the worked example taught', () => {
+    const film = read('references', 'film.md');
+    const pictures = read('references', 'pictures.md');
+    // The two pictures of a held pair are laid over each other before any clip.
+    expect(section(pictures, '## 5. The yes')).toMatch(/held pair[\s\S]*over each other/i);
+    // A small repair of a flat look is painted: clone the ground, cut a new piece.
+    expect(pictures).toMatch(/paint the repair[\s\S]*new piece/i);
+    // A faster enlarger: read the licence of its model first.
+    expect(film).toMatch(/faster enlarger[\s\S]*personal work only/i);
+    // While ComfyUI is away, do the work that needs no card.
+    expect(film).toMatch(/needs no card/i);
+    // LTX 2.5 against H3 on paper figures, with how sure.
+    expect(film).toMatch(/LTX 2\.5 is faster[\s\S]*smeared[\s\S]*How sure/i);
+    // A clip changes only what its words ask to change.
+    expect(film).toMatch(/changes only what the words ask/i);
+    // The example tells the film: card minutes, what worked, what failed, faults, and the sound nobody heard.
+    const example = section(read('examples', 'the-warm-light.md'), '## The film');
+    for (const word of ['card', 'melted', 'smeared', 'shot 6', 'shot 7', 'listened']) expect(example, word).toMatch(new RegExp(word, 'i'));
+  });
+
   it('teaches light, depth, camera and composition, since correct pictures in even light look weak', () => {
     const part = section(read('references', 'pictures.md'), '## 3. Direct it like a film frame');
     expect(part).toMatch(/take the light sentence out of the look/i);
