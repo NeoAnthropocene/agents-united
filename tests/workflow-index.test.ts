@@ -65,6 +65,31 @@ describe('the index', () => {
     expect(at(20)).toMatchObject({ type: 'MiniMaxH3MotionContextSaveLatent', widgets_values: expect.arrayContaining(['h3_chain/clip', 1]) as unknown[] });
     expect(at(23).type).toBe('MiniMaxH3MotionContextTrim');
     expect(at(23).widgets_values.at(-1)).toBe(false);
+    // Chain Upscale refines with what Save Latent records: words without the first picture, or its first frames come out doubled
+    const links = (file as unknown as { links: Array<[number, number, number, number, number, string]> }).links;
+    const from = (to: number, slot: number): number => links.find(link => link[3] === to && link[4] === slot)![1];
+    const saved = file.nodes.find(item => item.id === 20) as unknown as { inputs: Array<{ name: string }> };
+    const recorded = from(20, saved.inputs.findIndex(input => input.name === 'conditioning'));
+    expect(at(recorded).type).toBe('MiniMaxH3ImageToVideo');
+    expect((file.nodes.find(item => item.id === recorded) as unknown as { inputs: Array<{ name: string }> }).inputs.map(input => input.name)).not.toContain('first_frame');
+    expect((file.nodes.find(item => item.id === 12) as unknown as { inputs: Array<{ name: string }> }).inputs.map(input => input.name)).toContain('first_frame');
+  });
+
+  it('wires every link of our workflow files into an input of the same type', () => {
+    // ComfyUI refuses a FLOAT into an INT before anything runs; the page draws it without a word
+    const folder = `${SKILL}/references/workflows`;
+    const any = new Set(['*', 'COMBO', 'COMFY_MATCHTYPE_V3']);
+    const wrong: string[] = [];
+    for (const name of fs.readdirSync(folder).filter(item => item.endsWith('.json') && !['jobs.json', 'standard.json'].includes(item))) {
+      const file = JSON.parse(read(`${folder}/${name}`)) as { nodes: Array<{ id: number; inputs?: Array<{ name: string; type: string }> }>; links: Array<[number, number, number, number, number, string]> };
+      const byId = new Map(file.nodes.map(node => [node.id, node]));
+      for (const [, from, slot, to, at, type] of file.links) {
+        const input = byId.get(to)?.inputs?.[at];
+        if (!input || any.has(String(type)) || any.has(String(input.type))) continue;
+        if (!String(input.type).split(',').includes(String(type))) wrong.push(`${name}: ${from}.${slot} -> ${to}.${input.name}, ${type} into ${input.type}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('makes a Motion Context chain sharp with Chain Upscale, one run per clip and one to join', () => {
