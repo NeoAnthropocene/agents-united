@@ -204,4 +204,12 @@ describe('story-animation: the styles', () => {
       }
     }
   });
+  it('makes pixel pictures sharp: a small base, a fixed palette, a whole-number enlargement and a test', () => {
+    const code = section(read('references', 'styles', 'pixel-picture.md'), '## In code');
+    expect(code).toMatch(/fixed palette of 16 to 24 colours/);
+    expect(code).toMatch(/whole number/);
+    expect(code).toMatch(/nearest neighbour only/);
+    expect(code).toMatch(/without loss/);
+    expect(code).toMatch(/test of sharp: every block of that size is exactly one colour/);
+  });
 });

@@ -29,14 +29,21 @@ Wide 16:9 empty pixel art scene of a forest clearing at dusk. The sky steps in h
 How sure: MOSS-Image, seed 11: both pictures came right on the first try with these words. The first line was seen in three tries with older words that asked for large squares in a grid; the snap lines were seen; the others are expected, not seen.
 - Words about large squares and a grid draw thin lines between all pixels, like graph paper. Leave the words grid and squares out, and snap the picture in code as below.
 - The pixels come out in several sizes and with soft edges. Snap in code.
-- A snap to 24 colours turns a small red into brown and adds speckles. Keep 64 colours and no dithering.
-- A lossy small copy blurs the pixel edges again. Save the snapped picture without loss.
+- A snap at 320 by 180 with a palette taken from the picture keeps many near-alike tones and reads as a soft painting. Snap smaller, to a hand-chosen palette.
+- A palette taken from the picture drops small accents such as a red scarf; mixed pixels at the edge of a face fall to the nearest wrong colour, such as green. Give each material two or three shades, and a middle tone where two meet.
+- A lossy copy blurs the pixel edges again. Save the snapped picture without loss.
 - Too many colours and photo texture creep into leaves and water. Write "clusters of pixels, about twenty colours".
 - Letters appear in the sky or on signs. Leave signs out, and look at the corners.
 ## In code
-Code is the last step for every picture, and the best way for sprites that move. Snap: scale the picture down to 320 by 180 with area averaging, map it to a palette of 64 colours without dithering, and scale it up by a whole number with nearest neighbour; this gives one true pixel size with no lines between pixels. A sprite drawn in code as a small array stays exact and moves in whole pixels at 8 to 12 steps a second.
+Code is the last step for every picture, and the best way for sprites that move.
+- Snap: scale the picture down with area averaging to a small base, about 160 by 90 for a place and 128 by 72 for a figure sheet, so a figure is 32 to 48 pixels tall.
+- Map every pixel to a fixed palette of 16 to 24 colours chosen by hand before the snap, with clear steps between the shades of each colour; never a palette taken from the picture itself, and no dithering.
+- Clean: a pixel whose four neighbours are all one other colour takes that colour, except chosen detail colours such as eye light or a spark. Figures get a one-pixel dark outline wherever they meet the ground colour.
+- Enlarge by a whole number, 6 to 8 times, with nearest neighbour only, and save without loss: PNG or lossless WebP. No other resampling anywhere.
+- The test of sharp: every block of that size is exactly one colour, and the whole picture has at most 24 colours.
+- A sprite drawn in code as a small array stays exact and moves in whole pixels at 8 to 12 steps a second.
 ## Pictures
 ![A pixel art explorer girl in a yellow raincoat, red scarf and green backpack: front, side, side walking](pixel-picture-figure.webp)
 ![An empty pixel art forest clearing at dusk with a stone bridge over a stream, pines and fireflies](pixel-picture-place.webp)
 
-Both were made with the two prompts above, each after the look, then snapped in code as above (320 by 180, 64 colours, three times larger) and saved without loss. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.
+Both were made with the two prompts above, each after the look, then snapped in code as above (figure 128 by 72 with 20 colours, seven times larger; place 160 by 90 with 22 colours, six times larger) and saved without loss; both pass the test of sharp. Model: MOSS-Image SFT, workflow image_moss_image_t2i, prompt enhancer off, seed 11. Licence: Apache-2.0, huggingface.co/OpenMOSS-Team/MOSS-Image-SFT, read 2026-12-20.
