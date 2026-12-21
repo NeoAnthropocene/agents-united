@@ -18,6 +18,8 @@ Is the library not in the project? Option C of `creative-tech-triage` offers it.
 - **The cast.** The subject sets its size: a small, funny film gets a few players, a big scene may need many. Add a part only when you can say what is missing without it.
 - **One idea of the piece's own**, taken from the subject. Examples: a limping metre, a beat that is missing, a tune that breaks off. It does not have to be strange.
 - **The high point:** name one scene. Sections change where the scenes change in `timeline.json`, not at the nearest round bar; choose tempo and metre to fit.
+- **One held tone is not music and sounds like a threat.** Write a few notes or chords on an instrument, or say that the piece has no music.
+- **It ends, it is not cut:** the last note has died away before the film ends. Plan that second, the ringing included.
 
 Words such as "soft", "small" or "warm" describe the character. They are no reason for a narrow volume range.
 
