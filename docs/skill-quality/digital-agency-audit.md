@@ -264,3 +264,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 32, 13
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `ui-library-triage` | the frontend architect, before an outside UI library is named, compared or installed | in-house, original MIT | 32 / 13 | 0.00 | new skill, own words | - | original; Plan 055 | 055 UI-E |
+
+### Product label wrap, 2026-12-21 (Plan 053, Team 3D)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 27, 25 extra files, templated share 0.00, in-house). The runbook and the driver are ours; the printing code in `scripts/imprint/` is imprint-glsl at commit `6e0b883`, treated as MIT by the maintainer's decision, with every change marked and listed in its `NOTICE.md`. The driver was measured against films the maintainer had accepted, on three trial cans and one carton; the live pilot is not yet judged.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `product-label-wrap` | the motion designer, when the lead's brief has the `Label:` line | in-house runbook and driver; bundled third-party code, MIT by the maintainer's decision | 27 / 25 | 0.00 | new skill, own words; pilot film not yet judged | - | imprint-glsl (NOTICE.md) | 053 Team 3D |

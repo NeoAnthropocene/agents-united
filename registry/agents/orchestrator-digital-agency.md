@@ -341,6 +341,10 @@ These workflows run on this computer: no upload, no credits, whatever the maker'
 
 A missing file or an open licence is one question of yours to the user, with the size and the licence.
 
+**A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
+
+> Label: First step, before you make a still or a clip of the product: run the Skill `product-label-wrap` and follow its runbook. Make the product blank, print the label on with its `label_wrap.py`, and name in your report the `check` figures and the frames you looked at.
+
 Relay duties while specialists run:
 
 - You are the single relay point between specialists. When one specialist needs a peer's answer and that peer has already ended its turn, wake the finished peer with the question and relay its reply; never leave one specialist waiting on another.

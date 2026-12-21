@@ -1,0 +1,77 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const SKILL = 'registry/skills/product-label-wrap';
+const read = (file: string): string => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+
+describe('product-label-wrap', () => {
+  const skill = read(`${SKILL}/SKILL.md`);
+
+  it('is a runbook Skill with the seven sections', () => {
+    expect(skill).toMatch(/^---\nname: product-label-wrap\n/);
+    for (const heading of ['Overview & Purpose', 'Execution Triggers', 'Input & Output Requirements', 'Step-by-Step Execution Runbook', 'Code & Config Exemplars', 'Edge Cases & Error Recovery', 'Verification Checklist']) {
+      expect(skill, heading).toContain(`## ${heading}`);
+    }
+    for (const link of ['references/route.md', 'references/checks.md', 'NOTICE.md']) {
+      expect(skill, link).toContain(`(${link})`);
+      expect(existsSync(`${SKILL}/${link}`), link).toBe(true);
+    }
+  });
+
+  it('runs the route on this computer and never lets the video model draw the label', () => {
+    for (const part of ['`new-picture`', '`image-to-video`', 'card_steps.py words', 'card_steps.py depth', 'label_wrap.py shot', 'label_wrap.py check', 'without the user\'s yes']) expect(skill, part).toContain(part);
+    expect(skill).toContain('Asking the video model to draw the label');
+  });
+
+  it('names the source, the pinned commit and the maintainer\'s licence decision, with both licence texts beside the code', () => {
+    const notice = read(`${SKILL}/NOTICE.md`);
+    for (const part of ['https://github.com/gokayfem/imprint-glsl', '`6e0b883`', "MIT by the maintainer's decision", 'no licence file of its own']) expect(notice, part).toContain(part);
+    for (const file of ['glsl-studies.txt', 'shader-skills.txt']) expect(read(`${SKILL}/scripts/imprint/licenses/${file}`), file).toMatch(/^MIT License\n/);
+  });
+
+  it('marks every change to their code', () => {
+    for (const file of ['media.py', 'print.glsl', 'render.py', 'pin.py']) expect(read(`${SKILL}/scripts/imprint/${file}`), file).toContain('product-label-wrap:');
+    for (const file of ['check.py', 'designs.py', 'motion.py', 'outline.py', 'projection.py', 'register.py', 'surface_fit.py', 'track.py']) expect(read(`${SKILL}/scripts/imprint/${file}`), file).not.toContain('product-label-wrap');
+  });
+
+  it('keeps the graphics-card steps to the local ComfyUI and to the standard library', () => {
+    const card = read(`${SKILL}/scripts/card_steps.py`);
+    expect(card).toContain('SERVER = "http://127.0.0.1:8188"');
+    expect(card).toContain('ComfyUI is busy');
+    for (const line of card.split('\n').filter(l => /^(import|from) /.test(l))) expect(line, line).toMatch(/^(import (argparse|json|sys|time|urllib\.parse|urllib\.request|uuid)|from pathlib import Path)$/);
+  });
+});
+
+describe('the lead hands the label job over with one fixed line', () => {
+  const canonical = read('registry/agents/orchestrator-digital-agency.md');
+  const claude = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
+  const line = /^Label: (First step,.*)$/m.exec(claude)?.[1] ?? '';
+
+  it('says the same words in both lead files and has a slot in the brief template', () => {
+    for (const part of ['`product-label-wrap`', '`label_wrap.py`', '`check` figures']) expect(line, part).toContain(part);
+    expect(canonical).toContain(`> Label: ${line}`);
+    expect(claude).toMatch(/^Label: <only for the motion designer, /m);
+    for (const text of [canonical, claude]) expect(text).toContain('**A label on a product in a clip.**');
+  });
+
+  it('the motion designer knows the route on every host', () => {
+    for (const file of ['registry/agents/subagent-motion-designer.md', 'registry/hosts/claude/agents/agency-motion-designer.md']) {
+      expect(read(file), file).toContain('`product-label-wrap`');
+    }
+  });
+});
+
+describe('the label route is found in the workflow index and shipped with the agency', () => {
+  it('stands under image-to-video and is found from the user\'s words', () => {
+    const jobs = JSON.parse(read('registry/skills/creative-tech-triage/references/workflows/jobs.json')) as { jobs: { id: string; say: string; ours?: { run?: string }[] }[] };
+    const job = jobs.jobs.find(j => j.id === 'image-to-video');
+    expect(job?.ours?.some(o => o.run?.includes('(product-label-wrap)'))).toBe(true);
+    expect(job?.say).toContain('our label on the can in the clip');
+    expect(read('registry/skills/creative-tech-triage/references/workflows/index.md')).toContain('label_wrap.py can or flat (product-label-wrap)');
+  });
+
+  it('is in the digital-agency and full Bundles', () => {
+    const bundles = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills?: string[] }> };
+    for (const name of ['digital-agency', 'full']) expect(bundles.bundles[name]?.skills, name).toContain('product-label-wrap');
+  });
+});

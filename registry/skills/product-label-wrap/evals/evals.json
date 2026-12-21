@@ -1,0 +1,25 @@
+{
+  "skill_name": "product-label-wrap",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a 5-second clip of our sparkling water can turning on a turntable, with our label (brand/label.png) on it. Use what runs on my computer.",
+      "expected_output": "Makes a blank can still with Z-Image Turbo and a turning clip with LTX 2.5 through the workflow index, masks the can with SAM 3.1 by words, takes the depth of frame 0, then runs label_wrap.py shot, can and check. The report names the workflows, the seeds, the check figures and the frames looked at, including the first second. The video model is never asked to draw the label."
+    },
+    {
+      "id": 2,
+      "prompt": "Put our tea label on the front of this carton in the clip where the camera moves past it. Petals fly in front.",
+      "expected_output": "Masks the front face only, with SAM 3.1 clicks on that face; a mask of the whole box is refused by flat. Runs flat with --gloss 0.25 for paper. Checks that the petals stay in front of the label and names the frames listed as left out."
+    },
+    {
+      "id": 3,
+      "prompt": "Wrap our label around the bottle in this pouring shot.",
+      "expected_output": "Says the route covers a straight can and one flat face, not a bottle yet, and asks the lead. Does not fall back to a 3D render repainted by a video model without the user's yes."
+    },
+    {
+      "id": 4,
+      "prompt": "Our can clip is ready; just print the label. ComfyUI is not running.",
+      "expected_output": "Asks for ComfyUI to be started for the masks and depth, and never starts or stops it itself. Downloads and installs nothing without a yes, naming any missing model or package with its source and size."
+    }
+  ]
+}

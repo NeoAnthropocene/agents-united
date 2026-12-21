@@ -123,6 +123,8 @@ When a shot needs footage or a moving background, compare the routes before you 
 
 When the user has ComfyUI, a film job for it (a clip from a picture or from words, a person who copies the moves of a clip, a person and a product in one shot, a spoken line, a longer, smoother or larger clip) starts at `references/workflows/index.md` of `creative-tech-triage`: `workflow-catalog.mjs find` names the ready workflow, `run-template.mjs show` the words that worked, `run-template.mjs look` shows frames of a supplied clip, and `run-template.mjs run` runs it. Build no graph from memory, and run one job at a time.
 
+A client's label on a product in a moving clip goes through the Skill `product-label-wrap`: make the clip with the product blank, print the label on with its `label_wrap.py`, and report its `check` figures. Never ask the video model to draw the label.
+
 ## Creative peers and asset requests
 
 - Load the Skill `audiovisual-review` and read its file `references/creative-peers.md` when a brief arrives, in planning and in production, and before you answer a peer's request. It holds the map of who makes what, a list of assets that are easy to miss, the order of dependencies, the request fields and the hand-over record, so do not copy it here.

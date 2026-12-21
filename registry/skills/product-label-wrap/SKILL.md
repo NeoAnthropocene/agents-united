@@ -1,0 +1,60 @@
+---
+name: product-label-wrap
+description: "Use when a client's label, logo or artwork must sit on a product in a moving clip: a can that turns, a carton the camera moves past, a pack shot in motion, all made and printed with models on this computer. Trigger phrases: our label on the can in the video, wrap the design around the can, a product clip with our packaging, the box with our label in a moving shot. Skip it for a still picture (a picture edit does that), for a product the client filmed with its label already printed, and for bottles, tubes and drives, which this route does not cover yet."
+metadata:
+  author: agents-united
+  version: 1.0.0
+  license: MIT
+---
+
+# Product Label Wrap
+
+## Overview & Purpose
+Print the client's own artwork onto a product in a clip so that it turns, tilts and catches light with the product, instead of floating over it. A video model cannot keep a label's letters intact, so the clip is made with a blank product and the label is printed afterwards. That printing is imprint-glsl's code (`scripts/imprint`, MIT, see [NOTICE.md](NOTICE.md)). Our driver `scripts/label_wrap.py` reads from the user's own clip the values that their code had set by hand for its five shots. Everything runs on this computer: Z-Image Turbo, LTX 2.5, SAM 3.1 and Depth Anything 3 in the user's ComfyUI, then Python and the graphics card. No upload, no credits.
+
+## Execution Triggers
+Load it before you make the still or the clip of a product that must carry a given label. Load it also when a lead's brief has the line that starts `Label: First step`. Products covered: a straight can (`can`) and one flat face of a box or carton (`flat`). For a bottle, a tube, a drive or a round face, say that this route does not cover it yet and ask the lead. Never replace it with a 3D render repainted by a video model without the user's yes.
+
+## Input & Output Requirements
+Input: the artwork as an 8-bit RGBA PNG; the product and its movement in words; the user's ComfyUI with the models above (see [references/route.md](references/route.md)); Python 3.12 with `scripts/imprint/requirements.txt`, installed only after the user's yes; `ffmpeg` on the PATH. Output: `film.mp4`, 1920x1440 and 5 seconds at 24 fps, and `film-frames.png`, with the `check` figures in the report.
+
+## Step-by-Step Execution Runbook
+1. **Ask once, before anything is made.** Product type, its colour, the movement, the artwork file, and the Python to use: one the user names that has the packages of `scripts/imprint/requirements.txt`, or a project-local `python -m venv .venv-label` with `pip install -r` of that file, only after the yes. One question from the lead.
+2. **Blank still.** Find `new-picture` with `workflow-catalog.mjs find` of `creative-tech-triage` and run Z-Image Turbo with `run-template.mjs run`. The words describe the product with **no** print on it: a plain coloured can, a carton with a blank label panel. At 4:3. Look at it before going on.
+3. **Clip.** `image-to-video`, LTX 2.5, `403.aspect_ratio=4:3 (Standard)`, 121 frames. Say how far the movement goes and where it ends: "turns half a turn on a turntable", "the camera moves slowly to the right". Try three seeds and keep the one where the product stays whole and sharp.
+4. **Masks.** `python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py words --clip <clip> --words "a can" --out <dir>`. For a flat face, use `clicks` with two or three points on that face of frame 0: a mask of the whole box spans two faces, and `flat` refuses it.
+5. **Depth.** Take frame 0 (`ffmpeg -i <clip> -frames:v 1 first.png`) and run `python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py depth --picture first.png --out <dir>`.
+6. **Shot folder.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py shot --clip <clip> --masks <mask dir> --depth <dir>/0000.png --art <art.png> --dir <shot>`.
+7. **Print.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir <shot>`, or `flat --dir <shot> --gloss 0.25` for paper. Read every line it prints: the frames taken from neighbours are the splash, a hand or petals.
+8. **Check.** `python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir <shot>`. Open `film-frames.png`, look at the first second, then watch the film at full speed. Compare with [references/checks.md](references/checks.md).
+9. **Report.** The workflows and seeds, the `check` figures, the frames you looked at, and anything that looked wrong. The lead shows the film to the user; the user's eye is the test.
+
+## Code & Config Exemplars
+```bash
+python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py words --clip work/clip.mp4 --words "a red can" --out work/masks
+ffmpeg -i work/clip.mp4 -frames:v 1 work/first.png
+python ${CLAUDE_SKILL_DIR}/scripts/card_steps.py depth --picture work/first.png --out work/depth
+python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py shot --clip work/clip.mp4 --masks work/masks --depth work/depth/0000.png --art brand/label.png --dir work/shot
+python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py can --dir work/shot
+python ${CLAUDE_SKILL_DIR}/scripts/label_wrap.py check --dir work/shot
+```
+
+Anti-patterns, with reasons:
+- Asking the video model to draw the label: letters melt within a second.
+- A mask of a whole box for `flat`: the label runs over the box's edge.
+- Judging by the figures alone: a splash counted as droplets hides slip; watch the film.
+
+## Edge Cases & Error Recovery
+- ComfyUI does not answer: ask the user to start it; never start or stop it yourself. Busy: wait until its queue is empty.
+- The clip has fewer than 120 frames, or the product leaves the frame: make the clip again.
+- `can` says the rims are not found: the whole can, top and bottom, must stay in the frame.
+- The label slides in the first second: read the frames listed in `check`; see [references/checks.md](references/checks.md).
+- A missing model file or Python package: one question to the user with its name, source and size. Download nothing without the yes.
+- Bottle, tube, drive: not covered; say so ([references/route.md](references/route.md)).
+
+## Verification Checklist
+- [ ] The still showed the product blank, and the clip kept it whole and sharp.
+- [ ] `check` ran, and its figures are in the report next to the frames named there.
+- [ ] The first second and the frames with a splash or petals were looked at.
+- [ ] Nothing was uploaded, downloaded or installed without the user's yes.
+- [ ] The report names the source of the printing code and its licence (NOTICE.md).
