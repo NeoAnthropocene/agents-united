@@ -15,13 +15,13 @@ Each page holds one look: words to paste into every prompt, how figures are buil
 | [Sumi-e](sumi-e.md) | quiet fables, weather, water, a living tradition | poor |
 | [Stained glass](stained-glass.md) | legends, hope, solemn public messages | good |
 | [Chalkboard](chalkboard.md) | explainers, lessons told as a story | good |
-| [Pixel picture](pixel-picture.md) | games, playful shorts, screen loops | best: draw it in code |
+| [Pixel picture](pixel-picture.md) | games, playful shorts, cosy or eerie places | best for sprites; snap every picture in code |
 
 **How to choose.** Take two that fit the brief and make one test picture of the same moment in each. Show both. Words about a look do not decide, pictures do.
 
 **How to use a page.** Once for each film, put your own colours and your own light into the look; the ones on the page are examples. From then on, paste it word for word at the start of every prompt. The lines under "Figures" go in only for the kind of figure that you have: the words for a person give a candle arms and legs. Replace the figure in the character prompt with yours and keep its order. When you write your own style, fill the same parts and describe only what one can see. Name no artist, studio, film or brand.
 
-**How sure is this?** The first six pages were run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each; the next six with MOSS-Image only, at most three tries each, and pixel picture is drawn in code because the model put lines between its squares. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
+**How sure is this?** The first six pages were run with MOSS-Image and Z-Image Turbo on a 16 GB card, one seed each; the next six with MOSS-Image only, at most three tries each, and pixel picture is snapped to one pixel size in code after the model. MOSS-Image gives the better sheets: Z-Image Turbo often repeats the front view instead of the close face, changes clothes between the views, or photographs the page as a thing on a table. It is about three times as fast. No style is tested in motion yet, and other models are not tested.
 
 | Style | Figure | Place |
 |---|---|---|
