@@ -67,6 +67,17 @@ describe('the index', () => {
     expect(at(23).widgets_values.at(-1)).toBe(false);
   });
 
+  it('makes a Motion Context chain sharp with Chain Upscale, one run per clip and one to join', () => {
+    const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
+    const entry = ours.find(item => item.file === 'video_h3_long_take_chain_upscale.json');
+    expect(entry?.what).toMatch(/5\.clip_index=n.*5\.make_movie=true.*Comfyui-MMH3-UltimateUpscale \(MIT\)/);
+    expect(catalog.jobs.find(job => job.id === 'extend-video')?.ours?.[0]?.what).toContain('video_h3_long_take_chain_upscale');
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_h3_long_take_chain_upscale.json`)) as { nodes: Array<{ id: number; type: string; widgets_values: unknown[] }> };
+    const upscale = file.nodes.find(item => item.type === 'MiniMaxH3ChainUpscale')!;
+    // the chain folder of video_h3_long_take_chain, and the README's settings: 1.5x, refine on, euler, start noise 63, 4 steps
+    expect(upscale.widgets_values.slice(0, 12)).toEqual(['h3_chain', '', 1, true, '22', 'minimax_h3_latent_upscaler_3d_fp16.safetensors', '1.5x', 2, true, 'euler', 63, 4]);
+  });
+
   it('gives every official template a job that the index knows, and every job a sentence of the user', () => {
     const ids = new Set(catalog.jobs.map(job => job.id));
     expect(ids.size).toBe(catalog.jobs.length);
