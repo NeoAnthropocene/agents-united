@@ -92,6 +92,8 @@ describe('story-animation: the Skill', () => {
     expect(film).toMatch(/four frames a second[\s\S]*from which second/i);
     expect(film).toMatch(/own sound[\s\S]*measure/i);
     expect(film).toMatch(/three takes of the music/i);
+    // A whole film is too large for the enlarger on a 16 GB card: one kept piece at a time.
+    expect(section(film, '## Small first')).toMatch(/each kept piece on its own[\s\S]*split_latent/i);
     // The picture of a shot is its first frame, and sizes are measured in every picture.
     const pictures = read('references', 'pictures.md');
     expect(pictures).toMatch(/first frame of its shot/i);

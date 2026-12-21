@@ -52,6 +52,7 @@ A shot of one and a half seconds still gets a clip of four or five. Make a sheet
 3. If it fails twice, change the end picture or the story. Do not go on with more and more seeds.
 4. Make the other shots small, and cut them together with the music.
 5. Show this rough cut. Make the approved clips larger after that, with an enlarger for clips that the finder shows as ready (clip-twice-as-large).
+6. Enlarge each kept piece on its own, cut to its seconds, with split_latent on: a whole film of 12 seconds is too much for a card with 16 GB. Join the large pieces and lay the finished mix of the rough cut under them.
 
 Run one job at a time, and look at the queue first. If ComfyUI does not answer, tell the user and wait; do not start or stop it yourself. Write down the model, the workflow, the seed, the size and the seconds that it took.
 
