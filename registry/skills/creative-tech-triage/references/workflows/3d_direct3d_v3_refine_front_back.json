@@ -319,10 +319,10 @@
         "Node name for S&R": "CLIPVisionLoader"
       },
       "widgets_values": [
-        "dino_v3_vit_h.safetensors"
+        "dino_v3_vit_h_bf16.safetensors"
       ],
       "widgets_values_named": {
-        "clip_name": "dino_v3_vit_h.safetensors"
+        "clip_name": "dino_v3_vit_h_bf16.safetensors"
       }
     },
     {
@@ -354,11 +354,11 @@
         "Node name for S&R": "UNETLoader"
       },
       "widgets_values": [
-        "direct3d_v3_512_int8_convrot.safetensors",
+        "direct3d_v3_1.1_512_int8_convrot.safetensors",
         "default"
       ],
       "widgets_values_named": {
-        "unet_name": "direct3d_v3_512_int8_convrot.safetensors",
+        "unet_name": "direct3d_v3_1.1_512_int8_convrot.safetensors",
         "weight_dtype": "default"
       }
     },
@@ -391,11 +391,11 @@
         "Node name for S&R": "UNETLoader"
       },
       "widgets_values": [
-        "direct3d_v3_1024_int8_convrot.safetensors",
+        "direct3d_v3_1.1_1024_int8_convrot.safetensors",
         "default"
       ],
       "widgets_values_named": {
-        "unet_name": "direct3d_v3_1024_int8_convrot.safetensors",
+        "unet_name": "direct3d_v3_1.1_1024_int8_convrot.safetensors",
         "weight_dtype": "default"
       }
     },
@@ -428,11 +428,11 @@
         "Node name for S&R": "UNETLoader"
       },
       "widgets_values": [
-        "direct3d_v3_1536_int8_convrot.safetensors",
+        "direct3d_v3_1.1_1536_int8_convrot.safetensors",
         "default"
       ],
       "widgets_values_named": {
-        "unet_name": "direct3d_v3_1536_int8_convrot.safetensors",
+        "unet_name": "direct3d_v3_1.1_1536_int8_convrot.safetensors",
         "weight_dtype": "default"
       }
     },
@@ -1271,10 +1271,10 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "## 3d_direct3d_v3_refine_front_back\n\nThe pinned template with extra views: the back. Load each view in its own `Load Image` node: a normal map (or clay render) of the same character, seen square on, framed at the same scale and height and lit like the front image. \"Left\" and \"right\" are the character's own sides. Every stage also predicts the mesh from each view and blends it in where the surface faces that view.\n\n## 3d_direct3d_v3_refine\n\n## Input Assets\n- [3d_direct3d_v3_refine_input.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.png): front clay render of the object\n- [3d_direct3d_v3_refine_input.obj](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.obj): the coarse mesh to refine\n\n## How to use\n\nLoad the coarse mesh in `Load 3D (Advanced)` and the clay render in `Load Image`, check the stage combos on `Direct3DV3Conditioning` and the two `Direct3DV3UpsampleStage` nodes, then queue the prompt.\n\n## Build notes\n\nBuilt from the [ComfyUI PR #18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) example workflow (direct3d_v3_refine_example.json); not cloned from a shipped template."
+        "## 3d_direct3d_v3_refine_front_back\n\nThe pinned template with extra views: the back. Load each view in its own `Load Image` node: a normal map (or clay render) of the same character, seen square on, framed at the same scale and height and lit like the front image. \"Left\" and \"right\" are the character's own sides. Every stage also predicts the mesh from each view and blends it in where the surface faces that view.\n\nFiles: the three stage files are named for version 1.1 (`direct3d_v3_1.1_*`, ComfyUI 0.49.0 or newer) and the image encoder is `dino_v3_vit_h_bf16.safetensors`, the names the 3D stack installs. For version 1.0, pick the `direct3d_v3_*` files without `1.1` in the three `UNETLoader` nodes.\n\n## 3d_direct3d_v3_refine\n\n## Input Assets\n- [3d_direct3d_v3_refine_input.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.png): front clay render of the object\n- [3d_direct3d_v3_refine_input.obj](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.obj): the coarse mesh to refine\n\n## How to use\n\nLoad the coarse mesh in `Load 3D (Advanced)` and the clay render in `Load Image`, check the stage combos on `Direct3DV3Conditioning` and the two `Direct3DV3UpsampleStage` nodes, then queue the prompt.\n\n## Build notes\n\nBuilt from the [ComfyUI PR #18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) example workflow (direct3d_v3_refine_example.json); not cloned from a shipped template."
       ],
       "widgets_values_named": {
-        "text": "## 3d_direct3d_v3_refine\n\n## Input Assets\n- [3d_direct3d_v3_refine_input.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.png): front clay render of the object\n- [3d_direct3d_v3_refine_input.obj](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.obj): the coarse mesh to refine\n\n## How to use\n\nLoad the coarse mesh in `Load 3D (Advanced)` and the clay render in `Load Image`, check the stage combos on `Direct3DV3Conditioning` and the two `Direct3DV3UpsampleStage` nodes, then queue the prompt.\n\n## Build notes\n\nBuilt from the [ComfyUI PR #18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) example workflow (direct3d_v3_refine_example.json); not cloned from a shipped template."
+        "text": "Files: the three stage files are named for version 1.1 (`direct3d_v3_1.1_*`, ComfyUI 0.49.0 or newer) and the image encoder is `dino_v3_vit_h_bf16.safetensors`, the names the 3D stack installs. For version 1.0, pick the `direct3d_v3_*` files without `1.1` in the three `UNETLoader` nodes.\n\n## 3d_direct3d_v3_refine\n\n## Input Assets\n- [3d_direct3d_v3_refine_input.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.png): front clay render of the object\n- [3d_direct3d_v3_refine_input.obj](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/3d_direct3d_v3_refine_input.obj): the coarse mesh to refine\n\n## How to use\n\nLoad the coarse mesh in `Load 3D (Advanced)` and the clay render in `Load Image`, check the stage combos on `Direct3DV3Conditioning` and the two `Direct3DV3UpsampleStage` nodes, then queue the prompt.\n\n## Build notes\n\nBuilt from the [ComfyUI PR #18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) example workflow (direct3d_v3_refine_example.json); not cloned from a shipped template."
       },
       "color": "#222",
       "bgcolor": "#000",
