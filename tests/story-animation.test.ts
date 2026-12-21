@@ -199,9 +199,20 @@ describe('story-animation: the styles', () => {
       if (pictures.length === 0) {
         expect(part, file).toContain('Not made yet');
       } else {
-        expect(part, file).toMatch(/Model: .+\. Licence: (Apache-2\.0|MIT)\b.*\d{4}-\d{2}-\d{2}/);
+        expect(part, file).toMatch(/Model: .+\. Licence: (Apache-2\.0|MIT|Ideogram 4\.6 Non-Commercial Model Agreement)\b.*\d{4}-\d{2}-\d{2}/);
+        // A picture from a model under other terms is not ours to give away: say so, and pass its limit on.
+        if (/Licence: Ideogram/.test(part)) {
+          expect(part, file).toMatch(/not under the Skill's Apache-2\.0 licence/);
+          expect(part, file).toMatch(/train a competing model/);
+        }
         for (const picture of pictures) expect(fs.statSync(path.join(STYLES, picture)).size, picture).toBeLessThanOrEqual(80_000);
       }
+    }
+  });
+  it('names in the index every look whose pictures are outside the Skill\'s licence', () => {
+    const index = read('references', 'styles', 'index.md');
+    for (const file of stylePages()) {
+      if (/Licence: Ideogram/.test(section(read('references', 'styles', file), '## Pictures'))) expect(index, file).toMatch(new RegExp(`Ideogram 4\\.6[^\\n]*\\(${file.replace('.', '\\.')}\\)|\\(${file.replace('.', '\\.')}\\)[^\\n]*Ideogram 4\\.6`));
     }
   });
   it('makes pixel pictures sharp: a small base, a fixed palette, a whole-number enlargement and a test', () => {
