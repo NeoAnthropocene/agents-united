@@ -184,6 +184,10 @@ An edge-first persistence pattern (e.g. Turso / LibSQL) combining microsecond re
 The mandatory delegation posture of a Lead Orchestrator in a planning-loop bundle: specialist tasks are executed by the bundle's spawnable `subagent_*` agents, and the coordinator completes specialist work in the main session **only if** the subagent tools are genuinely absent from the runtime or the task is trivial (single-file read, one-line answer, formatting). Never as a convenience, speed choice, or fallback of habit.
 _Avoid_: Solo orchestrator, convenience self-execution, lazy fallback
 
+**Role Session**:
+A separate session of the Claude desktop app in which one specialist works as its own role, in its own git worktree and branch, under the session of the lead that offered it. A subagent is the default; the engineering and digital-agency leads offer a session only when the user asks to follow or steer the specialist, or when the job should outlast the lead's session, and start it after the user's yes to that session; the Skill `role-session` holds the steps (ADR 0111). Windows only for now.
+_Avoid_: Teammate, background subagent, second lead
+
 **Planning Dialogue Loop**:
 The closed orchestration cycle of a planning-loop bundle, executed before any substantive work. In **subagent-first mode** it runs four phases: **Phase 0 — User Alignment** (Socratic grilling via `/grill-me` for strategy or `/grill-with-docs` for code/docs), **Phase 0.5 — Sidekick Clarification** (spawn ≤ `sidekicks.max` relevant specialists into the planning conversation to resolve remaining ambiguity; they advise the orchestrator, who relays to the user), **Phase 1 — Specialist Council** (every relevant specialist returns a bounded Scope-of-Work Statement), **Phase 2 — Delegation Map** (task→specialist map synthesized and presented to the user before execution). In **planner-orchestrator mode** only Phase 0 and Phase 2 run — both performed solo by the orchestrator.
 _Avoid_: Ad-hoc planning, post-plan delegation, silent task splitting
@@ -515,7 +519,7 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
 8. **🌐 Universal Autonomous Department** (`universal`):
    - `universal-orchestration` (Guided Front Door): Prime Orchestrator (`orchestrator-universal.md`) + `handoff` + `git-guardrails` + `grill-me` + `host-agent-router`; routes to the correct department Essentials bundle and hands off, and on request runs a slice on another host CLI.
    - `universal-skills` (Baseline): Domain-agnostic meta-skills; no agents.
-   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 225 end-user Skills (153 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 240 Skills, plus a separately bound native-only factory main and three workers.
+   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 241 Skills, plus a separately bound native-only factory main and three workers.
 
 9. **🏢 Organization Bundles** (`organization`):
    - **Lead Orchestrator**: `orchestrator-digital-agency.md` (Campaign Director / Chris)

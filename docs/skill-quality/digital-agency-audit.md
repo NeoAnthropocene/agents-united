@@ -281,3 +281,11 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 29, 81
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `story-animation` | the creatives of a short animated story with characters, from the lead's `Story animation` line | in-house, original Apache-2.0 | 29 / 81 | 0.00 | new skill, own words; static checks and layout tests only | - | original; ADR 0107 | Team ANIMATION |
+
+### Role session, 2026-12-22
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 38, 1 extra file, templated share 0.00, in-house). The Skill is new and written in its own words. Its script has tests on real git repositories. No lead has used it in a live session yet, and it has no evals.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `role-session` | the lead, when the user asks to steer one specialist in a session of its own, or the job outlasts the lead's session | in-house, original MIT | 38 / 1 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0111](../adr/0111-a-specialist-can-work-in-its-own-session.md) | Team LEADER OPTIMIZER |
