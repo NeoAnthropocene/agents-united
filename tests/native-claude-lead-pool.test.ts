@@ -21,12 +21,10 @@ const spawnable = (role: string): string[] => {
 };
 const exists = (role: string): boolean => fs.existsSync(`${NATIVE_AGENTS_DIR}/${role}.md`);
 /**
- * Gaps that exist and are NOT closed here, so that the suite states them instead of hiding them: closing one widens a coordinator (here, the engineering lead would hold Stitch), which is the maintainer's call.
- * Found by this suite on 2026-10-12: `frontend-architect` holds `mcp__stitch` and its coordinator `orchestrator-engineering` does not, so a `frontend-architect` spawned by it never gets Stitch.
+ * Gaps that exist and are NOT closed, so that the suite states them instead of hiding them: closing one widens a coordinator, which is the maintainer's call. None is open.
+ * The one found on 2026-10-12 (`frontend-architect` holds `mcp__stitch`, `orchestrator-engineering` did not) was closed by the maintainer's decision of 2026-12-22: the engineering lead holds Stitch.
  */
-const KNOWN_GAPS: Record<string, string[]> = {
-  'orchestrator-engineering': ['frontend-architect: mcp__stitch'],
-};
+const KNOWN_GAPS: Record<string, string[]> = {};
 /** A coordinator's entry covers a role's entry when it is the same, or it names the whole server (`mcp__github` covers `mcp__github__search_code`). */
 const covers = (held: string[], wanted: string): boolean => held.some(h => h === wanted || wanted.startsWith(`${h}__`));
 
@@ -78,6 +76,18 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
     const held = toolsOf('orchestrator-digital-agency');
     expect(held).toContain('mcp__image-gen__generate_image');
     expect(held).not.toContain('mcp__image-gen');
+  });
+});
+
+describe('the engineering lead holds Stitch for its front-end role (maintainer decision of 2026-12-22)', () => {
+  it('holds the whole server, checks it before a brief that needs it, and has a way on when it is not connected', () => {
+    expect(toolsOf('frontend-architect')).toContain('mcp__stitch');
+    expect(toolsOf('orchestrator-engineering')).toContain('mcp__stitch');
+    const line = nativeText('orchestrator-engineering').split('\n').find(l => l.startsWith('- You hold `mcp__stitch`'));
+    expect(line).toBeDefined();
+    expect(line).toContain('`frontend-architect`');
+    expect(line).toContain('`ToolSearch`');
+    expect(line).toMatch(/When it is not listed, .*without it/);
   });
 });
 
