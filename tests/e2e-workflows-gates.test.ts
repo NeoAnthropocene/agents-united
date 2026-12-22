@@ -148,7 +148,7 @@ describe('E2E Workflow Metadata & Phase Gates Validation (Tier 1-4)', () => {
       expect(content.match(/^\| Phase/gm)?.length ?? 0).toBeGreaterThanOrEqual(4);
       expect(content).toMatch(/^Rollback protocol:/m);
       expect(content).toMatch(/Sound-only/);
-      expect(content).toMatch(/directly to Chris/);
+      expect(content).toMatch(/directly to the lead/);
     });
 
     it('should correctly parse frontmatter (name, description, bundle, estimatedDuration) when present', async () => {
