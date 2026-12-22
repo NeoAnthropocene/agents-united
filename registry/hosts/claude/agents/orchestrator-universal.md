@@ -4,10 +4,10 @@ description: Prime Orchestrator, the front door. Run it as the main agent (claud
 model: opus
 effort: medium
 permissionMode: acceptEdits
-tools: AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, Write, mcp__github, mcp__plugin_github_github, mcp__context7, mcp__plugin_context7_context7, mcp__firecrawl, mcp__claude_ai_Firecrawl
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch, Workflow
 hooks:
   # agents-united:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
-  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]}]
+  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-team-guard.js"],"onFailure":"block"}]}]
   # agents-united:hooks:end
 ---
 

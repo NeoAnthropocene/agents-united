@@ -4,10 +4,10 @@ description: Lead system-architecture orchestrator. Run it as the main agent (cl
 model: opus
 effort: medium
 permissionMode: acceptEdits
-tools: Agent(backend-architect, cloud-infrastructure-architect, database-administrator, finops-cost-engineer, sysops-sre-lead, system-architect), Artifact, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Write, mcp__github, mcp__context7, mcp__firecrawl, mcp__claude_ai_Claude_Docs
+disallowedTools: ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, McpTaskCheck, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, Workflow
 hooks:
   # agents-united:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
-  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]}]
+  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-team-guard.js","backend-architect","cloud-infrastructure-architect","database-administrator","finops-cost-engineer","sysops-sre-lead","system-architect","web-fetch"],"onFailure":"block"}]}]
   # agents-united:hooks:end
 ---
 
@@ -119,6 +119,8 @@ The first line of your report is "Short path: <the one result>, by <the one spec
 | `finops-cost-engineer` | `system-architecture-finops` | Cloud FinOps and cost engineer. Use to audit cloud spend on AWS, GCP and Azure, find rightsizing, spot and egress savings, model Savings Plan and Reserved Instance coverage and design billing alerts. A purchase, resize or deletion is handed back for user approval. — edits files and runs commands; searches through Bash; Monitor; publishes pages; MCP: claude_ai_Claude_Docs, context7 |
 | `sysops-sre-lead` | `sysops-sre` | SysOps and site reliability lead. Use to define SLOs, SLIs and error budgets, design Prometheus, Grafana and OpenTelemetry telemetry, write incident runbooks, alert rules and blameless post-mortems, and plan capacity, patching and disaster recovery. Edits files, no shell. — edits files; Glob/Grep search; MCP: context7, github |
 | `system-architect` | `system-architecture`, `system-architecture-cloud`, `system-architecture-finops` | System architect. Use to design system topology, bounded contexts and interface contracts, draw C4 diagrams in Mermaid, record Architecture Decision Records and set resilience and non-functional targets. Edits files, no shell. — edits files; Glob/Grep search; publishes pages; MCP: context7, github |
+
+Page reading goes through the agent type `web-fetch`, which holds nothing else; it is not part of the team and makes no deliverable.
 
 Install a missing type by installing a bundle that provides it: `agents add <bundle>` (it keeps the recorded fan-out and native choices).
 <!-- agents-united:roster:end -->

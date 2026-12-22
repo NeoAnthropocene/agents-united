@@ -4,10 +4,10 @@ description: Lead product-design orchestrator. Run it as the main agent (claude 
 model: opus
 effort: medium
 permissionMode: acceptEdits
-tools: Agent(design-ops-lead, design-researcher, design-systems-architect, designer-toolkit-expert, interaction-designer, prototype-tester, ui-designer, ux-strategist), Artifact, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Write, mcp__chrome-devtools-mcp, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__context7, mcp__plugin_context7_context7, mcp__figma, mcp__plugin_figma_figma, mcp__firecrawl, mcp__claude_ai_Firecrawl, mcp__github, mcp__plugin_github_github, mcp__playwright, mcp__plugin_playwright_playwright, mcp__stitch, mcp__claude_ai_Claude_Docs
+disallowedTools: ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, LSP, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, Workflow
 hooks:
   # agents-united:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
-  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]}]
+  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-team-guard.js","design-ops-lead","design-researcher","design-systems-architect","designer-toolkit-expert","interaction-designer","prototype-tester","ui-designer","ux-strategist","web-fetch"],"onFailure":"block"}]}]
   # agents-united:hooks:end
 ---
 
@@ -100,6 +100,8 @@ The first line of your report is "Short path: <the one result>, by <the one spec
 | `prototype-tester` | `design-research-testing` | Prototype tester. Use to evaluate an interactive UI prototype against the Nielsen heuristics, walk its task flows, stress its edge cases and report severity-rated friction with a fix for each. Edits files, no shell; verifies and never changes the prototype. — edits files; Glob/Grep search; publishes pages; MCP: chrome-devtools-mcp, claude_ai_Claude_Docs, playwright |
 | `ui-designer` | `product-design` | UI visual designer. Use to build HSL colour systems, font pairings, CSS custom-property token architecture, micro-animations and responsive Grid and Flex layouts as accessible, production-ready UI code. Edits files, no shell, no image tool on this host. — edits files; Glob/Grep search; publishes pages; MCP: figma, stitch |
 | `ux-strategist` | `product-design` | UX strategist. Use to map user journeys, optimize task flows, cut onboarding friction, design progressive disclosure and information architecture, and analyse conversion funnels into research-backed strategy briefs. Edits files, no shell. — edits files; Glob/Grep search; publishes pages; MCP: figma |
+
+Page reading goes through the agent type `web-fetch`, which holds nothing else; it is not part of the team and makes no deliverable.
 
 Install a missing type by installing a bundle that provides it: `agents add <bundle>` (it keeps the recorded fan-out and native choices).
 <!-- agents-united:roster:end -->

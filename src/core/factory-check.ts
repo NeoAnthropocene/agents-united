@@ -6,6 +6,7 @@ import type { FactoryCheckInput, FactoryCheckResult } from './types.js';
 import { loadSemanticCore, validateSubagentContract } from './semantic-core.js';
 import { checkFloor } from './native-floor.js';
 import { inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
+import { WEB_FETCH_TYPE } from './team-guard.js';
 import { loadHostProfile, loadToolPolicy, resolveGrant } from './host-profile.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
@@ -18,10 +19,9 @@ import { canonicalFloorProblems, canonicalServerTools, coverageFileProblems, isL
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * The `mcp__` entries that the native files of a lead's roster hold (registry/hosts/claude/agents/<role>.md). A lead's tool pool is cut to its own
- * `tools:` line and a role it starts inherits that pool, so a lead holds the servers of the roles it may start. This is the rule that
- * tests/native-claude-lead-pool.test.ts pins for the committed leads (every server entry of a role a lead may spawn is on the lead's line), applied here
- * to a candidate: the entries of its roster are accepted on its line. A roster name without a native file adds nothing.
+ * The `mcp__` entries that the native files of a lead's roster hold (registry/hosts/claude/agents/<role>.md). A lead that has a `tools` line cuts
+ * its tool pool to it, and a role it starts inherits that pool, so such a line may hold the servers of the roles it may start: the entries of the
+ * roster are accepted on a candidate's line. The committed leads have no `tools` line (ADR 0112). A roster name without a native file adds nothing.
  */
 function rosterServerEntries(registry: string, roster: readonly string[]): string[] {
   const entries: string[] = [];
@@ -88,7 +88,6 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
       }
       for (const key of Object.keys(facts.meta)) if (!profile.artifacts.agent.allowedKeys.includes(key)) findings.push(`Unknown native key ${key}.`);
       if (facts.meta.memory !== undefined) findings.push('Implicit memory write grants are unavailable in this bounded native adapter.');
-      if (facts.meta.disallowedTools !== undefined) findings.push('Native deny overlays change the class-derived grant; disallowedTools needs a separately reviewed binding.');
       if (facts.meta.name !== path.basename(input.artifactPath, '.md')) findings.push('Native name must match the artifact filename.');
       findings.push(...checkFloor(text, core));
       // The repository's own rules for a native role (ADR 0072): the same functions its conformance tests call.
@@ -105,6 +104,10 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
       const factorySkill = factoryBindingSkill(registry, input.definition);
       const kind: NativeKind = factorySkill !== undefined ? 'factory-worker' : coordinator ? 'coordinator' : 'specialist';
       findings.push(...postureProblems(facts.meta, kind));
+      // ADR 0112: only a lead may replace its `tools` line with a deny list and the team guard.
+      const leadForm = facts.seesAllServers && kind === 'coordinator';
+      if (facts.meta.disallowedTools !== undefined && !leadForm) findings.push('Native deny overlays change the class-derived grant; disallowedTools needs a separately reviewed binding.');
+      if (facts.unbounded) findings.push('The role has no tools line and no team limit, so it holds every tool.');
       if (core.capabilities?.includes('task-tracking')) findings.push(...sessionTrackingProblems(text, { coordinator }));
       findings.push(...requestsBlockProblems(text, { kind, name: String(facts.meta.name), tools: facts.tools }));
       // ADR 0078: the page types of the role. `coordinator` is the lead kind; the roster check runs for a role that holds an `Agent(...)` roster.
@@ -116,7 +119,7 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
         }
       }
       const types = typesOfRole(pageTypes, { stem: input.definition, coordinator, tools: facts.tools }, stemOfRole);
-      findings.push(...publishingBlockProblems(text, { kind, name: String(facts.meta.name), tools: facts.tools, types, catalogue: pageTypes.types }));
+      findings.push(...publishingBlockProblems(text, { kind, name: String(facts.meta.name), tools: facts.tools, types, catalogue: pageTypes.types, seesAllServers: leadForm }));
       if (canonicalText !== undefined) findings.push(...canonicalFloorProblems(core, canonicalText));
       if (input.coverageFile !== undefined) {
         if (!path.isAbsolute(input.coverageFile)) findings.push('Invariant coverage: the coverage file must be an absolute path.');
@@ -146,11 +149,13 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
           } catch (error) { findings.push(error instanceof Error ? error.message : String(error)); }
         }
         const connectors = connectorToolsOf(types);
-        if (facts.meta.tools === undefined || !isDeepStrictEqual(held, wanted)) findings.push(`Native tools differ from the generator's form: expected ${[...new Set([...wanted, ...servers, ...connectors])].join(', ')}.`);
+        if ((facts.meta.tools === undefined && !leadForm) || !isDeepStrictEqual(held, wanted)) findings.push(`Native tools differ from the generator's form: expected ${[...new Set([...wanted, ...servers, ...connectors])].join(', ')}.`);
         // The roster's entries are taken only by a role that delegates (the other roster checks here are keyed on the same class), and a read-only role takes
         // only read-only per-tool entries from it (as canonicalServerTools does for its own servers).
         const inherited = delegates ? rosterServerEntries(registry, delegateNamesOf(facts.tools)) : [];
-        const problems = [...serverPlacementProblems(facts.tools), ...serverEntryProblems(facts.tools, servers, { required: connectors, allowed: inherited, readOnly: isReadOnlyRole(canonicalText, facts.meta.permissionMode) })];
+        // A lead in the new form names no server: it sees them all. Its guard lets it start the page reader exactly when it holds `WebFetch`.
+        const problems = leadForm ? [] : [...serverPlacementProblems(facts.tools), ...serverEntryProblems(facts.tools, servers, { required: connectors, allowed: inherited, readOnly: isReadOnlyRole(canonicalText, facts.meta.permissionMode) })];
+        if (leadForm && delegates && held.includes('WebFetch') !== (facts.teamTypes ?? []).includes(WEB_FETCH_TYPE)) findings.push(`Native tools differ from the generator's form: the team guard allows ${WEB_FETCH_TYPE} exactly when the lead holds WebFetch.`);
         for (const problem of problems) findings.push(`Native tools differ from the generator's form: ${problem}.`);
       }
       const preloads: unknown = facts.meta.skills ?? [];

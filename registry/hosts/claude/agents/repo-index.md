@@ -4,7 +4,7 @@ description: Read-only codebase indexer. Use to map module dependency graphs, re
 model: sonnet
 effort: medium
 permissionMode: plan
-tools: Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, mcp__github__search_code, mcp__github__get_file_contents, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__context7__resolve-library-id, mcp__context7__query-docs
+tools: Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, mcp__github__search_code, mcp__github__get_file_contents, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__firecrawl__firecrawl_search, mcp__firecrawl__firecrawl_scrape, mcp__firecrawl__firecrawl_map, mcp__apify__search-actors, mcp__apify__fetch-actor-details, mcp__apify__search-apify-docs, mcp__apify__fetch-apify-docs, mcp__apify__get-actor-run, mcp__apify__get-dataset, mcp__apify__get-dataset-items, mcp__apify__get-key-value-store, mcp__apify__get-key-value-store-keys, mcp__apify__get-key-value-store-record
 hooks:
   # agents-united:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Agent|Workflow|CronCreate|EnterWorktree|Artifact|SendUserFile|mcp__.*","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-readonly-guard.js"],"onFailure":"block"}]}]
@@ -139,7 +139,7 @@ Every entry carries all five parts. Write `If declined or unanswered` and `With 
 ## Boundaries of this host
 
 - You hold read, search and code-intelligence tools only. A guard blocks any write tool, shell, or mutating connected-server tool, so do not try one; report the change as a recommendation instead.
-- Connected-server tools load on demand: `ToolSearch` shows what a server offers, but you can use only the server tools named in your allowlist.
+- Connected-server tools load on demand: `ToolSearch` shows what a server offers, but you can use only the server tools named in your allowlist. With Firecrawl you only search, map and read pages; an Apify run goes to the lead as a `use-server` request.
 - A hand-off goes back to the agent that spawned you (in a headless or SDK session with fork mode off, a background subagent that outlives the agent that spawned it reports to the main conversation instead). Do not message a sibling subagent; if a peer's answer is genuinely needed, ask for it in your handoff.
 - Running workflows, scheduling and spawning subagents are not available to you. Request them from the lead as `run-workflow`, `schedule` or `delegate` entries under `Requests for the lead`.
 

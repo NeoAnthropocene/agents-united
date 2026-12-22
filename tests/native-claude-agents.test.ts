@@ -3,7 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GUARD_SCRIPT } from '../src/core/guard.js';
+import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
+import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from '../src/core/guard.js';
+import { deniedToolsFor } from '../src/core/known-tools.js';
+import { TEAM_GUARD_SCRIPT, startableTypes } from '../src/core/team-guard.js';
 import { HANDBACK_CHECK_REFERENCE, HANDBACK_CHECK_ROLE, expectedWorkerHooks } from '../src/core/handback-check.js';
 import { checkFloor, checkHooks, syncFloor, syncHooks } from '../src/core/native-floor.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
@@ -19,7 +22,7 @@ import { READ_ONLY_GUARD_SCRIPT } from '../src/core/readonly-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import type { SemanticCore } from '../src/core/types.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
-import { allowlist, rosterTypes } from './helpers/native-coordinator.js';
+import { allowlist, rosterTypes, teamOf } from './helpers/native-coordinator.js';
 import { nativeToolOrder, publishingBlockProblems, requestsBlockProblems } from '../src/core/native-repository-rules.js';
 import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { HOLDER_STEMS } from './helpers/artifact-holders.js';
@@ -28,7 +31,8 @@ import { HOLDER_STEMS } from './helpers/artifact-holders.js';
  * Plan 032 PR E — the native Claude agents (milestone 1: code-reviewer; milestone 2: backend-architect,
  * frontend-architect, repo-index; milestone 3: the orchestrator, a main-thread agent). Each file is authored; its Contract Floor block and guard hooks are generated
  * (regenerate with `UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts`). Tools must equal the
- * class-derived grant plus the role's declared server tools, and the embedded guard must really block.
+ * class-derived grant plus the role's declared server tools, and the embedded guard must really block. A lead (ADR 0112) has no `tools` line:
+ * its `disallowedTools` names every known built-in outside that grant, and its team guard holds the list of agent types.
  */
 
 interface RoleSpec {
@@ -37,7 +41,7 @@ interface RoleSpec {
   guard: 'read-only' | 'destructive';
   permissionMode?: 'plan' | 'acceptEdits';
   skills: string[];
-  /** Explicit server tools (read-only roles) or whole servers (roles that may write, as the legacy lane grants). */
+  /** Explicit server tools (read-only roles) or whole servers (roles that may write, as the legacy lane grants). Empty for a lead: it sees every server (ADR 0112). */
   serverTools: string[];
   mutating: boolean;
   /** Tools the role must hold on top of what its classes happen to give: the point of each is in the comment. */
@@ -53,14 +57,9 @@ interface RoleSpec {
   effort: string;
 }
 
-const MCP_READ_TOOLS = [
-  'mcp__github__search_code',
-  'mcp__github__get_file_contents',
-  'mcp__github__list_pull_requests',
-  'mcp__github__pull_request_read',
-  'mcp__context7__resolve-library-id',
-  'mcp__context7__query-docs',
-];
+/** The single read-only tools of the servers the read-only roles declare: never a whole server. */
+const readTools = (...servers: string[]): string[] => servers.flatMap(server => [...READ_ONLY_MCP_TOOL_GRANTS[server]!]);
+const MCP_READ_TOOLS = readTools('github', 'context7', 'firecrawl', 'apify');
 
 /** A role that does the work it is delegated needs the shells, editors, monitors, worktrees and task tools, and MCP discovery. */
 const WRITER_MUST_HOLD = ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'EnterWorktree', 'ExitWorktree', 'TodoWrite', 'ToolSearch'];
@@ -93,7 +92,6 @@ const BASE_ROLES: RoleSpec[] = [
   { name: 'ui-designer', stem: 'subagent-ui-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__figma', 'mcp__stitch']), mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   { name: 'ux-strategist', stem: 'subagent-ux-strategist', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__figma']), mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The design lead (Tier 1, a domain lead): the engineering lead's cut minus the code-intelligence, workflow and report classes (no code, no saved workflow, no reviewer findings).
-  // It holds the seven design servers under their plugin or connector routes; Playwright is held beyond the canonical lead (prototype-tester declares it).
   // It has no image tool and no mode-line gate: product-design is a domain bundle (ADR 0053 covers organization leads).
   { name: 'ml-platform-engineer', stem: 'subagent-ml-platform-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'ai-model-architect', stem: 'subagent-ai-model-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
@@ -103,7 +101,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    serverTools: withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__figma', 'mcp__firecrawl', 'mcp__github', 'mcp__playwright', 'mcp__stitch']),
+    serverTools: [],
     mutating: true,
     mustHold: [...WRITER_MUST_HOLD, 'Agent', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
     mainThread: true,
@@ -116,7 +114,7 @@ const BASE_ROLES: RoleSpec[] = [
   { name: 'system-architect', stem: 'subagent-system-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The research specialists: one writes reports and reads the web (no shell), the other only reads and asks (no tool to put a question to the user: the host never gives it to a subagent).
   { name: 'deep-research', stem: 'subagent-deep-research', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__firecrawl', 'mcp__context7']), mutating: true, mustHold: ['Edit', 'Write', 'WebFetch', 'WebSearch', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
-  { name: 'socratic-mentor', stem: 'subagent-socratic-mentor', guard: 'read-only', skills: [], serverTools: withRoutes(['mcp__context7']), mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'socratic-mentor', stem: 'subagent-socratic-mentor', guard: 'read-only', skills: [], serverTools: [...readTools('context7'), ...readTools('context7').map(tool => tool.replace('mcp__context7__', 'mcp__plugin_context7_context7__')), ...readTools('firecrawl', 'apify')], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'business-panel-experts', stem: 'subagent-business-panel-experts', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__markitdown']), mutating: true, mustHold: ['Edit', 'Write', 'WebFetch', 'WebSearch', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The SysOps and SRE lead holds editors and no shell (its canonical tools are view, write, replace, grep, find, list, plus task and timer tools): it writes runbooks, alert rules, dashboards and post-mortems. Timers (CronCreate) are not granted to a specialist.
   { name: 'sysops-sre-lead', stem: 'subagent-sysops-sre-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
@@ -144,7 +142,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    serverTools: ['mcp__github', 'mcp__context7', 'mcp__chrome-devtools-mcp', 'mcp__firecrawl', 'mcp__playwright'],
+    serverTools: [],
     mutating: true,
     // Delegation and orchestration: the roster allowlist, dynamic workflows, the user, schedules, watchers and worktrees.
     mustHold: [...WRITER_MUST_HOLD, 'Agent', 'Workflow', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
@@ -163,7 +161,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    serverTools: [...withRoutes(['mcp__github', 'mcp__context7']), 'mcp__firecrawl', 'mcp__markitdown'],
+    serverTools: [],
     mutating: true,
     mustHold: [...WRITER_MUST_HOLD, 'Agent', 'Workflow', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
     mainThread: true,
@@ -177,8 +175,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    // The canonical lead's three servers. No browser: nothing in this domain drives one.
-    serverTools: ['mcp__github', 'mcp__context7', 'mcp__firecrawl'],
+    serverTools: [],
     mutating: true,
     // The engineering lead's list minus `Workflow`: the lead's plan does not depend on saved workflows. No Bundle of the architecture domain installs the native workflows (workflow-review,
     // workflow-implement, workflow-test); `full` lists the lead and does install them, and the lead still fans out with parallel `Agent` calls. So it holds no `Workflow` tool (its core declares no `workflow` capability).
@@ -195,8 +192,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    // The canonical lead's four servers, each under its plugin or connector route, because the roles it spawns (the panel binds markitdown) are resolved against the lead's pool.
-    serverTools: withRoutes(['mcp__markitdown', 'mcp__context7', 'mcp__firecrawl', 'mcp__github']),
+    serverTools: [],
     mutating: true,
     // The engineering lead's list minus `Workflow` (no bundle of the business domain installs a saved workflow), `LSP` (the lead writes no code), `ReportFindings` (no reviewer in the department) and the worktree tools (the work is documents).
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Agent', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
@@ -299,10 +295,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    // The union of the servers its roles' canonical agents declare (firecrawl, markitdown, context7, github, stitch, figma, playwright, chrome-devtools-mcp), with the routes as the digital-agency lead has them.
-    // This goes beyond the lead's own canonical agent (firecrawl, markitdown, context7, github) by a decision made during the roll-out (2026-11-20, open to the maintainer's review): a subagent gets the MCP tools of the main conversation, and the main conversation of
-    // `--agent` is cut to this list (Sitting T), so a role's server is worth nothing unless its lead holds it too. The lead holds the one image tool because its creative designer does (ADR 0079); it never calls it.
-    serverTools: [...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__figma', 'mcp__firecrawl', 'mcp__github', 'mcp__markitdown', 'mcp__playwright', 'mcp__stitch', 'mcp__image-gen__generate_image']), ...MEDIA_VIDEO_SERVERS, ...MEDIA_AUDIO_SERVERS],
+    serverTools: [],
     mutating: true,
     // Delegation and orchestration: the roster allowlist, the user, schedules, watchers and the shared task list; no saved workflows (the bundle has none), no worktrees, no code intelligence, no structured findings.
     mustHold: ['Agent', 'AskUserQuestion', 'Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'CronCreate', 'SendMessage', 'Skill', 'TaskCreate', 'TaskList', 'TaskUpdate'],
@@ -318,8 +311,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    // The canonical lead's four servers, each by every route that exists (the research specialists hold firecrawl and context7 by those routes, and a role cannot hold a server its lead does not).
-    serverTools: withRoutes(['mcp__github', 'mcp__context7', 'mcp__firecrawl', 'mcp__markitdown']),
+    serverTools: [],
     mutating: true,
     // The engineering lead's list minus `Workflow`, `EnterWorktree`, `ExitWorktree` and `LSP` (see the header of tests/native-claude-orchestrator-research.test.ts for the four decided leave-outs).
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Agent', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill', 'WebSearch', 'WebFetch'],
@@ -331,14 +323,14 @@ const BASE_ROLES: RoleSpec[] = [
     effort: 'medium',
   },
   // The Prime Orchestrator (universal-orchestration, a domain bundle with no specialist): a main-thread front door that routes and holds no `Agent` tool, so it has no allowlist and no roster (the harness syncs a roster
-  // only for a role that holds `Agent`). Its core declares none of `delegate`, `web`, `workflow`, `artifacts`, `code-intel`, `worktree`, `report`, `handback` or `plan`; the servers are its canonical three, with the routes.
+  // only for a role that holds `Agent`). Its core declares none of `delegate`, `web`, `workflow`, `artifacts`, `code-intel`, `worktree`, `report`, `handback` or `plan`.
   {
     name: 'orchestrator-universal',
     stem: 'orchestrator-universal',
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    serverTools: withRoutes(['mcp__github', 'mcp__context7', 'mcp__firecrawl']),
+    serverTools: [],
     mutating: true,
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
     mainThread: true,
@@ -430,8 +422,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    // Sitting T (2026-10-12): the lead holds the one image tool too, so that Jamileh's pool has it. A teammate gets the MCP tools of the main conversation, and the main conversation of `--agent` is cut to this list; the lead never calls the tool (ADR 0049).
-    serverTools: [...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__figma', 'mcp__firecrawl', 'mcp__github', 'mcp__markitdown', 'mcp__playwright', 'mcp__stitch', 'mcp__image-gen__generate_image']), ...MEDIA_VIDEO_SERVERS, ...MEDIA_AUDIO_SERVERS],
+    serverTools: [],
     mutating: true,
     // The lead of an Agent Team: the roster allowlist, the user, the shared task list, schedules and watchers; no workflows (the bundle has none).
     mustHold: ['Agent', 'AskUserQuestion', 'SendMessage', 'Skill', 'TaskCreate', 'TaskList', 'TaskUpdate', 'Bash', 'Edit', 'Write', 'CronCreate', 'Monitor', 'PushNotification', 'ToolSearch'],
@@ -453,15 +444,31 @@ const pageTypesOf = (stem: string, coordinator: boolean, tools: readonly string[
  */
 const ROLES: RoleSpec[] = BASE_ROLES.map(role => {
   // Only a holder of the class `artifacts` has page types: a lead that spawns publishers without holding Artifact (the universal lead holds no `Agent` list) has none.
-  const types = HOLDER_STEMS.includes(role.stem) ? pageTypesOf(role.stem, role.mainThread ?? false, role.mainThread ? [allowlist(role.coordinatorBundle)] : []) : [];
+  // A lead names no server: it sees the connector with all the others (ADR 0112).
+  const types = !role.mainThread && HOLDER_STEMS.includes(role.stem) ? pageTypesOf(role.stem, false, []) : [];
   return connectorToolsOf(types).length === 0 ? role : { ...role, serverTools: [...role.serverTools, ...connectorToolsOf(types)] };
 });
 
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const fileOf = (role: RoleSpec): string => path.resolve('registry/hosts/claude/agents', `${role.name}.md`);
-/** The hooks of a role as generated: its guard, for the factory evaluator also its hand-back entry (ADR 0070), and for a role of `MODE_LINE_GATE_ROLES` also the gate on its first message (ADR 0042); `expectedWorkerHooks` is the one place that says so. */
+const ceilingOf = (role: RoleSpec): string[] =>
+  resolveGrant(loadToolPolicy('registry', 'claude'), cores.get(role.stem)!.capabilities ?? [], { subagent: !role.mainThread, background: false }).tools;
+
+/** ADR 0112: the types a lead's team guard allows, from the same team list as its `Agent(...)` entry, plus the page reader when it holds `WebFetch`. */
+const teamTypesOf = (role: RoleSpec): string[] | undefined =>
+  role.mainThread ? startableTypes(ceilingOf(role).includes('Agent') ? teamOf(role.coordinatorBundle) : [], ceilingOf(role).includes('WebFetch')) : undefined;
+
+/** The held tools as the generator means them: the ceiling, a lead's `Agent` with its team, then the server tools. */
+const generatedTools = (role: RoleSpec): string[] =>
+  nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? allowlist(role.coordinatorBundle) : tool)), role.serverTools);
+
+/** The one frontmatter line that says what a role holds: a lead's deny list, another role's tools. */
+const grantLine = (role: RoleSpec): string =>
+  role.mainThread ? `disallowedTools: ${deniedToolsFor(ceilingOf(role)).join(', ')}` : `tools: ${generatedTools(role).join(', ')}`;
+
+/** The hooks of a role as generated: its guard, for the factory evaluator also its hand-back entry (ADR 0070), for a lead its team guard (ADR 0112), and for a role of `MODE_LINE_GATE_ROLES` also the gate on its first message (ADR 0042); `expectedWorkerHooks` is the one place that says so. */
 const guardGroups = (role: RoleSpec): Record<string, unknown> => {
-  return { ...expectedWorkerHooks(role.name, role.guard) };
+  return { ...expectedWorkerHooks(role.name, role.guard, teamTypesOf(role)) };
 };
 
 /** A project directory holding the committed guard scripts where the agents' `${CLAUDE_PROJECT_DIR}/.claude/hooks/...` points. */
@@ -473,10 +480,8 @@ const SCRIPT_FILES: Array<[string, string]> = [
   ['agents-united-guard.js', GUARD_SCRIPT],
   ['agents-united-readonly-guard.js', READ_ONLY_GUARD_SCRIPT],
   ['agents-united-mode-line-gate.js', MODE_LINE_GATE_SCRIPT],
+  ['agents-united-team-guard.js', TEAM_GUARD_SCRIPT],
 ];
-
-const ceilingOf = (role: RoleSpec): string[] =>
-  resolveGrant(loadToolPolicy('registry', 'claude'), cores.get(role.stem)!.capabilities ?? [], { subagent: !role.mainThread, background: false }).tools;
 
 let cores: Map<string, SemanticCore>;
 beforeAll(async () => {
@@ -487,16 +492,14 @@ beforeAll(async () => {
     // Specialists first: the coordinator's map is built from their committed files.
     for (const role of [...ROLES].sort((a, b) => Number(a.mainThread ?? false) - Number(b.mainThread ?? false))) {
       if (!fs.existsSync(fileOf(role))) continue;
-      const tools = ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? allowlist(role.coordinatorBundle) : tool));
-      const toolsLine = `tools: ${nativeToolOrder(tools, role.serverTools).join(', ')}`;
-      let synced = syncHooks(syncFloor(fs.readFileSync(fileOf(role), 'utf8'), cores.get(role.stem)!), guardGroups(role)).replace(/^tools: .*$/m, toolsLine);
+      const tools = generatedTools(role);
+      let synced = syncHooks(syncFloor(fs.readFileSync(fileOf(role), 'utf8'), cores.get(role.stem)!), guardGroups(role)).replace(/^(?:tools|disallowedTools): .*$/m, grantLine(role));
       // ADR 0076: the requests block, after the tools line is set (a specialist's open types are computed from it); the factory's fixed-job roles carry none.
-      if (!REQUESTS_EXEMPT_ROLES.includes(role.name)) synced = syncRequests(synced, role.mainThread ? 'coordinator' : 'specialist', nativeToolOrder(tools, role.serverTools));
+      if (!REQUESTS_EXEMPT_ROLES.includes(role.name)) synced = syncRequests(synced, role.mainThread ? 'coordinator' : 'specialist', tools);
       // ADR 0077: the publishing block directly after the requests block, only for a role whose tools hold `Artifact` (a role without it carries none).
-      const lineTools = nativeToolOrder(tools, role.serverTools);
-      synced = syncPublishing(synced, role.mainThread ? 'coordinator' : 'specialist', lineTools, pageTypesOf(role.stem, role.mainThread ?? false, lineTools));
+      synced = syncPublishing(synced, role.mainThread ? 'coordinator' : 'specialist', tools, pageTypesOf(role.stem, role.mainThread ?? false, tools));
       // A roster block belongs to a lead that spawns the roster: only a main-thread role that holds `Agent` carries one.
-      if (role.mainThread && ceilingOf(role).includes('Agent')) synced = syncRoster(synced, rosterTypes(role.coordinatorBundle));
+      if (role.mainThread && ceilingOf(role).includes('Agent')) synced = syncRoster(synced, rosterTypes(role.coordinatorBundle), { webFetch: ceilingOf(role).includes('WebFetch') });
       // ADR 0015, amendment of 2026-12-22: the start block of a department lead.
       if (START_BLOCK_LEADS.includes(role.name)) synced = syncStartBlock(synced);
       fs.writeFileSync(fileOf(role), synced);
@@ -521,7 +524,8 @@ beforeAll(async () => {
 describe.each(ROLES)('native Claude $name', role => {
   const read = (): string => fs.readFileSync(fileOf(role), 'utf8').replace(/\r\n/g, '\n');
   const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(read())![1]);
-  const declared = (): string[] => splitTools(frontmatter().tools);
+  /** What the role holds: its `tools` line, or for a lead what its deny list and team guard leave (ADR 0112). */
+  const declared = (): string[] => inspectNativeAgent(read()).tools;
   /** Tool names with an `Agent(...)` allowlist reduced to `Agent`. */
   const declaredNames = (): string[] => declared().map(tool => tool.split('(')[0]);
 
@@ -536,7 +540,7 @@ describe.each(ROLES)('native Claude $name', role => {
   });
 
   it('carries the publishing block of ADR 0077, exactly as generated, exactly when its tools line holds Artifact', () => {
-    expect(publishingBlockProblems(read(), { kind: role.mainThread ? 'coordinator' : 'specialist', name: role.name, tools: declared(), types: pageTypesOf(role.stem, role.mainThread ?? false, declared()), catalogue: PAGE_TYPES.types })).toEqual([]);
+    expect(publishingBlockProblems(read(), { kind: role.mainThread ? 'coordinator' : 'specialist', name: role.name, tools: declared(), types: pageTypesOf(role.stem, role.mainThread ?? false, declared()), catalogue: PAGE_TYPES.types, seesAllServers: inspectNativeAgent(read()).seesAllServers })).toEqual([]);
     expect(read().includes(PUBLISHING_START)).toBe(holdsPublishing(declared()));
   });
 
@@ -550,11 +554,14 @@ describe.each(ROLES)('native Claude $name', role => {
     // Every entry is `node <one script>`: a guard script under .claude/hooks, or (the factory evaluator only) the hand-back script of its Skill.
     for (const group of groups) for (const hook of group.hooks) {
       const handback = role.name === HANDBACK_CHECK_ROLE && hook.args[0] === HANDBACK_CHECK_REFERENCE;
-      expect([hook.command, hook.args.length, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-')]).toEqual(['node', 1, true]);
+      // Only the team guard of a lead takes arguments after its script: the types it allows.
+      const team = hook.args[0] === NATIVE_GUARD_FILES.team.reference;
+      expect([hook.command, team ? hook.args.slice(1) : hook.args.length - 1, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-')]).toEqual(['node', team ? teamTypesOf(role) : 0, true]);
     }
     const covered = (tool: string): boolean => groups.some(group => new RegExp(`^(?:${group.matcher})$`).test(tool));
     if (role.guard === 'read-only') {
       expect(groups).toHaveLength(role.name === HANDBACK_CHECK_ROLE ? 2 : 1);
+      expect(role.mainThread ?? false).toBe(false);
       expect(fire('Write', { file_path: 'C:\\repo\\src\\a.ts' })).toBe(2);
       expect(fire('Bash', { command: 'git push --force' })).toBe(2);
       expect(fire('mcp__github__create_pull_request', {})).toBe(2);
@@ -578,9 +585,19 @@ describe.each(ROLES)('native Claude $name', role => {
     expect(declaredNames()).toEqual(expect.arrayContaining(role.mustHold));
     expect(declaredNames().filter(tool => !tool.startsWith('mcp__')).sort()).toEqual([...ceilingOf(role)].sort());
     expect(declared().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([...role.serverTools].sort());
-    // The committed tools line is the generator's line, character for character (ADR 0072).
-    const generated = nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? allowlist(role.coordinatorBundle) : tool)), role.serverTools);
-    expect(/^tools: (.*)$/m.exec(read())![1]).toBe(generated.join(', '));
+    // The committed line is the generator's line, character for character (ADR 0072).
+    expect(read().split('\n---\n')[0]!.split('\n')).toContain(grantLine(role));
+  });
+
+  it('has a tools line, or as a lead a deny list and a team guard that leave exactly its grant and every server (ADR 0112)', () => {
+    const facts = inspectNativeAgent(read());
+    expect([frontmatter().tools === undefined, facts.seesAllServers, facts.unbounded]).toEqual([role.mainThread === true, role.mainThread === true, false]);
+    expect(facts.teamTypes).toEqual(teamTypesOf(role));
+    if (!role.mainThread) return expect(frontmatter().disallowedTools).toBeUndefined();
+    const denied = splitTools(frontmatter().disallowedTools);
+    expect(denied).toEqual(deniedToolsFor(ceilingOf(role)));
+    // No server is blocked, no wildcard, no specifier (a specifier would remove the whole tool).
+    expect(denied.filter(tool => !/^[A-Za-z]+$/.test(tool) || tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('has Glob and Grep, and no delegation, workflow or scheduling tool', () => {
@@ -610,8 +627,10 @@ describe.each(ROLES)('native Claude $name', role => {
   const ungranted = (text: string, exemptWorkflowSentences: boolean): string[] => {
     const catalog = new Set(loadToolPolicy('registry', 'claude').catalog.map(entry => entry.name));
     const held = new Set(declaredNames());
+    // A lead sees every connected server (ADR 0112), so no server tool it names is outside its grant.
+    const allServers = inspectNativeAgent(read()).seesAllServers;
     const scanned = exemptWorkflowSentences ? WORKFLOW_SENTENCES.reduce((acc, sentence) => acc.replace(sentence, found => found.replace('`Workflow`', 'Workflow')), text) : text;
-    return [...scanned.matchAll(/`([A-Za-z_][\w-]*)`/g)].map(match => match[1]).filter(token => (catalog.has(token) || token.startsWith('mcp__'))
+    return [...scanned.matchAll(/`([A-Za-z_][\w-]*)`/g)].map(match => match[1]).filter(token => (catalog.has(token) || (token.startsWith('mcp__') && !allServers))
       && !(held.has(token) || [...held].some(tool => tool.startsWith('mcp__') && token.startsWith(`${tool}__`))));
   };
 
@@ -653,7 +672,7 @@ describe('the roster block of a main-thread role follows its Agent tool', () => 
 
   it.each(leads)('$name carries exactly one pair of roster markers when it holds Agent, and none when it does not', role => {
     const text = fs.readFileSync(fileOf(role), 'utf8').replace(/\r\n/g, '\n');
-    const holdsAgent = splitTools(yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text)![1]).tools).some(tool => tool.split('(')[0] === 'Agent');
+    const holdsAgent = inspectNativeAgent(text).tools.some(tool => tool.split('(')[0] === 'Agent');
     expect(holdsAgent).toBe(ceilingOf(role).includes('Agent'));
     expect([markers(text, 'start'), markers(text, 'end')]).toEqual(holdsAgent ? [1, 1] : [0, 0]);
   });
