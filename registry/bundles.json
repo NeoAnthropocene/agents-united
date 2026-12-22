@@ -106,6 +106,7 @@
         "to-spec",
         "to-tickets",
         "ui-library-triage",
+        "role-session",
         "host-agent-router",
         "external-skill-catalog"
       ],
@@ -1253,6 +1254,7 @@
         "growth-experiment-design",
         "handoff",
         "hf-model-evaluation",
+        "role-session",
         "host-agent-router",
         "interaction-pattern-library",
         "interactive-prototype-builder",
@@ -1688,6 +1690,7 @@
         "creative-tech-triage",
         "generative-media-prompting",
         "story-animation",
+        "role-session",
         "host-agent-router",
         "git-guardrails",
         "external-skill-catalog"

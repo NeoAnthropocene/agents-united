@@ -1,0 +1,72 @@
+---
+name: role-session
+description: "Use when a lead on Claude wants to give one specialist a session of its own in the Claude desktop app, because the job is long, ends in its own branch or pull request, and the user may want to open, steer or stop it. Trigger phrases: start the backend architect in its own session, run this beside our chat, I want to steer that worker myself, a separate session for this job. Windows only for now. Skip it for a consultation, a review, a search, or any result the lead waits for: a subagent does those."
+metadata:
+  author: agents-united
+  version: 1.0.0
+  license: MIT
+---
+
+# Role Session
+
+## Overview & Purpose
+A specialist can work in a session of its own in the Claude desktop app. The user sees it under the lead's session and can open it, steer it and stop it. The session gets its own git worktree and branch. A private settings file in that worktree names the role, so the session comes up as the specialist, with that role's tools and guard and with the project's own rules.
+
+One script does the set-up, the check and the clean-up: `scripts/role-session.mjs`. It never uses `--force`.
+
+## Execution Triggers
+Offer a session only when **all** of these hold. If one does not, use a subagent, as always.
+
+1. The job is long, stands on its own, and ends in a branch or a pull request.
+2. The user may want to open, steer or stop it, and you can go on without its result.
+3. `ToolSearch` finds `start_session`, the system is Windows, and the project is a git repository.
+4. The user says yes **to that session**. A yes to the plan is not a yes to a session.
+
+Two sessions at a time; a third only when the user asks for it. The script stops at three. On macOS and Linux use a subagent and say why: nobody has tested yet which role comes up there.
+
+## Input & Output Requirements
+Input: the role name as in `.claude/agents/<role>.md`, a short name for the job, the full brief, and the user's yes. The project must commit its `.claude` folder, because the worktree holds only what the last commit holds. Output: a session under yours, with its work on the branch `session/<name>`.
+
+## Step-by-Step Execution Runbook
+1. **Offer.** One question: which specialist, for which job, on which model, and that the app will ask once whether to trust the new folder. Take the model that the role file names. The app ignores a model above your own; if so, name the one it will use. The one yes covers the model too.
+2. **Prepare.** `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" prepare --project <top folder> --role <role> --name <short-name>`. It prints the folder, the role, the model, the branch and the number of uncommitted changes. The new session does not see those changes: tell the user when the job needs them. When the script refuses, tell the user its reason in one line and use a subagent.
+3. **Start.** Call `start_session` with `initiation: "user_asked"`, `context: "fresh"`, `cwd` set to the folder, `use_worktree: false`, the `model` by name, a `title`, the `background` and the brief as `prompt`. The brief starts with these lines, unchanged:
+
+   ```text
+   Before any work: say which role you are, search your tools once with ToolSearch for "select:Agent" and say what it found. Then end your turn and wait for my go.
+   You work alone in this folder, on its branch. Commit there. Do not push, post, send or launch anything: hand such a step to me in your report.
+   ```
+
+4. **Check the role** when the first answer comes: `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" check <folder>`. It reads the newest session record of that one folder and prints only the role, the model and a verdict.
+   - `yes`: send the go with `SendMessage` to the session's id.
+   - `no`: it failed.
+   - `unknown`: the second proof decides. The worker must name the right role **and** its search must have found no `Agent`. Anything else failed.
+5. **If it failed:** stop the session with `stop_session`, tell the user which role came up, go to step 8, and do the job with a subagent. Never let a second lead go on.
+6. **If the user does not trust the folder,** nothing starts. Do not ask again. Go to step 8 and use a subagent.
+7. **When it reports,** treat it as any worker's report: read the diff on its branch and run the project's checks before you call it done. A push or a pull request needs its own yes from the user.
+8. **Clean up** when the user agrees that the work is merged or no longer needed, or at once after a failed start. The session must be archived first, by the user or by you after the user's yes. Then `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" remove <folder>`.
+   - Uncommitted work: it refuses. Nothing overrides that.
+   - Ignored files, such as a local `.env`: it names them. Ask the user, and only after a yes call it again with `--ignored-ok`.
+   - The branch and its commits stay.
+
+## Common Anti-Patterns
+- Starting a session because the plan was accepted.
+- Letting the worker begin before the role is checked.
+- Taking the worker's own word when the check says `no`.
+- Writing the settings file by hand, or removing a worktree with `--force`.
+- Giving two sessions the same files.
+
+## Failure Modes & Mitigations
+| What you see | What it means | What to do |
+|---|---|---|
+| "is not in the last commit" | The project does not commit `.claude`, or the role is new | Tell the user; a subagent does the job |
+| "names no guard" | The role has no guard hook | Use a subagent |
+| "already exists" | A session with that name was prepared before | Choose another name; look first whether it is still in use |
+| "Git did not remove the folder" | The session is still open there | Let the user archive it, then try again |
+
+## Verification Checklist
+- [ ] The user said yes to this session.
+- [ ] `check` said `yes`, or both parts of the second proof held.
+- [ ] The diff was read and the project's checks ran.
+- [ ] Nothing was pushed without its own yes.
+- [ ] The folder is gone, or the user knows why it stays.
