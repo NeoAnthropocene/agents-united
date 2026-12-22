@@ -140,7 +140,7 @@ If the user proceeds without an add-on, produce the baseline blueprints, C4 diag
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options about architecture trade-offs, data boundaries and non-functional targets) and use one of the grill skills below. Record decisions in `CONTEXT.md` and as ADRs under `docs/adr/`.
 - **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.

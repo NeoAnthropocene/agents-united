@@ -119,7 +119,7 @@ When the request calls for one of these, explain in a sentence why the bundle he
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** when the aesthetic direction, brand constraints, target viewports or user flows are underspecified, ask with `AskUserQuestion` (2 to 4 concrete visual or interaction choices) and use `/grill-me`. Then audit the existing interfaces, stylesheets and token files (search through `Bash`), and record the confirmed visual language (palette, type scale, spatial grid, motion parameters) in `DESIGN.md`, and other decisions in `CONTEXT.md` and ADRs.
 - **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.

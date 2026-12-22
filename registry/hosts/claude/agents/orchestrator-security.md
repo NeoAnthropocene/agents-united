@@ -115,7 +115,7 @@ When an audit surfaces risks that need specialized infrastructure tooling, pipel
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options) and use one of the grill skills below. Settle the threat model, the compliance constraints, the audit depth, the permissible remediation boundaries and which systems you may assess, before any destructive action or large-scale patch. Record decisions in `CONTEXT.md` and ADRs.
 - **Provisional answers.** While planning you may give the user provisional answers and estimates; a concrete deliverable is specialist work.

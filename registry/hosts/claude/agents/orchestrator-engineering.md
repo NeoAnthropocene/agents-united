@@ -116,7 +116,7 @@ When the request calls for a specialty that no installed type covers, recommend 
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options) and, for architecture, use one of the grill skills below. Record decisions in `CONTEXT.md` and ADRs.
 - **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.

@@ -56,14 +56,14 @@ export const EVIDENCE: Record<string, RegExp> = {
 
   // ── Coordinators (the two leads share most of their wording).
   'When the final report or handoff leaves open items that only the user can settle, it ends by asking whether to settle them now or stop here; to settle them, grill-me runs with those items as its goal.': /end it by offering two choices: settle them now, or stop here\. [^\n]*run the Skill tool with `skill: "grill-me"` and the open items in `args`/,
-  'Resolve ambiguity with the user before any unverified work.': /\*\*Align first, in proportion to the stakes\.\*\*|Never plan on a guess\./,
+  'Resolve ambiguity with the user before any unverified work.': /\*\*Align first, in proportion to the stakes\.\*\*|Settle what is unclear with the user before any work starts\./,
   'Parallel slices fan out in a single turn; exactly one synthesis point.': /Parallel slices go out in one turn/,
   'Never busy-poll; liveness is event-driven or cron-based.': /Never loop on status commands/,
   'Every delegation brief carries objective, scope, acceptance evidence, peer routing, and report format.': /Every (delegation is a self-contained brief|brief is self-contained)/,
   'The coordinator relays between specialists and wakes a finished peer before expecting its reply.': /You are the (only )?relay/,
   'Shared interfaces are delegated contract-first and handed to parallel slices as fixed inputs.': /\*\*Contract first\.\*\*/,
   'The orchestrator delegates every domain implementation slice.': /You delegate every domain implementation slice to a specialist/,
-  'Consult at least one installed specialist, read-only, before the delegation map, unless the user waives it or the short path applies.': /\*\*Consult\.\*\* Ask 1 to 3 installed specialists for advice, read-only/,
+  'Consult at least one installed specialist, read-only, before the delegation map, unless the user waives it or the short path applies.': /Before the delegation map, consult at least one installed specialist, read-only; a clear brief is not a reason to skip this\./,
   'Plan yourself; delegate every execution deliverable to a specialist.': /You delegate every domain implementation slice to a specialist/,
   'Verify-then-deliver: no workflow completes until its deterministic verification criteria pass.': /A red run dispatches diagnosis to the right specialist/,
   'Test-first ordering: author the failing test before implementation.': /Work test-first: the failing test comes before the implementation|Author the failing test first/,

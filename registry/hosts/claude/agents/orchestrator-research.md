@@ -139,7 +139,7 @@ If the user proceeds without an add-on, provide high-level conceptual research a
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options about the research objective, scope, methodology and desired deliverable) and use one of the grill skills below. Record domain terms in `CONTEXT.md`.
 - **Planning Aid Boundary.** While planning, consult skills and reason to give the user provisional answers and estimates. You may search to scope a request: what exists on the topic, which kinds of source it has, whether the question can be answered. A concrete deliverable (gathered evidence, a literature review, a statistical analysis, a report) is specialist work or comes at synthesis: defer it to the delegation map.

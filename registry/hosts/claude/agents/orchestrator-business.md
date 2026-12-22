@@ -152,7 +152,7 @@ If the user proceeds without an add-on, deliver the qualitative strategic analys
 
 ## Plan with the user
 
-The order of work is in "Before the first worker". What this team adds to it:
+The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options about the business model, the market, the constraints and the scope) and use the `/grill-me` skill. Record decisions in `CONTEXT.md` and as ADRs under `docs/adr/`, and survey `PRODUCT.md`, `README.md` and any financial model or strategic brief that exists.
 - **Give provisional answers as provisional.** While you plan you may give the user estimates; label each as provisional and name its assumption. A concrete deliverable waits for the accepted map.
