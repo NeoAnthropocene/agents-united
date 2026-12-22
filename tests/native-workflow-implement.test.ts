@@ -99,16 +99,27 @@ describe('workflow-implement (mock runtime)', () => {
     expect(result.notes).toContain('Not reviewed individually (agent budget): T1, T2. The final review covers the whole change.');
   });
 
-  it('without a size it takes the smallest one that holds every task, and an unknown size counts as none', async () => {
+  it('without a size it takes small or medium, whichever holds every task, and an unknown size counts as none', async () => {
     const many = (n: number) => Array.from({ length: n }, (_, index) => ({ spec: `Task number ${index + 1}.` }));
-    for (const [n, size] of [[1, 'small'], [2, 'small'], [3, 'medium'], [4, 'medium'], [5, 'large'], [8, 'large'], [9, 'large']] as const) {
+    for (const [n, size] of [[1, 'small'], [2, 'small'], [3, 'medium'], [4, 'medium']] as const) {
       for (const given of [undefined, 'huge', 'constructor', 3]) {
         const { result, calls } = await run({ tasks: many(n), size: given }, happy());
         expect(result.size, `${n} tasks, size ${String(given)}`).toBe(size);
-        expect(calls.filter(is('implement'))).toHaveLength(Math.min(n, 8));
-        expect(result.verdict).toBe(n > 8 ? 'Incomplete' : 'Ready');
+        expect(calls.filter(is('implement'))).toHaveLength(n);
+        expect(calls.length).toBeLessThan(10);
+        expect(result.verdict).toBe('Ready');
       }
     }
+  });
+
+  it('never takes large by itself: five tasks without a size start nobody, and the error names the tasks, large and its agents', async () => {
+    const five = Array.from({ length: 5 }, (_, index) => ({ spec: `Task number ${index + 1}.` }));
+    for (const size of [undefined, 'huge']) {
+      const { result, calls } = await run({ tasks: five, size }, happy());
+      expect(calls).toHaveLength(0);
+      expect(result.error).toMatch(/5 tasks.*large.*up to 23 agents.*yes.*at most 4 tasks/);
+    }
+    expect((await run({ tasks: five, size: 'large' }, happy())).result).toMatchObject({ size: 'large', verdict: 'Ready' });
   });
 
   it('refuses a specialist it does not know, names the ones it knows, and spawns nobody', async () => {

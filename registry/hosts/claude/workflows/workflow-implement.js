@@ -11,7 +11,7 @@ export const meta = {
 // Input (args): { tasks: { title?: string, spec: string, specialist?: 'backend' | 'frontend', files?: string[] }[] (required),
 //                 size?: 'small' | 'medium' | 'large', context?: string, typecheckCommand?: string, testCommand?: string }
 // Tasks run one after another in the given order, because they share one working tree and later tasks build on earlier ones.
-// Without a size, the smallest one that holds every task is taken. 'small' is 4 agents, the Pro-plan baseline (fewer than 5): up to 2 tasks,
+// Without a size, 'small' or 'medium' is taken, whichever holds every task; 'large' only runs when it is named. 'small' is 4 agents, the Pro-plan baseline (fewer than 5): up to 2 tasks,
 // each with one implementer, then the gate. A specialist other than the ones above is refused before any agent starts.
 // 'medium' is at most 9 agents (up to 4 tasks, one fix round per task) and 'large' at most 23 (up to 8 tasks, two fix rounds).
 // A review or fix only runs when the agent budget still has room after the implementers still to come and the gate; every skip is reported.
@@ -84,7 +84,12 @@ if (strangers.length > 0) {
   return { workflow: 'workflow-implement', error }
 }
 
-const size = has(SIZES, request.size) ? request.size : Object.keys(SIZES).find(name => given.length <= SIZES[name].maxTasks) || 'large'
+if (!has(SIZES, request.size) && given.length > SIZES.medium.maxTasks) {
+  const error = `${given.length} tasks need size large, up to ${SIZES.large.maxAgents} agents. Pass size: 'large' after the user's yes to that number, or split the plan into runs of at most ${SIZES.medium.maxTasks} tasks.`
+  log(`workflow-implement started nothing. ${error}`)
+  return { workflow: 'workflow-implement', error }
+}
+const size = has(SIZES, request.size) ? request.size : given.length <= SIZES.small.maxTasks ? 'small' : 'medium'
 const plan = SIZES[size]
 const typecheckCommand = typeof request.typecheckCommand === 'string' && request.typecheckCommand.trim() ? request.typecheckCommand.trim() : 'npm run typecheck'
 const testCommand = typeof request.testCommand === 'string' && request.testCommand.trim() ? request.testCommand.trim() : 'npm test'
