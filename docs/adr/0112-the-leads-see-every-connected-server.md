@@ -36,7 +36,7 @@ The maintainer was told the first two before the decision and accepted them.
 
 ## Not tested
 
-A plugin's server, a real desktop connector, and the guard of a role file in an interactive session were not tested when this was written. Neither was whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call.
+The guard of a role file was tried once in an interactive session in a trusted folder on 2026-12-22: it refused a general worker, and a specialist reached the one server its file names and not the other. A plugin's server, a real desktop connector and the desktop app were not tested when this was written. Neither was whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call.
 
 ## Alternatives
 
