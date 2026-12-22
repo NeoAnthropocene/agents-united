@@ -1,19 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { loadToolPolicy } from '../src/core/host-profile.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { NATIVE_ROLES } from './helpers/native-roles.js';
+import { heldTools } from './helpers/held-tools.js';
 
 const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
 const directory = 'registry/hosts/claude/agents';
 const files = fs.readdirSync(directory).filter(file => file.endsWith('.md'));
-const toolsOf = (file: string): string[] => {
-  const front = /^---\n([\s\S]*?)\n---\n/.exec(read(path.join(directory, file)))![1]!;
-  return splitTools((yaml.parse(front) as { tools: string }).tools).map(tool => tool.split('(')[0]!);
-};
+const toolsOf = (file: string): string[] => heldTools(read(path.join(directory, file))).map(tool => tool.split('(')[0]!);
 
 describe('user-intended session reach (ADR 0054 amended after controlled tests)', () => {
   it('preserves discovery with messaging and grants neither to the bounded factory workers', async () => {

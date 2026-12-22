@@ -31,27 +31,27 @@ describe('the start block "Before the first worker"', () => {
     for (const later of ['## Step 0: what is installed', '## Plan with the user', '## Delegate']) expect(text.indexOf(later), later).toBeGreaterThan(at);
   });
 
-  it('puts folder, team, goal, consultation and map in this order', () => {
+  it('puts folder, team, goal, routes, consultation and map in this order', () => {
     const steps = [...renderStartBlock().matchAll(/^(\d)\. \*\*(\w+)\.\*\*/gm)].map(found => `${found[1]} ${found[2]}`);
-    expect(steps).toEqual(['1 Folder', '2 Team', '3 Goal', '4 Consult', '5 Map']);
+    expect(steps).toEqual(['1 Folder', '2 Team', '3 Goal', '4 Routes', '5 Consult', '6 Map']);
   });
 
   it('gives one rule on a clear brief, and does not name a small job as a wrong reason next to the short path', () => {
-    const consult = renderStartBlock().split('\n').find(line => line.startsWith('4. '))!;
+    const consult = renderStartBlock().split('\n').find(line => line.startsWith('5. '))!;
     expect(consult).toContain('A clear brief is not a reason to skip this.');
     expect(consult).not.toMatch(/small job/i);
     for (const limit of ['1 to 3 installed specialists', 'at most two questions for each specialist', 'two rounds', '1000 words']) expect(consult).toContain(limit);
   });
 
   it('starts without a second question when the user has already said to go ahead, and keeps outward steps apart from that', () => {
-    const map = renderStartBlock().split('\n').find(line => line.startsWith('5. '))!;
+    const map = renderStartBlock().split('\n').find(line => line.startsWith('6. '))!;
     expect(map).toContain('When the user has already said to go ahead without asking, that counts as accepting the map: show it and start.');
     expect(map).toContain('It is not a yes to a step that goes out');
   });
 
   it('holds both conditions of the short path, starts without a wait, and puts one line on top of the report', () => {
     const short = renderStartBlock().slice(renderStartBlock().indexOf('**Short path.**'));
-    expect(short).toContain("It skips steps 4 and 5 and nothing else: the user's own request is the yes, so start at once. Both must be true:");
+    expect(short).toContain("It skips steps 4, 5 and 6 and nothing else: the user's own request is the yes, so start at once. Both must be true:");
     expect(short).toContain('**one result**');
     expect(short).toContain('**one specialist**');
     expect(short).toContain('The first line of your report is "Short path: <the one result>, by <the one specialist>, checked by <the check>."');
@@ -110,7 +110,7 @@ describe('no second version of the consultation rule', () => {
 
 describe('what a lead keeps as its own', () => {
   it('the crew sheet of a media piece is the consultation and the map', () => {
-    expect(nativeText('orchestrator-marketing')).toContain('When a crew sheet applies, it is steps 4 and 5 of "Before the first worker".');
+    expect(nativeText('orchestrator-marketing')).toContain('When a crew sheet applies, it is steps 5 and 6 of "Before the first worker".');
   });
 
   it('the folder is looked at first, and the final checks keep the branch rule', () => {

@@ -347,7 +347,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>
     new InstallEngine().install(bundle, { targetDir: agentsDir, method: 'copy', nativeLane, ...extra });
   const wired = (): Record<string, Record<string, unknown>> => (JSON.parse(read(at(ANTIGRAVITY_MCP_FILE))) as { mcpServers: Record<string, Record<string, unknown>> }).mcpServers;
-  const SE = ['chrome-devtools-mcp', 'context7', 'firecrawl', 'github', 'stitch'];
+  const SE = ['apify', 'chrome-devtools-mcp', 'context7', 'firecrawl', 'github', 'stitch'];
   /** What the lane writes of them: the credentialed ones are not written (ADR 0032 addendum 2). */
   const SE_WIRED = ['chrome-devtools-mcp', 'context7'];
   const SECRET = 'ghp_SECRET_VALUE_THAT_MUST_NEVER_BE_WRITTEN';

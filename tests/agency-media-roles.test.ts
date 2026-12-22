@@ -5,6 +5,7 @@ import type { BundlesManifest } from '../src/core/types.js';
 import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { checkFloor } from '../src/core/native-floor.js';
+import { seesEveryServer } from './helpers/held-tools.js';
 
 const manifest = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as BundlesManifest;
 const agency = manifest.bundles['digital-agency'];
@@ -140,7 +141,8 @@ describe('digital agency media production roles', () => {
   });
 
   it('grants official manual provider names to their specialists and the main-thread pool', () => {
-    const lead = inspectNativeAgent(native('orchestrator-digital-agency')).tools;
+    // The main-thread pool of the lead is every connected server: it names none (ADR 0112).
+    expect(seesEveryServer(native('orchestrator-digital-agency'))).toBe(true);
     for (const [role, servers] of [
       ['motion-designer', ['higgsfield', 'klingai']],
       ['sound-designer', ['elevenlabs', 'fish-audio']],
@@ -148,7 +150,6 @@ describe('digital agency media production roles', () => {
       const tools = inspectNativeAgent(native(`agency-${role}`)).tools;
       for (const server of servers) {
         expect(tools).toContain(`mcp__${server}`);
-        expect(lead).toContain(`mcp__${server}`);
         expect(tools.some(tool => tool.startsWith(`mcp__plugin_${server}`) || tool.startsWith(`mcp__claude_ai_${server}`))).toBe(false);
       }
     }

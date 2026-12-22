@@ -5,6 +5,7 @@ import fse from 'fs-extra';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * ADR 0073, the pilot: the Claude-native digital-agency lead collects the machine facts once at Step 0 (the `system-specs` Skill) and every
@@ -23,7 +24,7 @@ const point = (n: number): string => STEP0.split('\n').find(line => line.startsW
 const SPECS = point(5);
 const BRIEF = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf('You are the teammate "<name>"'), AFTER_FLOOR.indexOf('**Team mode and relay mode.**'));
 const SPECS_LINE = BRIEF.split('\n').find(line => line.startsWith('Specs: ')) ?? '';
-const TOOLS = (LEAD.match(/^tools: (.*)$/m)?.[1] ?? '').split(', ').map(t => t.trim());
+const TOOLS = heldTools(LEAD);
 const SKILL_STEP3 = SKILL.split('\n').find(line => line.startsWith('3. ')) ?? '';
 
 describe('Step 0 collects the machine facts once', () => {

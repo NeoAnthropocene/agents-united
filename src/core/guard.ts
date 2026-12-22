@@ -114,8 +114,8 @@ export function managedGuardHooks(): { PreToolUse: Array<{ matcher: string; hook
   return nativeGuardHooks();
 }
 
-/** The two native Claude guards: the destructive-command guard (writers) and the read-only guard (roles that never mutate). */
-export type NativeGuardKind = 'destructive' | 'read-only' | 'mode-line';
+/** The script files of native Claude roles: the destructive-command guard (writers), the read-only guard (roles that never mutate), a lead's gate and a lead's team guard. */
+export type NativeGuardKind = 'destructive' | 'read-only' | 'mode-line' | 'team';
 
 /**
  * Plan 032 close-out follow-up (6) — the native lane ships each guard as a script file under `.claude/hooks/`, because Claude prints
@@ -144,6 +144,12 @@ export const NATIVE_GUARD_FILES: Record<NativeGuardKind, { name: string; rel: st
     name: 'agents-united-mode-line-gate',
     rel: '.claude/hooks/agents-united-mode-line-gate.js',
     reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-mode-line-gate.js',
+  },
+  // ADR 0112: the agent types a lead may start (`team-guard.ts`); its handler passes the types after the file.
+  team: {
+    name: 'agents-united-team-guard',
+    rel: '.claude/hooks/agents-united-team-guard.js',
+    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-team-guard.js',
   },
 };
 

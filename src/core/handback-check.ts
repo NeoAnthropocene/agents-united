@@ -14,6 +14,7 @@
 import { nativeGuardFileHooks } from './guard.js';
 import { MODE_LINE_GATE_ROLES, modeLineGateHooks } from './mode-line-gate.js';
 import { readOnlyGuardFileHooks } from './readonly-guard.js';
+import { teamGuardFileHooks } from './team-guard.js';
 
 /** The one role that carries the hand-back hook. */
 export const HANDBACK_CHECK_ROLE = 'factory-evaluator';
@@ -39,10 +40,12 @@ export function handbackCheckHooks(): WorkerHooks {
 
 /**
  * The hooks a native role must carry, as generated: its guard; for the evaluator (read-only) the hand-back entry after it; and for a role of
- * `MODE_LINE_GATE_ROLES` the mode-line gate (ADR 0042, ADR 0053) after the rest. Any other role with an extra entry is refused.
+ * `MODE_LINE_GATE_ROLES` the mode-line gate (ADR 0042, ADR 0053) after the rest, and a lead's team guard (ADR 0112) before that gate. Any other role with an extra entry is refused.
  */
-export function expectedWorkerHooks(roleName: string, guard: 'destructive' | 'read-only'): WorkerHooks {
+export function expectedWorkerHooks(roleName: string, guard: 'destructive' | 'read-only', team?: readonly string[]): WorkerHooks {
   const base: WorkerHooks = guard === 'destructive' ? nativeGuardFileHooks() : readOnlyGuardFileHooks();
-  const groups = roleName === HANDBACK_CHECK_ROLE && guard === 'read-only' ? [...base.PreToolUse, ...handbackCheckHooks().PreToolUse] : base.PreToolUse;
+  const own = roleName === HANDBACK_CHECK_ROLE && guard === 'read-only' ? [...base.PreToolUse, ...handbackCheckHooks().PreToolUse] : base.PreToolUse;
+  // ADR 0112: a lead without a `tools` line also carries its team guard.
+  const groups = team === undefined ? own : [...own, ...teamGuardFileHooks(team).PreToolUse];
   return MODE_LINE_GATE_ROLES.includes(roleName) ? { PreToolUse: [...groups, ...modeLineGateHooks().PreToolUse] } : { PreToolUse: groups };
 }

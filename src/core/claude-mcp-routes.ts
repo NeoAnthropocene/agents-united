@@ -5,7 +5,7 @@
  * A plugin's MCP server is another server. Seen on 2.1.291 with context7: after `claude plugin install context7@claude-plugins-official --scope project`,
  * `claude mcp list` and `/mcp` show `plugin:context7:context7`, and the running session loads it after `/reload-plugins`, with no restart. Its tools are named
  * `mcp__plugin_<plugin>_<server>__<tool>` (the host docs; context7 asks for authentication, so no tool name was seen). A claude.ai connector in the CLI is
- * `mcp__claude_ai_<Name>__<tool>` (seen for Firecrawl in earlier session records; the desktop app names a connector by its directory id instead, which a
+ * `mcp__claude_ai_<Name>__<tool>` (seen for Firecrawl in earlier session records; the desktop app names a connector by an id of the user's own set-up instead, which a
  * static allowlist does not carry). A grant names one server, so a role that names only the first form cannot use the others: the table below adds the other
  * forms for the integrations that have them.
  *

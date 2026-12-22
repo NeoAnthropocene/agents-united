@@ -5,6 +5,7 @@ import { inspectNativeAgent } from '../src/core/native-guard.js';
 import type { BundleDefinition } from '../src/core/types.js';
 import { bundles } from './helpers/native-coordinator.js';
 import { NATIVE_AGENTS_DIR, nativeText } from './helpers/native-roles.js';
+import { ROUTE_RULE } from '../src/core/native-start-block.js';
 
 const catalog: Record<string, BundleDefinition> = bundles();
 const entries = Object.values(catalog);
@@ -75,7 +76,8 @@ describe.each(leads)('%s', lead => {
         if (skills.has(name)) expect(bundle.skills, name).toContain(name);
       }
       const available = new Set(entries.filter(b => b === bundle || b.parentBundle === bundle.name).flatMap(b => b.skills ?? []));
-      for (const line of text.replace(floor, '').split('\n')) {
+      // The route step is conditional ("when a Skill asks it already"): it names a Skill without telling the lead to load it.
+      for (const line of text.replace(floor, '').replace(ROUTE_RULE, '').split('\n')) {
         // Slash commands, backticked names, plain load instructions and Skill tool arguments.
         const loads = /(?:`\/?|\/|\b(?:load|use|run|skill:?) ["`]?)([a-z][\w-]*)\b|\b([\w-]+) skill\b/gi;
         for (const [, command, plain] of line.matchAll(loads)) {

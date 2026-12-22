@@ -23,5 +23,8 @@ export const rosterTypes = (bundle: string = COORDINATOR_BUNDLE): RosterType[] =
     return { ...type, native: { description: String(facts.meta.description ?? ''), tools: facts.tools, guard: facts.guard } };
   });
 
+/** The specialist types of the coordinator's domain, by name. */
+export const teamOf = (bundle: string = COORDINATOR_BUNDLE): string[] => domainTypes(bundles(), bundle).map(type => type.name);
+
 /** The coordinator's `Agent(...)` allowlist: exactly the types of its domain. */
 export const allowlist = (bundle: string = COORDINATOR_BUNDLE): string => `Agent(${domainTypes(bundles(), bundle).map(type => type.name).join(', ')})`;

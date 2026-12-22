@@ -19,6 +19,12 @@ One question, 2 to 4 options:
 
 The user never sees format names (GGUF, Q8_0) or model file names.
 
+## Which services are connected
+
+Option B is the place for the user's connected servers; the lead's own route step asks no second question. The lead looks with `ToolSearch` and names in the brief each connected service that fits. It judges a server by what its tools do, not by its name: a desktop connector carries an id as its name, so a server with tools for speech, voices and music that calls itself ElevenLabs is ElevenLabs. The specialist passes the stack's own name for it, for example `--connected elevenlabs`, whatever the server is called in the session. A specialist that sees no server says so in its report and does not write that nothing is connected.
+
+A connected service that the stack does not know gets no card. The specialist names it in one line of its report, with its cost and terms "not checked", and the lead says it beside the question. Connected is not consent: a paid job, or sending the user's material, still needs the yes for that step.
+
 ## The ComfyUI folder question
 
 The sheet finds ComfyUI only in some places (see the `system-specs` sheet format). When it says ComfyUI "not found" and the task could use ComfyUI (a ComfyUI-lane pick or helper in the stack for these needs), the specialist sends the lead one `ask-user` request before the options, in these words: "Do you have ComfyUI installed on this computer? If so, which folder is it in?" Ask it once per task, never when the sheet says `found` or `not determined`, and never on a guess.

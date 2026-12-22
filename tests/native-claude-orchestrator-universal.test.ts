@@ -3,12 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { integrationOf, withRoutes } from '../src/core/claude-mcp-routes.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { bundles } from './helpers/native-coordinator.js';
 import { loadNativeDeltas, NATIVE_AGENTS_DIR, nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `orchestrator-universal` (universal-orchestration bundle, Tier 1, a DOMAIN bundle, run as the main thread): the Prime Orchestrator, a front door. It triages, looks the
@@ -23,7 +22,7 @@ const text = (): string => nativeText(ROLE);
 /** The authored part of the file, after the generated floor. */
 const body = (): string => text().split('<!-- agents-united:floor:end -->')[1]!;
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
-const tools = (): string[] => splitTools(String(frontmatter().tools));
+const tools = (): string[] => heldTools(text());
 const names = (): string[] => tools().map(tool => tool.split('(')[0]!);
 const section = (heading: string, source: string = text()): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(source)![1]!.trim();
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/orchestrator-universal.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -59,7 +58,6 @@ const EXPECTED_TOOLS = [
   'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell',
   'PushNotification', 'Read', 'ReadMcpResourceTool', 'RemoteTrigger', 'ScheduleWakeup', 'SendMessage', 'SendUserFile', 'Skill', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop',
   'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WaitForMcpServers', 'Write',
-  ...withRoutes(['mcp__github', 'mcp__context7', 'mcp__firecrawl']),
 ];
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
@@ -100,11 +98,10 @@ describe('native orchestrator-universal: its tools', () => {
       expect(names(), kept).toContain(kept);
   });
 
-  it('holds the three servers of the canonical lead and no other, each under its manual name and its plugin or connector route', () => {
+  it('names no server and sees every connected one, the three of its canonical lead among them (ADR 0112)', () => {
     expect(serversOf(canonical()).sort()).toEqual(['context7', 'firecrawl', 'github']);
-    const held = tools().filter(tool => tool.startsWith('mcp__'));
-    expect([...new Set(held.map(integrationOf))].sort()).toEqual(['context7', 'firecrawl', 'github']);
-    for (const grant of withRoutes(['mcp__github', 'mcp__context7', 'mcp__firecrawl'])) expect(tools(), grant).toContain(grant);
+    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual([]);
+    expect(seesEveryServer(text())).toBe(true);
   });
 
   it('holds the posture of a native coordinator: opus, medium effort, acceptEdits, and carries no skills of its own', () => {
@@ -148,7 +145,8 @@ describe('native orchestrator-universal: the bundle facts it relies on', () => {
       expect(shipped.has(skill), skill).toBe(true);
       expect(fs.existsSync(path.resolve('registry/skills', skill, 'SKILL.md')), skill).toBe(true);
     }
-    const slashSkills = [...text().matchAll(/`\/([a-z0-9-]+)`/g)];
+    // `/mcp` is a command of the host, named by the route step of the start block.
+    const slashSkills = [...text().matchAll(/`\/([a-z0-9-]+)`/g)].filter(match => match[1] !== 'mcp');
     expect(slashSkills.length).toBeGreaterThan(0);
     for (const match of slashSkills) expect(shipped.has(match[1]!), `/${match[1]} is a skill of the Bundle`).toBe(true);
   });

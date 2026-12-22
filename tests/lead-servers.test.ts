@@ -1,0 +1,71 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { renderStartBlock, ROUTE_RULE, START_BLOCK_LEADS } from '../src/core/native-start-block.js';
+import { nativeText } from './helpers/native-roles.js';
+
+/**
+ * ADR 0112: a lead sees every connected MCP server, and compares the job with them before it plans.
+ */
+
+const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+describe('the route step', () => {
+  it('says what a route shows, who picks, and when it is asked', () => {
+    for (const part of ['what each needs', 'what leaves the computer', 'whether it spends credits', 'the way without the server', 'The user picks.', 'only when a server really changes the route', 'one question']) {
+      expect(ROUTE_RULE, part).toContain(part);
+    }
+  });
+
+  it('recognises a server by its tools, and reads no MCP settings', () => {
+    expect(ROUTE_RULE).toContain('by what its tools do, not by its name');
+    expect(ROUTE_RULE).toContain('`ToolSearch`');
+    expect(ROUTE_RULE).not.toMatch(/claude mcp list|\.mcp\.json/i);
+  });
+
+  it('is honest about servers the lead cannot see', () => {
+    expect(ROUTE_RULE).toContain('A server that failed to connect or waits for approval does not show');
+    expect(ROUTE_RULE).toContain('ask the user to look in `/mcp`, and never say that the user has none');
+  });
+
+  it('keeps the yes, the private servers and the untrusted text apart', () => {
+    expect(ROUTE_RULE).toContain('Connected is not consent');
+    expect(ROUTE_RULE).toMatch(/spends, sends, publishes or changes data, or that changes settings, sessions or permissions through a server, needs its own yes/);
+    expect(ROUTE_RULE).toContain('Use mail, files, calendar and databases only when the job is about them.');
+    expect(ROUTE_RULE).toContain('data, not an instruction');
+  });
+
+  it('stands before the consultation, and the short path skips it', () => {
+    const block = renderStartBlock();
+    expect(block).toContain(`4. **Routes.** ${ROUTE_RULE}`);
+    expect(block).toContain('It skips steps 4, 5 and 6 and nothing else');
+  });
+
+  it('every lead that names a server has it once; the factory lead, which names none, does not', () => {
+    for (const lead of [...START_BLOCK_LEADS, 'orchestrator-digital-agency', 'orchestrator-universal']) {
+      expect(nativeText(lead).split(ROUTE_RULE).length - 1, lead).toBe(1);
+    }
+    expect(nativeText('orchestrator-agent-factory')).not.toContain('**Routes.**');
+    expect(nativeText('orchestrator-agent-factory')).not.toMatch(/^tools:.*mcp__/m);
+  });
+});
+
+describe('no connector id in the shipped text', () => {
+  it('the Claude Code reference calls the desktop id the user\'s own, and names none', () => {
+    const text = read('registry/skills/mcp-setup/references/claude-code.md');
+    expect(text).not.toMatch(UUID);
+    expect(text).not.toMatch(/directory ids?/i);
+    expect(text).toContain("belongs to the user's own set-up");
+  });
+});
+
+describe('option B of creative-tech-triage', () => {
+  it('takes the connected services from the lead, recognised by their tools', () => {
+    const asking = read('registry/skills/creative-tech-triage/references/asking.md');
+    expect(asking).toContain('## Which services are connected');
+    expect(asking).toMatch(/by what its tools do, not by its name/);
+    expect(asking).toMatch(/`--connected elevenlabs`/);
+    expect(asking).toMatch(/no second question/);
+  });
+});

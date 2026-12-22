@@ -22,7 +22,7 @@ export interface NativePosture { model: string; effort: string; }
 /**
  * Whether a native role is a lead (the coordinator kind: coordinator posture, coordinator wording of its generated blocks). A role whose core can
  * `delegate` is one. So is a lead that routes and holds no `delegate` class, the front door: its canonical agent is `type: orchestrator`, and
- * the repository's tests list it among the leads. A lead's tools line may still hold no `Agent` allowlist; that is `delegates`, not this.
+ * the repository's tests list it among the leads. A lead may still start no agent type; that is `delegates`, not this.
  */
 export function isLeadRole(core: SemanticCore, canonicalText?: string): boolean {
   if (core.capabilities?.includes('delegate')) return true;
@@ -139,7 +139,7 @@ export function requestsBlockProblems(text: string, role: { kind: NativeKind; na
  */
 export function publishingBlockProblems(
   text: string,
-  role: { kind: NativeKind; name: string; tools: readonly string[]; types: readonly PageType[]; catalogue: readonly PageType[] },
+  role: { kind: NativeKind; name: string; tools: readonly string[]; types: readonly PageType[]; catalogue: readonly PageType[]; seesAllServers?: boolean },
 ): string[] {
   const problems: string[] = [];
   const holds = holdsPublishing(role.tools);
@@ -157,7 +157,8 @@ export function publishingBlockProblems(
   };
   const holdsTool = (tool: string): string | undefined => role.tools.find(held => held === tool || held.startsWith(`${tool}__`));
   for (const tool of connectors) {
-    if (!role.tools.includes(tool)) problems.push(`Native page types: ${role.name} holds the ${typesNeeding(tool, 'connector')} but its tools line lacks ${tool}.`);
+    // ADR 0112: a lead without a `tools` line sees every connected server, the connector among them.
+    if (!role.seesAllServers && !role.tools.includes(tool)) problems.push(`Native page types: ${role.name} holds the ${typesNeeding(tool, 'connector')} but its tools line lacks ${tool}.`);
   }
   for (const tool of connectorToolsOf(role.catalogue)) {
     const held = holdsTool(tool);

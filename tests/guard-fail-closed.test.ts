@@ -102,7 +102,8 @@ describe('every committed native Claude agent with a hooks block', () => {
         expect(file).toBe('factory-evaluator.md');
         expect(handler, `${file} hand-back`).not.toHaveProperty('onFailure');
       } else {
-        expect(target, `${file} guard`).toMatch(/agents-united-(readonly-)?guard\.js$/);
+        // The team guard is the lead's (ADR 0112); it blocks when it cannot run, like every guard.
+        expect(target, `${file} guard`).toMatch(/agents-united-(readonly-|team-)?guard\.js$/);
         expect(handler.onFailure, `${file} ${target}`).toBe('block');
         guards++;
       }
@@ -118,12 +119,13 @@ describe('the hooks block of every committed native Claude agent is what the rea
   const files = fs.readdirSync(AGENTS).filter(file => file.endsWith('.md'));
   it.each(files)('%s', file => {
     const text = fs.readFileSync(path.join(AGENTS, file), 'utf8').replace(/\r\n/g, '\n');
-    const { guard } = inspectNativeAgent(text);
+    const { guard, teamTypes } = inspectNativeAgent(text);
     if (guard === 'none') {
       expect(text, `${file} has no guard and no generated hooks block`).not.toContain('agents-united:hooks:start');
       return;
     }
-    const hooks = expectedWorkerHooks(file.replace(/\.md$/, ''), guard);
+    // A lead's block also carries its team guard with the team list (ADR 0112); tests/native-claude-agents.test.ts pins that list to the Bundle.
+    const hooks = expectedWorkerHooks(file.replace(/\.md$/, ''), guard, teamTypes);
     const block = /# agents-united:hooks:start[^\n]*\n([\s\S]*?)\n  # agents-united:hooks:end/.exec(text)?.[1];
     expect(block, file).toBe(renderHooks(hooks));
   });

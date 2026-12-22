@@ -23,6 +23,7 @@ import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind 
 import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from './native-workflows.js';
 import { assetOwners } from './types.js';
 import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, sessionGuardEntriesKind, sessionGuardNamesScript, sessionGuardCommands as sessionGuardCommandsFor, sessionGuardManualRoute, sessionGuardReach, sessionGuardRestoreCommand, sessionGuardScriptPath, sessionGuardSnippet, variantOfRecordedFile } from './session-guard.js';
+import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
@@ -111,6 +112,7 @@ const MISSING_SCRIPT_EFFECT: Record<NativeGuardKind, string> = {
   destructive: `The guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the shell and file-write tools it guards are blocked until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, a hook that cannot start lets the call through).`,
   'read-only': `The guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so every tool call its matcher covers (shells, file writers, the delegation tools Agent, Workflow, CronCreate, EnterWorktree, Artifact and SendUserFile, and every connected-server mcp__ tool) is blocked until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, a hook that cannot start lets the call through).`,
   'mode-line': "The gate does not run, so the lead's first-message check is not enforced; nothing is blocked.",
+  team: `The team guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the lead cannot start any agent until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, the team limit would not hold).`,
 };
 
 const DECLARED_DELTA_HOSTS = new Set(['claude', 'antigravity', 'cline']);
@@ -780,6 +782,12 @@ export class DoctorEngine {
           warnings.push(`Session guard in ${guardRecord.file} was edited by hand; agents-united leaves it as-is.`);
         } else if (state === 'skipped-invalid') {
           warnings.push(`Session guard not wired: ${guardRecord.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Paste this into it by hand (it names the script file ${scriptLabel}, which agents update writes):\n${sessionGuardSnippet(reach)}`);
+        }
+        // ADR 0112: with a guard recorded, the leads' team limit sits beside it.
+        const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
+        const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
+        if (teamState !== 'wired') {
+          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: a headless run does not hold the leads to their teams. ${teamState === 'modified' ? 'agents-united leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
         if (scriptState === 'missing' && namesScript) {

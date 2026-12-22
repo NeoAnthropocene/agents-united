@@ -3,6 +3,7 @@ import path from 'node:path';
 import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { nativeText, NATIVE_AGENTS_DIR } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * Plan 036 S19, ADR 0049, as amended by ADR 0079: the creative designers may generate photographs through the optional `image-gen` server. The skill that
@@ -20,7 +21,7 @@ import { nativeText, NATIVE_AGENTS_DIR } from './helpers/native-roles.js';
 const TOOL = 'mcp__image-gen__generate_image';
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
 const frontmatter = (role: string): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(nativeText(role))![1]!);
-const tools = (role: string): string[] => String(frontmatter(role).tools).split(',').map(t => t.trim());
+const tools = (role: string): string[] => heldTools(nativeText(role));
 const body = (role: string): string => nativeText(role).split('<!-- agents-united:floor:end -->')[1]!;
 type Bundles = Record<string, { prerequisites?: { requiredMcps?: Array<{ name: string; optional?: boolean }> }; skills?: string[] }>;
 const bundles = (): Bundles => (JSON.parse(read('registry/bundles.json')) as { bundles: Bundles }).bundles;
@@ -38,22 +39,21 @@ describe('the grant: one tool, four roles', () => {
   // Sitting T (2026-10-12): the lead's tool pool was missing the tool, so its ToolSearch could never list it and Jamileh, a teammate, never got it either: the host gives a
   // subagent the MCP tools "available in the main conversation" (sub-agents, "Available tools"), and the main conversation of `--agent` is cut to its `tools`.
   it('gives it to the lead too, the same one tool, so that a teammate can have it, and to no native role but the two creative designers and the two leads that carry them (ADR 0079)', () => {
-    const lead = tools('orchestrator-digital-agency');
-    expect(lead).toContain(TOOL);
-    expect(lead).not.toContain('mcp__image-gen');
-    expect(lead.filter(t => t.includes('image-gen'))).toEqual([TOOL]);
+    // A lead names no server tool: it sees every connected server, this one among them (ADR 0112).
+    expect(seesEveryServer(nativeText('orchestrator-digital-agency'))).toBe(true);
+    expect(tools('orchestrator-digital-agency').filter(t => t.includes('image-gen'))).toEqual([]);
     const others = fs.readdirSync(NATIVE_AGENTS_DIR).filter(f => f.endsWith('.md')).map(f => f.replace(/\.md$/, '')).filter(r => !HOLDERS.includes(r));
     expect(others.length).toBeGreaterThan(5);
     for (const role of others) expect(tools(role).filter(t => t.includes('image-gen')), role).toEqual([]);
   });
 
   it('gives the marketing creative designer and the marketing lead the same one tool, and never the whole server (ADR 0079)', () => {
-    for (const role of ['marketing-creative-designer', 'orchestrator-marketing']) {
-      const held = tools(role);
-      expect(held, role).toContain(TOOL);
-      expect(held, role).not.toContain('mcp__image-gen');
-      expect(held.filter(t => t.includes('image-gen')), role).toEqual([TOOL]);
-    }
+    const held = tools('marketing-creative-designer');
+    expect(held).toContain(TOOL);
+    expect(held).not.toContain('mcp__image-gen');
+    expect(held.filter(t => t.includes('image-gen'))).toEqual([TOOL]);
+    expect(seesEveryServer(nativeText('orchestrator-marketing'))).toBe(true);
+    expect(tools('orchestrator-marketing').filter(t => t.includes('image-gen'))).toEqual([]);
   });
 
   it('keeps delegation out of her hands; the shell she holds comes from ADR 0093, not from the image route', () => {
