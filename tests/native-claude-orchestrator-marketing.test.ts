@@ -88,9 +88,9 @@ describe('native orchestrator-marketing: posture and tools', () => {
 });
 
 describe('native orchestrator-marketing: the image tool is held for its creative designer (ADR 0079)', () => {
-  it('says that it holds the one image tool so that its creative designer\'s tool pool has it, never calls it, and passes on only the go of the user', () => {
+  it('says that the one image tool is for its creative designer, never calls it, and passes on only the go of the user', () => {
     const boundaries = section('Boundaries of this host');
-    expect(boundaries).toContain('You hold the one image tool `mcp__image-gen__generate_image` of the optional `image-gen` server so that the creative designer\'s tool pool has it');
+    expect(boundaries).toContain('The one image tool `mcp__image-gen__generate_image` of the optional `image-gen` server is for the creative designer, and you never call it.');
     expect(boundaries).toMatch(/never call it/);
     expect(boundaries).toMatch(/pass on the user's go, naming the images, the provider and the size, and never give one yourself/);
     expect(boundaries).toMatch(/installing the server is the user's own act and not part of this department's setup/i);

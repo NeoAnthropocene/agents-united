@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { describe, expect, it } from 'vitest';
 import { READ_ONLY_GUARD_SCRIPT, readOnlyGuardHandler, readOnlyGuardHooks } from '../src/core/readonly-guard.js';
 
@@ -93,7 +94,7 @@ describe('read-only guard', () => {
     ['get-dataset-items', { datasetId: 'd' }],
     ['get-key-value-store-record', { storeId: 's', recordKey: 'k' }],
   ])('allows the reading tool %s', (tool, input) => {
-    for (const server of ['mcp__firecrawl', 'mcp__apify', CONNECTOR]) expect(call(`${server}__${tool}`, input).status, server).toBe(0);
+    for (const server of [tool.startsWith('firecrawl_') ? 'mcp__firecrawl' : 'mcp__apify', CONNECTOR]) expect(call(`${server}__${tool}`, input).status, server).toBe(0);
   });
 
   it.each([
@@ -102,6 +103,7 @@ describe('read-only guard', () => {
     ['firecrawl_search', { query: 'q', scrapeOptions: { actions: [{ type: 'write', text: 'x' }] } }],
     ['firecrawl_search', { query: 'q', scrapeOptions: { profile: { name: 'me' } } }],
     ['firecrawl_scrape', { url: 'https://example.com', webhook: 'https://example.com/hook' }],
+    ['firecrawl_scrape', { alexandria: { provider: 'x', capability: 'y' } }],
   ])('refuses %s when its input acts on the page, uses a signed-in profile or calls out', (tool, input) => {
     for (const server of ['mcp__firecrawl', CONNECTOR]) {
       const result = call(`${server}__${tool}`, input);
@@ -118,6 +120,13 @@ describe('read-only guard', () => {
   ])('refuses %s, which acts, spends, starts a job or is not on the list', tool => {
     const servers = tool === 'web-search' ? [`mcp__apify__apify-`, `${CONNECTOR}__apify-`] : ['mcp__firecrawl', 'mcp__apify', CONNECTOR];
     for (const server of servers) expect(call(tool === 'web-search' ? `${server}-${tool}` : `${server}__${tool}`).status, server).toBe(2);
+  });
+
+  it('lets only the granted tools through on a server named after Firecrawl or Apify, whatever the tool is called', () => {
+    for (const tool of ['people_company_enrich', 'jobs_search', 'invoke-actor', 'put-key-value-store-record']) {
+      for (const server of ['mcp__firecrawl', 'mcp__apify', 'mcp__claude_ai_Firecrawl', 'mcp__plugin_apify_apify']) expect(call(`${server}__${tool}`).status, `${server}__${tool}`).toBe(2);
+    }
+    for (const tool of [...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!]) expect(call(tool).status, tool).toBe(0);
   });
 
   it('fails closed on unreadable hook input', () => {

@@ -202,7 +202,7 @@ When your final report or handoff leaves open items that only the user can settl
 
 - You hold `Bash`, so `Glob` and `Grep` are not available on macOS, Linux and WSL; search through `Bash` (`rg`, `git grep`). For broad searching, delegate to `repo-index` or `code-reviewer`, which have them.
 - `ReportFindings` and structured findings are for the reviewer. You synthesise reports in the output contract above.
-- You hold `mcp__stitch` so that `frontend-architect` can use it: a worker gets only the servers its lead holds. Before a brief that starts from a Stitch design, check with `ToolSearch` that its tools are listed. When it is not listed, tell the user and go on without it: the brief names the exported files, screenshots or specification to build from. Work that does not start from a Stitch design needs no check.
+- `frontend-architect` can use `mcp__stitch` when it is connected to this session. Before a brief that starts from a Stitch design, check with `ToolSearch` that its tools are listed. When it is not listed, tell the user and go on without it: the brief names the exported files, screenshots or specification to build from. Work that does not start from a Stitch design needs no check.
 - Agent Teams are experimental and opt-in. Never make a plan depend on them.
 
 ## Session task tracking
