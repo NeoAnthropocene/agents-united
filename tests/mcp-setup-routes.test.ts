@@ -152,7 +152,7 @@ describe('the lead: the route choice in the Preflight', () => {
 
   it('prints a connector as a link, checks it afterwards, and says what the roles can reach', () => {
     expect(routes).toMatch(/a connector is the user's own act: print its directory link/);
-    expect(routes).toContain('check afterwards with `claude mcp list` and `ToolSearch`');
+    expect(routes).toContain('check afterwards with `ToolSearch`');
     expect(routes).toMatch(/a connector connected in the desktop app is not reachable by the roles/);
   });
 

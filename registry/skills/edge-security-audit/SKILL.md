@@ -71,6 +71,10 @@ Restored upstream files sit at the skill root, one topic each. Workflow: `RECONN
 | `findings.json` | JSON, schema-validated | One entry per finding: `confirmed` / `needs_validation` / `rejected` |
 | `REPORT.md` | Markdown | Target-neutral summary for the team, generated last |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Reconnaissance
@@ -80,6 +84,7 @@ Restored upstream files sit at the skill root, one topic each. Workflow: `RECONN
 2. Flag any secret-shaped value (API key, token, connection string) present
    as a plaintext `var` instead of a `wrangler secret` — plaintext vars are
    readable from the dashboard and in `wrangler.toml` if committed.
+   **Search for secrets without showing them**, also where a restored document only lists the words to look for: for secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line.
 3. Map every route/route pattern to the Worker(s) handling it, and note which
    routes are public vs behind Cloudflare Access.
 4. Record trust boundaries in `architecture.md`: what the Worker trusts from

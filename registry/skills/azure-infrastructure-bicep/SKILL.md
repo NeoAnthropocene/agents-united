@@ -24,6 +24,10 @@ disable-slash-command: true
 - **Input**: the target Azure resource types (ACA, Azure OpenAI, Static Web Apps, Key Vault), the environment tier, and any existing `infra/` Bicep modules.
 - **Output**: modular Bicep template(s) with Managed Identity bindings, and/or a `staticwebapp.config.json` — plus the `az bicep lint`/`build` dry-run results.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Runbook
 1. Inspect existing `infra/` modules and parameter files before adding a new resource.
 2. Author or extend a modular Bicep template, binding Managed Identity + Key Vault references instead of connection strings (`references/backend-frontend-devops-exemplars.md`).

@@ -25,7 +25,7 @@ graph TD
     InputCheck -->|No| Abort1[Abort Deployment]
     InputCheck -->|Yes| P2[Phase 2: Staging Deployment Rollout]
     P2 --> Gate1{"Verification Gate: Health Checks Pass?"}
-    Gate1 -->|Fail| Rollback[Trigger Automated Deployment Rollback]
+    Gate1 -->|Fail| Rollback[Prepare rollback for approval]
     Rollback --> P2
     Gate1 -->|Pass| P3[Phase 3: Integration Audit & Sign-off]
     P3 --> Done([Staging Deployment Verified])
@@ -36,17 +36,23 @@ graph TD
 - Health check HTTP endpoint (`/healthz` or `/api/health`)
 - Staging environment configuration parameters
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Build & Image Verification
 - Build production container image using Docker multi-stage workflow.
 - Scan built container image for security vulnerabilities using vulnerability scanners.
 
 ## Phase 2: Staging Deployment Rollout
-- Deploy container image to staging cluster or preview environment.
+- Deploy the image to the named staging cluster or preview environment only after the user's yes to this step.
+- Without a yes, give the user the staged image, its digest and exact steps to deploy, check and roll back. Stop before rollout checks.
 - Verify environment variables and database migration status.
 
 ## Phase 3: Integration Audit & Sign-off
 - Execute HTTP health check polling on staging URL.
 - Log deployment status, image SHA, and deployment duration.
+- If checks fail, roll back the named deployment only after the user's yes to this step. Otherwise give the user the rollback steps.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |

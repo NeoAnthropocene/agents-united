@@ -34,6 +34,10 @@ graph TD
     Gate2 -->|Pass| Done([SEO Pipeline Verified & Live])
 ```
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Crawl & Indexing Audit
 - Inspect `robots.txt`, meta robots tags, and canonical headers.
 - Audit page load performance and Core Web Vitals scores.
@@ -44,7 +48,7 @@ graph TD
 
 ## Phase 3: Sitemap Generation & Verification
 - Compile and validate XML sitemaps.
-- Submit sitemap ping to search engine consoles.
+- Submit the sitemap to the search engine consoles only after the user's yes to this step.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |

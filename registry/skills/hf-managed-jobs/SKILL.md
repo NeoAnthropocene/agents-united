@@ -62,6 +62,10 @@ pipeline.
 | Job logs | stdout/stderr, via `hf jobs logs <id>` | Streamed or fetched after the fact |
 | Persisted results | Hub repo (model/dataset) | Written by the job itself via `huggingface_hub.HfApi`, not by the CLI |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Hardware & Job Type Selection
@@ -86,7 +90,7 @@ pipeline.
    into the script that gets uploaded with the job.
 2. Set an explicit `--timeout` for any job that isn't known-short, so a stuck
    job doesn't run (and bill) indefinitely.
-3. Submit with `hf jobs uv run <script.py> --flavor <flavor> [--secrets ...]
+3. After the user's yes to this step (a job is paid), submit with `hf jobs uv run <script.py> --flavor <flavor> [--secrets ...]
    [--with <extra-dependency>]` for a Python workload, or `hf jobs run
    <image> --flavor <flavor> -- <command>` for a container.
 4. Record the returned job ID immediately — it is required for every

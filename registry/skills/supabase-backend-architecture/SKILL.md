@@ -23,6 +23,10 @@ disable-slash-command: true
 - **Input**: the project's `supabase/` directory (migrations, `config.toml`, `seed.sql`), the target schema/table names, and the access pattern (who reads/writes which rows).
 - **Output**: SQL migration file(s) with explicit RLS policies, a type-safe client wrapper, and/or a Deno Edge Function — plus the verification commands run.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Runbook
 1. Inspect existing tables and policies (`supabase db diff`, `view_file` on prior migrations) before writing a new one.
 2. Draft the migration with RLS enabled and explicit per-verb policies bound to `auth.uid()`.

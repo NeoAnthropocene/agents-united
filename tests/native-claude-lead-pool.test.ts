@@ -62,6 +62,21 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
   });
 });
 
+describe('the engineering lead passes Stitch on to its front-end role (maintainer decision of 2026-12-22, ADR 0112)', () => {
+  it('sees every server and denies none, checks Stitch before a brief that needs it, and has a way on when it is not connected', () => {
+    expect(toolsOf('frontend-architect')).toContain('mcp__stitch');
+    const lead = nativeText('orchestrator-engineering');
+    expect(seesEveryServer(lead)).toBe(true);
+    expect(/^disallowedTools: (.*)$/m.exec(lead)![1]).not.toContain('mcp__');
+    expect(lead).not.toMatch(/^tools:/m);
+    expect(spawnable('orchestrator-engineering')).toContain('frontend-architect');
+    const line = lead.split('\n').find(l => l.startsWith('- ') && l.includes('`mcp__stitch`') && l.includes('`frontend-architect`'));
+    expect(line).toBeDefined();
+    expect(line).toContain('`ToolSearch`');
+    expect(line).toMatch(/When it is not listed, .*without it/);
+  });
+});
+
 describe('the marketing lead reaches the image tool of its creative designer (ADR 0079, ADR 0112)', () => {
   it('sees every server, the image server with its tool among them', () => {
     expect(toolsOf('marketing-creative-designer')).toContain('mcp__image-gen__generate_image');

@@ -1,7 +1,7 @@
 ---
 name: finishing-a-development-branch
 description: Production-grade Branch Finalization playbook for clean git
-  history, squash hygiene, and automated release validation.
+  history, branch updates, and automated release validation.
 metadata:
   author: agents-united
   version: 2.0.0
@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/finishing-a-development-branch/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/finishing-a-development-branch/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Working Tree Audit & Temporary File Cleanup
@@ -54,12 +58,12 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 4. Verify no sensitive secrets, API keys, or .env files are tracked in git.
 5. Ensure all modified files are properly staged.
 
-### Phase 2: Synchronization & Rebase against Target Branch
-1. Fetch latest changes from upstream remote: git fetch origin main.
-2. Rebase development branch onto latest main: git rebase origin/main.
+### Phase 2: Update from the Project Base
+1. Read the base branch from the project's instructions. If they do not name it, check the open pull request or the remote's default branch. If still unclear, ask the user.
+2. Fetch the base from that remote. Bring the branch up to date the way the project does. Rewrite history only for commits that were never pushed and only when the user asks.
 3. Resolve any merge conflicts cleanly, validating code logic after each resolved chunk.
-4. Run interactive rebase (git rebase -i) to squash messy WIP and fixup commits.
-5. Ensure all commit messages adhere to Conventional Commits specification.
+4. If conflicts remain, stop and use the project's recovery steps for the operation in progress. Preserve local changes.
+5. Check that the branch is up to date and commit messages follow Conventional Commits.
 
 ### Phase 3: Verification & Quality Gate Execution
 1. Run complete TypeScript typecheck: npm run typecheck.
@@ -76,19 +80,20 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 5. Verify CI workflow requirements and reviewer assignments.
 
 ### Phase 5: Push & PR Submission
-1. Push clean rebased branch to remote repository: git push -u origin branch-name --force-with-lease.
-2. Open Pull Request on GitHub / GitLab.
-3. Verify all automated GitHub Actions CI checks pass green.
-4. Request code review from designated subagents or human maintainers.
-5. Prepare for automated merge upon approval.
+1. Push to the named remote branch only after the user's yes to this step (`git push -u <remote> <branch>`). If rejected, stop and check what changed upstream.
+2. Open the pull request against the named base only after the user's yes to this step.
+3. Check CI on the submitted branch.
+4. Send a review request to each named reviewer only after the user's yes to this step.
+5. Without a yes, give the user the staged changes, PR draft and exact steps for each pending action. Leave the merge to the user.
 
 ## Code & Configuration Exemplars
 
 ### Exemplar 1: Development Branch Finalization, Cleanup & PR Readiness Configuration & Specification
-```yaml
-# Interactive rebase against main branch
-git fetch origin main
-git rebase -i origin/main
+```sh
+# Use the remote and base identified in Phase 2.
+git fetch "$remote" "$base"
+git merge-base --is-ancestor FETCH_HEAD HEAD
+git log --oneline FETCH_HEAD..HEAD
 # Ensure all commits follow Conventional Commits standard:
 # feat(scope): add feature description
 # fix(scope): resolve issue description
@@ -98,7 +103,8 @@ git rebase -i origin/main
 ```typescript
 export interface BranchChecklist {
   branchName: string;
-  isRebasedOnMain: boolean;
+  baseBranch: string;
+  isUpToDate: boolean;
   cleanWorkingTree: boolean;
   testsPassing: boolean;
   typecheckPassing: boolean;
@@ -130,3 +136,4 @@ export interface BranchChecklist {
 - [ ] Code exemplars provided with valid syntax fencing.
 - [ ] Zero dummy placeholder strings or unpopulated template markers present.
 - [ ] Project build, test suite, and doctor check pass 100% cleanly.
+- [ ] Branch is current with the project base. Report each remote step as completed or held.

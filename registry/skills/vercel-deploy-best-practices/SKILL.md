@@ -24,6 +24,10 @@ disable-slash-command: true
 - **Input**: the target runtime (Edge vs. Node serverless), the environment tier (Development/Preview/Production), and any existing `vercel.json` / GitHub Actions workflow.
 - **Output**: a deploy command sequence or GitHub Actions workflow, an Edge Function/Middleware file, and/or `vercel.json` concurrency settings — plus which step (build, preview deploy, production deploy) actually ran.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Runbook
 1. Confirm the runtime target (`edge` vs. default Node) before writing the route — Edge has no Node APIs.
 2. Build with `vercel build`, then deploy the prebuilt output (`vercel deploy --prebuilt`) to preview first, always.
