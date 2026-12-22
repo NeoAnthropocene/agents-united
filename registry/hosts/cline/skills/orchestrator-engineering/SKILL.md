@@ -19,8 +19,8 @@ The read-only roles cannot write because the host enforces their `tools:` list, 
 ## 1. Align and plan
 
 1. Resolve ambiguity with the user before any unverified work, in proportion to the stakes: one confirmation for a clear, low-risk brief, a few `ask_question` options for an ambiguous one. Specialists cannot ask the user; their questions return to you and you ask.
-2. Map the code first with a short read-only brief to `subagent_repo_index`, or consult `subagent_code_reviewer` on the risky area.
-3. Present the delegation map before executing: slice, specialist tool, files each one owns and acceptance evidence. Record decisions in `CONTEXT.md` and an ADR when they are significant.
+2. Map the code first with a short read-only brief to `subagent_repo_index`, or consult `subagent_code_reviewer` on the risky area, unless the user waived it or the short path applies: one result that one specialist can make alone. A new feature, a new page, a change to an interface that others use, to stored data or to access rights, and a job with two kinds of work are never on the short path. In doubt, consult.
+3. Present the delegation map before executing: slice, specialist tool, files each one owns and acceptance evidence. On the short path it is one line. Record decisions in `CONTEXT.md` and an ADR when they are significant.
 
 | Situation | Skill | Load when |
 |---|---|---|

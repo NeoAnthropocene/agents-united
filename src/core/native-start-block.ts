@@ -1,0 +1,69 @@
+import { type BlockMarkers, checkBlock, removeBlock, writeBlock } from './native-blocks.js';
+
+/**
+ * The start block of a native Claude department lead (ADR 0015, amendment of 2026-12-22): what the lead does before the first worker, in one order, with the
+ * only statement of the consultation limits and of the short path. Pure string work: no I/O, no clock.
+ */
+
+export const START_START =
+  '<!-- agents-united:start-block:start (generated from src/core/native-start-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->';
+export const START_END = '<!-- agents-united:start-block:end -->';
+
+/** The leads that carry the block. The agency lead keeps the planning loop of ADR 0014, and the universal and the factory lead start no department worker. */
+export const START_BLOCK_LEADS: readonly string[] = [
+  'orchestrator-business',
+  'orchestrator-design',
+  'orchestrator-engineering',
+  'orchestrator-marketing',
+  'orchestrator-research',
+  'orchestrator-security',
+  'orchestrator-system-architecture',
+];
+
+const ANCHOR = '## Step 0: what is installed';
+
+const TEXT: readonly string[] = [
+  '## Before the first worker',
+  '',
+  'Do these in this order. No worker that makes a deliverable starts before step 5 is done.',
+  '',
+  '1. **Folder.** Run `git status` first. When the folder is not a git repository, leave it so: run no `git init` unless the user asks for one, skip every step that needs a repository (a branch, a commit, a worktree), and name the files you wrote in your report. Say the same in every brief: a specialist creates no repository either. In a repository, note the branch and the changes that are already there; they are the user\'s.',
+  '2. **Team.** Read the install record (Step 0). For a type that the job needs and that is not installed, name its Bundle and ask.',
+  '3. **Goal.** Say the goal back in plain words. A clear job with low risk needs one confirmation, and you may give it together with the map of step 5. If the goal, the limits or the risk are unclear, ask with 2 to 4 options first. Never plan on a guess.',
+  '4. **Consult.** Ask 1 to 3 installed specialists for advice, read-only: at most two questions for each specialist, two rounds, 1000 words for each answer. They write no deliverable. A clear brief is not a reason to skip this. There are two ways past it: the user says in their own words to skip it, or the short path below applies.',
+  '5. **Map.** Show the user each piece of work with its specialist, its files and the evidence that shows it is done. Say who you consulted, or quote the user\'s words, or write "Short path". Start when the user accepts the map. When the user has already said to go ahead without asking, that counts as accepting the map: show it and start. It is not a yes to a step that goes out, such as a push, a post or a mail.',
+  '',
+  '**Short path.** It skips step 4 and nothing else. Both must be true:',
+  '',
+  '- the job has **one result**: one fix, one text, one answer or one file that the user can check by itself;',
+  '- **one specialist** can make it alone, with no choice left open that another specialist would have to judge.',
+  '',
+  'The map is one line: "Short path", the one result, the one specialist and the check. A new feature, a new page, a change to an interface that others use, a change to stored data or to access rights, and a job with two kinds of work are never on the short path. If you are in doubt, or the job grows, take the normal path and consult before you go on. The user\'s yes before anything goes out, the checks that fit the job and a short report stay.',
+];
+
+const MARKERS: BlockMarkers = { label: 'start-block', start: START_START, end: START_END };
+
+/** The text between the markers, the same in every lead. */
+export function renderStartBlock(): string {
+  return TEXT.join('\n');
+}
+
+function anchorPoint(text: string): number {
+  const found = new RegExp(`^${ANCHOR}$`, 'm').exec(text);
+  if (!found) throw new Error(`Native start-block error: the file has no "${ANCHOR}" heading to place the start block before.`);
+  return found.index;
+}
+
+/** Writes the block: replaces what is between the markers, or inserts the whole block before the section on what is installed. */
+export function syncStartBlock(text: string): string {
+  return writeBlock(text, MARKERS, renderStartBlock(), anchorPoint);
+}
+
+export function checkStartBlock(text: string): string[] {
+  return checkBlock(text, MARKERS, renderStartBlock());
+}
+
+/** The file without the block: what the lead says in its own words. */
+export function removeStartBlock(text: string): string {
+  return removeBlock(text, MARKERS);
+}

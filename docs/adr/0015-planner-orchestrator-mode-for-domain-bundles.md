@@ -43,3 +43,21 @@ The risk to contain: ADR 0014's root cause analysis showed Flash-class orchestra
 - The Consultation Budget and its caps remain meaningful only for subagent-first bundles; planner-orchestrator bundles carry no planning-dialogue budget.
 - Two canonical delegation postures now coexist, selected per bundle by mode: **Subagent-First** (Organization Bundles, cross-discipline) and **Planner-Orchestrator** (Tier-1 Domain Bundles, single-discipline). `CONTEXT.md` registers the new ubiquitous terms (Planner-Orchestrator Mode, Planning Aid Boundary) and scopes the Planning Dialogue Loop's Phase 0.5/1 to subagent-first mode.
 - Future Organization Bundles (`venture-studio` and successors) default to `subagent-first`; future Tier-1 bundles default to `planner-orchestrator`.
+
+## Amendment, 2026-12-22: the lead consults before it maps, and a short path for small jobs
+
+**Status**: Accepted. The pass mark below is still open until the live runs. **Decided by**: the maintainer decided the short path (2026-12-22). The common start block and its limits were decided by the orchestrator session that leads this work.
+
+**What changed since 2026-09-07.** Decision 2 says that a Tier-1 lead plans alone, with no specialist. Plans 019, 022 and 024 later added a consultation of at least one specialist before the map, because leads that planned alone also took over the work or missed what a specialist sees. This ADR was not updated, so the rule and its record said different things.
+
+**Decision.**
+
+1. The lead still writes the plan and the map. Before the map it asks 1 to 3 installed specialists for advice, read-only. This is neither a Planning Sidekick nor a Specialist Council: there is no discussion between specialists and no Scope-of-Work Statement. It replaces the words "no specialist spawns" in Decision 2, and the word "solo" in the policy.
+2. The limits are the same in every department lead: two questions for each specialist, two rounds, 1000 words for each answer. On Claude they stand in one generated block, "Before the first worker" (`src/core/native-start-block.ts`), and the Semantic Cores state the rule without the limits. The canonical leads, which serve the hosts without that block, state the rule with the limits.
+3. A job with one result and one specialist takes the short path, which skips the consultation. Both conditions must hold. In doubt the normal path applies. Everything else stays: the confirmation, the map (one line), the user's yes before outward steps, the checks and a short report.
+4. The lead starts when the user accepts the map. A user who has already said to go ahead without asking has accepted it; the lead shows the map and starts. That is not a yes to a push, a post, a mail or another step that goes out.
+5. Decisions 3 (estimate or deliverable) to 7 stay as they are. `digital-agency` keeps ADR 0014.
+
+**Pass mark.** On the engineering lead and one other lead, a one-line fix takes the short path and a normal feature still consults. If a normal feature takes the short path in a live run, the short path is taken out again.
+
+**Consequences.** A small job costs one worker and not two. The risk is that a lead calls a larger job small. The list of jobs that are never on the short path, and the words "Short path" in the map, make that visible to the user before work starts.

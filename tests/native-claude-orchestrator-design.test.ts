@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { integrationOf, withRoutes } from '../src/core/claude-mcp-routes.js';
 import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
@@ -209,11 +210,10 @@ describe('native orchestrator-design: what it says it does', () => {
 
   it('runs the consult gate with its bounds and records a consult or a waiver', () => {
     const body = text();
-    expect(body).toMatch(/1 to 3 relevant specialists, read-only/);
-    expect(body).toMatch(/at most 2 directed questions per pair/);
-    expect(body).toMatch(/at most 2 planning rounds/);
-    expect(body).toMatch(/at most 1000 words per consult/);
-    expect(body).toMatch(/Record who you consulted or the waiver/);
+    expect(body).toMatch(/Ask 1 to 3 installed specialists for advice, read-only/);
+    expect(body).toMatch(/at most two questions for each specialist, two rounds, 1000 words for each answer/);
+    expect(body).toMatch(/Say who you consulted, or quote the user's words, or write "Short path"/);
+    expect(body).toContain(CORE_RULE);
   });
 
   it('audits accessibility and responsiveness before delivering, through a specialist, and checks the evidence', () => {
@@ -232,7 +232,7 @@ describe('native orchestrator-design: what it says it does', () => {
 
   it('states the four boundary constraints of the canonical lead and the design duties, none dropped', async () => {
     const core = fs.readFileSync(path.resolve('registry/core/orchestrator-design.core.md'), 'utf8').replace(/\r\n/g, '\n');
-    for (const needle of ['Forbidden Cliché Tropes', 'Accessibility Mandatory', 'Hardware-Accelerated Motion', 'Responsive Math', 'Subagent-first delegation', 'Consult gate', 'Plan solo, delegate execution']) {
+    for (const needle of ['Forbidden Cliché Tropes', 'Accessibility Mandatory', 'Hardware-Accelerated Motion', 'Responsive Math', 'Subagent-first delegation', 'Consult, then map', 'Plan yourself, delegate execution']) {
       expect(core, needle).toContain(needle);
     }
     expect(core).toMatch(/clamp\(\)/);

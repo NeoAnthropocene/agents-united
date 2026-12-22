@@ -7,6 +7,7 @@ import yaml from 'yaml';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { guardHandler } from '../src/core/guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { allowlist } from './helpers/native-coordinator.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -215,11 +216,10 @@ describe('native orchestrator-security: posture, mode and first message', () => 
     for (const skill of ['grill-with-docs', 'grill-me', 'threat-modeling', 'security-audit', 'handoff', 'git-guardrails', 'domain-modeling']) expect(text(), skill).toContain(`/${skill}`);
   });
 
-  it('keeps the canonical unconditional consult gate, the planning aid boundary and proportional grilling, in the core and the native text', async () => {
-    const waiver = "A clear or simple brief is not a waiver; record either the consulted specialists or the user's waiver.";
+  it('keeps the consult gate, the planning aid boundary and proportional grilling, in the core and the native text', async () => {
     const scope = (await loadSemanticCore('registry')).get('orchestrator-security')!.scope_boundaries;
-    expect(scope).toContain(waiver);
-    expect(text()).toContain(waiver);
+    expect(scope).toContain(CORE_RULE);
+    expect(text()).toContain('A clear brief is not a reason to skip this.');
     expect(scope).toContain('a clear, low-risk brief needs one confirmation');
     expect(scope).toContain('provisional answers and estimates; a concrete deliverable is specialist work');
   });

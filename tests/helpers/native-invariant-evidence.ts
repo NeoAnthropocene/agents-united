@@ -56,14 +56,15 @@ export const EVIDENCE: Record<string, RegExp> = {
 
   // ── Coordinators (the two leads share most of their wording).
   'When the final report or handoff leaves open items that only the user can settle, it ends by asking whether to settle them now or stop here; to settle them, grill-me runs with those items as its goal.': /end it by offering two choices: settle them now, or stop here\. [^\n]*run the Skill tool with `skill: "grill-me"` and the open items in `args`/,
-  'Resolve ambiguity with the user before any unverified work.': /\*\*Align first, in proportion to the stakes\.\*\*/,
+  'Resolve ambiguity with the user before any unverified work.': /\*\*Align first, in proportion to the stakes\.\*\*|Never plan on a guess\./,
   'Parallel slices fan out in a single turn; exactly one synthesis point.': /Parallel slices go out in one turn/,
   'Never busy-poll; liveness is event-driven or cron-based.': /Never loop on status commands/,
   'Every delegation brief carries objective, scope, acceptance evidence, peer routing, and report format.': /Every (delegation is a self-contained brief|brief is self-contained)/,
   'The coordinator relays between specialists and wakes a finished peer before expecting its reply.': /You are the (only )?relay/,
   'Shared interfaces are delegated contract-first and handed to parallel slices as fixed inputs.': /\*\*Contract first\.\*\*/,
   'The orchestrator delegates every domain implementation slice.': /You delegate every domain implementation slice to a specialist/,
-  'Plan solo; delegate every execution deliverable to a specialist.': /You delegate every domain implementation slice to a specialist/,
+  'Consult at least one installed specialist, read-only, before the delegation map, unless the user waives it or the short path applies.': /\*\*Consult\.\*\* Ask 1 to 3 installed specialists for advice, read-only/,
+  'Plan yourself; delegate every execution deliverable to a specialist.': /You delegate every domain implementation slice to a specialist/,
   'Verify-then-deliver: no workflow completes until its deterministic verification criteria pass.': /A red run dispatches diagnosis to the right specialist/,
   'Test-first ordering: author the failing test before implementation.': /Work test-first: the failing test comes before the implementation|Author the failing test first/,
 
@@ -174,7 +175,6 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
   'orchestrator-system-architecture': {
     [COMMS.handBack]: /You synthesise reports in the output contract above/,
     [COMMS.boundedExchange]: /wake a finished specialist with `SendMessage` when a peer's answer has to reach it/,
-    'Consult at least one relevant specialist, read-only, before the delegation map, unless the user waives it.': /\*\*Consult before you map\.\*\* Before the delegation map, consult at least one relevant specialist with a short, read-only brief, unless the user waived it/,
     "A delegated code slice comes back with the failing-then-passing test output of the specialist's own test-first run.": /for code, the failing-then-passing test output from its own test-first run: you check the evidence, you do not redo the work/,
     'Verify-then-deliver: no deliverable completes until its deterministic verification criteria pass.': /A red run dispatches diagnosis to the right specialist/,
     'Every major architectural decision is recorded as an ADR under docs/adr/.': /Record decisions in `CONTEXT\.md` and as ADRs under `docs\/adr\/`/,
@@ -188,7 +188,7 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
   'orchestrator-marketing': {
     [COMMS.handBack]: /You synthesise reports in the output contract above/,
     [COMMS.boundedExchange]: /wake a finished specialist with `SendMessage` when a peer's answer has to reach it/,
-    'Plan solo; delegate every execution deliverable to a specialist.': /You delegate every marketing deliverable to a specialist/,
+    'Plan yourself; delegate every execution deliverable to a specialist.': /You delegate every marketing deliverable to a specialist/,
     'Verify-then-deliver: no marketing deliverable ships until its checks pass.': /A failed check goes back to the right specialist/,
     'No marketing claim is misleading, no statistic is invented and no testimonial is fabricated.': /\*\*Authentic messaging\.\*\* Reject any deliverable with a misleading claim, an invented statistic or a fabricated testimonial/,
     'Every piece of marketing copy carries exactly one clear call to action.': /\*\*One call to action\.\*\* Every piece of copy carries exactly one clear call to action/,
@@ -203,8 +203,7 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
   'orchestrator-research': {
     [COMMS.handBack]: /You synthesise reports in the output contract above/,
     [COMMS.boundedExchange]: /wake a finished specialist with `SendMessage` when a peer's answer has to reach it/,
-    'Plan solo; delegate evidence gathering, logic audit, code mapping, quantitative work and prior-art search to specialists.': /You delegate evidence gathering, logic audit, code mapping, quantitative work and prior-art search to specialists/,
-    'Consult at least one relevant specialist, read-only, before the delegation map, unless the user waives it.': /\*\*Consult before you map\.\*\* Before the delegation map, consult at least one relevant specialist with a short, read-only brief, unless the user waived it/,
+    'Plan yourself; delegate evidence gathering, logic audit, code mapping, quantitative work and prior-art search to specialists.': /You delegate evidence gathering, logic audit, code mapping, quantitative work and prior-art search to specialists/,
     'The lead searches only to scope a request and to spot-check key claims; evidence gathering is delegated.': /You search only to scope a request and to spot-check key claims/,
     'Verify-then-deliver: no report completes until every claim is cited and every key claim passed the two-source spot-check.': /A claim that fails the spot-check goes back to the specialist that supplied it/,
     'Every empirical claim cites an explicit source, and no source is invented.': /Every empirical claim carries an explicit source URL or document reference; never invent a source/,
@@ -216,7 +215,7 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
   'orchestrator-business': {
     [COMMS.handBack]: /You synthesise reports in the output contract above/,
     [COMMS.boundedExchange]: /wake a finished specialist with `SendMessage` when a peer's answer has to reach it/,
-    'Plan solo; delegate every execution deliverable to a specialist.': /You delegate every deliverable to a specialist/,
+    'Plan yourself; delegate every execution deliverable to a specialist.': /You delegate every deliverable to a specialist/,
     'Shared definitions and assumptions are fixed once and handed to parallel specialists as fixed inputs.': /\*\*Definitions first\.\*\* When two or more pieces of work share a definition[^\n]*fix it once and hand it to the others as a fixed input before they start/,
     'The lead writes only the synthesis brief; the specialists write every other deliverable.': /You write only one document yourself: the synthesis brief, built from their reports/,
     "Every number in the synthesis is checked against the analyst's report and the stated formulas, and a figure the lead has not read is never passed on.": /\*\*Check every number\.\*\* Read each analyst's report and check every figure you synthesise against it and against the stated formulas\. You never pass on a figure you have not read/,

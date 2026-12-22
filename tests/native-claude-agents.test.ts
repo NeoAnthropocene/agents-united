@@ -12,6 +12,7 @@ import { NATIVE_ROLES } from './helpers/native-roles.js';
 import { syncRoster } from '../src/core/native-roster.js';
 import { PUBLISHING_START, holdsPublishing, syncPublishing } from '../src/core/native-publishing.js';
 import { connectorToolsOf, loadPageTypes, roleStemResolver, typesOfRole } from '../src/core/page-types.js';
+import { START_BLOCK_LEADS, syncStartBlock } from '../src/core/native-start-block.js';
 import { REQUESTS_EXEMPT_ROLES, REQUESTS_START, syncRequests } from '../src/core/native-requests.js';
 import { MODE_LINE_GATE_SCRIPT } from '../src/core/mode-line-gate.js';
 import { READ_ONLY_GUARD_SCRIPT } from '../src/core/readonly-guard.js';
@@ -496,6 +497,8 @@ beforeAll(async () => {
       synced = syncPublishing(synced, role.mainThread ? 'coordinator' : 'specialist', lineTools, pageTypesOf(role.stem, role.mainThread ?? false, lineTools));
       // A roster block belongs to a lead that spawns the roster: only a main-thread role that holds `Agent` carries one.
       if (role.mainThread && ceilingOf(role).includes('Agent')) synced = syncRoster(synced, rosterTypes(role.coordinatorBundle));
+      // ADR 0015, amendment of 2026-12-22: the start block of a department lead.
+      if (START_BLOCK_LEADS.includes(role.name)) synced = syncStartBlock(synced);
       fs.writeFileSync(fileOf(role), synced);
     }
     // A committed specialist that is not in ROLES above (its floor and hooks are kept by its own suite) still gets the requests block, from its own tools line.
