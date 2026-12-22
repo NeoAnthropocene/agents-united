@@ -545,6 +545,14 @@ const isOutdatedGuard = (value: unknown, kind: ScriptKind, recordedHash?: string
 
 interface Parsed { settings: Settings; indent: string | number; eol: string; trailingNewline: boolean; bom: boolean }
 
+export async function readSettingsFile(file: string): Promise<Parsed | 'absent' | 'invalid'> {
+  return parse(file);
+}
+
+export async function writeSettingsFile(file: string, parsed: Omit<Parsed, 'settings'>, settings: Settings): Promise<void> {
+  return write(file, parsed, settings);
+}
+
 async function parse(file: string): Promise<Parsed | 'absent' | 'invalid'> {
   if (!(await fs.pathExists(file))) return 'absent';
   let raw: string;

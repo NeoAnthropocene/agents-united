@@ -23,6 +23,7 @@ import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind 
 import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from './native-workflows.js';
 import { assetOwners } from './types.js';
 import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, sessionGuardEntriesKind, sessionGuardNamesScript, sessionGuardCommands as sessionGuardCommandsFor, sessionGuardManualRoute, sessionGuardReach, sessionGuardRestoreCommand, sessionGuardScriptPath, sessionGuardSnippet, variantOfRecordedFile } from './session-guard.js';
+import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
@@ -781,6 +782,12 @@ export class DoctorEngine {
           warnings.push(`Session guard in ${guardRecord.file} was edited by hand; agents-united leaves it as-is.`);
         } else if (state === 'skipped-invalid') {
           warnings.push(`Session guard not wired: ${guardRecord.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Paste this into it by hand (it names the script file ${scriptLabel}, which agents update writes):\n${sessionGuardSnippet(reach)}`);
+        }
+        // ADR 0112: with a guard recorded, the leads' team limit sits beside it.
+        const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
+        const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
+        if (teamState !== 'wired') {
+          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: a headless run does not hold the leads to their teams. ${teamState === 'modified' ? 'agents-united leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
         if (scriptState === 'missing' && namesScript) {

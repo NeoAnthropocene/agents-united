@@ -8,7 +8,8 @@ import { HostProjector } from './projector.js';
 import { ClineProjector } from './cline-projector.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-hooks.js';
 import { syncAntigravityMcp } from './antigravity-mcp.js';
-import { displaySessionGuardPath, removeOwnedSessionGuard, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
+import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
+import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { UninstallOptions, LockfileManifest, InstallScope, AgentHost, BundleDefinition } from './types.js';
@@ -556,7 +557,7 @@ export class UninstallEngine {
             const guard = lockfile.sessionGuard;
             if (lockfile.installed.bundles.length === 0 && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
-              const outcome = await removeOwnedSessionGuard(guardFile, { createdFile: guard.createdFile, recordedHash: guard.handlerHash, recordedScriptHash: guard.scriptHash });
+              const outcome = await removeSessionGuards(guardFile, { createdFile: guard.createdFile, recordedHash: guard.handlerHash, recordedScriptHash: guard.scriptHash });
               const removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
               if (removed) removedFiles.push(guard.file);
               const display = (abs: string): string => displaySessionGuardPath(abs, workspaceRoot);
@@ -572,6 +573,13 @@ export class UninstallEngine {
                 totalNotes.push(`The session guard was removed from ${guard.file}, the user settings file shared by every install: another install that records the guard there will show it as missing, and its plain update does not re-create it. To put it back on purpose, run ${sessionGuardRestoreCommand('project')} (with --global for the global install).`);
               }
               delete lockfile.sessionGuard;
+            }
+
+            // ADR 0112: while bundles remain, the team limit follows the leads that are still installed.
+            if (lockfile.installed.bundles.length > 0 && guard && !('off' in guard)) {
+              const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
+              const teamWarning = await syncSessionTeamGuard(guardFile, await installedLeadTeams(workspaceRoot, lockfile));
+              if (teamWarning) totalNotes.push(teamWarning);
             }
 
             // Plan 024 S4 — the command-permission preset is workspace-wide too: remove only the

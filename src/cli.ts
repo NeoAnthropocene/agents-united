@@ -45,6 +45,8 @@ const scanner = new InventoryScanner(registry);
 const updater = new UpdateEngine(registry, scanner, installer);
 const CONTRIBUTOR_LABEL = 'Developers only: contribute to Agents United';
 const CONTRIBUTOR_GUIDANCE = 'Author Agents United artifacts for local drafts or a reviewed PR to dev.';
+/** ADR 0112: said when `--session-guard` turns the guard on. */
+const TEAM_LIMIT_NOTE = 'The session guard also holds each installed lead to its team, in headless runs too.';
 
 function unavailableBundleBadge(bundle: BundleDefinition): string {
   return isEmptyContributorBundle(bundle) ? pc.yellow(' [Unavailable]') : '';
@@ -527,7 +529,7 @@ cli
   .option('--native', 'Claude, Cline and Antigravity lanes: install the committed native files (registry/hosts/<host>/: agents, workflows, rules and, for Cline, the orchestrator rule and skill and the guard plugin) instead of projecting them from the canonical assets; for Antigravity the native agents and rules replace the copies in the .agents/ main library (the legacy GEMINI.md, which repeats the rules, is left out), and the guard hook is installed in .agents/hooks/ and registered by merging one key into .agents/hooks.json (your own hooks stay); the MCP servers its agents declare are merged into .agents/mcp_config.json (your own servers stay, no credential is written, a server that needs one is not written but printed for you to add); the skills in .agents/skills/ are installed as real copies, not links (agy 1.2.16 does not list a skill folder that is a link). The Antigravity files in .agents/ are written only when Antigravity is a target (the default `-t agents`, or --canonical-store); a Cline- or plugin-only install keeps .agents/ for Cline and leaves out the three generic skills (workflow-implement, workflow-review, workflow-test) that a skill-named command would otherwise let shadow the native Cline workflows. Anything without a native file keeps the legacy projection. Recorded per host. Sticky: recorded in the lockfile, so `agents update` keeps it. Use --no-native to turn it back off.')
   .option('--no-native', 'Turn a recorded --native choice back off (legacy projections return).')
   .option('--canonical-store', 'Keep the .agents/ main library even for a Claude-only install (by default a Claude-only install is store-less: its state lives in the hidden .claude/.agents-united/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-united-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-united-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude only today; other hosts report "not supported yet".')
   .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -1124,6 +1126,7 @@ cli
             })
           : undefined;
         if (teamNote) note(wrapText(teamNote, 68, '').join('\n'), 'Agent Team');
+        if (sessionGuard && lock?.sessionGuard !== undefined && !('off' in lock.sessionGuard)) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
       }
 
       // Plan 032 Phase 8 — skill folders left as links are not listed by agy 1.2.16: say so once, with the way out.
@@ -1595,6 +1598,8 @@ cli
           return;
         }
       }
+
+      if (updateSessionGuard && !options.dryRun) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
 
       if (options.dryRun) {
         outro(pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
