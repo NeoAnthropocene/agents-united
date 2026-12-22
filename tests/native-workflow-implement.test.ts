@@ -99,8 +99,41 @@ describe('workflow-implement (mock runtime)', () => {
     expect(result.notes).toContain('Not reviewed individually (agent budget): T1, T2. The final review covers the whole change.');
   });
 
+  it('without a size it takes the smallest one that holds every task, and an unknown size counts as none', async () => {
+    const many = (n: number) => Array.from({ length: n }, (_, index) => ({ spec: `Task number ${index + 1}.` }));
+    for (const [n, size] of [[1, 'small'], [2, 'small'], [3, 'medium'], [4, 'medium'], [5, 'large'], [8, 'large'], [9, 'large']] as const) {
+      for (const given of [undefined, 'huge', 'constructor', 3]) {
+        const { result, calls } = await run({ tasks: many(n), size: given }, happy());
+        expect(result.size, `${n} tasks, size ${String(given)}`).toBe(size);
+        expect(calls.filter(is('implement'))).toHaveLength(Math.min(n, 8));
+        expect(result.verdict).toBe(n > 8 ? 'Incomplete' : 'Ready');
+      }
+    }
+  });
+
+  it('refuses a specialist it does not know, names the ones it knows, and spawns nobody', async () => {
+    for (const specialist of ['mobile', 'constructor', 'Backend', '', 7, null]) {
+      const { result, calls } = await run({ tasks: [...tasks(1), { title: 'Odd', spec: 's', specialist }] }, happy());
+      expect(calls, String(specialist)).toHaveLength(0);
+      expect(result.error).toMatch(/T2.*backend, frontend/);
+    }
+  });
+
+  it('returns the failing test output of each task, cut to its end when it is long, and says when there is none', async () => {
+    const long = `${'x'.repeat(9000)}THE END`;
+    const reds = ['1 failed: parses the header', long, '  '];
+    let at = 0;
+    const { result } = await run({ tasks: tasks(3) }, happy({ implement: () => done({ red: reds[at++] }) }));
+    expect(result.tasks[0].red).toBe('1 failed: parses the header');
+    expect(result.tasks[1].red.length).toBeLessThan(4100);
+    expect(result.tasks[1].red).toMatch(/^\[cut\][\s\S]*THE END$/);
+    expect(result.tasks[2].red).toBe('');
+    expect(result.notes.join(' ')).toContain('T3: no failing test output, so test-first work is not shown.');
+    expect(result.notes.join(' ')).not.toMatch(/T[12]: no failing/);
+  });
+
   it('small runs at most two tasks, reports the rest as not run, and is Incomplete rather than Ready', async () => {
-    const { result, calls } = await run({ tasks: tasks(3) }, happy());
+    const { result, calls } = await run({ tasks: tasks(3), size: 'small' }, happy());
     expect(calls.filter(is('implement'))).toHaveLength(2);
     expect(result.tasks.find((t: any) => t.id === 'T3')).toMatchObject({ status: 'not-run' });
     expect(result.notes.join(' ')).toMatch(/T3.*not run|not run.*T3/);
@@ -114,7 +147,7 @@ describe('workflow-implement (mock runtime)', () => {
   });
 
   it('picks the specialist from the task, defaults to backend, and every start names a type of the team of its lead (ADR 0112)', async () => {
-    const { calls } = await run({ tasks: [...tasks(2), { title: 'Odd', spec: 's', specialist: 'constructor' }], size: 'medium' }, happy());
+    const { calls } = await run({ tasks: [...tasks(2), { title: 'Odd', spec: 's', specialist: 'backend' }], size: 'medium' }, happy());
     const types = (kind: string) => calls.filter(is(kind)).map(call => call.opts.agentType);
     expect(types('implement')).toEqual(['backend-architect', 'frontend-architect', 'backend-architect']);
     expect(types('review').every(type => type === 'code-reviewer')).toBe(true);

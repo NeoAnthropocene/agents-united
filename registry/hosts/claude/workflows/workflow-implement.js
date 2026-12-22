@@ -11,7 +11,8 @@ export const meta = {
 // Input (args): { tasks: { title?: string, spec: string, specialist?: 'backend' | 'frontend', files?: string[] }[] (required),
 //                 size?: 'small' | 'medium' | 'large', context?: string, typecheckCommand?: string, testCommand?: string }
 // Tasks run one after another in the given order, because they share one working tree and later tasks build on earlier ones.
-// Default size is 'small': 4 agents, the Pro-plan baseline (fewer than 5): up to 2 tasks, each with one implementer, then the gate.
+// Without a size, the smallest one that holds every task is taken. 'small' is 4 agents, the Pro-plan baseline (fewer than 5): up to 2 tasks,
+// each with one implementer, then the gate. A specialist other than the ones above is refused before any agent starts.
 // 'medium' is at most 9 agents (up to 4 tasks, one fix round per task) and 'large' at most 23 (up to 8 tasks, two fix rounds).
 // A review or fix only runs when the agent budget still has room after the implementers still to come and the gate; every skip is reported.
 // Nothing is committed: the changes stay in the working tree for the orchestrator to review and commit.
@@ -75,7 +76,15 @@ if (!valid) {
   return { workflow: 'workflow-implement', error: 'args.tasks must be a non-empty array of tasks, each with a non-empty spec' }
 }
 
-const size = typeof request.size === 'string' && Object.prototype.hasOwnProperty.call(SIZES, request.size) ? request.size : 'small'
+const has = (table, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key)
+const strangers = given.map((task, index) => (task.specialist === undefined || has(SPECIALISTS, task.specialist) ? '' : `T${index + 1}`)).filter(Boolean)
+if (strangers.length > 0) {
+  const error = `${strangers.join(', ')}: unknown specialist. This workflow knows ${Object.keys(SPECIALISTS).join(', ')}; give any other work to its specialist yourself.`
+  log(`workflow-implement started nothing. ${error}`)
+  return { workflow: 'workflow-implement', error }
+}
+
+const size = has(SIZES, request.size) ? request.size : Object.keys(SIZES).find(name => given.length <= SIZES[name].maxTasks) || 'large'
 const plan = SIZES[size]
 const typecheckCommand = typeof request.typecheckCommand === 'string' && request.typecheckCommand.trim() ? request.typecheckCommand.trim() : 'npm run typecheck'
 const testCommand = typeof request.testCommand === 'string' && request.testCommand.trim() ? request.testCommand.trim() : 'npm test'
@@ -86,12 +95,15 @@ const isBlocking = found => rank(found.severity) <= 1
 const unique = list => [...new Set(list)]
 // A blocker is free text: drop its trailing punctuation so a note can add its own.
 const reason = text => String(text).trim().replace(/[.;:,\s]+$/, '')
+// The failing output is evidence for the lead, not a log: the end of a long one says what failed.
+const RED_LIMIT = 4000
+const evidence = text => (text.trim().length > RED_LIMIT ? `[cut] ${text.trim().slice(-RED_LIMIT)}` : text.trim())
 const tasks = given.map((task, index) => ({
   id: `T${index + 1}`,
   title: typeof task.title === 'string' && task.title.trim() ? task.title.trim() : `Task ${index + 1}`,
   spec: task.spec.trim(),
   hints: Array.isArray(task.files) ? task.files.filter(file => typeof file === 'string' && file) : [],
-  agentType: typeof task.specialist === 'string' && Object.prototype.hasOwnProperty.call(SPECIALISTS, task.specialist) ? SPECIALISTS[task.specialist] : SPECIALISTS.backend,
+  agentType: SPECIALISTS[task.specialist === undefined ? 'backend' : task.specialist],
 }))
 
 let used = 0
@@ -160,7 +172,7 @@ let halted = false
 
 for (let index = 0; index < runnable.length; index++) {
   const task = runnable[index]
-  const record = { id: task.id, title: task.title, status: 'not-started', summary: '', filesChanged: [], fixRounds: 0, open: [], minor: [], concerns: [], blocker: '' }
+  const record = { id: task.id, title: task.title, status: 'not-started', summary: '', red: '', filesChanged: [], fixRounds: 0, open: [], minor: [], concerns: [], blocker: '' }
   records.push(record)
   if (halted) continue
 
@@ -173,6 +185,8 @@ for (let index = 0; index < runnable.length; index++) {
     continue
   }
   record.summary = built.summary
+  record.red = evidence(built.red)
+  if (!record.red) notes.push(`${task.id}: no failing test output, so test-first work is not shown.`)
   record.concerns = built.concerns
   record.filesChanged = unique(built.filesChanged)
   changed.push(...built.filesChanged.filter(file => !changed.includes(file)))
@@ -231,7 +245,7 @@ for (let index = 0; index < runnable.length; index++) {
   record.status = open.length > 0 ? 'open' : reviewed ? 'accepted' : 'unreviewed'
 }
 
-for (const task of overflow) records.push({ id: task.id, title: task.title, status: 'not-run', summary: '', filesChanged: [], fixRounds: 0, open: [], minor: [], concerns: [], blocker: '' })
+for (const task of overflow) records.push({ id: task.id, title: task.title, status: 'not-run', summary: '', red: '', filesChanged: [], fixRounds: 0, open: [], minor: [], concerns: [], blocker: '' })
 if (unreviewed.length > 0) notes.push(`Not reviewed individually (agent budget): ${unreviewed.join(', ')}. The final review covers the whole change.`)
 if (unfixed.length > 0) notes.push(`Blocking issues left unfixed or not re-reviewed (agent budget): ${unfixed.join(', ')}.`)
 
