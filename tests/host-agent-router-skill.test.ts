@@ -236,7 +236,7 @@ describe('the default config', () => {
   it('carries the maintainer-specified model table: the first model of each tier', () => {
     const m = (h: string): Array<string | undefined> => ['simple', 'medium', 'high'].map(t => { const e = firstOf(CFG.hosts[h]!.tiers[t]!); return e.model ?? e.displayName; });
     expect(CFG.priority).toEqual(['cline', 'antigravity', 'codex', 'copilot', 'claude']);
-    expect(m('cline')).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/glm-5.3', 'cline-pass/kimi-k3.1-pro']);
+    expect(m('cline')).toEqual(['cline-pass/deepseek-v4.1-flash-1214', 'cline-pass/glm-5.3', 'cline-pass/kimi-k3.1-pro']);
     expect(m('antigravity')).toEqual(['gemini-helium-low', 'gemini-pro-orchestrator-neon', 'gemini-pro-orchestrator']);
     expect(m('codex')).toEqual(['gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra']);
     expect(m('claude')).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6']);
@@ -670,6 +670,9 @@ describe('checking a Cline model id before starting Cline', () => {
     const { checkClineModel, extractClineCatalog, classifyFailure } = await lib();
     const ids = extractClineCatalog(CATALOG);
     expect(checkClineModel('cline-pass/glm-5.3', ids)).toBeNull();
+    // Answered on 2026-12-22 although Cline 3.0.77 does not list it: only this exact id passes, a near miss does not.
+    expect(checkClineModel('cline-pass/deepseek-v4.1-flash-1214', ids)).toBeNull();
+    expect(checkClineModel('cline-pass/deepseek-v4.1-flash-1215', ids)).toMatch(/^unknown model/);
     const msg = checkClineModel('cline-pass/does-not-exist-xyz', ids) as string;
     expect(msg).toContain('cline-pass/glm-5.3');
     expect(classifyFailure(2, '', msg)).toBe('model'); // so the router falls through to the next host
@@ -1636,7 +1639,7 @@ describe('an effort choice inside a tier', () => {
     const plan = buildPlan(CFGE, 'simple', st, 'windows', undefined, 'read-only', 'extra');
     const by = Object.fromEntries(plan.candidates.map(c => [c.host, c]));
     expect([by.antigravity!.model, by.antigravity!.effort, by.antigravity!.effort_note ?? null]).toEqual(['gemini-helium-xhigh', 'extra', null]);
-    expect([by.cline!.model, by.cline!.effort, by.cline!.effort_note ?? null]).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'xhigh', null]);
+    expect([by.cline!.model, by.cline!.effort, by.cline!.effort_note ?? null]).toEqual(['cline-pass/deepseek-v4.1-flash-1214', 'xhigh', null]);
     expect([by.claude!.model, by.claude!.effort]).toEqual(['claude-haiku-5-5', 'medium']);
     expect(by.claude!.effort_note).toMatch(/extra/);
     expect(plan.selected?.host).toBe('cline'); // the effort never changes the order
@@ -1716,7 +1719,7 @@ describe('an effort choice inside a tier', () => {
       expect(r.status).toBe(0);
       const by = Object.fromEntries((r.json as unknown as PlanE).candidates.map(c => [c.host, c]));
       expect([by.antigravity!.model, by.antigravity!.effort]).toEqual(['gemini-helium-xhigh', 'extra']);
-      expect([by.cline!.model, by.cline!.effort]).toEqual(['cline-pass/deepseek-v4.1-flash-1017', 'xhigh']);
+      expect([by.cline!.model, by.cline!.effort]).toEqual(['cline-pass/deepseek-v4.1-flash-1214', 'xhigh']);
       expect([by.claude!.model, by.claude!.effort]).toEqual(['claude-haiku-5-5', 'medium']);
       expect(by.claude!.effort_note).toMatch(/extra/);
     });
@@ -2015,9 +2018,9 @@ describe('the documents describe the new behaviour in one wording', () => {
     }
   });
 
-  it('SKILL.md is version 1.7.0 and names the new options', () => {
+  it('SKILL.md is version 1.7.1 and names the new options', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.7\.0/);
+    expect(t).toMatch(/version: 1\.7\.1/);
     for (const w of ['--effort', '--skill', 'router.mjs" machine', '--pin-host']) expect(t, w).toContain(w);
   });
 
@@ -2480,7 +2483,7 @@ describe('operator mistakes caught before a worker starts (2026-11-15)', () => {
       expect(t).toContain('--allow-cmd-file');
       expect(t).toMatch(/dry.run[^.\n]*(length|too long)[^.\n]*exact lines/i);
       expect(t).toContain('`too_long`');
-      expect(t).toMatch(/version: 1\.7\.0/);
+      expect(t).toMatch(/version: 1\.7\.1/);
     });
 
     it('the brief guide has an Antigravity paragraph: number every command line, no env var or directory change, the shell is not for reading files', () => {
@@ -2827,7 +2830,7 @@ describe('a temp folder the Antigravity sandbox can use (edit runs, 2026-11-15)'
       const t = doc('SKILL.md');
       expect(t.length).toBeLessThanOrEqual(6000);
       expect(t.split('\n').length).toBeLessThanOrEqual(90);
-      expect(t).toMatch(/version: 1\.7\.0/);
+      expect(t).toMatch(/version: 1\.7\.1/);
     });
   });
 });

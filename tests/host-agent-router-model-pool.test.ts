@@ -249,7 +249,7 @@ describe('the default tiers, as ordered lists', () => {
   it('Cline: Flash fallback chain on simple, GLM-5.3 -> Qwen 3.8 Max -> DeepSeek V4 Pro -> MiniMax-M3.1-Flash on medium, Kimi K3.1 Pro -> DeepSeek V4 Pro -> Qwen 3.8 Max -> GLM-5.3 on high', async () => {
     expect(await table('cline')).toEqual({
       simple: [
-        ['cline-pass/deepseek-v4.1-flash-1017', undefined, 'medium'],
+        ['cline-pass/deepseek-v4.1-flash-1214', undefined, 'medium'],
         ['cline-pass/minimax-m3.1-flash', undefined, 'medium'],
         ['cline-pass/glm-5.3-flash', undefined, 'medium'],
         ['nvidia/nemotron-3.5-lightning-free', undefined, 'medium'],
@@ -314,7 +314,7 @@ describe('the default tiers, as ordered lists', () => {
     const { configuredModels } = await lib();
     expect(configuredModels(CFG, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6-astra']);
     expect(configuredModels(CFG, 'cline')).toEqual([
-      'cline-pass/deepseek-v4.1-flash-1017', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-free',
+      'cline-pass/deepseek-v4.1-flash-1214', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-free',
       'cline-pass/glm-5.3', 'cline-pass/qwen3.8-max', 'cline-pass/deepseek-v4-pro', 'nvidia/nemotron-3.5-super-vl:free', 'cline-pass/kimi-k3.1-pro',
     ]);
     const agy = configuredModels(CFG, 'antigravity') as string[];
@@ -1633,9 +1633,9 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.7.0, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.7.1, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.7\.0/);
+    expect(t).toMatch(/version: 1\.7\.1/);
     expect(t).toMatch(/model pool|account's model list/);
     expect(t).toContain('Helium');
     expect(t).toContain('Neon+Helium Orchestrator');
