@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 
@@ -128,9 +129,7 @@ describe('native orchestrator-system-architecture: the shared core carries the c
   it('keeps the planning consultation gate, and names no security-engineer as a delegate', async () => {
     const text = await scope();
     expect(text).toContain('Planning consultation. Before finalizing any delegation map:');
-    expect(text).toContain('**Mandatory specialist consult gate (unconditional)**: consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it.');
-    expect(text).toContain('Specialists advise only; they write no deliverable files during planning.');
-    expect(text).toContain('**Then the delegation map**:');
+    expect(text).toContain(`**Consult, then map.** ${CORE_RULE}`);
     expect(text).not.toMatch(/security-engineer/);
   });
 });
