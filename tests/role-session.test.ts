@@ -264,11 +264,37 @@ describe('the leads and the Skill say the same', () => {
   const holders = ['orchestrator-digital-agency', 'orchestrator-engineering'];
   const skill = read('registry/skills/role-session/SKILL.md');
 
-  it.each(holders)('%s names all four conditions and the way back to a subagent', lead => {
+  const adr = read('docs/adr/0111-a-specialist-can-work-in-its-own-session.md');
+  const ruleOf = (lead: string): string => read(`registry/hosts/claude/agents/${lead}.md`).split('\n').find(line => line.includes('`role-session`')) ?? '';
+  const texts = [...holders.map(lead => [lead, ruleOf(lead)]), ['the Skill', skill], ['ADR 0111', adr.slice(adr.indexOf('## Decision'), adr.indexOf('## Tried live'))]] as const;
+
+  it.each(texts)('%s: a subagent is the default, and only two reasons open a session', (_name, text) => {
+    expect(text).toMatch(/subagent (?:is the default|by default)/i);
+    expect(text).toMatch(/asks in their own words to open, follow or steer the specialist, or asks for a session/);
+    expect(text).toMatch(/several pull requests, or work that should outlast (?:your|the lead's) session/);
+    expect(text).not.toMatch(/may want to/);
+  });
+
+  it.each(texts)('%s: a small job gets one sentence for the subagent, and the user chooses', (_name, text) => {
+    expect(text).toMatch(/job is small[^\n]*one sentence that a subagent is quicker[^\n]*(?:let the user choose|the user chooses)/);
+  });
+
+  it.each(texts)('%s: a branch of its own is no reason, and the lead reads what the session really did', (_name, text) => {
+    expect(text).toMatch(/branch of its own is no reason[^\n]*worktree/i);
+    expect(text).toMatch(/before (?:you review or report, read|the lead reviews or reports, it reads) the branch and the session's last report/i);
+  });
+
+  it('the ADR names the price and what nobody has measured', () => {
+    const price = adr.slice(adr.indexOf('## Consequences'));
+    for (const part of ['set-up', 'overview', 'clean-up']) expect(price).toContain(part);
+    expect(price).toMatch(/Nobody has compared the quota use/);
+  });
+
+  it.each(holders)('%s names the other conditions and the way back to a subagent', lead => {
     const text = read(`registry/hosts/claude/agents/${lead}.md`);
     const rule = text.split('\n').filter(line => line.includes('`role-session`'));
     expect(rule).toHaveLength(1);
-    for (const part of ['branch or a pull request', 'open, steer or stop it', '`start_session`', 'Windows', 'git repository', 'the user says yes to that session', 'Without the session tools nothing changes']) expect(rule[0]).toContain(part);
+    for (const part of ['stands on its own', 'branch or a pull request', '`start_session`', 'Windows', 'git repository', 'the user says yes to that session', 'Without the session tools nothing changes']) expect(rule[0]).toContain(part);
   });
 
   it('no other lead offers it', () => {

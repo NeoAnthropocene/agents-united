@@ -1,6 +1,6 @@
 ---
 name: role-session
-description: "Use when a lead on Claude wants to give one specialist a session of its own in the Claude desktop app, because the job is long, ends in its own branch or pull request, and the user may want to open, steer or stop it. Trigger phrases: start the backend architect in its own session, run this beside our chat, I want to steer that worker myself, a separate session for this job. Windows only for now. Skip it for a consultation, a review, a search, or any result the lead waits for: a subagent does those."
+description: "Use when a lead on Claude wants to give one specialist a session of its own in the Claude desktop app, because the user asks to open, follow or steer that specialist or asks for a session, or because the job needs several pull requests or should outlast the lead's session. Trigger phrases: start the backend architect in its own session, run this beside our chat, I want to steer that worker myself, a separate session for this job. Windows only for now. Skip it for a small job, a consultation, a review, a search, or any result the lead waits for: a subagent does those, also in a worktree and branch of its own."
 metadata:
   author: agents-united
   version: 1.0.0
@@ -15,12 +15,20 @@ A specialist can work in a session of its own in the Claude desktop app. The use
 One script does the set-up, the check and the clean-up: `scripts/role-session.mjs`. It never uses `--force`.
 
 ## Execution Triggers
-Offer a session only when **all** of these hold. If one does not, use a subagent, as always.
+A subagent is the default. Offer a session only for one of these two reasons:
 
-1. The job is long, stands on its own, and ends in a branch or a pull request.
-2. The user may want to open, steer or stop it, and you can go on without its result.
-3. `ToolSearch` finds `start_session` (if not, see **Without the session tools**), the system is Windows, and the project is a git repository.
-4. The user says yes **to that session**. A yes to the plan is not a yes to a session.
+- The user asks in their own words to open, follow or steer the specialist, or asks for a session.
+- The job is long enough to go on without you: several pull requests, or work that should outlast your session.
+
+When the user asked but the job is small, say in one sentence that a subagent is quicker, and let the user choose: a session needs a set-up, answers from the user and a clean-up, and for a short job that takes longer than the work.
+
+A branch of its own is no reason: a subagent can work in its own worktree too (`isolation: "worktree"`). That worktree starts from the default branch unless the project's settings say otherwise, so name the base in the brief when the work builds on another branch.
+
+With a reason, **all** of these must hold too. If one does not, use a subagent.
+
+1. The job stands on its own, ends in a branch or a pull request, and you can go on without its result.
+2. `ToolSearch` finds `start_session` (if not, see **Without the session tools**), the system is Windows, and the project is a git repository.
+3. The user says yes **to that session**. A yes to the plan is not a yes to a session.
 
 Two sessions at a time; a third only when the user asks for it. The script stops at three. On macOS and Linux use a subagent and say why: nobody has tested yet which role comes up there.
 
@@ -46,7 +54,7 @@ Input: the role name as in `.claude/agents/<role>.md`, a short name for the job,
    - `unknown`: the second proof decides. The worker must name the right role **and** its search must have found no `Agent`. Anything else failed.
 5. **If it failed:** stop the session with `stop_session`, tell the user which role came up, go to step 8, and do the job with a subagent. Never let a second lead go on.
 6. **If the user does not trust the folder,** nothing starts. Do not ask again. Go to step 8 and use a subagent.
-7. **When it reports,** treat it as any worker's report: read the diff on its branch and run the project's checks before you call it done. A push or a pull request needs its own yes from the user.
+7. **When it reports,** remember that the user can change things in that session without your knowing. So before you review or report, read the branch and the session's last report, and do not rely on your own brief: look at every commit, at uncommitted files in the folder, and at what differs from the brief. Take such a difference for the user's wish until they say otherwise, and name it. Then run the project's checks before you call it done. A push or a pull request needs its own yes from the user.
 8. **Clean up** when the user agrees that the work is merged or no longer needed, or at once after a failed start. The session must be archived first, by the user or by you after the user's yes. Then `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" remove <folder>`.
    - Uncommitted work: it refuses. Nothing overrides that.
    - Ignored files, such as a local `.env`: it names them. Ask the user, and only after a yes call it again with `--ignored-ok`.
@@ -58,6 +66,7 @@ You cannot message that session or stop it: the user steers it and tells you whe
 
 ## Common Anti-Patterns
 - Starting a session because the plan was accepted.
+- Offering a session because the job has a branch of its own, or because the user might like to look in.
 - Letting the worker begin before the role is checked.
 - Taking the worker's own word when the check says `no`.
 - Writing the settings file by hand, or removing a worktree with `--force`.
@@ -72,8 +81,8 @@ You cannot message that session or stop it: the user steers it and tells you whe
 | "Git did not remove the folder" | The session is still open there | Let the user archive it, then try again |
 
 ## Verification Checklist
-- [ ] The user said yes to this session.
+- [ ] One of the two reasons holds, and the user said yes to this session.
 - [ ] `check` said `yes`, or both parts of the second proof held.
-- [ ] The diff was read and the project's checks ran.
+- [ ] The branch and the last report were read, what differs from the brief was named, and the project's checks ran.
 - [ ] Nothing was pushed without its own yes.
 - [ ] The folder is gone, or the user knows why it stays.

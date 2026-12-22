@@ -185,7 +185,7 @@ The mandatory delegation posture of a Lead Orchestrator in a planning-loop bundl
 _Avoid_: Solo orchestrator, convenience self-execution, lazy fallback
 
 **Role Session**:
-A separate session of the Claude desktop app in which one specialist works as its own role, in its own git worktree and branch, under the session of the lead that offered it. The engineering and digital-agency leads offer it for a long job that stands on its own, after the user's yes to that session; the Skill `role-session` holds the steps (ADR 0111). Windows only for now.
+A separate session of the Claude desktop app in which one specialist works as its own role, in its own git worktree and branch, under the session of the lead that offered it. A subagent is the default; the engineering and digital-agency leads offer a session only when the user asks to follow or steer the specialist, or when the job should outlast the lead's session, and start it after the user's yes to that session; the Skill `role-session` holds the steps (ADR 0111). Windows only for now.
 _Avoid_: Teammate, background subagent, second lead
 
 **Planning Dialogue Loop**:
