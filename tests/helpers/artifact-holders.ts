@@ -1,7 +1,7 @@
-import { splitTools } from '../../src/core/native-guard.js';
 import { loadPageTypes, roleStemResolver, typesOfRole } from '../../src/core/page-types.js';
 import type { PageType, PageTypeKind } from '../../src/core/types.js';
 import { NATIVE_ROLES, nativeText } from './native-roles.js';
+import { heldTools } from './held-tools.js';
 
 /**
  * ADR 0077 and ADR 0078 - the roles that make documents hold the `Artifact` tool, and the page types each of them may start. The specialists are the
@@ -47,8 +47,8 @@ export const HOLDER_ROLES: readonly string[] = NATIVE_ROLES.filter(entry => HOLD
 /** The holders that lead a team: their roster rows say which specialist publishes pages. */
 export const HOLDER_LEADS: readonly string[] = NATIVE_ROLES.filter(entry => entry.coordinator && HOLDER_STEMS.includes(entry.stem)).map(entry => entry.role);
 
-/** The tools line of a committed native file, as a list (an `Agent(a, b)` allowlist stays one entry). */
-export const toolsLineOf = (role: string): string[] => splitTools(/^tools: (.*)$/m.exec(nativeText(role))![1]!);
+/** What a committed native file holds, as a list (an `Agent(a, b)` allowlist stays one entry); a lead names no server (ADR 0112). */
+export const toolsLineOf = (role: string): string[] => heldTools(nativeText(role));
 
 /** The page types of a committed native holder: a specialist's own list, a lead's union over the `Agent(...)` allowlist of its tools line. */
 export function pageTypesOfRole(role: string): PageType[] {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CLAUDE_MCP_ROUTES, connectorServerGrant, integrationOf, pluginServerGrant, withRoutes } from '../src/core/claude-mcp-routes.js';
+import { seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The other names an integration's tools take on Claude Code (Plan 035 N1 slice 3, 2026-10-07).
@@ -99,10 +100,8 @@ describe('the digital-agency roles carry the plugin names, written out', () => {
     expect(tools).not.toContain('mcp__plugin_github_github');
   });
 
-  it('the lead names every route, so that ToolSearch can see what an install by plugin brought in', () => {
-    const tools = toolsOf('orchestrator-digital-agency.md').split(', ');
-    for (const name of ['mcp__plugin_github_github', 'mcp__plugin_playwright_playwright', 'mcp__plugin_context7_context7', 'mcp__plugin_chrome-devtools-mcp_chrome-devtools', 'mcp__plugin_figma_figma', 'mcp__claude_ai_Firecrawl']) {
-      expect(tools, name).toContain(name);
-    }
+  it('the lead names no route and sees every server, so that ToolSearch can see what an install by plugin brought in (ADR 0112)', () => {
+    expect(toolsOf('orchestrator-digital-agency.md')).toBe('');
+    expect(seesEveryServer(fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8'))).toBe(true);
   });
 });

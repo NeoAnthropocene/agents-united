@@ -102,10 +102,10 @@ describe('optional agency role placement feasibility', () => {
     const types = domainTypes(manifest.bundles, 'digital-agency');
     expect(types.find(type => type.name === role)?.bundles).toEqual(['placement-fixture']);
     expect(fixture.personaAliases['fixture-3d']).toBe('subagent-placement-3d');
-    // Native Chris's allowlist is authored in his file; syncRoster generates only the roster table.
+    // Native Chris's team list is authored in his file, as the arguments of his team guard (ADR 0112); syncRoster generates only the roster table.
     const chrisPath = path.join(registryDir, 'hosts', 'claude', 'agents', 'orchestrator-digital-agency.md');
     const chris = await fs.readFile(chrisPath, 'utf8');
-    const updatedChris = syncRoster(chris, types).replace('tools: Agent(', `tools: Agent(${role}, `);
+    const updatedChris = syncRoster(chris, types).replace('agents-united-team-guard.js",', `agents-united-team-guard.js","${role}",`);
     expect(updatedChris).toContain(`| \`${role}\` | \`placement-fixture\` |`);
     expect(inspectNativeAgent(updatedChris).tools.some(tool => tool.startsWith('Agent(') && tool.includes(role))).toBe(true);
     await fs.writeFile(chrisPath, updatedChris);

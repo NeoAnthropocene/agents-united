@@ -6,6 +6,7 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { renderFloor } from '../src/core/native-floor.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * ADR 0084 (2026-11-27, the maintainer's choice after the live Sitting 1 of the Claude pilot): when a lead's final report or handoff
@@ -131,7 +132,7 @@ describe('the Claude realization in every lead', () => {
 
   it.each(LEADS)('%s is granted the tools the section names, and none is denied', role => {
     const { frontmatter } = split(nativeText(role));
-    const granted = toolNames(frontmatter.tools);
+    const granted = toolNames(heldTools(nativeText(role)).join(', '));
     // A specifier in `disallowedTools` (for example `Skill(grill-me)`) removes the whole tool, so compare base names.
     const denied = toolNames(frontmatter.disallowedTools).map(name => name.replace(/\(.*$/, '').trim());
     for (const tool of ['AskUserQuestion', 'Skill']) {

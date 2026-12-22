@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
+import { heldTools } from './helpers/held-tools.js';
 import {
   formatWrappedList,
   formatInstallationSummary,
@@ -152,7 +153,8 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     const lead = await fs.readFile(path.join(e2eDir, '.claude/agents/orchestrator-security.md'), 'utf8');
     expect(lead).toContain('profile: claude-native');
     expect(lead).toMatch(/^name: orchestrator-security$/m);
-    expect(lead).toContain('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer)');
+    // The team list stands in the hook of the team guard (ADR 0112).
+    expect(heldTools(lead)).toContain('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer)');
     expect(lock.projections['.claude/agents/orchestrator-security.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/orchestrator-security.md' });
   });
 

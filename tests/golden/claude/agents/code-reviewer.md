@@ -16,9 +16,24 @@ tools:
   - mcp__github__pull_request_read
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
+  - mcp__firecrawl__firecrawl_search
+  - mcp__firecrawl__firecrawl_scrape
+  - mcp__firecrawl__firecrawl_map
+  - mcp__apify__search-actors
+  - mcp__apify__fetch-actor-details
+  - mcp__apify__search-apify-docs
+  - mcp__apify__fetch-apify-docs
+  - mcp__apify__get-actor-run
+  - mcp__apify__get-dataset
+  - mcp__apify__get-dataset-items
+  - mcp__apify__get-key-value-store
+  - mcp__apify__get-key-value-store-keys
+  - mcp__apify__get-key-value-store-record
 mcpServers:
   - name: github
   - name: context7
+  - name: firecrawl
+  - name: apify
 permissionMode: plan
 model: sonnet
 effort: medium

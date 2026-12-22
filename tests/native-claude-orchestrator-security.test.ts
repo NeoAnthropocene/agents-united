@@ -11,6 +11,7 @@ import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { allowlist } from './helpers/native-coordinator.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `orchestrator-security`, the lead of the security domain, brought into the Claude native lane after the `security-engineer`: what its authored
@@ -24,7 +25,7 @@ const text = (): string => nativeText('orchestrator-security');
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
 const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
 const frontmatter = (): string => /^---\n([\s\S]*?)\n---\n/.exec(text())![1]!;
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(/, (?![^()]*\))/);
+const tools = (): string[] => heldTools(text()).join(', ').split(/, (?![^()]*\))/);
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!;
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/orchestrator-security.md'), 'utf8').replace(/\r\n/g, '\n');
 const modeOf = (source: string): string | undefined => /^permissionMode: (.+)$/m.exec(source.replace(/\r\n/g, '\n'))?.[1];
@@ -46,7 +47,7 @@ describe('native orchestrator-security: its delegation grant', () => {
 
   it('holds the Workflow tool, because the native workflow-test replaces the Skill of that name whenever a Bundle lists it', async () => {
     expect(tools()).toContain('Workflow');
-    expect(/^tools: (.*)$/m.exec(text())![1]).toBe('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer), AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, Workflow, Write, mcp__github, mcp__plugin_github_github, mcp__context7, mcp__plugin_context7_context7, mcp__firecrawl, mcp__markitdown');
+    expect(heldTools(text()).join(', ')).toBe('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer), AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, Workflow, Write');
     expect((await loadSemanticCore('registry')).get('orchestrator-security')!.capabilities).toContain('workflow');
     expect(fs.existsSync(path.resolve('registry/hosts/claude/workflows/workflow-test.js'))).toBe(true);
   });
@@ -61,8 +62,9 @@ describe('native orchestrator-security: its delegation grant', () => {
     for (const arg of ['commands', 'coverageTarget', 'size', 'specialist']) expect(body, arg).toContain(`\`${arg}\``);
   });
 
-  it('holds its canonical servers and the routes its compliance specialist needs', () => {
-    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__github', 'mcp__plugin_github_github', 'mcp__context7', 'mcp__plugin_context7_context7', 'mcp__firecrawl', 'mcp__markitdown']);
+  it('names no server and sees every connected one, the canonical ones among them (ADR 0112)', () => {
+    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual([]);
+    expect(seesEveryServer(text())).toBe(true);
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['context7', 'firecrawl', 'github']);
   });
 });

@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BundlesManifest } from '../src/core/types.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { domainTypes } from '../src/core/native-roster.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /** ADR 0109: a lead in `full` can order music, voice, effects and video from the sound and motion designers. */
 const manifest = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as BundlesManifest;
@@ -44,7 +44,7 @@ describe('the media designers in the marketing domain (ADR 0109)', () => {
 
   it('lists both designers among the marketing lead\'s spawnable types, in the canonical map and the Claude file', () => {
     expect(domainTypes(manifest.bundles as never, 'growth-marketing').map(type => type.name)).toEqual(expect.arrayContaining(Object.values(ROLES)));
-    const entry = splitTools(/^tools: (.*)$/m.exec(nativeText('orchestrator-marketing'))![1]!).find(tool => tool.startsWith('Agent('))!;
+    const entry = heldTools(nativeText('orchestrator-marketing')).find(tool => tool.startsWith('Agent('))!;
     for (const role of Object.values(ROLES)) expect(entry.slice('Agent('.length, -1).split(', ')).toContain(role);
   });
 

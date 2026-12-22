@@ -23,7 +23,7 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * its tool pool to it, and a role it starts inherits that pool, so such a line may hold the servers of the roles it may start: the entries of the
  * roster are accepted on a candidate's line. The committed leads have no `tools` line (ADR 0112). A roster name without a native file adds nothing.
  */
-function rosterServerEntries(registry: string, roster: readonly string[]): string[] {
+export function rosterServerEntries(registry: string, roster: readonly string[]): string[] {
   const entries: string[] = [];
   for (const name of roster) {
     const file = path.join(registry, 'hosts', 'claude', 'agents', `${name}.md`);
@@ -173,7 +173,8 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
       if (facts.guard !== 'none') {
         const kind = facts.guard;
         // The guard, and for the factory evaluator (by name) the hand-back entry after it (ADR 0070); any other role with an extra entry is refused.
-        const expected = expectedWorkerHooks(String(facts.meta.name), kind);
+        // A lead in the new form also carries its team guard, with the list it was read with (ADR 0112).
+        const expected = expectedWorkerHooks(String(facts.meta.name), kind, leadForm ? facts.teamTypes : undefined);
         if (!isDeepStrictEqual(facts.meta.hooks, expected)) findings.push('Native guard registration differs from its reviewed binding; additional hook registrations are unavailable in this adapter.');
         const script = sourceFile(`hosts/claude/hooks/${NATIVE_GUARD_FILES[kind].name}.js`);
         const reviewed = kind === 'read-only' ? READ_ONLY_GUARD_SCRIPT : GUARD_SCRIPT;

@@ -17,7 +17,7 @@ const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';
 const catalog = loadMcpCatalog(REGISTRY);
 const read = (file: string): string => fs.readFileSync(file, 'utf8');
-const CREDENTIALED = ['figma', 'firecrawl', 'github', 'stitch'];
+const CREDENTIALED = ['apify', 'figma', 'firecrawl', 'github', 'stitch'];
 const FREE = ['chrome-devtools-mcp', 'context7'];
 
 describe('the catalog marks what needs a credential and never ships a switch', () => {

@@ -3,8 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { integrationOf } from '../src/core/claude-mcp-routes.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { CORE_RULE } from './helpers/consult-rule.js';
@@ -12,6 +10,7 @@ import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The growth-marketing lead `orchestrator-marketing` (growth-marketing): what its authored body and its tools line must keep saying, beyond the checks every native agent gets in
@@ -31,7 +30,7 @@ const GUARD_SENTENCE =
   'A guard blocks `git push --force` and `-f` (not `--force-with-lease`), `vercel --prod`, `.env` files (not `.env.example`) written with an editing tool or a `>` or `>>` redirect to a `.env` path the guard recognises in the command text, and the common forms of destructive shell commands (a recursive delete of a root, home or project folder, privilege escalation, shutdown, disk formatting, cloud resource-group, project or account deletion); it is a seat belt, not a boundary.';
 const text = (): string => nativeText('orchestrator-marketing');
 const meta = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
-const tools = (): string[] => splitTools(meta().tools);
+const tools = (): string[] => heldTools(text());
 const toolNames = (): string[] => tools().map(tool => tool.split('(')[0]!);
 const body = (): string => text().split('<!-- agents-united:floor:end -->')[1]!;
 /** A `##` section of the file, from its heading to the next `##`. */
@@ -56,7 +55,7 @@ describe('native orchestrator-marketing: posture and tools', () => {
   });
 
   it('carries the domain map exactly as generated, and calls no child role not native yet, since every specialist type has a native file now', () => {
-    expect(checkRoster(text(), rosterTypes(BUNDLE))).toEqual([]);
+    expect(checkRoster(text(), rosterTypes(BUNDLE), { webFetch: heldTools(text()).includes('WebFetch') })).toEqual([]);
     expect(text()).not.toMatch(/Not yet a native agent/);
     for (const type of [...MEDIA, ...NINE]) {
       const row = text().split('\n').find(line => line.startsWith(`| \`${type}\` |`)) ?? '';
@@ -73,14 +72,14 @@ describe('native orchestrator-marketing: posture and tools', () => {
     };
     const union = new Set([...servers('orchestrator-marketing.md'), ...NINE.flatMap(type => servers(`subagent-${type}.md`)), ...['motion-designer', 'sound-designer'].flatMap(type => servers(`subagent-${type}.md`))]);
     expect([...union].sort()).toEqual(['chrome-devtools-mcp', 'context7', 'elevenlabs', 'figma', 'firecrawl', 'fish-audio', 'github', 'higgsfield', 'image-gen', 'klingai', 'markitdown', 'playwright', 'stitch']);
-    const held = new Set(tools().filter(tool => tool.startsWith('mcp__')).map(integrationOf));
-    // The Claude Docs connector (ADR 0078) is held for the Docs and Sheets types of the roles it spawns; no canonical agent declares it.
-    expect([...held].sort()).toEqual([...union, 'claude_ai_Claude_Docs'].sort());
+    // A lead names none of them: it sees every connected server, these and the Claude Docs connector among them (ADR 0112).
+    expect(seesEveryServer(text())).toBe(true);
     expect(servers('orchestrator-marketing.md').sort()).toEqual(['context7', 'elevenlabs', 'firecrawl', 'fish-audio', 'github', 'higgsfield', 'klingai', 'markitdown']);
   });
 
   it('holds the one image tool and not the image server, no saved-workflow tool, no code intelligence, no structured findings and no worktree tool', () => {
-    expect(tools().filter(tool => /image/i.test(tool))).toEqual(['mcp__image-gen__generate_image']);
+    expect(tools().filter(tool => /image/i.test(tool))).toEqual([]);
+    expect(seesEveryServer(text())).toBe(true);
     for (const absent of ['Workflow', 'LSP', 'ReportFindings', 'EnterWorktree', 'ExitWorktree']) expect(toolNames(), absent).not.toContain(absent);
     for (const present of ['Agent', 'Artifact', 'AskUserQuestion', 'Bash', 'CronCreate', 'Edit', 'Monitor', 'SendMessage', 'Skill', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write']) {
       expect(toolNames(), present).toContain(present);
@@ -117,9 +116,9 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
     expect(section('Boundaries of this host')).toMatch(/Agent Teams are experimental/);
   });
 
-  it('carries the one guard of a writer and nothing else: a PreToolUse group for the shells and one for the editors', () => {
+  it('carries the guard of a writer and the team guard of a lead and nothing else: a PreToolUse group for the shells, one for the editors, one for Agent', () => {
     const groups = preToolUseGroups(text());
-    expect(groups.map(group => group.matcher)).toEqual(['Bash|PowerShell', 'Write|Edit|MultiEdit|NotebookEdit']);
+    expect(groups.map(group => group.matcher)).toEqual(['Bash|PowerShell', 'Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task']);
   });
 
   it('states where it runs and what it does as a subagent, and Step 0 reads the install record and gives the reload command', () => {
@@ -174,7 +173,7 @@ describe('native orchestrator-marketing: the sub-bundle recommendations are the 
 describe('native orchestrator-marketing: the skills it names', () => {
   it('names only slash commands that are skills of the growth-marketing bundle (or host commands), and each skill exists', () => {
     const skills = new Set(bundles()[BUNDLE].skills as string[]);
-    const named = [...withoutPublishingBlock(body()).matchAll(/`\/([a-z0-9-]+)`/g)].map(match => match[1]!).filter(name => name !== 'reload-skills' && name !== 'config');
+    const named = [...withoutPublishingBlock(body()).matchAll(/`\/([a-z0-9-]+)`/g)].map(match => match[1]!).filter(name => name !== 'reload-skills' && name !== 'config' && name !== 'mcp');
     expect(named.length).toBeGreaterThan(5);
     for (const name of named) {
       expect(skills.has(name), `/${name} is not a skill of ${BUNDLE}`).toBe(true);

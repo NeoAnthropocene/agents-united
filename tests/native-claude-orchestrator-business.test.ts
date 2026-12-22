@@ -3,8 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { integrationOf, withRoutes } from '../src/core/claude-mcp-routes.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { CORE_RULE } from './helpers/consult-rule.js';
@@ -12,6 +10,7 @@ import { attempt } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
 import { NATIVE_AGENTS_DIR, nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `orchestrator-business` (business-strategy bundle, Tier 1, a DOMAIN lead run as the main thread): what its authored body must keep saying, and the exact
@@ -26,7 +25,7 @@ const text = (): string => nativeText(ROLE);
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
 const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
-const tools = (): string[] => splitTools(String(frontmatter().tools));
+const tools = (): string[] => heldTools(text());
 const names = (): string[] => tools().map(tool => tool.split('(')[0]!);
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const canonicalLead = (): string => fs.readFileSync(path.resolve('registry/agents/orchestrator-business.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -45,8 +44,6 @@ const EXPECTED_TOOLS = [
   'Artifact', 'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell',
   'PushNotification', 'Read', 'ReadMcpResourceTool', 'RemoteTrigger', 'ScheduleWakeup', 'SendMessage', 'SendUserFile', 'Skill', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop',
   'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Write',
-  ...withRoutes(['mcp__markitdown', 'mcp__context7', 'mcp__firecrawl', 'mcp__github']),
-  'mcp__claude_ai_Claude_Docs',
 ];
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
@@ -83,24 +80,14 @@ describe('native orchestrator-business: its tools', () => {
       expect(names(), kept).toContain(kept);
   });
 
-  it('holds the four servers of the canonical lead and no other, each under its manual name and its plugin or connector route', () => {
+  it('names no server and sees every connected one, the four of its canonical lead among them (ADR 0112)', () => {
     expect(serversOf(canonicalLead()).sort()).toEqual(['context7', 'firecrawl', 'github', 'markitdown']);
-    const held = tools().filter(tool => tool.startsWith('mcp__'));
-    expect([...new Set(held.map(integrationOf))].sort()).toEqual(['claude_ai_Claude_Docs', 'context7', 'firecrawl', 'github', 'markitdown']);
-    for (const grant of withRoutes(['mcp__markitdown', 'mcp__context7', 'mcp__firecrawl', 'mcp__github'])) expect(tools(), grant).toContain(grant);
+    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual([]);
+    expect(seesEveryServer(text())).toBe(true);
   });
 
-  it('holds every server that a business role holds, so that a role it spawns gets it (a subagent inherits the main conversation\'s tools)', () => {
-    const held = tools().filter(tool => tool.startsWith('mcp__'));
-    const covers = (wanted: string): boolean => held.some(entry => entry === wanted || wanted.startsWith(`${entry}__`));
-    const heldServers = new Set(held.map(integrationOf));
-    for (const type of BUSINESS_TYPES) {
-      for (const server of serversOf(canonicalAgent(type))) expect(heldServers.has(server), `${type} declares ${server}`).toBe(true);
-      const file = path.join(NATIVE_AGENTS_DIR, `${type}.md`);
-      if (!fs.existsSync(file)) continue;
-      const front = yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'))![1]!) as { tools: string };
-      for (const tool of splitTools(front.tools).filter(entry => entry.startsWith('mcp__'))) expect(covers(tool), `${type}: ${tool}`).toBe(true);
-    }
+  it('sees every server that a business role holds, so that a role it spawns gets it (a subagent inherits the main conversation\'s tools)', () => {
+    expect(seesEveryServer(text())).toBe(true);
     expect(fs.existsSync(path.join(NATIVE_AGENTS_DIR, 'business-panel-experts.md'))).toBe(true);
   });
 
@@ -119,7 +106,7 @@ describe('native orchestrator-business: its tools', () => {
 
 describe('native orchestrator-business: its domain map and cross-bundle table', () => {
   it('carries the roster exactly as generated from the bundles and the native agents', () => {
-    expect(checkRoster(text(), rosterTypes(BUNDLE))).toEqual([]);
+    expect(checkRoster(text(), rosterTypes(BUNDLE), { webFetch: heldTools(text()).includes('WebFetch') })).toEqual([]);
   });
 
   it('names every business type in the map with the bundles that provide it', () => {
@@ -164,7 +151,7 @@ describe('native orchestrator-business: its domain map and cross-bundle table', 
     const body = withoutPublishingBlock(text());
     const businessSkills = new Set(Object.entries(bundles()).filter(([, bundle]: [string, any]) => bundle.domain === 'business').flatMap(([, bundle]: [string, any]) => bundle.skills ?? []));
     for (const match of body.matchAll(/`\/([a-z0-9-]+)`/g)) {
-      if (match[1] === 'reload-skills') continue; // a Claude Code command, not a skill of ours
+      if (match[1] === 'reload-skills' || match[1] === 'mcp') continue; // Claude Code commands, not skills of ours
       expect(fs.existsSync(path.resolve('registry/skills', match[1]!, 'SKILL.md')), `/${match[1]}`).toBe(true);
     }
     const table = section('Plan with the user');
