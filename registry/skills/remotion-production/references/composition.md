@@ -70,7 +70,7 @@ illegible type or unclear cause/effect within the approved budget.
 The Remotion helper passes `imageFormat: 'png'` and `pixelFormat: 'yuv420p'` to `renderMedia` so `@remotion/renderer` does not default to JPEG frames (`yuvj420p` full-range `pc`). After rendering, verify the final MP4 with `audiovisual-review/scripts/review.mjs mux-sync` to confirm `yuv420p` limited range (`tv`) and measured discrete cue offsets within 1 frame.
 
 `media/remotion/public/` still holds only approved local assets, and `staticFile` is the
-only approved way to reference them. When Jamileh supplies licensed images, use `Img` with
+only approved way to reference them. When the designer supplies licensed images, use `Img` with
 an explicit crop and grade; readiness gates apply as before.
 
 ## Assets, fonts and preview

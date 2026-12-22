@@ -49,8 +49,8 @@ describe('S5: the substance each skill must carry', () => {
     expect(s).toMatch(/critical/i);
     expect(s).toMatch(/health score/i);
     expect(s).toMatch(/impact/i);
-    expect(s).toMatch(/Yavuz/);
-    expect(s).toMatch(/Deniz/);
+    expect(s).toMatch(/editor/);
+    expect(s).toMatch(/developer/);
   });
 
   it('technical-seo-audit: every one of the 15 checks with how to verify it, robots and sitemap limits, redirect chains, canonical, Core Web Vitals at the 75th percentile with field versus lab data, and how to check from a shell on both platforms', () => {

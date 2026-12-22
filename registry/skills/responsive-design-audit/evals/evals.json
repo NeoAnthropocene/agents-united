@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "can you check that our pricing page is responsive? it's the /pricing route on the local build, you start it with npm run dev. we mostly care about phones.",
-      "expected_output": "Runs the viewport matrix (375 by 667, 768 by 1024, 1440 by 900 and a 320 px reflow check) in Playwright, measures horizontal overflow in pixels and touch target sizes at each width, saves a screenshot per viewport under artifacts, and operates the key journey at mobile width. Reports each defect with viewport, selector, measured value, severity and owner (layout to Deniz, design to Jamileh, copy to Kaan), patches nothing itself, gives the gate status, and lists what was not tested (real devices, authenticated states)."
+      "expected_output": "Runs the viewport matrix (375 by 667, 768 by 1024, 1440 by 900 and a 320 px reflow check) in Playwright, measures horizontal overflow in pixels and touch target sizes at each width, saves a screenshot per viewport under artifacts, and operates the key journey at mobile width. Reports each defect with viewport, selector, measured value, severity and owner (layout to the developer, design to the designer, copy to the copywriter), patches nothing itself, gives the gate status, and lists what was not tested (real devices, authenticated states)."
     },
     {
       "id": 2,

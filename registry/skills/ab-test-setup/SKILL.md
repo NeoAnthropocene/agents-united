@@ -28,7 +28,7 @@ Inputs: the change, the page or step, weekly visitors, the baseline rate with it
 4. **Run length in whole weeks**, so every weekday appears equally: at least 7 days, and over 28 is not worth running at this volume.
 5. **Write the stopping and decision rules before launch**: stop at the planned sample or date, whichever is later. Do not peek: stopping at the first p below 0.05 inflates false positives several times over (general statistics, not measured here).
 6. **Plan the checks.** Before launch: sticky assignment, the event fires in both arms, the variant renders. During the run: sample-ratio mismatch (SRM) at day 3 and at the end; chi-square of 10.83 or more (p below 0.001) voids the result and the cause is found first. With a shell: `node ${CLAUDE_SKILL_DIR}/scripts/srm-check.mjs 10300 9700`; formulas in [references/formulas.md](references/formulas.md).
-7. **Hand off.** Deniz builds (flag, variant, event names and payload); Emre verifies assignment, events and SRM; Kaan writes copy variants; anything that sets a cookie goes to Defne for consent first.
+7. **Hand off.** the developer builds (flag, variant, event names and payload); the tester verifies assignment, events and SRM; the copywriter writes copy variants; anything that sets a cookie goes to the compliance reviewer for consent first.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) when you write your first brief or want numbers to check yours against: a feasible test, an infeasible one, and an SRM that voids a result.
@@ -52,5 +52,5 @@ Anti-patterns, each with its reason:
 - [ ] MDE in absolute and relative terms; the sample arithmetic is visible.
 - [ ] Run length is whole weeks, 7 to 28 days.
 - [ ] Stopping and decision rules are written before launch.
-- [ ] Verification plan for assignment, events and SRM is handed to Emre; tracking changes to Defne.
+- [ ] Verification plan for assignment, events and SRM is handed to the tester; tracking changes to the compliance reviewer.
 - [ ] Every figure not computed from data you read is labelled an estimate.

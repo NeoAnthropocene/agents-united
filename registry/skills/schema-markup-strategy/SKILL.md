@@ -13,7 +13,7 @@ disable-slash-command: true
 Structured data tells a search engine, in machine-readable form, what a page is about. It helps eligibility for rich results; it does not by itself raise rankings, and markup that disagrees with the visible page can be ignored or draw a manual action.
 
 ## Overview & Purpose
-For Selin, who authors snippets as deliverables: the rules for choosing types, connecting entities, checking required properties and validating. Deniz places the snippets in the templates; Yavuz and Kaan own the content the markup describes.
+For the SEO specialist, who authors snippets as deliverables: the rules for choosing types, connecting entities, checking required properties and validating. The developer places the snippets in the templates; the editor and copywriter own the content the markup describes.
 
 ## Execution Triggers
 Load it when you write or review JSON-LD for a site, template or launch, when rich results are expected and missing, or when a validator reports errors. Do not use it to add markup for content that is not on the page, or to chase an eligibility the search engine has restricted.
@@ -31,7 +31,7 @@ Output: a type map (page type, schema type, why); the JSON-LD for each type (an 
 5. **Fill the required properties first, then the recommended ones**. A `Product` needs a name and at least one of `offers`, `review` or `aggregateRating`, with price and currency from the page. Never invent ratings or reviews.
 6. **Keep it in sync**: generate markup from the same data as the page, not a copy; otherwise add a test that compares the two.
 7. **Validate** with the Rich Results Test for eligibility and the Schema Markup Validator for syntax, on the live or staged URL; fix errors before warnings. A valid block can still be ineligible.
-8. **Hand off.** The snippets and the template rule to Deniz (the markup-against-page test to Emre); the facts the markup states to Yavuz and Kaan; anything about reviews, ratings or claims about people to Defne.
+8. **Hand off.** The snippets and the template rule to the developer (the markup-against-page test to the tester); the facts the markup states to the editor and copywriter; anything about reviews, ratings or claims about people to the compliance reviewer.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a product page as an `@graph` (organisation, page, software application with an offer), with the notes on what was left out and why.
@@ -57,4 +57,4 @@ Anti-patterns, each with its reason:
 - [ ] Required properties are present for each type, with the documentation read and its date recorded.
 - [ ] FAQ and how-to markup are not promised as rich results.
 - [ ] Rich Results Test and Schema Markup Validator results are recorded for a live or staged URL.
-- [ ] Hand-offs name Deniz, Emre, Yavuz, Kaan and, for ratings or claims about people, Defne.
+- [ ] Every hand-off names its role, also for ratings or claims about people.

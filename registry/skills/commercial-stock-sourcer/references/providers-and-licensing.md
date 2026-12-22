@@ -33,7 +33,7 @@ When using the Unsplash API (`UNSPLASH_ACCESS_KEY`), `commercial-stock-sourcer` 
 
 1. **Hotlinking Images (Guideline 2511271):**
    - For Step 2 vision inspection, `fetch-stock.mjs` downloads `photo.urls.regular` to `cand_N.jpg`.
-   - In production markup, Deniz (`agency-frontend-architect`) must hotlink the image using `hotlinkUrl` (or `photo.urls.*`) from `manifest.json` / `<asset>.provenance.json` so photographer views are tracked, while retaining the local file in `assets/stock/` for offline builds and provenance.
+   - In production markup, the developer (`agency-frontend-architect`) must hotlink the image using `hotlinkUrl` (or `photo.urls.*`) from `manifest.json` / `<asset>.provenance.json` so photographer views are tracked, while retaining the local file in `assets/stock/` for offline builds and provenance.
 2. **Triggering a Download on Selection (Guideline 2511258):**
    - Candidate discovery does NOT ping download endpoints.
    - When `--promote` runs in Step 3, `fetch-stock.mjs` automatically fires an authenticated `GET` to the candidate's `download_location` URL (`photo.links.download_location`), incrementing the photographer's download count.

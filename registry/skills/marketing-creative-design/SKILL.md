@@ -13,7 +13,7 @@ disable-slash-command: true
 The asset system behind a campaign: one master adapted into the formats the channels need, exported at sizes that load fast, handed over so nobody rebuilds it. Boundary with `ad-creative-design`: **that is the paid-ad brief** (one message, placements, variant matrix, naming for results); **this is the asset kit** (master, adaptations, exports, accessibility, hand-over) that serves ads, social posts, email headers and the landing page alike.
 
 ## Overview & Purpose
-For Jamileh, who designs and produces the SVG or HTML and CSS. It writes no copy (Kaan and Jale) and implements no page (Deniz).
+For the designer, who designs and produces the SVG or HTML and CSS. It writes no copy and implements no page.
 
 ## Execution Triggers
 Load it when a campaign needs a visual set (hero, social cards, email header, banners), when assets must be adapted from one master, or when exported files are too heavy or inconsistent. Do not use it for a logo or identity (`brand-identity`), a design system (`design-system-tokens`) or a paid creative test (`ad-creative-design`).
@@ -31,7 +31,7 @@ Output: the master design; the adaptations (one fenced SVG block per aspect rati
 5. **Set size budgets in the export table and measure the exports, never estimate** ([references/export-budgets.md](references/export-budgets.md)). Over budget: compress or recompose before accepting the file.
 6. **Check accessibility**: text contrast at least 4.5 to 1 (3 to 1 for large text), a scrim behind text over images, nothing conveyed by colour alone, alt text for informative images in the customer's terms (what it shows and why), `alt=""` for decoration.
 7. **Record rights**: the source, licence and any attribution or usage limit of every photo, font and illustration. An unlicensed image is removed, not "replaced later".
-8. **Hand over.** The export table and files to Deniz for the page; banner sizes to the campaign owner (Jale); ad uses to `ad-creative-design`'s brief; copy-fit questions to Kaan; claims in the visuals (numbers on a chart) to Defne.
+8. **Hand over.** The export table and files to the developer for the page; banner sizes to the campaign manager; ad uses to `ad-creative-design`'s brief; copy-fit questions to the copywriter; claims in the visuals (numbers on a chart) to the compliance reviewer.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a master adapted into five outputs, with the export table (budget against measured size), alt text, the rights note and an SVG adaptation.
@@ -57,4 +57,4 @@ Anti-patterns, each with its reason:
 - [ ] The export table lists size, format, budget and measured size per file; none is over budget.
 - [ ] Contrast, scrims and alt text are checked; decorative images have empty alt text.
 - [ ] Every image, font and illustration has a recorded source and licence.
-- [ ] Hand-offs name Deniz, Jale, Kaan and Defne; the boundary with `ad-creative-design` is respected.
+- [ ] Every hand-off names its role; the boundary with `ad-creative-design` is respected.

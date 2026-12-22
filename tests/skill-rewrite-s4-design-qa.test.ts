@@ -55,7 +55,7 @@ describe('S4: skills no role loaded are wired to their owner (D4)', () => {
 });
 
 describe('S4: the substance each skill must carry', () => {
-  it('design-system-tokens: three tiers (primitive, semantic, component), contrast pairs with ratios, a type and spacing scale rule, dark mode, no raw values in components, and the hand-off to Deniz', () => {
+  it('design-system-tokens: three tiers (primitive, semantic, component), contrast pairs with ratios, a type and spacing scale rule, dark mode, no raw values in components, and the hand-off to the developer', () => {
     const s = skill('design-system-tokens');
     expect(s).toMatch(/primitive/i);
     expect(s).toMatch(/semantic/i);
@@ -63,7 +63,7 @@ describe('S4: the substance each skill must carry', () => {
     expect(s).toMatch(/scale/i);
     expect(s).toMatch(/dark/i);
     expect(s).toMatch(/design-tokens\.json/);
-    expect(s).toMatch(/Deniz/);
+    expect(s).toMatch(/developer/);
   });
 
   it('ui-component-spec: anatomy, typed props, every state, keyboard and focus behaviour, test ids and content rules', () => {
@@ -74,7 +74,7 @@ describe('S4: the substance each skill must carry', () => {
     expect(s).toMatch(/keyboard/i);
     expect(s).toMatch(/focus/i);
     expect(s).toMatch(/data-testid/);
-    expect(s).toMatch(/Emre/);
+    expect(s).toMatch(/tester/);
   });
 
   it('responsive-design-audit: the 375, 768 and 1440 matrix, reflow at 320, no horizontal scroll, touch target size, a Playwright check, and evidence per viewport', () => {
@@ -96,8 +96,8 @@ describe('S4: the substance each skill must carry', () => {
     expect(s).toMatch(/serious/i);
     expect(s).toMatch(/cannot (see|detect|find)|does not (see|detect|prove)/i);
     expect(s).toMatch(/WCAG 2\.[12]/);
-    expect(s).toMatch(/Deniz/);
-    expect(s).toMatch(/Jamileh/);
+    expect(s).toMatch(/developer/);
+    expect(s).toMatch(/designer/);
   });
 
   it('design-handoff-spec: tokens not raw values, every state, responsive rules per breakpoint, motion and reduced motion, test ids, a definition of ready, and open questions', () => {

@@ -50,7 +50,7 @@ describe('S3: the substance each skill must carry', () => {
     expect(s).toMatch(/claim audit/i);
     expect(s).toMatch(/five-second/i);
     expect(s).toMatch(/PAS|problem.{1,20}agitat/i);
-    expect(s).toMatch(/Kaan|Jale/);
+    expect(s).toMatch(/copywriter|campaign manager/);
   });
 
   it('content-calendar-strategy: pillars before cluster articles, capacity in hours, dependencies, a refresh cadence, and the ten-field brief it feeds', () => {
@@ -59,7 +59,7 @@ describe('S3: the substance each skill must carry', () => {
     expect(s).toMatch(/capacity/i);
     expect(s).toMatch(/depend/i);
     expect(s).toMatch(/refresh/i);
-    expect(s).toMatch(/Selin/);
+    expect(s).toMatch(/SEO specialist/);
   });
 
   it('email-marketing-automation: authentication (SPF, DKIM, DMARC), one-click unsubscribe, consent and suppression, frequency caps, segmentation and the compliance footer', () => {
@@ -70,7 +70,7 @@ describe('S3: the substance each skill must carry', () => {
     expect(s).toMatch(/one-click unsubscribe/i);
     expect(s).toMatch(/suppression/i);
     expect(s).toMatch(/frequency cap/i);
-    expect(s).toMatch(/Defne/);
+    expect(s).toMatch(/compliance reviewer/);
   });
 
   it('email-drip-sequences: one purpose per email, an exit condition, spacing, subject and preview limits, and UTM tagging', () => {
@@ -100,14 +100,14 @@ describe('S3: the substance each skill must carry', () => {
     expect(s).toMatch(/upvote|vote/i);
   });
 
-  it('ad-creative-design: a size and safe-zone table to verify against the platform, a variant matrix of angle by format, a naming convention, contrast, and claims review by Defne', () => {
+  it('ad-creative-design: a size and safe-zone table to verify against the platform, a variant matrix of angle by format, a naming convention, contrast, and claims review by the compliance reviewer', () => {
     const s = skill('ad-creative-design');
     expect(s).toMatch(/1080/);
     expect(s).toMatch(/safe zone/i);
     expect(s).toMatch(/variant/i);
     expect(s).toMatch(/naming/i);
     expect(s).toMatch(/contrast/i);
-    expect(s).toMatch(/Defne/);
+    expect(s).toMatch(/compliance reviewer/);
     expect(s).toMatch(/verify/i);
   });
 });

@@ -23,4 +23,4 @@ CTA:        Send your first invoice, free (no card).
 
 ## The claim audit and the hand-offs
 
-"Eleven in a hundred" and "three in a hundred" tie to the internal analysis (the source file path goes in the evidence list); "free (no card)" ties to the pricing page. Jamileh does the layout (headline above the fold), Defne confirms the comparison is substantiated, and Jale takes it from here if it becomes an email.
+"Eleven in a hundred" and "three in a hundred" tie to the internal analysis (the source file path goes in the evidence list); "free (no card)" ties to the pricing page. The designer does the layout (headline above the fold), the compliance reviewer confirms the comparison is substantiated, and the campaign manager takes it from here if it becomes an email.

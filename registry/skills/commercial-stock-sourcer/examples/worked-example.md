@@ -59,4 +59,4 @@ We move `./assets/stock-candidates/cand_2.jpg` to `assets/stock/hero-pour-over.j
 # Media Attribution
 - **hero-pour-over.jpg**: Photo by Elena Rostova via Openverse (`https://openverse.org/image/ov-204`), licensed under CC0 1.0 Public Domain.
 ```
-4. **Hand-off:** Hand off `assets/stock/hero-pour-over.jpg`, its `.provenance.json` sidecar, and `attribution.md` to Deniz (`agency-frontend-architect`) for hero section integration and Defne (`agency-compliance-grc-specialist`) for final licence sign-off.
+4. **Hand-off:** Hand off `assets/stock/hero-pour-over.jpg`, its `.provenance.json` sidecar, and `attribution.md` to the developer (`agency-frontend-architect`) for hero section integration and the compliance reviewer (`agency-compliance-grc-specialist`) for final licence sign-off.

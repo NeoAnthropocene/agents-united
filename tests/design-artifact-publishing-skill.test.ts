@@ -99,13 +99,13 @@ describe('the runbook teaches the rules that P3 showed she skips', () => {
     expect(read('references/publish-and-read-back.md')).toMatch(/Publishing after every board/);
   });
 
-  it('keeps to the source (the rules are in the read-back reference, the runbook points to it): copy verbatim, token colours only, claims to Defne, inferences written as inferred, no time she was not given', () => {
+  it('keeps to the source (the rules are in the read-back reference, the runbook points to it): copy verbatim, token colours only, claims to the compliance reviewer, inferences written as inferred, no time she was not given', () => {
     expect(runbook()).toMatch(/Keep to the source and read back/);
     expect(runbook()).toContain('references/publish-and-read-back.md');
     const r = read('references/publish-and-read-back.md');
     expect(r).toMatch(/word for word/);
     expect(r).toMatch(/only token colours/);
-    expect(r).toMatch(/Defne/);
+    expect(r).toMatch(/compliance reviewer/);
     expect(r).toMatch(/written as inferred/);
     expect(r).toMatch(/T00:00:00Z/);
     expect(r).toMatch(/placeholder/);

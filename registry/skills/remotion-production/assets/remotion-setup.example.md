@@ -13,7 +13,7 @@ Elements: <catalog timestamp/source/receipt; director include/adapt/skip decisio
 Assets: <used-asset ledger path; applicable terms and unresolved items>
 Blockers: <failed/unverified required steps, owner and concrete next action>
 Evidence: <append-only JSONL path and relevant receipt/log hashes>
-Acceptance: <Chris review and source; user approval/waiver scope where applicable>
+Acceptance: <lead review and source; user approval/waiver scope where applicable>
 Open reviews: <full playback, listening, perceived sync and creative acceptance>
 
 Replace placeholders with observed facts. Do not mark ready from this template.

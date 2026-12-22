@@ -13,7 +13,7 @@ disable-slash-command: true
 A calendar is a statement of what will be finished, by whom, in what order, and why that order. Calendars fail four ways: topics with no hours behind them, cluster articles before the pillar they link to, no one scheduled to review, and no updates to what already ranks.
 
 ## Overview & Purpose
-The editorial strategist's way of avoiding all four. It plans: Yavuz writes the briefs, writers or other roles produce the articles, and Selin validates keyword targets.
+The editorial strategist's way of avoiding all four. It plans: the editor writes the briefs, writers or other roles produce the articles, and the SEO specialist validates keyword targets.
 
 ## Execution Triggers
 Load it for a 30, 60 or 90-day editorial plan, a content relaunch, or a quarterly review of what to publish and what to refresh. Do not use it for one article's brief (write the ten-field brief directly) or a social posting schedule (`social-media-campaign`).
@@ -29,8 +29,8 @@ Output: the calendar table (week, title, keyword, search intent, format, owner, 
 3. **Assign every item** an owner, a reviewer, a status gate (brief approved, draft, review, published) and a publish date. An item without an owner is not scheduled.
 4. **Balance the mix** for the funnel: most items serve the middle and bottom (comparisons, integration guides, documentation), a few serve awareness. A top-of-funnel-only calendar is the trap of topics whose keywords are easy to find.
 5. **Schedule refreshes**: a 90-day review of pages that already earn traffic (update dates and facts, fix links, re-check the intent against the current top results). Refreshing a page that ranks often beats a new page.
-6. **Atomise on the calendar**: each pillar creates derived items for Jale (social, email) dated after publication; the dependency is the publish date.
-7. **Hand off.** Keyword and intent checks to Selin; copy-heavy items (landing pages) to Kaan; creative and diagram requests to Jamileh with the date needed; distribution to Jale; factual or regulated claims to Defne. Tell the lead which items slip first if capacity drops.
+6. **Atomise on the calendar**: each pillar creates derived items for the campaign manager (social, email) dated after publication; the dependency is the publish date.
+7. **Hand off.** Keyword and intent checks to the SEO specialist; copy-heavy items (landing pages) to the copywriter; creative and diagram requests to the designer with the date needed; distribution to the campaign manager; factual or regulated claims to the compliance reviewer. Tell the lead which items slip first if capacity drops.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a 13-week plan with its capacity arithmetic and four calendar rows to check yours against.
@@ -47,13 +47,13 @@ Anti-patterns, each with its reason:
 - **Capacity unknown**: ask; if you must plan, state the assumption in the first line and plan to a smaller number.
 - **A launch date moves**: the pinned items and everything dependent on them move; show the list, do not silently shift one row.
 - **A subject expert is unavailable**: switch that item to a format that does not need them, or move it later; publish no unreviewed technical claims.
-- **A cluster keyword cannibalises an existing page**: ask Selin; merge or re-target, do not publish a duplicate.
-- **Legal review adds a week**: put it in the dependency column from the start for regulated topics (Defne).
+- **A cluster keyword cannibalises an existing page**: ask the SEO specialist; merge or re-target, do not publish a duplicate.
+- **Legal review adds a week**: put it in the dependency column from the start for regulated topics (the compliance reviewer).
 
 ## Verification Checklist
 - [ ] Capacity in hours per role is stated and total scheduled hours are under 80 percent.
 - [ ] Every item has an owner, a reviewer, dependencies, a gate and a date; pillars precede their clusters.
 - [ ] Every keyword and volume figure carries a source and the date it was read.
 - [ ] A refresh list for existing pages is included.
-- [ ] Hand-offs name Selin, Kaan, Jamileh, Jale and Defne with what each delivers and by when.
+- [ ] Hand-offs name the SEO specialist, the copywriter, the designer, the campaign manager and the compliance reviewer with what each delivers and by when.
 - [ ] Hour estimates are labelled estimates unless taken from the team's own history.

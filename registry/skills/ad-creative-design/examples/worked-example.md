@@ -19,4 +19,4 @@ Message: "Failed webhooks now recover on their own".
 
 ## The claims handover
 
-Defne reviews "94% of failed events recovered" before launch; its source is the staging test noted in the brief.
+The compliance reviewer reviews "94% of failed events recovered" before launch; its source is the staging test noted in the brief.

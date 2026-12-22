@@ -13,7 +13,7 @@ disable-slash-command: true
 A funnel audit answers four questions in order: where do people leave, who leaves there, why, and what is the cheapest change that keeps them. Most audits skip the second and fix the average visitor, who was never the problem.
 
 ## Overview & Purpose
-Kaan finds and specifies, Jamileh designs, Deniz builds; a finding that needs a test goes to `ab-test-setup`. The output is a report, not a redesign.
+The copywriter finds and specifies, the designer designs, the developer builds; a finding that needs a test goes to `ab-test-setup`. The output is a report, not a redesign.
 
 ## Execution Triggers
 Load it when the brief is "our funnel converts badly", a launch page underperforms, or a CRO audit is wanted before buying traffic. Do not use it under about 300 visitors a week (do a heuristic review and label it) or when the problem is the offer: a better button will not fix a product nobody wants, so say so.
@@ -26,8 +26,8 @@ The report always has these seven parts, in this order. A part you cannot fill s
 | Part | Holds | Hand-off |
 |---|---|---|
 | 1 Summary | the leak, who carries it, the top three actions | |
-| 2 Funnel | step and cumulative conversion, the segment split, a benchmark with source and date or "no benchmark" | Deniz: instrumentation gaps |
-| 3 Findings | S1 to S4, location, evidence, principle, buildable fix, the metric it moves; "from the numbers, page not walked" if you read no page | layout: Jamileh; build, events: Deniz; speed, indexing: Selin; an S1 not reproduced: Emre |
+| 2 Funnel | step and cumulative conversion, the segment split, a benchmark with source and date or "no benchmark" | the developer: instrumentation gaps |
+| 3 Findings | S1 to S4, location, evidence, principle, buildable fix, the metric it moves; "from the numbers, page not walked" if you read no page | layout: the designer; build, events: the developer; speed, indexing: the SEO specialist; an S1 not reproduced: the tester |
 | 4 Backlog | ICE-scored; S1 and S2 marked fix, the rest test | tests: `ab-test-setup` |
 | 5 Briefs | the top three experiments | `ab-test-setup` |
 | 6 Walked | flows and widths walked, and not walked | |
@@ -52,13 +52,13 @@ Anti-patterns, each with its reason:
 
 ## Edge Cases & Error Recovery
 - **Counts that do not shrink step to step**: mis-instrumented or steps entered directly; say so, use cohort counts.
-- **No segment data**: report the aggregate leak, mark "who" unknown, make instrumentation by device and source Deniz's first fix.
+- **No segment data**: report the aggregate leak, mark "who" unknown, make instrumentation by device and source the developer's first fix.
 - **Site out of reach** (login, region, bot protection): do not work around it; report the gap.
-- **A consent banner hides the flow**: record your choice, tick no tracking boxes, privacy questions go to Defne.
+- **A consent banner hides the flow**: record your choice, tick no tracking boxes, privacy questions go to the compliance reviewer.
 - **Page fine, numbers bad**: trust the numbers; look at the step before and the traffic source.
 
 ## Verification Checklist
 - [ ] Counts from one date range, with step and cumulative conversion; the leak is segmented or the segment is stated unknown.
 - [ ] Every finding has location, evidence, principle, severity and a buildable fix; S1 and S2 are labelled fixes.
 - [ ] The report says which flows were walked, at which widths, and which were not.
-- [ ] Hand-offs name Jamileh, Deniz, Selin or Emre as needed, and `ab-test-setup` for tests.
+- [ ] Hand-offs name the designer, the developer, the SEO specialist or the tester as needed, and `ab-test-setup` for tests.

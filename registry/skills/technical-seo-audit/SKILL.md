@@ -1,6 +1,6 @@
 ---
 name: technical-seo-audit
-description: "Use when running a site audit, a launch or migration check, investigating a sudden drop in indexed pages, or after a platform or CMS change; trigger phrases: run a technical SEO audit, why are our pages not indexed, check robots and sitemap, are there redirect chains, is the canonical right. Produces the 15-point table (check, severity, status, finding, fix), the health score by the seo-audit rule, owned priority actions and snippets, each with evidence (command, URL, raw output, date). Skip it for keyword or content strategy (Yavuz) and for fixing code (recommend to Deniz)."
+description: "Use when running a site audit, a launch or migration check, investigating a sudden drop in indexed pages, or after a platform or CMS change; trigger phrases: run a technical SEO audit, why are our pages not indexed, check robots and sitemap, are there redirect chains, is the canonical right. Produces the 15-point table (check, severity, status, finding, fix), the health score by the seo-audit rule, owned priority actions and snippets, each with evidence (command, URL, raw output, date). Skip it for keyword or content strategy (the editor) and for fixing code (recommend to the developer)."
 metadata:
   author: agents-united
   version: 3.0.0
@@ -13,10 +13,10 @@ disable-slash-command: true
 Technical SEO decides whether a search engine can fetch, render, understand and index a page at all. The checks are binary or measurable, so they are the cheapest part of an audit to do well and the most expensive to skip.
 
 ## Overview & Purpose
-The depth behind `seo-audit`: the fifteen checks Selin's report carries, how to verify each and the threshold. It reports; fixes to application code are recommendations for Deniz, and structured-data snippets Selin authors are deliverables.
+The depth behind `seo-audit`: the fifteen checks the SEO specialist's report carries, how to verify each and the threshold. It reports; fixes to application code are recommendations, structured-data snippets are deliverables.
 
 ## Execution Triggers
-Load it for a site audit, a launch or migration check, a sudden drop in indexed pages, or after a platform or CMS change. Do not use it for keyword or content strategy (Yavuz) or for fixing code.
+Load it for a site audit, a launch or migration check, a sudden drop in indexed pages, or after a platform or CMS change. Do not use it for keyword or content strategy (the editor) or for fixing code.
 
 ## Input/Output Requirements
 Inputs: the domain and key URLs; a staging address if one exists; the sitemap location if known; Search Console exports if supplied; any recent migration. Crawl only the client's own site, gently.
@@ -42,7 +42,7 @@ Verify from a shell with `curl`; in PowerShell use `curl.exe` (plain `curl` is a
 14. **Internal links**: important pages within about three clicks, descriptive anchors, no orphans, no links to redirected or broken URLs.
 15. **Rendering**: main content and links in the raw HTML or reliably rendered; compare `curl -s URL` with the DOM.
 
-Hand off: code and server fixes to Deniz, title and description copy to Kaan, content and cannibalisation to Yavuz, the score to the lead.
+Hand off: code and server fixes to the developer, title and description copy to the copywriter, content and cannibalisation to the editor, the score to the lead.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a redirect chain with a noindex, as `curl -sI -L` prints it, and its findings table.
@@ -68,4 +68,4 @@ Anti-patterns, each with its reason:
 - [ ] Core Web Vitals use field data for the verdict and lab data only for the cause.
 - [ ] Severity is assigned and the health score follows the stated rule.
 - [ ] Nothing was changed on the client's site, and the crawl was gentle.
-- [ ] Hand-offs name Deniz, Kaan, Yavuz and the lead.
+- [ ] Every hand-off names its role.

@@ -11,7 +11,7 @@ Design and Slides are files published under the page, in one call. Design System
 7. Compare, count, report.
 
 ## Keep to the source
-Copy word for word; only token colours; figures and claims go to the role that reviews claims (in the agency Defne) as claims to review; what you infer is written as inferred, never as the brand's. A required timestamp is the date given at `T00:00:00Z`, called a placeholder in the report.
+Copy word for word; only token colours; figures and claims go to the role that reviews claims (the compliance reviewer, when the team has one) as claims to review; what you infer is written as inferred, never as the brand's. A required timestamp is the date given at `T00:00:00Z`, called a placeholder in the report.
 
 ## Read back what you published
 Every page gets a read-back, or a stated failure to read back. A link check is not a content check: a lead that opens the link has not read what the page holds.
@@ -29,7 +29,7 @@ Every page gets a read-back, or a stated failure to read back. A link check is n
 | Sizes | the byte length of each file the page lists equals the byte length of the file as you wrote it, encoded as the page stores it (never the number of characters) |
 | Boards | `canvas.json` lists each board at the size the brief names, and no design system but the supplied one |
 | Colours | every hex value in your files is a token's |
-| Copy | every line is the copy file's, word for word; figures and claims are on your list for Defne |
+| Copy | every line is the copy file's, word for word; figures and claims are on your list for the compliance reviewer |
 | Tokens | no `$value` map; names valid and unique; aliases resolve; the counts equal the source's |
 | Contrast | recompute each ratio you state: 4.5 to 1 for body text, 3 to 1 for large text |
 | Zones | feed: no text in the bottom 10 percent; story: none in the top and bottom 250 px; checked from your own layout numbers, since you cannot render |
@@ -38,7 +38,7 @@ Every page gets a read-back, or a stated failure to read back. A link check is n
 - The link, the type and the version. New page: "Private; sharing untouched." Update: "sharing as it was". Say who can see it only when a tool result shows it.
 - The files published, counted: how many, which.
 - The checks that ran, with the numbers; the checks that did not: the render, the platform specs, how the editor shows it. Every count you give is a count, not an estimate.
-- The claims for Defne; what you marked as inferred; the placeholder time, if you wrote one.
+- The claims for the compliance reviewer; what you marked as inferred; the placeholder time, if you wrote one.
 - Open items for the lead, the render ask first: you cannot look at the page.
 
 ## Anti-patterns, each with its reason

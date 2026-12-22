@@ -1,6 +1,6 @@
 # Authentication, deliverability and footer checklists
 
-The detail behind runbook steps 1 and 6. If you cannot see a record or a header, say so and make verifying it the first task, with an owner (Deniz, or the client's IT).
+The detail behind runbook steps 1 and 6. If you cannot see a record or a header, say so and make verifying it the first task, with an owner (the developer, or the client's IT).
 
 ## Authentication checklist
 
@@ -26,4 +26,4 @@ Large mailbox providers require authentication, one-click unsubscribe and a low 
 - [ ] The sender's identity, a name a person recognises, with a reply-to that is monitored.
 - [ ] Four UTM fields on every link: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`.
 
-What the law requires for a given region is not in this list: consent and regional questions go to Defne.
+What the law requires for a given region is not in this list: consent and regional questions go to the compliance reviewer.

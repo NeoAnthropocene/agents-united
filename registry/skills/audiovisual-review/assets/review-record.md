@@ -13,4 +13,4 @@
 - Claims, source rights, voice consent and generation records:
 - Findings: severity | frame/time | evidence | owner | required correction | recheck:
 - Acceptance per dimension: pass / fail / unverified:
-- Hand-off to Chris / open decisions:
+- Hand-off to the lead / open decisions:

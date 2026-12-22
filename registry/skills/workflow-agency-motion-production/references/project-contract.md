@@ -1,6 +1,6 @@
 # Media Requests and project choices
 
-Original agents-united Media Request and project-preference contract. Chris collects requests during bounded
+Original agents-united Media Request and project-preference contract. The lead collects requests during bounded
 consultation, resolves questions with the human and records include/defer/decline. A valid
 request or saved preference never authorizes production, provider setup or paid calls.
 
@@ -33,12 +33,12 @@ this does not assert a vendor MCP exists. Names/model identifiers are preference
 verified capability, availability, auth or billing evidence. Consult the selected
 [provider card](../../mcp-setup/references/media-providers.md) before setup.
 An empty selection is valid during setup even with API/hybrid audio; production waits
-until Chris has selected and verified a callable route. Local audio cannot select an
+until the lead has selected and verified a callable route. Local audio cannot select an
 external audio provider; a video provider requires the separate footage opt-in.
 
 Output declares integer fps, even width/height, videoCodec h264, audioCodec aac,
 audioSampleRate 48000, audioChannels 2 and loudness (integratedLufs/toleranceLu/truePeakDbtp).
-The default is 1920x1080 at 60 fps, -16 LUFS +/-1 and <=-1 dBTP. For Sound-only delivery, renderer/canvas/video fields remain schema-required unused preferences: they neither require a renderer install nor imply MP4 production. The Media Request uses wav and renderer null. Sound owns any frame/cue timing needed by shared audio validation and hands the reviewed audio directly to Chris. Valid integer rates are
+The default is 1920x1080 at 60 fps, -16 LUFS +/-1 and <=-1 dBTP. For Sound-only delivery, renderer/canvas/video fields remain schema-required unused preferences: they neither require a renderer install nor imply MP4 production. The Media Request uses wav and renderer null. Sound owns any frame/cue timing needed by shared audio validation and hands the reviewed audio directly to the lead. Valid integer rates are
 1..240 and dimensions 2..8192. A different codec or fractional-rate delivery needs a
 contract extension; do not silently rewrite the spec. `spend` is currency USD, finite
 nonnegative ceilingUsd and approval `per-job`. A saved ceiling is not spending consent.
@@ -68,17 +68,17 @@ file must be explicitly selected. Links/junctions outside the project are refuse
 Stdout is one JSON report with schemaVersion/ok/errors; exit 0 for success, 2 for a named
 validation or I/O failure. Successful persistence/status also returns preferences and
 `productionAuthorized:false`. Check values on read-back; do not infer callable MCP tools
-or provider authorization. On API/hybrid choices Chris uses `mcp-setup` only after opt-in.
+or provider authorization. On API/hybrid choices the lead uses `mcp-setup` only after opt-in.
 
 Worked example: a campaign specialist proposes a 15-second local UI ad using existing
-screenshots. Chris records its request as pending; after the human includes it, native/local
+screenshots. The lead records its request as pending; after the human includes it, native/local
 preferences are saved with a zero media API ceiling. Motion still needs approved copy,
 assets and timing before production. Anti-pattern: interpreting a saved Remotion choice
 as permission to install every media dependency or changing the audio route on a timeout.
 
 Hand-off: give Motion/Sound the request decision, preferences, approved inputs and the
 shared `audiovisual-review/references/media-contract.md`; return missing setup or scope
-questions to Chris. Follow [production gates](production-gates.md) for installed resources,
+questions to the lead. Follow [production gates](production-gates.md) for installed resources,
 sequence, ownership, timing approval and actual delivery review.
 
 ## Treatment and approval records

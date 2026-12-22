@@ -10,7 +10,7 @@ a successful render, a measurement, listening evidence or a rights determination
 `schemaVersion: 1`, a stable nonempty `revision`, integer `fps` (1..240),
 `totalFrames` (1..2160000), even `width`/`height` (2..8192), `scenes` and `cues`.
 Fractional frame rates are not supported by v1; do not round a destination spec silently.
-Resolve that requirement with Chris before producing a timeline. Defaults are 1920x1080,
+Resolve that requirement with the lead before producing a timeline. Defaults are 1920x1080,
 60 fps. Each scene has `id`, `startFrame`, `endFrame`; scenes are ordered and cover
 `[0,totalFrames)` without gaps or overlap. Scene and cue IDs are globally unique,
 ASCII letters/digits/dot/underscore/hyphen, beginning with a letter or digit, <=128 chars.

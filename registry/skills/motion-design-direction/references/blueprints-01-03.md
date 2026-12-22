@@ -35,7 +35,7 @@ Send click-expand [72,84), drag-arrange [192,264), click-return [312,324) cue ID
 Anti-patterns: teleporting the cursor, morphing into an unrelated identity, click after response, mirrored text and blank seam frames. Review selected/control hit areas, label legibility, last-to-first acceleration and muted comprehension. Reduce travel/spring energy for a motion-sensitive variant and reapprove its timing.
 
 ### Filled worked example
-Fictional brief: Luma task app, 1920x1080, safe inset 96 px, 8 s/480 frames, Native confirmed via Chris, no external footage. Jamileh's illustrative tokens are ink #132A32, cream #F6F1E8, teal #167A74; Kaan's copy is "One task", "See the detail", "Place it". Object task-01 has opening bounds (720,360,480,280), detail (480,210,960,660), tile (1160,330,320,210). Cursor contacts (1160,400) at 72, drag starts at panel center 192, return control at 312. Use the five spans above, revision luma-loop-r1, click IDs above, local Sound route, zero provider spend. Deliver storyboard/state table first; loop and audible quality remain unverified.
+Fictional brief: Luma task app, 1920x1080, safe inset 96 px, 8 s/480 frames, Native confirmed via the lead, no external footage. The designer's illustrative tokens are ink #132A32, cream #F6F1E8, teal #167A74; the copywriter's copy is "One task", "See the detail", "Place it". Object task-01 has opening bounds (720,360,480,280), detail (480,210,960,660), tile (1160,330,320,210). Cursor contacts (1160,400) at 72, drag starts at panel center 192, return control at 312. Use the five spans above, revision luma-loop-r1, click IDs above, local Sound route, zero provider spend. Deliver storyboard/state table first; loop and audible quality remain unverified.
 
 ### Quick facts
 
@@ -76,7 +76,7 @@ Send select [90,102), photo-land [204,228), product-settle [378,402), brand-reso
 Anti-patterns: crop jumps, stretching faces, unreadable screenshot text, unsupported product mockups, a logo hold too short to recognize. Check image rights/focal permission and screenshot privacy; anonymize only through approved asset preparation. Check UI labels and CTA without sound and inspect 9:16 reframing before promising both ratios.
 
 ### Filled worked example
-Fictional brief: Framebook photo organizer launch, 12 s/720 frames, 1920x1080, Remotion chosen/persisted by Chris subject to its separate runtime review. Five client-owned landscape photos; active photo lake-02 moves from (160,240,480,320) to screenshot viewport (620,290,680,420). Approved product is a flat desktop frame, not a newly invented device. Kaan's copy is "Your photos, together"; CTA "Meet Framebook". Jamileh's palette is #102A43/#F5F0E7/#E6A54B, safe inset 96. Use the four spans above, revision framebook-launch-r1, no narration, local Sound music/cues, no generated footage. Still-image rights and UI capture permission must be evidenced before production.
+Fictional brief: Framebook photo organizer launch, 12 s/720 frames, 1920x1080, Remotion chosen/persisted by the lead subject to its separate runtime review. Five client-owned landscape photos; active photo lake-02 moves from (160,240,480,320) to screenshot viewport (620,290,680,420). Approved product is a flat desktop frame, not a newly invented device. The copywriter's copy is "Your photos, together"; CTA "Meet Framebook". The designer's palette is #102A43/#F5F0E7/#E6A54B, safe inset 96. Use the four spans above, revision framebook-launch-r1, no narration, local Sound music/cues, no generated footage. Still-image rights and UI capture permission must be evidenced before production.
 
 ### Quick facts
 
@@ -103,7 +103,7 @@ Begin with a clear question, answer at the musical change, then show media and e
 | beat-logo | 720-900 | Resolve to logo by 756; readable end hold. |
 
 ### Build instructions
-Create a beat/cue grid from Sound's actual proposed track or timing sketch and validate beat-to-cue alignment with `check-prompt-spec.mjs --require-craft-gate --timeline media/timeline.json`. Map approved semantic events to exact frames; when the musical grid and reading time conflict, ask Chris to extend or simplify. Author media crop/credit and honest chart scale before animating. Use one repeatable accent or line motif to connect the five scenes; retain chart source/date in the handoff.
+Create a beat/cue grid from Sound's actual proposed track or timing sketch and validate beat-to-cue alignment with `check-prompt-spec.mjs --require-craft-gate --timeline media/timeline.json`. Map approved semantic events to exact frames; when the musical grid and reading time conflict, ask the lead to extend or simplify. Author media crop/credit and honest chart scale before animating. Use one repeatable accent or line motif to connect the five scenes; retain chart source/date in the handoff.
 
 ### Native application
 Use seek(t), i=60t, and fixed scene bounds. At [180,216) reveal response opacity/position with clamped easing; make the answer readable by 216. For chart [510,570), multiply approved normalized bar values by smoothstep, with scale/labels visible from 510. Preseek/settle any approved video to its absolute local time; if that path is unsupported, use a supplied still and flag moving-media playback unverified. Never use audio playback time as the capture clock.

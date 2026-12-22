@@ -44,4 +44,4 @@ No empty state: features are required.
 
 ## Open question
 
-For Kaan: the maximum length of the billing note in German.
+For the copywriter: the maximum length of the billing note in German.

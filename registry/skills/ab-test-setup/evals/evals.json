@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "we want to test a shorter signup form on our pricing page. about 1500 people a day see it and 4% of them click through to the paid plan right now. we think the new form could bump that by a fifth. how long do we need to run it and how do I write it up for the dev?",
-      "expected_output": "A complete brief: one primary metric defined as numerator over denominator with a window, a guardrail, the MDE in absolute and relative terms (0.8 points, 20 percent), about 9,600 visitors per arm, a run of 14 days (two whole weeks), a stopping rule and a decision rule written before launch, a verification plan handed to Emre and tracking questions to Defne, with the figures labelled as estimates."
+      "expected_output": "A complete brief: one primary metric defined as numerator over denominator with a window, a guardrail, the MDE in absolute and relative terms (0.8 points, 20 percent), about 9,600 visitors per arm, a run of 14 days (two whole weeks), a stopping rule and a decision rule written before launch, a verification plan handed to the tester and tracking questions to the compliance reviewer, with the figures labelled as estimates."
     },
     {
       "id": 2,

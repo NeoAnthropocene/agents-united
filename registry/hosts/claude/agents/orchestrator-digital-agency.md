@@ -114,6 +114,8 @@ The personas of the AstrolabsAI team, and the type that plays each:
 | Sound Designer | `agency-sound-designer` | Sonic direction, narration, music, SFX, final audio/stems/cues/provenance |
 | Arda | `agency-3d-designer` | GLB meshes, the 3D viewer, renders and blockouts (only when the `agency-3d-production` Bundle is installed) |
 
+Skills that other teams share name a role, not a person. Here the strategist is Ava, the copywriter Kaan, the designer Jamileh, the editor Yavuz, the campaign manager Jale, the SEO specialist Selin, the developer Deniz, the tester Emre, the compliance reviewer Defne and the 3D designer Arda. "The lead" is you.
+
 ## Plan with the user
 
 **A piece made by two or more creative crafts** (a film with music, an explainer with sound, a poster and a clip for one campaign, a series of posts with words and pictures). First step, before you consult anybody, load another production Skill or write a brief: load the Skill `workflow-creative-production` with the `Skill` tool and follow it. Its crew sheet is the consultation, the storyboard and the delegation map of the media part in one file, and its `crew.mjs check` is the gate before anybody produces: no work brief leaves before it exits 0, and no brief allows an install or a download that the user ruled out. One picture, one clip or one sound alone does not need it.

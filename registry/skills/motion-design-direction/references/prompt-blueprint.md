@@ -8,16 +8,16 @@ Structural ideas inspected on 2026-10-28 from Prompt Motion's [realtime](https:/
 
 ## Required handoffs
 
-Jamileh writes `media/specs/visual-handoff.md` before Motion authors the prompt. It contains:
+The designer writes `media/specs/visual-handoff.md` before Motion authors the prompt. It contains:
 
 - one-line concept and the **signature frame** someone would screenshot;
-- **1–2 actual reference frames** viewed directly (either user-supplied, brand-owned, or a deliberate internal style study SVG/PNG rendered and viewed by Jamileh), each with its local path, `sha256:...` digest, rights/permission scope (`inspiration-only`, `owned-brand-asset`, `licensed-reference`, or `user-supplied`), 8-dimension analysis (`silhouette`, `negativeSpace`, `lightDirection`, `surfaceMaterial`, `depthSeparation`, `typographyContrast`, `focalHierarchy`, `paletteAnchors`) and shot mapping (`targetShots`, `borrowedGrammar`, `rejectedImitation`);
+- **1–2 actual reference frames** viewed directly (either user-supplied, brand-owned, or a deliberate internal style study SVG/PNG rendered and viewed by the designer), each with its local path, `sha256:...` digest, rights/permission scope (`inspiration-only`, `owned-brand-asset`, `licensed-reference`, or `user-supplied`), 8-dimension analysis (`silhouette`, `negativeSpace`, `lightDirection`, `surfaceMaterial`, `depthSeparation`, `typographyContrast`, `focalHierarchy`, `paletteAnchors`) and shot mapping (`targetShots`, `borrowedGrammar`, `rejectedImitation`);
 - composition anchors, subject silhouette and deliberate negative space for copy;
 - one typeface direction, a bounded palette and one camera language;
 - material and light treatment (paper, glass, metal, flat ink, etc.) with specific surface/edge/shadow behaviour and explicit guidance for the four craft material passes (`grain`, `gradientMesh`, `depthBlur`, `lightWrap`);
 - approved asset paths and rights, or an explicit original-shape route.
 
-Tokens and inspiration links alone are not a handoff. Unviewed URLs (`http://`, `https://`) in `referenceFrames` are rejected by the validator. Motion owns timing, camera and transitions and must not ask Jamileh to write the animation.
+Tokens and inspiration links alone are not a handoff. Unviewed URLs (`http://`, `https://`) in `referenceFrames` are rejected by the validator. Motion owns timing, camera and transitions and must not ask the designer to write the animation.
 
 ## Write and validate the Motion prompt
 

@@ -14,7 +14,7 @@ Campaign: a webhook-retry feature. Master: 1080 x 1350 (4:5): the hook "94% of f
 
 ## Alt text and rights
 
-Chart: "Line chart: failed webhook deliveries recovered by retries, 94 percent of 10,000 test events" (the figure comes from the brief's staging test, flagged for Defne). The decorative gradient: `alt=""`. Rights: the illustration is original; the font is the licensed brand font from the tokens.
+Chart: "Line chart: failed webhook deliveries recovered by retries, 94 percent of 10,000 test events" (the figure comes from the brief's staging test, flagged for the compliance reviewer). The decorative gradient: `alt=""`. Rights: the illustration is original; the font is the licensed brand font from the tokens.
 
 ## One adaptation, as SVG
 

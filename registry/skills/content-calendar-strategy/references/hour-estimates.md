@@ -8,7 +8,7 @@ Rough ranges for what an item costs a small team. They are estimates: replace th
 | Cluster article | 4 to 8 | editing, a link up to the pillar |
 | Case study | 8 to 12 | the customer's approval time, which is not your hours and is slow |
 | Refresh of a page that already ranks | about 3 (the worked example) | the 90-day review: dates, facts, links, intent against the current top results |
-| Derived items for distribution (social, email) | counted separately for Jale | dated after the pillar is published |
+| Derived items for distribution (social, email) | counted separately for the campaign manager | dated after the pillar is published |
 
 ## The capacity rule
 

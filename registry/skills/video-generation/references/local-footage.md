@@ -1,11 +1,11 @@
 # Local footage: open models on this computer
 
-Generated footage can also come from open models on this computer, offered only when `creative-tech-triage` is installed in this install. Never assume it is present. A local clip still needs the generated-footage opt-in that Chris records for any generated shot, the approved shot need and the rights of every reference picture. It costs no money, so there is no spend ceiling, but the download size, setup time and run time count against the schedule.
+Generated footage can also come from open models on this computer, offered only when `creative-tech-triage` is installed in this install. Never assume it is present. A local clip still needs the generated-footage opt-in that the lead records for any generated shot, the approved shot need and the rights of every reference picture. It costs no money, so there is no spend ceiling, but the download size, setup time and run time count against the schedule.
 
 ## Who does what
 
 1. **Motion runs the triage.** On the System Specs sheet the brief names, run `creative-tech-triage` for the shot's need. It reads the machine, fits the video stack to it and prints the options A to D.
-2. **Chris asks the user.** Chris puts the printed options to the user word for word, with each option's licence line. Nothing is downloaded or installed before the pick. A large download, the licence acceptance and a ComfyUI install are each asked separately, as the triage prints them.
+2. **The lead asks the user.** the lead puts the printed options to the user word for word, with each option's licence line. Nothing is downloaded or installed before the pick. A large download, the licence acceptance and a ComfyUI install are each asked separately, as the triage prints them.
 3. **Motion sets up and runs the pick.** After the go-ahead, `fetch-stack.mjs` downloads the picked entry's pinned files into the project. Then the clip is made by following the runtime card of that entry.
 4. **Back to the footage runbook.** The clip is saved under `media/assets/` and goes through step 5 onwards of the Skill: inspection, the shot sheet and the hand-off.
 
@@ -22,7 +22,7 @@ Option A covers three needs. Each engine is offered only where the triage's fit 
 - **stable-diffusion.cpp** is a pinned build that the triage sets up.
 - **ComfyUI** is the user's own install. A found ComfyUI is used as it is. Otherwise, installing it is a separate question. The ComfyUI entries run the template that the triage names, after the user registers the project's model folder with ComfyUI.
 - **Apple silicon:** the FastMetal entries are held and not offered.
-- **Licences:** Wan is Apache-2.0. MiniMax H3 and LTX-2.5 have community licences with conditions, which the triage prints; Chris records the user's decision.
+- **Licences:** Wan is Apache-2.0. MiniMax H3 and LTX-2.5 have community licences with conditions, which the triage prints; the lead records the user's decision.
 - **Synced sound:** the sound of a `video-with-audio` clip is a draft. Keep it apart from the picture for Sound's consent, listening and finishing decision, as step 6 says.
 
 ## When the user's ComfyUI is there

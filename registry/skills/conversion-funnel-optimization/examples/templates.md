@@ -8,7 +8,7 @@ Copy a block and fill every line. A line you cannot fill is a gap: name it and w
 F<n> | S<1-4> | <step, element, device or segment>
 Evidence: <count, recording, screenshot path or element read>
 Principle: <clarity | effort | anxiety | relevance | distraction>
-Fix: <the change, specific enough to build>   Moves: <metric>   Owner: <Jamileh | Deniz | Selin | test>
+Fix: <the change, specific enough to build>   Moves: <metric>   Owner: <designer | developer | the SEO specialist | test>
 ```
 
 ## The funnel table (one row per step, all counts from the same 28 days)

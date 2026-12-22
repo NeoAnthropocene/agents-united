@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "we need the visuals for our webhook retry launch: a landing hero, social cards, a story, an email header and a chart. the message is '94% of failed webhooks recover on their own'. can you build the asset kit and tell me what to hand to the web dev?",
-      "expected_output": "Designs one master first with a fixed hierarchy (hook, value, proof, call to action) and recomposes each adaptation rather than scaling it. Uses SVG for the chart and a modern raster for photographs, takes colours and type from tokens, and gives an export table with a budget and a measured size per file, flagging any file over budget with a remedy. Writes alt text for informative images and empty alt for decoration, records the source and licence of every asset, hands the files to Deniz and banner sizes to Jale, sends the 94 percent claim to Defne and keeps the boundary with ad-creative-design."
+      "expected_output": "Designs one master first with a fixed hierarchy (hook, value, proof, call to action) and recomposes each adaptation rather than scaling it. Uses SVG for the chart and a modern raster for photographs, takes colours and type from tokens, and gives an export table with a budget and a measured size per file, flagging any file over budget with a remedy. Writes alt text for informative images and empty alt for decoration, records the source and licence of every asset, hands the files to the developer and banner sizes to the campaign manager, sends the 94 percent claim to the compliance reviewer and keeps the boundary with ad-creative-design."
     },
     {
       "id": 2,

@@ -18,7 +18,7 @@ Use JSON-LD, one `@graph` per page, with stable `@id` values so the entities con
 
 ## Keeping markup and page in sync
 
-Generate the markup from the same data as the page (a template, not a copy). If that is impossible, add a test that compares the two, owned by Emre.
+Generate the markup from the same data as the page (a template, not a copy). If that is impossible, add a test that compares the two, owned by the tester.
 
 ## Validation
 

@@ -33,5 +33,5 @@ SAMPLES      <count and where from>   or: UNCONFIRMED, written plainly
 CLAIM        <the single claim, one checkable sentence>
 FRAMEWORK    <name> because <reader state>
 COPY         <the piece>
-TO           <Jale | Jamileh (layout, hierarchy noted) | Deniz (typed props, if asked) | Defne (numbers, comparisons, health, finance, earnings claims)>
+TO           <campaign manager | the designer (layout, hierarchy noted) | the developer (typed props, if asked) | the compliance reviewer (numbers, comparisons, health, finance, earnings claims)>
 ```

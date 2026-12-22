@@ -46,7 +46,7 @@ node "<skill root>/scripts/ffmpeg.mjs" plan --project "<project>"
 Running an install requires **explicit consent**: `--consent` for the project-local install, and
 `--consent --allow-system-install` for anything that changes the machine beyond the project. The
 Motion Designer may run the project-local install after the lead approves the project setup scope;
-a machine-wide install needs the user's explicit go-ahead, relayed by Chris.
+a machine-wide install needs the user's explicit go-ahead, relayed by the lead.
 
 ```text
 node "<skill root>/scripts/ffmpeg.mjs" install --mode project-local --project "<project>" --consent

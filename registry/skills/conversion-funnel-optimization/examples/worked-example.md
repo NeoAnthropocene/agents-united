@@ -14,4 +14,4 @@ Checkout start is the leak: 20.0 percent of pricing-page visitors against an exp
 
 ## The backlog and the hand-offs
 
-F1 and F2 are S2 findings, so they are fixes to ship this week, not experiments: Kaan hands F1 to Jamileh and Deniz and writes the F2 line himself as typed copy. F3 is S3 and becomes the test (ICE 6.3, invented), handed to `ab-test-setup` with checkout visitors as the audience. Emre verifies F1 on a 375 px viewport after the build.
+F1 and F2 are S2 findings, so they are fixes to ship this week, not experiments: the copywriter hands F1 to the designer and the developer and writes the F2 line as typed copy. F3 is S3 and becomes the test (ICE 6.3, invented), handed to `ab-test-setup` with checkout visitors as the audience. The tester verifies F1 on a 375 px viewport after the build.

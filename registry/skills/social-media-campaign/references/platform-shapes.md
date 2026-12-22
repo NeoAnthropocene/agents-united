@@ -9,4 +9,4 @@ The same news is a different piece on each platform. Write the claim first, then
 | A community forum | An honest question or a post-mortem, written as a member, with no sales language |
 | Video | The result shown in the first seconds, with the visual sequence scripted |
 
-Check each platform's current format before writing: a platform changes its format, and a deprecated one is not worth investing in. Sizes per platform go to Jamileh in the visual brief.
+Check each platform's current format before writing: a platform changes its format, and a deprecated one is not worth investing in. Sizes per platform go to the designer in the visual brief.

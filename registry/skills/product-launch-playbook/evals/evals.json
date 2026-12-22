@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "we're launching an integration with an accounting tool next Tuesday. it's a notable feature but not a whole new product. we want 400 connections in two weeks and we usually get about 60. what do we need to do between now and then, and who does what?",
-      "expected_output": "Starts by settling one positioning sentence and the reason to act now before any copy, picks a tier with a reason (tier 2: owned channels and a community post, 7 days), and builds a dated checklist backwards from Tuesday with an owner per item: T-7 copy and UTM scheme, T-1 support briefing and incident plan, launch-day timed sends with someone watching, T+7 reading the numbers. Sets the metric (400 connections against a baseline of 60) with a guardrail and a decision date, plans an incident and holding message, and asks for no votes. Claims and pricing text go to Defne."
+      "expected_output": "Starts by settling one positioning sentence and the reason to act now before any copy, picks a tier with a reason (tier 2: owned channels and a community post, 7 days), and builds a dated checklist backwards from Tuesday with an owner per item: T-7 copy and UTM scheme, T-1 support briefing and incident plan, launch-day timed sends with someone watching, T+7 reading the numbers. Sets the metric (400 connections against a baseline of 60) with a guardrail and a decision date, plans an incident and holding message, and asks for no votes. Claims and pricing text go to the compliance reviewer."
     },
     {
       "id": 2,

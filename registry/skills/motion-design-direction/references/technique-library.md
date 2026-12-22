@@ -13,7 +13,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/techniques.mjs select paper-depth-stage --rende
 node ${CLAUDE_SKILL_DIR}/scripts/techniques.mjs select character-reaction --renderer remotion
 ```
 
-Search matches all case-insensitive words across IDs, names, tags, use cases and composition. Empty results mean no matching card. Select requires an exact ID and explicit `native`, `hyperframes` or `remotion`. The HyperFrames mapping is “not checked”. Use only the shared prompt and proof criteria for that route. Renderer selection must already agree with Chris's approved `media/project.json`. Selection does not change the renderer. Invalid input exits 1 with usage and no partial JSON.
+Search matches all case-insensitive words across IDs, names, tags, use cases and composition. Empty results mean no matching card. Select requires an exact ID and explicit `native`, `hyperframes` or `remotion`. The HyperFrames mapping is “not checked”. Use only the shared prompt and proof criteria for that route. Renderer selection must already agree with the lead's approved `media/project.json`. Selection does not change the renderer. Invalid input exits 1 with usage and no partial JSON.
 
 | Card ID | Narrative job | Primary rejection |
 |---|---|---|
@@ -42,11 +42,11 @@ Record the selected ID, renderer, filled values and reason in the direction/hand
 
 Preserve approved copy, half-open frame ranges, the canonical timeline/revision/fingerprint and exact cue targets. An acting delay or soft audio envelope needs an explicit target decision with Sound; copying a beat grid into a new renderer creates drift. Sound owns sourced/synthesized assets, stems/master, measured onset and provenance. Cards authorize no audio generation route.
 
-Require `check-prompt-spec.mjs --require-craft-gate --timeline` before animation and its `--proof-comparison` gate before full rendering. Only Native and Remotion have in-house preflight and render helpers. For HyperFrames use option C through `creative-tech-triage`. Measure the final mux for all three. Keep one primary technique, scoped material passes, a signature proof and transition strips within Chris's approved reproof limit.
+Require `check-prompt-spec.mjs --require-craft-gate --timeline` before animation and its `--proof-comparison` gate before full rendering. Only Native and Remotion have in-house preflight and render helpers. For HyperFrames use option C through `creative-tech-triage`. Measure the final mux for all three. Keep one primary technique, scoped material passes, a signature proof and transition strips within the lead's approved reproof limit.
 
 ## Inspiration is not a viewed reference
 
-The GitHub text and source files were inspected on 2026-11-03. Films, stills and model sheets were **not viewed** in that research. Source links and installed cards cannot become `referenceFrames` with `viewed: true`. Jamileh still supplies actual local viewed references, hashes, rights scope, eight-dimension analysis and shot mapping. Cards cannot prove the candidate looks comparable.
+The GitHub text and source files were inspected on 2026-11-03. Films, stills and model sheets were **not viewed** in that research. Source links and installed cards cannot become `referenceFrames` with `viewed: true`. The designer still supplies actual local viewed references, hashes, rights scope, eight-dimension analysis and shot mapping. Cards cannot prove the candidate looks comparable.
 
 LemoLab's code/docs are MIT while demo films/stills have CC BY 4.0 terms and voice/third-party exclusions. John Heibel and Vincentwei1021 publish MIT repositories; assets need their own checks. athemeroy's CC BY 4.0 covers original writing and excludes linked works. Its useful contribution here is evidence discipline, not a media asset pool or model ranking. Source metrics and advertised style/emotion counts establish no quality guarantee for this library.
 

@@ -18,7 +18,7 @@ A stripped n7.1 compositor build can omit `pcm_f32le`; an older N-92722 build ca
 
 ## Preset capability is separate from shared validity
 
-The shared contract permits integrated loudness -70..-5 LUFS, tolerance 0..10 LU and true peak -20..0 dBTP. This local loudnorm path supports TP only -9..0. A requested -12 dBTP ceiling is a valid shared preset but unsupported here. Stop before processing and ask Chris to select another approved processor or explicitly approve a changed project preset. Do not narrow the shared contract or quietly replace -12 with -9.
+The shared contract permits integrated loudness -70..-5 LUFS, tolerance 0..10 LU and true peak -20..0 dBTP. This local loudnorm path supports TP only -9..0. A requested -12 dBTP ceiling is a valid shared preset but unsupported here. Stop before processing and ask the lead to select another approved processor or explicitly approve a changed project preset. Do not narrow the shared contract or quietly replace -12 with -9.
 
 Very short or silent content may not yield a finite integrated reading; never manufacture a passing value. Ask for an appropriate approved measurement/acceptance method and record why the standard route cannot close. Processing/filter success still needs actual final measurement, target/tolerance and peak checks.
 

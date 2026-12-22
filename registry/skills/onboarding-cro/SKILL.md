@@ -13,7 +13,7 @@ disable-slash-command: true
 Onboarding is the stretch between a signup and the first moment the product visibly works for the person; its only job is to shorten it. Order of work: define activation, measure time and stalls, remove what is in the way, then add guidance only where a stall remains.
 
 ## Overview & Purpose
-The conversion specialist's method. It specifies and does not build: the checklist, empty states and instrumentation go to Jamileh, Deniz and Emre.
+The conversion specialist's method. It specifies and does not build: the checklist, empty states and instrumentation go to the designer, developer and tester.
 
 ## Execution Triggers
 Load it when signup-to-activation is below about 25 to 40 percent for a self-serve product (a rule of thumb: label it as one), when new users go quiet after day 1, or when onboarding is being redesigned. Do not use it for sales-led products where a person onboards the customer (say the method changes), or before the activation event is known (step 1 first).
@@ -30,7 +30,7 @@ Output: the activation definition; a stall map with counts; a prioritised change
 4. **Remove before you add.** Cut mandatory steps that do not feed the first value (a long survey, a card for a free trial, an unneeded verification, an empty dashboard that explains nothing). Ask the rest after the first success (progressive profiling), one question at a time, when a feature needs the answer.
 5. **Replace empty states with a first action**: a blank list offers a ready sample or a one-click starter that already works, and a sentence saying what to do next. Specify each empty state's content, not just "add a template".
 6. **Add a checklist only if stalls remain**: three to five items, each a step toward activation, ordered by effort, the first doable in under a minute, progress visible, dismissible. A checklist of tasks that do not lead to activation raises checklist completion and nothing else.
-7. **Instrument and hand off.** Event names and properties to Deniz; checklist and empty-state design to Jamileh; copy to your own section props; Emre verifies that events fire and a clean-account first run works; tests to `ab-test-setup`; what a signup question may collect to Defne.
+7. **Instrument and hand off.** Event names and properties to the developer; checklist and empty-state design to the designer; copy to your own section props; the tester verifies that events fire and a clean-account first run works; tests to `ab-test-setup`; what a signup question may collect to the compliance reviewer.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a stall map, the changes in order, a test brief and the event list for a team task tool.
@@ -43,11 +43,11 @@ Anti-patterns, each with its reason:
 - Optimising signup volume while activation is flat: it buys more people who leave.
 
 ## Edge Cases & Error Recovery
-- **No instrumentation of the steps**: the first deliverable is the event list for Deniz and Emre; until then every number is unknown.
+- **No instrumentation of the steps**: the first deliverable is the event list for the developer and tester; until then every number is unknown.
 - **Activation reached by very few paths** (an enterprise tool): treat buyer and user as two flows and say which you audited.
 - **High activation, poor retention**: activation is probably defined too early; propose a stronger event and a cohort check.
 - **A change helps one segment, hurts another**: report both; segment the experience only if the segments differ in goal, not only in size.
-- **Region or privacy limits on tracking**: use only what the consent state allows; ask Defne.
+- **Region or privacy limits on tracking**: use only what the consent state allows; ask compliance.
 
 ## Verification Checklist
 - [ ] Activation is one named event with a reason (or an explicit "unconfirmed, confirm first").
@@ -55,4 +55,4 @@ Anti-patterns, each with its reason:
 - [ ] Every change has a reason, an expected metric and a place in the order: remove, then add.
 - [ ] Checklist items each lead to activation; empty states have specified content.
 - [ ] Figures not read from data are labelled estimates or rules of thumb.
-- [ ] Hand-offs name Jamileh, Deniz, Emre, Defne and `ab-test-setup` with what each delivers.
+- [ ] Every hand-off names its role and what it delivers.

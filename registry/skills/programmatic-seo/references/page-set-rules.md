@@ -31,7 +31,7 @@ After the user's yes to this step, publish a first batch of 50 to 100 pages and 
 
 - indexed against submitted;
 - impressions per page;
-- duplicate or cannibalised queries, resolved with Yavuz when they overlap editorial pages.
+- duplicate or cannibalised queries, resolved with the editor when they overlap editorial pages.
 
 If the indexed share is low after a month, stop expanding and check duplication, internal links and the quality of the sample.
 

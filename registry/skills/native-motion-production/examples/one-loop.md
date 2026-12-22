@@ -4,7 +4,7 @@ This is an illustrative production recipe, not an additional measured render. Th
 
 ## Brief and decisions
 
-The Lead confirms a 16:9 landing-page motion panel, native HTML/SVG/canvas, a two-second loop, approved brand tokens/logo and exact copy. Send missing destination, rights or copy decisions to the Lead (Chris in the pilot). No generated footage or audio synthesis is authorized. Sound may later supply an approved local mix; that branch does not change renderer choice.
+The Lead confirms a 16:9 landing-page motion panel, native HTML/SVG/canvas, a two-second loop, approved brand tokens/logo and exact copy. Send missing destination, rights or copy decisions to the Lead (the lead in the pilot). No generated footage or audio synthesis is authorized. Sound may later supply an approved local mix; that branch does not change renderer choice.
 
 Use the workflow project helper to create a complete nonsecret record with renderer=native, local audio, external footage disabled and an explicit spend ceiling. Its 1920x1080/60fps default matches this example. Do not replace a full existing preference record with a fragment. The canonical timeline is:
 

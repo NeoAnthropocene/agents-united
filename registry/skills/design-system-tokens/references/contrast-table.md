@@ -1,6 +1,6 @@
 # Contrast: thresholds, the formula and a table for the neutrals
 
-You have no shell, so this holds the arithmetic. Emre has the same numbers from `accessibility-audit` (`scripts/contrast.mjs`), and a pair that is not here is his to measure.
+You have no shell, so this holds the arithmetic. The tester has the same numbers from `accessibility-audit` (`scripts/contrast.mjs`), and a pair that is not here is for that role to measure.
 
 ## Thresholds (WCAG 2.1 level AA, the agency's gate)
 
@@ -35,4 +35,4 @@ Read it as: gray 500 is a safe muted text on white and on gray 50, and fails for
 
 ## When there is no single ratio
 
-Text over a gradient or an image has no one ratio: require a scrim and measure the worst region, then hand the pair to Emre.
+Text over a gradient or an image has no one ratio: require a scrim and measure the worst region, then hand the pair to the tester.

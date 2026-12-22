@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "we're launching a webhook retry feature next week. the changelog says retries recover 94% of failed deliveries in a staging test with 10,000 events, and we have one customer quote. plan the social campaign for X, LinkedIn, a developer forum and a short video.",
-      "expected_output": "One message and one claim with its proof, written in the native shape of each platform: claim then proof on X, a short story with a real photo on the professional network, a member's post-mortem with no sales pitch on the forum, the result in the first seconds of the video. A matrix with copy, asset and a UTM-tagged call to action, a response plan that names who answers technical replies and what escalates the same day, one primary metric from the UTM and one guardrail, the 94 percent claim sourced to the staging test and sent to Defne. States that nothing is posted by this role and the lead decides when."
+      "expected_output": "One message and one claim with its proof, written in the native shape of each platform: claim then proof on X, a short story with a real photo on the professional network, a member's post-mortem with no sales pitch on the forum, the result in the first seconds of the video. A matrix with copy, asset and a UTM-tagged call to action, a response plan that names who answers technical replies and what escalates the same day, one primary metric from the UTM and one guardrail, the 94 percent claim sourced to the staging test and sent to the compliance reviewer. States that nothing is posted by this role and the lead decides when."
     },
     {
       "id": 2,

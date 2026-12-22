@@ -19,7 +19,7 @@ Primary metric: activation within 24 hours of signup. Guardrail: the share of ac
 
 Two weeks at about 180 signups a day is enough for a 6-point lift: 16 x 0.26 x 0.74 / 0.06 squared is about 860 per arm, about 1,720 in all, so about 9.5 days at 180 signups a day. An estimate; check it with `ab-test-setup`.
 
-## The events to hand to Deniz
+## The events to hand to the developer
 
 Names are a suggestion; match the product's existing convention.
 

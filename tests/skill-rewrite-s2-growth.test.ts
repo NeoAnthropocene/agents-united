@@ -49,7 +49,7 @@ describe('S2: the substance each skill must carry', () => {
     expect(s).toMatch(/decision rule/i);
     expect(s).toMatch(/experiment log/i);
     expect(s).toMatch(/two weeks|14 days/i);
-    expect(s).toMatch(/Kaan/);
+    expect(s).toMatch(/copywriter/);
   });
 
   it('ab-test-setup: one primary metric, the minimum detectable effect, a sample size with the formula, whole weeks, sample-ratio mismatch, no peeking', () => {
@@ -60,7 +60,7 @@ describe('S2: the substance each skill must carry', () => {
     expect(s).toMatch(/whole weeks|full weeks|7-day/i);
     expect(s).toMatch(/sample[- ]ratio mismatch|SRM/i);
     expect(s).toMatch(/peek/i);
-    expect(s).toMatch(/Deniz/);
+    expect(s).toMatch(/developer/);
   });
 
   it('conversion-funnel-optimization: every step traced, drop-off per segment, a severity scale, a fix that names the location, and a hand-off to ab-test-setup', () => {
@@ -69,7 +69,7 @@ describe('S2: the substance each skill must carry', () => {
     expect(s).toMatch(/segment/i);
     expect(s).toMatch(/severity/i);
     expect(s).toMatch(/ab-test-setup/);
-    expect(s).toMatch(/Selin|Deniz|Yavuz/);
+    expect(s).toMatch(/SEO specialist|developer|editor/);
   });
 
   it('signup-flow-cro: a field-by-field audit with a reason for each field, verification and authentication choices, mobile, and field-level error handling', () => {
