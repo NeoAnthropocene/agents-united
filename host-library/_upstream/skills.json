@@ -1180,6 +1180,12 @@
       "recoveredAt": "2026-11-29",
       "skill": "pr-context-review"
     },
+    "product-label-wrap": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-21",
+      "skill": "product-label-wrap"
+    },
     "product-launch-playbook": {
       "provenance": "in-house",
       "recoveredAt": "2026-09-30",

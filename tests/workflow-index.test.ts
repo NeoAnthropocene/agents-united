@@ -129,7 +129,13 @@ describe('the index', () => {
         // a standard base needs its licence read once, for everybody; a pinned one has it in its stack entry
         expect(Boolean(item.licence) || catalog.pinned.has(item.base!), item.name).toBe(true);
       }
-      if (item.run) for (const name of /^run-ideogram\.mjs ([a-z, ]+) \(/.exec(item.run)![1]!.matchAll(/([a-z]+)/g)) expect(read('registry/skills/generative-media-prompting/scripts/run-ideogram.mjs')).toMatch(new RegExp(`^  ${name[1]!}: \\{`, 'm'));
+      const ideogram = item.run ? /^run-ideogram\.mjs ([a-z, ]+) \(/.exec(item.run) : null;
+      if (ideogram) for (const name of ideogram[1]!.matchAll(/([a-z]+)/g)) expect(read('registry/skills/generative-media-prompting/scripts/run-ideogram.mjs')).toMatch(new RegExp(`^  ${name[1]!}: \\{`, 'm'));
+      else if (item.run) {
+        // a script of another Skill: `<script> ... (<skill>)`, and the script is there
+        const [, script, skill] = /^([\w.-]+\.(?:mjs|py)) .*\(([a-z0-9-]+)\)$/.exec(item.run) ?? [];
+        expect(script && fs.existsSync(path.resolve('registry/skills', skill!, 'scripts', script)), item.run).toBe(true);
+      }
     }
   });
 

@@ -266,6 +266,14 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 32, 13
 |---|---|---|---|---|---|---|---|---|
 | `ui-library-triage` | the frontend architect, before an outside UI library is named, compared or installed | in-house, original MIT | 32 / 13 | 0.00 | new skill, own words | - | original; Plan 055 | 055 UI-E |
 
+### Product label wrap, 2026-12-21 (Plan 053, Team 3D)
+
+The measure is `node scripts/skill-quality/measure.ts report` (body lines 52, 42 extra files, templated share 0.00, in-house). The runbook, the driver and the turning-can route (`scripts/turn_3d.py`) are ours; the printing code in `scripts/imprint/` is imprint-glsl at commit `6e0b883`, treated as MIT by the maintainer's decision, and the panel code in `scripts/panels/` is imprint-panels at commit `66e8d70`, MIT, with every change marked and listed in its `NOTICE.md`. The maintainer passed the turning-can film (F) and two panel films (G, H) on 2026-12-21.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `product-label-wrap` | the motion designer, when the lead's brief has the `Label:` line | in-house runbook, driver and 3D route; bundled third-party code: imprint-glsl (MIT by the maintainer's decision) and imprint-panels (MIT) | 52 / 42 | 0.00 | new skill, own words; the maintainer passed films F, G and H | - | imprint-glsl (NOTICE.md) | 053 Team 3D |
+
 ### Story animation, 2026-12-21
 
 The measure is `node scripts/skill-quality/measure.ts report` (body lines 29, 81 extra files, templated share 0.00, in-house). The extra files are 25 style pages with their 48 example pictures, four reference pages, a story sheet, a worked example and the evals. The Skill is new and written in its own words under Apache-2.0; a check for shared runs of six words against the idea it came from finds none. Each style was tried with one seed and at most a few tries, and judged by the maintainer; no style is tested in motion, and the evals are prepared, not run. Six pictures are under other terms; each page and the styles index say so ([ADR 0107](../adr/0107-story-animation-is-our-own-skill-and-each-picture-names-its-licence.md)).

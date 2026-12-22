@@ -353,6 +353,35 @@ These workflows run on this computer: no upload, no credits, whatever the maker'
 
 A missing file or an open licence is one question of yours to the user, with the size and the licence.
 
+**A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past, the controls on an appliance's glass panel), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
+
+> Label: First step, before you make a still or a clip of the product: run the Skill `product-label-wrap` and follow its runbook. Make the product blank, print the label on with its `label_wrap.py`, and name in your report the `check` figures and the frames you looked at.
+
+**Which route, and who.** The Skill has three routes; name the product and the shot in the brief and let the runbook choose:
+
+| The product and the shot | Route | Owner |
+|---|---|---|
+| A straight can that turns, made here from nothing | built in 3D first: `model`, then the clip from its depth, then `turn` | the motion designer |
+| The same for a client in the EU, the UK, South Korea or the USA | `can` on an LTX 2.5 clip: the MiniMax H3 licence leaves those out | the motion designer |
+| A clip of a blank can that already exists, or one face of a box | `can`, or `flat` for the face | the motion designer |
+| The dial, keys, display and words on an appliance's flat glass panel | `panel`, from the client's layout and a font they may use | the motion designer |
+| A bottle, tube, drive or round face | not covered: say so to the user. With Arda installed, offer a 3D render with the label as a texture on the mesh | Arda, only on the user's yes |
+
+When the motion designer is not on the team, the label job and its `Label:` line go to Arda (`agency-3d-production`). Never give one label job to both.
+
+**When the label film comes back wrong.** Read the report's `check` figures and the frames it names, then send the fix back to the owner:
+
+- The label changes shape or wobbles on a generated can: the can was printed with `can` on a clip made from nothing. Ask for the turning route.
+- The label sits small in the middle of the can: the art fills the straight wall with `--fit height`; ask for it.
+- Droplets or marks stand still while the label turns: make the clip again with a dry, plain can.
+- `turn` says the clip's can strays from the model: another seed, with the still's can in the model's shape.
+- The label stands still in the first second, then catches up: make the clip again; the user watches the start closely.
+- On a panel the glass leaves the picture, or half the glass is lost: a shorter move, and the mask from clicks on the glass, not words.
+- Odd characters in the printed words: the font must cover every character of the layout.
+- ComfyUI does not answer or a model or package is missing: one question to the user, with the name, source and size; nobody starts ComfyUI or downloads without the yes.
+
+Show the user the film before you call it done: the user's eye is the verdict, the figures are a help.
+
 Relay duties while specialists run:
 
 - You are the single relay point between specialists. When one specialist needs a peer's answer and that peer has already ended its turn, wake the finished peer with the question and relay its reply; never leave one specialist waiting on another.

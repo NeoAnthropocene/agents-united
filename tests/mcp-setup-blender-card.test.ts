@@ -123,7 +123,8 @@ describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)
     const bundle = (bundles.bundles ?? bundles)['agency-3d-production'];
     expect(bundle.agents).toEqual(['subagent-3d-designer.md']);
     // Plan 053 CAT-2 adds external-skill-catalog, and Plan 053 3D-1 adds the two shared Skills
-    // system-specs and creative-tech-triage; none of them is Blender wiring.
+    // system-specs and creative-tech-triage; Plan 053 Team 3D adds product-label-wrap, so Arda can print a
+    // client's label on a product in a clip; none of them is Blender wiring.
     expect(bundle.skills).toEqual([
       ...SKILLS,
       'host-agent-router',
@@ -131,6 +132,7 @@ describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)
       'external-skill-catalog',
       'system-specs',
       'creative-tech-triage',
+      'product-label-wrap',
     ]);
     expect(bundle.skills).not.toContain('mcp-setup');
     expect(bundle.skills.filter((skill: string) => /blender/i.test(skill))).toEqual([]);
