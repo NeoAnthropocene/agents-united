@@ -54,7 +54,7 @@ describe('the start block "Before the first worker"', () => {
     expect(short).toContain('It skips step 4 and nothing else. Both must be true:');
     expect(short).toContain('**one result**');
     expect(short).toContain('**one specialist**');
-    expect(short).toContain('The map is one line');
+    expect(short).toContain('The map is one line, and you write it to the user before the specialist starts, however small the job is:');
     expect(short).toContain('If you are in doubt, or the job grows, take the normal path');
     expect(short).toContain("The user's yes before anything goes out, the checks that fit the job and a short report stay.");
   });

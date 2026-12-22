@@ -38,7 +38,7 @@ const TEXT: readonly string[] = [
   '- the job has **one result**: one fix, one text, one answer or one file that the user can check by itself;',
   '- **one specialist** can make it alone, with no choice left open that another specialist would have to judge.',
   '',
-  'The map is one line: "Short path", the one result, the one specialist and the check. A new feature, a new page, a change to an interface that others use, a change to stored data or to access rights, and a job with two kinds of work are never on the short path. If you are in doubt, or the job grows, take the normal path and consult before you go on. The user\'s yes before anything goes out, the checks that fit the job and a short report stay.',
+  'The map is one line, and you write it to the user before the specialist starts, however small the job is: "Short path", the one result, the one specialist and the check. A new feature, a new page, a change to an interface that others use, a change to stored data or to access rights, and a job with two kinds of work are never on the short path. If you are in doubt, or the job grows, take the normal path and consult before you go on. The user\'s yes before anything goes out, the checks that fit the job and a short report stay.',
 ];
 
 const MARKERS: BlockMarkers = { label: 'start-block', start: START_START, end: START_END };
