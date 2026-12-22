@@ -14,7 +14,7 @@ A probe on Windows on 2026-12-22 compared two ways to start a session as a given
 | Comes up as the role, with its tool limits and guard | Yes | Yes |
 | The project's own rules reach the worker | Yes | No |
 
-A lead with its normal tool list could start both sessions.
+A lead can start such a session because no lead withholds the session tools: it has no `tools` line and sees every connected server (ADR 0112).
 
 ## Decision
 
