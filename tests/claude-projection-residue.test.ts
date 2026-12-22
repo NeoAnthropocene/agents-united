@@ -56,7 +56,24 @@ function tier1Orchestrators(): string[] {
 /** Finding F1 — the consult gate, word for word. The seven department leads have the short path; the universal lead has none and keeps the older gate. */
 const UNIVERSAL_RULE =
   'MUST consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it';
-const holdsGate = (file: string, text: string): boolean => text.includes(file === 'orchestrator-universal.md' ? UNIVERSAL_RULE : CANONICAL_RULE);
+const holdsGate = (file: string, line: string): boolean => (file === 'orchestrator-universal.md' ? line.includes(UNIVERSAL_RULE) : line.trim() === CANONICAL_RULE);
+/** Words that open a way past the gate. In the seven department leads only the rule itself may use them. */
+const WAY_PAST = /\bskip|\bwaive|small (?:job|task|change)|short path|\bunless\b|\bexcept\b|\btrivial\b|without consult/i;
+/** What is wrong with the gate of one lead. Empty when it stands in its phase, names no host, and leaves exactly the agreed ways past it. */
+function gateProblems(file: string, body: string): string[] {
+  const lines = body.replace(/\r\n/g, '\n').split('\n');
+  const gate = lines.find(line => holdsGate(file, line));
+  if (!gate) return [`${file}: missing the consult gate`];
+  const found: string[] = [];
+  if (HOST_NOUNS.test(gate)) found.push(`${file}: consult gate names a host/tool (${gate.match(HOST_NOUNS)?.[0]})`);
+  const phase = (lines.join('\n').split(/^## /m).find(section => section.includes('Planning Consultation Phase')) ?? '').split('\n');
+  if (!phase.includes(gate)) found.push(`${file}: consult gate lives outside the Planning Consultation Phase`);
+  if (phase.some(line => /when the brief is ambiguous[^\n]*MUST consult/.test(line))) found.push(`${file}: consult gate is conditional`);
+  if (file !== 'orchestrator-universal.md') {
+    for (const line of phase) if (line !== gate && WAY_PAST.test(line)) found.push(`${file}: another way past the consult gate: ${line.slice(0, 120)}`);
+  }
+  return found;
+}
 /** Tool / host nouns that must not appear in the gate line (Plan 018 host neutrality). */
 const HOST_NOUNS = /\bAgent\(|\bTask\(|SendMessage|TaskCreate|subagent_\w+|ask_question|ask_followup_question|\bCline\b|\bClaude\b|Antigravity/;
 
@@ -113,21 +130,33 @@ describe('Projection residue purge (Plan 019 done-criteria 2)', () => {
   });
 
   it('(e) Finding F1: every Tier-1 orchestrator carries the host-neutral consult gate, word for word', () => {
-    const violations: string[] = [];
-    for (const file of tier1Orchestrators()) {
-      const body = fs.readFileSync(path.join(AGENTS_DIR, file), 'utf8');
-      const gateLine = body.split('\n').find(line => holdsGate(file, line));
-      if (!gateLine) {
-        violations.push(`${file}: missing the consult gate`);
-        continue;
-      }
-      if (HOST_NOUNS.test(gateLine)) violations.push(`${file}: consult gate names a host/tool (${gateLine.match(HOST_NOUNS)?.[0]})`);
-      const phase = body.split(/^## /m).find(section => section.includes('Planning Consultation Phase')) ?? '';
-      if (!holdsGate(file, phase)) violations.push(`${file}: consult gate lives outside the Planning Consultation Phase`);
-      if (/when the brief is ambiguous[^\n]*MUST consult/.test(phase)) violations.push(`${file}: consult gate is conditional`);
-      if (!holdsGate(file, renderAgent(file))) violations.push(`${file}: consult gate lost in Claude rendering`);
-    }
+    const violations = tier1Orchestrators().flatMap(file => [
+      ...gateProblems(file, fs.readFileSync(path.join(AGENTS_DIR, file), 'utf8')),
+      ...(renderAgent(file).split(/\r?\n/).some(line => holdsGate(file, line)) ? [] : [`${file}: consult gate lost in Claude rendering`]),
+    ]);
     expect(violations, violations.join('\n')).toEqual([]);
+  });
+
+  it('(e) the gate says MUST, and has exactly two ways past it: the user\'s own words and the short path with both conditions', () => {
+    expect(CANONICAL_RULE).toContain('you MUST consult at least one relevant specialist during planning before emitting the delegation map.');
+    expect(CANONICAL_RULE).toContain('Only two things skip it: the user waives it in their own words, or the **short path** applies, for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge.');
+    expect(CANONICAL_RULE).toContain('The short path skips the consultation and nothing else.');
+    expect(CANONICAL_RULE).not.toMatch(/\bunless\b|\bexcept\b|small (?:job|task|change)|\btrivial\b/i);
+  });
+
+  it.each([
+    ['a third way in the rule', (body: string) => body.replace('Only two things skip it:', 'Only three things skip it: the brief is clear,')],
+    ['a loose short path', (body: string) => body.replace(/for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge/, 'for small jobs')],
+    ['one condition dropped', (body: string) => body.replace(', with no choice left open that another specialist would have to judge', '')],
+    ['words added after the rule', (body: string) => body.replace(CANONICAL_RULE, `${CANONICAL_RULE} You may also skip it when time is short.`)],
+    ['a way past it on the next line', (body: string) => body.replace(CANONICAL_RULE, `${CANONICAL_RULE}\n3. For small jobs no consultation is needed.`)],
+    ['MUST turned into may', (body: string) => body.replace('you MUST consult', 'you may consult')],
+  ])('(e) fails on %s', (_name, change) => {
+    const body = fs.readFileSync(path.join(AGENTS_DIR, 'orchestrator-business.md'), 'utf8').replace(/\r\n/g, '\n');
+    const changed = change(body);
+    expect(changed).not.toBe(body);
+    expect(gateProblems('orchestrator-business.md', body)).toEqual([]);
+    expect(gateProblems('orchestrator-business.md', changed)).not.toEqual([]);
   });
 
   it('(f) Finding F1: the Tier-2 coordinator mirrors the consult gate in Phase 0/0.5', () => {
