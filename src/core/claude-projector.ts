@@ -245,7 +245,7 @@ export class ClaudeProjector {
       // would corrupt sentences. Its loss is recorded once at frontmatter level instead.
     },
     commandVocabulary: {
-      team_command: 'Agent Teams (opt-in: agents start --host claude --teams)',
+      team_command: 'Agent Teams (opt-in: agents start <bundle> --host claude --teams)',
       deep_planning_command: '/workflow-grill',
       interview_command: '/grill-me',
     },

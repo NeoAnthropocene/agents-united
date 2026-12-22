@@ -128,7 +128,7 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     expect(domains.has('research')).toBe(true);
     expect(body()).toContain('agents add domain:research');
     const entry = splitTools(frontmatter().tools).find(tool => tool.startsWith('Agent('))!;
-    for (const bundle of ['deep-research-analytics', 'ai-ml-engineering', 'business-strategy', 'seo-content-marketing', 'system-architecture']) {
+    for (const bundle of ['deep-research-analytics', 'ai-ml-engineering', 'business-market-intelligence', 'business-financial-modeling', 'seo-content-marketing', 'system-architecture']) {
       expect(Object.keys(bundles()), bundle).toContain(bundle);
       expect(body(), bundle).toContain(`agents add ${bundle}`);
       expect(entry, bundle).not.toContain(bundle);

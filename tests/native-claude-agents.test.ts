@@ -162,7 +162,7 @@ const BASE_ROLES: RoleSpec[] = [
     guard: 'destructive',
     permissionMode: 'acceptEdits',
     skills: [],
-    serverTools: ['mcp__github', 'mcp__context7', 'mcp__firecrawl'],
+    serverTools: [...withRoutes(['mcp__github', 'mcp__context7']), 'mcp__firecrawl', 'mcp__markitdown'],
     mutating: true,
     mustHold: [...WRITER_MUST_HOLD, 'Agent', 'Workflow', 'AskUserQuestion', 'CronCreate', 'SendMessage', 'Skill'],
     mainThread: true,

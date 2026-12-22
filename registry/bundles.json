@@ -747,6 +747,7 @@
         "workflow-estimate",
         "domain-modeling",
         "grill-me",
+        "grill-with-docs",
         "design-artifact-publishing",
         "host-agent-router",
         "handoff",
@@ -1711,6 +1712,7 @@
         "handoff",
         "git-guardrails",
         "grill-me",
+        "grill-with-docs",
         "host-agent-router",
         "external-skill-catalog"
       ],

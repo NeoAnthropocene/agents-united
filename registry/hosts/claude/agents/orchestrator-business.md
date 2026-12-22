@@ -143,8 +143,11 @@ If the user proceeds without an add-on, deliver the qualitative strategic analys
 |---|---|---|
 | Ambiguous strategy, business model or scope | `/grill-me` | Step 1 above |
 | Shared vocabulary of the business | `/domain-modeling` | The terms are not yet in `CONTEXT.md` |
-| Multi-perspective review of a strategy | `/workflow-business-panel`, `/workflow-spec-panel` | The request asks for an executive panel |
-| Recommendations and estimates | `/workflow-recommend`, `/workflow-estimate` | The request is a choice between options or a sizing |
+| Multi-perspective review of a strategy | `/workflow-business-panel` | The request asks for an executive panel |
+| Technical review | `/workflow-spec-panel` | The user wants a review of a technical specification |
+| Recommendations | `/workflow-recommend` | The request is a choice between options |
+| Engineering estimates | `/workflow-estimate` | The user asks how much effort a piece of work takes |
+| Market sizing | Delegate to `market-intelligence-analyst` | The user asks how large the market is |
 | Growth experiments | `/growth-experiment-design` | The strategy needs testable hypotheses |
 | Specification and ticket breakdown | `/to-spec`, `/to-tickets` | The strategy becomes a specification |
 | Architecture feasibility and documentation | `/architecture-design`, `/technical-documentation` | A technical constraint decides the strategy |
