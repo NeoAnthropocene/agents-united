@@ -259,7 +259,7 @@ async function find(catalog, words, opts, print) {
     print(`\n${item.job}: ${item.say}${item.need ? ` (triage need: ${item.need})` : ''}`);
     if (item.near.length) print(`  Another ${item.kind} job? ${item.near.join('; ')}`);
     for (const ours of item.ours) {
-      print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (tried ${ours.tried})`);
+      print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (${ours.licence ? `licence ${ours.licence}; ` : ''}tried ${ours.tried})`);
       if (ours.check) { print(`            ${ours.check.state}`); for (const line of missingText(ours.check)) print(`            ${line}`); }
     }
     for (const row of item.templates) {

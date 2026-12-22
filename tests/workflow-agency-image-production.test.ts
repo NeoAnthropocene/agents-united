@@ -125,6 +125,9 @@ describe('tier 2: the cards agree with the triage stack', () => {
     const text = card(5);
     expect(text).toContain('SeedVR2');
     expect(text).toContain('Kandinsky ImageSR');
+    expect(text).toMatch(/\*\*First choice:\*\*[^\n]*`image_kandinsky_sharp_large`[^\n]*then `image_seedvr2_keep_grain`/);
+    expect(text).toMatch(/creativity 1/);
+    expect(text).toMatch(/MIT[^\n]*Apache-2\.0/);
     expect(text).toMatch(/custom node/i);
     expect(text).toMatch(/12 GB/);
     expect(text).toMatch(/invents detail/);

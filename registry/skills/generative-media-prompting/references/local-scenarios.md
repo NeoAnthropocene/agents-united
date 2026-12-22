@@ -21,6 +21,7 @@ node <creative-tech-triage>/scripts/run-template.mjs run turn-the-object --file 
 | FLUX 3 Klein | Results yes, below US$5 million revenue a year; look at every result before it goes out |
 | Qwen-Image 2.1 | No: research and evaluation only |
 | MOSS-Image, SeedVR2, FILM | Yes (Apache 2.0) |
+| Kandinsky ImageSR 2.0 | Yes (MIT) |
 | MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA, not even for a private clip: take LTX 2.5 there |
 | LTX 2.5 | Yes below US$10 million revenue a year |
 
@@ -29,7 +30,8 @@ node <creative-tech-triage>/scripts/run-template.mjs run turn-the-object --file 
 | The user says something like | Take | Words that worked | Look for |
 |---|---|---|---|
 | "a photo of ..." | `quick-photo` | The whole scene: who or what, where, light, lens, framing. End with "No text" | Hands; letters that nobody asked for |
-| "a photo for a large print" | `large-photo`; for a sale `quick-photo`, then `image_seedvr2_keep_grain` | The same | Fine detail at 100 percent |
+| "a photo for a large print" | `large-photo`; for a sale `quick-photo`, then `image_kandinsky_sharp_large` | The same | Fine detail at 100 percent |
+| "make it larger", "sharper for print" | `image_kandinsky_sharp_large`; `image_seedvr2_keep_grain` when it is not ready or the grain must stay | None: it takes no words. Creativity 4 for a painting or a product, 1 for a face, a logo or words | Eyes, glasses and small letters beside the source |
 | "take her out of the picture" | `photo-edit` | "Remove the woman and the wrench in her hand completely. Show the empty workshop behind her: continue the pegboard with tools, the workbench and the wall. Keep everything else exactly as it is." | What was made up behind her. Qwen left her standing in two of two tries |
 | "the same woman, on a park bench" | `photo-edit` | "The same woman with the same face, short silver hair, round glasses and mustard cardigan now sits on ..." Say "full figure" when you need it, and "no text on the book" | Her face beside the source |
 | "put our teapot in her hands", "her in his place" | `image_flux3_two_pictures` | "Replace the man in `<ref_image_0>` with the woman of `<ref_image_1>`. She sits in the same place and pose. Keep her face, ... Keep the cafe, the light and the framing of `<ref_image_0>` exactly." | Face, hands, the size of the object. A real person only with consent |

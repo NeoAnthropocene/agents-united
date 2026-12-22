@@ -37,7 +37,7 @@ describe('the local scenarios and the index agree', () => {
   });
 
   it('has a row for every workflow of ours that runs one of these models', () => {
-    const mine = ours.filter(item => /flux3|qwen_image_2_1|moss_image|minimax_h3|video_h3|seedvr2_3b|frame_interpolation/.test(JSON.stringify(item)) && nameOf(item)).map(nameOf);
+    const mine = ours.filter(item => /flux3|qwen_image_2_1|moss_image|minimax_h3|video_h3|seedvr2_3b|frame_interpolation|kandinsky/.test(JSON.stringify(item)) && nameOf(item)).map(nameOf);
     const shown = new Set(rows.flatMap(row => named(row[2]!)));
     expect(mine.length).toBeGreaterThan(12);
     for (const name of mine) expect(shown.has(name!), name).toBe(true);

@@ -215,7 +215,7 @@ export function dropFile(job, key, nodes) {
 }
 
 /** What a job usually changes; model files, formats and sampler details only with `all`. */
-const USUAL = /(^|[._])(text|prompt|value|seed|width|height|length|duration|seconds|megapixels|aspect_ratio|multiplier|longer_size|steps|strength|denoise|fps|frame_rate|batch_size|count|resolution|lyrics|tags|bpm)$/i;
+const USUAL = /(^|[._])(text|prompt|value|seed|width|height|length|duration|seconds|megapixels|aspect_ratio|multiplier|longer_size|steps|strength|denoise|fps|frame_rate|batch_size|count|resolution|lyrics|tags|bpm|creativity)$/i;
 export function controls(job, all = false) {
   return Object.entries(job.graph).flatMap(([key, node]) => Object.entries(node.inputs)
     .filter(([name, value]) => !Array.isArray(value) && name !== job.about[key].file && job.about[key].specs[name] && (all || ((job.about[key].top || Object.hasOwn(job.about[key].ports, name)) && USUAL.test(name))))

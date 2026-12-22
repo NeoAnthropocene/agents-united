@@ -48,7 +48,7 @@ async function load(name, server) {
   if (tuned) return { ...(await load(tuned.base, server)), name, shelf: 'ours', base: tuned.base, set: tuned.set, without: tuned.without, licence: tuned.licence };
   const plain = name.replace(/\.json$/, '');
   const own = path.join(OURS, `${plain}.json`);
-  if (fs.existsSync(own) && !['jobs', 'standard'].includes(plain)) return { name: plain, shelf: 'ours', workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
+  if (fs.existsSync(own) && !['jobs', 'standard'].includes(plain)) return { name: plain, shelf: 'ours', licence: loadCatalog().jobs.flatMap(job => job.ours ?? []).find(item => item.file === `${plain}.json`)?.licence, workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
   const response = await call(server, `/templates/${encodeURIComponent(plain)}.json`);
   if (!response.ok) throw new Refusal(`no workflow "${plain}": not one of ours, and this ComfyUI does not carry it (it may be newer than the install)`);
   const catalog = loadCatalog();
@@ -220,6 +220,7 @@ async function act(argv, print) {
   const texts = sampleText(job);
   if (command === 'show') {
     print(`${source.name}: ${source.shelf}${source.base ? `, ${source.base} with ${source.set.join(', ')}` : ''}${source.entry ? `, entry ${source.entry}` : ''}`);
+    if (source.licence) print(`  licence: ${source.licence}`);
     for (const problem of job.problems) print(`  PROBLEM ${problem}`);
     if (paid.length) print(`  PAID SERVICE nodes, this script does not run them: ${paid.join(', ')}`);
     for (const item of missing) print(`  MISSING ${item.at} ${item.value}`);
