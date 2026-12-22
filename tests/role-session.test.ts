@@ -282,6 +282,25 @@ describe('the leads and the Skill say the same', () => {
     expect(having).toEqual(['digital-agency', 'full', 'software-engineering']);
   });
 
+  it.each(holders)('%s loads the Skill before it asks, because the Skill says how to ask', lead => {
+    expect(read(`registry/hosts/claude/agents/${lead}.md`)).toContain('Load the Skill `role-session` before you ask, and follow it.');
+  });
+
+  it('asks once, as the end of a turn, so that the yes is a message of the user', () => {
+    const step = (number: number): string => new RegExp(`^${number}\\. .*$`, 'm').exec(skill.slice(skill.indexOf('## Step-by-Step')))?.[0] ?? '';
+    expect(step(1)).toContain('Finish every consultation first');
+    expect(step(1)).toContain('end your turn with the question');
+    expect(step(1)).toContain('not in a question box');
+    expect(step(2)).toContain('Only after the yes');
+    expect(skill).toMatch(/refuses because the turn was not started by the user[^\n]*one sentence[^\n]*ask once more/);
+  });
+
+  it('takes the current model of the family that the role file names, and carries no version of its own', () => {
+    expect(skill).toContain('the newest model id of that family that your own session text lists');
+    expect(skill).toContain('never an id from memory');
+    expect(skill).not.toMatch(/claude-(?:opus|sonnet|haiku|fable)-|(?:Opus|Sonnet|Haiku|Fable) \d/);
+  });
+
   it('the Skill holds the worker until its role is checked, and asks before every loss', () => {
     for (const part of ['wait for my go', 'use_worktree: false', '--ignored-ok', 'both parts of the second proof', 'A yes to the plan is not a yes to a session', 'Do not push, post, send or launch']) expect(skill).toContain(part);
   });

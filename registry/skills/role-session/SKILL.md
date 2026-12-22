@@ -28,14 +28,17 @@ Two sessions at a time; a third only when the user asks for it. The script stops
 Input: the role name as in `.claude/agents/<role>.md`, a short name for the job, the full brief, and the user's yes. The project must commit its `.claude` folder, because the worktree holds only what the last commit holds. Output: a session under yours, with its work on the branch `session/<name>`.
 
 ## Step-by-Step Execution Runbook
-1. **Offer.** One question: which specialist, for which job, on which model, and that the app will ask once whether to trust the new folder. Take the model that the role file names. The app ignores a model above your own; if so, name the one it will use. The one yes covers the model too.
-2. **Prepare.** `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" prepare --project <top folder> --role <role> --name <short-name>`. It prints the folder, the role, the model, the branch and the number of uncommitted changes. The new session does not see those changes: tell the user when the job needs them. When the script refuses, tell the user its reason in one line and use a subagent.
-3. **Start.** Call `start_session` with `initiation: "user_asked"`, `context: "fresh"`, `cwd` set to the folder, `use_worktree: false`, the `model` by name, a `title`, the `background` and the brief as `prompt`. The brief starts with these lines, unchanged:
+1. **Offer.** Finish every consultation first: a worker's report starts a turn of its own, and in such a turn the app refuses a start. Then end your turn with the question, in plain text and not in a question box, so that the yes comes as the user's own message. One question: which specialist, for which job, on which model, and that the app will ask once whether to trust the new folder. The one yes covers the model too.
+   The role file names a model family, and `start_session` wants a full model id. Take the newest model id of that family that your own session text lists, never an id from memory. When it lists none, leave `model` out and say that the session runs on the app's default. The app ignores a model above your own; if so, name the one it will use.
+2. **Prepare.** Only after the yes, and in the turn that the yes started. `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" prepare --project <top folder> --role <role> --name <short-name>`. It prints the folder, the role, the model, the branch and the number of uncommitted changes. The new session does not see those changes: tell the user when the job needs them. When the script refuses, tell the user its reason in one line and use a subagent.
+3. **Start.** Call `start_session` with `initiation: "user_asked"`, `context: "fresh"`, `cwd` set to the folder, `use_worktree: false`, the `model` id from step 1, a `title`, the `background` and the brief as `prompt`. The brief starts with these lines, unchanged:
 
    ```text
    Before any work: say which role you are, search your tools once with ToolSearch for "select:Agent" and say what it found. Then end your turn and wait for my go.
    You work alone in this folder, on its branch. Commit there. Do not push, post, send or launch anything: hand such a step to me in your report.
    ```
+
+   When the app refuses because the turn was not started by the user, say so in one sentence and ask once more, again as the end of the turn. The prepared folder stays for that second yes; without one, go to step 8.
 
 4. **Check the role** when the first answer comes: `node "${CLAUDE_SKILL_DIR}/scripts/role-session.mjs" check <folder>`. It reads the newest session record of that one folder and prints only the role, the model and a verdict.
    - `yes`: send the go with `SendMessage` to the session's id.

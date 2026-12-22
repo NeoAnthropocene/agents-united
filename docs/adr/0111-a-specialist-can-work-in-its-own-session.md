@@ -18,11 +18,15 @@ A lead with its normal tool list could start both sessions.
 
 ## Decision
 
-1. The engineering lead and the digital-agency lead may **offer** a session for a long job that stands on its own and ends in a branch or pull request. The user says yes to each session. Everything else stays with subagents.
+1. The engineering lead and the digital-agency lead may **offer** a session for a long job that stands on its own and ends in a branch or pull request. The user says yes to each session, in a message of their own: the app refuses a start in a turn that a worker's report began, so the lead asks at the end of a turn, after every consultation. Everything else stays with subagents.
 2. Way A. The Skill `role-session` holds the steps, and one script does set-up, check and clean-up. It never overwrites a private settings file and never uses `--force`.
 3. The worker waits until the lead has checked its role. The check reads the newest session record of that one folder and prints only role, model and verdict. That format is not documented, so an unreadable record gives "unknown", and then a second proof decides.
 4. Windows only, until the same probe has run on macOS and Linux. The documentation says that the private settings file is read from the main folder there, so a second lead could come up.
 5. A project that does not commit `.claude` gets a subagent and a one-line reason.
+
+## Tried live
+
+Once, on 2026-12-22, in the desktop app (2.1.354) with the engineering lead and `backend-architect`: the check said yes, the worker waited for the go, committed on its own branch and pushed nothing. The user had to say yes twice, which decision 1 now avoids, and the lead chose an older model of the right family, which the Skill now rules out. Neither correction has been tried live, nor the clean-up, nor the way for a terminal.
 
 ## Consequences
 
