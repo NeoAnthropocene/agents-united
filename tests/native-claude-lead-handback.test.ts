@@ -35,7 +35,7 @@ describe('the lead shuts a consultant down', () => {
   });
 
   it('treats an answer as a delivery and asks the consultant to shut down with the structured request', () => {
-    expect(AFTER_FLOOR).toMatch(/A consultant has delivered when it has answered: shut it down by name with the same structured request/);
+    expect(AFTER_FLOOR).toMatch(/A consultant has delivered when it has answered and nothing of it is open \([^)]*\): shut it down by name with the same structured request/);
   });
 
   it('shuts every teammate down, consultants included, before it gives a restart command or ends', () => {

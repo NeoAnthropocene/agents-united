@@ -49,7 +49,7 @@ describe('the lead: the flag is an opt-in, the mechanism is what the host shows'
     expect(step0).toMatch(/whose result says an async agent was launched and gives an agent id to use with `SendMessage`[^.]*ordinary subagent \(relay mode\)/);
     // Finding F1 of the live H12 run (2026-10-19): a foreground Desktop launch returns the report inline in a hand-back frame, not "Async agent launched".
     expect(step0).toMatch(/or returns the worker's finished report inline in a "\[Subagent hand-back\]" frame with an agent-id footer to continue it with `SendMessage`[^.]*ordinary subagent \(relay mode\)/);
-    expect(step0).toMatch(/These three wordings were observed on Claude Code 2\.1\.299 \(the hand-back frame on a foreground Desktop launch\) and the host can change them, so read what your own launch returns/);
+    expect(step0).toMatch(/These three wordings were observed on Claude Code 2\.1\.299 \(the hand-back frame on a foreground Desktop launch; [^)]*\) and the host can change them, so read what your own launch returns/);
   });
 
   it('reports an unestablished mechanism instead of fabricating one, and proves nothing by a mailbox, a session list, polling or a peer', () => {
@@ -78,7 +78,7 @@ describe('the lead: shutdown belongs to coordinated teammates, completion to bot
     expect(shutdown).toMatch(/shutdown rules below[^.]*are for coordinated teammates/);
     expect(shutdown).toMatch(/an ordinary subagent that has reported is not a teammate to shut down/);
     expect(shutdown).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
-    expect(shutdown).toMatch(/A consultant has delivered when it has answered: shut it down by name with the same structured request/);
+    expect(shutdown).toMatch(/A consultant has delivered when it has answered and nothing of it is open \([^)]*\): shut it down by name with the same structured request/);
     expect(completion).toMatch(/send every coordinated teammate the structured shutdown request described above/);
   });
 

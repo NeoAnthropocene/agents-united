@@ -289,7 +289,7 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
     const text = body();
     expect(text.indexOf('\n## Plan with the user')).toBeLessThan(text.indexOf(HEADING));
     expect(text.indexOf(HEADING)).toBeLessThan(text.indexOf('\n## Run the team'));
-    expect(preflight()).toMatch(/before the first `TaskCreate` or `Agent` call/);
+    expect(preflight()).toMatch(/before you set the first task owner or launch the first worker that makes a deliverable/);
   });
 
   it('takes a role\'s tool list for an allowlist, not for proof, and checks in its own session with ToolSearch', () => {

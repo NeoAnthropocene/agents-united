@@ -177,6 +177,6 @@ describe('the mode line of the Claude lead', () => {
   });
 
   it('leaves a pointer in "How this agent runs", where the rule used to be a bullet', () => {
-    expect(RUNS).toContain('Your first message is the mode line: see the section above');
+    expect(RUNS).toContain('Your opening messages, the tool searches and then the mode line, follow the section above');
   });
 });
