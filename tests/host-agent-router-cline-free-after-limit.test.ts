@@ -26,7 +26,7 @@ const lib = async (): Promise<Router> => (await import(pathToFileURL(SCRIPT).hre
 
 const LIGHTNING = 'nvidia/nemotron-3.5-lightning-free';
 const SUPER_VL = 'nvidia/nemotron-3.5-super-vl:free';
-const SIMPLE_PASS = 'cline-pass/deepseek-v4.1-flash-1017';
+const SIMPLE_PASS = 'cline-pass/deepseek-v4.1-flash-1214';
 const LIMIT = { rc: 1, stdout: '', stderr: 'You have reached your monthly ClinePass limit', seconds: 0.1 };
 const SUCCESS = { rc: 0, stdout: '{"type":"run_result","text":"ok","finishReason":"completed"}', stderr: '', seconds: 3 };
 

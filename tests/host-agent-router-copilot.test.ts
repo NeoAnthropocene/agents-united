@@ -455,7 +455,8 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
       // and Cline `medium` a fifth (Nemotron 3.5 Super VL (free), `nvidia/nemotron-3.5-super-vl:free`), so the Cline candidate of a `simple` or a `medium`
       // plan (and `selected`, which is that candidate) has one more alternate, last in the tier and with the same effort mapping as the one before it.
       // That entry is marked `free: true` (1.5.0). Codex `high` leads with GPT-6.3 Astra in 1.6.0 and keeps the previous first model as an alternate.
-      const expected = JSON.parse(JSON.stringify(was)) as Any;
+      // 1.7.1: the DeepSeek Flash entry carries its newer name.
+      const expected = JSON.parse(JSON.stringify(was).replace(/deepseek-v4\.1-flash-1017/g, 'deepseek-v4.1-flash-1214').replace(/DeepSeek V4\.1 Flash 1017/g, 'DeepSeek V4.1 Flash 1214')) as Any;
       const added: Record<string, [string, string]> = {
         simple: ['nvidia/nemotron-3.5-lightning-free', 'Nemotron 3.5 Lightning Free'],
         medium: ['nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (free)'],
@@ -1216,9 +1217,9 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
 // ------------------------------------------------------------------------------------------------ the documents
 
 describe('the documents', () => {
-  it('SKILL.md is 1.7.0, names Copilot and stays inside the layout gate', () => {
+  it('SKILL.md is 1.7.1, names Copilot and stays inside the layout gate', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.7\.0/);
+    expect(t).toMatch(/version: 1\.7\.1/);
     expect(t).toMatch(/^description: "Use when /m);
     expect(t).toContain('Cline, Antigravity, Codex, Copilot, Claude');
     expect(t).toContain('headroom (Cline, Copilot: unknown)');

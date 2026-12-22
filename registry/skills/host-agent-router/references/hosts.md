@@ -63,6 +63,8 @@ This segmentation updates Antigravity for the Nov 30, 2026 retirement of Gemini 
 
 2026-12-21 (skill 1.7.0): **Antigravity Gemini Helium** (`blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/`, `antigravity.google/docs/models`, checked in `agy 1.5.29` `agy models` and `/usage`): adds `gemini-helium-low`, `-medium`, `-high`, and `-xhigh` (all inside the `Gemini Models` quota group). Helium is available across all plans (Free, Plus, Pro trial/paid, Ultra, Enterprise), leads `simple` ahead of Hydrogen, replaces Hydrogen as the `Orchestrator (Neon)` executor on `medium` and `high` (while `Orchestrator (Carbon)` on `high` stays Carbon+Neon), and sits ahead of Hydrogen on the `medium` and `high` fallbacks. Antigravity's 3P Claude fallbacks remain `claude-sonnet-5-5-*` and `claude-opus-5-5-*` because `agy 1.5.29` does not yet expose 5.6 slugs. **Claude 5.6** (`claude 2.1.354 --help`): upgrades `medium` to `claude-sonnet-5-6` (`Sonnet 5.6`) and `high` to `claude-opus-5-6` (`Opus 5.6`), keeping default effort at `medium` and adding `--effort` maps (`low`, `medium`, `high`, `extra` -> `xhigh`, `xhigh`, `max`); `simple` stays `claude-haiku-5-5` (no Haiku 5.6).
 
+2026-12-22 (skill 1.7.1): **Cline** `simple` starts with `cline-pass/deepseek-v4.1-flash-1214` in place of the 1017 name. Cline 3.0.77, the newest release that day, does not list it in its ClinePass catalog, but it answered (`finishReason: completed`, with and without `--thinking medium`), so the catalog check lets this one id through. The 1017 name still answered too. Dated notes below keep the name that was run.
+
 **Codex** (the slugs are the ones the app-server `model/list` returned on this machine on 2026-11-19 and re-checked on 2026-11-22 with `codex-cli 0.171.0`, on 2026-11-29 with `codex-cli 0.172.0` and on 2026-12-12 with `codex-cli 0.177.4`):
 
 | Tier | Order: the first one the account has runs | Selectable with `--effort` |
@@ -79,7 +81,7 @@ On 2026-12-12 (skill 1.6.0), GPT-6.3 Astra moved to the front of the Codex high 
 
 | Tier | Order: first primary model, then fallbacks (`failure: model` advances) | Selectable with `--effort` (`--thinking`) |
 |---|---|---|
-| simple | `cline-pass/deepseek-v4.1-flash-1017`, `cline-pass/minimax-m3.1-flash`, `cline-pass/glm-5.3-flash`, then `nvidia/nemotron-3.5-lightning-free` (Nemotron 3.5 Lightning Free; all default `medium`) | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh` |
+| simple | `cline-pass/deepseek-v4.1-flash-1214`, `cline-pass/minimax-m3.1-flash`, `cline-pass/glm-5.3-flash`, then `nvidia/nemotron-3.5-lightning-free` (Nemotron 3.5 Lightning Free; all default `medium`) | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh` |
 | medium | `cline-pass/glm-5.3`, `cline-pass/qwen3.8-max`, `cline-pass/deepseek-v4-pro`, `cline-pass/minimax-m3.1-flash`, then `nvidia/nemotron-3.5-super-vl:free` (Nemotron 3.5 Super VL (free); all default `medium`) | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh` |
 | high | `cline-pass/kimi-k3.1-pro`, `cline-pass/deepseek-v4-pro`, `cline-pass/qwen3.8-max`, `cline-pass/glm-5.3` (all default `medium`) | `low`, `medium`, `high`, `extra` (`xhigh`), `xhigh` |
 
