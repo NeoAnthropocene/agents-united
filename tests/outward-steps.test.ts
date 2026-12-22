@@ -68,7 +68,7 @@ describe('nothing goes out without a yes', () => {
   it.each([
     'registry/hosts/claude/agents/orchestrator-security.md',
     'registry/hosts/claude/agents/security-engineer.md',
-    'registry/skills/edge-security-audit/ATTACK-CLASSES.md',
+    'registry/skills/edge-security-audit/SKILL.md',
     'registry/skills/security-best-practices/references/javascript-typescript-vue-web-frontend-security.md',
     'registry/skills/security-best-practices/references/javascript-typescript-react-web-frontend-security.md',
   ])('%s never prints secret matches', file => {
