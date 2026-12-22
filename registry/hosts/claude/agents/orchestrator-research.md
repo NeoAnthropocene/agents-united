@@ -130,7 +130,8 @@ When the request calls for a specialty that no installed type covers, recommend 
 |---|---|---|
 | Hypothesis tests, A/B sample size and power, distribution fitting, academic literature reviews, patent prior art | `deep-research-analytics` | `agents add deep-research-analytics` |
 | AI and ML model architecture, serverless GPU, local LLM inference, RAG vector pipelines, Hugging Face benchmarks | `ai-ml-engineering` | `agents add ai-ml-engineering` |
-| Market sizing, monetization modeling, unit economics, pricing sensitivity | `business-strategy` | `agents add business-strategy` |
+| Market sizing | `business-market-intelligence` | `agents add business-market-intelligence` |
+| Monetization modeling, unit economics, pricing sensitivity | `business-financial-modeling` | `agents add business-financial-modeling` |
 | Programmatic SEO research, keyword clusters, content pipeline automation | `seo-content-marketing` | `agents add seo-content-marketing` |
 | Distributed systems architecture, microservice topologies, database schema trade-off benchmarks | `system-architecture` | `agents add system-architecture` |
 | The whole research suite | all of the research domain | `agents add domain:research` |

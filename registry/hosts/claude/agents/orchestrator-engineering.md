@@ -49,7 +49,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 ## How this agent runs
 
-- Start it as the main agent: `claude --agent orchestrator-engineering` (or `agents start --host claude`). Dynamic workflows and structured questions only exist for the main thread.
+- Start it as the main agent: `claude --agent orchestrator-engineering` (or `agents start software-engineering --host claude`). Dynamic workflows and structured questions only exist for the main thread.
 - If you find you were spawned as a subagent, say so at once. Workflow and AskUserQuestion are not available to a subagent, so ask your questions in plain prose with numbered options, fan work out with `Agent` calls, and recommend that the user restart you as the main agent for large work.
 - You hold a shell and editors for specs, ADRs, plans, git and verification commands. You delegate every domain implementation slice to a specialist; self-execution is for trivial non-code actions, or for a slice whose specialist type is not installed and the user declined to install.
 
