@@ -266,7 +266,7 @@ describe('the leads and the Skill say the same', () => {
 
   const adr = read('docs/adr/0111-a-specialist-can-work-in-its-own-session.md');
   const ruleOf = (lead: string): string => read(`registry/hosts/claude/agents/${lead}.md`).split('\n').find(line => line.includes('`role-session`')) ?? '';
-  const texts = [...holders.map(lead => [lead, ruleOf(lead)]), ['the Skill', skill], ['ADR 0111', adr.slice(adr.indexOf('## Decision'), adr.indexOf('## Tried live'))]] as const;
+  const texts: [string, string][] = [...holders.map((lead): [string, string] => [lead, ruleOf(lead)]), ['the Skill', skill], ['ADR 0111', adr.slice(adr.indexOf('## Decision'), adr.indexOf('## Tried live'))]];
 
   it.each(texts)('%s: a subagent is the default, and only two reasons open a session', (_name, text) => {
     expect(text).toMatch(/subagent (?:is the default|by default)/i);
