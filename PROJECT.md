@@ -193,7 +193,7 @@ All architectural decisions recorded in `docs/adr/` are indexed and summarized b
 
 ## 5. Ecosystem Architecture & Department Domains
 
-The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organization Orchestrators + 53 Sub-Agents), and **240 modular skills & runbooks** (166 domain skills + 74 workflow playbooks) structured into **37 bundle entries in `registry/bundles.json`** (7 department Essentials, 23 Addons, the `full` suite, the two `universal-*` bundles, 3 organization bundles and the under-construction `agent-factory` contributor authoring toolkit). The README counts **35 end-user bundles**, excluding the contributor toolkit and `mock-organization-under-construction` placeholder. The registry has **8 end-user department domains**, plus the separate `organization` and `contributor` groups, for 10 distinct `domain` values; the README's department table has nine rows including Organization. A native-only factory main and three workers have shared pairs and native bindings without legacy carriers. Counts derive from the current registry:
+The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organization Orchestrators + 53 Sub-Agents), and **239 modular skills & runbooks** (165 domain skills + 74 workflow playbooks) structured into **38 bundle entries in `registry/bundles.json`** (7 department Essentials, 24 Addons, the `full` suite, the two `universal-*` bundles, 3 organization bundles and the under-construction `agent-factory` contributor authoring toolkit). The README counts **36 end-user bundles**, excluding the contributor toolkit and `mock-organization-under-construction` placeholder. The registry has **8 end-user department domains**, plus the separate `organization` and `contributor` groups, for 10 distinct `domain` values; the README's department table has nine rows including Organization. A native-only factory main and three workers have shared pairs and native bindings without legacy carriers. Counts derive from the current registry:
 
 ```
 🌐 Agents United Registry Catalog Tree
@@ -233,14 +233,15 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 │   │   └── 🤖 Sub-agents: ui-designer, ux-strategist, interaction-designer, design-systems-architect, ...
 │   ├── 📦 design-systems-ops [inherits: product-design]
 │   └── 📦 interactive-prototyping [inherits: product-design]
-├── 📈  Growth & Marketing Operations (5 bundles)
+├── 📈  Growth & Marketing Operations (6 bundles)
 │   ├── 📦 growth-marketing (Essentials Base)
 │   │   ├── 🤖 Lead: orchestrator-marketing
 │   │   └── 🤖 Sub-agents: growth-strategist, creative-designer, content-strategist, ...
 │   ├── 📦 seo-content-marketing [inherits: growth-marketing]
 │   ├── 📦 performance-paid-acquisition [inherits: growth-marketing]
 │   ├── 📦 product-led-growth [inherits: growth-marketing]
-│   └── 📦 lifecycle-email-marketing [inherits: growth-marketing]
+│   ├── 📦 lifecycle-email-marketing [inherits: growth-marketing]
+│   └── 📦 marketing-media-production [inherits: growth-marketing]
 ├── 🔒  Security Operations (4 bundles)
 │   ├── 📦 security-operations (Essentials Base)
 │   │   ├── 🤖 Lead: orchestrator-security

@@ -344,7 +344,7 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     }
   });
 
-  it('should keep planningLoop opt-in: 30 Tier-1 bundles declare planner-orchestrator, digital-agency declares subagent-first', async () => {
+  it('should keep planningLoop opt-in: 31 Tier-1 bundles declare planner-orchestrator, digital-agency declares subagent-first', async () => {
     const manifest = await resolver.loadBundles();
     const enabled = Object.values(manifest.bundles).filter((b) => b.planningLoop?.enabled === true);
 
@@ -355,9 +355,9 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     expect(da!.planningLoop?.budget).toBeDefined();
     expect(da!.planningLoop?.sidekicks).toBeDefined();
 
-    // 30 Tier-1 bundles: planner-orchestrator without budget/sidekicks
+    // 31 Tier-1 bundles (ADR 0109 added marketing-media-production): planner-orchestrator without budget/sidekicks
     const tier1 = enabled.filter((b) => b.name !== 'digital-agency');
-    expect(tier1.length).toBe(30);
+    expect(tier1.length).toBe(31);
     for (const b of tier1) {
       expect(b.planningLoop?.mode).toBe('planner-orchestrator');
       expect(b.planningLoop?.budget).toBeUndefined();

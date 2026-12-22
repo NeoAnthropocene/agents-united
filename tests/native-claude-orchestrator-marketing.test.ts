@@ -19,6 +19,8 @@ import { nativeText } from './helpers/native-roles.js';
  */
 
 const BUNDLE = 'growth-marketing';
+/** ADR 0109: the media designers the lead spawns by their agency names, from the `marketing-media-production` add-on and `full`. */
+const MEDIA = ['agency-motion-designer', 'agency-sound-designer'];
 const NINE = [
   'lifecycle-email-specialist', 'marketing-campaign-specialist', 'marketing-content-strategist', 'marketing-conversion-specialist', 'marketing-creative-designer',
   'marketing-growth-strategist', 'paid-acquisition-specialist', 'plg-strategist', 'seo-specialist',
@@ -43,19 +45,19 @@ describe('native orchestrator-marketing: posture and tools', () => {
     expect(meta().skills ?? []).toEqual([]);
   });
 
-  it('may spawn exactly the nine specialist types of the marketing domain, through an allowlist and never a bare Agent', () => {
+  it('may spawn exactly the nine specialist types and the two media designers of the marketing domain, through an allowlist and never a bare Agent', () => {
     expect(tools().filter(tool => tool.startsWith('Agent'))).toEqual([allowlist(BUNDLE)]);
     expect(toolNames().filter(tool => tool === 'Agent')).toHaveLength(1);
     expect(tools()).not.toContain('Agent');
     const listed = /^Agent\((.*)\)$/.exec(tools().find(tool => tool.startsWith('Agent('))!)![1]!.split(', ');
-    expect(listed).toEqual(NINE);
-    expect(domainTypes(bundles(), BUNDLE).map(type => type.name)).toEqual(NINE);
+    expect(listed).toEqual([...MEDIA, ...NINE]);
+    expect(domainTypes(bundles(), BUNDLE).map(type => type.name)).toEqual([...MEDIA, ...NINE]);
   });
 
   it('carries the domain map exactly as generated, and calls no child role not native yet, since every specialist type has a native file now', () => {
     expect(checkRoster(text(), rosterTypes(BUNDLE))).toEqual([]);
     expect(text()).not.toMatch(/Not yet a native agent/);
-    for (const type of NINE) {
+    for (const type of [...MEDIA, ...NINE]) {
       const row = text().split('\n').find(line => line.startsWith(`| \`${type}\` |`)) ?? '';
       expect(row, type).not.toMatch(/Not yet a native agent/);
     }
@@ -68,7 +70,7 @@ describe('native orchestrator-marketing: posture and tools', () => {
       const front = yaml.parse(/^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(path.resolve('registry/agents', file), 'utf8').replace(/\r\n/g, '\n'))![1]!) as { mcpServers?: Array<{ name: string } | string> };
       return (front.mcpServers ?? []).map(entry => (typeof entry === 'string' ? entry : entry.name));
     };
-    const union = new Set([...servers('orchestrator-marketing.md'), ...NINE.flatMap(type => servers(`subagent-${type}.md`))]);
+    const union = new Set([...servers('orchestrator-marketing.md'), ...NINE.flatMap(type => servers(`subagent-${type}.md`)), ...['motion-designer', 'sound-designer'].flatMap(type => servers(`subagent-${type}.md`))]);
     expect([...union].sort()).toEqual(['chrome-devtools-mcp', 'context7', 'elevenlabs', 'figma', 'firecrawl', 'fish-audio', 'github', 'higgsfield', 'image-gen', 'klingai', 'markitdown', 'playwright', 'stitch']);
     const held = new Set(tools().filter(tool => tool.startsWith('mcp__')).map(integrationOf));
     // The Claude Docs connector (ADR 0078) is held for the Docs and Sheets types of the roles it spawns; no canonical agent declares it.
@@ -108,7 +110,8 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
   it('has no mode line, no mode-line gate hook, no Agent Teams, no team protocol and no persona', () => {
     expect(text()).not.toMatch(/mode line|Operation Mode|agents-united-mode-line-gate|Agent Team protocol/i);
     expect(JSON.stringify(preToolUseGroups(text()))).not.toContain('mode-line-gate');
-    expect(text()).not.toMatch(/digital agency|Chris\b|Campaign Director|shutdown_request/i);
+    // The two media rows of the domain map quote the designers' own descriptions, which name the agency.
+    expect(text().split('\n').filter(line => !MEDIA.some(role => line.startsWith(`| \`${role}\` |`))).join('\n')).not.toMatch(/digital agency|Chris\b|Campaign Director|shutdown_request/i);
     expect(text()).not.toMatch(/CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS/);
     expect(section('Boundaries of this host')).toMatch(/Agent Teams are experimental/);
   });
@@ -143,12 +146,12 @@ describe('native orchestrator-marketing: the sub-bundle recommendations are the 
 
   it('gives each recommended sub-bundle with exactly the agents bundles.json lists for it, and the whole suite as domain:marketing', () => {
     const defs = bundles();
-    expect(defs[BUNDLE].recommendedAddons).toEqual(['seo-content-marketing', 'performance-paid-acquisition', 'product-led-growth', 'lifecycle-email-marketing']);
+    expect(defs[BUNDLE].recommendedAddons).toEqual(['seo-content-marketing', 'performance-paid-acquisition', 'product-led-growth', 'lifecycle-email-marketing', 'marketing-media-production']);
     for (const addon of defs[BUNDLE].recommendedAddons as string[]) {
       const row = table().find(line => line.includes(`\`${addon}\``));
       expect(row, addon).toBeDefined();
       expect(row, addon).toContain(`agents add ${addon}`);
-      const agents = (defs[addon].agents as string[]).map(file => file.replace(/\.md$/, '').replace(/^subagent-/, ''));
+      const agents = (defs[addon].agents as string[]).map(file => (defs[addon].nativeRoles as Record<string, string> | undefined)?.[file] ?? file.replace(/\.md$/, '').replace(/^subagent-/, ''));
       for (const agent of agents) expect(row, `${addon}: ${agent}`).toContain(`\`${agent}\``);
       // No agent that the bundle does not have.
       for (const other of NINE.filter(name => !agents.includes(name))) expect(row, `${addon}: ${other}`).not.toContain(`\`${other}\``);
