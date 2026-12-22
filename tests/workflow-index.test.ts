@@ -184,6 +184,14 @@ describe('finding a workflow', () => {
     expect(jobs).toContain('enlarge-picture');
   });
 
+  it('marks a Hunyuan3D template of the 3D group as deferred to the 3D designer, not as a ready standard one', async () => {
+    const [, text] = await said(catalogMain, ['find', 'image-to-3d', '--offline']);
+    const line = text.split('\n').find(row => row.includes('3d_hunyuan3d-v2.1')) ?? '';
+    expect(line).toContain('deferred (ADR 0089), ask the 3D designer');
+    expect(line).not.toContain('STANDARD');
+    expect(text).toMatch(/STANDARD {2}3d_pixal3d_trellis2_image_to_model/);
+  });
+
   it('names the neighbours of a job, because one clip from two pictures is not "image to video"', async () => {
     const [, text] = await said(catalogMain, ['find', 'image-to-video', '--offline']);
     const near = text.split('\n').find(line => line.includes('Another film job?')) ?? '';

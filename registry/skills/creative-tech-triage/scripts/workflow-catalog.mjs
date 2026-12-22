@@ -250,7 +250,7 @@ async function find(catalog, words, opts, print) {
     const ours = [];
     for (const item of job.ours ?? []) ours.push({ ...item, check: comfy && !item.run ? await checkTemplate(comfy, item.file ?? item.base, item) : null });
     const near = catalog.jobs.filter(other => other.group === job.group && other.ours?.length && !jobs.includes(other)).map(other => `${other.id} ${other.say}`);
-    result.push({ job: job.id, kind: KINDS[job.group] ?? job.group, near, say: job.say, need: job.need ?? null, ours, templates: rows, total: shown.length, hidden: { services: opts.services ? 0 : services, customNodes: opts['custom-nodes'] ? 0 : customNodes } });
+    result.push({ job: job.id, group: job.group, kind: KINDS[job.group] ?? job.group, near, say: job.say, need: job.need ?? null, ours, templates: rows, total: shown.length, hidden: { services: opts.services ? 0 : services, customNodes: opts['custom-nodes'] ? 0 : customNodes } });
   }
   if (opts.json) { print(JSON.stringify({ comfyui: comfy?.version ?? null, result }, null, 2)); return 0; }
   print(comfy ? `ComfyUI ${comfy.version} answers.` : 'ComfyUI was not asked or does not answer: "ready" is not known.');
@@ -263,6 +263,7 @@ async function find(catalog, words, opts, print) {
       if (ours.check) { print(`            ${ours.check.state}`); for (const line of missingText(ours.check)) print(`            ${line}`); }
     }
     for (const row of item.templates) {
+      if (item.group === '3d' && row.models.some(model => /hunyuan3d/i.test(model))) { print(`  DEFERRED  ${row.name}: ${row.title}; deferred (ADR 0089), ask the 3D designer`); continue; }
       print(`  ${row.pinned ? 'PINNED  ' : 'STANDARD'}  ${row.name}: ${row.title}; ${row.models.join(', ') || 'no model'}${row.gb ? `; files ${row.gb} GB` : ''}${row.pinned ? `; entry ${row.pinned.entry}${row.pinned.tried ? `, tried ${row.pinned.tried}` : ''}` : '; not tried here, licence not checked'}${row.service ? '; PAID SERVICE' : ''}`);
       if (row.check) { print(`            ${row.check.state}`); for (const line of missingText(row.check)) print(`            ${line}`); }
     }
