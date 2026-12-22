@@ -143,12 +143,14 @@ describe('the QA automation lead keeps its agency persona in the agency file, no
     const paragraph = body.trim().split('\n\n')[0];
     expect(paragraph).toMatch(/^In the digital agency you are Emre \(`emre-qa`\)/);
     for (const fact of [
-      'AstrolabsAI', 'Campaign Director', '`orchestrator-digital-agency`', '`orchestrator-engineering`',
+      'AstrolabsAI', 'Campaign Director', '`orchestrator-digital-agency`',
       'Frontend Architect Deniz (component hierarchy, responsive stability, accessibility and test identifiers)',
       'Kaan (funnel steps, lead forms, validation states and confirmation paths)',
       'compliance specialist Defne (consent gates, banner persistence and opt-out flows)',
       'SEO specialist Selin (Core Web Vitals, canonical headers and broken-link scans)',
     ]) expect(paragraph, fact).toContain(fact);
+    // The engineering lead cannot start this agency role, so the persona does not name it as a lead that gives orders.
+    expect(paragraph).not.toContain('orchestrator-engineering');
   });
   it('reaches the generated floor through the core, so the floor holds no persona either', () => {
     const floor = read('agency-qa-automation-lead').split('<!-- agents-united:floor:end -->')[0]!.split('<!-- agents-united:floor:start')[1]!;

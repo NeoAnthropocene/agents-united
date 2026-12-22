@@ -40,10 +40,11 @@ describe('native appsec-penetration-tester: the guard claims', () => {
     expect(five).toContain('every proof of concept that reaches anything but a local mock fixture or a unit test boundary');
   });
 
-  it('names its two callers, as the canonical agent does', async () => {
+  it('keeps only the caller that can start this native role', async () => {
     const mission = (await loadSemanticCore('registry')).get('subagent-appsec-penetration-tester')!.mission;
     expect(canonical()).toContain('`orchestrator-security` or `orchestrator-engineering`');
-    expect(mission).toContain('`orchestrator-security` or `orchestrator-engineering`');
+    expect(mission).toContain('from `orchestrator-security`');
+    expect(mission).not.toContain('`orchestrator-engineering`');
   });
 
   it('does not claim a guard it does not bind', () => {

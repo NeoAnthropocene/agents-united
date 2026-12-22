@@ -2757,7 +2757,7 @@ cli
 
     if (report.claudeCapability) {
       renderClaudeCapabilityBlock(report.claudeCapability, report.issues);
-      console.log(`  Configured Agents: ${report.agentsCount} projected into .claude/agents/ ("agents start --host claude" = optional launcher)\n`);
+      console.log(`  Configured Agents: ${report.agentsCount} projected into .claude/agents/ ("agents start <bundle> --host claude" = optional launcher)\n`);
     }
 
     if (report.issues.length > 0) {

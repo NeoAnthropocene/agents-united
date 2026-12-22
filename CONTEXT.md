@@ -205,7 +205,7 @@ The declarative cap set that bounds all inter-agent planning dialogue in a plann
 _Avoid_: Token counter, open-ended discussion, silent infinite chatter
 
 **Planner-Orchestrator Mode**:
-The Tier-1 Domain Bundle delegation posture (ADR 0015): the Lead Orchestrator plans solo with the user — Socratic alignment plus direct consultation of the bundle's shared skills — and composes the delegation map alone, without spawning Planning Sidekicks or convening a Specialist Council; execution deliverables are then delegated to the bundle's `subagent_*` agents. Planning is solo; execution is not.
+The Tier-1 Domain Bundle delegation posture (ADR 0015): the Lead Orchestrator plans with the user — Socratic alignment plus direct consultation of the bundle's shared skills —, asks 1 to 3 specialists for read-only advice, and writes the delegation map itself, without Planning Sidekicks or a Specialist Council; execution deliverables are then delegated to the bundle's `subagent_*` agents. A job with one result and one specialist takes the **short path**, which skips the advice and nothing else (amendment of 2026-12-22).
 _Avoid_: Solo execution, one-agent team, subagent-first planning
 
 **Planning Aid Boundary**:
