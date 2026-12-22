@@ -140,7 +140,7 @@ describe('Projection residue purge (Plan 019 done-criteria 2)', () => {
   it('(e) the gate says MUST, and has exactly two ways past it: the user\'s own words and the short path with both conditions', () => {
     expect(CANONICAL_RULE).toContain('you MUST consult at least one relevant specialist during planning before emitting the delegation map.');
     expect(CANONICAL_RULE).toContain('Only two things skip it: the user waives it in their own words, or the **short path** applies, for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge.');
-    expect(CANONICAL_RULE).toContain('The short path skips the consultation and nothing else.');
+    expect(CANONICAL_RULE).toContain("The short path skips the consultation and the wait for a yes to the map, because the user's own request is the yes, and nothing else;");
     expect(CANONICAL_RULE).not.toMatch(/\bunless\b|\bexcept\b|small (?:job|task|change)|\btrivial\b/i);
   });
 

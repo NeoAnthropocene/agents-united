@@ -212,7 +212,7 @@ describe('native orchestrator-design: what it says it does', () => {
     const body = text();
     expect(body).toMatch(/Ask 1 to 3 installed specialists for advice, read-only/);
     expect(body).toMatch(/at most two questions for each specialist, two rounds, 1000 words for each answer/);
-    expect(body).toMatch(/Say who you consulted, or quote the user's words, or write "Short path"/);
+    expect(body).toMatch(/Say who you consulted, or quote the user's words/);
     expect(body).toContain(CORE_RULE);
   });
 

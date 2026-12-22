@@ -8,7 +8,7 @@ import { nativeText } from './helpers/native-roles.js';
 
 /**
  * The amendment of 2026-12-22 to ADR 0015: every department lead consults before it maps, in one order and with one set of limits, and a job with one result
- * and one specialist takes the short path, which skips the consultation and nothing else.
+ * and one specialist takes the short path, which skips the consultation and the wait for a yes to the map, and nothing else.
  */
 
 const LEADS = ['business', 'design', 'engineering', 'marketing', 'research', 'security', 'system-architecture'].map(lead => `orchestrator-${lead}`);
@@ -49,12 +49,13 @@ describe('the start block "Before the first worker"', () => {
     expect(map).toContain('It is not a yes to a step that goes out');
   });
 
-  it('holds both conditions of the short path, sends doubt to the normal path, and makes the map one line', () => {
+  it('holds both conditions of the short path, starts without a wait, and puts one line on top of the report', () => {
     const short = renderStartBlock().slice(renderStartBlock().indexOf('**Short path.**'));
-    expect(short).toContain('It skips step 4 and nothing else. Both must be true:');
+    expect(short).toContain("It skips steps 4 and 5 and nothing else: the user's own request is the yes, so start at once. Both must be true:");
     expect(short).toContain('**one result**');
     expect(short).toContain('**one specialist**');
-    expect(short).toContain('The map is one line, and you write it to the user before the specialist starts, however small the job is:');
+    expect(short).toContain('The first line of your report is "Short path: <the one result>, by <the one specialist>, checked by <the check>."');
+    expect(short).not.toMatch(/the map is one line/i);
     expect(short).toContain('If you are in doubt, or the job grows, take the normal path');
     expect(short).toContain("The user's yes before anything goes out, the checks that fit the job and a short report stay.");
   });

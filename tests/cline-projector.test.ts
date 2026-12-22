@@ -498,7 +498,7 @@ describe('Planner-Orchestrator rendering (Plan 013 / ADR 0015)', () => {
       expect(rule).toContain('Planner-Orchestrator Delegation Policy');
       expect(rule).toContain('Planning Aid Boundary');
       expect(rule).toContain('Phase 0 — User Alignment');
-      expect(rule).toContain('A job with one result that one specialist can make alone takes the short path, which skips that consultation and nothing else; in doubt, consult.');
+      expect(rule).toContain('A job with one result that one specialist can make alone takes the short path, which skips that consultation and the wait for a yes to the map, and nothing else; in doubt, consult.');
       expect(rule).toContain('/grill-me');
       expect(rule).toContain('/grill-with-docs');
       // Plan 024 S1: the map is composed from the read-only consult, never solo; no planning-spawn ban
