@@ -70,6 +70,10 @@ _Avoid_: Discovery as consent, discovery denial as transport isolation
 An informative verification mechanism evaluated by the CLI (`PrerequisiteChecker`) and Lead Orchestrators when installing or activating Organization Bundles. It inspects host MCP configurations across Cursor, Cline (CLI & Extension), Antigravity/Gemini (App & CLI), Claude Code, OpenCode, and Windsurf via `McpLocationRegistry`, alongside npm packages and environment variables. In the CLI installer, it displays an informative evaluation status without blocking installation. In conversational sessions, the Lead Orchestrator adapts dynamically to available tools and guides live MCP setup conversationally via the `mcp-setup` skill.
 _Avoid_: Rigid blocking installer, dependency blocker
 
+**User Server**:
+An MCP server or connector that the user already has and has allowed the installed leads to use. The Skill `lead-servers` finds it in a session without a role, `agents servers add` writes its full name into the `tools` line of the leads and records it in `agents-united.json` (ADR 0112). Specialists do not get it; they ask the lead.
+_Avoid_: Connected server (it may be connected and still not allowed), required integration
+
 **In-Session Agentic MCP Onboarding**:
 The conversational onboarding protocol executed by Lead Orchestrators at session initialization. The orchestrator performs a tool inventory check, transparently presents its operational envelope (Limited Operational / Native Fallback Mode ready immediately), and offers to configure, test, and activate live MCP integrations (e.g. Playwright browser automation, Figma design token extraction, Firecrawl web crawling) on demand using OS-specific diagnostics.
 _Avoid_: Static CLI injection, manual JSON troubleshooting
@@ -515,7 +519,7 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
 8. **🌐 Universal Autonomous Department** (`universal`):
    - `universal-orchestration` (Guided Front Door): Prime Orchestrator (`orchestrator-universal.md`) + `handoff` + `git-guardrails` + `grill-me` + `host-agent-router`; routes to the correct department Essentials bundle and hands off, and on request runs a slice on another host CLI.
    - `universal-skills` (Baseline): Domain-agnostic meta-skills; no agents.
-   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 225 end-user Skills (153 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 240 Skills, plus a separately bound native-only factory main and three workers.
+   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 241 Skills, plus a separately bound native-only factory main and three workers.
 
 9. **🏢 Organization Bundles** (`organization`):
    - **Lead Orchestrator**: `orchestrator-digital-agency.md` (Campaign Director / Chris)

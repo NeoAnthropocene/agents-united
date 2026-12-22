@@ -829,6 +829,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "interactive-prototype-builder"
     },
+    "lead-servers": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-22",
+      "skill": "lead-servers"
+    },
     "local-llm-inference": {
       "declaredLicence": "MIT",
       "provenance": "in-house",
