@@ -52,12 +52,12 @@ describe('native compliance-grc-specialist: the guard claims', () => {
     expect(step(9)).toContain('The Safety lines of the floor stay in force: no control is marked satisfied without evidence you have read or run, raw personal and health data is redacted, and the report is a readiness assessment, not legal advice.');
   });
 
-  it('names its three callers, as the canonical agent does', async () => {
-    const callers = '`orchestrator-digital-agency`), `orchestrator-security` or `orchestrator-business`';
+  it('uses the briefing lead for both native copies of the shared core', async () => {
+    const caller = 'directives from the lead that briefs you';
     const identity = (await loadSemanticCore('registry')).get('subagent-compliance-grc-specialist')!.identity;
     expect(canonical()).toContain('`orchestrator-digital-agency` (Campaign Director Chris), `orchestrator-security`, or `orchestrator-business`');
-    expect(identity).toContain(callers);
-    expect(floorOf(text())).toContain(callers);
+    expect(identity).toContain(caller);
+    expect(floorOf(text())).toContain(caller);
   });
 
   it('does not claim a guard it does not bind', () => {
