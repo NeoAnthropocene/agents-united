@@ -397,9 +397,9 @@ export class ClineProjector {
           '- Scope-of-Work statement length: max ' + (budget?.summaryWordCap ?? 150) + ' words\n' +
           '- Specialist per-invocation iteration cap: maxIterations: ' + (budget?.maxIterations ?? 8) + ' (rendered into .cline/agents/*.yml)'
         : '\n\n## Planner-Orchestrator Policy (ADR 0015)' +
-          'Plan solo, delegate execution. This mode replaces the Subagent-First Planning Dialogue Loop for single-discipline domain bundles.\n\n' +
-          '### Phase 0 — User Alignment (solo)\n' +
-          'If the user\'s brief is ambiguous, grill it Socratically yourself: `/grill-me` (strategy / non-code) or `/grill-with-docs` (code & docs). Consult the bundle\'s skills directly whenever they help you plan — you have the same skill access as your specialists. During planning, specialists are consulted read-only only (the Planning Consultation Phase gate); do not spawn them to produce deliverables.\n\n' +
+          'Plan yourself, delegate execution. This mode replaces the Subagent-First Planning Dialogue Loop for single-discipline domain bundles.\n\n' +
+          '### Phase 0 — User Alignment\n' +
+          'If the user\'s brief is ambiguous, grill it Socratically yourself: `/grill-me` (strategy / non-code) or `/grill-with-docs` (code & docs). Consult the bundle\'s skills directly whenever they help you plan — you have the same skill access as your specialists. During planning, specialists are consulted read-only only (the Planning Consultation Phase gate). A job with one result that one specialist can make alone takes the short path, which skips that consultation and the wait for a yes to the map, and nothing else; in doubt, consult. Do not spawn them to produce deliverables.\n\n' +
           '### Planning Aid Boundary\n' +
           'While planning you may consult skills and reason to give the user PROVISIONAL answers and estimates. A concrete deliverable — data analysis, code, assets, documents — is specialist work: defer it to the delegation map, never produce it yourself during planning.\n\n' +
           '### Phase 2 — Delegation Map\n' +

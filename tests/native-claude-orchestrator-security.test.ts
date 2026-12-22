@@ -7,6 +7,7 @@ import yaml from 'yaml';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { guardHandler } from '../src/core/guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { allowlist } from './helpers/native-coordinator.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -45,7 +46,7 @@ describe('native orchestrator-security: its delegation grant', () => {
 
   it('holds the Workflow tool, because the native workflow-test replaces the Skill of that name whenever a Bundle lists it', async () => {
     expect(tools()).toContain('Workflow');
-    expect(/^tools: (.*)$/m.exec(text())![1]).toBe('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer), AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, Workflow, Write, mcp__github, mcp__context7, mcp__firecrawl');
+    expect(/^tools: (.*)$/m.exec(text())![1]).toBe('Agent(appsec-penetration-tester, cloud-security-architect, compliance-grc-specialist, security-engineer), AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EnterWorktree, ExitWorktree, Glob, Grep, LSP, ListAgents, ListMcpResourcesTool, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ScheduleWakeup, SendMessage, SendUserFile, Skill, TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, Workflow, Write, mcp__github, mcp__plugin_github_github, mcp__context7, mcp__plugin_context7_context7, mcp__firecrawl, mcp__markitdown');
     expect((await loadSemanticCore('registry')).get('orchestrator-security')!.capabilities).toContain('workflow');
     expect(fs.existsSync(path.resolve('registry/hosts/claude/workflows/workflow-test.js'))).toBe(true);
   });
@@ -54,14 +55,14 @@ describe('native orchestrator-security: its delegation grant', () => {
     expect(text()).not.toContain('## No saved workflows');
     const body = section('Saved workflow: workflow-test');
     expect(body).toContain('Run `workflow-test` only when Step 0 shows it installed (it comes with `secops-application-security`), for a red or unfamiliar test run or a coverage check across suites.');
-    expect(body).toContain('Its Run and Verify phases spawn agents of no specific type; its Repair phase spawns `backend-architect` or `frontend-architect`, which only the `software-engineering` Bundle installs.');
+    expect(body).toContain('Its Run and Verify phases spawn agents of no specific type; its Repair phase spawns `backend-architect` or `frontend-architect`, which no security Bundle installs.');
     expect(body).toContain('When neither is in the install record, do not run it on a red suite: delegate the repair inside the department, to `appsec-penetration-tester` or `security-engineer`, and recommend `agents add software-engineering`.');
     expect(body).toContain('What the host does when a workflow spawns a type that is not installed is not established.');
     for (const arg of ['commands', 'coverageTarget', 'size', 'specialist']) expect(body, arg).toContain(`\`${arg}\``);
   });
 
-  it('holds the three servers of its canonical agent, and no other', () => {
-    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__github', 'mcp__context7', 'mcp__firecrawl']);
+  it('holds its canonical servers and the routes its compliance specialist needs', () => {
+    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__github', 'mcp__plugin_github_github', 'mcp__context7', 'mcp__plugin_context7_context7', 'mcp__firecrawl', 'mcp__markitdown']);
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['context7', 'firecrawl', 'github']);
   });
 });
@@ -215,11 +216,10 @@ describe('native orchestrator-security: posture, mode and first message', () => 
     for (const skill of ['grill-with-docs', 'grill-me', 'threat-modeling', 'security-audit', 'handoff', 'git-guardrails', 'domain-modeling']) expect(text(), skill).toContain(`/${skill}`);
   });
 
-  it('keeps the canonical unconditional consult gate, the planning aid boundary and proportional grilling, in the core and the native text', async () => {
-    const waiver = "A clear or simple brief is not a waiver; record either the consulted specialists or the user's waiver.";
+  it('keeps the consult gate, the planning aid boundary and proportional grilling, in the core and the native text', async () => {
     const scope = (await loadSemanticCore('registry')).get('orchestrator-security')!.scope_boundaries;
-    expect(scope).toContain(waiver);
-    expect(text()).toContain(waiver);
+    expect(scope).toContain(CORE_RULE);
+    expect(text()).toContain('A clear brief is not a reason to skip this.');
     expect(scope).toContain('a clear, low-risk brief needs one confirmation');
     expect(scope).toContain('provisional answers and estimates; a concrete deliverable is specialist work');
   });
