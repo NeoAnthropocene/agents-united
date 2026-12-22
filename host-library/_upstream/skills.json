@@ -1322,7 +1322,7 @@
       "skill": "responsive-design-audit"
     },
     "role-session": {
-      "declaredLicence": "Apache-2.0",
+      "declaredLicence": "MIT",
       "provenance": "in-house",
       "recoveredAt": "2026-12-22",
       "skill": "role-session"
