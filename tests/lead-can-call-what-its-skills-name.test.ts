@@ -10,7 +10,14 @@ import { nativeText, NATIVE_ROLES } from './helpers/native-roles.js';
  * Skill, searched for the session tool it names and found none, because the lead's `tools` line did not name it. So each tool that a Skill of
  * a lead's Bundle names in a code span must be one the lead can call: a built-in it holds, or a server tool it names or sees (ADR 0112).
  */
-const toolsNamed = (skill: string): string[] => [...new Set([...skill.matchAll(/`(mcp__[\w-]+?__[\w-]+|[A-Z][A-Za-z]+)(?:\([^`]*\))?`/g)].map(match => match[1]!))]
+/** The desktop app's session tools, which a Skill may write without the server. */
+const SHORT_NAMES: Record<string, string> = {
+  start_session: 'mcp__ccd_session__start_session',
+  list_sessions: 'mcp__ccd_session_mgmt__list_sessions',
+  archive_session: 'mcp__ccd_session_mgmt__archive_session',
+  send_message: 'mcp__ccd_session_mgmt__send_message',
+};
+const toolsNamed = (skill: string): string[] => [...new Set([...skill.matchAll(/`(mcp__[\w-]+?__[\w-]+|[A-Z][A-Za-z]+|[a-z]+_[a-z_]+)(?:\([^`]*\))?`/g)].map(match => SHORT_NAMES[match[1]!] ?? match[1]!))]
   .filter(name => name.startsWith('mcp__') || KNOWN_BUILTIN_TOOLS.includes(name));
 
 const withheld = (agentText: string, skill: string): string[] => {
@@ -53,6 +60,7 @@ describe('a lead can call every tool that a Skill of its Bundle names', () => {
     const skill = 'Call `mcp__ccd_session__start_session`, then `Read` the note.';
     expect(withheld('---\nname: x\ntools: Agent(a), Read, mcp__github\n---\n', skill)).toEqual(['mcp__ccd_session__start_session']);
     expect(withheld('---\nname: x\ntools: Read, mcp__ccd_session\n---\n', skill)).toEqual([]);
+    expect(withheld('---\nname: x\ntools: Agent(a), Read, mcp__github\n---\n', 'Call `start_session` with a brief.')).toEqual(['mcp__ccd_session__start_session']);
     expect(withheld(nativeText('orchestrator-engineering'), skill)).toEqual([]);
   });
 
