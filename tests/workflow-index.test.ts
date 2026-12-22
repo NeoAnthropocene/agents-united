@@ -111,6 +111,20 @@ describe('the index', () => {
     for (const job of catalog.jobs) expect(job.say.length, job.id).toBeGreaterThan(10);
   });
 
+  it('enlarges a picture with Kandinsky first and SeedVR2 second, each with its licence and the warning about faces and words', () => {
+    const ours = catalog.jobs.find(job => job.id === 'enlarge-picture')?.ours ?? [];
+    expect(ours.map(item => [item.file, item.licence])).toEqual([['image_kandinsky_sharp_large.json', 'MIT'], ['image_seedvr2_keep_grain.json', 'Apache-2.0']]);
+    expect(ours[0]?.what).toMatch(/face[\s\S]*24:11\.creativity=1/);
+    expect(ours[0]?.what).toMatch(/invents/);
+    expect(ours[0]?.what).toMatch(/newer than ComfyUI 0\.49\.0/);
+    const file = JSON.parse(read(`${SKILL}/references/workflows/image_kandinsky_sharp_large.json`)) as { definitions: { subgraphs: Array<{ nodes: Array<{ id: number; type: string; widgets_values: unknown[]; properties?: { models?: Array<{ url: string; hash?: string }> } }> }> } };
+    const nodes = file.definitions.subgraphs[0]!.nodes;
+    const value = (id: number): unknown => nodes.find(node => node.id === id)?.widgets_values[0];
+    // twice as large, in tiles: without them a 2264 x 3400 result took 15.9 of 16.3 GB
+    expect([value(4), value(19)]).toEqual([2, true]);
+    for (const model of nodes.flatMap(node => node.properties?.models ?? [])) { expect(model.url).toMatch(/\/resolve\/[0-9a-f]{40}\//); expect(model.hash).toMatch(/^[0-9a-f]{64}$/); }
+  });
+
   it('lists every workflow file of the folder as ours, and only files and scripts that exist', () => {
     const ours = catalog.jobs.flatMap(job => job.ours ?? []);
     const files = fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file));
