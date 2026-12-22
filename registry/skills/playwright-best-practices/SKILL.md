@@ -20,6 +20,10 @@ disable-slash-command: true
 
 Restored upstream guides, one topic per file, in topic folders at the skill root. Read only the file for your task: [`core/`](core/) (locators, assertions, fixtures, page objects, configuration), [`testing-patterns/`](testing-patterns/) (API, component, visual, forms, accessibility, security), [`advanced/`](advanced/) (authentication, clock mocking, multi-user), [`architecture/`](architecture/), [`browser-apis/`](browser-apis/), [`debugging/`](debugging/) (flaky tests), [`frameworks/`](frameworks/) (React, Angular, Next.js, Vue), [`infrastructure-ci-cd/`](infrastructure-ci-cd/) (CI, Docker, sharding, reporting).
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Rules & Constraints
 1. **Use User-Facing Locators** — Always prefer `page.getByRole()`, `page.getByLabel()`, or `page.getByPlaceholder()` over fragile CSS classes or XPath.
 2. **Never Use Hardcoded Sleeps** — Never invoke `page.waitForTimeout()`; use web assertions that auto-wait (`await expect(locator).toBeVisible()`).

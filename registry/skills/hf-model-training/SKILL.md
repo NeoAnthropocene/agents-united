@@ -62,6 +62,10 @@ model — this skill is what produces the model that gets evaluated.
 | Training config | `SFTConfig`/`DPOConfig` (serialized) | Reproducible run configuration |
 | Training logs | stdout / `hf jobs logs` | Loss curves, learning rate schedule, eval metrics if configured |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Method & Data Selection
@@ -99,7 +103,7 @@ model — this skill is what produces the model that gets evaluated.
    custom logic is needed — it stays in sync with TRL's own defaults.
 3. Log training metrics (loss, learning rate, eval loss) to a tracker
    (Trackio, TensorBoard, or W&B) rather than relying on scrollback.
-4. For a long or GPU-hungry run, submit as a Hugging Face Jobs run
+4. For a long or GPU-hungry run, after the user's yes to this step (it is paid), submit as a Hugging Face Jobs run
    (`hf jobs uv run train.py --flavor a10g-large ...`) rather than blocking a
    local machine — see `hf-managed-jobs` for the Jobs CLI surface.
 
@@ -110,7 +114,7 @@ model — this skill is what produces the model that gets evaluated.
 2. For a LoRA adapter, verify it loads and merges cleanly
    (`PeftModel.from_pretrained(...).merge_and_unload()`) if a merged model is
    required downstream.
-3. Push the model/adapter to the Hub with a model card documenting the base
+3. After the user's yes to this step, push the model/adapter to the Hub with a model card documenting the base
    model, method, dataset, and hyperparameters — never push a checkpoint with
    no provenance.
 

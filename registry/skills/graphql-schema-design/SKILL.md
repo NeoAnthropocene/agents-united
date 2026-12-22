@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/graphql-schema-design/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/graphql-schema-design/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Schema Domain Modeling & Type Architecture
@@ -77,8 +81,8 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ### Phase 5: Client Code Generation & Gateway Deployment
 1. Generate TypeScript types and React Apollo hooks using @graphql-codegen/cli.
-2. Publish updated subgraph schemas to supergraph gateway.
-3. Deploy updated GraphQL service to production cluster.
+2. Publish the updated subgraph schemas to the supergraph gateway only after the user's yes to this step.
+3. Deploy the updated GraphQL service to the production cluster only after the user's yes to this step.
 4. Monitor query performance and error rates in gateway analytics dashboard.
 5. Update public GraphQL documentation.
 

@@ -69,6 +69,8 @@ export async function callAzureOpenAI(userMessage: string): Promise<string> {
 
 ## 3. Azure Bicep Deployment Commands & Modular Template (ACA + Azure OpenAI)
 
+> ⚠️ **These commands change a live system.** Run one only after the user's yes to that exact action and target.
+
 ```bash
 # Validate and lint Bicep templates
 az bicep lint --file infra/main.bicep

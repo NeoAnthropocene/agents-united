@@ -71,6 +71,10 @@ Restored upstream files sit at the skill root, one topic each. Workflow: `RECONN
 | `findings.json` | JSON, schema-validated | One entry per finding: `confirmed` / `needs_validation` / `rejected` |
 | `REPORT.md` | Markdown | Target-neutral summary for the team, generated last |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Reconnaissance

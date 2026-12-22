@@ -24,6 +24,10 @@ disable-slash-command: true
 - **Input**: the target read-latency budget, tenancy model (shared DB vs. database-per-tenant), and any existing `@libsql/client` configuration.
 - **Output**: a configured LibSQL client (embedded replica or edge-direct), a Drizzle migration, and/or a CI branch-provisioning step — plus the sync/latency verification performed.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Runbook
 1. Confirm the latency requirement actually needs an embedded replica (vs. a direct edge connection) before adding sync complexity.
 2. Configure the client with `syncUrl`/`authToken` and an explicit `syncInterval`; call `.sync()` before latency-critical reads that cannot tolerate staleness.

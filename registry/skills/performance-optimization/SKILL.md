@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/performance-optimization/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/performance-optimization/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Baseline Measurement & Bottleneck Profiling
@@ -71,7 +75,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 ### Phase 4: Multi-Tier Caching Architecture
 1. Configure HTTP Cache-Control headers: public, max-age=31536000, immutable for hashed assets.
 2. Implement Redis caching layer for expensive database queries with TTL and cache invalidation hooks.
-3. Deploy Edge CDN caching (Cloudflare / Fastly) with stale-while-revalidate policies.
+3. Write the edge CDN caching (Cloudflare / Fastly) with stale-while-revalidate policies. Deploy it only after the user's yes to this step.
 4. Implement browser local storage / IndexedDB caching for static client state.
 5. Verify cache hit ratio exceeds 90% under production-like traffic.
 

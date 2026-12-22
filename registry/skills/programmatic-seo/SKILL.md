@@ -23,6 +23,10 @@ Inputs: the dataset (fields, size, change rate, owner); the query pattern with e
 
 Output: the page-type definition (query pattern, intent, example URL); the data schema with required fields and minimum unique content; the URL taxonomy; the template outline; the quality rules and publish gate; the linking and sitemap plan; the monitoring plan. **Evidence to attach**: the keyword data with source and date, and 10 sampled records checked against the rules.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Runbook
 1. **Prove the demand and the intent.** One page type per query pattern, with search volume and the intent the result page must satisfy. If the intent is "I want a person's opinion" and your data is a table, the pages will not fit.
 2. **Design the data so each page differs**: every record needs its own facts and its own text of real substance (about 150 or more unique words as a working minimum) and something the competing page lacks. Drop sparse entities; never pad.
@@ -31,19 +35,13 @@ Output: the page-type definition (query pattern, intent, example URL); the data 
 5. **Design the URL taxonomy**: shallow, stable, readable, one canonical, one ordering of a symmetric pair.
 6. **Plan hubs and links**: a hub per category, five to eight genuine sibling links per page, `BreadcrumbList` breadcrumbs, no orphans.
 7. **Partition the sitemaps**: under 50,000 URLs each (10,000 is comfortable), in a sitemap index; `lastmod` changes only when the content does.
-8. **Launch in stages and monitor**: a first batch of 50 to 100 pages, watch indexation and impressions for weeks, expand only if the pages are indexed and earn impressions. Track indexed against submitted, impressions per page and duplicate or **cannibalised** queries (editorial overlap is resolved with Yavuz).
+8. **Launch in stages and monitor**: each batch goes live only after the user's yes to this step; a first batch of 50 to 100 pages, watch indexation and impressions for weeks, expand only if the pages are indexed and earn impressions. Track indexed against submitted, impressions per page and duplicate or **cannibalised** queries (editorial overlap is resolved with Yavuz).
 9. **Hand off.** The schema and rules to Deniz, the publish gate as a test (a page below the minimums must not render as indexable); template copy to Kaan; clusters to Yavuz; markup to `schema-markup-strategy`; build verification to Emre. Details: [references/page-set-rules.md](references/page-set-rules.md).
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for 400 candidate pages cut to 120, with the 10-record sample check, the publish gate and the staged launch.
 
-Anti-patterns, each with its reason:
-- Pages for queries nobody makes because the data exists: they cost crawl budget, earn nothing.
-- The same paragraph with the name swapped: the thin page engines discount.
-- Publishing thin records and hoping they fill in: they are judged as published.
-- Both orderings of a symmetric comparison: two pages for one query.
-- A sitemap that includes `noindex` pages: it contradicts itself.
-- Thousands of pages at once, unmonitored: you learn it failed after the cost.
+Six anti-patterns, each with its reason: [references/page-set-rules.md](references/page-set-rules.md).
 
 ## Edge Cases & Error Recovery
 - **Few pages indexed after a month**: stop expanding; check duplication, links and sample quality; improve the data before adding pages.

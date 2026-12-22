@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/microservices-architecture/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/microservices-architecture/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Bounded Context Decomposition & Service Sizing
@@ -70,7 +74,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ### Phase 4: Service Mesh & API Gateway Configuration
 1. Configure API Gateway (Kong, Envoy, Traefik) for edge routing, SSL termination, and rate limiting.
-2. Deploy Istio / Linkerd service mesh for mutual TLS (mTLS) zero-trust service communication.
+2. Prepare the Istio / Linkerd service mesh for mutual TLS (mTLS) zero-trust service communication. Deploy it only after the user's yes to this step.
 3. Configure traffic splitting for canary and blue-green zero-downtime deployments.
 4. Run chaos engineering experiments (Chaos Mesh) simulating random network latency and pod kills.
 5. Validate system self-healing and service mesh rerouting.
@@ -78,9 +82,9 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 ### Phase 5: CI/CD Pipeline & Contract Testing Deployment
 1. Implement Pact contract testing between consuming and providing services in CI.
 2. Configure independent automated deployment pipelines per microservice.
-3. Deploy canary release to production environment.
+3. Deploy the canary release to the production environment only after the user's yes to this step.
 4. Verify distributed trace completion across live traffic.
-5. Promote service version to 100% production traffic.
+5. Promote the service version to 100% of production traffic only after the user's yes to this step.
 
 ## Code & Configuration Exemplars
 

@@ -27,6 +27,10 @@ Trigger this skill whenever:
 - **Inputs**: Base Dockerfile, Python worker script, RunPod API Key, GPU type requirements (RTX 4090, A100, H100), and network volume IDs.
 - **Outputs**: Docker container registry images, RunPod endpoint configurations, and health monitoring alerts.
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Worker Implementation & Containerization
@@ -35,7 +39,7 @@ Trigger this skill whenever:
 
 ### Phase 2 — Network Volume Caching & Endpoint Deployment
 - Mount `/runpod-volume` to share checkpoints and avoid downloading model weights on worker initialization.
-- Deploy the serverless endpoint with concurrency limits and idle timeout thresholds.
+- Deploy the serverless endpoint (it is paid), with concurrency limits and idle timeout thresholds, only after the user's yes to this step.
 
 ### Phase 3 — Verification & Load Testing
 - Trigger test jobs via RunPod `/run` and `/runsync` REST endpoints.
