@@ -113,7 +113,7 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
     // The two media rows of the domain map quote the designers' own descriptions, which name the agency.
     expect(text().split('\n').filter(line => !MEDIA.some(role => line.startsWith(`| \`${role}\` |`))).join('\n')).not.toMatch(/digital agency|Chris\b|Campaign Director|shutdown_request/i);
     expect(text()).not.toMatch(/CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS/);
-    expect(section('Boundaries of this host')).toMatch(/Agent Teams are experimental/);
+    expect(section('Workers: launch, brief and report')).toContain('make no plan that needs a team whose workers talk to each other unless you have seen that you have one');
   });
 
   it('carries the guard of a writer and the team guard of a lead and nothing else: a PreToolUse group for the shells, one for the editors, one for Agent', () => {

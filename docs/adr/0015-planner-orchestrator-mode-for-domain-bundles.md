@@ -63,3 +63,11 @@ The risk to contain: ADR 0014's root cause analysis showed Flash-class orchestra
 **Consequences.** A small job costs one worker and not two. The risk is that a lead calls a larger job small. The list of jobs that are never on the short path limits this, and the first line of the report shows the user that the short path was taken.
 
 **Why the line stands in the report.** The first wording asked for a one-line map before the start. In six live runs of small jobs, with three wordings, no lead wrote it: five started their specialist at once, and one made the trivial correction itself. One rule that is followed is better than one that is not.
+
+## Second amendment of 2026-12-22: how workers are launched, briefed and reported
+
+**Context.** No department lead said where its workers run or how a launch is named, and in a desktop run the maintainer could not tell that the lead was acting. Live records also show final reports that did not fit the record: fixed values "told to every teammate" when five of nine briefs lacked one, and a task reported open that was done.
+
+**Decision.** Every Claude lead that starts a team, `digital-agency` included, carries one generated block, "Workers: launch, brief and report" (`src/core/native-workers-block.ts`). It says where the user sees the workers, names each launch by type and piece of work, keeps shared values in one block that every brief carries unchanged, and has the lead compare its claims with the task list, the briefs and the reports before the final report. The requests block gains one rule: a question that several specialists ask goes to the user once, when one answer settles it for all, and each asker gets the answer.
+
+**Limits.** The universal lead starts no worker and the factory lead runs fixed jobs, so neither carries the block. A session of its own (the Skill `role-session`) keeps its own rule. Who plans is not touched.

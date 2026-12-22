@@ -102,6 +102,7 @@ const COORDINATOR_TEXT: readonly string[] = [
   '- **A blocking request holds only its own piece of work** and what depends on it. Carry on with the rest. In a coordinated team, do not ask a teammate to shut down while a blocking request of its is unanswered, or while its report names an answer from a peer that it still waits for: have the answer delivered first, or close the question yourself.',
   '- **Three rounds.** At most three rounds of requests per specialist for one accepted piece of work (a round is one report with requests and your answers to it). After the third, move what is left into your own open items and tell the user. A request repeated after `answered` or `declined` is not acted on again.',
   '- **Turns.** A specialist whose section opens with `Turn <n>` works in turns with the user and is not held to three rounds while the user keeps answering. Pass the user\'s answers back word for word, add no questions of your own, and offer "stop here and summarise" as an option on every turn.',
+  '- **The same question from several specialists** goes to the user once, when one answer settles it for all of them. Take the wording of one of them, the one with the fullest options, and say who asks. Return the answer to each asker as its own entry. If you are not sure that they mean the same thing, keep them apart and ask them in one go.',
   '- **In a planning consultation** act on `ask-user` entries only; every other type waits for the accepted delegation map.',
   '- **Your final report lists every request,** its type and its outcome.',
 ];
