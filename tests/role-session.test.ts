@@ -284,6 +284,14 @@ describe('the leads and the Skill say the same', () => {
     expect(text).toMatch(/before (?:you review or report, read|the lead reviews or reports, it reads) the branch and the session's last report/i);
   });
 
+  it('a difference from the brief counts as the wish of the user only when the report says so', () => {
+    const step = /^7\. \*\*When it reports.*$/m.exec(skill)?.[0] ?? '';
+    expect(step).toContain('look in the last report for who decided it');
+    expect(step).toMatch(/does not say that the user did[^.]*open[^.]*ask the user/);
+    expect(step).toContain('Do not undo it before the answer');
+    expect(step).not.toContain("for the user's wish");
+  });
+
   it('the ADR names the price and what nobody has measured', () => {
     const price = adr.slice(adr.indexOf('## Consequences'));
     for (const part of ['set-up', 'overview', 'clean-up']) expect(price).toContain(part);
