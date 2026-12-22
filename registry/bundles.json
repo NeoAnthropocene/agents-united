@@ -107,7 +107,6 @@
         "to-tickets",
         "ui-library-triage",
         "host-agent-router",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -163,7 +162,6 @@
         "host-agent-router",
         "handoff",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -224,7 +222,6 @@
         "host-agent-router",
         "handoff",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -333,7 +330,6 @@
         "host-agent-router",
         "handoff",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -672,7 +668,6 @@
         "security-diff-review",
         "host-agent-router",
         "handoff",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -716,7 +711,6 @@
         "design-artifact-publishing",
         "host-agent-router",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -758,7 +752,6 @@
         "host-agent-router",
         "handoff",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0",
@@ -1438,7 +1431,6 @@
         "workflow-creative-production",
         "coded-art-production",
         "creative-direction",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1699,7 +1691,6 @@
         "story-animation",
         "host-agent-router",
         "git-guardrails",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
@@ -1723,7 +1714,6 @@
         "grill-me",
         "grill-with-docs",
         "host-agent-router",
-        "lead-servers",
         "external-skill-catalog"
       ],
       "version": "1.0.0"
