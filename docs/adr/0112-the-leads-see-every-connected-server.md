@@ -34,9 +34,9 @@ The maintainer was told the first two before the decision and accepted them.
 3. **A built-in tool that a later Claude Code version adds reaches the leads by itself.** The host update checklist has a line for it.
 4. **Names take room.** Tools of a server load only when searched for, but their names and the servers' instructions are always there. One reading in one session with many connectors: about 49,000 tokens, 12% of the window, part of it tools that were already loaded.
 
-## Not tested
+## Tried live, and what was not
 
-The guard of a role file was tried once in an interactive session in a trusted folder on 2026-12-22: it refused a general worker, and a specialist reached the one server its file names and not the other. A plugin's server, a real desktop connector and the desktop app were not tested when this was written. Neither was whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call.
+The guard of a role file was tried once in an interactive session in a trusted folder on 2026-12-22: it refused a general worker, and a specialist reached the one server its file names and not the other. The maintainer then ran the engineering lead once in the desktop app (2.1.354) on the same day: it saw 34 servers, named a real speech connector with its needs and the ways without it, named two plugin servers and one that still waited for authorization, and the guard refused a general worker. Not tested: whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call.
 
 ## Alternatives
 
