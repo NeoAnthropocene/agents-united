@@ -25,7 +25,7 @@ graph TD
     InputCheck -->|No| Abort1[Abort & Request Segment Definitions]
     InputCheck -->|Yes| P2[Phase 2: Email Copywriting & Template Staging]
     P2 --> Gate1{"Verification Gate: Deliverability & HTML Checks Pass?"}
-    Gate1 -->|Fail| Rollback[Execute Automated Rollback Protocol]
+    Gate1 -->|Fail| Rollback[Review the failed checks]
     Rollback --> P2
     Gate1 -->|Pass| P3[Phase 3: Deliverability Testing & Workflow Activation]
     P3 --> Gate2{"Final Acceptance Gate Passed?"}
@@ -39,6 +39,10 @@ graph TD
 - Behavioral event triggers (User Signed Up, Feature Unused after 7 Days, Trial Day 11, Churn Risk Score > 70)
 - Responsive email HTML templates and merge tag syntax specification
 - Deliverability configuration (SPF, DKIM, DMARC, List-Unsubscribe headers)
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Phase 1: Audience Segmentation & Trigger Mapping
 - Map lifecycle trigger rules and delay cadences (Day 0: Welcome, Day 2: Key Feature Tutorial, Day 5: Case Study, Day 10: Upgrade Offer).
@@ -56,7 +60,8 @@ graph TD
 - Audit authentication records (SPF, DKIM, DMARC) and run automated spam score analysis (SpamAssassin score < 2.0).
 - Perform cross-client rendering test across mobile, desktop, web clients, and Dark Mode.
 - Verify webhook bounce handling and unsubscribe event processing.
-- Deploy automated drip sequences into live marketing automation engine.
+- Name the platform, list, messages and schedule. Activate automatic sends to that list only after the user's yes to this step. Send any separate test email to the named address only after the user's yes to this step.
+- Without a yes, leave automation off and give the user the staged emails, schedule, list filters and exact steps to activate and send.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
@@ -65,8 +70,8 @@ graph TD
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Email template validator confirms responsive HTML layout, merge tag syntax, and link tracking |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Automation sequence configuration and email templates compile without errors |
 
-## Validation Checkpoints & Automated Rollback Protocols
+## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Email spam test produces zero deliverability warnings and passes SPF/DKIM verification.
 - **Validation Checkpoint 2**: HTML templates render correctly across 100% of tested client configurations including dark mode.
 - **Validation Checkpoint 3**: Unsubscribe links and physical mailing address headers are present in all message templates.
-- **Automated Rollback Protocol**: Immediately pause active drip automation and suppress affected recipient segments if bounce rate exceeds 2.5% or spam complaint rate exceeds 0.08% during initial sequence sends.
+- **Recovery**: If bounces exceed 2.5% or spam complaints exceed 0.08%, flag this at once. Pause the named sequence or suppress a named segment only after the user's yes to this step for each action. Otherwise give the user the steps.

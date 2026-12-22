@@ -144,7 +144,7 @@ describe('native database-administrator: the guard and live-database claims, aga
   it('step 3 says EXPLAIN ANALYZE executes the statement and needs a connection, and limits it to a disposable database or the brief', () => {
     const three = step(3);
     expect(three).toContain('`EXPLAIN ANALYZE` executes the statement, so it needs a database connection and, for a write, changes data');
-    expect(three).toContain('run it only against an isolated test database, or against another database when your brief authorises it');
+    expect(three).toContain('run it only against an isolated test database, or against another database when your brief carries the user\'s own yes to that exact action and target');
   });
 
   it('step 5 verifies in an isolated test database it creates, says what needs network, and keeps credentials out of files', () => {
@@ -163,7 +163,7 @@ describe('native database-administrator: the guard and live-database claims, aga
   });
 
   it('keeps the live-database handback and the destructive-command rule in the Safety floor', () => {
-    expect(text()).toContain('- Never run a migration, a schema change or a data change against a database that is not disposable (staging, production, a shared development database) yourself; hand the exact command to the orchestrator for explicit user approval unless your brief authorises it.');
+    expect(text()).toContain('- Never run a migration, a schema change or a data change against a database that is not disposable (staging, production, a shared development database) yourself unless your brief carries the user\'s own yes to that exact action and target. Otherwise hand the exact command to the orchestrator for explicit user approval.');
     expect(text()).toContain('- Run tests, rollbacks and restore drills only in isolated test databases that you create for the run.');
     expect(text()).toContain('- Do not run destructive shell commands such as recursive deletes, privilege escalation, shutdown or dropping a database outside an isolated test database.');
   });

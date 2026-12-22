@@ -152,7 +152,7 @@ Insecure patterns:
 
 Detection hints:
 
-* Search for:
+* For secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line. Check these patterns.
 
   * `REACT_APP_`, `VITE_`, `NEXT_PUBLIC_`, `process.env.`, `import.meta.env.`
   * `apiKey`, `secret`, `token`, `private`, `password`, `client_secret`
@@ -533,7 +533,7 @@ Insecure patterns:
 
 Detection hints:
 
-* Grep for: `localStorage.`, `sessionStorage.`, `setItem(`, `getItem(`, `token`, `jwt`, `refresh`
+* For secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line. Check `localStorage.`, `sessionStorage.`, `setItem(`, `getItem(`, `token`, `jwt` and `refresh`.
 * Search auth code for “remember me” storing tokens persistently.
 
 Fix:

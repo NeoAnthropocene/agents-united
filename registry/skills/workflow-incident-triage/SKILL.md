@@ -25,7 +25,7 @@ graph TD
     TriageCheck -->|P1 Critical| P2[Phase 2: Emergency Mitigation & Rerouting]
     TriageCheck -->|P2/P3 Degraded| P2
     P2 --> Gate1{"Verification Gate: Service Restored?"}
-    Gate1 -->|No| Escalation[Escalate & Execute DR Failover]
+    Gate1 -->|No| Escalation[Prepare failover for approval]
     Escalation --> P2
     Gate1 -->|Yes| P3[Phase 3: Post-Mortem & Preventative Action]
     P3 --> Done([Incident Resolved & Documented])
@@ -36,12 +36,17 @@ graph TD
 - System architecture diagram and service dependencies
 - Prometheus / Grafana telemetry metrics and incident runbook
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Severity Classification & Telemetry Triage
 - Correlate triggering alert with RED metrics (Rate, Errors, Duration).
 - Classify incident severity (P1 Critical Outage, P2 High Impact, P3 Moderate Degraded State).
 
 ## Phase 2: Emergency Mitigation & Rerouting
-- Execute runbook mitigation steps (pod scaling, traffic drain, service restart, cache flush).
+- Name the affected service and target environment. Apply each mitigation (pod scaling, traffic drain, restart, cache flush or failover) only after the user's yes to this step.
+- Without a yes, give the user the staged runbook, commands and exact steps to mitigate and verify. Keep monitoring and report what is still unresolved.
 - Monitor p99 latency and error rates to confirm service stabilization.
 
 ## Phase 3: Post-Mortem & Preventative Action

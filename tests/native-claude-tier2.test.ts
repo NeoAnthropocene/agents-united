@@ -319,7 +319,7 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
     expect(text).toMatch(/never user scope or local scope/);
     expect(text).toMatch(/only after a yes/);
     expect(text).toContain('`claude mcp get <name>`');
-    expect(text).toContain('`claude mcp list`');
+    expect(text).toContain('the user can run `claude mcp list`');
     expect(text).toMatch(/anything it downloads/);
   });
 

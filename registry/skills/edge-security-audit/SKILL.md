@@ -80,6 +80,7 @@ Restored upstream files sit at the skill root, one topic each. Workflow: `RECONN
 2. Flag any secret-shaped value (API key, token, connection string) present
    as a plaintext `var` instead of a `wrangler secret` — plaintext vars are
    readable from the dashboard and in `wrangler.toml` if committed.
+   **Search for secrets without showing them**, also where a restored document only lists the words to look for: for secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line.
 3. Map every route/route pattern to the Worker(s) handling it, and note which
    routes are public vs behind Cloudflare Access.
 4. Record trust boundaries in `architecture.md`: what the Worker trusts from
