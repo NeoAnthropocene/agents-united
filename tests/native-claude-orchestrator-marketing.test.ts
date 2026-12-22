@@ -7,6 +7,7 @@ import { integrationOf } from '../src/core/claude-mcp-routes.js';
 import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
@@ -195,7 +196,8 @@ describe('native orchestrator-marketing: verification and the guard, against the
     expect(verify()).toContain('under 155 characters');
     expect(verify()).toContain('OpenGraph');
     expect(verify()).toMatch(/GDPR and CAN-SPAM/);
-    expect(verify()).toContain('git status');
+    expect(text()).toContain('Run `git status` first.');
+    expect(verify()).toContain('never commit to `main`');
     expect(verify()).toMatch(/`main`, `master`, `production` or `release\/\*`/);
   });
 
@@ -253,7 +255,7 @@ describe('native orchestrator-marketing: the shared pair', () => {
     const core = (await loadSemanticCore('registry')).get('orchestrator-marketing')!;
     for (const part of [
       'Authentic Messaging', 'Conversion-Driven Structure', 'SEO Standards', 'Data Privacy & Compliance',
-      'at least one relevant specialist', 'unless the user explicitly waives it', 'at most 2 directed questions per specialist pair', 'at most 2 planning rounds', 'at most 1000 words per consult',
+      CORE_RULE,
       'single call-to-action', 'under 60 characters', 'under 155 characters', 'OpenGraph', 'GDPR', 'CAN-SPAM',
       'objective', 'scope', 'acceptance evidence', 'peers', 'report format', 'Peer messages received', 'Open items', 'contract first', 'installed',
     ]) {

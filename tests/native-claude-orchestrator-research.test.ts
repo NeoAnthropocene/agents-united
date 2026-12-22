@@ -7,6 +7,7 @@ import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
@@ -142,14 +143,12 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     expect(body()).toContain('You delegate evidence gathering, logic audit, code mapping, quantitative work and prior-art search to specialists');
     expect(body()).toContain('You search only to scope a request and to spot-check key claims');
     expect(section('Plan with the user')).toContain('**Planning Aid Boundary.**');
-    expect(normalize(section('Plan with the user'))).toContain('A clear brief is not a waiver');
+    expect(section('Before the first worker')).toContain('A clear brief is not a reason to skip this.');
   });
 
   it('keeps the consult gate with its whole budget', () => {
-    const plan = normalize(section('Plan with the user'));
-    expect(plan).toContain('**Consult before you map.** Before the delegation map, consult at least one relevant specialist with a short, read-only brief, unless the user waived it.');
-    for (const part of ['one to three specialists', 'at most two directed questions per specialist pair', 'at most two planning rounds', 'at most 1000 words per consult', 'Record who you consulted or the waiver']) expect(plan, part).toContain(part);
-    expect(plan).toMatch(/Present the delegation map before executing/);
+    const start = section('Before the first worker');
+    for (const part of ['Ask 1 to 3 installed specialists for advice, read-only', 'at most two questions for each specialist', 'two rounds', '1000 words for each answer', 'Say who you consulted', 'Start when the user accepts the map.']) expect(start, part).toContain(part);
   });
 
   it('names the brief fields, the relay duties, contract first, the missing report as an open item, and installed-type awareness', () => {
@@ -284,9 +283,7 @@ describe('native orchestrator-research: the shared core carries the canonical le
   it('keeps the planning consultation gate and the four phases, with the deviation stated in Phase 2', async () => {
     const text = await scope();
     expect(text).toContain('Planning consultation. Before finalizing any delegation map:');
-    expect(text).toContain('**Mandatory specialist consult gate (unconditional)**: consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it.');
-    expect(text).toContain('Specialists advise only; they write no deliverable files during planning.');
-    expect(text).toContain('**Then the delegation map**:');
+    expect(text).toContain(`**Consult, then map.** ${CORE_RULE}`);
     for (const phase of ['Phase 1, topic decomposition and Socratic alignment:', 'Phase 2, evidence gathering by specialists, with spot-checks by you:', 'Phase 3, specialist delegation and logical audit:', 'Phase 4, report synthesis and verification gate:']) {
       expect(text, phase).toContain(phase);
     }

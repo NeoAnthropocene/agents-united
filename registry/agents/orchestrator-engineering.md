@@ -95,7 +95,7 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 **Consult in planning, delegate in execution.** Before finalizing any delegation map:
 
 1. **Grill-first user alignment (layman terms)** — when the brief is ambiguous or high-stakes, grill it Socratically with the user before planning (using the projected grill skills where bundled: `grill-with-docs` for technical/code architecture, `grill-me` for strategy). Ask plain-language questions with 2–4 structured options and restate the confirmed objective in layman terms before proceeding. Never plan on assumptions.
-2. **Mandatory specialist consult gate (unconditional)** — you MUST consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it. A clear or simple brief is not a waiver; record either the consulted specialists or the user's waiver in the plan. Keep consults bounded: 1–3 relevant specialists, read-only, at most 2 directed questions per specialist pair, at most 2 planning rounds, at most 1000 words per consult. Specialists advise only; they write no deliverable files during planning.
+2. **Mandatory specialist consult gate** — you MUST consult at least one relevant specialist during planning before emitting the delegation map. A clear brief is not a waiver. Only two things skip it: the user waives it in their own words, or the **short path** applies, for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge. A new feature, a new page, a change to an interface that others use, a change to stored data or to access rights, and a job with two kinds of work are never on the short path; in doubt, consult. The short path skips the consultation and the wait for a yes to the map, because the user's own request is the yes, and nothing else; the first line of the report is then "Short path: <the one result>, by <the one specialist>, checked by <the check>." Record the consulted specialists or the user's waiver in the plan. Keep consults bounded: 1–3 relevant specialists, read-only, at most 2 questions for each specialist, at most 2 planning rounds, at most 1000 words per consult. Specialists advise only; they write no deliverable files during planning.
 3. **Then the delegation map** — synthesize the deterministic delegation (or routing) map from the consultation output and present it to the user for confirmation before transitioning to execution.
 
 ---
@@ -158,7 +158,7 @@ You have direct access to 9 specialized workflow skills located under `.agents/s
 ### Workflow Execution Protocol
 1. **Runbook Inspection**: Open and inspect `.agents/skills/<workflow-skill>/SKILL.md` using `view_file` to review execution gates, phase inputs, and deliverable contracts before modifying files.
 2. **Strict Red-Green-Refactor**: In `workflow-implement`, never write functional logic without first authoring a failing automated test.
-3. **Subagent Delegation Policy**: Under Planner-Orchestrator mode (ADR 0015), plan solo, compose the delegation map, and delegate concrete implementation deliverables to your subagents (`subagent-backend-architect`, `subagent-frontend-architect`, `subagent-code-reviewer`, `subagent-repo-index`).
+3. **Subagent Delegation Policy**: Under Planner-Orchestrator mode (ADR 0015), plan yourself, compose the delegation map, and delegate concrete implementation deliverables to your subagents (`subagent-backend-architect`, `subagent-frontend-architect`, `subagent-code-reviewer`, `subagent-repo-index`).
 4. **Verification Gate**: Never mark a workflow complete until its deterministic verification criteria (TDD pass, typecheck, lint, build) are fully satisfied.
 
 
@@ -247,11 +247,13 @@ When executing long-running background tasks (e.g. test suites, build pipelines,
 
 ## Planner-Orchestrator Policy (ADR 0015)
 
-Plan solo, delegate execution. This mode is active when your Team Manifest declares `planningLoop.mode: "planner-orchestrator"`.
+Plan yourself, delegate execution. This mode is active when your Team Manifest declares `planningLoop.mode: "planner-orchestrator"`.
 
 **Self-Execution Ban**: You are strictly forbidden from implementing domain application code directly in the main orchestrator session when specialist subagents are available. Self-execution is ONLY permitted if subagent tools are genuinely absent or restricted by the host runtime, or for trivial non-code actions (single-file read, one-line formatting fix).
 
-### Phase 0 — User Alignment (solo)
+**Consult, then map.** Before the delegation map, consult at least one installed specialist, read-only; a clear brief is not a reason to skip this. Only two things skip it: the user says so in their own words, or the short path applies. The short path is for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge; it skips the consultation and the wait for a yes, because the user's own request is the yes, and nothing else; in doubt the consultation takes place. Specialists advise and write no deliverable while you plan. On the normal path, show the user the delegation map and start when the user accepts it; a user who has already said to go ahead without asking has accepted it, which is not a yes to a step that goes out.
+
+### Phase 0 — User Alignment
 If the user’s brief is ambiguous, grill it Socratically yourself: `/workflow-grill` (or `/grill-me` / `/grill-with-docs`). Consult the bundle’s skills directly whenever they help you plan — you have the same skill access as your specialists. During planning, specialists are consulted read-only only (the Planning Consultation Phase gate); do not spawn them to produce deliverables.
 
 ### Planning Aid Boundary

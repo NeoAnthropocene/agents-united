@@ -7,6 +7,7 @@ import { integrationOf, withRoutes } from '../src/core/claude-mcp-routes.js';
 import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
@@ -239,9 +240,7 @@ describe('native orchestrator-business: it delegates every deliverable and check
   it('keeps the Planning Consultation gate, the clear-brief rule, proportional grilling and installed-type awareness', async () => {
     const scope = normalize((await loadSemanticCore('registry')).get(ROLE)!.scope_boundaries);
     expect(scope).toContain('Planning consultation. Before finalizing any delegation map:');
-    expect(scope).toContain('**Mandatory specialist consult gate (unconditional)**: consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it. A clear or simple brief is not a waiver;');
-    expect(scope).toContain('Specialists advise only; they write no deliverable files during planning.');
-    expect(scope).toContain('**Then the delegation map**:');
+    expect(scope).toContain(`**Consult, then map.** ${CORE_RULE}`);
     expect(scope).toContain('Proportional grilling:');
     expect(scope).toContain('Installed-type awareness:');
     expect(scope).toContain('Delegation briefs and relay.');

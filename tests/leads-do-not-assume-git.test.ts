@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { START_BLOCK_LEADS } from '../src/core/native-start-block.js';
 import { nativeText } from './helpers/native-roles.js';
 
 /**
@@ -9,15 +10,19 @@ import { nativeText } from './helpers/native-roles.js';
  * repository and names the files it wrote in its report, and says the same in every brief so that a specialist creates no repository
  * either. In a repository the guardrails stay as they were.
  *
- * The eight Claude native leads that verify before delivering carry one wording as a numbered step of "Verify before delivering": the
- * first step in six leads, step 5 in business and step 4 in design. In six leads the guard sentence follows "branch first." directly
+ * The agency lead and the Cline engineering lead carry the wording as one numbered step of "Verify before delivering". Since the amendment of
+ * 2026-12-22 to ADR 0015 the seven department leads carry it in two halves: the folder is looked at in step 1 of "Before the first worker",
+ * before any work, and the branch rule stays a numbered step of "Verify before delivering". The guard sentence follows "branch first." directly
  * (pinned in the per-lead tests); research and security keep their guard text elsewhere. The Cline engineering lead's skill carries
  * the same wording as its first verify step, followed by its guard-plugin sentence. Engineering's `workflow-implement` bullet, which
  * tells the lead to commit what the workflow wrote, gives the non-repository case too.
  */
 
-const STEP =
-  'Run `git status` first. When the folder is not a git repository, leave it so: run no `git init` unless the user asks for one, skip every step that needs a repository (a branch, a commit, a worktree), and name the files you wrote in your report. Say the same in every brief: a specialist creates no repository either. In a repository, never commit to `main`, `master`, `production` or `release/*`; branch first.';
+/** The sentence in its two halves: a department lead looks at the folder first (step 1 of its start block) and keeps the branch rule in its final checks. */
+const FOLDER =
+  'Run `git status` first. When the folder is not a git repository, leave it so: run no `git init` unless the user asks for one, skip every step that needs a repository (a branch, a commit, a worktree), and name the files you wrote in your report. Say the same in every brief: a specialist creates no repository either.';
+const BRANCH = 'In a repository, never commit to `main`, `master`, `production` or `release/*`; branch first.';
+const STEP = `${FOLDER} ${BRANCH}`;
 const OLD = 'Run `git status` first. Never commit to';
 const OLD_PRESUPPOSITION = 'name the files you wrote in your report instead of committing';
 const LEADS = ['business', 'design', 'digital-agency', 'engineering', 'marketing', 'research', 'security', 'system-architecture'].map(
@@ -83,15 +88,18 @@ function section(text: string, heading: string): string[] {
 }
 
 describe('a lead does not assume git', () => {
-  it.each(LEADS)('%s carries the step word for word, once, as a visible numbered step of Verify before delivering', role => {
+  it.each(LEADS)('%s carries the wording once: the folder before any work, the branch rule as a visible numbered step of Verify before delivering', role => {
     const text = nativeText(role);
-    expect(text.split(STEP), role).toHaveLength(2);
+    expect(text.split(FOLDER), role).toHaveLength(2);
+    expect(text.split(BRANCH), role).toHaveLength(2);
     expect(text, role).not.toContain(OLD);
     expect(text, role).not.toContain(OLD_PRESUPPOSITION);
-    const steps = section(text, '## Verify before delivering').filter(
-      line => /^\d+\. /.test(line) && line.replace(/^\d+\. /, '').startsWith(STEP),
-    );
-    expect(steps, role).toHaveLength(1);
+    const numbered = (heading: string, wording: string): string[] =>
+      section(text, heading).filter(line => /^\d+\. /.test(line) && line.includes(wording));
+    expect(numbered('## Verify before delivering', BRANCH), role).toHaveLength(1);
+    const department = START_BLOCK_LEADS.includes(role);
+    expect(numbered(department ? '## Before the first worker' : '## Verify before delivering', FOLDER), role).toHaveLength(1);
+    expect(text.includes(STEP), role).toBe(!department);
   });
 
   it('the Cline engineering lead carries the same step, once, as the first step of Verify before delivering, with its guard-plugin sentence after it', () => {
@@ -115,7 +123,7 @@ describe('a lead does not assume git', () => {
     // The approved step is exempted once in each listed lead and in the Cline lead; nothing else matched when this check was widened.
     // The workflow-git guard is exempted once in that skill.
     const approved = new Map<string, string>([
-      ...LEADS.map(lead => [path.join(AGENTS, `${lead}.md`), STEP] as const),
+      ...LEADS.map(lead => [path.join(AGENTS, `${lead}.md`), FOLDER] as const),
       [CLINE_LEAD, STEP],
       [WORKFLOW_GIT, WORKFLOW_GIT_GUARD],
     ]);
