@@ -114,13 +114,13 @@ The download is 6.16 GB for version 1.0 and 6.87 GB for version 1.1 (three stage
 
 - **Direct3D-V3 weights:** MIT (both versions, read at the pinned revisions of the maker repositories).
 - **DINOv3 image encoder** (`clip_vision/dino_v3_vit_h_bf16.safetensors`): the DINOv3 License, the same licence the 3D stack already uses for TRELLIS.2. Commercial use is allowed. It forbids military, nuclear, espionage, weapons and ITAR uses, and use by sanctioned parties. Show it to the user and record the acceptance before the download, as for TRELLIS.2.
-- **BiRefNet:** MIT.
+- **BiRefNet:** MIT. When only BiRefNet v2 (`birefnet_v2_dis5k_bf16.safetensors`) is installed, `run-template.mjs` takes it in its place; opened by hand, choose it in the background removal node. Its weights carry the DINOv3 License.
 
 ## How to run it
 
 1. After the pick and each consent, `fetch-stack.mjs --entry <entry> --package <package>` writes the files to `media/models/3d/` in ComfyUI's own folders: `diffusion_models/`, `clip_vision/`, `background_removal/`. No conversion step runs (`convert-stack.mjs` is for trellis.cpp only).
 2. Register the project's `media/models/3d` as an extra model path of ComfyUI, after approval.
-3. For the front picture alone, open [`workflows/3d_direct3d_v3_refine_front.json`](workflows/3d_direct3d_v3_refine_front.json) (the front-and-back file without the back view; not yet run from this file on a graphics card). For the extra views, open the files under [Extra views](#extra-views). The pinned template `templates/3d_direct3d_v3_refine.json` (the configuration text in the stack says exactly what to set) is an unmerged draft in Comfy-Org/workflow_templates, so read it as the source graph, not as the file to run:
+3. For the front picture alone, open [`workflows/3d_direct3d_v3_refine_front.json`](workflows/3d_direct3d_v3_refine_front.json) (the front-and-back file without the back view; run once on 2026-12-21 on a 16 GB NVIDIA card with BiRefNet v2: 176 seconds, the front gained the fine armour, the back came out smoother than the picture of it). For the extra views, open the files under [Extra views](#extra-views). The pinned template `templates/3d_direct3d_v3_refine.json` (the configuration text in the stack says exactly what to set) is an unmerged draft in Comfy-Org/workflow_templates, so read it as the source graph, not as the file to run:
    - load the coarse mesh in Load 3D (Advanced) and the front image in Load Image;
    - set CLIPVisionLoader to `dino_v3_vit_h_bf16.safetensors` (the template names a file that is not published);
    - for version 1.1, pick the `direct3d_v3_1.1_*` files in the three UNETLoader nodes;

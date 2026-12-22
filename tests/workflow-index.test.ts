@@ -295,6 +295,15 @@ describe('a workflow file becomes a job', () => {
     expect(stem('seedvr2_3b_int8_convrot.safetensors')).not.toBe(stem('seedvr2_7b_int8_convrot.safetensors'));
   });
 
+  it('takes BiRefNet v2 when the user has it and not v1, names its licence, and never the other way round', () => {
+    const cut = (file: string, options: string[]): ApiJob => ({ graph: { 1: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: file } } }, about: { 1: { specs: { bg_removal_name: [options, {}] } } }, problems: [] }) as unknown as ApiJob;
+    const v1 = 'birefnet.safetensors', v2 = 'birefnet_v2_dis5k_bf16.safetensors', lite = 'birefnet_v2_lite_dis5k_bf16.safetensors';
+    expect(fitFiles(cut(v1, [lite, v2]))).toEqual({ swapped: [{ at: '1.bg_removal_name', from: v1, to: v2, licence: 'DINOv3 License' }], missing: [] });
+    expect(fitFiles(cut(v1, [v2, v1]))).toEqual({ swapped: [], missing: [] });
+    expect(fitFiles(cut(v1, [lite]))).toMatchObject({ swapped: [], missing: [{ value: v1 }] });
+    expect(fitFiles(cut(v2, [v1]))).toMatchObject({ swapped: [], missing: [{ value: v2 }] });
+  });
+
   it('says ready, what is missing, and where the maker keeps it', () => {
     expect(readiness(workflow(), NODES)).toMatchObject({ state: 'ready', paidNodes: [], otherPrecision: [{ to: 'm_int8_convrot.safetensors' }] });
     const bare = { ...NODES, UNETLoader: { input: { required: { unet_name: [['other.safetensors'], {}], weight_dtype: [['default'], {}] } } } };

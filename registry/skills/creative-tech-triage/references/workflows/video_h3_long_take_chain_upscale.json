@@ -191,6 +191,22 @@
    ],
    "properties": {
     "Node name for S&R": "MiniMaxH3ChainUpscale",
+     "models": [
+      {
+       "name": "minimax_h3_latent_upscaler_3d_fp16.safetensors",
+       "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/ac1ced10fad08fc720546129b2470cbc1d9979dc/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+       "hash": "043e5a48e161610ef6c3ea974645220354d06fa618abca15f76d084812eb55c2",
+       "hash_type": "SHA256",
+       "directory": "latent_upscale_models"
+      },
+      {
+       "name": "film_net_fp16.safetensors",
+       "url": "https://huggingface.co/Comfy-Org/Frame-Interpolation/resolve/aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc/frame_interpolation/film_net_fp16.safetensors",
+       "hash": "f226e51375dc839d4b40e5c3d63da560dd1ea1c962364ec78f5adf2d05db05c0",
+       "hash_type": "SHA256",
+       "directory": "frame_interpolation"
+      }
+     ],
     "cnr_id": "comfyui-h3-motion-context"
    },
    "widgets_values": [
@@ -285,7 +301,7 @@
    "outputs": [],
    "properties": {},
    "widgets_values": [
-    "## A long take made sharp: H3 Chain Upscale\n\nFor a chain made with video_h3_long_take_chain. It enlarges each clip by 1.5 and redraws fine detail, with the same noise where two clips meet, so the joins stay clean.\n\n- One run per clip: clip_index 1, then 2, and so on, in order.\n- Then one more run with make_movie on: it joins the upscaled clips into one film with sound, in a few seconds. It refuses while a clip is missing.\n- chain_folder is the folder the chain saved to (h3_chain).\n\nAt 1344 x 768 on a 16 GB card: about 14 minutes for 14 seconds, nearly all of the card's memory. 24 fps: no frame interpolation model is needed.\n\nNeeds the node packs ComfyUI-H3-Motion-Context (GPL-3.0), https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context, tried at a3dccea, and Comfyui-MMH3-UltimateUpscale (MIT), https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale, tried at c10e114. The H3 licence leaves out the EU, the UK, South Korea and the USA."
+    "## A long take made sharp: H3 Chain Upscale\n\nFor a chain made with video_h3_long_take_chain. It enlarges each clip by 1.5 and redraws fine detail, with the same noise where two clips meet, so the joins stay clean.\n\n- One run per clip: clip_index 1, then 2, and so on, in order.\n- Then one more run with make_movie on: it joins the upscaled clips into one film with sound, in a few seconds. It refuses while a clip is missing.\n- chain_folder is the folder the chain saved to (h3_chain).\n\nAt 1344 x 768 on a 16 GB card: about 14 minutes for 14 seconds, nearly all of the card's memory. 24 fps: no frame interpolation model is needed.\n\nNeeds the node packs ComfyUI-H3-Motion-Context (GPL-3.0), https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context, tried at a3dccea, and Comfyui-MMH3-UltimateUpscale (MIT), https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale, tried at c10e114. The H3 licence leaves out the EU, the UK, South Korea and the USA.\n\nModels besides H3: the latent upscaler by LBH-123-AI, Apache-2.0 (save it under the name in the node), and FILM, repacked by Comfy-Org, MIT and Apache-2.0. The addresses and checksums are in the node."
    ]
   }
  ],

@@ -125,6 +125,15 @@
       ],
       "properties": {
         "Node name for S&R": "UpscaleModelLoader",
+        "models": [
+          {
+            "name": "4x_NMKD-Siax_200k.pth",
+            "url": "https://huggingface.co/uwg/upscaler/resolve/f6bace545e358eab5491f8f39b90a2dd42e8cc77/ESRGAN/4x_NMKD-Siax_200k.pth",
+            "hash": "560424d9f68625713fc47e9e7289a98aabe1d744e1cd6a9ae5a35e9957fd127e",
+            "hash_type": "SHA256",
+            "directory": "upscale_models"
+          }
+        ],
         "cnr_id": "comfy-core"
       },
       "widgets_values": [
@@ -284,7 +293,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## A clip twice as large, fast\n\nEach frame by itself, with its sound. Needs the node pack ComfyUI-KJNodes.\n\nModel: 4x NMKD Siax (\"CX\"), by nmkd, licence WTFPL, https://openmodeldb.info/models/4x-NMKD-Siax-CX\n\nFaster, for personal work only: 4x-UltraSharpV2_Lite by Kim2091, licence CC BY-NC-SA 4.0, https://huggingface.co/Kim2091/UltraSharpV2\n\nIt makes edges sharper. It does not draw a face that the small clip does not have."
+        "## A clip twice as large, fast\n\nEach frame by itself, with its sound. Needs the node pack ComfyUI-KJNodes.\n\nModel: 4x NMKD Siax (\"CX\"), by nmkd, licence WTFPL, https://openmodeldb.info/models/4x-NMKD-Siax-CX (the node holds a mirror with the same checksum)\n\nFaster, for personal work only: 4x-UltraSharpV2_Lite by Kim2091, licence CC BY-NC-SA 4.0, https://huggingface.co/Kim2091/UltraSharpV2\n\nIt makes edges sharper. It does not draw a face that the small clip does not have."
       ]
     }
   ],

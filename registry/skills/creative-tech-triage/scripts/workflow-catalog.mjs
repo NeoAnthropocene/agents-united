@@ -225,8 +225,8 @@ export function parseArgs(argv) {
 
 const missingText = result => [
   ...(result.missingNodes.length ? [`missing nodes: ${result.missingNodes.join(', ')}`] : []),
-  ...result.missingFiles.map(file => `missing file: ${file.folder ? `${file.folder}/` : ''}${file.name}`),
-  ...result.otherPrecision.map(file => `uses your ${file.to} in place of ${file.from}`),
+  ...result.missingFiles.map(file => `missing file: ${file.folder ? `${file.folder}/` : ''}${file.name}${file.url ? `, from ${file.url}` : ''}`),
+  ...result.otherPrecision.map(file => `uses your ${file.to} in place of ${file.from}${file.licence ? ` (${file.licence})` : ''}`),
   ...(result.paidNodes.length ? [`paid service nodes: ${result.paidNodes.join(', ')}`] : []),
 ];
 
