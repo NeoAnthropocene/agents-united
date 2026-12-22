@@ -286,3 +286,19 @@ describe('the leads and the Skill say the same', () => {
     for (const part of ['wait for my go', 'use_worktree: false', '--ignored-ok', 'both parts of the second proof', 'A yes to the plan is not a yes to a session', 'Do not push, post, send or launch']) expect(skill).toContain(part);
   });
 });
+
+describe('the script and the Skill where the usual way is closed', () => {
+  it('has no `#!` line: with Windows line endings it keeps this file from loading, and every caller starts it with node', () => {
+    expect(fs.readFileSync(SCRIPT, 'utf8').startsWith('#!')).toBe(false);
+  });
+
+  it('names the terminal way for a place without the session tools: the same prepare, the same first lines, the same clean-up', () => {
+    const skill = fs.readFileSync(path.resolve('registry/skills/role-session/SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+    const way = /## Without the session tools\n([\s\S]*?)\n## /.exec(skill)?.[1] ?? '';
+    expect(way).toMatch(/step 2/);
+    expect(way).toMatch(/types `claude`/);
+    expect(way).toMatch(/You cannot message that session/);
+    expect(way).toMatch(/Steps 7 and 8 stay the same/);
+    expect(way).not.toContain('--agent');
+  });
+});

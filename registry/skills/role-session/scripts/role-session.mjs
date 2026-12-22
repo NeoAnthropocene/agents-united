@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Gives one specialist a folder of its own to work in as a separate session of the Claude desktop app.
 //   prepare --project <dir> --role <role> --name <short-name> [--branch <branch>]
 //   check   <folder>

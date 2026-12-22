@@ -19,7 +19,7 @@ Offer a session only when **all** of these hold. If one does not, use a subagent
 
 1. The job is long, stands on its own, and ends in a branch or a pull request.
 2. The user may want to open, steer or stop it, and you can go on without its result.
-3. `ToolSearch` finds `start_session`, the system is Windows, and the project is a git repository.
+3. `ToolSearch` finds `start_session` (if not, see **Without the session tools**), the system is Windows, and the project is a git repository.
 4. The user says yes **to that session**. A yes to the plan is not a yes to a session.
 
 Two sessions at a time; a third only when the user asks for it. The script stops at three. On macOS and Linux use a subagent and say why: nobody has tested yet which role comes up there.
@@ -48,6 +48,10 @@ Input: the role name as in `.claude/agents/<role>.md`, a short name for the job,
    - Uncommitted work: it refuses. Nothing overrides that.
    - Ignored files, such as a local `.env`: it names them. Ask the user, and only after a yes call it again with `--ignored-ok`.
    - The branch and its commits stay.
+
+## Without the session tools
+In a terminal there is no `start_session`. On Windows, offer this way when the other conditions hold: run step 2, then the user opens a second terminal in the printed folder and types `claude`. The folder already names the role. They paste the lines of step 3 and the brief, and you do step 4 before they send the go.
+You cannot message that session or stop it: the user steers it and tells you when it has reported. Steps 7 and 8 stay the same; the user closes the session before the clean-up. This way has not been tried live yet: say so.
 
 ## Common Anti-Patterns
 - Starting a session because the plan was accepted.
