@@ -46,7 +46,7 @@ describe('orchestrator-digital-agency: rules that contradicted each other', () =
   it('A7: two specialists never write one page at the same time', () => {
     const skill = fs.readFileSync(path.resolve('registry/skills/workflow-agency-full-campaign/SKILL.md'), 'utf8');
     expect(lineWith('**The Agency Assembly Line.**')).toContain('Selin changes the page only after Deniz has reported it');
-    expect(skill).toContain('Selin writes the structured data and metadata in files of their own and adds them to that layout only after Deniz has reported it');
+    expect(skill).toContain('Selin writes structured data and metadata in own files, added to that layout only after Deniz reports it');
   });
 
   it('A9: the inline report of a foreground launch is one observed form, not a promise', () => {

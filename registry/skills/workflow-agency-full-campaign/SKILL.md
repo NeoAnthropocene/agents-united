@@ -1,6 +1,6 @@
 ---
 name: workflow-agency-full-campaign
-description: "Use when a brief covers strategy through launch across four or more roles; trigger phrases: run the full campaign, launch this product end to end, coordinate the whole team. Produces a delegation map, slice artefacts, QA and compliance gates and an evidenced final report. Skip for one deliverable (ask its specialist) or one discipline (use the narrower workflow-agency playbook)."
+description: "Use when a brief covers strategy through launch; trigger phrases: run the full campaign, launch this product end to end, coordinate the whole team. Produces a delegation map, slice artefacts, QA and compliance gates and an evidenced final report. Skip for one deliverable (ask its specialist) or one discipline (use the narrower workflow-agency playbook)."
 metadata:
   author: agents-united
   version: 3.0.0
@@ -14,7 +14,7 @@ metadata:
 Chris coordinates strategy, creative, copy, a built and tracked page and a campaign kit. Fixed interfaces between slices and whole-result QA/compliance gates govern delivery.
 
 ## Execution Triggers
-Load it when the brief covers strategy through launch across four or more roles. For one discipline use the narrower `workflow-agency-*` playbook; for one deliverable, ask the one specialist.
+Load it when the brief covers strategy through launch. For one discipline use the narrower `workflow-agency-*` playbook; for one deliverable, ask its specialist.
 
 ## Input/Output Requirements
 Inputs: the accepted brief from `agency-brief-and-premises` (objective, audience, metric with number and date, constraints); the integration state (Operational, Limited or Brainstorming); the approval path; the dates; the roles installed.
@@ -39,7 +39,7 @@ graph TD
 1. **Phase 0: consult, then map.** Consult a relevant specialist read-only (usually Ava, plus Kaan when the page is the problem) and record who; present the delegation map; create no deliverable file until the client accepts it.
 2. **Phase 1: Ava.** Funnel, unit economics, channel choice, ICE backlog: the fixed input of every later slice (metric, audience, positioning).
 3. **Phase 2: Kaan, Jamileh, Yavuz in parallel.** Contract first: Kaan's typed section props and Jamileh's `design-tokens.json` exist as files before Deniz starts; Yavuz's keyword map before Selin starts.
-4. **Phase 3: Deniz, Selin, Jale in parallel.** Deniz builds from tokens and props with `data-testid` and `dataLayer` hooks; Selin writes the structured data and metadata in files of their own and adds them to that layout only after Deniz has reported it; Jale sequences the kit with UTM tags from the page URL and copy.
+4. **Phase 3: Deniz, Selin, Jale in parallel.** Deniz builds from tokens and props with `data-testid` and `dataLayer` hooks; Selin writes structured data and metadata in own files, added to that layout only after Deniz reports it; Jale sequences the kit with UTM tags from the page URL and copy.
 5. **Phase 4: Emre and Defne verify the whole**, not slices: Emre's gate report (viewports, events, accessibility), Defne's review (consent, email, disclosures, claims). Red goes back to the owning specialist, never to a new one.
 6. **Deliver and hand-off.** The final report, with each slice's evidence and the open items.
 
