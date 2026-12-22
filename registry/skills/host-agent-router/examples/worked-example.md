@@ -20,7 +20,7 @@ cline       wsl      not runnable  ?        ?          cline-pass/glm-5.3
 antigravity wsl      ready         100%     98.5%      gemini-4-hydrogen-medium
 codex       windows  ready         74%      66%        gpt-6.2-sol
 codex       wsl      ready         74%      66%        gpt-6.2-sol
-claude      windows  ready         80%      84%        claude-sonnet-5-5
+claude      windows  ready         80%      84%        claude-sonnet-5-6
 selected: cline on windows -> cline-pass/glm-5.3 (medium)
 ```
 
