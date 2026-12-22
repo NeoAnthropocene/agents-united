@@ -156,9 +156,9 @@ Report in the output contract above. In the Vulnerability Classification Matrix,
 
 ## Saved workflow: workflow-test
 
-Run `workflow-test` only when Step 0 shows it installed (it comes with `secops-application-security`), for a red or unfamiliar test run or a coverage check across suites. Its Run and Verify phases spawn agents of no specific type; its Repair phase spawns `backend-architect` or `frontend-architect`, which no security Bundle installs. When neither is in the install record, do not run it on a red suite: delegate the repair inside the department, to `appsec-penetration-tester` or `security-engineer`, and recommend `agents add software-engineering`. What the host does when a workflow spawns a type that is not installed is not established.
+Run `workflow-test` only when Step 0 shows it installed (it comes with `secops-application-security`), for a red or unfamiliar test run or a coverage check across suites. Always pass `specialist: "security"`: every phase then starts `security-engineer`, which that Bundle installs. Without it the workflow starts `backend-architect`, which no security Bundle installs. A repair outside security work belongs to the engineering team: recommend `agents add software-engineering`.
 
-`workflow-test` needs no `args` for a plain `npm test` run. Optional: `commands` (suite commands, at most 5), `coverageTarget` (a percent) with `coverageCommand`, `size` (`small` is the default; `medium` and `large` allow more agents) and `specialist` (`backend` or `frontend`, who repairs). Everything else in an audit fans out with parallel `Agent` calls, one scope per specialist.
+`workflow-test` needs only `specialist` for a plain `npm test` run. Optional: `commands` (suite commands, at most 5), `coverageTarget` (a percent) with `coverageCommand`, and `size` (`small` is the default; `medium` and `large` allow more agents). Everything else in an audit fans out with parallel `Agent` calls, one scope per specialist.
 
 ## Watch long work without polling
 

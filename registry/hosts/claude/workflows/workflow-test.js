@@ -10,7 +10,7 @@ export const meta = {
 }
 
 // Input (args): { commands?: (string | { name?: string, command: string })[] (default: npm test), size?: 'small' | 'medium' | 'large',
-//                 coverageTarget?: number (percent), coverageCommand?: string (default: npm run test:coverage), specialist?: 'backend' | 'frontend',
+//                 coverageTarget?: number (percent), coverageCommand?: string (default: npm run test:coverage), specialist?: 'backend' | 'frontend' | 'security',
 //                 context?: string }
 // Default size is 'small': at most 3 agents (run, one repair agent for every failure, verify), the Pro-plan baseline (fewer than 5).
 // 'medium' is at most 9 agents (up to 3 repair agents a round, 2 rounds) and 'large' at most 22 (up to 6 a round, 3 rounds).
@@ -22,7 +22,7 @@ const SIZES = {
   medium: { clusters: 3, rounds: 2, maxAgents: 9 },
   large: { clusters: 6, rounds: 3, maxAgents: 23 },
 }
-const SPECIALISTS = { backend: 'backend-architect', frontend: 'frontend-architect' }
+const SPECIALISTS = { backend: 'backend-architect', frontend: 'frontend-architect', security: 'security-engineer' }
 const MAX_COMMANDS = 5
 
 const RESULT = {
@@ -92,7 +92,8 @@ const commands = (Array.isArray(request.commands) ? request.commands : [])
 if (commands.length === 0) commands.push({ name: 'tests', command: 'npm test' })
 const target = typeof request.coverageTarget === 'number' && Number.isFinite(request.coverageTarget) && request.coverageTarget >= 0 && request.coverageTarget <= 100 ? request.coverageTarget : null
 const coverageCommand = typeof request.coverageCommand === 'string' && request.coverageCommand.trim() ? request.coverageCommand.trim() : 'npm run test:coverage'
-const fixerType = typeof request.specialist === 'string' && Object.prototype.hasOwnProperty.call(SPECIALISTS, request.specialist) ? SPECIALISTS[request.specialist] : SPECIALISTS.backend
+// Every start names this type: a start without one would give a general worker that sees every connected server (ADR 0112).
+const workerType = typeof request.specialist === 'string' && Object.prototype.hasOwnProperty.call(SPECIALISTS, request.specialist) ? SPECIALISTS[request.specialist] : SPECIALISTS.backend
 const requesterContext = typeof request.context === 'string' && request.context ? `\nContext from the requester: ${request.context}\n` : ''
 
 // A blocker is free text: drop its trailing punctuation so a note can add its own.
@@ -147,7 +148,7 @@ const fixerPrompt = (cluster, round) =>
 // ── Run ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 phase('Run')
 log(`workflow-test (${size}): ${commands.length} command(s), up to ${plan.rounds} repair round(s).`)
-const first = await spawn(runPrompt('Run'), { effort: 'low', schema: RESULT, phase: 'Run', label: 'run' })
+const first = await spawn(runPrompt('Run'), { agentType: workerType, effort: 'low', schema: RESULT, phase: 'Run', label: 'run' })
 if (!first) notes.push('The run agent did not complete, so the test status is unknown.')
 else if (first.suites.length === 0 || first.problem.trim()) notes.push(`The commands could not be run: ${reason(first.problem) || 'no suite was reported'}.`)
 
@@ -170,7 +171,7 @@ if (current && failuresOf(current).length > 0) {
     let changedAnything = false
     for (const cluster of clusters) {
       const where = cluster.file || '(no file)'
-      const done = await spawn(fixerPrompt(cluster, round), { agentType: fixerType, schema: FIX, phase: 'Repair', label: `fix ${where} (round ${round})` })
+      const done = await spawn(fixerPrompt(cluster, round), { agentType: workerType, schema: FIX, phase: 'Repair', label: `fix ${where} (round ${round})` })
       if (!done) {
         notes.push(`The fix for ${where} did not complete.`)
         record.clusters.push({ file: where, failures: cluster.items.length, classification: 'unknown', rootCause: '', fixed: false, filesChanged: [], blocker: 'The repair agent did not complete.' })
@@ -185,7 +186,7 @@ if (current && failuresOf(current).length > 0) {
       break // nothing was changed, so a re-run would only repeat the same failures
     }
     const before = keyOf(failing)
-    const checked = await spawn(runPrompt('Re-run'), { effort: 'low', schema: RESULT, phase: 'Verify', label: `verify (round ${round})` })
+    const checked = await spawn(runPrompt('Re-run'), { agentType: workerType, effort: 'low', schema: RESULT, phase: 'Verify', label: `verify (round ${round})` })
     if (!checked) {
       notes.push('The verify agent did not complete, so the state after the repairs is unknown.')
       current = null

@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { listNativeRoles, nativeWorkflowSource } from '../src/core/native-package.js';
+import { nativeWorkflowSource } from '../src/core/native-package.js';
+import { inspectNativeAgent } from '../src/core/native-guard.js';
+import { nativeText } from './helpers/native-roles.js';
 import { extractMetaLiteral } from './helpers/workflow-lint.js';
 
 /**
@@ -111,14 +113,15 @@ describe('workflow-implement (mock runtime)', () => {
     expect(calls[1].prompt).toContain('src/first.ts');
   });
 
-  it('picks the specialist from the task, defaults to backend, and uses only installed native agent types', async () => {
+  it('picks the specialist from the task, defaults to backend, and every start names a type of the team of its lead (ADR 0112)', async () => {
     const { calls } = await run({ tasks: [...tasks(2), { title: 'Odd', spec: 's', specialist: 'constructor' }], size: 'medium' }, happy());
     const types = (kind: string) => calls.filter(is(kind)).map(call => call.opts.agentType);
     expect(types('implement')).toEqual(['backend-architect', 'frontend-architect', 'backend-architect']);
     expect(types('review').every(type => type === 'code-reviewer')).toBe(true);
     expect(types('final')).toEqual(['code-reviewer']);
-    const native = listNativeRoles(REGISTRY, 'claude');
-    for (const call of calls) if (call.opts.agentType !== undefined) expect(native).toContain(call.opts.agentType);
+    expect(types('checks')).toEqual(['backend-architect']);
+    const team = inspectNativeAgent(nativeText('orchestrator-engineering')).teamTypes!;
+    for (const call of calls) expect(team, String(call.opts.label)).toContain(call.opts.agentType);
   });
 
   it('an implementer that is blocked stops the remaining tasks, which are listed as not started, and the verdict is Blocked', async () => {

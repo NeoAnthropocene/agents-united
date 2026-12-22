@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { listNativeRoles, nativeWorkflowSource } from '../src/core/native-package.js';
+import { nativeWorkflowSource } from '../src/core/native-package.js';
+import { inspectNativeAgent } from '../src/core/native-guard.js';
+import { nativeText } from './helpers/native-roles.js';
 import { extractMetaLiteral } from './helpers/workflow-lint.js';
 
 /**
@@ -115,16 +117,19 @@ describe('workflow-test (mock runtime)', () => {
     expect(prompt).toMatch(/never commit/i);
   });
 
-  it('picks the specialist for the fixers from args, defaulting to backend; checks use the default agent at low effort', async () => {
+  it('picks the specialist for the fixers from args, defaulting to backend; the checks run at low effort, and every start names a type of the team of its lead (ADR 0112)', async () => {
     const failing = happy({ run: () => red(failure('tests/a.test.ts')) });
     const backend = await run({ specialist: 'constructor' }, failing);
     expect(backend.calls.find(is('fix'))!.opts.agentType).toBe('backend-architect');
     const frontend = await run({ specialist: 'frontend' }, failing);
     expect(frontend.calls.find(is('fix'))!.opts.agentType).toBe('frontend-architect');
     expect(frontend.calls.find(is('run'))!.opts).toMatchObject({ effort: 'low' });
-    expect(frontend.calls.find(is('run'))!.opts.agentType).toBeUndefined();
-    const native = listNativeRoles(REGISTRY, 'claude');
-    for (const call of [...backend.calls, ...frontend.calls]) if (call.opts.agentType !== undefined) expect(native).toContain(call.opts.agentType);
+    expect([...new Set(frontend.calls.map(call => call.opts.agentType))]).toEqual(['frontend-architect']);
+    const team = inspectNativeAgent(nativeText('orchestrator-engineering')).teamTypes!;
+    for (const call of [...backend.calls, ...frontend.calls]) expect(team, String(call.opts.label)).toContain(call.opts.agentType);
+    const security = await run({ specialist: 'security' }, failing);
+    expect([...new Set(security.calls.map(call => call.opts.agentType))]).toEqual(['security-engineer']);
+    expect(inspectNativeAgent(nativeText('orchestrator-security')).teamTypes).toContain('security-engineer');
   });
 
   it('a failure that survives a round gets another round, up to the size cap, then the verdict is Red with what remains', async () => {

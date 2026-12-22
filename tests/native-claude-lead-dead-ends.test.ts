@@ -123,7 +123,7 @@ it('security describes the repair roles missing from its own domain', () => {
   for (const role of ['backend-architect', 'frontend-architect']) {
     expect(security.filter(b => ships(b, role))).toEqual([]);
   }
-  expect(nativeText('orchestrator-security')).toMatch(/Repair phase.*no security Bundle installs/);
+  expect(nativeText('orchestrator-security')).toMatch(/starts `backend-architect`, which no security Bundle installs/);
 });
 
 it('business distinguishes executive review, technical review, work effort and market sizing', () => {
