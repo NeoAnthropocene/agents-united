@@ -27,12 +27,9 @@ describe('orchestrator-digital-agency: rules that contradicted each other', () =
 
   it('A3: a line that goes into both briefs is a plan in the consultation and an order in the work brief', () => {
     const consult = lineWith('2. **Consult before you map.**');
-    expect(consult).toContain('CONSULTATION ONLY: write no files, claim no task');
-    const rule = lineWith('**A line that goes into both briefs.**');
-    expect(rule).toContain('"Plan with these lines: look up and choose, make and change nothing yet."');
-    expect(rule).toContain('word for word');
-    expect(rule).toContain('In the work brief they stand without it, and then they are carried out.');
-    expect(lead.indexOf(rule)).toBeLessThan(lead.indexOf('**A picture that exists and must change**'));
+    // In the opening itself: a live run copied the opening word for word and skipped the same sentence where it stood apart.
+    expect(consult).toContain('"CONSULTATION ONLY: write no files, claim no task. Plan with the lines below: look up and choose, make and change nothing yet."');
+    expect(consult).toContain('Some lines below go word for word into both briefs: under that opening they are a plan, in the work brief they are carried out.');
   });
 
   it('A4: a consultant is asked to shut down only when nothing of it is open', () => {
