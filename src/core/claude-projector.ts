@@ -3,6 +3,8 @@ import { managedGuardHooks, nativeGuardHooks, NATIVE_GUARD_FILES, type NativeGua
 import { readOnlyGuardHooks } from './readonly-guard.js';
 import { syncHooks } from './native-floor.js';
 import { inspectNativeAgent } from './native-guard.js';
+import { READ_ONLY_MCP_TOOL_GRANTS } from './read-only-mcp-tools.js';
+import { teamGuardInlineHooks } from './team-guard.js';
 import path from 'node:path';
 import fs from 'fs-extra';
 import type {
@@ -130,29 +132,6 @@ const READ_ONLY_EXCLUDED_TOOLS: ReadonlySet<string> = new Set(['Write', 'Edit', 
  * and the matching grant into `tools:`.
  */
 const MCP_SERVERS_KEY = 'mcpServers';
-
-/**
- * Plan 029 A2 / Risk R1 (owner decision: Option B) — what a READ-ONLY (`plan`) role receives for
- * each server it declares. A bare `mcp__<server>` grant resolves to EVERY tool that server
- * exposes — write tools included — and `READ_ONLY_EXCLUDED_TOOLS` only strips the built-ins, so a
- * read-only role never takes a server-level grant. It takes these exact read-only tool names
- * instead. A server absent from this table gets NO grant at all (fail closed): the role keeps the
- * `mcpServers:` name reference and the grant is withheld deliberately — a posture, not a
- * translation loss — so nothing is dropped silently.
- */
-const READ_ONLY_MCP_TOOL_GRANTS: Record<string, readonly string[]> = {
-  // Only GitHub tools whose names are read-only verbs (`search_*`, `get_*`, `list_*`, `*_read`).
-  github: [
-    'mcp__github__search_code',
-    'mcp__github__get_file_contents',
-    'mcp__github__list_pull_requests',
-    'mcp__github__pull_request_read',
-  ],
-  // Context7 is documentation lookup only, so its published tools are read-only by construction.
-  // Plan 029 Step 3 pin correction: `get-library-docs` is Context7's DEPRECATED tool name; the
-  // current surface is `resolve-library-id` + `query-docs` (verified against the live MCP server).
-  context7: ['mcp__context7__resolve-library-id', 'mcp__context7__query-docs'],
-};
 
 /**
  * ADR 0079 - what a WRITABLE role receives for a server that is granted as its pinned tools and not as the whole server. A bare `mcp__<server>` grant resolves to every tool the
@@ -303,9 +282,11 @@ export class ClaudeProjector {
     const text = fs.readFileSync(source, 'utf8');
     const rendered = renderNativeRole(text, canonicalRel);
     if (guardForm === 'file') return rendered;
-    const { guard } = inspectNativeAgent(rendered);
+    const { guard, teamTypes } = inspectNativeAgent(rendered);
     if (guard === 'none') return rendered;
-    return syncHooks(rendered, guard === 'read-only' ? readOnlyGuardHooks() : nativeGuardHooks());
+    const hooks = guard === 'read-only' ? readOnlyGuardHooks() : nativeGuardHooks();
+    const team = teamTypes === undefined ? [] : teamGuardInlineHooks(teamTypes).PreToolUse;
+    return syncHooks(rendered, { PreToolUse: [...hooks.PreToolUse, ...team] });
   }
 
   /** The guard script files the given native roles name (project scope), read from their committed files, in a stable order. */

@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/code-refactoring/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/code-refactoring/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Code Smell Detection & Dependency Mapping
@@ -79,7 +83,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 1. Document architectural improvements in pull request summary.
 2. Update internal JSDoc comments and module architecture diagrams.
 3. Squash intermediate commits into logical, readable conventional commits.
-4. Merge refactored branch to main.
+4. Merge the refactored branch into the project's base branch only after the user's yes to this step.
 5. Monitor application telemetry for regression anomalies.
 
 ## Code & Configuration Exemplars

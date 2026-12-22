@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { COORDINATOR_BUNDLE, allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * Plan 032 PR E — what is specific to the native orchestrator, beyond the checks every native agent gets in
@@ -18,14 +18,14 @@ const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---
 
 describe('native orchestrator-engineering (a main-thread coordinator)', () => {
   it('may spawn exactly the specialist types of its domain, through an Agent allowlist and never a bare Agent', () => {
-    const tools = splitTools(frontmatter().tools);
+    const tools = heldTools(read());
     expect(tools.filter(tool => tool.startsWith('Agent'))).toEqual([allowlist()]);
     expect(tools).not.toContain('Agent');
     expect(allowlist().split(', ')).toHaveLength(15);
   });
 
   it('carries the domain map exactly as generated from the bundles and the native agents', () => {
-    expect(checkRoster(read(), rosterTypes())).toEqual([]);
+    expect(checkRoster(read(), rosterTypes(), { webFetch: heldTools(read()).includes('WebFetch') })).toEqual([]);
   });
 
   it('names every type of its domain in the map, with the bundles that provide it', () => {
@@ -51,7 +51,7 @@ describe('native orchestrator-engineering (a main-thread coordinator)', () => {
   it('refers only to slash commands that exist as skills, and to bundles that exist', () => {
     const body = read();
     for (const match of body.matchAll(/`\/([a-z0-9-]+)`/g)) {
-      if (match[1] === 'reload-skills' || match[1] === 'config') continue; // Claude Code commands, not skills of ours
+      if (match[1] === 'reload-skills' || match[1] === 'config' || match[1] === 'mcp') continue; // Claude Code commands, not skills of ours
       expect(fs.existsSync(path.resolve('registry/skills', match[1], 'SKILL.md')), `/${match[1]}`).toBe(true);
     }
     for (const match of body.matchAll(/agents add ([a-z][a-z0-9:-]*)/g)) {

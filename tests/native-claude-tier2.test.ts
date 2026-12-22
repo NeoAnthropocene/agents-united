@@ -6,6 +6,7 @@ import { domainTypes } from '../src/core/native-roster.js';
 import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { bundles, TIER2_COORDINATOR_BUNDLE } from './helpers/native-coordinator.js';
 import { LEAD_COMMS_EVIDENCE, TEAMMATE_COMMS_EVIDENCE, TEAMMATE_COMMS_INVARIANTS } from './helpers/comms-law.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * Plan 032 close-out follow-up (2), slice 2 (ADR 0036) — the digital-agency package on Claude Agent Teams, and the Plan 022 comms law bound
@@ -204,7 +205,7 @@ describe('the lead', () => {
 
   it('spawns exactly the roster of its domain, by the names the roster gives (the agency-only copies, not the shared marketing roles)', () => {
     const roster = domainTypes(bundles(), TIER2_COORDINATOR_BUNDLE).map(type => type.name);
-    const declared = /Agent\(([^)]*)\)/.exec(String(inspectNativeAgent(lead()).meta.tools))?.[1].split(',').map(name => name.trim());
+    const declared = /Agent\(([^)]*)\)/.exec(heldTools(lead()).join(', '))?.[1].split(',').map(name => name.trim());
     expect(declared).toEqual(roster);
     expect(roster).toEqual([
       'agency-3d-designer', 'agency-campaign-specialist', 'agency-compliance-grc-specialist', 'agency-content-strategist', 'agency-conversion-specialist', 'agency-creative-designer',
@@ -319,7 +320,7 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
     expect(text).toMatch(/never user scope or local scope/);
     expect(text).toMatch(/only after a yes/);
     expect(text).toContain('`claude mcp get <name>`');
-    expect(text).toContain('`claude mcp list`');
+    expect(text).toContain('the user can run `claude mcp list`');
     expect(text).toMatch(/anything it downloads/);
   });
 

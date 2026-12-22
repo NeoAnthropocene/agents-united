@@ -3,14 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * The native lead of the research domain, a twin of tests/native-orchestrator.test.ts (which pins the engineering lead): it runs as the main thread, may spawn exactly
@@ -49,8 +48,6 @@ const EXPECTED_TOOLS = [
   'Artifact', 'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell',
   'PushNotification', 'Read', 'ReadMcpResourceTool', 'RemoteTrigger', 'ScheduleWakeup', 'SendMessage', 'SendUserFile', 'Skill', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop',
   'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Write',
-  ...withRoutes(['mcp__github', 'mcp__context7', 'mcp__firecrawl', 'mcp__markitdown']),
-  'mcp__claude_ai_Claude_Docs',
 ];
 
 /** The shared clause every Claude role that holds a shell carries (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
@@ -59,11 +56,11 @@ const GUARD_SENTENCE =
 
 describe('native orchestrator-research (a main-thread coordinator)', () => {
   it('holds exactly these tools, the allowlist first', () => {
-    expect(splitTools(frontmatter().tools)).toEqual(EXPECTED_TOOLS);
+    expect(heldTools(read())).toEqual(EXPECTED_TOOLS);
   });
 
   it('may spawn exactly the five specialist types of the research domain, through an Agent allowlist and never a bare Agent', () => {
-    const tools = splitTools(frontmatter().tools);
+    const tools = heldTools(read());
     expect(tools.filter(tool => tool.startsWith('Agent'))).toEqual([allowlist(BUNDLE)]);
     expect(tools).not.toContain('Agent');
     expect(allowlist(BUNDLE).slice('Agent('.length, -1).split(', ')).toEqual(['deep-research', 'literature-patent-analyst', 'repo-index', 'socratic-mentor', 'statistical-analyst']);
@@ -76,11 +73,12 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     expect(frontmatter().skills ?? []).toEqual([]);
     expect(read()).not.toMatch(/Operation Mode|mode line/i);
     const commands = preToolUseGroups(read()).flatMap(group => group.hooks.map(hook => String(hook.args?.[0])));
-    expect(commands.every(command => command.endsWith('/agents-united-guard.js'))).toBe(true);
+    // The writer guard, and the team guard of a lead (ADR 0112).
+    expect(commands.every(command => command.endsWith('/agents-united-guard.js') || command.endsWith('/agents-united-team-guard.js'))).toBe(true);
   });
 
   it('carries the domain map exactly as generated from the bundles and the native agents', () => {
-    expect(checkRoster(read(), rosterTypes(BUNDLE))).toEqual([]);
+    expect(checkRoster(read(), rosterTypes(BUNDLE), { webFetch: heldTools(read()).includes('WebFetch') })).toEqual([]);
   });
 
   it('names every type of its domain in the map, with the bundles that provide it', () => {
@@ -115,7 +113,7 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
 
   it('refers only to slash commands that exist as skills, and to bundles that exist', () => {
     for (const match of withoutPublishingBlock(body()).matchAll(/`\/([a-z0-9-]+)`/g)) {
-      if (match[1] === 'reload-skills') continue; // a Claude Code command, not a skill of ours
+      if (match[1] === 'reload-skills' || match[1] === 'mcp') continue; // Claude Code commands, not skills of ours
       expect(fs.existsSync(path.resolve('registry/skills', match[1]!, 'SKILL.md')), `/${match[1]}`).toBe(true);
     }
     for (const match of body().matchAll(/agents add ([a-z][a-z0-9:-]*)/g)) {
@@ -128,7 +126,7 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     const domains = new Set(Object.values(bundles()).map((bundle: any) => bundle.domain));
     expect(domains.has('research')).toBe(true);
     expect(body()).toContain('agents add domain:research');
-    const entry = splitTools(frontmatter().tools).find(tool => tool.startsWith('Agent('))!;
+    const entry = heldTools(read()).find(tool => tool.startsWith('Agent('))!;
     for (const bundle of ['deep-research-analytics', 'ai-ml-engineering', 'business-market-intelligence', 'business-financial-modeling', 'seo-content-marketing', 'system-architecture']) {
       expect(Object.keys(bundles()), bundle).toContain(bundle);
       expect(body(), bundle).toContain(`agents add ${bundle}`);
@@ -174,7 +172,7 @@ describe('native orchestrator-research: the answers go back to the same mentor (
 });
 
 describe('native orchestrator-research: the four leave-outs, pinned', () => {
-  const held = (): string[] => splitTools(frontmatter().tools).map(tool => tool.split('(')[0]!);
+  const held = (): string[] => heldTools(read()).map(tool => tool.split('(')[0]!);
 
   it.each(['Workflow', 'ReportFindings', 'LSP', 'EnterWorktree', 'ExitWorktree'])('holds no %s, and the body names none of them', tool => {
     expect(held()).not.toContain(tool);

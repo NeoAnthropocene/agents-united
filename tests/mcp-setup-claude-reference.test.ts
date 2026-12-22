@@ -94,9 +94,9 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(text).toMatch(/shared with the team/);
   });
 
-  it('checks an install with `claude mcp get`, `claude mcp list` and ToolSearch, and reads the statuses', () => {
+  it('checks an install with scoped get and ToolSearch and leaves the full list to the user', () => {
     const text = REF();
-    for (const needle of ['claude mcp get <name>', 'claude mcp list', 'Pending approval', 'Connected', '`ToolSearch`', 'mcp__<name>__']) expect(text, needle).toContain(needle);
+    for (const needle of ['claude mcp get <name>', 'the user can run `claude mcp list`', 'Pending approval', 'Connected', '`ToolSearch`', 'mcp__<name>__']) expect(text, needle).toContain(needle);
   });
 
   it('says what a running session sees, and what a restart shows (observed 2.1.291)', () => {

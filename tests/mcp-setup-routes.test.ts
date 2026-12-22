@@ -87,7 +87,7 @@ describe('the reference: one row per integration', () => {
     expect(row('markitdown')).toContain('markitdown-mcp@0.0.1a7');
     expect(row('markitdown')).toContain('no plugin');
     expect(row('stitch')).toContain('no plugin');
-    expect(row('stitch')).toContain('claude.ai/directory/c25fdbda-aebd-4312-95fb-6513ffae0f43');
+    expect(row('stitch')).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
 });
 
@@ -99,8 +99,8 @@ describe('the reference: names and environments', () => {
     expect(names).toContain('plugin:context7:context7');
     expect(names).toContain('mcp__plugin_<plugin>_<server>__<tool>');
     expect(names).toContain('mcp__claude_ai_<Name>__<tool>');
-    expect(names).toMatch(/directory id/);
-    expect(names).toMatch(/do not name the desktop app's directory ids/);
+    expect(names).toMatch(/an id that belongs to the user's own set-up/);
+    expect(names).toMatch(/do not name the desktop app's ids/);
   });
 
   it('keeps the environments honest: the CLI was run, the desktop app and the VS Code extension were not', () => {
@@ -152,7 +152,7 @@ describe('the lead: the route choice in the Preflight', () => {
 
   it('prints a connector as a link, checks it afterwards, and says what the roles can reach', () => {
     expect(routes).toMatch(/a connector is the user's own act: print its directory link/);
-    expect(routes).toContain('check afterwards with `claude mcp list` and `ToolSearch`');
+    expect(routes).toContain('check afterwards with `ToolSearch`');
     expect(routes).toMatch(/a connector connected in the desktop app is not reachable by the roles/);
   });
 

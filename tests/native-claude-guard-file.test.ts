@@ -53,7 +53,9 @@ describe('the committed guard scripts', () => {
 
   it.each(Object.entries(ROLES))('%s names its guard by file, in exec form, and carries no script text', (role, kind) => {
     const text = read(path.join(REGISTRY, 'hosts/claude/agents', `${role}.md`));
-    const groups = preToolUseGroups(text);
+    // The team guard of a lead is its own script, in its own group (ADR 0112).
+    const groups = preToolUseGroups(text).filter(group => group.matcher !== 'Agent|Task');
+    expect(preToolUseGroups(text).length - groups.length).toBe(role.startsWith('orchestrator-') ? 1 : 0);
     expect(groups.length).toBeGreaterThan(0);
     for (const group of groups) {
       expect(group.hooks).toEqual([{ type: 'command', command: 'node', args: [reference(kind)], onFailure: 'block' }]);
@@ -113,9 +115,8 @@ describe('the guard files in the native install lane (project scope)', () => {
     await install(true);
     for (const [name, kind] of Object.entries(ROLES)) {
       const text = role(name);
-      expect(preToolUseGroups(text).flatMap(group => group.hooks.flatMap(hook => hook.args ?? [])), name).toEqual(
-        preToolUseGroups(text).map(() => reference(kind))
-      );
+      const own = preToolUseGroups(text).filter(group => group.matcher !== 'Agent|Task');
+      expect(own.flatMap(group => group.hooks.flatMap(hook => hook.args ?? [])), name).toEqual(own.map(() => reference(kind)));
       expect(inspectNativeAgent(text).guard, name).toBe(kind);
     }
   });

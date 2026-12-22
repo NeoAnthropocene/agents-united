@@ -23,7 +23,8 @@ import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 import { isSidecarDir, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
-import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, removeOwnedSessionGuard, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
+import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
+import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
 import YAML from 'yaml';
 import type { BundleDefinition, InstallOptions, LockfileManifest, ResolvedAssets, InstallScope, InstallMethod, AgentHost, PlannedProjectionArtifact, ProjectionInfo, SessionGuardChoiceResult, SessionGuardStep } from './types.js';
@@ -834,7 +835,7 @@ export class InstallEngine {
       let file: string | undefined;
       if (recorded && !('off' in recorded)) {
         file = path.isAbsolute(recorded.file) ? recorded.file : path.join(workspaceRoot, recorded.file);
-        const outcome = await removeOwnedSessionGuard(file, { createdFile: recorded.createdFile, recordedHash: recorded.handlerHash, recordedScriptHash: recorded.scriptHash });
+        const outcome = await removeSessionGuards(file, { createdFile: recorded.createdFile, recordedHash: recorded.handlerHash, recordedScriptHash: recorded.scriptHash });
         removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
         if (outcome.status === 'skipped-invalid') {
           warnings.push(`Session guard not removed: ${recorded.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Remove the agents-united guard entries from it by hand.`);
@@ -968,9 +969,9 @@ export class InstallEngine {
       if (!wired) {
         return refuseMove(`${recordedFile} holds hook entries of ours that were edited by hand, so the current entries could not be written there.`, 'Remove or restore those entries,');
       }
-      let moved: Awaited<ReturnType<typeof removeOwnedSessionGuard>> | undefined;
+      let moved: Awaited<ReturnType<typeof removeSessionGuards>> | undefined;
       try {
-        moved = await removeOwnedSessionGuard(earlierFile, { createdFile: earlierRecord.createdFile, recordedHash: earlierRecord.handlerHash, recordedScriptHash: earlierRecord.scriptHash });
+        moved = await removeSessionGuards(earlierFile, { createdFile: earlierRecord.createdFile, recordedHash: earlierRecord.handlerHash, recordedScriptHash: earlierRecord.scriptHash });
       } catch (error) {
         // The target already holds the guard, so the record goes to the target; the earlier file still holds entries of ours.
         warnings.push(`Session guard moved to ${file}, but our entries in ${earlierFile} could not be removed (${error instanceof Error ? error.message : String(error)}). Make that file writable and remove by hand the hook entries in it that run agents-united-session-guard.js; until then it holds a second copy of the guard.`);
@@ -1016,6 +1017,9 @@ export class InstallEngine {
       const rerun = variant === 'user' && kind === 'none' ? sessionGuardRestoreCommand(scope) : 'agents update';
       warnings.push(`Session guard not written or renewed in ${recordedFile}: the script file ${this.sessionGuardScriptLabel(recordedFile, workspaceRoot)} was edited by hand or cannot be read as a file, and the entries would run it, so ${recordedFile} was left as it is${what ? ` (${what})` : ''}. Delete or restore that file, then run ${rerun}.`);
     }
+    // ADR 0112: with the session guard goes the leads' team limit, which holds in a headless run too.
+    const teamWarning = await syncSessionTeamGuard(file, await installedLeadTeams(workspaceRoot, lockfile));
+    if (teamWarning) warnings.push(teamWarning);
     projections.push({ host: 'claude', path: recordedFile, warnings });
     return { choice: 'on', file, userFile: variant === 'user', merge: result.status, script: result.script.status, warnings };
   }

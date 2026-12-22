@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { describe, expect, it } from 'vitest';
 import { READ_ONLY_GUARD_SCRIPT, readOnlyGuardHandler, readOnlyGuardHooks } from '../src/core/readonly-guard.js';
 
@@ -75,6 +76,57 @@ describe('read-only guard', () => {
     'mcp__context7__query-docs',
   ])('allows %s', tool => {
     expect(call(tool).status).toBe(0);
+  });
+
+  // ADR 0112: search and read tools of Firecrawl and Apify, under the server's own name and under a connector's id (an invented one).
+  const CONNECTOR = 'mcp__11111111-2222-4333-8444-555555555555';
+
+  it.each([
+    ['firecrawl_search', { query: 'q', limit: 5 }],
+    ['firecrawl_search', { query: 'q', scrapeOptions: { formats: ['markdown'] } }],
+    ['firecrawl_scrape', { url: 'https://example.com', formats: ['markdown'], onlyMainContent: true }],
+    ['firecrawl_map', { url: 'https://example.com', search: 'docs' }],
+    ['search-actors', { search: 'actions profile webhook' }],
+    ['fetch-actor-details', { actor: 'a/b' }],
+    ['search-apify-docs', { query: 'q' }],
+    ['fetch-apify-docs', { url: 'https://docs.apify.com' }],
+    ['get-actor-run', { runId: 'r' }],
+    ['get-dataset-items', { datasetId: 'd' }],
+    ['get-key-value-store-record', { storeId: 's', recordKey: 'k' }],
+  ])('allows the reading tool %s', (tool, input) => {
+    for (const server of [tool.startsWith('firecrawl_') ? 'mcp__firecrawl' : 'mcp__apify', CONNECTOR]) expect(call(`${server}__${tool}`, input).status, server).toBe(0);
+  });
+
+  it.each([
+    ['firecrawl_scrape', { url: 'https://example.com', actions: [{ type: 'click', selector: '#buy' }] }],
+    ['firecrawl_scrape', { url: 'https://example.com', profile: { name: 'me', saveChanges: true } }],
+    ['firecrawl_search', { query: 'q', scrapeOptions: { actions: [{ type: 'write', text: 'x' }] } }],
+    ['firecrawl_search', { query: 'q', scrapeOptions: { profile: { name: 'me' } } }],
+    ['firecrawl_scrape', { url: 'https://example.com', webhook: 'https://example.com/hook' }],
+    ['firecrawl_scrape', { alexandria: { provider: 'x', capability: 'y' } }],
+  ])('refuses %s when its input acts on the page, uses a signed-in profile or calls out', (tool, input) => {
+    for (const server of ['mcp__firecrawl', CONNECTOR]) {
+      const result = call(`${server}__${tool}`, input);
+      expect(result.status, server).toBe(2);
+      expect(result.stderr).toMatch(/would do more than read/);
+    }
+  });
+
+  it.each([
+    'firecrawl_interact', 'firecrawl_interact_stop', 'firecrawl_agent', 'firecrawl_agent_status', 'firecrawl_crawl', 'firecrawl_monitor_create', 'firecrawl_job_create',
+    'firecrawl_job_status', 'firecrawl_parse', 'firecrawl_save_skill', 'firecrawl_feedback', 'firecrawl_some_new_tool', 'alexandria_library_read',
+    'call-actor', 'call-actor-mcp-tool', 'fetch-actor-mcp-tool-list', 'send-server-actor-request', 'abort-actor-run', 'create-actor', 'apify-api-read', 'apify-api-write', 'web-search',
+    'send-feedback', 'submit-docs-feedback',
+  ])('refuses %s, which acts, spends, starts a job or is not on the list', tool => {
+    const servers = tool === 'web-search' ? [`mcp__apify__apify-`, `${CONNECTOR}__apify-`] : ['mcp__firecrawl', 'mcp__apify', CONNECTOR];
+    for (const server of servers) expect(call(tool === 'web-search' ? `${server}-${tool}` : `${server}__${tool}`).status, server).toBe(2);
+  });
+
+  it('lets only the granted tools through on a server named after Firecrawl or Apify, whatever the tool is called', () => {
+    for (const tool of ['people_company_enrich', 'jobs_search', 'invoke-actor', 'put-key-value-store-record']) {
+      for (const server of ['mcp__firecrawl', 'mcp__apify', 'mcp__claude_ai_Firecrawl', 'mcp__plugin_apify_apify']) expect(call(`${server}__${tool}`).status, `${server}__${tool}`).toBe(2);
+    }
+    for (const tool of [...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!]) expect(call(tool).status, tool).toBe(0);
   });
 
   it('fails closed on unreadable hook input', () => {

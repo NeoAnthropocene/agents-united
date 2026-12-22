@@ -3,14 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { integrationOf, withRoutes } from '../src/core/claude-mcp-routes.js';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { CORE_RULE } from './helpers/consult-rule.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
 import { NATIVE_AGENTS_DIR, nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `orchestrator-design` (product-design bundle, Tier 1, a DOMAIN lead run as the main thread): what its authored body
@@ -23,7 +22,7 @@ const ROLE = 'orchestrator-design';
 const BUNDLE = 'product-design';
 const text = (): string => nativeText(ROLE);
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
-const tools = (): string[] => splitTools(String(frontmatter().tools));
+const tools = (): string[] => heldTools(text());
 const names = (): string[] => tools().map(tool => tool.split('(')[0]!);
 const canonical = (type: string): string => fs.readFileSync(path.resolve(`registry/agents/subagent-${type}.md`), 'utf8').replace(/\r\n/g, '\n');
 const serversOf = (type: string): string[] => [...canonical(type).matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]!);
@@ -42,8 +41,6 @@ const EXPECTED_TOOLS = [
   'Artifact', 'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'Edit', 'EnterWorktree', 'ExitWorktree', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor',
   'NotebookEdit', 'PowerShell', 'PushNotification', 'Read', 'ReadMcpResourceTool', 'RemoteTrigger', 'ScheduleWakeup', 'SendMessage', 'SendUserFile', 'Skill', 'TaskCreate',
   'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Write',
-  ...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__figma', 'mcp__firecrawl', 'mcp__github', 'mcp__playwright', 'mcp__stitch']),
-  'mcp__claude_ai_Claude_Docs',
 ];
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
@@ -108,24 +105,16 @@ describe('native orchestrator-design: its tools', () => {
     // chrome-devtools-mcp, context7, firecrawl, github). `prototype-tester` declares `playwright`, and a role's server works only if its lead holds it too.
     const canonicalLead = fs.readFileSync(path.resolve('registry/agents/orchestrator-design.md'), 'utf8');
     expect([...canonicalLead.matchAll(/^ {2}- name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['chrome-devtools-mcp', 'context7', 'figma', 'firecrawl', 'github', 'stitch']);
-    expect(tools()).toEqual(expect.arrayContaining(['mcp__playwright', 'mcp__plugin_playwright_playwright']));
+    expect(seesEveryServer(text())).toBe(true);
   });
 
-  it('holds every server that a design role holds, native or still canonical', () => {
-    const held = new Set(tools().filter(tool => tool.startsWith('mcp__')).map(integrationOf));
-    for (const type of DESIGN_TYPES) {
-      for (const server of serversOf(type)) expect(held.has(server), `${type} declares ${server}`).toBe(true);
-      const file = path.join(NATIVE_AGENTS_DIR, `${type}.md`);
-      if (!fs.existsSync(file)) continue;
-      const front = yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'))![1]!) as { tools: string };
-      for (const tool of splitTools(front.tools).filter(entry => entry.startsWith('mcp__'))) expect(held.has(integrationOf(tool)), `${type}: ${tool}`).toBe(true);
-    }
+  it('sees every server that a design role holds, native or still canonical (ADR 0112)', () => {
+    expect(seesEveryServer(text())).toBe(true);
   });
 
-  it('holds each server under its manual name and its plugin or connector route, so a plugin-delivered server is usable', () => {
-    for (const grant of withRoutes(['mcp__figma', 'mcp__stitch', 'mcp__playwright', 'mcp__firecrawl', 'mcp__context7', 'mcp__github', 'mcp__chrome-devtools-mcp'])) expect(tools(), grant).toContain(grant);
-    expect(tools()).toContain('mcp__plugin_figma_figma');
-    expect(tools()).toContain('mcp__claude_ai_Firecrawl');
+  it('names no server under any route, and sees a plugin- or connector-delivered one like any other (ADR 0112)', () => {
+    expect(tools().filter(tool => tool.startsWith('mcp__'))).toEqual([]);
+    expect(seesEveryServer(text())).toBe(true);
   });
 });
 
@@ -152,7 +141,7 @@ describe('native orchestrator-design: no image tool, no mode line', () => {
 
 describe('native orchestrator-design: its domain map', () => {
   it('carries the roster exactly as generated from the bundles and the native agents', () => {
-    expect(checkRoster(text(), rosterTypes(BUNDLE))).toEqual([]);
+    expect(checkRoster(text(), rosterTypes(BUNDLE), { webFetch: heldTools(text()).includes('WebFetch') })).toEqual([]);
   });
 
   it('names every design type in the map with the bundle that provides it', () => {
@@ -184,7 +173,7 @@ describe('native orchestrator-design: its domain map', () => {
 
   it('refers only to slash commands that exist as skills, and to bundles that exist', () => {
     for (const match of withoutPublishingBlock(text()).matchAll(/`\/([a-z0-9-]+)`/g)) {
-      if (match[1] === 'reload-skills' || match[1] === 'config') continue;
+      if (match[1] === 'reload-skills' || match[1] === 'config' || match[1] === 'mcp') continue;
       expect(fs.existsSync(path.resolve('registry/skills', match[1]!, 'SKILL.md')), `/${match[1]}`).toBe(true);
     }
     for (const match of text().matchAll(/agents add ([a-z][a-z0-9:-]*)/g)) {

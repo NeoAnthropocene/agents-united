@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/dependency-management/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/dependency-management/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Dependency Supply-Chain Audit
@@ -80,7 +84,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 2. Configure Dependabot / Renovate automation rules for continuous dependency maintenance.
 3. Enforce CI check rejecting PRs with high/critical security vulnerabilities.
 4. Commit lockfile and package manifest changes.
-5. Merge dependency update pull request.
+5. Merge the dependency update pull request only after the user's yes to this step.
 
 ## Code & Configuration Exemplars
 

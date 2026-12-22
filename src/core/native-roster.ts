@@ -73,8 +73,16 @@ function capabilityNotes(native: NonNullable<RosterType['native']>): string {
 
 const cell = (text: string): string => text.replace(/\s+/g, ' ').replace(/\|/g, '/').trim();
 
+/** ADR 0112: without a `tools` line the host gives a lead no `WebFetch`, but an agent type that holds only that tool. */
+export const PAGE_READER_LINE = 'Page reading goes through the agent type `web-fetch`, which holds nothing else; it is not part of the team and makes no deliverable.';
+
+export interface RosterOptions {
+  /** The lead may start `web-fetch`. */
+  webFetch?: boolean;
+}
+
 /** The map as a markdown table plus the install hint. */
-export function renderRoster(types: RosterType[]): string {
+export function renderRoster(types: RosterType[], options: RosterOptions = {}): string {
   const rows = types.map(type => {
     const provided = type.bundles.map(bundle => `\`${bundle}\``).join(', ');
     const detail = type.native
@@ -87,6 +95,7 @@ export function renderRoster(types: RosterType[]): string {
     '|---|---|---|',
     ...rows,
     '',
+    ...(options.webFetch ? [PAGE_READER_LINE, ''] : []),
     'Install a missing type by installing a bundle that provides it: `agents add <bundle>` (it keeps the recorded fan-out and native choices).',
   ].join('\n');
 }
@@ -102,16 +111,16 @@ function locate(text: string): { bodyStart: number; end: number } {
 
 const lf = (text: string): string => text.replace(/\r\n/g, '\n');
 
-export function syncRoster(text: string, types: RosterType[]): string {
+export function syncRoster(text: string, types: RosterType[], options: RosterOptions = {}): string {
   const source = lf(text);
   const { bodyStart, end } = locate(source);
-  return `${source.slice(0, bodyStart)}\n${renderRoster(types)}\n${source.slice(end)}`;
+  return `${source.slice(0, bodyStart)}\n${renderRoster(types, options)}\n${source.slice(end)}`;
 }
 
-export function checkRoster(text: string, types: RosterType[]): string[] {
+export function checkRoster(text: string, types: RosterType[], options: RosterOptions = {}): string[] {
   const source = lf(text);
   const { bodyStart, end } = locate(source);
-  return source.slice(bodyStart, end) === `\n${renderRoster(types)}\n`
+  return source.slice(bodyStart, end) === `\n${renderRoster(types, options)}\n`
     ? []
     : ['Native roster stale: the block between the roster markers differs from the bundles and native agents (regenerate with UPDATE_NATIVE=1).'];
 }

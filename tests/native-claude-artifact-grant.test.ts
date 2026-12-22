@@ -21,6 +21,7 @@ import {
   withoutPublishingBlock,
 } from './helpers/artifact-holders.js';
 import { NATIVE_ROLES, nativeText } from './helpers/native-roles.js';
+import { seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * ADR 0077 (which replaces decisions 1 and 2 of ADR 0047 and Plan 036 S12): the roles that make documents hold the `Artifact` tool. The tool is the
@@ -121,7 +122,7 @@ describe('the publishing block: generated, in every holder and in no other role'
     for (const { role, coordinator, stem } of NATIVE_ROLES) {
       const text = nativeText(role);
       const types = typesOfRole(table, { stem, coordinator, tools: toolsOf(role) }, roleStemResolver('registry'));
-      expect(publishingBlockProblems(text, { kind: coordinator ? 'coordinator' : 'specialist', name: role, tools: toolsOf(role), types, catalogue: table.types }), role).toEqual([]);
+      expect(publishingBlockProblems(text, { kind: coordinator ? 'coordinator' : 'specialist', name: role, tools: toolsOf(role), types, catalogue: table.types, seesAllServers: seesEveryServer(text) }), role).toEqual([]);
       expect(text.includes('agents-united:publishing:start'), role).toBe(HOLDER_STEMS.includes(NATIVE_ROLES.find(entry => entry.role === role)!.stem));
     }
   });
@@ -291,8 +292,11 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
   });
 
   it('has the Claude Docs connector, as the whole server and one plain entry, on exactly the roles that hold Docs or Sheets', () => {
-    const wanted = holdersOfKind('connector');
-    expect(ids(NATIVE_ROLES.map(entry => entry.role).filter(role => toolsLineOf(role).includes(CONNECTOR_ENTRY)))).toEqual(ids(wanted));
+    // A lead names no server: it sees the connector with all the others (ADR 0112). The entry is on the specialists' lines.
+    const specialists = NATIVE_ROLES.filter(entry => !entry.coordinator);
+    const wanted = holdersOfKind('connector').filter(role => specialists.some(entry => entry.role === role));
+    for (const lead of holdersOfKind('connector').filter(role => !wanted.includes(role))) expect(seesEveryServer(nativeText(lead)), lead).toBe(true);
+    expect(ids(specialists.map(entry => entry.role).filter(role => toolsLineOf(role).includes(CONNECTOR_ENTRY)))).toEqual(ids(wanted));
     for (const { role } of NATIVE_ROLES) {
       const variants = toolsLineOf(role).filter(tool => /claude_ai_Claude_Docs|claude-docs|Claude_Docs/i.test(tool));
       expect(variants, role).toEqual(wanted.includes(role) ? [CONNECTOR_ENTRY] : []);
@@ -349,7 +353,7 @@ describe('the system-architecture lead', () => {
   it('holds Artifact and the connector entry, because its roster holds a role that publishes pages and a role that fills a sheet through the connector', () => {
     const tools = toolsLineOf('orchestrator-system-architecture');
     expect(tools).toContain('Artifact');
-    expect(tools).toContain(CONNECTOR_ENTRY);
+    expect(seesEveryServer(nativeText('orchestrator-system-architecture'))).toBe(true);
     expect(pageTypesOfRole('orchestrator-system-architecture').map(type => type.id)).toEqual(['sheets', 'whiteboard', 'data']);
   });
 });

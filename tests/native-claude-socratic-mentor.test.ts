@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
+import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
@@ -21,11 +21,15 @@ const text = (): string => nativeText(ROLE);
 const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
-/** The whole tools line: the read, search, messaging, hand-back, skill, task and discovery classes of the core, then its one server by every route that exists. */
+const CONTEXT7 = [...READ_ONLY_MCP_TOOL_GRANTS.context7!];
+/** The single read-only tools of its three servers, Context7 also under its plugin name. Never a whole server. */
+const SERVER_TOOLS = [...CONTEXT7, ...CONTEXT7.map(tool => tool.replace('mcp__context7__', 'mcp__plugin_context7_context7__')), ...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!];
+
+/** The whole tools line: the read, search, messaging, hand-back, skill, task and discovery classes of the core, then the single server tools. */
 const EXPECTED_TOOLS = [
   'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch',
-  'mcp__context7', 'mcp__plugin_context7_context7',
+  ...SERVER_TOOLS,
 ];
 
 describe('native socratic-mentor: its exact tool set and posture', () => {
@@ -34,11 +38,11 @@ describe('native socratic-mentor: its exact tool set and posture', () => {
     for (const forbidden of ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Agent', 'Workflow', 'CronCreate', 'Monitor', 'WebFetch', 'WebSearch']) expect(toolsLine().split(', '), forbidden).not.toContain(forbidden);
   });
 
-  it('declares the server of its canonical agent, by every route the generator knows', () => {
+  it('declares the servers of its canonical agent and holds single read-only tools of them', () => {
     const canonical = fs.readFileSync(path.resolve('registry/agents/subagent-socratic-mentor.md'), 'utf8').replace(/\r\n/g, '\n');
     const servers = [...canonical.matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]);
-    expect(servers).toEqual(['context7']);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(withRoutes(servers.map(server => `mcp__${server}`)));
+    expect(servers).toEqual(['context7', 'firecrawl', 'apify']);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(SERVER_TOOLS);
   });
 
   it('is sonnet at medium effort', () => {
@@ -106,6 +110,7 @@ describe('native socratic-mentor: read-only, against the real script', () => {
   it('says exactly that in Boundaries and in step 5, which also binds the read-only invariant', () => {
     expect(text()).toContain('- A guard blocks any write tool, shell, or mutating connected-server tool, so do not try one; put the change in your report as a suggestion for the engineer. As a subagent it comes from this file; as a teammate it does not apply, so the read-only rule is yours alone.');
     expect(text()).toContain('this role holds no tool that writes a file or runs a command, and as a subagent the guard bound to it blocks any write tool, shell or mutating connected-server tool; as a teammate that guard does not apply, so the read-only rule is yours alone.');
+    expect(text()).toContain('With Firecrawl you only search, map and read pages; an Apify run goes to the lead as a `use-server` request.');
     expect(text()).toContain('unless explicitly instructed after three Socratic turns');
     expect(text()).toContain('ask the engineer to state their own conclusions');
     expect(text()).toContain('The `grill-me` interview is the method: its questions go into your report as `ask-user` entries under `Requests for the lead`, at most three per turn, each marked `open answer` unless it offers choices. The lead puts them to the engineer and returns the answers to you; the next turn starts from those answers.');

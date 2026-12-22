@@ -6,6 +6,8 @@
 import yaml from 'yaml';
 import { EARLIER_GUARD_SCRIPTS, GUARD_SCRIPT, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
+import { KNOWN_BUILTIN_TOOLS } from './known-tools.js';
+import { TEAM_GUARD_MATCHER, TEAM_GUARD_SCRIPT, WEB_FETCH_TYPE } from './team-guard.js';
 
 export type NativeGuard = 'read-only' | 'destructive' | 'none';
 
@@ -19,6 +21,15 @@ export interface NativeAgentFacts {
   /** The guard script files the hooks name (empty for the inline form): each one must exist, or the host lets the call through. */
   guardFiles: NativeGuardKind[];
   holdsWriter: boolean;
+  /**
+   * ADR 0112: a lead. No `tools` line; `disallowedTools` and the team guard say what it holds, so `tools` here is every known built-in
+   * that is not denied, with `Agent(<team>)`. It sees every connected server, so `tools` names none.
+   */
+  seesAllServers: boolean;
+  /** The types the team guard lets the role start, `web-fetch` included; absent without a team guard. */
+  teamTypes?: string[];
+  /** No `tools` line and no lead form: the host gives the role every tool. */
+  unbounded: boolean;
 }
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---/;
@@ -78,15 +89,19 @@ export function splitTools(value: unknown): string[] {
   return out.filter(Boolean);
 }
 
+type HookGroups = { PreToolUse?: Array<{ matcher?: unknown; hooks?: Array<{ command?: unknown; args?: unknown[]; onFailure?: unknown }> }> } | undefined;
+
 /** The guard a role's hooks carry, and the script files they name (project scope: the guard exists only while the file does). */
 function guardOf(hooks: unknown): { guard: NativeGuard; files: NativeGuardKind[] } {
   const scripts: string[] = [];
   const references: string[] = [];
-  const groups = (hooks as { PreToolUse?: Array<{ hooks?: Array<{ args?: unknown[] }> }> } | undefined)?.PreToolUse;
+  const groups = (hooks as HookGroups)?.PreToolUse;
   for (const group of Array.isArray(groups) ? groups : []) {
     for (const hook of group.hooks ?? []) {
-      if (typeof hook.args?.[1] === 'string') scripts.push(hook.args[1]);
-      if (hook.args?.length === 1 && typeof hook.args[0] === 'string') references.push(hook.args[0]);
+      if (hook.args?.[0] === '-e' && typeof hook.args[1] === 'string') scripts.push(hook.args[1]);
+      // One script file and nothing else; the team guard alone takes arguments after its file.
+      const first = hook.args?.[0];
+      if (typeof first === 'string' && (hook.args?.length === 1 || first === NATIVE_GUARD_FILES.team.reference)) references.push(first);
     }
   }
   const files = (Object.keys(NATIVE_GUARD_FILES) as NativeGuardKind[]).filter(kind => references.includes(NATIVE_GUARD_FILES[kind].reference));
@@ -95,6 +110,32 @@ function guardOf(hooks: unknown): { guard: NativeGuard; files: NativeGuardKind[]
   // a script that only contains that text (a comment around `process.exit(0)`) guards nothing.
   if (scripts.some(script => script === GUARD_SCRIPT || EARLIER_GUARD_SCRIPTS.includes(script)) || files.includes('destructive')) return { guard: 'destructive', files };
   return { guard: 'none', files };
+}
+
+/** The types the team guard of a role allows, in either form, or undefined when no group of ours holds every `Agent` call to a list. */
+function teamTypesOf(hooks: unknown): string[] | undefined {
+  const groups = (hooks as HookGroups)?.PreToolUse;
+  for (const group of Array.isArray(groups) ? groups : []) {
+    if (group.matcher !== TEAM_GUARD_MATCHER) continue;
+    for (const hook of group.hooks ?? []) {
+      if (hook.command !== 'node' || hook.onFailure !== 'block' || !Array.isArray(hook.args)) continue;
+      const rest = hook.args[0] === NATIVE_GUARD_FILES.team.reference ? hook.args.slice(1)
+        : hook.args[0] === '-e' && hook.args[1] === TEAM_GUARD_SCRIPT ? hook.args.slice(2) : undefined;
+      if (rest?.every((type): type is string => typeof type === 'string')) return rest;
+    }
+  }
+  return undefined;
+}
+
+/** `disallowedTools` as entries, whether the file writes one string or a list. */
+const deniedEntries = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : splitTools(value));
+
+/** The built-ins a lead holds: the known ones it does not deny. `Agent` stands with its team, without the page reader. */
+function leadTools(denied: ReadonlySet<string>, types: readonly string[]): string[] {
+  const team = types.filter(type => type !== WEB_FETCH_TYPE);
+  return KNOWN_BUILTIN_TOOLS.filter(tool => !denied.has(tool) && (tool !== 'Agent' || team.length > 0))
+    .map(tool => (tool === 'Agent' ? `Agent(${team.join(', ')})` : tool))
+    .sort();
 }
 
 /** Reads the frontmatter of a native agent file; unreadable frontmatter yields no tools and no guard. */
@@ -107,14 +148,28 @@ export function inspectNativeAgent(text: string): NativeAgentFacts {
   } catch {
     meta = {};
   }
-  const tools = splitTools(meta.tools);
   const { guard, files } = guardOf(meta.hooks);
-  return { meta, tools, guard, guardFiles: files, holdsWriter: tools.some(tool => WRITER_TOOLS.includes(tool)) };
+  const teamTypes = teamTypesOf(meta.hooks);
+  const lead = !('tools' in meta) && meta.disallowedTools !== undefined && teamTypes !== undefined;
+  const denied = lead ? deniedEntries(meta.disallowedTools) : [];
+  const tools = lead ? leadTools(new Set(denied.map(entry => entry.split('(')[0]!)), teamTypes) : splitTools(meta.tools);
+  const unbounded = !('tools' in meta) && !lead;
+  return {
+    meta,
+    tools,
+    guard,
+    guardFiles: files,
+    holdsWriter: unbounded || tools.some(tool => WRITER_TOOLS.includes(tool)),
+    seesAllServers: lead && !denied.some(entry => entry.startsWith('mcp__')),
+    ...(teamTypes !== undefined ? { teamTypes } : {}),
+    unbounded,
+  };
 }
 
 /** A user-facing problem with the guard of an installed native agent, or `undefined` when it is as it should be. */
 export function nativeGuardProblem(facts: NativeAgentFacts): string | undefined {
   if (facts.holdsWriter && facts.guard === 'none') return 'holds a shell or file writer but carries no guard';
+  if (facts.unbounded) return 'has no `tools` line and no team limit, so it holds every tool';
   if (!facts.holdsWriter && facts.guard !== 'read-only') return 'is a read-only role but lacks the read-only guard';
   return undefined;
 }

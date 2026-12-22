@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * `compliance-grc-specialist`, the security copy of the GRC core, brought into the Claude native lane after `appsec-penetration-tester`. The core
@@ -148,7 +149,7 @@ describe('native compliance-grc-specialist: persona-free and bound to the securi
 
   it('is named compliance-grc-specialist, the plain type the security lead lists, and carries the Tier 1 relay default', () => {
     expect(/^name: (.+)$/m.exec(text())![1]).toBe(ROLE);
-    expect(nativeText('orchestrator-security')).toMatch(/Agent\([^)]*\bcompliance-grc-specialist\b[^)]*\)/);
+    expect(heldTools(nativeText('orchestrator-security')).join(', ')).toMatch(/Agent\([^)]*\bcompliance-grc-specialist\b[^)]*\)/);
     expect(text()).toContain('- **Relay mode is the default.** You cannot reach a peer by name.');
     expect(text()).toContain('Questions for the user go to the lead as `ask-user` entries under `Requests for the lead`, and the lead returns the answers to you; you never ask the user directly.');
   });

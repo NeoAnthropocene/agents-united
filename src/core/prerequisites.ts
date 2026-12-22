@@ -441,6 +441,14 @@ export class PrerequisiteChecker {
             ? { env: { FIRECRAWL_API_URL: envVars.FIRECRAWL_API_URL } }
             : {}),
         };
+      case 'apify':
+        return {
+          command: 'npx',
+          args: ['-y', '@apify/actors-mcp-server'],
+          ...(mode === 'operational' && (envVars.APIFY_TOKEN || process.env.APIFY_TOKEN)
+            ? { env: { APIFY_TOKEN: envVars.APIFY_TOKEN || process.env.APIFY_TOKEN || '' } }
+            : {}),
+        };
       case 'context7':
         return {
           command: 'npx',

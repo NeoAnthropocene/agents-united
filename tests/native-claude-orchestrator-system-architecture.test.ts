@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { splitTools } from '../src/core/native-guard.js';
 import { checkRoster, domainTypes } from '../src/core/native-roster.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { CORE_RULE } from './helpers/consult-rule.js';
 import { allowlist, bundles, rosterTypes } from './helpers/native-coordinator.js';
 import { withoutPublishingBlock } from './helpers/artifact-holders.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * The native lead of the system-architecture bundle family, a twin of tests/native-orchestrator.test.ts (which pins the engineering lead): it runs as the main thread,
@@ -25,7 +25,7 @@ const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---
 
 describe('native orchestrator-system-architecture (a main-thread coordinator)', () => {
   it('may spawn exactly the six specialist types of the architecture domain, through an Agent allowlist and never a bare Agent', () => {
-    const tools = splitTools(frontmatter().tools);
+    const tools = heldTools(read());
     expect(tools.filter(tool => tool.startsWith('Agent'))).toEqual([allowlist(BUNDLE)]);
     expect(tools).not.toContain('Agent');
     expect(allowlist(BUNDLE).slice('Agent('.length, -1).split(', ')).toEqual([
@@ -34,7 +34,7 @@ describe('native orchestrator-system-architecture (a main-thread coordinator)', 
   });
 
   it('carries the domain map exactly as generated from the bundles and the native agents', () => {
-    expect(checkRoster(read(), rosterTypes(BUNDLE))).toEqual([]);
+    expect(checkRoster(read(), rosterTypes(BUNDLE), { webFetch: heldTools(read()).includes('WebFetch') })).toEqual([]);
   });
 
   it('names every type of its domain in the map, with the bundles that provide it', () => {
@@ -62,7 +62,7 @@ describe('native orchestrator-system-architecture (a main-thread coordinator)', 
     // The generated publishing block (ADR 0077) names the commands of the design capability; its own suite checks it.
     const body = withoutPublishingBlock(read());
     for (const match of body.matchAll(/`\/([a-z0-9-]+)`/g)) {
-      if (match[1] === 'reload-skills' || match[1] === 'config') continue; // Claude Code commands, not skills of ours
+      if (match[1] === 'reload-skills' || match[1] === 'config' || match[1] === 'mcp') continue; // Claude Code commands, not skills of ours
       expect(fs.existsSync(path.resolve('registry/skills', match[1], 'SKILL.md')), `/${match[1]}`).toBe(true);
     }
     for (const match of body.matchAll(/agents add ([a-z][a-z0-9:-]*)/g)) {
@@ -89,7 +89,7 @@ describe('native orchestrator-system-architecture (a main-thread coordinator)', 
 
   // The plan does not depend on saved workflows: no Bundle of the architecture domain installs them (`full` does list the lead and installs them, and the lead still fans out with parallel Agent calls).
   it('holds no Workflow tool and does not run saved workflows, because its plan does not depend on them', () => {
-    const tools = splitTools(frontmatter().tools).map(tool => tool.split('(')[0]);
+    const tools = heldTools(read()).map(tool => tool.split('(')[0]);
     expect(tools).not.toContain('Workflow');
     expect(withoutRequests(read())).not.toContain('`Workflow`');
     expect(read()).not.toMatch(/workflow-(review|implement|test)\b/);
@@ -99,7 +99,7 @@ describe('native orchestrator-system-architecture (a main-thread coordinator)', 
   });
 
   it('does not delegate security work: security-engineer is not in the allowlist, and the user is pointed to security-operations', () => {
-    const entry = splitTools(frontmatter().tools).find(tool => tool.startsWith('Agent('))!;
+    const entry = heldTools(read()).find(tool => tool.startsWith('Agent('))!;
     expect(entry).not.toContain('security-engineer');
     const body = read();
     expect(body).not.toMatch(/security-engineer/);

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderNativeRole } from '../src/core/native-package.js';
+import { heldTools } from './helpers/held-tools.js';
 
 /**
  * Advisor Plan 003 (2026-10-16): the lifecycle protocol follows the worker mechanism the session really has. The Agent Teams variable is an
@@ -29,7 +30,7 @@ const SPECIALISTS = [
 
 const installed = (name: string): string => renderNativeRole(fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n'), `agents/${name}.md`);
 const afterFloor = (name: string): string => installed(name).split('<!-- agents-united:floor:end -->')[1] ?? '';
-const tools = (name: string): string[] => (/^tools:[ \t]*(.*)$/m.exec(installed(name))?.[1] ?? '').split(/,\s*/);
+const tools = (name: string): string[] => heldTools(installed(name));
 
 describe('the lead: the flag is an opt-in, the mechanism is what the host shows', () => {
   const lead = afterFloor(LEAD);

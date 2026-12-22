@@ -1431,12 +1431,16 @@ export function extractClineCatalog(text) {
   return [...ids];
 }
 
+/** ClinePass ids that answered although the installed Cline did not list them yet (references/hosts.md, 2026-12-22). */
+const CLINE_UNLISTED = ['cline-pass/deepseek-v4.1-flash-1214'];
+
 /**
  * A message when `model` is a ClinePass id that the installed Cline does not list, else null. An unreadable catalog (no ids) or a
  * model of another provider is "unknown", never "invalid": the run proceeds and the timeout bounds it. The wording matches
  * classifyFailure's 'model' pattern, so the next host runs. (A wrong id once left Cline silent for five minutes, ignoring -t.)
  */
 export function checkClineModel(model, ids) {
+  if (CLINE_UNLISTED.includes(model)) return null;
   if (typeof model !== 'string' || !model.startsWith('cline-pass/') || !ids?.length || ids.includes(model)) return null;
   return `unknown model ${model}: not in the installed Cline's ClinePass catalog (${ids.length} models, for example ${ids.slice(0, 6).join(', ')})`;
 }
@@ -2105,7 +2109,7 @@ export async function modelsLocal(payload) {
       const cmd = resolveCmd('cline');
       if (cmd) {
         const ids = clineCatalogIds(cmd);
-        if (ids.length) known = new Set(ids);
+        if (ids.length) known = new Set([...ids, ...CLINE_UNLISTED]);
       }
     }
     const unverified = host === 'copilot'

@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/docker-deployment/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/docker-deployment/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Application Workload & Architecture Profiling
@@ -77,9 +81,9 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ### Phase 5: Registry Publishing & Orchestrator Deployment
 1. Tag image with semantic version and git commit SHA: app:v2.0.0-sha123.
-2. Push image to container registry (ECR, GCR, Docker Hub) over TLS.
+2. Push the image to the named container registry (ECR, GCR, Docker Hub) over TLS only after the user's yes to this step.
 3. Update Kubernetes deployment manifests / ECS task definitions with immutable image digest.
-4. Execute rolling deployment with automated rollback on healthcheck failure.
+4. Execute the rolling deployment, with automated rollback on healthcheck failure, only after the user's yes to this step.
 5. Verify production workload stability.
 
 ## Code & Configuration Exemplars

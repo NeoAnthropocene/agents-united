@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NATIVE_ROLES } from './helpers/native-roles.js';
+import { heldTools } from './helpers/held-tools.js';
 import {
   connectorToolsOf,
   delegateNamesOf,
@@ -257,11 +258,8 @@ describe('the needs of a list', () => {
 
 describe('the stem of a native role', () => {
   const aliases = { 'agency-growth-strategist': 'subagent-marketing-growth-strategist' };
-  const leadTools = (role: string): string[] => {
-    const line = /^tools: (.*)$/m.exec(fs.readFileSync(path.join('registry', 'hosts', 'claude', 'agents', `${role}.md`), 'utf8').replace(/\r\n/g, '\n'))![1]!;
-    const match = /Agent\([^)]*\)/.exec(line);
-    return match === null ? [] : [match[0]];
-  };
+  const leadTools = (role: string): string[] =>
+    heldTools(fs.readFileSync(path.join('registry', 'hosts', 'claude', 'agents', `${role}.md`), 'utf8')).filter(tool => tool.startsWith('Agent('));
 
   it('maps a role name through the native role names of the bundles, and any other name to subagent- plus the name', () => {
     expect(stemOfRoleName('ui-designer', aliases)).toBe('subagent-ui-designer');

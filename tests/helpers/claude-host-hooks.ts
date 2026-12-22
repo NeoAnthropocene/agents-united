@@ -3,7 +3,7 @@ import yaml from 'yaml';
 
 /**
  * A stand-in for the part of Claude Code that decides whether a tool call reaches a tool: it reads an agent file the way the host does
- * (the `tools:` allowlist and the `hooks:` of the frontmatter), applies the documented hook rules (host-library/claude/guide/hook.md:
+ * (the `tools:` allowlist or the `disallowedTools:` list, and the `hooks:` of the frontmatter), applies the documented hook rules (host-library/claude/guide/hook.md:
  * a matcher of letters, digits, `_`, `-`, spaces, `,` and `|` is an exact list, anything else an UNANCHORED JavaScript regex;
  * `${CLAUDE_PROJECT_DIR}` is substituted in each `args` element; a command hook is spawned with no shell; exit 2 blocks, any other
  * non-zero exit does not, unless the handler sets `onFailure: "block"` (Claude Code 2.1.295 or later): then a failed or timed-out
@@ -80,7 +80,10 @@ export function matcherMatches(matcher: string | undefined, toolName: string): b
 
 /** The allowlist rule: a name, `Agent(a, b)` counts as `Agent`, and an `mcp__server` entry covers every tool of that server. */
 export function toolOffered(agentText: string, toolName: string): boolean {
-  const raw = String(frontmatterOf(agentText).tools ?? '');
+  const meta = frontmatterOf(agentText);
+  // Without a `tools` line the host offers every tool, connected servers included, except the denied ones.
+  if (meta.tools === undefined) return !String(meta.disallowedTools ?? '').split(',').some(entry => entry.trim().split('(')[0] === toolName);
+  const raw = String(meta.tools ?? '');
   const entries: string[] = [];
   let depth = 0;
   let current = '';
