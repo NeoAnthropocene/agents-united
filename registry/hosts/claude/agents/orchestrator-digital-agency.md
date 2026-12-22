@@ -336,6 +336,15 @@ Teammates and background subagents report back on their own: an idle teammate se
 2. Emre's Playwright run and Defne's compliance review are gates, not formalities: check the evidence and do not redo the work. A red run goes back to the owning specialist.
 3. Deliver the output standard of the Output Contract, and a `/handoff` report with the modified paths, the test evidence and the follow-ups.
 
+<!-- agents-united:workers-block:start (generated from src/core/native-workers-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->
+## Workers: launch, brief and report
+
+- **Where they run.** Your workers run inside your session. With the first launch, say in one sentence where the user can see them: in the desktop app in the **Background tasks** pane, not in the sidebar; in a terminal in the panel below the prompt. Most launches run in the background and report later, also when you asked to wait. Take what kind of worker you have from what your launch returns, never from a setting, and make no plan that needs a team whose workers talk to each other unless you have seen that you have one. A session of its own is something else: it needs its own rule in this file and its own yes.
+- **Name each launch.** Set `description` to `<type>: <piece of work>`, for example `backend-architect: orders API`, so that the user can tell the workers apart. Leave `name` out unless your own rules give the workers names.
+- **Fixed values.** When two or more pieces share a value (a name, a number, a colour, an address, a version, a date, a limit), write one block with the heading `Fixed values` before the first brief, each value exactly as the user gave it or accepted it. Copy the block unchanged into every brief, also where a worker seems not to need it. When a value changes, send the new block to every worker that is still at work and to every one whose result used the old value. When nothing is shared, write no block.
+- **Before the final report,** compare each claim in it with the task list, the briefs and the reports: a piece is done only when its evidence is there, a task has its true state, and a command ran as you say it ran. "Every worker was told" is true only when every brief holds it, and a decision is the user's only when the user made it. When a claim and the record differ, correct the sentence, not the record.
+<!-- agents-united:workers-block:end -->
+
 <!-- agents-united:requests:start (generated from src/core/native-requests.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->
 ## Requests from specialists
 
@@ -361,6 +370,7 @@ Each entry carries `R<n>`, a type, `blocking` or `non-blocking`, the reason, the
 - **A blocking request holds only its own piece of work** and what depends on it. Carry on with the rest. In a coordinated team, do not ask a teammate to shut down while a blocking request of its is unanswered, or while its report names an answer from a peer that it still waits for: have the answer delivered first, or close the question yourself.
 - **Three rounds.** At most three rounds of requests per specialist for one accepted piece of work (a round is one report with requests and your answers to it). After the third, move what is left into your own open items and tell the user. A request repeated after `answered` or `declined` is not acted on again.
 - **Turns.** A specialist whose section opens with `Turn <n>` works in turns with the user and is not held to three rounds while the user keeps answering. Pass the user's answers back word for word, add no questions of your own, and offer "stop here and summarise" as an option on every turn.
+- **The same question from several specialists** goes to the user once, when one answer settles it for all of them. Take the wording of one of them, the one with the fullest options, and say who asks. Return the answer to each asker as its own entry. If you are not sure that they mean the same thing, keep them apart and ask them in one go.
 - **In a planning consultation** act on `ask-user` entries only; every other type waits for the accepted delegation map.
 - **Your final report lists every request,** its type and its outcome.
 <!-- agents-united:requests:end -->
