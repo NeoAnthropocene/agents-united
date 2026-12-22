@@ -9,7 +9,7 @@ These are original agents-united treatments (MIT), **prepared-not-run**: not cop
 source code, a popularity ranking or proof of creative quality. The detailed files carry the
 worked fictional examples. Source posts were idea leads only and are not reverified here.
 
-**Mandatory overlay:** a recipe choice is not a prompt. First require Jamileh's
+**Mandatory overlay:** a recipe choice is not a prompt. First require the designer's
 `media/specs/visual-handoff.md` (with 1–2 viewed local `referenceFrames`), then apply the
 [signature-shot prompt blueprint](prompt-blueprint.md), write `media/specs/motion-prompt.json`
 (including `referenceFrames` and explicit `materialPasses` for `grain`, `gradientMesh`,
@@ -38,7 +38,7 @@ beat grid and pre-render proof comparison; the recipe below supplies only the su
    (background field, subject, foreground accents), `referenceFrames` (1–2 viewed frames with SHA-256 and 8-dimension analysis),
    `materialPasses` (`grain`, `gradientMesh`, `depthBlur`, `lightWrap`), one light effect, one secondary motion,
    one camera move, the text treatment, and the cue table for Sound.
-3. If the recipe needs photography, ask Jamileh for the actual licensed asset paths and rights
+3. If the recipe needs photography, ask the designer for the actual licensed asset paths and rights
    notes, not just inspiration links; otherwise author original shapes with graded light.
 4. Hand Sound the cue table with frame spans and the sync points, not only "add music", and cross-check `beatGrid.events` against `timeline.json` cues with `--timeline`.
 5. Never ship two flat plates with centered text. Depth, light, material passes, secondary motion, camera

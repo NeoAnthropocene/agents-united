@@ -13,7 +13,7 @@ disable-slash-command: true
 A loop only matters if its arithmetic is defensible: people brought per user, how fast, at what cost, how much of it is real. Prefer a **product loop** (sharing is part of using the product) to an **incentive loop** (a reward for inviting): bolted onto a product people do not recommend, a reward buys fraud and cost, not growth.
 
 ## Overview & Purpose
-For the growth strategist. It ends in a spec Deniz can build, Defne can review and Emre can verify; it writes no interface (Jamileh, Deniz) and decides no personal-data use (Defne).
+For the growth strategist. It ends in a spec the developer can build, the compliance reviewer can review and the tester can verify; it writes no interface and decides no personal-data use (compliance).
 
 ## Execution Triggers
 Load it when the brief asks for a referral program, a viral mechanic or lower blended CAC through existing users, activation and day-30 retention are healthy, or a program's cost per acquired user is unknown. Not while the funnel leaks before activation: fix `onboarding-cro` first, since a loop multiplies whatever the product does to a new user.
@@ -30,8 +30,8 @@ Output: a one-page loop model (K, cycle time, the reward and its cost against CA
 4. **Ask at a moment of success**, never during setup or errors; one prompt per moment, dismissible, not shown again for 30 days after a dismissal (the moments are in [references/controls.md](references/controls.md)).
 5. **Qualify rewards on a real action** by the invitee (first meaningful use, not signup), hold the reward 48 hours to 14 days against refunds and chargebacks, and cap rewards per referrer per month.
 6. **Specify abuse controls** from [references/controls.md](references/controls.md): self-referral and reward farming are the default behaviour of any programme with money in it, so the controls ship with the reward.
-7. **Respect consent.** Never access contacts, scrape addresses or invite on someone's behalf without a clear, specific action by that user; invitees can opt out of reminders at once. Consent questions go to Defne; do not guess any country's law.
-8. **Hand off.** The spec to Deniz (codes, attribution, ledger, events), Jamileh (the share screen) and Emre (attribution on a blocked-cookie browser, the abuse rules); the first test to `ab-test-setup`.
+7. **Respect consent.** Never access contacts, scrape addresses or invite on someone's behalf without a clear, specific action by that user; invitees can opt out of reminders at once. Consent questions go to compliance; do not guess any country's law.
+8. **Hand off.** The spec to the developer (codes, attribution, ledger, events), the designer (the share screen) and the tester (attribution on a blocked-cookie browser, the abuse rules); the first test to `ab-test-setup`.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a full loop model: K, a reward checked against CAC, what it buys against paid, cycle time and the event list.
@@ -54,6 +54,6 @@ Anti-patterns, each with its reason:
 ## Verification Checklist
 - [ ] The chain from user to new user has a rate on every arrow, marked measured or assumed.
 - [ ] K and cycle time are computed with the arithmetic shown; reward cost per activation is compared with CAC.
-- [ ] Rewards are qualified, held and capped; abuse controls and consent limits are written, with Defne named.
+- [ ] Rewards are qualified, held and capped; abuse controls and consent limits are written.
 - [ ] Every figure not computed from data you read is labelled an estimate.
-- [ ] Hand-offs name Deniz, Jamileh, Emre and `ab-test-setup` with what each delivers.
+- [ ] Every hand-off names its role and what it delivers.

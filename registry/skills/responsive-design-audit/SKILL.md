@@ -31,7 +31,7 @@ Output: a table of viewport against result; a screenshot per viewport; the defec
 5. **Check text and zoom**: at 200 percent text size nothing clips or overlaps; no fixed heights on text containers.
 6. **Check layout stability**: reserve space for images and embeds (width and height or an aspect ratio) and look for content that jumps as it loads.
 7. **Operate the key journeys** at mobile width with the touch viewport: open the menu, fill the form, submit, reach the confirmation. A layout that looks right but cannot be operated fails.
-8. **Collect evidence and hand off.** A screenshot of every viewport. Layout and component defects to Deniz; a design that cannot work at a width to Jamileh; copy that overflows its container to Kaan. Do not fix them yourself; report through the lead.
+8. **Collect evidence and hand off.** A screenshot of every viewport. Layout and component defects to the developer; a design that cannot work at a width to the designer; copy that overflows its container to the copywriter. Do not fix them yourself; report through the lead.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a Playwright spec (matrix, overflow and target checks, screenshots) and the defect list it produced on a pricing page.

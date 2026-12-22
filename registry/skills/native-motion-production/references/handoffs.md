@@ -1,6 +1,6 @@
 # Choices, approved inputs and cross-role handoffs
 
-The Lead owns planning and consolidates user decisions; Chris is the agency pilot Lead. Motion/Sound and other production specialists send missing inputs, route choices, cost questions and conflicts to that Lead. Do not open competing user consultations or silently reinterpret approved copy/timing.
+The Lead owns planning and consolidates user decisions; the lead is the agency pilot Lead. Motion/Sound and other production specialists send missing inputs, route choices, cost questions and conflicts to that Lead. Do not open competing user consultations or silently reinterpret approved copy/timing.
 
 ## Choose and record the renderer
 

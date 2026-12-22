@@ -16,6 +16,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VAGUE_NOTE_RE = /^(?:looks\s+good|lgtm|ok|okay|fine|good|pass|passed|none|n\/a|nice)$/i;
 const FORBIDDEN_EVIDENCE_SEGMENT_RE = /^(?:\.claude|\.agents|registry|node_modules)$/i;
 
+// The last two are the names that prompt files used before the roles had their own words; a file that holds them stays valid.
+const DEFECT_OWNERS = ['Creative Designer', 'Motion Designer', 'Sound Designer', 'Conversion Specialist', 'Jamileh', 'Kaan'];
+
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value, minimum = 1) => typeof value === 'string' && value.trim().length >= minimum;
 const integer = value => Number.isInteger(value);
@@ -348,7 +351,7 @@ export function validateProofComparison(proof, { spec, timeline } = {}) {
   } else {
     proof.defects.forEach((defect, index) => {
       const field = `defects[${index}]`;
-      if (!object(defect) || !text(defect.id, 2) || !['minor', 'moderate', 'severe'].includes(defect.severity) || !['Jamileh', 'Motion Designer', 'Sound Designer', 'Kaan'].includes(defect.owner) || !integer(defect.frame) || !text(defect.correction, 6) || !['resolved', 'open', 'escalated'].includes(defect.status)) {
+      if (!object(defect) || !text(defect.id, 2) || !['minor', 'moderate', 'severe'].includes(defect.severity) || !DEFECT_OWNERS.includes(defect.owner) || !integer(defect.frame) || !text(defect.correction, 6) || !['resolved', 'open', 'escalated'].includes(defect.status)) {
         add('proofComparison.defects', field, 'Each defect requires id, severity, owner, frame, correction and status.');
         return;
       }

@@ -13,7 +13,7 @@ disable-slash-command: true
 A campaign is a message, told in the form each platform's readers expect, on a schedule, with a plan for what happens when people answer. Resizing one post for five networks is not a campaign.
 
 ## Overview & Purpose
-For the campaign specialist, who drafts and plans: nothing is posted by this role, because publishing is the client's or the lead's act, with their accounts. Visuals belong to Jamileh and claims review to Defne.
+For the campaign specialist, who drafts and plans: nothing is posted by this role, because publishing is the client's or the lead's act, with their accounts. Visuals belong to the designer and claims review to the compliance reviewer.
 
 ## Execution Triggers
 Load it for a launch announcement matrix, an always-on content plan, an event or a feature-adoption push. Do not use it for paid ad creative (`ad-creative-design`) or a long-form content plan (`content-calendar-strategy`).
@@ -28,11 +28,11 @@ Output: a campaign brief (goal, audience, message, channels, success metric); a 
 2. **One claim per post**: a post that needs "and also" is two posts. Write the claim first, then the shape.
 3. **Use the platform-native shape** ([references/platform-shapes.md](references/platform-shapes.md)): short and concrete on X, context for outsiders on a professional network, an honest question or post-mortem as a member on a community forum, the result in the first seconds on video. A thread, a post and a video of the same news are three pieces.
 4. **Plan the calendar around moments**, not slots: a release, an event, a customer story, a result. The pillar piece first, derivatives after, a gap for reacting to what happens.
-5. **Disclose.** Paid, sponsored, affiliate or gifted content is labelled where the platform expects it; employees and partners say who they work for. A false or buried disclosure is a reason to stop (Defne).
+5. **Disclose.** Paid, sponsored, affiliate or gifted content is labelled where the platform expects it; employees and partners say who they work for. A false or buried disclosure is a reason to stop (the compliance reviewer).
 6. **No engagement bait**: no "comment YES for the guide", no fake polls, no tagging people who did not agree, no asking for shares or votes in exchange for nothing, no purchased engagement.
 7. **Write the response plan before the first post**: who watches replies and for how long, what gets answered, what escalates to the lead (complaints, press, legal, a crisis), what is never deleted, and a pause rule (stop scheduled posts when something serious happens).
 8. **Measure what the goal is**: clicks to the campaign page via UTM, signups or replies, not impressions alone. One primary metric and one guardrail (unfollows, negative replies).
-9. **Hand off.** Visual briefs to Jamileh (sizes per platform), landing-page copy to Kaan, content pieces from Yavuz's calendar, claims and disclosure to Defne, link and UTM checks to Emre. The lead decides when to post.
+9. **Hand off.** Visual briefs to the designer (sizes per platform), landing-page copy to the copywriter, content pieces from the editor's calendar, claims and disclosure to the compliance reviewer, link and UTM checks to the tester. The lead decides when to post.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a four-platform launch matrix with its response plan and UTM scheme.
@@ -43,13 +43,13 @@ Anti-patterns, each with its reason:
 - "Comment to get the link": it farms replies and spends goodwill.
 - Posting with no one watching replies: the first complaint waits for days.
 - Impressions as the success metric: they do not show the goal moved.
-- An undisclosed sponsored mention: a reason to stop, and a risk for Defne.
+- An undisclosed sponsored mention: a reason to stop, and a risk for the compliance reviewer.
 
 ## Edge Cases & Error Recovery
 - **A crisis or tragedy lands on a scheduled day**: recommend pausing the schedule; the lead decides.
 - **A negative reply with a valid point**: reply once, correct what is wrong, move the rest to support; do not argue publicly.
 - **A platform changes its format**: use the format that works now; do not invest in a deprecated one.
-- **A claim cannot be sourced**: the post waits (Defne and Yavuz).
+- **A claim cannot be sourced**: the post waits (the compliance reviewer and the editor).
 - **No approval path**: the campaign brief names the approver; nothing is scheduled without one.
 
 ## Verification Checklist
@@ -58,4 +58,4 @@ Anti-patterns, each with its reason:
 - [ ] Paid, sponsored or affiliate content has a disclosure note per post.
 - [ ] A response plan names who watches, for how long, and what escalates.
 - [ ] Every link is UTM-tagged; no post asks for engagement as a favour.
-- [ ] Hand-offs name Jamileh, Kaan, Yavuz, Defne and Emre; the lead owns the posting decision.
+- [ ] Hand-offs name the designer, the copywriter, the editor, the compliance reviewer and the tester; the lead owns the posting decision.

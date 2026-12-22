@@ -1,6 +1,6 @@
 # Source selection without hidden route changes
 
-Start with the approved sound brief and saved project choices. `audioRoute: local` means local assets/processing; `api` means approved external generation; `hybrid` names a deliberate split. None is implied by the selected visual renderer. Chris owns scope, human questions and budget. A source unavailable locally does not authorize an upload or a cloud fallback.
+Start with the approved sound brief and saved project choices. `audioRoute: local` means local assets/processing; `api` means approved external generation; `hybrid` names a deliberate split. None is implied by the selected visual renderer. The lead owns scope, human questions and budget. A source unavailable locally does not authorize an upload or a cloud fallback.
 
 ## Source order and evidence
 
@@ -15,8 +15,8 @@ Keep originals immutable and make edits in new project-relative revision paths. 
 
 ## External route boundary
 
-Through Chris, confirm which source audio/text may leave the project, the chosen provider/model, account route, retention/usage review and a per-job ceiling. Use the project's approved setup mechanism; do not read credentials or paste them into prompts/argv/config dumps. Authentication success, tool availability, provider body success and media correctness are separate checks.
+Through the lead, confirm which source audio/text may leave the project, the chosen provider/model, account route, retention/usage review and a per-job ceiling. Use the project's approved setup mechanism; do not read credentials or paste them into prompts/argv/config dumps. Authentication success, tool availability, provider body success and media correctness are separate checks.
 
 For asynchronous generation, persist nonsecret request identity and durable returned job ID/state before polling. A timeout may mean the job is still running or completed. Reconcile that identity before resubmitting so a connection failure does not duplicate paid generation. A downloaded file must still be decoded, measured, listened to and traced to the request. Do not call an HTTP 200 or a playable URL final approval.
 
-If declined or unavailable, offer a concrete local alternative: supplied voice, new authorized recording, licensed bed or no music. State the tradeoff and exact missing input. Do not expand scope to account setup, model download or a new platform without Chris's approved decision.
+If declined or unavailable, offer a concrete local alternative: supplied voice, new authorized recording, licensed bed or no music. State the tradeoff and exact missing input. Do not expand scope to account setup, model download or a new platform without the lead's approved decision.

@@ -22,7 +22,7 @@ Primary metric: signups to first invoice within 24 hours. Guardrail: invoices se
 
 Traffic: 6,200 signups a month is about 1,430 a week, so two weeks give about 1,430 per arm. Detecting 5 points on a 25 percent base needs about 1,200 per arm (16 x 0.25 x 0.75 / 0.05 squared; an estimate, check it with `ab-test-setup`), so the test fits in 14 days.
 
-Decision rule: ship at 30 percent or more with the guardrail holding. Owners: Kaan for copy, Deniz for the build, Emre to verify that the events fire.
+Decision rule: ship at 30 percent or more with the guardrail holding. Owners: the copywriter for copy, the developer for the build, the tester to verify that the events fire.
 
 ## The log entry that follows it
 

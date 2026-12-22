@@ -13,7 +13,7 @@ metadata:
 Turn approved brand, copy and timing into editable browser motion and a measured MP4. The renderer samples integer frames, waits for readiness and validates the Sound handoff. Original source uses the [MIT licence](LICENSE).
 
 ## Execution Triggers
-Use after native production is chosen, or to diagnose its source/readiness/export. Route an open renderer choice through the Lead (Chris in the agency pilot), who consolidates user decisions. Relay missing-input questions to the Lead. Reuse the recorded choice; hand off a HyperFrames or Remotion project instead of converting it silently.
+Use after native production is chosen, or to diagnose its source/readiness/export. Route an open renderer choice through the Lead (the lead in the agency pilot), who consolidates user decisions. Relay missing-input questions to the Lead. Reuse the recorded choice; hand off a HyperFrames or Remotion project instead of converting it silently.
 
 ## Input/Output Requirements
 Require the approved brief, destination, duration, loop intent, brand/assets, final copy, accessibility needs and budget. Keep timing and nonsecret choices in `media/timeline.json` and `media/project.json`; default to 1920x1080 at 60 fps unless the approved destination changes both.

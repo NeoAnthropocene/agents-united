@@ -27,4 +27,4 @@ The rules behind runbook steps 4 to 7. Specify every line that applies; a line y
 
 - Never access a user's contacts, scrape addresses or send an invitation on someone's behalf without a clear, specific action by that user.
 - The invitee can opt out of reminders at once.
-- Personal-data and marketing-consent questions go to Defne. Do not guess the law of any country.
+- Personal-data and marketing-consent questions go to the compliance reviewer. Do not guess the law of any country.

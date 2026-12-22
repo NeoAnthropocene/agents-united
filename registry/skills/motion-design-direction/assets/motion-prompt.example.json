@@ -92,7 +92,7 @@
       "sha256": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "permissionScope": "private-analysis-only",
       "viewed": true,
-      "viewedBy": "Jamileh",
+      "viewedBy": "Creative Designer",
       "analysis": {
         "composition": "Asymmetric right-weighted hero with open upper-left sky reserve.",
         "silhouetteAndProportions": "Tapered diamond kite with long 1:3 ribbon tail and crisp spar angles.",
@@ -139,7 +139,7 @@
     "depthBlur": {
       "enabled": false,
       "naReason": "Crisp vector paper craft direction keeps mid-ground silhouette sharp; foreground haze uses layer blur only.",
-      "reviewedBy": "Jamileh"
+      "reviewedBy": "Creative Designer"
     },
     "lightWrap": {
       "enabled": true,

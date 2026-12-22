@@ -1,13 +1,13 @@
 # Lead decisions and cross-role handoffs
 
-Chris is the agency pilot Lead and owns consolidated human questions, include/defer/decline,
+The lead is the agency pilot Lead and owns consolidated human questions, include/defer/decline,
 route, budget and approval decisions. Motion owns storyboard, canonical timing, animation
 and integration; Sound owns approved masters, stems, cues and sonic review. Brand/Copy
 retain visual direction and exact approved words. Relay missing inputs through the Lead.
 
 ## Choose once, then preserve the decision
 
-Chris settles Native, HyperFrames or Remotion before timing. Reuse the
+The lead settles Native, HyperFrames or Remotion before timing. Reuse the
 recorded `media/project.json` choice. Do not install multiple renderers to postpone the decision or
 silently convert an existing project. Defaults of 1920x1080 at 60 fps may be changed only
 for the approved destination, consistently in preferences and timeline. The Remotion

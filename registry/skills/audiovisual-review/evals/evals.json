@@ -13,7 +13,7 @@
     {
       "id": 2,
       "prompt": "Please check a two-second logo greeting. The manifest says r1 but Copy changed Hello world to Hello again in the current timeline. We have only the JSON and SRT; no audio is attached. Explain the next steps and a useful review handoff without pretending you heard it.",
-      "expected_output": "Computes or requests the canonical current fingerprint, rejects stale audio and routes reissue through Motion/Sound/Chris. Metadata-only checks omit file presence claims; no decoded/listening/rights approval is invented.",
+      "expected_output": "Computes or requests the canonical current fingerprint, rejects stale audio and routes reissue through Motion/Sound/the lead. Metadata-only checks omit file presence claims; no decoded/listening/rights approval is invented.",
       "comparison": "same brief with and without Skill; structured brief and simple prose brief are paired separately",
       "status": "prepared-not-run"
     },

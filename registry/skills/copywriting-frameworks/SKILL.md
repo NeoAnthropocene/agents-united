@@ -1,6 +1,6 @@
 ---
 name: copywriting-frameworks
-description: "Use when writing or reviewing any headline, page section, ad, email or post; trigger phrases: write the landing page copy, rewrite this headline, this sounds generic, give me ad copy, review my copy, which copy framework should I use. Produces the copy, its one checkable claim, the framework and why, the voice profile used, a claim audit and the evidence list. Skip it for UI microcopy inside a product (use ux-writing) and for long editorial articles (Yavuz works from a content brief and uses this only for the title, intro and call to action)."
+description: "Use when writing or reviewing any headline, page section, ad, email or post; trigger phrases: write the landing page copy, rewrite this headline, this sounds generic, give me ad copy, review my copy, which copy framework should I use. Produces the copy, its one checkable claim, the framework and why, the voice profile used, a claim audit and the evidence list. Skip it for UI microcopy inside a product (use ux-writing) and for long editorial articles (the editor works from a content brief and uses this only for the title, intro and call to action)."
 metadata:
   author: agents-united
   version: 3.0.0
@@ -13,15 +13,15 @@ disable-slash-command: true
 Frameworks (problem-agitate-solve, before-after-bridge, the four-part page story) are scaffolds, not content: copy fails when a scaffold is filled with adjectives instead of facts from the product, the customer and the numbers. The order of work is fixed: source material, voice, one claim, framework, audit.
 
 ## Overview & Purpose
-For Kaan and Yavuz. It writes words only: layout is Jamileh's, typed section props Deniz's, tracking Jale's, and what the law allows a claim to say Defne's.
+For the copywriter and editor. It writes words only: layout is the designer's, typed section props the developer's, tracking the campaign manager's, and what the law allows a claim to say the compliance reviewer's.
 
 ## Execution Triggers
-Load it before writing any headline, page section, ad, email or post, and when reviewing someone else's copy. Do not use it for UI microcopy inside a product (`ux-writing`) or for long editorial articles (Yavuz works from a content brief and uses this only for the title, intro and call to action).
+Load it before writing any headline, page section, ad, email or post, and when reviewing someone else's copy. Do not use it for UI microcopy inside a product (`ux-writing`) or for long editorial articles (there the editor uses this only for the title, intro and call to action).
 
 ## Input/Output Requirements
 Inputs, asked for and never invented: the audience and its state (unaware, problem-aware, solution-aware, ready to buy), the offer, three to five true, specific facts (numbers, outcomes, constraints, who uses it), real customer language (tickets, reviews, interview quotes), existing copy for voice, the one action the piece should cause.
 
-Output: the copy; its single claim in one line; the framework and why it fits; the voice profile used; a claim audit table; the **evidence** list, where each fact came from. Typed section props only when the lead asks and Deniz consumes them. Shapes: [examples/templates.md](examples/templates.md).
+Output: the copy; its single claim in one line; the framework and why it fits; the voice profile used; a claim audit table; the **evidence** list, where each fact came from. Typed section props only when the lead asks. Shapes: [examples/templates.md](examples/templates.md).
 
 ## Step-by-Step Runbook
 1. **Read the source material before you write a word**: product documents, changelog, reviews, the existing page. Collect the phrases customers use for their problem; with none, say so and mark every audience statement an assumption.
@@ -31,7 +31,7 @@ Output: the copy; its single claim in one line; the framework and why it fits; t
 5. **Write specific.** Replace every adjective with a number, a name or a mechanism. One call to action, a verb plus the outcome ("Send your first invoice"), never "Learn more" when the next step is a signup.
 6. **Cut the banned phrases** ([references/banned-phrases.md](references/banned-phrases.md)) and restate the fact beneath each: they mark copy with no fact to say.
 7. **Audit before hand-off.** Claim audit: every factual statement has a source, or becomes an opinion, or goes. Five-second test on the headline and first screen: who is it for, what does it do, why act now? Cross-channel check: the ad promise matches the page, the subject line matches the body.
-8. **Hand off.** Final copy to the requester (Jale for campaign pieces, Jamileh for layout with the hierarchy noted, Deniz as typed props if asked); numerical, comparative, health, finance or earnings claims to Defne before publication.
+8. **Hand off.** Final copy to the requester (the campaign manager; the designer, with the hierarchy noted; the developer, as typed props if asked); numerical, comparative, health, finance or earnings claims to the compliance reviewer before publication.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a brief taken from weak copy to strong copy with its claim audit.
@@ -57,4 +57,4 @@ Anti-patterns, each with its reason:
 - [ ] The five-second test is answered in writing for the headline and first screen.
 - [ ] No banned phrase remains; one specific call to action.
 - [ ] The voice profile used is named; if samples were missing, that is stated.
-- [ ] Hand-offs name Jale, Jamileh, Deniz and Defne with what each receives.
+- [ ] Every hand-off names its role and what it receives.

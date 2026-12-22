@@ -2,7 +2,7 @@
 
 Use the selected destination and saved `media/project.json` as the acceptance inputs. The review helper validates metadata and, with an explicit project root, regular-file presence/confinement. Its measurements are `reported-only`; it never decodes, measures, watches, listens, checks a licence or approves a client deliverable.
 
-Apply each check to the included assets. A Sound-only WAV/sonic-logo request goes from Sound through audio/provenance review directly to Chris: no Motion assignment, video decoding/viewing, mux, storyboard or invented narration is required. Sound owns any frame/cue record needed by the shared schema. Schema-required video defaults in project preferences are unused, not instructions to produce video. Record irrelevant checks as not applicable with a reason; keep required but unperformed checks unverified.
+Apply each check to the included assets. A Sound-only WAV/sonic-logo request goes from Sound through audio/provenance review directly to the lead: no Motion assignment, video decoding/viewing, mux, storyboard or invented narration is required. Sound owns any frame/cue record needed by the shared schema. Schema-required video defaults in project preferences are unused, not instructions to produce video. Record irrelevant checks as not applicable with a reason; keep required but unperformed checks unverified.
 
 ## Technical evidence
 
@@ -18,6 +18,6 @@ Listen to the complete master and compressed export, preferably with headphones 
 
 ## Creative, claims and provenance evidence
 
-Compare the accepted purpose, audience, single message, approved exact words and storyboard to the film. Brand/Copy own direction and words; Motion owns timing/integration; Sound owns sonic decisions and final audio; QA owns technical evidence; Compliance reviews claims, consent and source rights. Chris resolves cross-role or human decisions. Provenance must point to actual retained source/licence/consent/provider documents; generated output is not automatically cleared for every use.
+Compare the accepted purpose, audience, single message, approved exact words and storyboard to the film. Brand/Copy own direction and words; Motion owns timing/integration; Sound owns sonic decisions and final audio; QA owns technical evidence; Compliance reviews claims, consent and source rights. The lead resolves cross-role or human decisions. Provenance must point to actual retained source/licence/consent/provider documents; generated output is not automatically cleared for every use.
 
 Hand-off: return a review record with pass/fail/unverified for each required dimension, severity and frame/time, local evidence paths, export/source hashes, exact timeline revision/fingerprint, owner and recheck scope. Preserve failed takes. Do not declare final acceptance while a required check is unverified.

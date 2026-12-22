@@ -30,7 +30,7 @@ Output per email: purpose, send day, subject (40 to 50 characters as a working l
 4. **Write the subject and preview as a pair.** The subject states the reason in plain words; the preview adds the second half. No all caps, no false "Re:", no urgency that is not true.
 5. **Write the body for one action**: one idea, short paragraphs, the call to action a verb plus the outcome, one link for it. Say who is sending and why the person gets it.
 6. **Tag every link** with `utm_source`, `utm_medium`, `utm_campaign` and `utm_content` (the email number), keeping the campaign's existing naming scheme.
-7. **Hand off.** The table and exit rules to Deniz or whoever builds the flow; layout to Jamileh; conversion-critical copy review to Kaan; the footer and consent check to Defne. Emre verifies links and the exit after a first send to a test address.
+7. **Hand off.** The table and exit rules to the developer or whoever builds the flow; layout to the designer; conversion-critical copy review to the copywriter; the footer and consent check to the compliance reviewer. The tester verifies links and the exit after a first send to a test address.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a four-email trial drip with its table, its exit rules and the first email's body.
@@ -48,7 +48,7 @@ Anti-patterns, each with its reason:
 - **Unknown first name**: use a neutral fallback ("Hi there"), never the raw token.
 - **The sequence overlaps another flow**: follow the priority order from `email-marketing-automation` and hold the lower-priority email.
 - **Low reply or click rate after two sends**: change the purpose or the audience before the subject line.
-- **Proof you cannot source**: do not use it; ask Yavuz or the client for a real example.
+- **Proof you cannot source**: do not use it; ask the editor or the client for a real example.
 
 ## Verification Checklist
 - [ ] A single goal event and the exit conditions are written at the top.
@@ -56,4 +56,4 @@ Anti-patterns, each with its reason:
 - [ ] Spacing and any deadline are real and stated.
 - [ ] Every link carries the four UTM fields with a distinct `utm_content` per email.
 - [ ] Each fact or proof point has a source in the evidence list.
-- [ ] Hand-offs name the builder, Jamileh, Kaan, Defne and Emre.
+- [ ] Hand-offs name the builder, the designer, the copywriter, the compliance reviewer and the tester.

@@ -24,13 +24,13 @@ Inputs: what launches and for whom; the date and any fixed constraint (an event,
 Output: the positioning brief; the launch tier; the dated checklist with an owner per item; the asset list; submission kits where relevant; the incident and rollback plan; the measurement plan; the post-launch review. **Evidence to attach**: the source of each claim in the message, and who confirmed the product is ready.
 
 ## Step-by-Step Runbook
-1. **Settle positioning before writing anything**: "[Product] helps [audience] [outcome] by [mechanism]", plus the single reason to act now. Test it with Ava and Kaan; it must survive a sceptical reading. No copy is drafted until the sentence is approved.
+1. **Settle positioning before writing anything**: "[Product] helps [audience] [outcome] by [mechanism]", plus the single reason to act now. Test it with the strategist and copywriter; it must survive a sceptical reading. No copy is drafted until the sentence is approved.
 2. **Choose the launch tier**, so effort matches stakes. Tier 1, a new product or major change: full plan, press and community, 14 days of preparation. Tier 2, a notable feature: owned channels and a community post, 7 days. Tier 3, a small improvement: a changelog entry and one post, 1 day. Say the tier and why; the lead can overrule.
 3. **Build the checklist backwards from the date**, each item with an owner and a due date: T-14, T-7, T-1, launch day, T+1 and T+7. The items are in [references/launch-checklists.md](references/launch-checklists.md).
 4. **Prepare submission kits** for community or directory launches (contents in the reference). Never ask people to vote or organise voting: most communities ban it and it backfires. Check each site's current rules first.
 5. **Plan for failure.** For each launch-day dependency (the signup, the payment page, the API) name what breaks, who notices, who decides, and the rollback or holding message. Decide the stop rule for scheduled posts if something serious happens.
 6. **Measure against the goal**: one primary metric with a number, one guardrail (support contacts, refund requests), a baseline from the last 28 days and a decision date. One `utm_campaign` for the launch, `utm_source` per channel, `utm_content` per asset.
-7. **Hand off.** Positioning to Kaan for the landing page; calendar and posts via `social-media-campaign`, the user email via `email-drip-sequences`; visuals to Jamileh; build, tracking and rollback to Deniz; verification to Emre; claims, pricing text and legal notices to Defne.
+7. **Hand off.** Positioning to the copywriter for the landing page; calendar and posts via `social-media-campaign`, the user email via `email-drip-sequences`; visuals to the designer; build, tracking and rollback to the developer; verification to the tester; claims, pricing text and legal notices to the compliance reviewer.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a tier 2 launch: its goal, positioning, checklist rows and incident plan.
@@ -48,7 +48,7 @@ Anti-patterns, each with its reason:
 - **An owner is missing**: the item goes to the lead on the checklist, not to "the team".
 - **Embargo or press timing**: the date and time zone sit next to every press item; nothing is sent early.
 - **A competitor launches the same week**: do not rewrite the message in a panic; check the positioning still holds and, if it does, keep the plan.
-- **Results are below the goal at T+7**: record why (message, channel, product) with evidence; hand the next move to Ava as an experiment, not a second launch.
+- **Results are below the goal at T+7**: record why (message, channel, product) with evidence; hand the next move to the strategist as an experiment, not a second launch.
 
 ## Verification Checklist
 - [ ] The positioning sentence is approved before any copy is drafted.
@@ -56,4 +56,4 @@ Anti-patterns, each with its reason:
 - [ ] Submission kits follow the site's current rules and contain no vote request.
 - [ ] An incident and rollback plan names who notices, who decides and the holding message.
 - [ ] One primary metric with a baseline, one guardrail and a decision date are written down.
-- [ ] Hand-offs name Kaan, Jale, Jamileh, Deniz, Emre, Defne and Ava with what each delivers.
+- [ ] Every hand-off names its role and what it delivers.

@@ -6,7 +6,7 @@ fixtures and their limits are described in [review](../references/review.md).
 ## Approved brief and frame plan
 
 The Lead confirms Remotion for a 16:9 two-second brand panel, 1080p60, supplied logo and
-palette, exact approved copy, no external footage and initially no speech. Chris resolves
+palette, exact approved copy, no external footage and initially no speech. The lead resolves
 any missing rights, copy, destination, loop/accessibility or spending question and records
 include/defer/decline. Use the complete project preferences schema with renderer=remotion,
 local audio and generated footage disabled; a fragment is not a valid record.

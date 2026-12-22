@@ -13,13 +13,13 @@ disable-slash-command: true
 Ad creative is judged in about a second, on a small screen, next to everything else in a feed. The decisions that matter are few: one message, a clear visual hook, text that survives the crop, and variants that differ on purpose so the result teaches something.
 
 ## Overview & Purpose
-For the creative designer, who designs in the design tools (`figma`, `stitch` when connected). It does not choose the media plan or budget (the lead and Ava) or what an ad may claim (Defne).
+For the creative designer, who designs in the design tools (`figma`, `stitch` when connected). It does not choose the media plan or budget (the lead and the strategist) or what an ad may claim (the compliance reviewer).
 
 ## Execution Triggers
 Load it when a brief asks for banner, social or display ad creative, a creative sprint or a creative test. Do not use it for brand identity (`brand-identity`), for banners the upstream banner skill covers (`banner-design`), or for landing-page design.
 
 ## Input/Output Requirements
-Inputs: the campaign goal and audience; the single message and call to action from the copy owner (Kaan or Jale); brand assets and tokens; the platforms and placements actually bought; any legal text required; what earlier ads taught.
+Inputs: the campaign goal and audience; the single message and call to action from the copy owner (the copywriter or the campaign manager); brand assets and tokens; the platforms and placements actually bought; any legal text required; what earlier ads taught.
 
 Output: the creative brief; the size and safe-zone table for the chosen placements; the variant matrix; the naming convention; production notes (assets, fonts, contrast); the handover for the claims review. **Evidence to attach**: the brand tokens used, and where the platform specs were read, with the date.
 
@@ -30,7 +30,7 @@ Output: the creative brief; the size and safe-zone table for the chosen placemen
 4. **Build the variant matrix**: angle (what we say: outcome, proof, price, objection) crossed with format (static, carousel, short video). Change one thing between variants so a difference in result has one explanation; three to six variants per round is enough to learn from.
 5. **Check contrast and legibility.** Text over an image needs a solid or gradient scrim; body text at least 4.5 to 1 against its background, large text at least 3 to 1; nothing below about 24 px in a 1080-wide design.
 6. **Name every asset** so results map back to the variant: `<campaign>_<angle>_<format>_<size>_v<n>`, for example `webhook-retries_proof_static_1080x1350_v2`. The same string goes into the ad name and `utm_content`.
-7. **Hand off.** Final files and the matrix to the lead and the campaign specialist for the media setup; copy and claims (numbers, comparisons, "best", "free", health, finance, earnings) to Defne before launch; landing-page continuity to Kaan; build or export issues to Deniz. To continue in Claude Design, end with the block in [references/claude-design-brief.md](references/claude-design-brief.md).
+7. **Hand off.** Final files and the matrix to the lead and the campaign specialist for the media setup; copy and claims (numbers, comparisons, "best", "free", health, finance, earnings) to the compliance reviewer before launch; landing-page continuity to the copywriter; build or export issues to the developer. To continue in Claude Design, end with the block in [references/claude-design-brief.md](references/claude-design-brief.md).
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a campaign with its variant matrix, asset names and claims handover.
@@ -55,5 +55,5 @@ Anti-patterns, each with its reason:
 - [ ] The sizes and safe zones table names its source and date, and says to verify before export.
 - [ ] The variant matrix changes one dimension at a time and every asset has a name in the convention.
 - [ ] Contrast ratios and minimum text size are checked and the result is noted.
-- [ ] Claims are handed to Defne and the source for each is in the evidence list.
-- [ ] Hand-offs name the lead, the campaign specialist, Kaan, Defne and Deniz as needed.
+- [ ] Claims are handed to the compliance reviewer and the source for each is in the evidence list.
+- [ ] Hand-offs name the lead, the campaign specialist, the copywriter, the compliance reviewer and the developer as needed.

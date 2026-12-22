@@ -22,5 +22,5 @@ NOT CHECKED  <queries, clicks, index coverage, authenticated areas, ...> and the
 
 ```text
 <id> | <critical | major | minor> | <URL> | observation: <a header, a tag or a number, quoted> | tool or command: <...> | date: <...>
-fix: <specific enough to implement> | owner: <Deniz | Yavuz | Kaan | Jamileh | the lead for access>
+fix: <specific enough to implement> | owner: <developer | editor | the copywriter | designer | the lead for access>
 ```

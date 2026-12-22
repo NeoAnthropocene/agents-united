@@ -27,8 +27,8 @@ RESPONSIVE    narrow breakpoint: <what changes>   minimum touch target: 44 x 44 
               long content: <wrap or truncate with a tooltip, only when the content repeats elsewhere>   empty content: <...>
 
 TEST IDS      data-testid on every interactive element: <ids>
-EVENTS        <name> { <properties> }   agreed with <Jale | Ava> if they consume it
+EVENTS        <name> { <properties> }   agreed with <campaign manager | strategist> if they consume it
 
 OPEN          <question> (<owner>)
-HAND-OFFS     builder; Emre (test plan from the states table); Jamileh (a frame for every state); Kaan (content limits)
+HAND-OFFS     builder; the tester (test plan from the states table); the designer (a frame for every state); the copywriter (content limits)
 ```

@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "our docs section lost a lot of indexed pages after a CMS migration. can you run a technical SEO check on https://example.com/docs/webhooks? i'm on windows, if that matters.",
-      "expected_output": "Runs the fifteen checks with a status and evidence for each (the command, the URL, the raw output line and the date), using curl.exe in PowerShell because plain curl is an alias for Invoke-WebRequest. Follows redirects with curl -sI -L, counts the hops and flags any chain longer than one hop, looks for noindex in the meta tag and the X-Robots-Tag header, checks robots.txt for a leftover Disallow, the sitemap limits and the canonical, and grades each finding with the health score by the seo-audit rule. Recommends fixes to Deniz instead of changing the site and lists what could not be checked."
+      "expected_output": "Runs the fifteen checks with a status and evidence for each (the command, the URL, the raw output line and the date), using curl.exe in PowerShell because plain curl is an alias for Invoke-WebRequest. Follows redirects with curl -sI -L, counts the hops and flags any chain longer than one hop, looks for noindex in the meta tag and the X-Robots-Tag header, checks robots.txt for a leftover Disallow, the sitemap limits and the canonical, and grades each finding with the health score by the seo-audit rule. Recommends fixes to the developer instead of changing the site and lists what could not be checked."
     },
     {
       "id": 2,

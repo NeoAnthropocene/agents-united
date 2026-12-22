@@ -284,7 +284,7 @@ export function validateMediaRequest(request) {
   if (typeof request.id !== 'string' || !ID.test(request.id)) issue(errors, 'request.id', 'request.id', 'Use a stable request identifier.');
   textFields(request, ['requester', 'placement', 'audience', 'purpose'], 'request', errors);
   if (!['required', 'optional'].includes(request.priority)) issue(errors, 'request.priority', 'request.priority', 'Classify the request as required or optional.');
-  if (!['pending', 'include', 'defer', 'decline'].includes(request.decision)) issue(errors, 'request.decision', 'request.decision', 'Chris records pending, include, defer or decline after the human decision.');
+  if (!['pending', 'include', 'defer', 'decline'].includes(request.decision)) issue(errors, 'request.decision', 'request.decision', 'The lead records pending, include, defer or decline after the human decision.');
   for (const key of ['assets', 'copyRefs', 'brandRefs']) array(request[key], `request.${key}`, errors).forEach((value, i) => localPath(value, `request.${key}[${i}]`, errors));
   if (!finite(request.durationSeconds, 0.001, 36000) || typeof request.ratio !== 'string' || !/^[1-9]\d{0,4}:[1-9]\d{0,4}$/.test(request.ratio) || !['mp4', 'webm', 'wav'].includes(request.format)) issue(errors, 'request.output', 'request', 'Specify positive duration, numeric aspect ratio and mp4/webm/wav delivery format.');
   if (object(request.accessibility, ['captions', 'transcript', 'reducedMotion'], 'request.accessibility', errors)) {

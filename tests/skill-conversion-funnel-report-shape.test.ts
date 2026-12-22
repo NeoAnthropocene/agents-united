@@ -25,7 +25,7 @@ describe('conversion-funnel-optimization carries its report shape in SKILL.md', 
   });
 
   it('names every owner of a finding in the table, and the skill that writes the tests', () => {
-    for (const name of ['Jamileh', 'Deniz', 'Selin', 'Emre', '`ab-test-setup`']) expect(table, name).toContain(name);
+    for (const name of ['designer', 'developer', 'SEO specialist', 'tester', '`ab-test-setup`']) expect(table, name).toContain(name);
   });
 
   it('says what a finding is labelled when no page was read, instead of leaving the part empty', () => {

@@ -21,7 +21,7 @@ Sourcing commercial-safe stock media is Rung 2 of `image-creation`. This skill d
 - **Evidence to produce:**
   1. Promoted asset at `assets/stock/<descriptive-name>.<ext>`.
   2. Provenance sidecar at `assets/stock/<descriptive-name>.<ext>.provenance.json` (provider, creator, license, source URL, vision notes, `hotlinkUrl` for Unsplash).
-  3. Updated `attribution.md` listing creator credit and license terms for Deniz (`agency-frontend-architect`) or Defne (`agency-compliance-grc-specialist`).
+  3. Updated `attribution.md` listing creator credit and license terms for the developer (`agency-frontend-architect`) or the compliance reviewer (`agency-compliance-grc-specialist`).
 
 ## Step-by-Step Runbook
 1. **Step 1 — Fetch Candidates:** Run `${CLAUDE_SKILL_DIR}/scripts/fetch-stock.mjs` to download candidates and `manifest.json` into `./assets/stock-candidates`.

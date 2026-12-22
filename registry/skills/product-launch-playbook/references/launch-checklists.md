@@ -33,4 +33,4 @@ For each dependency (the signup, the payment page, the API): what breaks, who no
 
 ## At T+7
 
-Read the numbers against the goal and the guardrail. If they are below the goal, record why (message, channel or product) with evidence, and hand the next move to Ava as an experiment, not a second launch.
+Read the numbers against the goal and the guardrail. If they are below the goal, record why (message, channel or product) with evidence, and hand the next move to the strategist as an experiment, not a second launch.

@@ -13,7 +13,7 @@ disable-slash-command: true
 An SEO audit answers one question: what, specifically, keeps these pages from being found by the people who want them, and what is the cheapest order to fix it? A useful audit is page-specific, ordered by consequence and implementable by each fix's owner.
 
 ## Overview & Purpose
-The broad audit: Selin runs it and Yavuz uses its findings for content and keyword ownership. Crawl and indexation depth is `technical-seo-audit`, templated pages `programmatic-seo`, structured data `schema-markup-strategy`.
+The broad audit: the SEO specialist runs it and the editor uses its findings for content and keyword ownership. Crawl and indexation depth is `technical-seo-audit`, templated pages `programmatic-seo`, structured data `schema-markup-strategy`.
 
 ## Execution Triggers
 Load it when the brief is "audit our SEO", a launch or migration needs a check, traffic dropped, or a content plan needs a baseline. Load it too when asked to guarantee a ranking or a traffic number, only to decline: no audit can know it, so say what the audit can establish. Do not use it for paid search.
@@ -26,12 +26,12 @@ Output: the audit report in the role's format (summary with the health score and
 ## Step-by-Step Runbook
 1. **Scope to the pages that earn**: the 10 to 30 URLs that matter, and why; auditing everything produces noise. Note the date: pages change.
 2. **Technical blockers come first**, before judging content: can the page be crawled, rendered and indexed (checks 1 to 6 of `technical-seo-audit`)? Content work on a blocked page is wasted.
-3. **One primary search intent per URL**, in a sentence (informational, commercial, transactional, navigational), compared with the page. A product page answering an informational query, or two pages chasing one query, is a finding; resolve cannibalisation by merging, redirecting or re-targeting, with Yavuz.
+3. **One primary search intent per URL**, in a sentence (informational, commercial, transactional, navigational), compared with the page. A product page answering an informational query, or two pages chasing one query, is a finding; resolve cannibalisation by merging, redirecting or re-targeting.
 4. **On-page basics where they matter to that intent**: [references/on-page-basics.md](references/on-page-basics.md).
 5. **Performance and experience**: field data where it exists, lab data to find the cause; the root cause via `debug-optimize-lcp`.
 6. **Grade each finding**: critical (blocks crawling, indexing or rendering of an important page), major (clearly loses visibility or clicks), minor (hygiene). Health score: 100 minus 15 per critical, 7 per major, 2 per minor, floor 0 (`node ${CLAUDE_SKILL_DIR}/scripts/health-score.mjs findings.md`, or the table in [references/health-score.md](references/health-score.md)). State the rule and the scope.
 7. **Prioritise by impact against effort**: impact is how many important pages and how much traffic or revenue; effort is who must change what. Critical and cheap first; label every impact figure an estimate.
-8. **Hand off.** Code and server changes (redirects, canonical, rendering, robots) to Deniz; content, intent and cluster ownership to Yavuz; rewritten titles and descriptions to Kaan if conversion matters; access needs (Search Console, analytics) to the lead as a request.
+8. **Hand off.** Code and server changes (redirects, canonical, rendering, robots) to the developer; content, intent and cluster ownership to the editor; rewritten titles and descriptions to the copywriter if conversion matters; access needs (Search Console, analytics) to the lead as a request.
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for a 12-URL audit with its findings table and the score.
@@ -55,4 +55,4 @@ Anti-patterns, each with its reason:
 - [ ] Technical blockers were checked before content; each finding has a URL, an observation and its evidence.
 - [ ] Every key URL has one stated primary intent; overlaps are listed with a proposed resolution.
 - [ ] Severity, the score rule and its scope are written; priorities show impact and effort, estimates labelled.
-- [ ] Hand-offs name Deniz, Yavuz, Kaan and the lead for access requests.
+- [ ] Every hand-off names its role.

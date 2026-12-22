@@ -13,7 +13,7 @@ disable-slash-command: true
 Programmatic SEO generates many pages from structured data. It works when each page answers a real query with data the visitor cannot get from the next page, and fails (sometimes at the cost of the whole site's standing) when it publishes thousands of near-identical pages.
 
 ## Overview & Purpose
-For Selin: the design rules, thresholds and monitoring that keep a templated page set useful. Deniz builds the generator, Yavuz owns the clusters and editorial pages around it, Kaan writes the template copy.
+For the SEO specialist: the design rules, thresholds and monitoring that keep a templated page set useful. The developer builds the generator, the editor owns the clusters and editorial pages around it, the copywriter writes the template copy.
 
 ## Execution Triggers
 Load it when a brief proposes pages at scale (dozens or more) from a dataset: "X vs Y", "best X for Y", "X integration" pages. Do not use it for a handful of hand-written landing pages, or when the dataset cannot make each page different (stop and say so).
@@ -35,8 +35,8 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 5. **Design the URL taxonomy**: shallow, stable, readable, one canonical, one ordering of a symmetric pair.
 6. **Plan hubs and links**: a hub per category, five to eight genuine sibling links per page, `BreadcrumbList` breadcrumbs, no orphans.
 7. **Partition the sitemaps**: under 50,000 URLs each (10,000 is comfortable), in a sitemap index; `lastmod` changes only when the content does.
-8. **Launch in stages and monitor**: each batch goes live only after the user's yes to this step; a first batch of 50 to 100 pages, watch indexation and impressions for weeks, expand only if the pages are indexed and earn impressions. Track indexed against submitted, impressions per page and duplicate or **cannibalised** queries (editorial overlap is resolved with Yavuz).
-9. **Hand off.** The schema and rules to Deniz, the publish gate as a test (a page below the minimums must not render as indexable); template copy to Kaan; clusters to Yavuz; markup to `schema-markup-strategy`; build verification to Emre. Details: [references/page-set-rules.md](references/page-set-rules.md).
+8. **Launch in stages and monitor**: each batch goes live only after the user's yes to this step; a first batch of 50 to 100 pages, watch indexation and impressions for weeks, expand only if the pages are indexed and earn impressions. Track indexed against submitted, impressions per page and duplicate or **cannibalised** queries.
+9. **Hand off.** The schema and rules to the developer, the publish gate as a test (a page below the minimums must not render as indexable); template copy to the copywriter; clusters to the editor; markup to `schema-markup-strategy`; build verification to the tester. Details: [references/page-set-rules.md](references/page-set-rules.md).
 
 ## Code & Config Exemplars
 Load [examples/worked-example.md](examples/worked-example.md) for 400 candidate pages cut to 120, with the 10-record sample check, the publish gate and the staged launch.
@@ -46,8 +46,8 @@ Six anti-patterns, each with its reason: [references/page-set-rules.md](referenc
 ## Edge Cases & Error Recovery
 - **Few pages indexed after a month**: stop expanding; check duplication, links and sample quality; improve the data before adding pages.
 - **A competitor's page is much richer**: add the field that makes yours better or drop the page type; copy nothing.
-- **A dataset licence limit**: attribute and respect it; ask the lead (Defne for legal terms).
-- **Pages cannibalise a hand-written article**: choose one owner for the query with Yavuz; redirect or differentiate the other.
+- **A dataset licence limit**: attribute and respect it; ask the compliance reviewer about legal terms.
+- **Pages cannibalise a hand-written article**: choose one owner for the query with the editor; redirect or differentiate the other.
 - **Data errors after launch**: correct at source and regenerate; never hide errors under `noindex` for good.
 
 ## Verification Checklist
@@ -56,4 +56,4 @@ Six anti-patterns, each with its reason: [references/page-set-rules.md](referenc
 - [ ] The boilerplate ceiling and the publish gate are written and testable.
 - [ ] Taxonomy, hubs, sibling links, breadcrumbs and sitemap partitions are specified.
 - [ ] A staged launch and monitoring (including cannibalisation) are written down.
-- [ ] Hand-offs name Deniz, Kaan, Yavuz and Emre with what each delivers.
+- [ ] Every hand-off names its role and what it delivers.

@@ -40,7 +40,7 @@ graph TD
 - Design system token and component specs
 
 ## Phase 1: Context & Reconnaissance
-- Deconstruct epic into domain-specific subagent assignments (UX Strategy -> Visual Design -> Micro-Interactions -> Tokens).
+- Deconstruct epic into domain-specific subagent assignments (UX Strategy -> Tokens -> Visual Design -> Micro-Interactions). Tokens come before the screens and components that use them.
 - Establish subagent input/output file contracts and state passing conventions.
 - Verify subagent environment readiness.
 

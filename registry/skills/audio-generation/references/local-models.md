@@ -25,7 +25,7 @@ assistance only.
 | Candidate | What the inspected source supports | What still needs project evidence |
 | --- | --- | --- |
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache-2.0 declared; an 82M-parameter TTS model; the card's language field declares `en` while the repository also ships voice files for ja/zh/es/fr/hi/it/pt | Exact per-language quality, phonemizer/runtime dependencies, accent and name pronunciation, hardware/latency and a listening approval; a language list is not pronunciation evidence, and no general user-voice cloning is implied |
-| [antalia-mini](https://huggingface.co/cloud0day3/antalia-mini) | Apache-2.0 declared; Turkish (`tr`) only; 7.62M-parameter flow-matching TTS with one voice; card states 48 kHz output, a CPU-first path with an MPS option, streaming and 8/16/24 kHz resampling; Turkish text normaliser vendored from `turkish-tts` (NOTICE); NOTICE states the weights were trained on synthetic data | Runtime/version pin, memory/storage, latency, long-form and name pronunciation, and a listening test in the client's register; the DiT/vocoder split and the browser ONNX claim are unconfirmed; the synthetic-data lineage is a rights question for Chris |
+| [antalia-mini](https://huggingface.co/cloud0day3/antalia-mini) | Apache-2.0 declared; Turkish (`tr`) only; 7.62M-parameter flow-matching TTS with one voice; card states 48 kHz output, a CPU-first path with an MPS option, streaming and 8/16/24 kHz resampling; Turkish text normaliser vendored from `turkish-tts` (NOTICE); NOTICE states the weights were trained on synthetic data | Runtime/version pin, memory/storage, latency, long-form and name pronunciation, and a listening test in the client's register; the DiT/vocoder split and the browser ONNX claim are unconfirmed; the synthetic-data lineage is a rights question for the lead |
 
 ## 2. Sound effects and soundscapes
 
@@ -46,8 +46,8 @@ assistance only.
 
 | Candidate | What the inspected source supports | What still needs project evidence |
 | --- | --- | --- |
-| [YuE2-3B](https://huggingface.co/m-a-p/YuE2-3B) | Weights `CC-BY-NC-4.0`; card languages `zh` and `en`; 3.63B parameters; lyrics plus a style prompt produce a full song with vocals; editable ABC score and a cover mode; third-party notices include SnakeBeta-NVIDIA-MIT and stable-audio-tools-MIT | GPU/memory and storage, language coverage beyond zh/en, lyric rights and approval (Kaan), no named-performer imitation, duration and a listening test |
-| [MiniMax-Music3](https://huggingface.co/MiniMaxAI/MiniMax-Music3) | No licence field declared; the repository LICENSE is the **MiniMax-Music3 Community License**: use/copy/modify/distribute granted, commercial product UIs must prominently display "MiniMax-Music3", separate prior written authorisation above USD 20M aggregate annual revenue, a safeguards duty for hosted generation, Acceptable Use Policy; built from Qwen3-8B (Apache-2.0), Stable Audio code (MIT) and DAC (MIT); safetensors 2.43B F32; card describes hidden-state flow matching (2.4B) plus a Flow-VAE decoder (123M), 32 kHz stereo and section tags | Read the licence against the client's product, revenue and hosting model (Chris); no language metadata is declared, so per-language sung quality is unproven; duration, hardware and a listening test; the "8B global LLM" and "~22 GB / 8 GB VRAM" figures are unconfirmed claims |
+| [YuE2-3B](https://huggingface.co/m-a-p/YuE2-3B) | Weights `CC-BY-NC-4.0`; card languages `zh` and `en`; 3.63B parameters; lyrics plus a style prompt produce a full song with vocals; editable ABC score and a cover mode; third-party notices include SnakeBeta-NVIDIA-MIT and stable-audio-tools-MIT | GPU/memory and storage, language coverage beyond zh/en, lyric rights and approval (the copywriter), no named-performer imitation, duration and a listening test |
+| [MiniMax-Music3](https://huggingface.co/MiniMaxAI/MiniMax-Music3) | No licence field declared; the repository LICENSE is the **MiniMax-Music3 Community License**: use/copy/modify/distribute granted, commercial product UIs must prominently display "MiniMax-Music3", separate prior written authorisation above USD 20M aggregate annual revenue, a safeguards duty for hosted generation, Acceptable Use Policy; built from Qwen3-8B (Apache-2.0), Stable Audio code (MIT) and DAC (MIT); safetensors 2.43B F32; card describes hidden-state flow matching (2.4B) plus a Flow-VAE decoder (123M), 32 kHz stereo and section tags | Read the licence against the client's product, revenue and hosting model (the lead); no language metadata is declared, so per-language sung quality is unproven; duration, hardware and a listening test; the "8B global LLM" and "~22 GB / 8 GB VRAM" figures are unconfirmed claims |
 | [ACE-Step 1.5](https://huggingface.co/ACE-Step/Ace-Step1.5) | MIT declared on the base repo (1.7B LM components) and on the [XL-turbo diffusers checkpoint](https://huggingface.co/ACE-Step/acestep-v15-xl-turbo-diffusers) (4.17B BF16, `AceStepPipeline`, 48 kHz stereo VAE); text2music family with lyrics-capable variants and community GGUF/ONNX builds | Exact checkpoint/runtime pin, RAM/VRAM, duration, lyric language coverage and a listening test; the "<4 GB VRAM" claim belongs to a quantized community build and is unconfirmed |
 | [DiffRhythm2](https://huggingface.co/ASLP-lab/DiffRhythm2) | Apache-2.0 declared; block-flow-matching lyric-to-song (arXiv 2510.22950); the card's clone instructions name `github.com/ASLP-lab/DiffRhythm2`, while the paper names `github.com/xiaomi-research/diffrhythm2` — record both homes; `espeak-ng` is a required system dependency | Lyric language and phonemizer coverage, duration, hardware and a listening test; pin the exact code home and revision that produced a take |
 
@@ -73,7 +73,7 @@ recording, and no weight licence grants lyric rights.
 **Permitted — transcription assistance only, always proposing and never approving:**
 
 1. **Take verification aid (audio-generation step 6):** transcribe a recorded or generated
-   speech take to propose word/segment marks against Kaan's approved exact copy; flagged
+   speech take to propose word/segment marks against the copywriter's approved exact copy; flagged
    mismatches (names, numbers, negations, dropped words) go to the human listening review.
    The transcript never replaces listening and never edits approved copy.
 2. **Phrase-mark assistance (selection handoff):** word timings may propose phrase
@@ -93,7 +93,7 @@ recording, and no weight licence grants lyric rights.
    coverage, accent acceptability or name pronunciation.
 
 **Never:** to own or alter approved copy (translations, including Whisper-style
-"translate" output, are draft copy routed through Chris/Kaan); as a substitute for voice
+"translate" output, are draft copy routed through the lead/the copywriter); as a substitute for voice
 consent, rights review or the required listening pass; to "repair" a mismatch by changing
 the words; on user audio through a hosted ASR service without the approved external route
 and its upload consent and per-job ceiling; as proof that a language or pronunciation is
@@ -108,12 +108,12 @@ agreements, UI attribution, revenue thresholds) and dataset licences. Non-commer
 licences (MusicGen, TangoFlux, tango2, YuE2-3B, Canary) restrict commercial client
 deliverables but remain usable where the user chooses them for internal scratch or
 prototyping with knowledge of the terms. Surface the facts in the Media Request, record the
-user's decision, and route unresolved terms through Chris; the agent never issues its own
+user's decision, and route unresolved terms through the lead; the agent never issues its own
 legal conclusion and never hides a restriction to make a route look easier.
 
 ## Before an optional project-scoped install
 
-1. Chris confirms the missing capability, route, expected iterations and download/install
+1. The lead confirms the missing capability, route, expected iterations and download/install
    scope. Supplied or recorded audio remains a useful fallback to propose.
 2. Inventory the target machine's OS/architecture, RAM and free storage, CPU or approved
    GPU/driver/runtime; compare against the selected release's actual requirements. Do not
@@ -133,7 +133,7 @@ legal conclusion and never hides a restriction to make a route look easier.
    a final performance.
 
 No provider fallback follows a failed dependency, memory or language check. Return the
-precise failure and a supplied/recorded/local-edit option to Chris. Keep accounts, secrets,
+precise failure and a supplied/recorded/local-edit option to the lead. Keep accounts, secrets,
 private recordings and consent documents out of model logs and public evidence. Pinning a
 model improves traceability, not determinism across arbitrary runtimes/hardware.
 

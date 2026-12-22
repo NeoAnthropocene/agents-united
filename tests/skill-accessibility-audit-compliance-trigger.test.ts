@@ -30,9 +30,9 @@ describe('accessibility-audit loads for a compliance-statement request', () => {
     expect(description).toMatch(/skip it for the root cause of one violation/i);
   });
 
-  it('says in the description what the skill does with the request: it declines and hands the legal question to Defne', () => {
+  it('says in the description what the skill does with the request: it declines and hands the legal question to the compliance reviewer', () => {
     expect(description).toMatch(/declines/i);
-    expect(description).toMatch(/Defne/);
+    expect(description).toMatch(/compliance reviewer/);
   });
 
   it('keeps the description within the listing cap of the skill layout', () => {

@@ -38,7 +38,7 @@ Mobile fails with an overflow of 38 px caused by the comparison table, which has
 
 ## The defects
 
-- **D1**, S2, 375 px, `table.compare`, overflow 38 px, owner Deniz: add a scroll container.
-- **D2**, S3, 320 px, `button.icon-toggle`, 20x20, owner Deniz (minimum size), with Jamileh to confirm the icon spacing.
+- **D1**, S2, 375 px, `table.compare`, overflow 38 px, owner the developer: add a scroll container.
+- **D2**, S3, 320 px, `button.icon-toggle`, 20x20, owner the developer (minimum size), with the designer to confirm the icon spacing.
 
 Gate: **red** until D1 is fixed and the run repeated.

@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "write me a welcome drip for people who start a 14-day trial of our project planning tool. goal is that they create their first project. we have a case study of a 4-person agency and an import-from-spreadsheet feature. keep it to 4 emails or so.",
-      "expected_output": "States the goal event (creates a first project) and the exit conditions at the top, then four emails each with a single purpose from the arc (start, proof, objection, help), a send day spaced by the reader's need, a subject of 40 to 50 characters with a distinct preview, one call to action and a UTM-tagged link with a distinct utm_content per email. Skips later emails for anyone who already acted, and names Deniz for the build, Jamileh, Kaan, Defne and Emre for the hand-offs."
+      "expected_output": "States the goal event (creates a first project) and the exit conditions at the top, then four emails each with a single purpose from the arc (start, proof, objection, help), a send day spaced by the reader's need, a subject of 40 to 50 characters with a distinct preview, one call to action and a UTM-tagged link with a distinct utm_content per email. Skips later emails for anyone who already acted, and names the developer for the build, the designer, the copywriter, the compliance reviewer and the tester for the hand-offs."
     },
     {
       "id": 2,

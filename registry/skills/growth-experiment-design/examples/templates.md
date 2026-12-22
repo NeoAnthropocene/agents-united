@@ -29,7 +29,7 @@ VARIANT      <what a visitor sees in the test>
 TRAFFIC      <visitors a week to the step>; <n> per arm in <days> days (checked with ab-test-setup)
 RUN LENGTH   <days>, 14 at most
 DECIDE       ship if <metric> reaches <x> and the guardrail holds; kill if the lower bound is below zero at the planned sample; otherwise iterate once
-OWNERS       copy <Kaan>   build and event names <Deniz>   verify events <Emre>
+OWNERS       copy <copywriter>   build and event names <developer>   verify events <tester>
 ```
 
 ## Experiment log entry (growth/experiment-log.md when the workspace has one, otherwise inside the playbook)
