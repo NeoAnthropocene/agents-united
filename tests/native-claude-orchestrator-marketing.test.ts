@@ -123,7 +123,7 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
 
   it('states where it runs and what it does as a subagent, and Step 0 reads the install record and gives the reload command', () => {
     expect(text()).toContain('claude --agent orchestrator-marketing');
-    expect(text()).toContain('agents start --host claude');
+    expect(text()).toContain('agents start growth-marketing --host claude');
     expect(section('How this agent runs')).toMatch(/spawned as a subagent/);
     const step0 = section('Step 0: what is installed');
     expect(step0).toContain('.claude/.agents-united/agents-united.json');
