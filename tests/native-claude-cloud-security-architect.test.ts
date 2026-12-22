@@ -38,10 +38,11 @@ describe('native cloud-security-architect: the guard claims', () => {
     expect(five).toMatch(/your own obligation/);
   });
 
-  it('names its two callers, as the canonical agent does', async () => {
+  it('keeps only the caller that can start this native role', async () => {
     const mission = (await loadSemanticCore('registry')).get('subagent-cloud-security-architect')!.mission;
     expect(canonical()).toContain('`orchestrator-security` or `orchestrator-system-architecture`');
-    expect(mission).toContain('`orchestrator-security` or `orchestrator-system-architecture`');
+    expect(mission).toContain('from `orchestrator-security`');
+    expect(mission).not.toContain('`orchestrator-system-architecture`');
   });
 
   it('does not claim a guard it does not bind', () => {

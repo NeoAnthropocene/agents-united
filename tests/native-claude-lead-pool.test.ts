@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import yaml from 'yaml';
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { describe, expect, it } from 'vitest';
 import { nativeText, NATIVE_AGENTS_DIR, NATIVE_ROLES } from './helpers/native-roles.js';
 
@@ -12,9 +12,7 @@ import { nativeText, NATIVE_AGENTS_DIR, NATIVE_ROLES } from './helpers/native-ro
  * This suite pins the rule for every coordinator: each MCP tool a role it may spawn holds is covered by the coordinator's own `tools`.
  */
 
-const frontmatter = (role: string): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(nativeText(role))![1]!);
-const split = (list: string): string[] => list.split(/,\s*(?![^()]*\))/).map(t => t.trim()).filter(Boolean);
-const toolsOf = (role: string): string[] => split(String(frontmatter(role).tools));
+const toolsOf = (role: string): string[] => inspectNativeAgent(nativeText(role)).tools;
 const spawnable = (role: string): string[] => {
   const entry = toolsOf(role).find(t => t.startsWith('Agent('));
   return entry ? entry.slice('Agent('.length, -1).split(',').map(r => r.trim()).filter(Boolean) : [];
@@ -29,7 +27,11 @@ const KNOWN_GAPS: Record<string, string[]> = {};
 const covers = (held: string[], wanted: string): boolean => held.some(h => h === wanted || wanted.startsWith(`${h}__`));
 
 describe('the pool of a coordinator: a teammate gets the MCP tools of the main conversation', () => {
-  for (const lead of ['orchestrator-business', 'orchestrator-design', 'orchestrator-digital-agency', 'orchestrator-engineering', 'orchestrator-marketing', 'orchestrator-research', 'orchestrator-system-architecture']) {
+  // The factory delegates to three workers. Universal routes to another session and has no Agent list.
+  const leads = fs.readdirSync(NATIVE_AGENTS_DIR).filter(file => /^orchestrator-.*\.md$/.test(file))
+    .map(file => file.slice(0, -3)).filter(role => spawnable(role).length > 0);
+
+  for (const lead of leads) {
     it(`${lead} holds every MCP tool that a role it may spawn holds`, () => {
       const roles = spawnable(lead).filter(exists);
       expect(roles.length, `the roles ${lead} may spawn that have a native file`).toBeGreaterThan(2);
@@ -42,11 +44,9 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
     });
   }
 
-  // Every native lead, derived so that none can be forgotten: a role named orchestrator-* whose tools line has an Agent(...) list.
-  const leads = NATIVE_ROLES.map(entry => entry.role).filter(role => role.startsWith('orchestrator-') && spawnable(role).length > 0);
-
-  it('derives the leads from the roster, none of them missing', () => {
-    expect(leads).toEqual(expect.arrayContaining(['orchestrator-business', 'orchestrator-design', 'orchestrator-digital-agency', 'orchestrator-engineering', 'orchestrator-marketing', 'orchestrator-research', 'orchestrator-system-architecture']));
+  it('covers every coordinator with a worker list', () => {
+    const expected = NATIVE_ROLES.filter(entry => entry.coordinator && spawnable(entry.role).length > 0);
+    expect(leads.sort()).toEqual(expected.map(entry => entry.role).sort());
   });
 
   it.each(leads)(

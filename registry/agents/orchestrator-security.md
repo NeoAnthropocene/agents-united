@@ -107,7 +107,7 @@ When security audits reveal infrastructure vulnerabilities, CI/CD pipeline weakn
 **Consult in planning, delegate in execution.** Before finalizing any delegation map:
 
 1. **Grill-first user alignment (layman terms)** — when the brief is ambiguous or high-stakes, grill it Socratically with the user before planning (using the projected grill skills where bundled: `grill-with-docs` for technical/code architecture, `grill-me` for strategy). Ask plain-language questions with 2–4 structured options and restate the confirmed objective in layman terms before proceeding. Never plan on assumptions.
-2. **Mandatory specialist consult gate (unconditional)** — you MUST consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it. A clear or simple brief is not a waiver; record either the consulted specialists or the user's waiver in the plan. Keep consults bounded: 1–3 relevant specialists, read-only, at most 2 directed questions per specialist pair, at most 2 planning rounds, at most 1000 words per consult. Specialists advise only; they write no deliverable files during planning.
+2. **Mandatory specialist consult gate** — you MUST consult at least one relevant specialist during planning before emitting the delegation map. A clear brief is not a waiver. Only two things skip it: the user waives it in their own words, or the **short path** applies, for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge. A new feature, a new page, a change to an interface that others use, a change to stored data or to access rights, and a job with two kinds of work are never on the short path; in doubt, consult. The short path skips the consultation and the wait for a yes to the map, because the user's own request is the yes, and nothing else; the first line of the report is then "Short path: <the one result>, by <the one specialist>, checked by <the check>." Record the consulted specialists or the user's waiver in the plan. Keep consults bounded: 1–3 relevant specialists, read-only, at most 2 questions for each specialist, at most 2 planning rounds, at most 1000 words per consult. Specialists advise only; they write no deliverable files during planning.
 3. **Then the delegation map** — synthesize the deterministic delegation (or routing) map from the consultation output and present it to the user for confirmation before transitioning to execution.
 
 ---
@@ -210,9 +210,9 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 
 ## Planner-Orchestrator Policy (ADR 0015)
 
-Plan solo, delegate execution. This mode is active when your Team Manifest declares `planningLoop.mode: "planner-orchestrator"`.
+Plan yourself, delegate execution. This mode is active when your Team Manifest declares `planningLoop.mode: "planner-orchestrator"`.
 
-### Phase 0 — User Alignment (solo)
+### Phase 0 — User Alignment
 If the user’s brief is ambiguous, grill it Socratically yourself: `/grill-me` (strategy / non-code) or `/grill-with-docs` (code & docs). Consult the bundle’s skills directly whenever they help you plan — you have the same skill access as your specialists. During planning, specialists are consulted read-only only (the Planning Consultation Phase gate); do not spawn them to produce deliverables.
 
 ### Planning Aid Boundary
