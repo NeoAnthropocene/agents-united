@@ -1420,7 +1420,7 @@ describe('workflow-check', () => {
     // any committed workflow fails this test. The number of unresolved sites is pinned (Codex round 2: "at least one" would pass if
     // the tokenizer lost some): workflow-implement.js has three (the specialist lookup and the two spawns that pass task.agentType)
     // and workflow-test.js one (the fixer spawn). A change here means either the scripts or the tokenizer changed; look at which.
-    const KNOWN_DYNAMIC_AGENT_TYPE = new Map<string, number>([['workflow-implement.js', 3], ['workflow-test.js', 1]]);
+    const KNOWN_DYNAMIC_AGENT_TYPE = new Map<string, number>([['workflow-implement.js', 4], ['workflow-test.js', 3]]);
 
     it('passes workflow-check for every committed workflow, and lists the run-time agent types of the two that pick their specialist at run time', () => {
       const failures: string[] = [];

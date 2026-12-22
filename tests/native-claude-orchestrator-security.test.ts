@@ -56,9 +56,9 @@ describe('native orchestrator-security: its delegation grant', () => {
     expect(text()).not.toContain('## No saved workflows');
     const body = section('Saved workflow: workflow-test');
     expect(body).toContain('Run `workflow-test` only when Step 0 shows it installed (it comes with `secops-application-security`), for a red or unfamiliar test run or a coverage check across suites.');
-    expect(body).toContain('Its Run and Verify phases spawn agents of no specific type; its Repair phase spawns `backend-architect` or `frontend-architect`, which no security Bundle installs.');
-    expect(body).toContain('When neither is in the install record, do not run it on a red suite: delegate the repair inside the department, to `appsec-penetration-tester` or `security-engineer`, and recommend `agents add software-engineering`.');
-    expect(body).toContain('What the host does when a workflow spawns a type that is not installed is not established.');
+    expect(body).toContain('Always pass `specialist: "security"`: every phase then starts `security-engineer`, which that Bundle installs.');
+    expect(body).toContain('Without it the workflow starts `backend-architect`, which no security Bundle installs.');
+    expect(body).toContain('A repair outside security work belongs to the engineering team: recommend `agents add software-engineering`.');
     for (const arg of ['commands', 'coverageTarget', 'size', 'specialist']) expect(body, arg).toContain(`\`${arg}\``);
   });
 

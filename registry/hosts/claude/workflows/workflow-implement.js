@@ -249,7 +249,7 @@ if (implemented.length === 0) {
       spawn(
         `Run exactly these commands from the repository root and report the result. Do not fix anything and do not change any file.\n1. ${typecheckCommand}\n2. ${testCommand}\n` +
           'Report whether each passed. In `output`, put the most relevant failing lines (at most 60), or an empty string when both passed.',
-        { effort: 'low', schema: CHECKS, phase: 'Gate', label: 'checks' },
+        { agentType: SPECIALISTS.backend, effort: 'low', schema: CHECKS, phase: 'Gate', label: 'checks' },
       ),
     () =>
       spawn(
