@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/systematic-debugging/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/systematic-debugging/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Symptom Collection & Defect Reproduction
@@ -80,7 +84,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 2. Document root cause analysis, timeline, and remediation in post-mortem record.
 3. Implement preventative measures: improved input validation, lint rules, or type narrowing.
 4. Clean up temporary diagnostic log statements.
-5. Commit fix and deploy to production.
+5. Commit the fix. Deploy it to production only after the user's yes to this step; without it, hand over the commit and the exact deploy steps.
 
 ## Code & Configuration Exemplars
 

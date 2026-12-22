@@ -27,10 +27,19 @@ Files under 50,000 URLs each (10,000 is a comfortable working size), listed in a
 
 ## Launch and monitoring
 
-Publish a first batch of 50 to 100 pages and watch for several weeks. Expand only if the pages get indexed and earn impressions (the worked example uses an indexed share of 70 percent as its bar). Track:
+After the user's yes to this step, publish a first batch of 50 to 100 pages and watch for several weeks. Expand only if the pages get indexed and earn impressions (the worked example uses an indexed share of 70 percent as its bar). Track:
 
 - indexed against submitted;
 - impressions per page;
 - duplicate or cannibalised queries, resolved with Yavuz when they overlap editorial pages.
 
 If the indexed share is low after a month, stop expanding and check duplication, internal links and the quality of the sample.
+
+## Anti-patterns, each with its reason
+
+- Pages for queries nobody makes because the data exists: they cost crawl budget, earn nothing.
+- The same paragraph with the name swapped: the thin page engines discount.
+- Publishing thin records and hoping they fill in: they are judged as published.
+- Both orderings of a symmetric comparison: two pages for one query.
+- A sitemap that includes `noindex` pages: it contradicts itself.
+- Thousands of pages at once, unmonitored: you learn it failed after the cost.

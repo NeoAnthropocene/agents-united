@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/database-design/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/database-design/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Entity-Relationship Modeling & Normalization
@@ -80,7 +84,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 2. Implement automated data corruption and constraint integrity checks.
 3. Update ORM entity schema mappings (Prisma, TypeORM, Drizzle) and generate typings.
 4. Commit schema migrations to version control.
-5. Deploy migrations to production database cluster.
+5. Deploy the migrations to the named database only after the user's yes to this step; without it, hand over the scripts and the exact commands.
 
 ## Code & Configuration Exemplars
 
