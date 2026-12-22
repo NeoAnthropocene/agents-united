@@ -26,7 +26,7 @@ A lead with its normal tool list could start both sessions.
 
 ## Tried live
 
-Once, on 2026-12-22, in the desktop app (2.1.354) with the engineering lead and `backend-architect`: the check said yes, the worker waited for the go, committed on its own branch and pushed nothing. The user had to say yes twice, which decision 1 now avoids, and the lead chose an older model of the right family, which the Skill now rules out. Neither correction has been tried live, nor the clean-up, nor the way for a terminal.
+Once, on 2026-12-22, in the desktop app on Windows (2.1.354) with the engineering lead and `backend-architect`: the check said yes, the worker waited for the go, committed on its own branch and pushed nothing. For the clean-up the lead archived the session first and then ran `remove`, without `--force`: the folder and its worktree entry were gone, and the branch kept its commit. The user had to say yes twice, which decision 1 now avoids, and the lead chose an older model of the right family, which the Skill now rules out. Neither correction has been tried live, nor the way for a terminal.
 
 ## Consequences
 
