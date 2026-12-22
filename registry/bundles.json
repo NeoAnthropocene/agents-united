@@ -1419,6 +1419,7 @@
         "native-motion-production",
         "remotion-production",
         "video-generation",
+        "product-label-wrap",
         "sound-design-direction",
         "audio-generation",
         "audio-post-production",
@@ -1672,6 +1673,7 @@
         "native-motion-production",
         "remotion-production",
         "video-generation",
+        "product-label-wrap",
         "sound-design-direction",
         "audio-generation",
         "audio-post-production",
@@ -2293,7 +2295,8 @@
         "git-guardrails",
         "external-skill-catalog",
         "system-specs",
-        "creative-tech-triage"
+        "creative-tech-triage",
+        "product-label-wrap"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"

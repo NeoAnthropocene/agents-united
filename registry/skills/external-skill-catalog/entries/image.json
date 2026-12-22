@@ -651,7 +651,8 @@
       "notFor": "Photographs, logos and text. Anything that must work without WebGL2. The whole repository is about 380 MB, so never fetch it, an archive of it, a collection folder, the showcases/ folder or the previews. The Credits link in a study header and the guide in AGENTS.md point to a moving branch and need a full checkout: do not follow them. Showcase files use a different 16:9 host and are not part of this entry.",
       "licenceNote": "Keep the root LICENSE (MIT) and THIRD_PARTY_NOTICES.md with every study file. The notices cover borrowed helpers under MIT, CC0 and public domain terms, for example the Hoskins hash, and a study header says when one applies. credit.md holds the per-file provenance (about 560 KB) and is skipped.",
       "bundles": [
-        "digital-agency"
+        "digital-agency",
+        "agency-3d-production"
       ],
       "input": "a subject that matches a collection and a study name",
       "output": "one fragment shader file to run in a project-local WebGL2 page",

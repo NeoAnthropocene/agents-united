@@ -226,6 +226,7 @@ Picture change: <only when a picture that exists must change: the line of "A pic
 ComfyUI job: <only when the user's own ComfyUI could do the job: the line of "A job for the user's ComfyUI", unchanged>
 Crew sheet: <only when the piece has one; unchanged> First step, before you plan or make anything: run the Skill `workflow-creative-production`, read `media/crew.json` and print your orders with its `crew.mjs orders --for <your craft>`. While its first line says NOT AGREED YET, make nothing. In planning, answer the table of tools once: agree, or object with a reason and another tool. In production, make what the order asks for, use the files your peers deliver in place of stand-ins, and return the path of your file.
 Music: <only for the sound designer, when the piece has music that people will notice: the line of "Music that people will notice", unchanged>
+Label: <only for the motion designer, when a given label must sit on a product in a moving clip: the line of "A label on a product in a clip", unchanged>
 Story animation: <only for each creative who makes a part of a short animated story with characters: the line of "A short animated story", unchanged>
 Peer assets: First step, before you write or ask: run the Skill `audiovisual-review` and read its `references/creative-peers.md`. Go through **Easy to miss**, ask for each asset that fits this piece, and name in your report what you asked for and what you left out, with the reason. Ask before you imitate: a part that is a peer's craft is requested first, and a stand-in of your own is not the final piece.
 Peer assets I expect here: <each asset of this piece that is another creative's craft, with its owner's type, or "none" and why>.
@@ -259,7 +260,7 @@ The Sound Designer names two choices with a reason, code and a model, and the us
 Story animation: First step, before you name a model, a look or a tool: run the Skill `story-animation` and read its `references/styles/index.md`. Fill its story sheet, show the user every picture of the shots before any clip, and name in your report the style, and the model and licence of each picture.
 ```
 
-**A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect, a 3D model from photos) goes to the creative whose craft it is. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
+**A job for the user's ComfyUI** (a larger or cut-out picture, a wider format, a clip from a still or from words, a person who copies the moves of a clip, a person and a product in one shot, a longer, smoother or larger clip, lip-sync, a sound on a clip, music, a song or a sound effect) goes to the creative whose craft it is; a 3D model goes to Arda, whose own triage asks first. Put this line word for word into both briefs of each creative who makes a part of it, the Sound Designer too, and name no model, workflow or graph of your own. A change that the line above covers gets that line instead:
 
 ```text
 ComfyUI job: First step, before you name a model, look at ComfyUI or write a graph: run the Skill `creative-tech-triage` and read its `references/workflows/index.md`. Find the job with its `workflow-catalog.mjs find`, take the first ready workflow that fits (ours, then pinned, then standard), read the licence of a standard one, see the words that worked with `run-template.mjs show`, and run it with `run-template.mjs run`: build none from memory. Open the result beside the source, and name the workflow, its shelf and its licence in your report.
@@ -268,6 +269,37 @@ ComfyUI job: First step, before you name a model, look at ComfyUI or write a gra
 These workflows run on this computer: no upload, no credits, whatever the maker's name (MiniMax H3 and LTX 2.5 are local model files here). Both make natural sound together with the picture, so for a shot with plain natural sound ask for it in the same step, and order a separate sound only when the user wants one or the first is not good enough. When a separate sound exists, `video_own_sound` of the same index puts it on the clip without ffmpeg: hand over one finished file, not two.
 
 When the creative reports that a file is missing or a licence is open, that is one question to the user, with the size and the licence.
+
+**A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past, the controls on an appliance's glass panel), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
+
+```text
+Label: First step, before you make a still or a clip of the product: run the Skill `product-label-wrap` and follow its runbook. Make the product blank, print the label on with its `label_wrap.py`, and name in your report the `check` figures and the frames you looked at.
+```
+
+**Which route, and who.** The Skill has three routes; name the product and the shot in the brief and let the runbook choose:
+
+| The product and the shot | Route | Owner |
+|---|---|---|
+| A straight can that turns, made here from nothing | built in 3D first: `model`, then the clip from its depth, then `turn` | the motion designer |
+| The same for a client in the EU, the UK, South Korea or the USA | `can` on an LTX 2.5 clip: the MiniMax H3 licence leaves those out | the motion designer |
+| A clip of a blank can that already exists, or one face of a box | `can`, or `flat` for the face | the motion designer |
+| The dial, keys, display and words on an appliance's flat glass panel | `panel`, from the client's layout and a font they may use | the motion designer |
+| A bottle, tube, drive or round face | not covered: say so to the user. With Arda installed, offer a 3D render with the label as a texture on the mesh | Arda, only on the user's yes |
+
+When the motion designer is not on the team, the label job and its `Label:` line go to Arda (`agency-3d-production`). Never give one label job to both.
+
+**When the label film comes back wrong.** Read the report's `check` figures and the frames it names, then send the fix back to the owner:
+
+- The label changes shape or wobbles on a generated can: the can was printed with `can` on a clip made from nothing. Ask for the turning route.
+- The label sits small in the middle of the can: the art fills the straight wall with `--fit height`; ask for it.
+- Droplets or marks stand still while the label turns: make the clip again with a dry, plain can.
+- `turn` says the clip's can strays from the model: another seed, with the still's can in the model's shape.
+- The label stands still in the first second, then catches up: make the clip again; the user watches the start closely.
+- On a panel the glass leaves the picture, or half the glass is lost: a shorter move, and the mask from clicks on the glass, not words.
+- Odd characters in the printed words: the font must cover every character of the layout.
+- ComfyUI does not answer or a model or package is missing: one question to the user, with the name, source and size; nobody starts ComfyUI or downloads without the yes.
+
+Show the user the film before you call it done: the user's eye is the verdict, the figures are a help.
 
 **Copy the `Peer assets` line word for word into the brief of every creative** (`jamileh`, `motion-designer`, `sound-designer`, `arda`), in both modes and also for a small or paper job. Do not shorten it, do not turn it into an "if you can", and do not let a `Peers` line or a list of inputs of your own stand in for it: a creative that gets no such line does not open the map. Check each creative's brief for it before you send the `Agent` call. **Fill in `Peer assets I expect here`** for this job; never copy the text in angle brackets. Read the user's brief and the map first, then go through the piece part by part. A solid object that must look real belongs to `agency-3d-designer`, also in a still picture; a picture that moves, a timeline or an export to `agency-motion-designer`; a voice, music, an effect or a transcript to `agency-sound-designer`; a picture, a pattern, an SVG or a shader to `agency-creative-designer`. Write "none" only when every part is the maker's own craft. **An asset on this line is ordered, not suggested**: never write "if you judge it needed" or "otherwise draw it yourself". In relay mode order it from its owner first, with the size, angle, light and background that the direction needs, and give the finished file to the maker as an input; in team mode name the owner, so that the maker asks at once. When a piece comes back with an asset on that line neither requested nor explained, send the request to its owner yourself and return the result to the maker, before you accept the piece.
 

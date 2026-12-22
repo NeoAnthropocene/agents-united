@@ -129,7 +129,13 @@ describe('the index', () => {
         // a standard base needs its licence read once, for everybody; a pinned one has it in its stack entry
         expect(Boolean(item.licence) || catalog.pinned.has(item.base!), item.name).toBe(true);
       }
-      if (item.run) for (const name of /^run-ideogram\.mjs ([a-z, ]+) \(/.exec(item.run)![1]!.matchAll(/([a-z]+)/g)) expect(read('registry/skills/generative-media-prompting/scripts/run-ideogram.mjs')).toMatch(new RegExp(`^  ${name[1]!}: \\{`, 'm'));
+      const ideogram = item.run ? /^run-ideogram\.mjs ([a-z, ]+) \(/.exec(item.run) : null;
+      if (ideogram) for (const name of ideogram[1]!.matchAll(/([a-z]+)/g)) expect(read('registry/skills/generative-media-prompting/scripts/run-ideogram.mjs')).toMatch(new RegExp(`^  ${name[1]!}: \\{`, 'm'));
+      else if (item.run) {
+        // a script of another Skill: `<script> ... (<skill>)`, and the script is there
+        const [, script, skill] = /^([\w.-]+\.(?:mjs|py)) .*\(([a-z0-9-]+)\)$/.exec(item.run) ?? [];
+        expect(script && fs.existsSync(path.resolve('registry/skills', skill!, 'scripts', script)), item.run).toBe(true);
+      }
     }
   });
 
@@ -182,6 +188,14 @@ describe('finding a workflow', () => {
     const [none, jobs] = await said(catalogMain, ['find', 'zzzz', '--offline']);
     expect(none).toBe(2);
     expect(jobs).toContain('enlarge-picture');
+  });
+
+  it('marks a Hunyuan3D template of the 3D group as deferred to the 3D designer, not as a ready standard one', async () => {
+    const [, text] = await said(catalogMain, ['find', 'image-to-3d', '--offline']);
+    const line = text.split('\n').find(row => row.includes('3d_hunyuan3d-v2.1')) ?? '';
+    expect(line).toContain('deferred (ADR 0089), ask the 3D designer');
+    expect(line).not.toContain('STANDARD');
+    expect(text).toMatch(/STANDARD {2}3d_pixal3d_trellis2_image_to_model/);
   });
 
   it('names the neighbours of a job, because one clip from two pictures is not "image to video"', async () => {

@@ -1,4 +1,4 @@
-// Plan 053: the 3d-from-views need, Pixal3D multi-view in ComfyUI: a coarse mesh from two to four pictures of one object,
+// Plan 053: the 3d-from-views need, Pixal3D multi-view in ComfyUI: a coarse mesh from two pictures of one object, the front and the back,
 // the step before a 3d-refine when the back matters. The shipped entry, its package rules, the measured-memory fit, the
 // pairing with 3d-refine, the fetch dry run, the shipped front-and-back workflow and the guide. Fixture sheets, no network.
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ const problemsWith = change => {
 
 test('3d-from-views is a 3D need with a plain label, listed before 3d-refine', () => {
   assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture']);
-  assert.equal(NEED_NAMES['3d-from-views'], 'a 3D mesh from two to four pictures of one object');
+  assert.equal(NEED_NAMES['3d-from-views'], 'a 3D mesh from two pictures of one object, the front and the back');
 });
 
 test('the shipped Pixal3D entry validates: one need, ComfyUI 0.48.2, MIT with the DINOv3 encoder licence, one measured package', () => {
@@ -192,5 +192,5 @@ test('the guide says when to make the coarse mesh from several views, and the 3D
   assert.match(guide, /`3d-from-views`/);
   assert.match(guide, /workflows\/3d_pixal3d_front_back\.json/);
   assert.match(guide, /a coarse mesh made from the front picture alone guesses the back/);
-  assert.match(text('references/3d.md'), /\| `3d-from-views` \| a 3D mesh from two to four pictures of one object \| A \(Pixal3D in ComfyUI\) only \|/);
+  assert.match(text('references/3d.md'), /\| `3d-from-views` \| a 3D mesh from two pictures of one object, the front and the back \| A \(Pixal3D in ComfyUI\) only \|/);
 });
