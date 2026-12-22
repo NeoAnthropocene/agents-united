@@ -344,7 +344,7 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
   'design-systems-architect': {
     'Existing stylesheets, token manifests and components are read, and token drift identified, before any token is drafted.': /\*\*Inventory first\.\*\* Find the existing stylesheets, token JSON manifests and UI components[^\n]*before you draft anything\./,
     'Tokens follow a three-tier architecture: primitive, semantic and component tokens.': /Enforce a three-tier token architecture:/,
-    'Every design system specification enforces WCAG 2.1 AAA contrast targets and explicit :focus-visible ring parameters.': /Every design system specification must enforce WCAG 2\.1 AAA contrast targets \(7:1 normal text, 4\.5:1 large text\/UI components\) and explicit \x60:focus-visible\x60 ring parameters\./,
+    'Every design system specification enforces WCAG 2.1 AA contrast targets and explicit :focus-visible ring parameters.': /Every design system specification must enforce a contrast of at least 4\.5:1 for normal text and 3:1 for large text and interface components \(WCAG 2\.1 AA\) and explicit \x60:focus-visible\x60 ring parameters; 7:1 for normal text \(AAA\) is the goal\./,
     'No magic value remains: every property maps to a systematic scale token.': /Eliminate arbitrary pixel paddings, hardcoded hex values, or inline z-index numbers\. All properties must map to systematic scale tokens\./,
   },
   // The design-research-testing specialists: their floor Scope Boundaries and their own "How to work" steps state these. The peers invariants take the defaults above.
