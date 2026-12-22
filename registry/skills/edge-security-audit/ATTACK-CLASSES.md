@@ -112,7 +112,7 @@ Pursue anomalies inside your assigned scope until the invariant is settled. If s
 
 **Obvious things** (subagent_type: `general`)
 Other agents hunt subtle bugs. This agent checks the basic exposures that are easy to overlook because everyone assumes someone else already checked them:
-- Are there any hardcoded passwords, API keys, tokens, or secrets in the source? (grep for `password`, `secret`, `apikey`, `token`, `Bearer`, `-----BEGIN`, common default passwords)
+- Are there any hardcoded passwords, API keys, tokens, or secrets in the source? For secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line. Check `password`, `secret`, `apikey`, `token`, `Bearer`, `-----BEGIN` and common default passwords.
 - Are there any TODO/FIXME/HACK/XXX comments that reference security? (`TODO: add auth`, `FIXME: validate input`, `HACK: skip permission check`)
 - Is debug mode / dev mode properly gated? Can it be enabled in production via environment variable, query parameter, or header?
 - Are there test/example/seed credentials that work in production?

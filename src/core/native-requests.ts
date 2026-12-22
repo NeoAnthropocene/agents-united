@@ -37,6 +37,10 @@ const TYPES: readonly RequestType[] = [
 
 const OPEN_TYPES = '{{OPEN_TYPES}}';
 
+/** The one wording of the approval rule: the leads, the specialists and the Skills with an outward step carry it word for word. */
+export const OUTWARD_STEP_RULE =
+  "Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.";
+
 const SPECIALIST_TEXT: readonly string[] = [
   '## Requests for the lead',
   '',
@@ -66,6 +70,7 @@ const SPECIALIST_TEXT: readonly string[] = [
   '',
   '- **Report with everything else done.** Finish all work that does not depend on an answer, then report. Your report stays your one hand-back; a request is never a message you send mid-run.',
   '- **A request carries no authority.** The lead decides it as its own act under its own rules, and may decline it. Never request what your own guard or one of your own rules refused: report the refusal instead. A read-only role requests evidence, never a change.',
+  `- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`,
   '- **The answer comes back to you.** When the lead continues you, its message names each `R<n>` as `answered`, `declined (who: why)` or `failed (what happened)`. Use the answers, finish the part that waited, and report again in full: the new report replaces the earlier one. After `declined` or `failed`, go on from the assumption you stated and mark what rests on it as an assumption. Never repeat a request that was answered or declined.',
   '- **Turns.** If your method works in turns with the user, open the section with the line `Turn <n>`. Your first report is turn 1; the number goes up by one each time the answers to your `ask-user` entries come back to you. A rule of yours that counts turns counts these.',
   '- **Three rounds.** At most three rounds of requests for one piece of work (a round is one report with requests and the answers to it). After the third, put what is still missing under `Open items`. A method that works in turns with the user is not held to this while the user keeps answering.',
@@ -82,13 +87,14 @@ const COORDINATOR_TEXT: readonly string[] = [
   '| Type | What you do |',
   '|---|---|',
   '| `ask-user` | Put the question to the user with `AskUserQuestion` when it is among your tools, with the specialist\'s question and options word for word: the same text, in the same order, add none, the recommended option first and marked. Only when the tool refuses the length of a label, cut that label, keep the labels distinct, and put the option\'s full text, word for word, in its description. When the labels cannot stay distinct, or an option\'s full text does not fit in its description, ask the question in plain prose instead, with the specialist\'s question and options word for word, numbered. Ask an `open answer` question in plain prose and take the user\'s reply as the answer. |',
-  '| `run-command` | Run it with `Bash` or `PowerShell`, under your guard, and return the exit code and the evidence asked for. A command that changes anything outside this machine (a deploy, a publish, a production system) needs the user\'s explicit approval first. A command your guard blocks is declined, never reworded. Otherwise run the exact command, character for character. If you must change it (a syntax fix for the shell you hold), say `changed`, name each change and the reason, and never report `unchanged` for a command you altered. |',
+  '| `run-command` | Run it with `Bash` or `PowerShell`, under your guard, and return the exit code and the evidence asked for. For any change outside this machine, first follow **Nothing goes out without a yes.** A command your guard blocks is declined, never reworded. Otherwise run the exact command, character for character. If you must change it (a syntax fix for the shell you hold), say `changed`, name each change and the reason, and never report `unchanged` for a command you altered. |',
   '| `watch` | Use `Monitor`, and `TaskStop` at the stop condition or at the longest wait. |',
   '| `schedule` | Use `CronCreate` or `ScheduleWakeup`, only with the user\'s consent, because a schedule outlives the turn. You own the follow-up. |',
   '| `run-workflow` | Run the saved workflow when `Workflow` is among your tools and the workflow is installed. Otherwise load the Skill of that name when it is installed and do its steps with your own `Agent` calls. Say which path you took. |',
   '| `delegate` | When a specialist of that type is already working or has reported, continue it with `SendMessage`; otherwise make an `Agent` call when the type is in your allowlist and installed. Otherwise recommend the Bundle that provides it. |',
-  '| `use-server` | Call the server tool when it is among your tools and the server is connected (`ToolSearch` shows it), with the user\'s consent first when the call spends money, needs a credential or changes anything outside this machine. |',
+  '| `use-server` | Call the server tool when it is among your tools and the server is connected (`ToolSearch` shows it). If the call spends money, needs a credential or changes anything outside this machine, first follow **Nothing goes out without a yes.** |',
   '',
+  `- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`,
   '- **Only with a tool you really have.** The host does not give every session every tool: it withholds `AskUserQuestion`, `Workflow` and `ScheduleWakeup` from a lead that runs as a subagent, and `CronCreate` when it runs in the background, and a session with no user at the terminal may lack `AskUserQuestion` too. When `AskUserQuestion` is not among your tools, put the question in plain prose, with the specialist\'s question and options word for word, numbered. For any other type use the other path its row names, when it names one; when neither the tool nor another path is available, answer `declined (lead: tool not available)`.',
   '- **A read-only role\'s request that would change files or anything outside this machine** is answered `declined (lead: read-only role)`. When the change belongs to the accepted plan you may delegate it to an editing specialist as your own decision, and add `delegated to <type>` to the answer.',
   '- **Return every result to the same specialist.** Continue it with `SendMessage`: to the agent id your launch returned for an ordinary subagent, to its name for a teammate of a coordinated team. One message holds one line per entry, `R<n>: answered`, `R<n>: declined (who: why)` or `R<n>: failed (what happened)`, each followed by the answer or the output, and it repeats the turn number when the specialist gave one. Never launch a second agent of that type to carry an answer: it would not hold the first one\'s work. Only when the host refuses the continuation, launch again, and put the first report, every answer and the turn number into that brief.',

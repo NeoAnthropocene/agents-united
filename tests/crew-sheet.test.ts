@@ -242,6 +242,25 @@ describe('one shared model runtime', () => {
     expect(problems(withVoice({ kind: 'service', tool: 'a voice service', open: 'none' })).join('\n')).toMatch(/ask the user.*service/);
   });
 
+  it.each(['no', 'not yet', 'asked, waiting', 'ok for me, see chat', 'yesterday', 'yes?', 'yes/no', 'yes or no',
+    'yes, but', 'yes, if', 'yes, unless', 'yes, once', 'YES, 4.8 GB if approved', '“yes” or no'])('refuses an unclear or negative answer: %s', yes => {
+    const errors = problems(withVoice({ tool: 'ComfyUI', open: 'download', yes }));
+    expect(errors.join('\n')).toContain(`"yes" holds "${yes}": write the user's yes with what it covers and the date, such as "yes, 4.8 GB, 2026-12-19", or choose another tool`);
+  });
+
+  it('checks service consent even with no open issue and accepts a quoted yes', () => {
+    const service = { kind: 'service', tool: 'a voice service', open: 'none' };
+    expect(problems(withVoice({ ...service, yes: 'no' })).join('\n')).toContain('"yes" holds "no"');
+    for (const yes of ['YES', '"Yes, voice, 2026-12-19"', '“yes”, voice, 2026-12-19']) {
+      expect(problems(withVoice({ ...service, yes }))).toEqual([]);
+    }
+    expect(problems(withVoice({ tool: 'ComfyUI', yes: '' }))).toEqual([]);
+  });
+
+  it.each(['yes, 4 GB or less, 2026-12-19', 'yes, download once, 2026-12-19', 'yes, voice or music from this service, 2026-12-19'])('keeps a clear yes that says what it covers: %s', yes => {
+    expect(problems(withVoice({ tool: 'ComfyUI', open: 'download', yes }))).toEqual([]);
+  });
+
   it('wants the decision of the lead when an owner objects', () => {
     expect(problems(withVoice({ tool: 'ComfyUI', objection: 'its voice lisps' })).join('\n')).toMatch(/objection.*decision/);
     expect(problems(withVoice({ tool: 'ComfyUI', objection: 'its voice lisps', decision: 'we take it, one line only' }))).toEqual([]);

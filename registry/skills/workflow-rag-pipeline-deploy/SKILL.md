@@ -25,7 +25,7 @@ graph TD
     InputCheck -->|No| Abort1[Abort & Request Document Sources]
     InputCheck -->|Yes| P2[Phase 2: Vector Indexing & Hybrid Search Setup]
     P2 --> Gate1{"Verification Gate: Vector Index Ingest Complete?"}
-    Gate1 -->|Fail| P2Retry[Re-index Failed Batches]
+    Gate1 -->|Fail| P2Retry[Stage failed batches for retry]
     P2Retry --> P2
     Gate1 -->|Pass| P3[Phase 3: Retrieval Verification & Grounding]
     P3 --> Gate2{"Recall Gate: Top-K Accuracy >= 95%?"}
@@ -34,14 +34,19 @@ graph TD
     Gate2 -->|Pass| Done([RAG Pipeline Live & Operational])
 ```
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Ingestion & Chunking Design
 - Clean and normalize raw documents (Markdown, PDF, HTML).
 - Partition documents into semantic chunks with 15% overlap and metadata tagging.
 
 ## Phase 2: Vector Indexing & Hybrid Search Setup
 - Generate embeddings using target model (OpenAI / BGE / Voyage).
-- Bulk upsert vectors into vector database with HNSW payload indexes.
-- Configure sparse BM25 index and cross-encoder re-ranking layer.
+- Stage the vectors and HNSW payload indexes. Bulk upsert vectors or retry a failed batch in the named shared collection only after the user's yes to this step.
+- Configure the sparse BM25 index and cross-encoder locally. Apply each change to the named shared index only after the user's yes to this step.
+- Without a yes, give the user the staged documents, available vectors, index settings and exact steps to finish ingestion and verification. Skip checks that need the shared changes.
 
 ## Phase 3: Retrieval Verification & Grounding
 - Execute validation queries against diverse search intents.
@@ -54,7 +59,7 @@ graph TD
 | Phase 2 -> Phase 3 | Ingestion complete | `npm run test --if-present` | Vector collection stats confirm 100% vectors indexed |
 | Phase 3 -> Completion | Retrieval tested | `npx agents-united doctor` | Grounding checks pass with zero un-cited assertions |
 
-## Validation Checkpoints & Automated Rollback Protocols
+## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Verify embedding dimensionality matches vector collection config before batch upsert.
 - **Validation Checkpoint 2**: Test hybrid search recall against golden QA pairs.
-- **Automated Rollback Protocol**: If new vector index corruption occurs during migration, restore previous collection snapshot and redirect search queries to fallback collection.
+- **Recovery**: If the index is corrupt, restore the named snapshot or redirect queries to the named fallback collection only after the user's yes to this step for each action. Otherwise give the user the recovery steps.

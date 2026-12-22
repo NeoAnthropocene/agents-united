@@ -192,7 +192,7 @@ Insecure patterns:
 Detection hints:
 
 * Search: `VITE_`, `import.meta.env`, `.env`, `.env.production`, `.env.*.local`.
-* Grep for `API_KEY`, `SECRET`, `TOKEN`, `PRIVATE_KEY`, `BEGIN`, `sk-`, `AKIA`, etc.
+* For secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line. Check `API_KEY`, `SECRET`, `TOKEN`, `PRIVATE_KEY`, `BEGIN`, `sk-` and `AKIA`.
 
 Fix:
 

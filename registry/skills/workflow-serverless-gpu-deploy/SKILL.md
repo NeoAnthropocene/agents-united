@@ -22,7 +22,7 @@ This workflow coordinates packaging model weights, configuring GPU container env
 graph TD
     Start([Start Deployment]) --> P1[Phase 1: Environment & Spend Guardrails]
     P1 --> InputCheck{"GPU Quota & Budget Alerts Active?"}
-    InputCheck -->|No| Abort1[Abort & Configure Budget Controls]
+    InputCheck -->|No| Abort1[Stop and prepare budget controls]
     InputCheck -->|Yes| P2[Phase 2: Container Build & Weight Hydration]
     P2 --> Gate1{"Verification Gate: Local/Staging GPU Smoke Test Pass?"}
     Gate1 -->|Fail| P2Debug[Debug CUDA / PyTorch Dependencies]
@@ -34,17 +34,22 @@ graph TD
     Gate2 -->|Pass| Done([Serverless GPU Endpoint Live])
 ```
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Environment & Spend Guardrails
 - Define maximum execution timeout (`timeout=300s`) and idle scaledown window (`scaledown_window=60s`).
 - Verify API credentials and ensure no secrets are hard-coded in source files.
 
 ## Phase 2: Container Build & Weight Hydration
 - Build container image with pinned CUDA/torch layers.
-- Mount network storage volume or pre-bake model weights into layer cache.
+- Pre-bake model weights into the layer cache. If using a live volume instead, mount the named volume only after the user's yes to this step.
 
 ## Phase 3: Endpoint Deployment & Cold-Start Benchmarking
-- Deploy serverless function to Modal / RunPod / Replicate.
-- Run concurrent smoke-test invocations measuring cold-start latency, memory usage, and auto-scaling behavior.
+- Deploy the function to the named account and endpoint on Modal, RunPod or Replicate only after the user's yes to this step.
+- Name the cost limit and request count. Run paid smoke tests against that endpoint only after the user's yes to this step. Measure cold-start latency, memory use and scaling.
+- Without a yes, give the user the staged image, deployment manifest and exact steps for setup, deployment and testing. Skip checks that require the held step.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
@@ -53,7 +58,7 @@ graph TD
 | Phase 2 -> Phase 3 | Container built | `npm run test --if-present` | Smoke test inference returns 200 OK |
 | Phase 3 -> Completion | Metrics validated | `npx agents-united doctor` | Endpoint scales from 0 to N and returns cleanly |
 
-## Validation Checkpoints & Automated Rollback Protocols
+## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Validate timeout parameters and scale-to-zero settings in deployment manifest.
-- **Validation Checkpoint 2**: Test health check endpoint under 10 concurrent requests.
-- **Automated Rollback Protocol**: If cold-start latency exceeds 30s or error rate exceeds 1%, immediately tear down active endpoint, route traffic to standby API endpoint, and rollback container image tag.
+- **Validation Checkpoint 2**: Check the results of the approved test with 10 concurrent requests.
+- **Recovery**: If cold start exceeds 30s or errors exceed 1%, name the endpoint, standby route and prior image tag. Perform each teardown, reroute or rollback only after the user's yes to this step. Otherwise give the user the recovery steps.

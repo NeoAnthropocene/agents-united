@@ -34,6 +34,7 @@ const names = Object.keys(CRAFTS);
 const MODEL_RUNTIMES = /^(comfy|stable-?diffusion|sd\.?cpp|sd-cli|audio\.?cpp|trellis|mflux|diffusers|ace-?step|stable audio|kokoro|llama|whisper|ollama)/i;
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
+const clearYes = answer => /^["'“‘]?yes\b/i.test(answer) && !/[?？]|\/\s*no\b|\bor\s+no\b|\b(?:but|if|unless)\b|^\W*yes\W+once\b/i.test(answer);
 const list = value => (Array.isArray(value) ? value : []);
 const rows = value => list(value).filter(item => item && typeof item === 'object');
 /** "comfyui 0.49.0" and "ComfyUI" are one runtime, and so are "sd.cpp" and "stable-diffusion.cpp". */
@@ -253,7 +254,11 @@ export function checkSheet(sheet, has = () => true) {
     if (row.kind === 'code' && MODEL_RUNTIMES.test(text(row.tool))) problem(where, `${row.tool} loads a model: its kind is model`);
     if (row.kind === 'model' && runtime(row.tool) !== shared && text(row.reason).length < 12) problem(where, `${row.tool} is a second model runtime beside ${shared}: take one that both can use, or write the reason (it cannot do the job, its licence does not fit, or its result was clearly worse)`);
     const open = [].concat(row.open ?? []).map(text).filter(item => item && item !== 'none');
-    if ((open.length || row.kind === 'service') && !text(row.yes)) problem(where, `ask the user once and write the answer into "yes": ${open.length ? open.join(', ') : 'a service gets the files and can cost money'}`);
+    if (open.length || row.kind === 'service') {
+      const answer = text(row.yes);
+      if (!answer) problem(where, `ask the user once and write the answer into "yes": ${open.length ? open.join(', ') : 'a service gets the files and can cost money'}`);
+      else if (!clearYes(answer)) problem(where, `"yes" holds "${answer}": write the user's yes with what it covers and the date, such as "yes, 4.8 GB, 2026-12-19", or choose another tool`);
+    }
     if (text(row.objection) && !text(row.decision)) problem(where, `there is an objection (${row.objection}), and the lead has not written a decision`);
   }
   return found;

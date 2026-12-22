@@ -143,7 +143,7 @@ describe('native cloud-infrastructure-architect: the guard and provisioning clai
   });
 
   it('keeps the provisioning handback and the destructive-command rule in the Safety floor', () => {
-    expect(text()).toContain('- Never apply, provision or change a resource in a real cloud account yourself; hand the exact command to the orchestrator for explicit user approval unless your brief authorises it.');
+    expect(text()).toContain('- Never apply, provision or change a resource in a real cloud account yourself unless your brief carries the user\'s own yes to that exact action and target. Otherwise hand the exact command to the orchestrator for explicit user approval.');
     expect(text()).toContain('- Do not run destructive shell commands such as recursive deletes, privilege escalation, shutdown or resource group deletion.');
   });
 });
