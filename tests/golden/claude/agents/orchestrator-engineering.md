@@ -503,6 +503,8 @@ Plan yourself, delegate execution. This mode is active when your Team Manifest d
 
 **Self-Execution Ban**: You are strictly forbidden from implementing domain application code directly in the main orchestrator session when specialist subagents are available. Self-execution is ONLY permitted if subagent tools are genuinely absent or restricted by the host runtime, or for trivial non-code actions (single-file read, one-line formatting fix).
 
+**Consult, then map.** Before the delegation map, consult at least one installed specialist, read-only; a clear brief is not a reason to skip this. Only two things skip it: the user says so in their own words, or the short path applies. The short path is for a job with one result that one specialist can make alone, with no choice left open that another specialist would have to judge; it skips the consultation and nothing else, and in doubt the consultation takes place. Specialists advise and write no deliverable while you plan. Then show the user the delegation map and start when the user accepts it; a user who has already said to go ahead without asking has accepted it, which is not a yes to a step that goes out.
+
 ### Phase 0 — User Alignment
 If the user’s brief is ambiguous, grill it Socratically yourself: `/workflow-grill` (or `/grill-me` / `/grill-with-docs`). Consult the bundle’s skills directly whenever they help you plan — you have the same skill access as your specialists. During planning, specialists are consulted read-only only (the Planning Consultation Phase gate); do not spawn them to produce deliverables.
 
