@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
+import { CANONICAL_RULE } from './helpers/consult-rule.js';
 
 /**
  * Plan 019 / Step 1 — RED suite for the projection-residue purge (owner-approved 2026-09-25).
@@ -14,8 +15,9 @@ import { ClaudeProjector } from '../src/core/claude-projector.js';
  * (c) every Tier-1 orchestrator carries the Planning Consultation Phase (Step 3);
  * (d) canonical-level: zero agent files contain both `ADR 0014` and `ADR 0015`;
  * (e) Finding F1 (Plan 019 Step 5 manual check, 2026-09-25): every Tier-1 orchestrator's
- *     Planning Consultation Phase carries the UNCONDITIONAL consult gate (MUST consult ≥1
- *     relevant specialist before the delegation map unless the user explicitly waives it),
+ *     Planning Consultation Phase carries the consult gate word for word (MUST consult ≥1
+ *     relevant specialist before the delegation map; only the user's waiver or, for the seven
+ *     department leads, the short path skips it, ADR 0015 amendment of 2026-12-22),
  *     host-neutral (no tool names — Plan 018), and the gate survives Claude rendering;
  * (f) the Tier-2 coordinator mirrors the gate in its Phase 0/0.5 alignment protocol.
  *
@@ -51,9 +53,10 @@ function tier1Orchestrators(): string[] {
   return [...names].sort();
 }
 
-/** Finding F1 — the unconditional consult gate (canonical wording, host-neutral). */
-const CONSULT_GATE =
-  /MUST consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it/;
+/** Finding F1 — the consult gate, word for word. The seven department leads have the short path; the universal lead has none and keeps the older gate. */
+const UNIVERSAL_RULE =
+  'MUST consult at least one relevant specialist during planning before emitting the delegation map, unless the user explicitly waives it';
+const holdsGate = (file: string, text: string): boolean => text.includes(file === 'orchestrator-universal.md' ? UNIVERSAL_RULE : CANONICAL_RULE);
 /** Tool / host nouns that must not appear in the gate line (Plan 018 host neutrality). */
 const HOST_NOUNS = /\bAgent\(|\bTask\(|SendMessage|TaskCreate|subagent_\w+|ask_question|ask_followup_question|\bCline\b|\bClaude\b|Antigravity/;
 
@@ -109,20 +112,20 @@ describe('Projection residue purge (Plan 019 done-criteria 2)', () => {
     expect(violations, violations.join('\n')).toEqual([]);
   });
 
-  it('(e) Finding F1: every Tier-1 orchestrator carries the unconditional, host-neutral consult gate', () => {
+  it('(e) Finding F1: every Tier-1 orchestrator carries the host-neutral consult gate, word for word', () => {
     const violations: string[] = [];
     for (const file of tier1Orchestrators()) {
       const body = fs.readFileSync(path.join(AGENTS_DIR, file), 'utf8');
-      const gateLine = body.split('\n').find(line => CONSULT_GATE.test(line));
+      const gateLine = body.split('\n').find(line => holdsGate(file, line));
       if (!gateLine) {
-        violations.push(`${file}: missing the unconditional consult gate`);
+        violations.push(`${file}: missing the consult gate`);
         continue;
       }
       if (HOST_NOUNS.test(gateLine)) violations.push(`${file}: consult gate names a host/tool (${gateLine.match(HOST_NOUNS)?.[0]})`);
       const phase = body.split(/^## /m).find(section => section.includes('Planning Consultation Phase')) ?? '';
-      if (!CONSULT_GATE.test(phase)) violations.push(`${file}: consult gate lives outside the Planning Consultation Phase`);
+      if (!holdsGate(file, phase)) violations.push(`${file}: consult gate lives outside the Planning Consultation Phase`);
       if (/when the brief is ambiguous[^\n]*MUST consult/.test(phase)) violations.push(`${file}: consult gate is conditional`);
-      if (!CONSULT_GATE.test(renderAgent(file))) violations.push(`${file}: consult gate lost in Claude rendering`);
+      if (!holdsGate(file, renderAgent(file))) violations.push(`${file}: consult gate lost in Claude rendering`);
     }
     expect(violations, violations.join('\n')).toEqual([]);
   });
