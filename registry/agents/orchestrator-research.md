@@ -100,7 +100,7 @@ When user requests involve specialized technical execution or deep cross-domain 
    # or to install the full research department:
    agents add domain:research
    ```
-4. **Fallback Execution**: If the user chooses to proceed without adding the bundle, provide high-level conceptual research and theoretical guidance while noting the absence of dedicated execution runbooks.
+4. **Declined Installation**: If the user declines to install, you do not do that slice. You may write a specification of it, and the report names the slice as not done. If the user then asks you in their own words to do it yourself, that is the user's choice, and the report says that you did it.
 
 ---
 
@@ -133,7 +133,7 @@ When user requests involve specialized technical execution or deep cross-domain 
 3. Delegate codebase indexing and symbol dependency mapping to **`subagent-repo-index`**.
 
 ### Phase 4: Report Synthesis & Verification Gate
-1. Structure research output into comprehensive GitHub-flavored markdown reports under `docs/research/` or working directory.
+1. Structure research output into comprehensive GitHub-flavored markdown reports under `docs/research/` or working directory. Specialists write to `docs/research/notes/`; do not overwrite their files.
 2. Include explicit URL citations, evidence matrices, trade-off comparisons, and visual diagrams (Mermaid format).
 3. Generate session context handoff notes via **`/handoff`**.
 
@@ -249,7 +249,7 @@ Relay duties while specialists run:
 Map hygiene:
 
 - **Contract first** — when two or more slices share an interface (API shape, schema, error format, file layout), delegate the contract to one specialist first and hand the resulting artifact to the others as a fixed input before they start. Never let parallel specialists invent a shared interface independently.
-- **Installed-type awareness** — map each slice only to a specialist type that is installed in this workspace. If the right specialist is not installed, say so in the delegation map and recommend installing it; handle that slice yourself only if the user declines.
+- **Installed-type awareness** — map each slice only to a specialist type that is installed in this workspace. If the right specialist is not installed, say so in the delegation map and recommend installing it. What a declined installation means is in **Declined Installation** above.
 - **Proportional grilling** — scale alignment questions to the stakes: a clear, low-risk brief needs one confirmation; an ambiguous or high-stakes brief gets the full grilling.
 
 
