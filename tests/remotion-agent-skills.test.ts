@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { inFilmFile } from './helpers/agency-lead-moved.js';
 
 // Upstream-only boundary/lifecycle is tested in remotion-upstream-distribution.test.ts.
 describe('Remotion production guidance', () => {
@@ -58,9 +59,9 @@ describe('Remotion production guidance', () => {
   it('makes Studio an explicit user choice without replacing agentic production or final gates', () => {
     for (const file of ['registry/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/orchestrator-digital-agency.md']) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, file).toMatch(/Remotion[\s\S]*Studio/i);
-      expect(text, file).toMatch(/agent-only/i);
-      expect(text, file).toMatch(/hands-on/i);
+      expect(inFilmFile(text), file).toMatch(/Remotion[\s\S]*Studio/i);
+      expect(inFilmFile(text), file).toMatch(/agent-only/i);
+      expect(inFilmFile(text), file).toMatch(/hands-on/i);
       expect(text, file).toMatch(/optional/i);
     }
     for (const file of ['registry/agents/subagent-motion-designer.md', 'registry/hosts/claude/agents/agency-motion-designer.md']) {

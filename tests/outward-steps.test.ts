@@ -1,6 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { OUTWARD_STEP_RULE, renderRequests } from '../src/core/native-requests.js';
+import { inPreflightFile } from './helpers/agency-lead-moved.js';
 
 const read = (file: string): string => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const agents = 'registry/hosts/claude/agents';
@@ -92,7 +93,7 @@ describe('nothing goes out without a yes', () => {
         expect(before.slice(-60), file).toMatch(/(?:the user can run|never lists it, whatever) `$/i);
       }
       if (/claude[\\/]agents[\\/]orchestrator-digital-agency\.md|claude-code\.md/.test(file)) {
-        expect(text).toMatch(/`claude mcp get <name>` only for the server .*just installed.*needs no credential/);
+        expect(inPreflightFile(text)).toMatch(/`claude mcp get <name>` only for the server .*just installed.*needs no credential/);
         expect(text).toContain('credentials of other servers');
         expect(text).toContain('only the status of the named server');
       }

@@ -15,6 +15,7 @@ The lead of the digital agency had grown to about 117,000 characters, two to thr
 2. A rule that a live run put there stays in the lead, or keeps its wording in a file that the lead is told to open at that step. Its remark moves to this record.
 3. Rules on consent, keys and paid work, and "deliver at once, never wait for a shutdown", stay in the lead in full words.
 4. How to shut a coordinated team down is in `subagent-driven-development/references/coordinated-team.md`. The lead opens it when a launch shows such a team. It is a reference file and not a new Skill, because every install that has this lead has that Skill.
+5. The detail of film, motion and sound is in `workflow-agency-motion-production/references/lead-production.md`, and the steps of an install, a restart and a route are in `mcp-setup/references/lead-preflight.md`. The gates, the consent for paid footage, the key rules and "stop, spawn nobody" after an install stay in the lead.
 
 ## Observations that stood in the lead
 
@@ -40,6 +41,13 @@ Word for word, as they stood there on 2026-12-23. They explain why a rule exists
 - (shutdown) A plain-text request is not one: the teammate cannot approve it and asks you again (observed on Claude Code 2.1.289).
 - (shutdown) First run ToolSearch with select:SendMessage, then reply with one SendMessage to team-lead whose message is an object, not a string of JSON: type shutdown_response, the request_id of this request, approve true.` A teammate whose reply was refused as "message text must not be a teammate protocol frame" sent the frame as a string: tell it to send the object, and it is accepted on the next call (six refused calls in three runs on Claude Code 2.1.291).
 - (shutdown) Before you give the user a restart command, or end the session, every teammate you spawned, consultants included, has been asked to shut down (observed in the H9 retest: a lead printed a restart command with its consultant still running, and a resume restores no teammate).
+- (readiness) The revised readiness behavior is **unverified live** until the maintainer runs a host session and its own records are inspected.
+- (preflight) The install question comes after the consultation and the accepted map, never before, and a missing integration that the brief makes obvious is not a reason to skip the consultation: name it in the mode line, consult first (the specialists bring their tool needs), then ask here (observed in three of four N1 runs: the lead asked the install question, or stopped at the credential, before any consultation).
+- (preflight) A teammate sees only the servers that are connected to this session: the `MCP:` list in the roster table, like a role's `tools:` line, is an allowlist, not proof that a server is connected (observed on 2.1.291: a lead sent Emre and Selin to Playwright and chrome-devtools-mcp, neither was connected, and both fell back to a script).
+- (preflight) **No account or key.** Load `mcp-setup` and read its Claude Code reference before you propose a package, and install the command it gives, pinned, never one from memory (observed in the H9 retest: a lead that skipped the skill installed `@playwright/mcp@latest`).
+- (preflight) Load `mcp-setup` and read its Claude Code reference first, as in step 3 (observed in the second H9 retest: a lead that did not load it printed a project-scope command for a key).
+- (preflight) **When you are back after the restart,** the first thing you do is `ToolSearch` for each integration the plan needs, before any `TaskCreate` or `Agent` call, even when your starting prompt does not ask for it (observed in the second H9 retest: a lead went from the restart to the team without a check).
+- (acceptance) This amended acceptance behavior is **unverified live**.
 
 ## Consequences
 

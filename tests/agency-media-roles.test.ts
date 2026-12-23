@@ -6,6 +6,7 @@ import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { checkFloor } from '../src/core/native-floor.js';
 import { seesEveryServer } from './helpers/held-tools.js';
+import { inFilmFile } from './helpers/agency-lead-moved.js';
 
 const manifest = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as BundlesManifest;
 const agency = manifest.bundles['digital-agency'];
@@ -56,7 +57,7 @@ describe('digital agency media production roles', () => {
 
   it('Chris makes routes and approval explicit before production', () => {
     const text = native('orchestrator-digital-agency');
-    expect(text).toContain('include, defer or decline');
+    expect(inFilmFile(text)).toContain('include, defer or decline');
     expect(text).toContain('Native Claude motion graphics');
     expect(text).toContain('Remotion');
     expect(text).toContain('media/project.json');
@@ -66,7 +67,7 @@ describe('digital agency media production roles', () => {
     expect(text).toContain('agency-motion-designer');
     expect(text).toContain('agency-sound-designer');
     expect(text).toContain('external-footage opt-in');
-    expect(text).toContain('canonical fingerprint');
+    expect(inFilmFile(text)).toContain('canonical fingerprint');
     expect(text).toContain('eleven types are a menu');
     expect(agency.planningLoop?.budget?.maxPlanningRounds).toBe(2);
     expect(agency.planningLoop?.budget?.maxPeerExchangesPerPair).toBe(2);
@@ -114,9 +115,9 @@ describe('digital agency media production roles', () => {
     }
     for (const file of ['registry/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/orchestrator-digital-agency.md']) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, file).toMatch(/For Sound-only WAV[\s\S]*lead-approved cue\/timing record[\s\S]*directly to Chris/);
-      expect(text, file).toContain('Motion, storyboard, video, renderer installation and mux checks are not applicable');
-      expect(text, file).toContain('canonical fingerprint');
+      expect(inFilmFile(text), file).toMatch(/For Sound-only WAV[\s\S]*lead-approved cue\/timing record[\s\S]*directly to (?:Chris|the lead)/);
+      expect(inFilmFile(text), file).toContain('Motion, storyboard, video, renderer installation and mux checks are not applicable');
+      expect(inFilmFile(text), file).toContain('canonical fingerprint');
     }
     expect(checkFloor(native('agency-sound-designer'), core)).toEqual([]);
     expect(core.output_contract).toContain('transcript or caption timing when applicable');
@@ -134,8 +135,8 @@ describe('digital agency media production roles', () => {
     }
     for (const file of ['registry/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/orchestrator-digital-agency.md']) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, file).toMatch(/non-commercial weight licence/);
-      expect(text, file).toContain("Lyrics remain Kaan's approved copy even when sung");
+      expect(inFilmFile(text), file).toMatch(/non-commercial weight licence/);
+      expect(inFilmFile(text), file).toMatch(/Lyrics remain (?:Kaan's|the copywriter's) approved copy even when sung/);
     }
     expect(checkFloor(native('agency-sound-designer'), core)).toEqual([]);
   });
@@ -199,7 +200,7 @@ describe('digital agency media production roles', () => {
     for (const [label, text] of [['leadNative', leadNative], ['leadCanonical', leadCanonical]] as const) {
       expect(text, label).toMatch(/1[–-]2.*reference frame/i);
       expect(text, label).toMatch(/side-by-side|proofComparison/i);
-      expect(text, label).toMatch(/mux-sync|cue offset/i);
+      expect(inFilmFile(text), label).toMatch(/mux-sync|cue offset/i);
     }
 
     for (const file of [

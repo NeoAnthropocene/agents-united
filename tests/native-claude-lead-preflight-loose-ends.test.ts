@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inHistory } from './helpers/agency-lead-moved.js';
 
 /**
  * Two loose ends of the H9 retests (Plan 035 N1 slice 4, 2026-10-07), both in the Preflight of the Claude lead, after the generated Contract Floor:
@@ -27,7 +28,7 @@ describe('the Preflight, the credentialed branch', () => {
 
   it('loads mcp-setup and reads its Claude Code reference before it prints a command, and says what skipping it cost', () => {
     expect(CREDENTIAL).toContain('Load `mcp-setup` and read its Claude Code reference first');
-    expect(CREDENTIAL).toMatch(/observed in the second H9 retest/);
+    expect(inHistory(CREDENTIAL)).toMatch(/observed in the second H9 retest/);
   });
 
   it('prints the command as the reference gives it, in local scope, so that a key never lands in a shared .mcp.json', () => {

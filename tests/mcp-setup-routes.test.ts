@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inPreflightFile } from './helpers/agency-lead-moved.js';
 
 /**
  * The three routes to an integration on Claude Code (Plan 035 N1 slice 2, 2026-10-07): manual (`claude mcp add`), plugin (`claude plugin install`) and
@@ -135,25 +136,25 @@ describe('the lead: the route choice in the Preflight', () => {
   it('uses the manual route unless the user asks to avoid the restart, and searches the plugin catalogs with the script', () => {
     expect(routes).toContain('The manual route is the recommended one');
     // Found by the live runs of 2026-10-07: a lead that asked only "install both?" gave the user no way to say they did not want a restart.
-    expect(routes).toContain('Put the route in the same `AskUserQuestion` that asks which servers to install');
-    expect(routes).toMatch(/a user who has already said they do not want to restart gets the plugin route without being asked/);
-    expect(routes).toMatch(/If the user changes their mind after a manual install, remove the entries you added \(`claude mcp remove <name> --scope project`\) before the plugin install/);
-    expect(routes).toContain('find-plugin.mjs');
-    expect(routes).toContain('claude plugin install <name>@claude-plugins-official --scope project');
+    expect(inPreflightFile(routes)).toContain('Put the route in the same `AskUserQuestion` that asks which servers to install');
+    expect(inPreflightFile(routes)).toMatch(/a user who has already said they do not want to restart gets the plugin route without being asked/);
+    expect(inPreflightFile(routes)).toMatch(/If the user changes their mind after a manual install, remove the entries you added \(`claude mcp remove <name> --scope project`\) before the plugin install/);
+    expect(inPreflightFile(routes)).toContain('find-plugin.mjs');
+    expect(inPreflightFile(routes)).toContain('claude plugin install <name>@claude-plugins-official --scope project');
   });
 
   it('after a plugin install asks the user for the reload and then checks, and knows what a plugin without a server gives', () => {
-    expect(routes).toContain('type `/reload-plugins --force`');
-    expect(routes).toMatch(/only the user can type a slash command/);
-    expect(routes).toMatch(/then check with `ToolSearch`/);
-    expect(routes).toMatch(/a plugin that ships no MCP server \(the firecrawl plugin ships skills\) gives skills, not tools/);
-    expect(routes).toMatch(/spawn nobody until the check has passed/);
+    expect(inPreflightFile(routes)).toContain('type `/reload-plugins --force`');
+    expect(inPreflightFile(routes)).toMatch(/only the user can type a slash command/);
+    expect(inPreflightFile(routes)).toMatch(/then check with `ToolSearch`/);
+    expect(inPreflightFile(routes)).toMatch(/a plugin that ships no MCP server \(the firecrawl plugin ships skills\) gives skills, not tools/);
+    expect(inPreflightFile(routes)).toMatch(/spawn nobody until the check has passed/);
   });
 
   it('prints a connector as a link, checks it afterwards, and says what the roles can reach', () => {
-    expect(routes).toMatch(/a connector is the user's own act: print its directory link/);
-    expect(routes).toContain('check afterwards with `ToolSearch`');
-    expect(routes).toMatch(/a connector connected in the desktop app is not reachable by the roles/);
+    expect(inPreflightFile(routes)).toMatch(/a connector is the user's own act: print its directory link/);
+    expect(inPreflightFile(routes)).toContain('check afterwards with `ToolSearch`');
+    expect(inPreflightFile(routes)).toMatch(/a connector connected in the desktop app is not reachable by the roles/);
   });
 
   it('keeps the restart for the manual route', () => {

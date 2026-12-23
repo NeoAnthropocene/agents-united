@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inFilmFile, inHistory } from './helpers/agency-lead-moved.js';
 
 const motionRoles = [
   'registry/agents/subagent-motion-designer.md',
@@ -19,22 +20,22 @@ describe('motion production readiness policy', () => {
     it(`${file}: carries setup authorization into one owned readiness gate`, () => {
       expect(body).toMatch(/one named setup owner/i);
       expect(body).toMatch(/carry forward[^\n]*setup authorization/i);
-      expect(body).toMatch(/missing project-local runtime[^\n]*official Skills as files at the pinned commit/i);
-      expect(body).toContain('remotion-production/references/setup-and-elements.md');
-      expect(body).toMatch(/research or install[^\n]*renderer switch/i);
+      expect(inFilmFile(body)).toMatch(/missing project-local runtime[^\n]*official Skills as files at the pinned commit/i);
+      expect(inFilmFile(body)).toContain('remotion-production/references/setup-and-elements.md');
+      expect(inFilmFile(body)).toMatch(/research or install[^\n]*renderer switch/i);
     });
 
     it(`${file}: separates host invocation evidence from installation and helper use`, () => {
       expect(body).toMatch(/installed, discovered, invoked and used/i);
       expect(body).toMatch(/actual Skill[^\n]*result/i);
       expect(body).toMatch(/Bash[^\n]*Read[^\n]*not[^\n]*invocation/i);
-      expect(body).toMatch(/unverified live/i);
+      expect(inHistory(body)).toMatch(/unverified live/i);
     });
 
     it(`${file}: assigns Elements selection to the director against the brief`, () => {
-      expect(body).toMatch(/director[^\n]*Elements shortlist/i);
-      expect(body).toMatch(/choose or skip[^\n]*brief[^\n]*rights[^\n]*dependencies/i);
-      expect(body).toMatch(/not[^\n]*user[^\n]*pick every/i);
+      expect(inFilmFile(body)).toMatch(/director[^\n]*Elements shortlist/i);
+      expect(inFilmFile(body)).toMatch(/choose or skip[^\n]*brief[^\n]*rights[^\n]*dependencies/i);
+      expect(inFilmFile(body)).toMatch(/not[^\n]*user[^\n]*pick every/i);
     });
   }
 
@@ -117,10 +118,10 @@ describe('Remotion readiness evidence policy', () => {
     for (const path of roles) {
       const text = read(path);
       expect(text, path).toMatch(/read (?:the )?actual `media\/specs\/remotion-setup\.md`/i);
-      expect(text, path).toMatch(/catalog consultation.*timestamp.*source.*tool receipt/i);
-      expect(text, path).toMatch(/none.selected.*valid/i);
-      expect(text, path).toMatch(/offline.*research gap/i);
-      expect(text, path).toMatch(/unexpected out-of-project writes.*stop setup.*preserve.*report/i);
+      expect(inFilmFile(text), path).toMatch(/catalog consultation.*timestamp.*source.*tool receipt/i);
+      expect(inFilmFile(text), path).toMatch(/none.selected.*valid/i);
+      expect(inFilmFile(text), path).toMatch(/offline.*research gap/i);
+      expect(inFilmFile(text), path).toMatch(/unexpected out-of-project writes.*stop setup.*preserve.*report/i);
     }
     const setup = read('registry/skills/remotion-production/references/setup-and-elements.md');
     expect(setup).toMatch(/catalog consultation.*timestamp.*source.*tool receipt/i);
